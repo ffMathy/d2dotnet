@@ -225,3 +225,7 @@ D2Dotnet.Automation.Navigation.LootInterjection.Doors.get -> D2Dotnet.Automation
 D2Dotnet.Automation.Navigation.LootInterjection.Doors.init -> void
 D2Dotnet.Automation.Navigation.ShrineAndChestInterjection.Doors.get -> D2Dotnet.Automation.Navigation.DoorService?
 D2Dotnet.Automation.Navigation.ShrineAndChestInterjection.Doors.init -> void
+D2Dotnet.Automation.Combat.SkillTableAttack.Traps.get -> D2Dotnet.Automation.Combat.SkillCast?
+D2Dotnet.Automation.Combat.SkillTableAttack.Traps.init -> void
+D2Dotnet.Automation.Combat.SkillTableAttack.Grid.get -> D2Dotnet.Automation.World.IPlayerGrid?
+D2Dotnet.Automation.Combat.SkillTableAttack.Grid.init -> void

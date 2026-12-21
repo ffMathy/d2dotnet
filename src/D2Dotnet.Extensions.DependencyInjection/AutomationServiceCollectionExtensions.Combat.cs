@@ -170,6 +170,8 @@ public static partial class AutomationServiceCollectionExtensions
             Hits = sp.Get<SkillOnTarget>(),
             Shots = sp.Get<ShotsInFlight>(),
             Aims = sp.Get<AttackAims>(),
+            Traps = sp.Get<SkillCast>(),
+            Grid = sp.Get<IPlayerGrid>(),
             Lead = new ShotLead(() => sp.Get<GameDatabase>().SkillTraits, sp.Get<MonsterMotionTracker>(), sp.Get<GameReader>(), sp.Get<IPlayerGrid>(), sp.Get<IGameClock>().Time, sp.Log<ShotLead>()),
             Damage = new(() => new SkillDamage(sp.Get<GameDatabase>())),
         });

@@ -305,6 +305,29 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 skill = Choose(_player.Player(), target);
         }
 
+        // A trapper with no skill besides her traps lays one by the target, as the trap tactic does, wherever this attack is
+        // asked from (one pressing her, one at arm's length): a swing is no attack of hers. (Kessra, the Trap Assassin with
+        // 26 attack rating, swung 12 times at a Tainted beside her for nothing and 9 at an Arach, run3822 23:13:46-23:14:11,
+        // 21 December 2026.)
+        if (skill is null && Traps is { } traps && _profiles.For(player) is { Style.Kind: CombatKind.Trapper } trapper
+            && TrapPlacement.SkillFrom(trapper.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
+                && _mana.CanCast(player, s, false) && traps.CanSelect(player, s)) is { } trap)
+        {
+            var spot = (Grid is { } grid ? TrapPlacement.Spot(player.Position, target.Position, grid.GridHere()) : null) ?? target.Position;
+            _selected = trap;
+            if (TrapPlacement.Missing(trap, spot, _reader.ReadTraps(), trapper.Style.Traps) > 0)
+            {
+                Aims?.Aimed(trap, spot, blow: false);
+                if (await traps.AtSpotAsync(player, spot, trap, "SkillTableAttack", cancellationToken).ConfigureAwait(false))
+                    return;
+            }
+            else
+            {
+                await _clock.DelayAsync(LayTraps.Wait, "SkillTableAttack", cancellationToken: cancellationToken).ConfigureAwait(false);
+                return;
+            }
+        }
+
         // (Stage 43: a melee build swings, the target held, walking into reach; a caster's staff stays the click below.)
         // (Stage 44: with no skill to swing, her aura held on the right button meanwhile, Might or Holy Fire.)
         // (A caster with no skill she can pay for swings the same way, the target held: her staff's or dagger's click aimed by
@@ -511,6 +534,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
     /// <summary>Her chance to hit a monster, told beside a round of blows that took nothing off it; null: not told.</summary>
     public SkillOnTarget? Hits { get; init; }
+
+    /// <summary>The cast of a trap at a spot, for a trapper with nothing else to cast (null: she swings, as any other).</summary>
+    public SkillCast? Traps { get; init; }
+
+    /// <summary>The level she is on, where her traps go by the target (null: at the target itself).</summary>
+    public IPlayerGrid? Grid { get; init; }
 
     // The table's choice, and the skills she could cast at the target now.
     private SkillId? ByTable(MainPlayer player, Monster? target, out IReadOnlyList<SkillId> castable)
