@@ -265,11 +265,8 @@ public sealed partial class GameUi
     {
         if (isOpen())
             return;
-        await NpcMenu.ShutAsync(_reader, _input, _clock, cancellationToken).ConfigureAwait(false);
-
-        _input.Press(key);
         // (Until the panel's flag is up; the 2 s cap a game that missed the key.)
-        if (!await _clock.UntilAsync(isOpen, TimeSpan.FromSeconds(2), "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false))
+        if (!await NpcMenu.PressAsync(_reader, _input, _clock, () => _input.Press(key), isOpen, TimeSpan.FromSeconds(2), "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false))
         {
             // (What else was open and what she was doing, for its cause: run 2835 stopped so at 19:41 after the Ancients,
             // with nothing to tell why.)
