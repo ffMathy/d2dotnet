@@ -192,6 +192,10 @@ public sealed class WarpTraveler
     private async Task EnterWarpCoreAsync(Point around, AreaId destination, Point? entry, CancellationToken cancellationToken)
     {
         var start = Player().Area;
+        // Where a click took her nowhere: the next one is from another spot. (Run3756 01:13:04-12: five clicks on the stairs
+        // up from the Flayer Dungeon's third level, each from the same ledge 7 off and behind its wall, none walked by the
+        // game; to town and back by waypoint for it.)
+        var nowhereFrom = new List<Point>();
         for (var attempt = 0; attempt < 5; attempt++)
         {
             await _around.ClearAroundAsync(cancellationToken).ConfigureAwait(false);
@@ -218,9 +222,11 @@ public sealed class WarpTraveler
             // was not walked by the game, 3.8 s of "Walk stalled" by the entrance of a tomb with nothing on the way in its
             // flags, twice; the click from a subtile on took her in both times, run3685 00:50:09, run3687 01:02:19.)
             var dist = Player().Position.DistanceTo(warp.Position);
-            if ((dist > 7 || dist < 5 && !WarpStand.Reaches(grid, Player().Position, warp.Position))
-                && (WarpStand.PathTo(grid, Player().Position, warp.Position, 5, 7, maxLength: 300)
-                    ?? grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) <= 3, maxLength: 300)) is { Count: > 1 } way)
+            bool Untried(Point p) => nowhereFrom.All(n => n.DistanceTo(p) > 2);
+            var failedHere = !Untried(Player().Position);
+            if ((dist > 7 || dist < 5 && !WarpStand.Reaches(grid, Player().Position, warp.Position) || failedHere)
+                && (WarpStand.PathTo(grid, Player().Position, warp.Position, 5, 7, maxLength: 300, also: p => Untried(p) && (!failedHere || WarpStand.Reaches(grid, p, warp.Position)))
+                    ?? grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) <= 3 && Untried(p), maxLength: 300)) is { Count: > 1 } way)
             {
                 await WayIn(warp.Position, destination, cancellationToken).ConfigureAwait(false);
                 await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, Fight: true, What: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
@@ -301,6 +307,8 @@ public sealed class WarpTraveler
                     return;
                 }
 
+                if (Player().Position.DistanceTo(before) <= 1)
+                    nowhereFrom.Add(before);
                 Log($"  No way in: she stood {before.DistanceTo(warp.Position):F0} from the warp, now {Player().Position.DistanceTo(warp.Position):F0}, mode {Player().Mode} (at the click {modeAtClick}); "
                     + $"the warp {(_reader.ReadWarps().Any(w => w.Id == warp.Id) ? "still read" : "no longer read")}.");
             }
