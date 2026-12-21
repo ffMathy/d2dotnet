@@ -66,6 +66,7 @@ public sealed class PriorityActivitySelector : IActivitySelector
     public ActivityChoice? Next(IReadOnlyList<IActivity> candidates, ActivityContext context)
     {
         ArgumentNullException.ThrowIfNull(candidates);
+        _checks.Clear();
         if (_funds is null)
         {
             // Twice over: a later quest's check can ask for an earlier one (the Leaf staff asks for gold farming, listed
@@ -86,7 +87,18 @@ public sealed class PriorityActivitySelector : IActivitySelector
     private static ActivityChoice? Choice(IActivity? next) =>
         next is not null ? new ActivityChoice(next, $"the next quest not done: {next.Title}") : null;
 
-    // Not done, and ready (a candidate that is not ready yet or blocked is passed over, never taken as done).
-    private static bool Due(IActivity activity, ActivityContext context) =>
-        !activity.IsDone(context) && activity.Readiness(context).IsReady;
+    // Not done, and ready (a candidate that is not ready yet or blocked is passed over, never taken as done). Each check's
+    // time kept for the last choice (Checks), to find what makes a choice slow.
+    private bool Due(IActivity activity, ActivityContext context)
+    {
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        var due = !activity.IsDone(context) && activity.Readiness(context).IsReady;
+        _checks.Add((activity.Title, (long)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds));
+        return due;
+    }
+
+    private readonly List<(string Title, long Milliseconds)> _checks = [];
+
+    /// <summary>The candidates' checks of the last choice, each with the milliseconds it took, in the order asked.</summary>
+    public IReadOnlyList<(string Title, long Milliseconds)> Checks => [.. _checks];
 }

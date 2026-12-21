@@ -219,3 +219,4 @@ D2Dotnet.Automation.Town.ProfileRestockPlan.RanDryLately.get -> System.Func<D2Do
 D2Dotnet.Automation.Town.ProfileRestockPlan.RanDryLately.init -> void
 const D2Dotnet.Automation.Town.ProfileRestockPlan.MostDryColumns = 1 -> int
 const D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.DryAmongPack = 3 -> int
+D2Dotnet.Automation.Goals.PriorityActivitySelector.Checks.get -> System.Collections.Generic.IReadOnlyList<(string! Title, long Milliseconds)>!

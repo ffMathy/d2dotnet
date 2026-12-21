@@ -116,7 +116,9 @@ public sealed partial class GoalRunner
                 var watch = System.Diagnostics.Stopwatch.StartNew();
                 var next = Next(goal, context);
                 if (watch.ElapsedMilliseconds > SlowChoice)
-                    Log(_logger, $"Slow: choosing the next activity took {watch.ElapsedMilliseconds} ms; {SlowestChecks(goal, context)}.");
+                    Log(_logger, $"Slow: choosing the next activity took {watch.ElapsedMilliseconds} ms; {(_selector is PriorityActivitySelector priority
+                        ? $"its {priority.Checks.Count} checks {priority.Checks.Sum(c => c.Milliseconds)} ms, the slowest: {string.Join(", ", priority.Checks.GroupBy(c => c.Title).Select(g => (Title: g.Key, Ms: g.Sum(c => c.Milliseconds))).OrderByDescending(c => c.Ms).Take(4).Select(c => $"{c.Title} {c.Ms} ms"))}; again: "
+                        : "")}{SlowestChecks(goal, context)}.");
                 return next;
             }
             catch (CharacterDiedException death) when (attempt < 3)
