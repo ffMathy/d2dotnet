@@ -176,9 +176,15 @@ public sealed class HdLayout
 /// <param name="Rows">The cells down.</param>
 public readonly record struct PanelGrid(int X, int Y, int Cell, int Columns, int Rows)
 {
-    /// <summary>Where an item of the size spanning <paramref name="cell"/> (its top-left cell) is centred.</summary>
+    /// <summary>Where an item of the size spanning <paramref name="cell"/> (its top-left cell) is centred; on an even side, a
+    /// quarter of a cell towards that cell.</summary>
+    /// <remarks>The game lays a held item round the cursor: an even side's centre lies on the line between two cells, and
+    /// the game takes the cell after it. Away from the grid's edge that only lays the item one cell on; at the right or
+    /// bottom edge it is off the page, and the click lays nothing. A Unique Halberd (2x4) at the stash's 8,6 stayed on the
+    /// cursor at every visit, no cell lit under it (run3758 02:03:47, the recording "stash failure: the Halberd"). An odd
+    /// side's centre is the middle of a cell, with no tie.</remarks>
     public (int X, int Y) CentreOfCells((int X, int Y) cell, int width, int height) =>
-        (X + Cell * cell.X + Cell * width / 2, Y + Cell * cell.Y + Cell * height / 2);
+        (X + Cell * cell.X + Cell * width / 2 - (width % 2 == 0 ? Cell / 4 : 0), Y + Cell * cell.Y + Cell * height / 2 - (height % 2 == 0 ? Cell / 4 : 0));
 
     /// <summary>Where an item in the grid is centred (its position and its size in cells).</summary>
     public (int X, int Y) CentreOf(Item item)

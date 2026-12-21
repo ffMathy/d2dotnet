@@ -37,7 +37,8 @@ public sealed partial class PanelsTests
         var layout = HdLayout.Default;
         // Shop.cs:146-148: four tabs from (82, 162), 249 by 75; the grid from (91, 233), 98-pixel cells.
         Assert.Equal((82 + 249 * 2 + 249 / 2, 162 + 75 / 2), layout.VendorTabs.CentreOf(2));
-        Assert.Equal((91 + 98 * 3 + 98 * 2 / 2, 233 + 98 * 1 + 98 * 3 / 2), layout.VendorGrid.CentreOfCells((3, 1), 2, 3));
+        // (An even side a quarter cell towards the top-left cell: the game takes the cell after a line, HdLayout.PanelGrid.)
+        Assert.Equal((91 + 98 * 3 + 98 * 2 / 2 - 98 / 4, 233 + 98 * 1 + 98 * 3 / 2), layout.VendorGrid.CentreOfCells((3, 1), 2, 3));
         // Bot.Waypoints.cs:12-15: tabs from (148, 201), 173 by 70; rows from (152, 264), 123 apart, clicked 300 in.
         Assert.Equal((148 + 173 * 4 + 173 / 2, 201 + 70 / 2), layout.WaypointTabs.CentreOf(4));
         Assert.Equal(((152, 264), 123, 300), (layout.WaypointRow, layout.WaypointRowStep, layout.WaypointRowInset));
@@ -143,7 +144,7 @@ public sealed partial class PanelsTests
                 ("LeftClick", Right((93 + 98 * 9 + 49, 897 + 98 * 3 + 49))),
                 ("LeftClick", Left((431 + 98 + 49, 534 + 98 * 2 + 49))),
                 ("LeftClick", Left((580, 1009))),
-                ("LeftClick", Right((93 + 98 * 2 + 98, 897 + 98 + 147))),
+                ("LeftClick", Right((93 + 98 * 2 + 98 - 98 / 4, 897 + 98 + 147))),
             },
             input.Clicks);
         // Nothing is seen of any click here, so each wait lasts to its limit (fixed sleeps before).

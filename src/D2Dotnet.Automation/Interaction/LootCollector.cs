@@ -8,6 +8,7 @@ using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -266,10 +267,29 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // was doing went on as if she were still in hers. (Run3754 00:54:51: bolts picked up across the Flayer Jungle's
             // edge took her into the Great Marsh; "Could not activate the FlayerJungle waypoint", "Could not find the entrance
             // to FlayerDungeonLevel1", and home by portal to walk back from town.)
-            var grid = _grid.GridHere();
+            // (No map of her level known, a test's or a level not read yet: nothing to tell apart, every item is hers.)
+            MapGrid? grid = null;
+            var gridRead = false;
+            AreaId? LevelOf(Point p)
+            {
+                if (!gridRead)
+                {
+                    gridRead = true;
+                    try
+                    {
+                        grid = _grid.GridHere();
+                    }
+                    catch (ArgumentException)
+                    {
+                    }
+                }
+
+                return grid?.LevelAt(p)?.Id;
+            }
+
             foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && !inventory.HoldsAnother(i)
                          && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : range)
-                         && (grid.LevelAt(i.Position) is not { } level || level.Id == player.Area))
+                         && (LevelOf(i.Position) is not { } level || level == player.Area))
                          .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1).ThenBy(i => player.Position.DistanceTo(i.Position)).ToList())
             {
                 // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (She gave up the

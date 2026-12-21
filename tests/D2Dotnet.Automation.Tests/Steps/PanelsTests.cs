@@ -39,7 +39,7 @@ public sealed partial class PanelsTests
         Assert.Equal(new[] { (40, 40), (20, 20), (60, 60), (0, 0) }, layout.ButtonInsides);
         // InventoryPanel (TownChores.cs): the grid from (93, 897), cells of 98.
         Assert.Equal((93 + 49, 897 + 49), layout.InventoryGrid.CentreOfCells((0, 0), 1, 1));
-        Assert.Equal((93 + 98 * 2 + 98, 897 + 98 + 147), layout.InventoryGrid.CentreOfCells((2, 1), 2, 3));
+        Assert.Equal((93 + 98 * 2 + 98 - 98 / 4, 897 + 98 + 147), layout.InventoryGrid.CentreOfCells((2, 1), 2, 3));
         // StashPanel.cs:12-13: the personal tab 10 by 10 from (89, 219), the tabs from (82, 146), 195 by 72.
         Assert.Equal((89 + 98 * 3 + 49, 219 + 98 * 9 + 49), layout.StashGrid.CentreOfCells((3, 9), 1, 1));
         Assert.Equal((10, 10), (layout.StashGrid.Columns, layout.StashGrid.Rows));
