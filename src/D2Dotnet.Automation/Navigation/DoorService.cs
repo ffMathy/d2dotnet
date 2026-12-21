@@ -64,7 +64,16 @@ public sealed class DoorService
     }
 
     /// <summary>True while a door is being opened (the walk up to it must not open it again).</summary>
-    public bool Opening { get; private set; }
+    public bool Opening => _opening.Count > 0;
+
+    // The doors being opened: the walk up to one does not open it again, but opens any other on its way. (One flag for all
+    // doors kept every door shut while one was opened: the walk to a TombDoorRight between her and an Unraveler stopped for
+    // gold on the way, and that walk stood 74 s at two other closed doors, "Blocked: going round", Tal Rasha's Tomb, run3777
+    // 12:04:30-12:06:01, 21 December 2026.)
+    private readonly HashSet<UnitId> _opening = [];
+
+    /// <summary>True while <paramref name="door"/> itself is being opened.</summary>
+    internal bool IsOpening(UnitId door) => _opening.Contains(door);
 
     /// <summary>True when the door at <paramref name="at"/> in <paramref name="area"/> would not open (a wall from now on).</summary>
     public bool IsStuck(AreaId area, Point at) => _stuckDoors.Contains((area, at));
@@ -84,18 +93,16 @@ public sealed class DoorService
 
     private async Task OpenInWayCore(IReadOnlyList<Point> path, CancellationToken cancellationToken)
     {
-        // (Opening it walks up to it: that walk must not open it again.)
-        if (Opening)
-            return;
         var me = Player().Position;
         var ahead = path.Take(WalkMobility.StepLength + 6).ToList();
         var area = Player().Area;
         if (_reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && me.DistanceTo(o.Position) <= 15
-                && !_stuckDoors.Contains((area, o.Position))
+                // (Opening it walks up to it: that walk must not open it again.)
+                && !_opening.Contains(o.Id) && !_stuckDoors.Contains((area, o.Position))
                 && ahead.Any(p => p.DistanceTo(o.Position) <= 3)).MinBy(o => me.DistanceTo(o.Position)) is not { } door)
             return;
         Log($"Opening a {door.Class} at {door.Position}.");
-        Opening = true;
+        _opening.Add(door.Id);
         try
         {
             bool opened = default;
@@ -112,7 +119,7 @@ public sealed class DoorService
         }
         finally
         {
-            Opening = false;
+            _opening.Remove(door.Id);
         }
     }
 
@@ -123,7 +130,7 @@ public sealed class DoorService
 
     private async Task OpenBlockingCore(GameObject door, CancellationToken cancellationToken)
     {
-        Opening = true;
+        _opening.Add(door.Id);
         try
         {
             using (Steps.Task("opening the door that blocks her"))
@@ -131,18 +138,18 @@ public sealed class DoorService
         }
         finally
         {
-            Opening = false;
+            _opening.Remove(door.Id);
         }
     }
 
     /// <summary>
-    /// True when <paramref name="door"/> is worth a try between her and a monster: no door is being opened and it is
+    /// True when <paramref name="door"/> is worth a try between her and a monster: it is not being opened already and it is
     /// not one that would not open.
     /// </summary>
     public bool CanTry(AreaId area, GameObject door)
     {
         ArgumentNullException.ThrowIfNull(door);
-        return !Opening && !_stuckDoors.Contains((area, door.Position));
+        return !_opening.Contains(door.Id) && !_stuckDoors.Contains((area, door.Position));
     }
 
     /// <summary>
@@ -157,7 +164,7 @@ public sealed class DoorService
     {
         var closedDoor = door;
         Log($"A closed {closedDoor.Class} at {closedDoor.Position} is between her and {name}: opening it.");
-        Opening = true;
+        _opening.Add(closedDoor.Id);
         try
         {
             bool opened;
@@ -176,7 +183,7 @@ public sealed class DoorService
         }
         finally
         {
-            Opening = false;
+            _opening.Remove(closedDoor.Id);
         }
     }
 

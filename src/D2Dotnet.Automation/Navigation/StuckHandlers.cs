@@ -146,8 +146,8 @@ public sealed class DoorStuckHandler : IStuckHandler
     private async Task<StuckResolution> TryCore(StuckContext context, CancellationToken cancellationToken)
     {
         var player = _player.Player();
-        if (context.Failures % 3 != 0 || _doors.Opening
-            || _reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && player.Position.DistanceTo(o.Position) <= 6)
+        if (context.Failures % 3 != 0
+            || _reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && !_doors.IsOpening(o.Id) && player.Position.DistanceTo(o.Position) <= 6)
                 .MinBy(o => player.Position.DistanceTo(o.Position)) is not { } door)
             return StuckResolution.NotMine;
         // A closed door is what is in the way.
