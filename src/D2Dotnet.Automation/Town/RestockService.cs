@@ -272,8 +272,13 @@ public sealed partial class RestockService
                 var cheapMana = goods.Where(g => g.IsPotionOf(PotionType.Mana)).Select(g => g.Class).DefaultIfEmpty(mana).Min();
                 // (For as many as there are gems and cells for: what is left over would lie in the inventory.)
                 var wantedEach = CubePotionsWanted();
-                await _shops.BuyAsync(ui, cheapHealing, Math.Min(InventoryRoom.FreeCellsOf(Carried()) / 2, Math.Max(0, wantedEach - Carried().Count(i => i.IsHealingPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _shops.BuyAsync(ui, cheapMana, Math.Min(InventoryRoom.FreeCellsOf(Carried()), Math.Max(0, wantedEach - Carried().Count(i => i.IsManaPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (A cell kept for each rejuvenation's gem, taken from the stash after: the mana potions bought last took every
+                // cell left, "No room to take the Normal ChippedDiamond from the stash", no rejuvenation made, and the nine
+                // Minor Mana Potions went into her belt and were drunk in the Chaos Sanctuary; run3819 21:31-21:34, 21
+                // December 2026.)
+                var gemCells = wantedEach / 3;
+                await _shops.BuyAsync(ui, cheapHealing, Math.Min((InventoryRoom.FreeCellsOf(Carried()) - gemCells) / 2, Math.Max(0, wantedEach - Carried().Count(i => i.IsHealingPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _shops.BuyAsync(ui, cheapMana, Math.Min(InventoryRoom.FreeCellsOf(Carried()) - gemCells, Math.Max(0, wantedEach - Carried().Count(i => i.IsManaPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // Spares of mana beside the belt only for a build that asks for them (the built-in ones while their mana is small:
