@@ -118,7 +118,10 @@ public sealed partial class GameReader
         }
     }
 
-    // The skill list linked at +0x08 from the list's first skill; a later entry for the same skill replaces an earlier one.
+    // The skill list linked at +0x08 from the list's first skill. A skill she has points in and an item's charges of it are two
+    // entries: the points are the one without charges, the charges the other's. (An item with Cloak of Shadows at level 13 in
+    // charges read as 13 points, over her 1: the panel showed "Cloak of Shadows 13, 39 points spent" at 27, run3827 00:42,
+    // 22 December 2026.) Otherwise a later entry replaces an earlier one.
     internal IReadOnlyDictionary<SkillId, SkillPoints> ReadSkills(nuint skillList)
     {
         var skills = new Dictionary<SkillId, SkillPoints>();
@@ -128,16 +131,26 @@ public sealed partial class GameReader
             unchecked
             {
                 var id = (SkillId)Process.ReadUInt16(Process.ReadPointer(skill));
-                skills[id] = new SkillPoints(
+                var read = new SkillPoints(
                     Level: Process.ReadUInt16(skill + 0x38),
                     Quantity: Process.ReadUInt16(skill + 0x40),
                     Charges: Process.ReadUInt16(skill + 0x48));
+                skills[id] = skills.TryGetValue(id, out var before) ? Merged(before, read) : read;
                 skill = Process.ReadPointer(skill + 0x08);
             }
         }
 
         return Freeze(skills);
     }
+
+    // Two entries of one skill: the points spent from the one without charges, the charges from the one with them.
+    internal static SkillPoints Merged(SkillPoints before, SkillPoints read) =>
+        (before.Charges, read.Charges) switch
+        {
+            (0, > 0) => before with { Charges = read.Charges },
+            ( > 0, 0) => read with { Charges = before.Charges },
+            _ => read,
+        };
 
     // Six 32-bit flag words at +0xB50 (Reign of the Warlock; +0xAD0 before): bit b of word i is state 32 * i + b. Found
     // by drinking an antidote: bit 18 of word 5 (state 178, Antidote) at +0xB64.
