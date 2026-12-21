@@ -142,18 +142,22 @@ public sealed class DiabloSealsTactic : IBossTactic
 
         bot.Proof("the seals open");
         bool DiabloNear() => bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m));
+        // Diablo lying dead: killed while she was in town (by her mercenary, or the arrows on their way), so no fight of hers
+        // saw it. (Down to 3 % at 13:43:15, she went home; back at 13:43:42 he died in 0.3 s, and she waited and hunted the
+        // seals for a Diablo who never came for 14 minutes, out of the game, the kill to do again; run3780, 21 December 2026.)
+        bool DiabloDead() => bot.ReadCorpses().Any(m => m.Class == MonsterId.Diablo);
         async Task WaitForDiablo(CancellationToken cancellationToken)
         {
             // Mana up before he comes (she met him at 2%, after the teleports round the seals: one cast, then running).
             await _steps.MarkAsync("waiting for Diablo at the star", cancellationToken).ConfigureAwait(false);
             await _services.TopUpManaAsync(70, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.WalkAsync(star, arriveWithin: 10, until: DiabloNear, what: "the pentagram", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.WalkAsync(star, arriveWithin: 10, until: () => DiabloNear() || DiabloDead(), what: "the pentagram", cancellationToken: cancellationToken).ConfigureAwait(false);
             var waitUntil = clock.Time.GetUtcNow().AddSeconds(20);
-            while (!DiabloNear() && clock.Time.GetUtcNow() < waitUntil)
+            while (!DiabloNear() && !DiabloDead() && clock.Time.GetUtcNow() < waitUntil)
             {
                 await bot.FightNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
                 // (Half a second between fights, ended the moment he is near: before, the half second ran out first.)
-                await clock.UntilAsync(DiabloNear, TimeSpan.FromMilliseconds(500), "TerrorsEndQuest.WaitForDiablo", cancellationToken).ConfigureAwait(false);
+                await clock.UntilAsync(() => DiabloNear() || DiabloDead(), TimeSpan.FromMilliseconds(500), "TerrorsEndQuest.WaitForDiablo", cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -162,9 +166,18 @@ public sealed class DiabloSealsTactic : IBossTactic
         // hunted round the seals, and Diablo waited for again.
         for (var hunt = 0; ; hunt++)
         {
+            if (!DiabloNear() && DiabloDead())
+            {
+                Log("Diablo lies dead: killed while she was away.");
+                bot.Proof("Diablo killed");
+                return true;
+            }
+
             await WaitForDiablo(cancellationToken).ConfigureAwait(false);
             if (DiabloNear())
                 break;
+            if (DiabloDead())
+                continue;
             if (hunt >= 2)
                 throw new NavigationStuckException("Diablo did not come (a seal boss still alive?).");
             Log("Diablo did not come: hunting the seal bosses still alive round the seals.");

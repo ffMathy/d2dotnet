@@ -256,6 +256,27 @@ public sealed partial class Act4QuestsTests
     }
 
     [Fact]
+    public async Task Diablo_lying_dead_when_she_comes_back_ends_the_wait_for_him()
+    {
+        // (run3780: Diablo died at 3 % while she was in town; back, she waited and hunted the seals for him 14 minutes.)
+        var (bot, services, log) = World();
+        SealsWorld(bot);
+        bot.OnTopUpMana = _ =>
+        {
+            if (bot.Calls.Contains("Proof the seals open"))
+                bot.Put("Corpses", new List<Monster> { Unit(MonsterId.Diablo, new Point(1505, 1500), id: 99) });
+        };
+        var quest = new TerrorsEnd(services, new DiabloSealsTactic(services));
+
+        await quest.RunAsync(Context);
+
+        Assert.DoesNotContain("FightBoss Diablo", bot.Calls);
+        Assert.Contains("Diablo lies dead: killed while she was away.", log.Lines);
+        Assert.DoesNotContain(log.Lines, l => l.Contains("did not come", StringComparison.Ordinal));
+        Assert.Contains("TalkTo Tyrael2 6", bot.Calls);
+    }
+
+    [Fact]
     public async Task A_seal_boss_not_met_at_its_seal_is_hunted_there_and_Diablo_waited_for_again()
     {
         var (bot, services, log) = World();

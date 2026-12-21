@@ -215,6 +215,9 @@ public sealed partial class QuestServices
     /// <summary>The monsters about her (no safe point).</summary>
     public IReadOnlyList<Monster> ReadMonsters() => _reader.ReadMonsters();
 
+    /// <summary>The dead monsters about her (no safe point).</summary>
+    public IReadOnlyList<Monster> ReadCorpses() => _reader.ReadCorpses();
+
     /// <summary>
     /// Where the nearest unit of <paramref name="monster"/> stands, read from every unit of the game's monster table, also
     /// those <see cref="ReadMonsters"/> leaves out as never fought (Baal on his throne gives no experience); null when none is

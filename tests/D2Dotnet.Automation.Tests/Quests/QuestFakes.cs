@@ -163,6 +163,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         "Inventory" => Game.Snapshot.Inventory,
         "Objects" => Game.Snapshot.Objects,
         "Monsters" => Game.Snapshot.Monsters,
+        "Corpses" => Game.Last.GetValueOrDefault("Corpses") ?? new List<Monster>(),
         "MonsterUnits" => Game.Last.GetValueOrDefault("MonsterUnits") ?? new List<(int Class, uint Mode, Point Position)>(),
         "Quests" => (object)Game.Snapshot.Quests,
         "Menus" => default(OpenMenus),
