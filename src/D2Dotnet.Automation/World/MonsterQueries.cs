@@ -168,6 +168,9 @@ public sealed class MonsterQueries
     public bool IsImmuneEveryGame(MainPlayer player, Monster monster)
     {
         ArgumentNullException.ThrowIfNull(monster);
+        // (Nothing rolled on it: as it is, it is in every game.)
+        if (monster.Mods.Count == 0)
+            return IsImmune(player, monster);
         int[] fixedMods = monster.Type == MonsterType.SuperUnique && _data.Monsters.Find(monster.Class) is { } info
                           && _data.SuperUniques.FirstOrDefault(u => u.MonsterCode == info.Code) is { } unique
             ? [.. new[] { unique.Mods.First, unique.Mods.Second, unique.Mods.Third }.Where(m => m != 0)]

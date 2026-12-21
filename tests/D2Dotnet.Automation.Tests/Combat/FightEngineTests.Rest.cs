@@ -661,10 +661,22 @@ public sealed partial class FightEngineTests
         Assert.Equal([new UnitId(1)], fights);
         Assert.Equal(["Andariel found"], f.Fight.Proofs);
         // Immune to every skill she has: not fought, and a new game for other modifiers.
-        f.World.Monsters[0] = Foe(2, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768);
-        f.Roles.Unhurt.Add(new UnitId(2));
+        f.World.Monsters[0] = Foe(2, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.Unique, life: 32_768) with { Mods = [9] };
+        f.Roles.UnhurtByRoll.Add(new UnitId(2));
         await Assert.ThrowsAsync<TooDangerousException>(() => plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Her)));
         Assert.Equal([new UnitId(1)], fights);
+        Assert.Contains("Andariel immune", f.Fight.Proofs);
+    }
+
+    [Fact]
+    // (The Grand Vizier of Chaos, fire enchanted in every game: a new game would bring him back the same.)
+    public async Task A_boss_immune_to_her_in_every_game_is_not_left_for_another_game()
+    {
+        var f = new Fixture();
+        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, f.Clock);
+        f.World.Monsters.Add(Foe(2, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
+        f.Roles.Unhurt.Add(new UnitId(2));
+        Assert.False(await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Her)));
         Assert.Contains("Andariel immune", f.Fight.Proofs);
     }
 
@@ -698,9 +710,9 @@ public sealed partial class FightEngineTests
     public async Task A_boss_immune_to_her_is_left_when_her_mercenary_dies_or_takes_nothing_off_it()
     {
         var f = new Fixture();
-        f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
+        f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.Andariel, type: MonsterType.Unique, life: 32_768) with { Mods = [9] });
         f.World.Monsters.Add(Foe(3, new Point(110, 100), kind: MonsterId.Guard, life: 32_768));
-        f.Roles.Unhurt.Add(new UnitId(1));
+        f.Roles.UnhurtByRoll.Add(new UnitId(1));
         var boss = new BossContext(m => m.Id.Value == 1, "Grand Vizier of Chaos", f.Roles.Her);
         var started = f.Now;
         await Assert.ThrowsAsync<TooDangerousException>(() => ByMercenary(f).FightAsync(boss));
@@ -716,9 +728,9 @@ public sealed partial class FightEngineTests
     public async Task Her_mercenary_a_moment_behind_her_is_not_taken_for_dead_but_gone_for_good_he_is()
     {
         var f = new Fixture();
-        f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
+        f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.Andariel, type: MonsterType.Unique, life: 32_768) with { Mods = [9] });
         var mercenary = Foe(3, new Point(110, 100), kind: MonsterId.Guard, life: 32_768);
-        f.Roles.Unhurt.Add(new UnitId(1));
+        f.Roles.UnhurtByRoll.Add(new UnitId(1));
         var boss = new BossContext(m => m.Id.Value == 1, "Grand Vizier of Chaos", f.Roles.Her);
         var started = f.Now;
         // (She hopped out of the guards: he stands beside her again 1.5 s later, and kills.)
@@ -733,7 +745,7 @@ public sealed partial class FightEngineTests
 
         f.Clock.OnWait = null;
         f.World.Monsters.Clear();
-        f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
+        f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.Andariel, type: MonsterType.Unique, life: 32_768) with { Mods = [9] });
         started = f.Now;
         await Assert.ThrowsAsync<TooDangerousException>(() => ByMercenary(f).FightAsync(boss));
         Assert.InRange((f.Now - started).TotalSeconds, 2.9, 4);

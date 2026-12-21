@@ -837,6 +837,9 @@ public sealed partial class FightEngineTests
 
         public HashSet<UnitId> Unhurt { get; } = [];
 
+        // Unhurt only while it carries a modifier: one rolled for this game, which a new game may not roll again.
+        public HashSet<UnitId> UnhurtByRoll { get; } = [];
+
         public bool Retreating => false;
 
         public bool Travelling => false;
@@ -853,7 +856,8 @@ public sealed partial class FightEngineTests
 
         public MapGrid? KnownGrid => _grid;
 
-        public bool CanHurt(MainPlayer player, Monster monster) => !Unhurt.Contains(monster.Id);
+        public bool CanHurt(MainPlayer player, Monster monster) =>
+            !Unhurt.Contains(monster.Id) && !(UnhurtByRoll.Contains(monster.Id) && monster.Mods.Count > 0);
 
         /// <summary>The boss fight's call of the fight of one monster (stage 36), else none.</summary>
         public Action<UnitId, int>? OnFight { get; set; }
