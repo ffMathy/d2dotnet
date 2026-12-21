@@ -58,6 +58,7 @@ public sealed class LayTraps : IFightTactic
     public int Order => 1650;
 
     // The traps thrown lately, by when and where, counted until they stand (one call's moments of one fight; old ones drop).
+    // (Count: how many of hers stood within reach of the target once those landed: those standing before and those laid.)
     private readonly List<(DateTime At, Point Spot, int Count)> _thrown = [];
 
     // How long a thrown trap is counted before it stands: a cap on its landing, whose end is the unit read at the spot (the
@@ -86,10 +87,13 @@ public sealed class LayTraps : IFightTactic
         // 2026: "2 laid by it; 0 of hers standing before", twice at one Doom Knight).
         var now = _clock.Time.GetUtcNow().UtcDateTime;
         _thrown.RemoveAll(t => now - t.At > Landing);
-        var thrown = _thrown.Where(t => t.Spot.DistanceTo(spot) <= TrapPlacement.SpotRadius).Sum(t => t.Count);
         var reach = TrapPlacement.Reach(_reader.Database, trap);
         var standing = traps.Count(t => t.Position.DistanceTo(target.Position) <= Math.Max(TrapPlacement.SpotRadius, reach - TrapPlacement.FromTarget));
-        var missing = Math.Max(0, TrapPlacement.Missing(trap, target.Position, traps, profile.Style.Traps, reach) - Math.Max(0, thrown - standing));
+        // (Still in the air: those a throw by this spot expected standing, less those that stand now. Counted against those
+        // standing before the throw, not against all: "1 laid; 3 of hers standing before" twice in a second at one Arach,
+        // the first not yet landed, as three stood before it, run3827 00:39:19, 22 December 2026.)
+        var inFlight = _thrown.Where(t => t.Spot.DistanceTo(spot) <= TrapPlacement.SpotRadius).Select(t => t.Count - standing).DefaultIfEmpty(0).Max();
+        var missing = Math.Max(0, TrapPlacement.Missing(trap, target.Position, traps, profile.Style.Traps, reach) - Math.Max(0, inFlight));
         var name = SkillWords.Of(trap);
         // No more than her mana pays for: the game takes a cast without the mana as nothing, and the loop counted it laid.
         // (Kessra, 72 mana, "5 Lightning Sentry traps laid by it" at 20 each, then "4 laid; 1 of hers standing": run3825
@@ -106,7 +110,7 @@ public sealed class LayTraps : IFightTactic
             // fight.)
             if (laid == 0)
                 return TacticResult.Pass;
-            _thrown.Add((now, spot, laid));
+            _thrown.Add((now, spot, standing + laid));
             // (With hers standing before and how far from the spot: whether they ran out or the spot moved on.)
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name} trap{(laid == 1 ? "" : "s")} laid by it; "
                 + $"{traps.Count} of hers standing before{(traps.Count > 0 ? $", at {string.Join(", ", traps.Take(5).Select(t => t.Position.DistanceTo(spot).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)))} from the spot" : "")}; its reach {reach}, {standing} of hers within it of {session.Said} ({string.Join(", ", traps.Take(5).Select(t => $"{t.Class} {t.Position.DistanceTo(target.Position):F0}"))}).");
