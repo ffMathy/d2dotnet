@@ -82,7 +82,16 @@ public sealed class SearchForCain : QuestActivity
         if (bot.Player().Area != AreaId.Tristram)
         {
             // Once the stones opened, the key is gone and the stones open again without it (in any later game).
-            if (!bot.HasItem(ItemId.ScrollOfInifuss) && !bot.HasItem(ItemId.KeyToTheCairnStones) && !StonesOpened())
+            // (Not again once they stayed shut without them at the quest's same state: run3809-3810, 21 December 2026, Kessra
+            // walked to the stones and clicked them at every try, 1.5 minutes each, Rakanishu's pack about them, before the
+            // tree; the stones open without the key only once the key has opened them, which changes the quest's state.)
+            var shutAt = (bot.Player().Name, bot.Difficulty, bot.QuestState(Quest));
+            if (!bot.HasItem(ItemId.ScrollOfInifuss) && !bot.HasItem(ItemId.KeyToTheCairnStones) && !StonesOpened() && _shutWithoutKey.Contains(shutAt))
+            {
+                Log("Neither the scroll nor the key, and the Cairn Stones stayed shut without them at this state of the quest: the scroll first.");
+                await FetchTheScroll(cancellationToken).ConfigureAwait(false);
+            }
+            else if (!bot.HasItem(ItemId.ScrollOfInifuss) && !bot.HasItem(ItemId.KeyToTheCairnStones) && !StonesOpened())
             {
                 // Neither the scroll nor its key, the stones perhaps opened before unnoticed (in Nightmare the key was
                 // gone after a try the bot took for failed, and the tree gave nothing in any later game): the stones
@@ -96,6 +105,7 @@ public sealed class SearchForCain : QuestActivity
                 }
                 catch (AutomationStoppedException shut)
                 {
+                    _shutWithoutKey.Add(shutAt);
                     Log($"{shut.Message} The scroll, then.");
                 }
 
@@ -145,6 +155,10 @@ public sealed class SearchForCain : QuestActivity
     // The character opened the Cairn Stones once: a file per character and difficulty, as the quest status bits for it are
     // not known. (Per difficulty: in Nightmare the stones stayed shut for a key the file said was spent in Normal.)
     // (cairn-stones-<character>[-<difficulty>].txt, BotStores.QuestProgress.)
+    // The character's (outlives a game): the quest's states at which the stones were tried without the scroll or the key and
+    // stayed shut, by her name and difficulty.
+    private readonly HashSet<(string Name, Difficulty Difficulty, QuestStatus State)> _shutWithoutKey = [];
+
     private bool StonesOpened() => _progress.CairnStonesOpened(Services.Player().Name, Services.Difficulty);
 
     private void MarkStonesOpened() =>
