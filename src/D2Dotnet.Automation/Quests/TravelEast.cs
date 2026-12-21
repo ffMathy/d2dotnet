@@ -70,6 +70,12 @@ public sealed class TravelEast : QuestActivity
                           || await Services.WaitThroughCinematicAsync(nextTown, seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false);
         // Diablo dead, Tyrael opens a red portal beside him to Harrogath, and his menu offers no way east: through the
         // portal (3.5 minutes of menu tries got nowhere). Any portal but a town portal near the guide.
+        // (Units are read only near her: from Jamella's she saw neither Tyrael nor his portal, judged there was none, and
+        // killed Diablo once more for it; run3783, 14:36:41, 21 December 2026. So to where the level places the guide first.)
+        if (OnlyByPortal && !bot.ReadMonsters().Any(m => m.Class == guide)
+            && bot.NpcPresets().Where(p => p.ClassId == (int)guide).Select(p => (Point?)p.Position).FirstOrDefault() is { } home)
+            await Services.Bus.InvokeAsync(new WalkTo(Services.Grid.GridHere(), home, ArriveWithin: 8, Fight: false,
+                () => bot.ReadMonsters().FirstOrDefault(m => m.Class == guide) is { } seen && bot.ReadPlayer()?.Position.DistanceTo(seen.Position) <= 12), cancellationToken).ConfigureAwait(false);
         if (bot.ReadMonsters().FirstOrDefault(m => m.Class == guide) is { } npc
             && bot.ReadObjects().FirstOrDefault(o => o.Class != ObjectId.TownPortal && o.Class.ToString().Contains("Portal", StringComparison.Ordinal)
                 && o.Position.DistanceTo(npc.Position) < 15) is { } portal)
