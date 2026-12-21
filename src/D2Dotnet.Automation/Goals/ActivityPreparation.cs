@@ -159,6 +159,15 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
 
     private AreaId Town => _roles.Traveler.Town;
 
+    // The town of a later act the quest is in, whose waypoint she has (every town's is hers once she has been in its act).
+    private AreaId? TownAhead(IActivity activity)
+    {
+        if (activity is not IQuestActivity quest || quest.Quest.Act() is var act && act <= _roles.Act.Act.Act
+            || !_roles.Waypoints.HasBeenInAct(act, _roles.Act.Act.Act))
+            return null;
+        return _roles.Reader.Database.Levels.FirstOrDefault(l => l.Act == act && l.Id.IsTown())?.Id;
+    }
+
     // A Book of Skill (Radament's) carried: read (a right click in the inventory), for its skill point.
     private async Task ReadBooksAsync(CancellationToken cancellationToken)
     {
@@ -238,14 +247,14 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
 
     /// <inheritdoc />
     public Task PrepareAsync(IActivity activity, bool choresDone, CancellationToken cancellationToken = default) =>
-        PrepareCore(choresDone, cancellationToken);
+        PrepareCore(activity, choresDone, cancellationToken);
 
     /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     private StepScope? _steps;
 
-    private async Task PrepareCore(bool choresDone, CancellationToken cancellationToken)
+    private async Task PrepareCore(IActivity activity, bool choresDone, CancellationToken cancellationToken)
     {
         if (!_calibrated)
         {
@@ -344,6 +353,16 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
         await CollectRewards(cancellationToken).ConfigureAwait(false);
         await ReadBooksAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _roles.Events.Publish(new RewardsWaiting([.. _roles.Rewards.Waiting().Select(QuestRewards.NameOf)]));
+        if (Player().Area == Town && !choresDone && TownAhead(activity) is { } ahead)
+        {
+            // The visit in the town of the act the quest is in, when she has been there: its shops sell what that act
+            // needs. (A new game put Sereth in the Rogue Encampment on her way to Diablo: Akara sells Minor potions only
+            // (misc.txt: Greater ones from Jamella and Malah), her six mana potions were gone two minutes into the River
+            // of Flame, and she fought on at 0 mana; run3766, 21 December 2026.)
+            Log($"The town chores in {ahead}, where the quest is, not in {Town}: its shops have what that act needs.");
+            await _roles.Bus.InvokeAsync(new Navigation.TravelTo(ahead), cancellationToken).ConfigureAwait(false);
+        }
+
         if (Player().Area == Town && !choresDone)
         {
             await _roles.Bus.InvokeAsync(new VisitTown(_roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full), cancellationToken).ConfigureAwait(false);
