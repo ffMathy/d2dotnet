@@ -221,3 +221,7 @@ const D2Dotnet.Automation.Town.ProfileRestockPlan.MostDryColumns = 1 -> int
 const D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.DryAmongPack = 3 -> int
 D2Dotnet.Automation.Goals.PriorityActivitySelector.Checks.get -> System.Collections.Generic.IReadOnlyList<(string! Title, long Milliseconds)>!
 D2Dotnet.Automation.World.MonsterQueries.IsImmuneEveryGame(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Navigation.LootInterjection.Doors.get -> D2Dotnet.Automation.Navigation.DoorService?
+D2Dotnet.Automation.Navigation.LootInterjection.Doors.init -> void
+D2Dotnet.Automation.Navigation.ShrineAndChestInterjection.Doors.get -> D2Dotnet.Automation.Navigation.DoorService?
+D2Dotnet.Automation.Navigation.ShrineAndChestInterjection.Doors.init -> void

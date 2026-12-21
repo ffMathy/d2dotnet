@@ -41,8 +41,15 @@ public sealed class LootInterjection : IInterjection
     /// <inheritdoc/>
     public int Priority => 200;
 
-    /// <summary>Always: the pick-up looks for itself.</summary>
-    public bool Wants(InterjectionContext context) => true;
+    /// <summary>Unless a door is being opened: the pick-up looks for itself.</summary>
+    // (Not while a door is being opened: the walk up to it is on its way somewhere, and the detour may need that door. The
+    // walk to a door between her and a Banished went to a chest behind it, stood 15 s at it, "Blocked: going round", as the
+    // door being opened is skipped by the stuck handler and the path's doors; 34 s in all, run3821 22:29:39-22:30:25,
+    // 21 December 2026.)
+    public bool Wants(InterjectionContext context) => Doors is not { Opening: true };
+
+    /// <summary>The doors: none of this while one is being opened (null: always).</summary>
+    public DoorService? Doors { get; init; }
 
     /// <inheritdoc/>
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 63: the pick-up awaited.)</remarks>
