@@ -50,15 +50,18 @@ public static class MercenaryServiceHandler
         return service.HireWithSaleGoldAsync(ui, cancellationToken);
     }
 
-    /// <summary>Gears him.</summary>
+    /// <summary>Gears him, then carries again what was parked in the stash to make room for a swapped one's gear.</summary>
     /// <param name="command">The command.</param>
     /// <param name="service">The service that does it.</param>
+    /// <param name="stash">Where her things were parked while his gear was in her bag.</param>
     /// <param name="ui">The panels' clicks.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    public static Task Handle(GearMercenary command, MercenaryService service, Steps.Panels.GameUi ui, CancellationToken cancellationToken)
+    public static async Task Handle(GearMercenary command, MercenaryService service, StashService stash, Steps.Panels.GameUi ui, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(service);
-        return service.GearMercenaryAsync(ui, cancellationToken);
+        ArgumentNullException.ThrowIfNull(stash);
+        await service.GearMercenaryAsync(ui, cancellationToken).ConfigureAwait(false);
+        await stash.ReturnParkedAsync(cancellationToken).ConfigureAwait(false);
     }
 }

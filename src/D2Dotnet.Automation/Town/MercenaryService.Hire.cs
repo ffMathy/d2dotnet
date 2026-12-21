@@ -107,8 +107,8 @@ public sealed partial class MercenaryService
         var mercenaryWantsGold = false;
         // One the field showed of another kind: swapped for the next of Greiz's list (one a visit, judged again in the
         // field), up to four tries, with 10,000 gold or more.
-        // Never one who wears gear: a new one comes bare, and his armour, helm and polearm were bought again each time
-        // (a 106,496 Gothic Plate among them; 284,603 gold on mercenary gear in one day). His aura matters far less.
+        // Never one who wears gear without taking it off first: a new one came bare, and his armour, helm and polearm were bought
+        // again each time (a 106,496 Gothic Plate among them; 284,603 gold on mercenary gear in one day).
         var geared = inventory.Items.Any(i => i.Location == ItemLocation.Mercenary);
         // (Stage 46: the hirer of her plan's town: Greiz in Lut Gholein for every build before, Kashya for an Act 1 Rogue.)
         var hireIn = _profiles.For(_roles.Player.Player().Class).Mercenary.HireIn;
@@ -118,7 +118,13 @@ public sealed partial class MercenaryService
         // for his gear, Sereth's Act 1 Rogue followed her through Act 2 and died at every try for Radament, 20 December 2026.)
         var otherAct = hired && HirelingOf(kind) is { } wanted
                        && _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is { } follows && follows.Class != wanted;
-        var swap = hired && State.RightMercenaryKind == false && (!geared || otherAct) && State.NextHireEntry < 4 && total >= 10_000 && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
+        // (A geared one of the wrong kind of her plan's own hirelings too, his gear taken off first and worn again by the next:
+        // Sereth's Act 2 Guard was a Defiance one, never swapped for her plan's Blessed Aim as he wore gear, while her attack
+        // rating of 81 at level 26 missed the Chaos Sanctuary's monsters; "not Act2Offensive (states Defiance ...)" four times,
+        // run3763-3765, 21 December 2026. The guides' Act 2 mercenary for a bow or javelin Amazon: Icy Veins' Bowazon,
+        // Blessed Aim or Might; maxroll.gg's Amazon levelling guide.)
+        var wrongKind = geared && HirelingOf(kind) is not null && !IsRogue(kind);
+        var swap = hired && State.RightMercenaryKind == false && (!geared || otherAct || wrongKind) && State.NextHireEntry < 4 && total >= 10_000 && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
         if (!hired && (State.MercenaryDead ?? geared) && !WorthBringingBack(total))
         {
             State.MercenaryDead = true;
@@ -151,6 +157,15 @@ public sealed partial class MercenaryService
         }
         if (swap)
             Log(_logger, $"The mercenary is not {kind}: {hirer}'s entry {State.NextHireEntry + 1} instead.");
+        // His gear kept for the next one: room made for it in her bag first, what she carries parked in the stash meanwhile
+        // (carried again once the new one wears it), never dropped. (The swap at 00:03:21, run3757, 21 December 2026, had no
+        // room for his Studded Leather and Helm: "put down, to be picked up again" on the town's ground.)
+        if (swap && geared && !await _roles.Bus.InvokeAsync<bool>(new ParkInStash([.. inventory.Items.Where(i => i.Location == ItemLocation.Mercenary)], new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false))
+        {
+            Log(_logger, $"The mercenary is not {kind}, but her bag has no room for his gear even with the stash's help: kept as he is.");
+            return mercenaryWantsGold;
+        }
+
         if (swap && geared && !await StripMercenaryAsync(ui, cancellationToken).ConfigureAwait(false))
             return mercenaryWantsGold;
 
