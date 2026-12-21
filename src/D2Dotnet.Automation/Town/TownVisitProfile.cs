@@ -256,12 +256,15 @@ public sealed class TownVisitProfile
         new(TownTaskNames.AnnounceQuickVisit),
         new(TownTaskNames.RepairBroken),
         new(TownTaskNames.ReplaceBroken),
-        new(TownTaskNames.RefillBelt),
-        new(TownTaskNames.TopUpPotions),
         // (Her mercenary brought back when he is dead: before a boss the trip home is made for him (MercenaryService.
         // BringBackBeforeBoss), and a quick visit without him sent her back for him every 12 s, five tries of Andariel in a
         // minute, run3669 22:08:28-22:08:52, 19 December 2026. Nothing done while he lives.)
+        // (Before the potions, as in the full visit: the trip for him was weighed with the upkeep kept, the potions then took
+        // 1,900 of it, and his resurrection waited for it again: off gold farming from the Chaos Sanctuary with three seals
+        // open, run3775 11:12:35-11:12:47, 21 December 2026.)
         new(TownTaskNames.HireMercenary, "a mercenary wanted at her side: hired again if he is gone"),
+        new(TownTaskNames.RefillBelt),
+        new(TownTaskNames.TopUpPotions),
         // (Every try at a hard boss starts with a quick visit: run2778 made 12 and no whole one, and with 2.5 million she
         // never gambled. What a gamble gave is identified, and sold when of no use, in the same visit.)
         new(TownTaskNames.Gamble, "over a million gold: rings, amulets and circlets gambled at the act's gambler")
