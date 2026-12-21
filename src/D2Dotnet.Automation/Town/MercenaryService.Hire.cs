@@ -124,7 +124,7 @@ public sealed partial class MercenaryService
         // run3763-3765, 21 December 2026. The guides' Act 2 mercenary for a bow or javelin Amazon: Icy Veins' Bowazon,
         // Blessed Aim or Might; maxroll.gg's Amazon levelling guide.)
         var wrongKind = geared && HirelingOf(kind) is not null && !IsRogue(kind);
-        var swap = hired && State.RightMercenaryKind == false && (!geared || otherAct || wrongKind) && State.NextHireEntry < 4 && total >= 10_000 && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
+        var swap = hired && KnownKind() == false && (!geared || otherAct || wrongKind) && State.NextHireEntry < 4 && total >= SwapGold && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
         if (!hired && (State.MercenaryDead ?? geared) && !WorthBringingBack(total))
         {
             State.MercenaryDead = true;
@@ -267,6 +267,7 @@ public sealed partial class MercenaryService
                 State.NextHireEntry = entry + 1;
                 State.MercenaryDead = false;
                 (State.RightMercenaryKind, State.MercenaryBesideSince) = (null, DateTime.MaxValue);
+                RememberKind(null);
                 Log(_logger, $"Hired a mercenary at {hirer} (the list's entry {entry + 1}); whether he is {kind} shows out of town.");
                 _roles.Proof.Proof("hired a mercenary");
                 MercenaryBought();

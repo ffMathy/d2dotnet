@@ -189,3 +189,5 @@ D2Dotnet.Automation.Town.MercenaryService.Upkeep.get -> System.Func<int>?
 D2Dotnet.Automation.Town.MercenaryService.Upkeep.init -> void
 *REMOVED*static D2Dotnet.Automation.Town.MercenaryServiceHandler.Handle(D2Dotnet.Automation.Town.GearMercenary! command, D2Dotnet.Automation.Town.MercenaryService! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 static D2Dotnet.Automation.Town.MercenaryServiceHandler.Handle(D2Dotnet.Automation.Town.GearMercenary! command, D2Dotnet.Automation.Town.MercenaryService! service, D2Dotnet.Automation.Town.StashService! stash, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Town.MercenaryService.Store.get -> D2Dotnet.Automation.Persistence.IPersistentStore?
+D2Dotnet.Automation.Town.MercenaryService.Store.init -> void

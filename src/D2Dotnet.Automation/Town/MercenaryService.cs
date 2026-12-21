@@ -317,7 +317,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // at every try for Radament, run3736-3740, 20 December 2026.)
         if (HirelingOf(kind) is { } hireling && beside.Class != hireling)
         {
-            State.RightMercenaryKind = false;
+            RememberKind(State.RightMercenaryKind = false);
             Log(_logger, $"The mercenary is not {kind} (a {beside.Class}, not a {hireling}): swapped at the next town visit with 10,000 gold, his gear taken off first.");
             return;
         }
@@ -327,7 +327,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         {
             if (IsRogueKind(beside, _reader.ReadMissiles().Where(m => MayBeHis(m, player, _reader.Database.MissileHazards, _reader.ReadMonsters())), kind) is not { } rogue)
                 return;
-            State.RightMercenaryKind = rogue;
+            RememberKind(State.RightMercenaryKind = rogue);
             Log(_logger, rogue
                 ? $"The mercenary is {kind} (his arrows are of its element)."
                 : $"The mercenary is not {kind} (a {beside.Class} whose arrows are not of its element): swapped at the next town visit only if he wears nothing.");
@@ -339,7 +339,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         if (_roles.Act.Act.Difficulty != Difficulty.Nightmare
             && !player.HasState(StateId.Defiance) && !player.HasState(StateId.Prayer) && !player.HasState(StateId.BlessedAim))
             return;
-        State.RightMercenaryKind = IsKind(player, kind, _roles.Act.Act.Difficulty);
+        RememberKind(State.RightMercenaryKind = IsKind(player, kind, _roles.Act.Act.Difficulty));
         Log(_logger, State.RightMercenaryKind.Value
             ? $"The mercenary is {kind} (states {string.Join(", ", player.States)})."
             : $"The mercenary is not {kind} (states {string.Join(", ", player.States)}): swapped at the next town visit only if he wears nothing.");
@@ -500,8 +500,37 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // run2875 to run2877, 16 December 2026.)
     public bool WorthBringingBack(int gold) =>
         State.NeededAgainstImmunes || State.NeededForBoss
+        // (One of the wrong kind, dead, with the gold for the swap after: brought back, so that his gear comes off for the
+        // next one, not lost with him. Sereth's Defiance guard died at 06:44 with a Bardiche, a Blood Helm and a set Chain
+        // Mail, and stayed dead with 14,470 gold: "he lived less than 10 minutes"; run3766, 21 December 2026. One of no known
+        // kind too, in gear, with that gold: brought back, his kind is seen.)
+        || (KnownKind() == false || KnownKind() is null && _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary))
+           && gold >= ResurrectionCostAtMost() + SwapGold
         || Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is not { Died: { } died } life
         || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter || gold >= ResurrectionCostAtMost() + GoldForHim();
+
+    // The gold she keeps for a swap of a mercenary of the wrong kind: a new hire and his first resurrections.
+    private const int SwapGold = 10_000;
+
+    /// <summary>Where his kind is kept between runs of the bot (a dead one's kind cannot be seen); none: this run only.</summary>
+    public Persistence.IPersistentStore? Store { get; init; }
+
+    private Persistence.StoreKey KindKey() =>
+        Persistence.StoreKey.ForCharacterDifficulty("mercenary-kind", _roles.Player.Player().Name, _roles.Act.Act.Difficulty);
+
+    // His kind as seen in the field, kept for the next run: a swap of the bot found him dead and of no known kind, and the
+    // wrong one was kept (run3766, 21 December 2026). Null: none seen since the last hire.
+    private void RememberKind(bool? right)
+    {
+        if (Store is null)
+            return;
+        if (right is { } known)
+            Store.Set(KindKey(), known);
+        else
+            Store.Remove(KindKey());
+    }
+
+    private bool? KnownKind() => State.RightMercenaryKind ?? Store?.Get<bool?>(KindKey());
 
     private DateTime _levelReadAt = DateTime.MinValue;
 

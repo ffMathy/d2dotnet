@@ -116,7 +116,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new MercenaryService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<ShopService>(),
             sp.Get<GoldService>(), sp.Get<InventoryPanel>(), sp.Get<GearEvaluator>(), sp.Get<MercenaryState>(), sp.Get<TownServiceRoles>(), sp.Late<ITraveler>(),
             sp.Get<IWaypointRegistry>(), sp.Get<IGoldRequests>(), sp.Log<MercenaryService>(), sp.Get<ICharacterProfileProvider>())
-            { Deaths = new MercenaryDeathRecord(sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()), GoldKept = () => sp.Get<BaseHunter>().GoldKept(), Upkeep = () => sp.Get<Upkeep>().Gold(), Outfits = sp.Get<OutfitPlanner>(), Steps = sp.Get<StepScope>() });
+            { Deaths = new MercenaryDeathRecord(sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()), GoldKept = () => sp.Get<BaseHunter>().GoldKept(), Upkeep = () => sp.Get<Upkeep>().Gold(), Store = sp.GetService<D2Dotnet.Automation.Persistence.IPersistentStore>(), Outfits = sp.Get<OutfitPlanner>(), Steps = sp.Get<StepScope>() });
         services.TryAddRole<IMercenaryKindCheck, MercenaryService>();
         services.TryAddSingleton(sp => new BaseHunter(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GameDatabase>(), sp.Get<ShopService>(), sp.Get<GearEvaluator>(),
             sp.Get<RunewordPlanner>(), sp.Get<MercenaryService>(), sp.Get<TownServiceRoles>(), sp.Late<ITraveler>(), sp.Get<IWaypointRegistry>(), sp.Log<BaseHunter>(),
