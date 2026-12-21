@@ -193,3 +193,4 @@ D2Dotnet.Automation.Town.MercenaryService.Store.get -> D2Dotnet.Automation.Persi
 D2Dotnet.Automation.Town.MercenaryService.Store.init -> void
 D2Dotnet.Automation.Town.MercenaryService.Mover.get -> D2Dotnet.Automation.Items.ItemMover?
 D2Dotnet.Automation.Town.MercenaryService.Mover.init -> void
+D2Dotnet.Automation.Navigation.DoorService.ForgetGame() -> void

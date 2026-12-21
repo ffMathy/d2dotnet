@@ -75,6 +75,9 @@ public sealed class DoorService
     /// <summary>True while <paramref name="door"/> itself is being opened.</summary>
     internal bool IsOpening(UnitId door) => _opening.Contains(door);
 
+    /// <summary>A new game: its doors are other units (an opening cut off by leaving the game is not one any more).</summary>
+    public void ForgetGame() => _opening.Clear();
+
     /// <summary>True when the door at <paramref name="at"/> in <paramref name="area"/> would not open (a wall from now on).</summary>
     public bool IsStuck(AreaId area, Point at) => _stuckDoors.Contains((area, at));
 
