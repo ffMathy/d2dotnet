@@ -317,7 +317,7 @@ public sealed partial class GameReader
                     Mode = mode,
                     IsHovered = hover is { } h && h.Is(UnitType.Monster, id),
                     Stats = stats,
-                    CannotBeKilled = Database.Monsters.Find(monsterClass) is { Killable: false },
+                    CannotBeKilled = _unkillable.Value.Contains(monsterClass),
                 });
             }
         }
