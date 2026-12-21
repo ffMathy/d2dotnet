@@ -16,6 +16,17 @@ public sealed class NavigationMemory
     /// <summary>Warps that could not be entered (the map's seed, from, to): no waypoint that leads straight back to one.</summary>
     public HashSet<(uint Seed, AreaId From, AreaId To)> StuckWarps { get; } = [];
 
+    /// <summary>
+    /// How often a failed seam was walked again as the only way left (by act seed, from and to): at most
+    /// <see cref="OnlyWayRetryLimit"/> times. (Run3759 02:27-02:29: to and fro at the River of Flame's edge marked the one seam
+    /// into the Chaos Sanctuary failed; with no route left, every waypoint back to the river sent her home by portal, twenty
+    /// times, until the travel's step limit stopped the bot.)
+    /// </summary>
+    public Dictionary<(uint Seed, AreaId From, AreaId To), int> OnlyWayRetries { get; } = [];
+
+    /// <summary>How often a failed seam that is the only way is walked again.</summary>
+    public const int OnlyWayRetryLimit = 3;
+
     /// <summary>Waypoints that did not take her (not activated after all): not tried again in this game, unless activated.</summary>
     public HashSet<AreaId> FailedWaypoints { get; } = [];
 

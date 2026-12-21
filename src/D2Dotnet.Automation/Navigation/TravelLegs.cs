@@ -337,6 +337,19 @@ public sealed class RouteLeg : ITravelLeg
             route = act.FindRoute(here, area, _memory.FailedSeamsOf(act.Seed));
         }
 
+        // The only way left over a seam that failed her before (a walk to and fro in fire or among monsters, not a closed
+        // way): walked again, a few times, rather than to town and back to it by waypoint without end.
+        if (route is null && act.FindRoute(here, area) is { } past
+            && past.FirstOrDefault(s => _memory.FailedSeams.Contains((act.Seed, s.From.Id, s.To.Id)) && (s.Exits[0].Kind == ExitKind.Warp || _seams.IsWalkable(s))) is { } failed
+            && _memory.OnlyWayRetries.GetValueOrDefault((act.Seed, failed.From.Id, failed.To.Id)) < NavigationMemory.OnlyWayRetryLimit)
+        {
+            var key = (act.Seed, failed.From.Id, failed.To.Id);
+            _memory.OnlyWayRetries[key] = _memory.OnlyWayRetries.GetValueOrDefault(key) + 1;
+            _memory.FailedSeams.Remove(key);
+            Log($"The only way to {area} is from {failed.From.Id} into {failed.To.Id}, which failed her before: tried again ({_memory.OnlyWayRetries[key]} of {NavigationMemory.OnlyWayRetryLimit}).");
+            route = Route(here, area);
+        }
+
         return route;
     }
 
