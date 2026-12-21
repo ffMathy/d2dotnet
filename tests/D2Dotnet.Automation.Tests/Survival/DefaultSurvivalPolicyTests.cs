@@ -423,6 +423,11 @@ public sealed class DefaultSurvivalPolicyTests
             Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2 }));
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2, Timers = dry.Timers with { LastFleeToTown = Now.AddSeconds(-30) } }));
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)] }));
+        // A caster whose weapon fights on in Normal: on against one, to town among a pack (she does not walk into one to swing).
+        var swings = dry with { SwingsWithoutMana = true, Fights = CombatKind.Trapper, TownPortals = 2 };
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(swings with { Enemies = [Foe(15)] }));
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(swings with { Enemies = [Foe(15), Foe(16), Foe(17)] }).Action);
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(swings with { Fights = CombatKind.Melee, Enemies = [Foe(15), Foe(16), Foe(17)] }));
         // A rejuvenation fills mana too: one beyond the two kept for her life.
         Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no mana potion left") { BeltPotion = Rejuvenation, Emergency = true, Need = PotionType.Mana },
             Policy.Evaluate(dry with { Mana = 10, Belt = BeltOf(Rejuvenation, Rejuvenation, Rejuvenation) }));

@@ -84,6 +84,12 @@ public sealed partial class BeltRefiller : IBeltRefill
         // and 3 rejuvenations in the belt, 4 spares in the bag, and the mercenary died at 17% with nothing given him.)
         var noHealing = inventory.Belt.Items.Count(i => i.IsHealingPotion) <= 1
             && inventory.Items.Any(i => i.Location == ItemLocation.Inventory && i.IsHealingPotion);
+        // No mana potion left in the belt and spares in the bag, as urgent as healing: only a build that lives on mana carries
+        // spare mana (ProfileRestockPlan), and it cannot fight without. (Run3816, 19:46:09-19:47:34, 21 December 2026: Kessra,
+        // a Trap Assassin, her one mana column empty, at 1 to 3 mana for 85 s among Burning Dead in Tal Rasha's Tomb, "no shot"
+        // again and again, her spare mana potions in the bag, moved at last at 19:48:14 once all was quiet.)
+        noHealing |= !inventory.Belt.Items.Any(i => i.IsManaPotion)
+            && inventory.Items.Any(i => i.Location == ItemLocation.Inventory && i.IsManaPotion);
         // (A potion at a time cost 1.5 s standing with the inventory open, every 8 s: a row's worth of room at once.)
         if (!noHealing && inventory.Belt.Rows * 4 - inventory.Belt.Items.Count < 4)
             return;

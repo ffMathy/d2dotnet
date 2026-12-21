@@ -407,11 +407,17 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // as the flight to heal. (Run3815, 19:00:21-19:00:54, 21 December 2026: Kessra, a Trap Assassin of level 14, at 0 to
         // 3 mana of 71 for 33 s in Radament's Sewers, "no shot" at Radament with 10 monsters about, her life 77% to 35%, then
         // the game left and the Sewers came back whole, five tries in 15 minutes.)
-        if (c.Mana < 5 && !c.Retreating && !c.SwingsWithoutMana && c.EnemiesWithin(20).Any()
+        // (A weapon that fights on fights one at a time: a build from afar does not walk into a pack to swing. Run3816,
+        // 19:47:20-19:47:26: at 1 mana among 5 to 9 Burning Dead in Tal Rasha's Tomb, "not walking into them", no swing.)
+        if (c.Mana < 5 && !c.Retreating && (!c.SwingsWithoutMana || c.Fights is not CombatKind.Melee && c.EnemiesWithin(20).Count() >= DryAmongPack)
+            && c.EnemiesWithin(20).Any()
             && (PortalClose(c) || c.TownPortals > 0 && c.Now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1)))
             return new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {c.Mana}%, no mana potion left and {c.EnemiesWithin(20).Count()} monsters about: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true };
         return SurvivalDecision.Continue;
     }
+
+    /// <summary>The monsters within 20 among which a caster's weapon no longer stands in for her mana.</summary>
+    public const int DryAmongPack = 3;
 
     // The weakest potion of the belt that, with those at work, gives what is needed; the strongest when none does; null when
     // what works already will do, or nothing she has gives more.
