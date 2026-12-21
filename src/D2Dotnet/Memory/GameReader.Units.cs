@@ -213,6 +213,8 @@ public sealed partial class GameReader
                     continue;
                 var missileClass = (int)Process.ReadUInt32(unit + 0x04);
                 var id = new UnitId(Process.ReadUInt32(unit + 0x08));
+                if (id.Value == uint.MaxValue)
+                    continue; // (a unit being freed, as in ReadMonsterTable)
                 // A missile moves like a monster: the dynamic path's whole-subtile position.
                 var path = Process.ReadPointer(unit + 0x38);
                 var position = new Point(Process.ReadUInt16(path + 0x02), Process.ReadUInt16(path + 0x06));
@@ -276,6 +278,10 @@ public sealed partial class GameReader
                 var data = Process.ReadBytes(unit, 144).AsSpan();
                 var monsterClass = (MonsterId)BinaryPrimitives.ReadUInt32LittleEndian(data[0x04..]);
                 var id = new UnitId(BinaryPrimitives.ReadUInt32LittleEndian(data[0x08..]));
+                // (A unit the game is freeing has the id 0xFFFFFFFF, and two such were read at once in the Chaos Sanctuary:
+                // every dictionary of monsters by id threw, and the game was left; run3767, 07:02:42, 21 December 2026.)
+                if (id.Value == uint.MaxValue)
+                    continue;
                 var unitData = (nuint)BinaryPrimitives.ReadUInt64LittleEndian(data[0x10..]);
                 var typeFlag = Process.ReadByte(unitData + 0x1A);
                 // The unique modifiers (monumod.txt ids, 0 ending the list) after the type flag, the last animation
@@ -367,6 +373,8 @@ public sealed partial class GameReader
 
                 var objectClass = (ObjectId)Process.ReadUInt32(unit + 0x04);
                 var id = new UnitId(Process.ReadUInt32(unit + 0x08));
+                if (id.Value == uint.MaxValue)
+                    continue; // (a unit being freed, as in ReadMonsterTable)
                 var mode = Process.ReadUInt32(unit + 0x0c);
                 var path = Process.ReadPointer(unit + 0x38);
                 var position = new Point(Process.ReadUInt16(path + 0x10), Process.ReadUInt16(path + 0x14));
