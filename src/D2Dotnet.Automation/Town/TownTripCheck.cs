@@ -142,7 +142,11 @@ public sealed partial class TownTripCheck
             return false;
         // A potion, a scroll or a small gem is never worth the half minute there and back, whatever else she could sell: town has
         // them for next to nothing, and the next chest drops another. (Run 2716, 21:46:03: to town for an antidote.)
-        if (KeepPolicy.IsSupply(item) || item.IsAntidotePotion || item.IsThawingPotion || item.IsType(ItemTypeCode.StaminaPotion))
+        // (Plain arrows and bolts too: every act's shop sells them. A stack of Bolts sent her out of the Tal Rasha's Tomb she
+        // farmed gold in, and sold for 7 gold, the game lost with the portal back among five monsters; run3777 11:50:02-11:50:23,
+        // 21 December 2026.)
+        if (KeepPolicy.IsSupply(item) || item.IsAntidotePotion || item.IsThawingPotion || item.IsType(ItemTypeCode.StaminaPotion)
+            || item.Class is ItemId.Arrows or ItemId.Bolts && item.Quality is ItemQuality.LowQuality or ItemQuality.Normal or ItemQuality.Superior)
             return false;
         int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
