@@ -173,7 +173,8 @@ public sealed class ClassChecksItemsTownTests
                 // Evil not completed (the respec's use on disk aside).
                 var oldWanted = characterClass == CharacterClass.Sorceress && energy > 45 && completed;
                 // (Stage 44: the Hammerdin asks at 19 in Normal whatever her Energy; she is 30 here.)
-                var expected = characterClass == CharacterClass.Paladin ? completed : oldWanted;
+                // (The Trap Assassin asks from 24 in Normal whatever her Energy, for Lightning Sentry: she is 30 here.)
+                var expected = characterClass is CharacterClass.Paladin or CharacterClass.Assassin ? completed : oldWanted;
                 Assert.Equal(expected, D2Dotnet.Automation.Activities.RespecActivity.Wanted(profile, With(characterClass, energy), Difficulty.Normal, _ => completed));
             }
         }
