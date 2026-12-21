@@ -351,6 +351,9 @@ public class GameDatabaseTests
             m => Assert.False(db.Monsters.Find(m)?.IsSummoner, m.ToString()));
         Assert.True(db.Monsters.Find(MonsterId.UndeadStygianDoll)?.ExplodesOnDeath);
         Assert.False(db.Monsters.Find(MonsterId.StygianDoll)?.ExplodesOnDeath);
+        // (The game never lets these die: an empty killable column.)
+        Assert.All(new[] { MonsterId.CatapultSpotterSiegeName, MonsterId.CatapultSpotterS, MonsterId.BaalTaunt }, m => Assert.False(db.Monsters.Find(m)?.Killable, m.ToString()));
+        Assert.All(new[] { MonsterId.Zombie, MonsterId.Diablo, MonsterId.BarricadeTower }, m => Assert.True(db.Monsters.Find(m)?.Killable, m.ToString()));
         // What makes the makers first: every kind of sand maggot before its eggs, its queen before it, the young last.
         Assert.All(new[] { MonsterId.SandMaggotQueen, MonsterId.WorldKillerQueen }, m => Assert.Equal(3, db.Monsters.Find(m)?.MakerRank));
         Assert.All(new[] { MonsterId.SandMaggot, MonsterId.RockWorm, MonsterId.Devourer, MonsterId.GiantLamprey, MonsterId.WorldKiller }, m => Assert.Equal(2, db.Monsters.Find(m)?.MakerRank));

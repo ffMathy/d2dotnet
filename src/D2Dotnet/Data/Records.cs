@@ -78,6 +78,13 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     /// </summary>
     public int MakerRank { get; init; }
 
+    /// <summary>
+    /// False for a monster the game never lets die (an empty <c>killable</c> column: the Catapult Spotters of the siege,
+    /// Baal's taunting image); every arrow at them is lost (Sereth shot a spotter 16 times, its life 100% all along,
+    /// Bloody Foothills, 21 December 2026).
+    /// </summary>
+    public bool Killable { get; init; } = true;
+
     /// <summary>True when the monster blows up as it dies, at what stands beside it (the <c>deathDmg</c> column: the undead Fetishes, Flayers and Stygian Dolls, the siege beasts).</summary>
     public bool ExplodesOnDeath { get; init; }
 

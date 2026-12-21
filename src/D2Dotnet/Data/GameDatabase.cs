@@ -395,7 +395,7 @@ public sealed partial class GameDatabase
     {
         var t = GetRequiredTable("monstats");
         int code = t.GetRequiredColumnIndex("Id"), nameKey = t.GetColumnIndex("NameStr");
-        int ai = t.GetColumnIndex("AI"), spawn = t.GetColumnIndex("spawn"), explodes = t.GetColumnIndex("deathDmg");
+        int ai = t.GetColumnIndex("AI"), spawn = t.GetColumnIndex("spawn"), explodes = t.GetColumnIndex("deathDmg"), killable = t.GetColumnIndex("killable");
         var skills = Enumerable.Range(1, 8).Select(n => t.GetColumnIndex("Skill" + n)).Where(c => c >= 0).ToArray();
         var elements = Enumerable.Range(1, 3).Select(n => t.GetColumnIndex($"El{n}Type")).Where(c => c >= 0).ToArray();
         // (Poison from its skills and their missiles too: skills.txt's and missiles.txt's EType pois and ELen, frames.)
@@ -434,6 +434,7 @@ public sealed partial class GameDatabase
                 Spawn = spawned,
                 IsSummoner = spawned.Length > 0 || skills.Any(c => SummoningSkills.Contains(t.GetString(r, c))),
                 ExplodesOnDeath = t.GetInt32(r, explodes) != 0,
+                Killable = killable < 0 || t.GetInt32(r, killable) != 0,
                 DrainsMana = elements.Any(c => t.GetString(r, c) == "mana"),
                 Curses = skills.Any(c => cursing.Contains(t.GetString(r, c))),
                 HealsOthers = skills.Any(c => healing.Contains(t.GetString(r, c))),

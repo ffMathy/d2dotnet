@@ -164,7 +164,10 @@ public sealed record Monster
 
     /// <summary>A monster that cannot be fought as a normal enemy (it cannot be targeted, or is part of another monster).</summary>
     public bool IsUntargetable => Class is MonsterId.BaalTaunt or MonsterId.Act5Combatant or MonsterId.Act5Combatant2 or MonsterId.BarricadeTower
-        || IsSubmerged;
+        || IsSubmerged || CannotBeKilled;
+
+    /// <summary>A monster the game never lets die (monstats.txt's empty <c>killable</c>: the siege's Catapult Spotters).</summary>
+    public bool CannotBeKilled { get; init; }
 
     /// <summary>
     /// The river's tentacles (Water Watcher, River Stalker and Stygian Watcher limbs and heads: monstats AI Tentacle,
