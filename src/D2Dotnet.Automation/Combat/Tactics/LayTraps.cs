@@ -91,6 +91,11 @@ public sealed class LayTraps : IFightTactic
         var standing = traps.Count(t => t.Position.DistanceTo(target.Position) <= Math.Max(TrapPlacement.SpotRadius, reach - TrapPlacement.FromTarget));
         var missing = Math.Max(0, TrapPlacement.Missing(trap, target.Position, traps, profile.Style.Traps, reach) - Math.Max(0, thrown - standing));
         var name = SkillWords.Of(trap);
+        // No more than her mana pays for: the game takes a cast without the mana as nothing, and the loop counted it laid.
+        // (Kessra, 72 mana, "5 Lightning Sentry traps laid by it" at 20 each, then "4 laid; 1 of hers standing": run3825
+        // 23:59:54, 22 December 2026.)
+        if (_mana.ManaCostOf(player, trap) is > 0 and var cost)
+            missing = Math.Min(missing, (int)Math.Floor((player.GetStat(StatId.Mana) ?? 0) / cost));
         if (missing > 0)
         {
             await Steps.MarkAsync($"laying {name} traps by {session.Said}", cancellationToken).ConfigureAwait(false);
