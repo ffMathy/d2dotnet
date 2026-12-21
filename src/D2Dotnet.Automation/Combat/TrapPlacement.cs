@@ -1,3 +1,4 @@
+using D2Dotnet.Data;
 using System.Collections.Frozen;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -65,15 +66,36 @@ public static class TrapPlacement
     /// stand there (at most <see cref="MaxTraps"/>), less those standing within <see cref="SpotRadius"/>. (Stage 49: the
     /// trap Assassin's two Wake of Fire traps, her profile's <c>CombatStyle.Traps</c>.)
     /// </summary>
-    public static int Missing(SkillId skill, Point spot, IEnumerable<Monster> monsters, int count)
+    // (Her traps as GameReader.ReadTraps gives them: standing, the dying already left out; no stats read, so no life to ask.)
+    public static int Missing(SkillId skill, Point spot, IEnumerable<Monster> monsters, int count) => Missing(skill, spot, monsters, count, SpotRadius);
+
+    /// <summary>
+    /// How far a trap of <paramref name="skill"/> looks for a target (subtiles): its unit's AI's fourth parameter in monstats.txt
+    /// (an Assassin's sentry, 25 for a Lightning Sentry, the wikis' 16.6 yards), or <see cref="SpotRadius"/> when the table has none.
+    /// </summary>
+    public static int Reach(GameDatabase data, SkillId skill)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return Units.TryGetValue(skill, out var unit) && data.Monsters.Find(unit) is { AiParameters: { Count: > 3 } p } && p[3] > 0 ? p[3] : SpotRadius;
+    }
+
+    /// <summary>
+    /// How many traps of <paramref name="skill"/> are missing for <paramref name="count"/> to fire at <paramref name="target"/>:
+    /// those standing with it well within their <paramref name="reach"/> count, wherever they were laid (a spot that moved
+    /// with the target is no reason to lay one more past the game's cap of five, which only takes the place of her oldest).
+    /// (Kessra, the Trap Assassin, laid one Lightning Sentry after another at a Strangler with five of hers standing 2 to 6
+    /// from the spot, as one at 6.3 counted as elsewhere, and ran dry of mana and potions in the Chaos Sanctuary three
+    /// times in a quarter of an hour, run3824 23:40-23:42, 21 December 2026.)
+    /// </summary>
+    public static int Missing(SkillId skill, Point target, IEnumerable<Monster> monsters, int count, int reach)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         if (!Units.TryGetValue(skill, out var unit))
             return 0;
-        // (Traps laid elsewhere do not count: a new one past the cap takes the place of her oldest.)
-        // (Her traps as GameReader.ReadTraps gives them: standing, the dying already left out; no stats read, so no life to ask.)
-        var here = monsters.Count(m => m.Class == unit && m.Position.DistanceTo(spot) <= SpotRadius);
-        return Math.Max(0, Math.Clamp(count, 0, MaxTraps) - here);
+        // (Well within: a step or two of the target's off the edge still leaves it in their fire.)
+        var within = Math.Max(SpotRadius, reach - FromTarget);
+        var near = monsters.Count(m => m.Class == unit && m.Position.DistanceTo(target) <= within);
+        return Math.Max(0, Math.Clamp(count, 0, MaxTraps) - near);
     }
 
     /// <summary>

@@ -87,8 +87,9 @@ public sealed class LayTraps : IFightTactic
         var now = _clock.Time.GetUtcNow().UtcDateTime;
         _thrown.RemoveAll(t => now - t.At > Landing);
         var thrown = _thrown.Where(t => t.Spot.DistanceTo(spot) <= TrapPlacement.SpotRadius).Sum(t => t.Count);
-        var standing = traps.Count(t => t.Position.DistanceTo(spot) <= TrapPlacement.SpotRadius);
-        var missing = Math.Max(0, TrapPlacement.Missing(trap, spot, traps, profile.Style.Traps) - Math.Max(0, thrown - standing));
+        var reach = TrapPlacement.Reach(_reader.Database, trap);
+        var standing = traps.Count(t => t.Position.DistanceTo(target.Position) <= Math.Max(TrapPlacement.SpotRadius, reach - TrapPlacement.FromTarget));
+        var missing = Math.Max(0, TrapPlacement.Missing(trap, target.Position, traps, profile.Style.Traps, reach) - Math.Max(0, thrown - standing));
         var name = SkillWords.Of(trap);
         if (missing > 0)
         {

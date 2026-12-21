@@ -421,6 +421,7 @@ public sealed partial class GameDatabase
         // Succubus witch's Amplify Damage and Weaken.)
         var cursing = CursingSkills();
         var healing = HealingSkills();
+        var aiParameters = Enumerable.Range(1, 8).Select(n => t.GetColumnIndex($"aip{n}")).ToArray();
         var records = GameRows(t, code).Select((r, i) =>
         {
             var spawned = t.GetString(r, spawn);
@@ -431,6 +432,7 @@ public sealed partial class GameDatabase
             return new MonsterInfo((MonsterId)i, t.GetString(r, code), t.GetString(r, nameKey))
             {
                 Ai = t.GetString(r, ai),
+                AiParameters = [.. aiParameters.Select(c => c < 0 ? 0 : t.GetInt32(r, c))],
                 Spawn = spawned,
                 IsSummoner = spawned.Length > 0 || skills.Any(c => SummoningSkills.Contains(t.GetString(r, c))),
                 ExplodesOnDeath = t.GetInt32(r, explodes) != 0,

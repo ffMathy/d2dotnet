@@ -72,6 +72,13 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     public bool IsSummoner { get; init; }
 
     /// <summary>
+    /// Its AI's parameters on Normal, monstats.txt's <c>aip1</c> to <c>aip8</c> in order (0 for an empty one). What each means
+    /// is the AI's: an Assassin's sentry (<c>AssassinSentry</c>) looks for a target within its fourth, 25 subtiles for a
+    /// Lightning Sentry (16.6 yards, as the wikis give its search radius).
+    /// </summary>
+    public IReadOnlyList<int> AiParameters { get; init; } = [];
+
+    /// <summary>
     /// How many kinds come out of it, one from the other, by the <c>spawn</c> column: 0 for one that makes none, 1 for one
     /// that raises or lets out others (a shaman, a nest, a sand maggot's egg), 2 for a maker of makers (a sand maggot: its
     /// eggs, the eggs' young), 3 for a queen of those. The higher, the sooner it is to be killed.

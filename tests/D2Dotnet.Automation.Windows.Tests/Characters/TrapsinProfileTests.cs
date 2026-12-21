@@ -81,6 +81,23 @@ public sealed class TrapsinProfileTests
             Assert.Equal(TrapPlacement.MaxTraps, other.Style.Traps);
     }
 
+    [GoldenFact]
+    // (Run3824 23:40-23:42, 21 December 2026: sentries laid one after another at a Strangler with five of hers standing by.)
+    public void Five_sentries_with_the_target_in_their_reach_are_enough_wherever_they_were_laid()
+    {
+        var data = GoldenGame.Install!.Data;
+        Assert.Equal(25, TrapPlacement.Reach(data, SkillId.LightningSentry));
+        Assert.Equal(25, TrapPlacement.Reach(data, SkillId.ChargedBoltSentry));
+        var target = new Point(100, 100);
+        Monster Sentry(uint id, int x) => new()
+        {
+            Id = new UnitId(id), Class = MonsterId.LightningSentry, Position = new Point(x, 100), Stats = new StatList([new Stat(StatId.Life, 100)]),
+        };
+        // Five at 6 to 20 from it: none missing; two of them 25 and more off: two.
+        Assert.Equal(0, TrapPlacement.Missing(SkillId.LightningSentry, target, [Sentry(1, 106), Sentry(2, 107), Sentry(3, 110), Sentry(4, 115), Sentry(5, 120)], 5, 25));
+        Assert.Equal(2, TrapPlacement.Missing(SkillId.LightningSentry, target, [Sentry(1, 106), Sentry(2, 107), Sentry(3, 110), Sentry(4, 125), Sentry(5, 130)], 5, 25));
+    }
+
     [Fact]
     public void Her_traps_go_two_or_five_at_a_spot_and_fire_blast_is_thrown_while_they_burn()
     {
