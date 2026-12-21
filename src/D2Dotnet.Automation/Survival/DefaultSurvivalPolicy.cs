@@ -400,9 +400,17 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // in this wait 24 s among them, 55% to dead, no potion drunk.)
         // (Not one whose weapon fights on here: a Warlock of level 3 stood 25 s in the Den of Evil for mana, run3608 19
         // December 2026, whose dagger killed a Fallen a round.)
-        return c.Mana < 5 && !c.Retreating && !c.SwingsWithoutMana && !c.EnemiesWithin(20).Any()
-            ? new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {c.Mana}% and no mana potion is left: waiting for it to come back.") { Need = PotionType.Mana }
-            : SurvivalDecision.Continue;
+        if (c.Mana < 5 && !c.Retreating && !c.SwingsWithoutMana && !c.EnemiesWithin(20).Any())
+            return new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {c.Mana}% and no mana potion is left: waiting for it to come back.") { Need = PotionType.Mana };
+        // Among them with none to cast and nothing to drink for it, one whose weapon does not fight on here: to town by portal
+        // for mana potions, what was killed staying dead, not stood among them unable to fight back. Not twice within a minute,
+        // as the flight to heal. (Run3815, 19:00:21-19:00:54, 21 December 2026: Kessra, a Trap Assassin of level 14, at 0 to
+        // 3 mana of 71 for 33 s in Radament's Sewers, "no shot" at Radament with 10 monsters about, her life 77% to 35%, then
+        // the game left and the Sewers came back whole, five tries in 15 minutes.)
+        if (c.Mana < 5 && !c.Retreating && !c.SwingsWithoutMana && c.EnemiesWithin(20).Any()
+            && (PortalClose(c) || c.TownPortals > 0 && c.Now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1)))
+            return new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {c.Mana}%, no mana potion left and {c.EnemiesWithin(20).Count()} monsters about: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true };
+        return SurvivalDecision.Continue;
     }
 
     // The weakest potion of the belt that, with those at work, gives what is needed; the strongest when none does; null when

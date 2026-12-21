@@ -161,7 +161,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
   monster is near, and in the middle of a fight as soon as the belt's last healing potion is drunk.
 - **Out of mana, her weapon**: with no skill she can pay for, a caster swings her staff or dagger at the monster, held
   on it as a melee build's blows are. In Normal she fights on so, and waits for her mana only past Normal, where a swing
-  of hers does too little; there she waits only with nothing near.
+  of hers does too little; there she waits only with nothing near. Among monsters with no mana potion left and a
+  weapon that does not fight on, she goes to town by portal for more, at most once a minute, and comes back through it
+  with what she killed still dead.
 - **Only potions worth a belt slot**: one that heals less than half of the strongest of its kind she carries (a Healing
   Potion beside Super ones) is left on the ground.
 - **Out of a dying cold enchanted monster's reach**: such a monster casts a Frost Nova where it dies. Before her last

@@ -410,15 +410,18 @@ public sealed class DefaultSurvivalPolicyTests
     }
 
     [Fact]
-    public void Out_of_mana_with_none_to_drink_a_caster_waits_and_never_leaves_for_it()
+    public void Out_of_mana_with_none_to_drink_a_caster_waits_or_goes_to_town_for_it_by_portal()
     {
         var wait = new SurvivalDecision(SurvivalAction.WaitForMana, "Mana is at 3% and no mana potion is left: waiting for it to come back.") { Need = PotionType.Mana };
         var dry = Context(life: 80, mana: 3, enemies: [Foe(22)]);
         Assert.Equal(wait, Policy.Evaluate(dry));
         Assert.Equal(wait, Policy.Evaluate(dry with { Class = CharacterClass.Necromancer, UsesMana = true }));
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Class = CharacterClass.Paladin, UsesMana = false }));
-        // Monsters within 20: no standing there, and no flight either while her life holds.
-        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2 }));
+        // Monsters within 20: no standing there; to town by portal for mana, never out of the game for it, and not twice
+        // within a minute.
+        Assert.Equal(new SurvivalDecision(SurvivalAction.Retreat, "Mana is at 3%, no mana potion left and 1 monsters about: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true },
+            Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2 }));
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2, Timers = dry.Timers with { LastFleeToTown = Now.AddSeconds(-30) } }));
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)] }));
         // A rejuvenation fills mana too: one beyond the two kept for her life.
         Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no mana potion left") { BeltPotion = Rejuvenation, Emergency = true, Need = PotionType.Mana },
