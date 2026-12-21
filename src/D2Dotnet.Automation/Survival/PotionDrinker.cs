@@ -183,6 +183,25 @@ public sealed class PotionDrinker
         return _rejuvenations.Count(t => now - t <= RejuvenationPaceWindow);
     }
 
+    /// <summary>She fled with no potion of <paramref name="kind"/> left in her belt, at <paramref name="at"/>.</summary>
+    public void RanDry(PotionType kind, DateTime at)
+    {
+        _dry.Enqueue((kind, at));
+        while (_dry.Count > 0 && at - _dry.Peek().At > RanDryWindow)
+            _dry.Dequeue();
+    }
+
+    /// <summary>
+    /// The times she fled with no potion of <paramref name="kind"/> left in the last <see cref="RanDryWindow"/>: what sizes the
+    /// spares the town buys (<see cref="Town.ProfileRestockPlan"/>). Kept over games, in memory only.
+    /// </summary>
+    public int RanDryLately(PotionType kind, DateTime now) => _dry.Count(d => d.Kind == kind && now - d.At <= RanDryWindow);
+
+    /// <summary>How far back <see cref="RanDryLately"/> counts.</summary>
+    public static readonly TimeSpan RanDryWindow = TimeSpan.FromHours(1);
+
+    private readonly Queue<(PotionType Kind, DateTime At)> _dry = new();
+
     /// <summary>An antidote was drunk at <paramref name="at"/>.</summary>
     public void AntidoteDrunk(DateTime at) => (LastAntidote, LastPotion) = (at, at);
 

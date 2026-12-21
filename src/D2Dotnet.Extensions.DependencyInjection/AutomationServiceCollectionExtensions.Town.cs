@@ -79,6 +79,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             SocketBases = sp.Get<ISocketBases>(),
             DrunkLately = () => sp.Get<PotionDrinker>().RejuvenationsDrunkLately(DateTime.UtcNow),
+            RanDryLately = kind => sp.Get<PotionDrinker>().RanDryLately(kind, DateTime.UtcNow),
             Drinker = sp.Get<PotionDrinker>(),
             Folder = sp.GetService<DataFolder>(),
         });

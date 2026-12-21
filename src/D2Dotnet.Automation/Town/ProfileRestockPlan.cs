@@ -112,7 +112,21 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     // and 0 rejuvenations in her belt" to give him.)
     private int SpareHealingNow() =>
         Profile().Belt.SpareHealing + (HasMercenary() ? MercenarySpareHealing : 0)
-        + (Profile().Style.Kind == CombatKind.Melee ? MeleeSpareHealing : 0);
+        + (Profile().Style.Kind == CombatKind.Melee ? MeleeSpareHealing : 0) + DrySpares(PotionType.Healing);
+
+    /// <summary>
+    /// The times she fled lately with a kind of potion all gone (<see cref="PotionDrinker.RanDryLately"/>); null: none counted.
+    /// </summary>
+    public Func<PotionType, int>? RanDryLately { get; init; }
+
+    /// <summary>The most belt columns' worth of spares added for running dry.</summary>
+    public const int MostDryColumns = 2;
+
+    // A column's worth more for each flight with that kind all gone in the last hour, up to MostDryColumns: the spares sized by
+    // what the areas she fights in take, for every class. (Run3815, 21 December 2026: Kessra, a Trap Assassin of level 14
+    // with a belt of two rows, fled Radament's Sewers five times in 15 minutes with "no healing potion left" and her mana
+    // potions gone, a bag of room and 25,000 gold, her spares one column of healing for the mercenary.)
+    private int DrySpares(PotionType kind) => 4 * Math.Min(MostDryColumns, RanDryLately?.Invoke(kind) ?? 0);
 
     /// <summary>The healing potions a melee build carries in the inventory besides its belt: a belt column's worth.</summary>
     // (A melee build takes the blows she keeps away from: a Barbarian at level 19 left Tal Rasha's Tombs 11 times in four runs
@@ -123,7 +137,8 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     private bool HasMercenary() =>
         _reader.ReadMonsters().Any(m => m.IsMercenary) || _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary);
 
-    int IRestockPlan.SpareMana => Profile().Belt.SpareMana + (UsesMana(_player.Player().Class) && SmallPool() ? SmallPoolSpareMana : 0);
+    int IRestockPlan.SpareMana => Profile().Belt.SpareMana + (UsesMana(_player.Player().Class) && SmallPool() ? SmallPoolSpareMana : 0)
+        + (UsesMana(_player.Player().Class) ? DrySpares(PotionType.Mana) : 0);
 
     /// <summary>
     /// The mana potions a build that lives on mana carries in the inventory besides its belt while her mana is under
