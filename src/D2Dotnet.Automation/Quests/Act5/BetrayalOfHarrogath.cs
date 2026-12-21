@@ -40,7 +40,10 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
             // in town (the travel stopped with "No route from Harrogath to HallsOfVaught").
             await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
             await bot.TalkToAsync(MonsterId.Drehya, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (!bot.ReadObjects().Any(o => o.IsRedPortal))
+            // (Waited for, not read once at the speech's end: three tries in the game she freed Anya in found none, run3786
+            // 15:13:51-15:14:08, and the next game's first did. The cap: the game tells nothing of a portal to come.)
+            if (!bot.ReadObjects().Any(o => o.IsRedPortal)
+                && !await bot.Clock.UntilAsync(() => bot.ReadObjects().Any(o => o.IsRedPortal), TimeSpan.FromSeconds(8), "Betrayal.RedPortal", cancellationToken).ConfigureAwait(false))
                 throw new NavigationStuckException("Anya opened no red portal to Nihlathak's Temple.");
             q.Log("Betrayal of Harrogath: through Anya's red portal to Nihlathak's Temple.");
             bool through = default;
