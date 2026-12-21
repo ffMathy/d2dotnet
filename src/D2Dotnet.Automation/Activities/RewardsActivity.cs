@@ -92,10 +92,7 @@ public sealed class RewardsActivity : QuestActivity
                 QuestId.Act5SiegeOnHarrogath => Services.Acts.SocketBases?.ForLarzuk() is { } forHim
                     && await Services.AnvilAsync(quest, Givers[quest], "Larzuk's sockets", i => i.Id == forHim.Id, cancellationToken: cancellationToken).ConfigureAwait(false),
                 QuestId.Act5BetrayalOfHarrogath => await Services.AnvilAsync(quest, Givers[quest], "Anya's personalizing",
-                    // (Not jewelry: she took off her rare ring and Anya handed it back, the reward still waiting, run3790
-                    // 15:33:52-15:34:18, 21 December 2026; an old forum note says the same of Jamella, Lurker Lounge tid 9499.)
-                    i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique && i.Info?.Type is not ("ring" or "amul"),
-                    cancellationToken: cancellationToken).ConfigureAwait(false),
+                    i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique, cancellationToken: cancellationToken).ConfigureAwait(false),
                 _ => await TalkAsync(quest, cancellationToken).ConfigureAwait(false),
             };
             if (!collected)
