@@ -33,9 +33,11 @@ Warlock is "he", and the overlay speaks of him so.
   items she carries, both read from memory, so Khalim's Eye, Brain, Heart and Flail (one quest in the game) count apart,
   and a quest whose log has moved on starts counting again The count is kept across restarts, but not across a new build of
   the library: tries made by her old way of fighting say nothing of the new one.
-- **An act's guide refuses her**: when the guide to the next act (Warriv, Meshif, Tyrael) will not take her, the act's
+- **An act's guide refuses her**: when the guide to the next act (Warriv, Meshif) will not take her, the act's
   last quest is taken up again although its log counts the boss dead (Duriel killed, Tyrael and Jerhyn not talked to
-  yet), and played to its end before the journey is tried again. What the
+  yet), and played to its end before the journey is tried again. Harrogath is reached only through the red portal Tyrael
+  opens once Diablo is dead in the same game: after the kill she always goes to him, and in a game without that portal
+  she kills Diablo again rather than ask Tyrael's menu, which never offers the way. What the
   monsters of a quest's place are foreseen to do to her is said in the log and never holds it back: only her real tries do.
 - **Gold** when she is broke or saving for something named (her mercenary first of all): a gold hunt that stops for
   champions, uniques and chests only. Broke means less than a town visit needs: what her repairs have cost so far (the most the
