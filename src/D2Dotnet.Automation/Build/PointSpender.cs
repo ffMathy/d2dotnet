@@ -173,10 +173,10 @@ public sealed partial class PointSpender : IPointSpender
                 continue;
             if (Spendable(player, skill) is { } now)
                 return now;
-            // A skill she has that its level holds back (a point a level from its required one): the points wait for it,
-            // as the guides level a main skill a point a level and keep the quests' points for it.
-            if (Level(player, skill) > 0)
-                return null;
+            // A skill she has that its level holds back (a point a level from its required one) passes the point on to the
+            // next step: each level gives one point and lets it take one more, so a point kept for it waits until it is
+            // full, never used before. (Sereth, a Bow Amazon of 24, kept three quests' points for Exploding Arrow at 13 and
+            // fought Diablo's Infector of Souls with Fire Arrow at 4, its next step, run3762, 21 December 2026.)
             // (A step the points are saved for: none spent past it until it can take them.)
             if (i < build.SavePoints.Count && build.SavePoints[i])
                 return null;

@@ -20,8 +20,7 @@ public static partial class Profiles
     /// an area), so Firestorm leads with Molten Boulder after it, then from her first point in Fissure, Fissure; Molten
     /// Boulder's fire is all that is counted of it (skills.txt's EType), so it is no answer to a fire immune, which is left
     /// to the mercenary as the guide's "skip"; Volcano's one point at 38 is in the plan, not cast (the reset comes at
-    /// once); the quests' points Fissure cannot take yet wait for it and go to Firestorm at 26, not at once (CharacterBuild
-    /// spends in plan order and does not skip a capped step, as for the Javazon); the cast range of each phase is a third
+    /// once); the cast range of each phase is a third
     /// of a Fire Ball's flight for Firestorm (its waves' 40 frames at 8, against the Fire Ball's 50 at 20), more for
     /// Fissure (cast at a spot, its cracks round it) and Tornado (75 frames at 8), unproven live; Hurricane is cast as a
     /// fight begins (<see cref="CharacterProfile.FightBuffs"/>), not kept up on the way: it lasts seconds and costs much
