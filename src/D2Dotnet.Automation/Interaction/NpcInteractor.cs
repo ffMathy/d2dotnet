@@ -182,9 +182,12 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                         && Enum.GetName((ObjectId)p.ClassId) is { } name && name.StartsWith(npc.ToString(), StringComparison.Ordinal)
                         // (Or a place holder: Jerhyn stands at JerhynPlaceHolder1 before the palace and at 2 inside it once it
                         // is open, and after Duriel he was looked for at the town's centre, 17 December 2026.)
-                        && (name.Contains("Position", StringComparison.Ordinal) || name.Contains("PlaceHolder", StringComparison.Ordinal)))
+                        // (And Larzuk's: LarzukGreeting where he meets her, LarzukStandard by his forge; with neither he was looked
+                        // for at the town's centre, round and round, run3784, 14:40, 21 December 2026.)
+                        && (name.Contains("Position", StringComparison.Ordinal) || name.Contains("PlaceHolder", StringComparison.Ordinal)
+                            || name.EndsWith("Greeting", StringComparison.Ordinal) || name.EndsWith("Standard", StringComparison.Ordinal)))
                         // (The later place first: where the NPC moves to as the act goes on.)
-                        .OrderBy(p => Enum.GetName((ObjectId)p.ClassId)! is var name && (name.Contains("End", StringComparison.Ordinal) || name.EndsWith('2')) ? 0 : 1))
+                        .OrderBy(p => Enum.GetName((ObjectId)p.ClassId)! is var name && (name.Contains("End", StringComparison.Ordinal) || name.EndsWith('2') || name.EndsWith("Standard", StringComparison.Ordinal)) ? 0 : 1))
                     .Select(p => level.ToWorld(p.Position))
                     .Append(level.ToWorld(new Point(level.Collision!.Width / 2, level.Collision.Height / 2)))
                     .ToList();
