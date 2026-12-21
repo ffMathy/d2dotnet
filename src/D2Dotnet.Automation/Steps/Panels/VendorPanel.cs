@@ -60,10 +60,18 @@ public sealed partial class VendorPanel
     public GameUi Ui => _ui;
 
     /// <summary>
-    /// The gold she can spend: carried and stashed (the game pays a vendor, the smith's repairs included, from the stash
-    /// once what she carries runs out: no trip to the stash for it).
+    /// The gold she can spend: carried and on her own page of the stash (the game pays a vendor, the smith's repairs
+    /// included, from her page once what she carries runs out: no trip to the stash for it). Not the shared pages', which
+    /// the shops do not draw on (https://us.forums.blizzard.com/en/d2r/t/shared-stash-gold/15461).
     /// </summary>
-    public int Purse() => _reader.ReadInventory() is var i ? i.Gold + i.StashGold.Sum() : 0;
+    public int Purse() => Payable(_reader.ReadInventory());
+
+    /// <summary>The gold the game's shops take from <paramref name="inventory"/>: what she carries, then her own page of the stash.</summary>
+    public static int Payable(Inventory inventory)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        return inventory.Gold + inventory.StashGold.FirstOrDefault();
+    }
 
     /// <summary>True when a vendor's goods are in memory: the shop is open.</summary>
     public bool IsOpen() => _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Vendor);
@@ -268,6 +276,15 @@ public sealed partial class VendorPanel
                 break;
             if (_reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is not { } goods)
                 break;
+            // Not clicked for when its price is more than she has: the shop takes nothing, and the click and the wait for it
+            // are time lost. (Run3809, 16:58:35-42, 21 December 2026: Kessra, a new Assassin with 8 gold, clicked a Tome of
+            // Identify, scrolls, a potion and a key, 1.7 s each, none taken.)
+            if (MostItCosts(goods) is { } cost && cost > Purse())
+            {
+                LogTooDear(_logger, item, cost, Purse());
+                break;
+            }
+
             await WaitToBuyAsync("Shop.Buy", cancellationToken).ConfigureAwait(false);
             var gold = Purse();
             var had = Carried(item);
@@ -458,6 +475,9 @@ public sealed partial class VendorPanel
 
     [LoggerMessage(Level = LogLevel.Information, Message = "No price read for the {Item} on tab {Page} at {X},{Y} within a second: the tooltip read \"{Tooltip}\" (the one before it: {Same}); {Where}.")]
     private static partial void LogNoPrice(ILogger logger, string item, int page, int x, int y, string tooltip, bool same, string where);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Not buying the {Item}: it costs {Cost:N0} gold, and she has {Gold:N0} the shop takes.")]
+    private static partial void LogTooDear(ILogger logger, ItemId item, int cost, int gold);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Quality} {Item} for {Gold} gold.")]
     private static partial void LogBoughtThis(ILogger logger, ItemQuality quality, ItemId item, int gold);

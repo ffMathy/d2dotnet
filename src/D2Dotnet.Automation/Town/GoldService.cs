@@ -119,11 +119,7 @@ public sealed partial class GoldService
     /// The gold the game's shops take: what she carries, then the stash's personal tab; not the shared pages'
     /// (https://us.forums.blizzard.com/en/d2r/t/shared-stash-gold/15461).
     /// </summary>
-    public static int WithinReach(Inventory inventory)
-    {
-        ArgumentNullException.ThrowIfNull(inventory);
-        return inventory.Gold + inventory.StashGold.FirstOrDefault();
-    }
+    public static int WithinReach(Inventory inventory) => VendorPanel.Payable(inventory);
 
     /// <summary>
     /// Makes <paramref name="wanted"/> gold payable in a shop: what <see cref="WithinReach"/> lacks of it taken out of the

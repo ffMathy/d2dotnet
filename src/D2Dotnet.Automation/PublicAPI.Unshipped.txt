@@ -208,3 +208,4 @@ D2Dotnet.Automation.Interaction.NpcInteractor.Panels.get -> D2Dotnet.Automation.
 D2Dotnet.Automation.Interaction.NpcInteractor.Panels.init -> void
 D2Dotnet.Automation.Combat.CastReach.Difficulty.get -> System.Func<D2Dotnet.Difficulty?>?
 D2Dotnet.Automation.Combat.CastReach.Difficulty.init -> void
+static D2Dotnet.Automation.Steps.Panels.VendorPanel.Payable(D2Dotnet.Game.Inventory! inventory) -> int
