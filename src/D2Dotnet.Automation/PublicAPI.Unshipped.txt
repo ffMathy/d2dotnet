@@ -217,5 +217,5 @@ D2Dotnet.Automation.Survival.PotionDrinker.RanDryLately(D2Dotnet.Game.PotionType
 static readonly D2Dotnet.Automation.Survival.PotionDrinker.RanDryWindow -> System.TimeSpan
 D2Dotnet.Automation.Town.ProfileRestockPlan.RanDryLately.get -> System.Func<D2Dotnet.Game.PotionType, int>?
 D2Dotnet.Automation.Town.ProfileRestockPlan.RanDryLately.init -> void
-const D2Dotnet.Automation.Town.ProfileRestockPlan.MostDryColumns = 2 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.MostDryColumns = 1 -> int
 const D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.DryAmongPack = 3 -> int

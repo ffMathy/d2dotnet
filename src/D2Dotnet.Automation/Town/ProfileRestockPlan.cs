@@ -120,7 +120,9 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     public Func<PotionType, int>? RanDryLately { get; init; }
 
     /// <summary>The most belt columns' worth of spares added for running dry.</summary>
-    public const int MostDryColumns = 2;
+    // (Two columns of each, on top of the mercenary's and the small pool's spares, filled her bag with 17 potions: a runeword's
+    // runes found no room, run3817 20:40-20:45, 21 December 2026.)
+    public const int MostDryColumns = 1;
 
     // A column's worth more for each flight with that kind all gone in the last hour, up to MostDryColumns: the spares sized by
     // what the areas she fights in take, for every class. (Run3815, 21 December 2026: Kessra, a Trap Assassin of level 14

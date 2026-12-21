@@ -70,6 +70,17 @@ public sealed partial class RunewordCrafter
                 .MaxBy(p => p.Gain * p.Chance);
             if (plan is null)
                 return made;
+            // Room in the bag for the base and every rune from the stash at once, before any is taken: else the base went out of
+            // the stash and back in at every visit, the runes finding no room after it. (Run3817, 20:40:42, 20:41:41 and
+            // 20:45:52, 21 December 2026: a Large Shield for Ancients' Pledge taken and stashed again three times, "No room to
+            // take the Normal RalRune", her bag at 6 cells free: Khalim's Will and the spares.)
+            if (!RoomFor(plan, _reader.ReadInventory().Items))
+            {
+                if (_noRoomSaid.Add(plan.Runeword.Name))
+                    _roles.Proof.Failure($"Runeword: no room in her bag for the {WantedGuard.NameOf(plan.Base)} and the runes of {plan.Runeword.Name} at once ({InventoryRoom.FreeCellsOf(carried.Where(i => i.Location == ItemLocation.Inventory).ToList())} cells free): it waits.");
+                return made;
+            }
+
             if (plan.Base.Location != ItemLocation.Inventory)
             {
                 if (!await _bus.InvokeAsync<bool>(new TakeFromStash([plan.Base], $"for {plan.Runeword.Name}"), cancellationToken).ConfigureAwait(false))
@@ -95,6 +106,26 @@ public sealed partial class RunewordCrafter
         }
 
         return made;
+    }
+
+    // Said once a runeword and game run: no room for it.
+    private readonly HashSet<string> _noRoomSaid = [];
+
+    // True when the base (from the stash) and the runes not carried fit in the bag together, laid out anew as the take does.
+    private static bool RoomFor(RunewordPlan plan, IReadOnlyList<Item> items)
+    {
+        var bag = items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+        var taken = new List<Item>();
+        if (plan.Base.Location != ItemLocation.Inventory)
+            taken.Add(plan.Base);
+        foreach (var group in plan.Runeword.Runes.GroupBy(r => r))
+        {
+            var missing = group.Count() - bag.Count(i => i.Class == group.Key);
+            taken.AddRange(items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.StackedStash && i.Class == group.Key)
+                .Take(Math.Max(0, missing)));
+        }
+
+        return InventoryRoom.FitsLaidOut(bag, taken);
     }
 
     // A runeword her runes make once is not put in a poor base when a shop here sells a far better one (see
