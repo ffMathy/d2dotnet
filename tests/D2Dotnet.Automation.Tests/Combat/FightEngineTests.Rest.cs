@@ -660,10 +660,10 @@ public sealed partial class FightEngineTests
         Assert.True((await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Her))));
         Assert.Equal([new UnitId(1)], fights);
         Assert.Equal(["Andariel found"], f.Fight.Proofs);
-        // Immune to every skill she has: not fought, and false.
+        // Immune to every skill she has: not fought, and a new game for other modifiers.
         f.World.Monsters[0] = Foe(2, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768);
         f.Roles.Unhurt.Add(new UnitId(2));
-        Assert.False((await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Her))));
+        await Assert.ThrowsAsync<TooDangerousException>(() => plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Her)));
         Assert.Equal([new UnitId(1)], fights);
         Assert.Contains("Andariel immune", f.Fight.Proofs);
     }
@@ -703,12 +703,12 @@ public sealed partial class FightEngineTests
         f.Roles.Unhurt.Add(new UnitId(1));
         var boss = new BossContext(m => m.Id.Value == 1, "Grand Vizier of Chaos", f.Roles.Her);
         var started = f.Now;
-        Assert.False(await ByMercenary(f).FightAsync(boss));
+        await Assert.ThrowsAsync<TooDangerousException>(() => ByMercenary(f).FightAsync(boss));
         Assert.InRange((f.Now - started).TotalSeconds, 60, 70);
         // Dead: at once.
         f.World.Monsters[1] = f.World.Monsters[1] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
         started = f.Now;
-        Assert.False(await ByMercenary(f).FightAsync(boss));
+        await Assert.ThrowsAsync<TooDangerousException>(() => ByMercenary(f).FightAsync(boss));
         Assert.True(f.Now - started < TimeSpan.FromSeconds(1));
     }
 
@@ -735,7 +735,7 @@ public sealed partial class FightEngineTests
         f.World.Monsters.Clear();
         f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
         started = f.Now;
-        Assert.False(await ByMercenary(f).FightAsync(boss));
+        await Assert.ThrowsAsync<TooDangerousException>(() => ByMercenary(f).FightAsync(boss));
         Assert.InRange((f.Now - started).TotalSeconds, 2.9, 4);
     }
 

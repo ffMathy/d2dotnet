@@ -427,9 +427,11 @@ internal sealed class BossRounds
                 {
                     if (_byMercenary?.CanFight(_player.Player()) == true && await _byMercenary.FightAsync(IsBoss, name, cancellationToken).ConfigureAwait(false))
                         continue;
-                    Log($"{name} resists every skill she has (mods [{string.Join(", ", found.Mods)}]): left for another game.");
+                    // (A new game, not a false the caller goes on from: the Chaos Sanctuary's seals took her back to the same
+                    // fire-enchanted Grand Vizier of Chaos, try after try in one game, his mercenary dead each time; run3819 21:48,
+                    // 21 December 2026.)
                     _proof.Proof($"{name} immune", true);
-                    return false;
+                    throw new TooDangerousException($"{name} resists every skill she has (mods [{string.Join(", ", found.Mods)}]), her mercenary too: a new game, for other modifiers.");
                 }
 
                 await _bus.InvokeAsync(new Combat.FightMonster(found.Id, Seconds: 120), cancellationToken).ConfigureAwait(false);
