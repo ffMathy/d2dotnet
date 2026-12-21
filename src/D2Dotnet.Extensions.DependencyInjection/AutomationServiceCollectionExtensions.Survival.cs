@@ -89,6 +89,8 @@ public static partial class AutomationServiceCollectionExtensions
             new TownPortalRoles(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IUnitClicks>(), sp.Late<IFieldUpkeep>(), sp.Get<ICursorClearer>(),
                 sp.Get<PanelCloser>(), sp.Get<MonsterQueries>(), sp.Get<IPlayerGrid>(), sp.Get<HazardService>(), sp.Late<TeleportMobility>(),
                 sp.Get<IScreenAim>(), sp.Get<ProofTrail>()) { Bus = sp.Get<IMessageBus>(), Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to), Clearing = () => sp.Get<FieldMode>().Clearing, Threats = sp.Get<IThreatAssessment>(),
+                    ReachOf = m => sp.Get<IActMap>().KnownAct?.Difficulty is var known && sp.Get<D2Dotnet.Data.GameDatabase>() is var data
+                        && sp.Get<D2Dotnet.Data.MonsterStrength>().Of(m.Class, known ?? Difficulty.Normal, data.Levels.Find(sp.Get<HeartbeatPlayer>().Player().Area)?.MonsterLevelIn(known ?? Difficulty.Normal) ?? 0, m.Type) is { } might ? might.Reach : 0,
                     WaypointNear = area => sp.Get<IActMap>().Act is var act && sp.Get<IWaypointRegistry>() is var known
                         && known.WaypointsOf(act.Act).Any(w => known.Has(sp.Get<HeartbeatPlayer>().Player(), w) && (w == area || act.FindRoute(w, area)?.Count == 1)) },
             sp.Log<TownPortalService>()) { Steps = sp.Get<StepScope>() });

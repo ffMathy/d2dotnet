@@ -102,4 +102,7 @@ public sealed class TownPortalRoles
 
     /// <summary>Whether a teleport from the first point lands at the second in this window (the TeleportPlanner's Reaches); none does when not given.</summary>
     public Func<Point, Point, bool> Reaches { get; init; } = static (_, _) => false;
+
+    /// <summary>How far a monster's blows reach her, by the tables (MonsterStrength's Reach); 0, as within a swing, when not given.</summary>
+    public Func<D2Dotnet.Game.Monster, int> ReachOf { get; init; } = static _ => 0;
 }

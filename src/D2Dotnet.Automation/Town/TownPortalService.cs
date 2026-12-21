@@ -220,7 +220,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // the way back through it comes out among them again, where they stand still while she is gone. (Travincal, Hell,
         // run3375 02:06:05: a portal opened among four of the High Council at full life; back through it at 02:06:41 she lost
         // 57 % under the loading screen and left the game, the ninth try driven out.)
-        await ClearOfPackCore("away from them before the town portal", "Before the town portal", cancellationToken).ConfigureAwait(false);
+        await ClearOfPackCore("away from them before the town portal", "Before the town portal", cancellationToken, leaving: true).ConfigureAwait(false);
         await Steps.MarkAsync("opening a town portal", cancellationToken).ConfigureAwait(false);
         var from = Player().Area;
         await _roles.Upkeep.Value.DrinkIfNeededAsync(Player(), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -496,7 +496,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // Clear of a pack first, as before a town trip: the cast and the portal's coming stand her still for half a second and
         // more. (At the Chaos Sanctuary's entrance she opened it beside four Doom Knights on the stairs, and 3 s later stood
         // among them at 59 %, run3584 22:09:04-22:09:07; six tries ended the same way, and she went levelling.)
-        await ClearOfPackCore("clear of them before the way out", "Before the way out", cancellationToken).ConfigureAwait(false);
+        await ClearOfPackCore("clear of them before the way out", "Before the way out", cancellationToken, leaving: true).ConfigureAwait(false);
         return await OpenHereAsync(Player(), TimeSpan.FromSeconds(3), cancellationToken).ConfigureAwait(false);
     }
 
@@ -594,11 +594,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
 
     // Clear of a pack round her, as on coming out of a portal: the step `doing` only when she moves, the log line `said`.
-    private async Task ClearOfPackCore(string doing, string said, CancellationToken cancellationToken)
+    private async Task ClearOfPackCore(string doing, string said, CancellationToken cancellationToken, bool leaving = false)
     {
         var player = Player();
-        var bosses = _roles.Monsters.Enemies(player.Position, _options.BossRange).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique || _options.AmbushBosses.Contains(m.Class)).ToList();
-        var pack = _roles.Monsters.Enemies(player.Position, _options.PackRange).ToList();
+        // On the way out, a monster whose blows reach past the keep is not escaped by a walk: it only adds time under them
+        // before the portal or the way out. (Diablo at 11 off: "walked clear" under his red lightning, life 82 % to 33 % in
+        // 2 s, the portal then too late and the game left, his life at 32 %; run3778 12:22:42-12:22:43, 21 December 2026.)
+        bool Escaped(Monster m) => !leaving || _roles.ReachOf(m) < _options.BossKeep;
+        var bosses = _roles.Monsters.Enemies(player.Position, _options.BossRange).Where(m => (m.Type is MonsterType.Unique or MonsterType.SuperUnique || _options.AmbushBosses.Contains(m.Class)) && Escaped(m)).ToList();
+        var pack = _roles.Monsters.Enemies(player.Position, _options.PackRange).Where(Escaped).ToList();
         // (A pack is what it can do to her while she looks round, where that is known, not its number.)
         var beset = _roles.Threats is { } assess
             ? pack.Count > 0 && assess.Assess(player, player.Position, pack, ThreatStay.Working).IsDanger ? Math.Max(pack.Count, _options.PackSize) : 0
