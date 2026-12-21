@@ -204,9 +204,14 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         bool Back() => _reader.ReadInventory().Items.Any(i => i.Class == item.Class && !before.Contains(i.Id));
         foreach (var button in new[] { AcceptButton, (AcceptButton.X, 1073) })
         {
+            // (What the anvil shows before and after its button, to find why Anya hands an item back with the reward still
+            // waiting: her panel was gone a second after the drop, run3791 15:49:31, 21 December 2026.)
+            string Seen() => $"the anvil {(_reader.ReadMenus().Anvil ? "open" : "shut")}, the {item.Class} {_reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id)?.Location.ToString() ?? "gone"}, the reward {(Waiting(quest) ? "waiting" : "taken")}";
+            Log(_logger, $"{what}: clicking the button at {button}: {Seen()}.");
             _ui.ClickLeftPanel(button);
             // (Until the reward no longer waits or the item is back; 4 s caps a button that missed.)
             await _clock.UntilAsync(() => !Waiting(quest) || Back(), TimeSpan.FromSeconds(4), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
+            Log(_logger, $"{what}: after the button: {Seen()}.");
             if (!Waiting(quest) || Back() || quest == QuestId.Act1ToolsOfTheTrade)
                 break;
         }
@@ -220,6 +225,10 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         if (quest != QuestId.Act1ToolsOfTheTrade)
         {
             Log(_logger, Waiting(quest) ? $"{what}: the {item.Class} handed over, the reward still waiting." : $"{what}: the {item.Class} is done.");
+            // (What she took off for it is worn again: the ring and the circlet she took off for Anya stayed in her bag,
+            // run3790-3791, 21 December 2026.)
+            if (Waiting(quest))
+                await _bus.InvokeAsync(new WearUpgrades(), cancellationToken).ConfigureAwait(false);
             return !Waiting(quest);
         }
 
