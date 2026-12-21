@@ -187,7 +187,13 @@ public sealed partial class StashService
             Log(_logger, $"Stashed the {item.Quality} {item.Class}{(room.Page > 0 ? $" on page {room.Page} of the shared tab" : "")}: {why}.");
         else
         {
-            _roles.Proof.Failure($"Could not stash the {item.Quality} {item.Class}; putting it back.");
+            // (Where it was laid and what lay there by the reader, to find why: a Unique Halberd three times in a row with
+            // room read on the page, run3757 01:36:39-01:38:47.)
+            var there = OnPage(room.Page).Where(i => i.Id != item.Id && ItemGrid.SizeOf(i) is var (w, h)
+                && i.Position.X < room.Place.X + width && room.Place.X < i.Position.X + w && i.Position.Y < room.Place.Y + height && room.Place.Y < i.Position.Y + h);
+            var held = OnCursor();
+            _roles.Proof.Failure($"Could not stash the {item.Quality} {item.Class}; putting it back. (Laid {PageName(room.Page)} at {room.Place.X},{room.Place.Y}, "
+                + $"{width}x{height}; read there: [{string.Join(", ", there.Select(i => $"{i.Class} at {i.Position.X},{i.Position.Y}"))}]; on the cursor after: {held?.Class.ToString() ?? "nothing"}{(held is not null && held.Id != item.Id ? " (another)" : "")}.)");
             await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
