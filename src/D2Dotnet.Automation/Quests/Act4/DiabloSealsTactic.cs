@@ -304,15 +304,32 @@ public sealed class DiabloSealsTactic : IBossTactic
         if (me.DistanceTo(at) >= OffTheSeal)
             return;
         var grid = bot.Grid.GridHere();
-        if (grid.FindPathTo(me, p => p.DistanceTo(at) >= OffTheSeal, maxLength: 2 * OffTheSeal) is not { Count: > 1 } way)
+        // Beside her own town portal when one stands near, off the seal: the way to town is then a step, and the flight from
+        // his pack a trip home and back in the same game, the seals still open. (Run3770 08:34:10: 14 off the seal, her
+        // portal too far once his Venom Lords were round her, and out of the game with two seals open, the third try running.)
+        var name = bot.Player().Name;
+        var portal = bot.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && o.Owner == name && o.Position.DistanceTo(at) >= OffTheSeal
+                                                  && o.Position.DistanceTo(me) <= ToHerPortal).MinBy(o => o.Position.DistanceTo(me));
+        var way = portal is not null ? grid.FindPathTo(me, p => p.DistanceTo(portal.Position) <= 2, maxLength: 2 * ToHerPortal) : null;
+        if (way is not { Count: > 1 })
+            way = grid.FindPathTo(me, p => p.DistanceTo(at) >= OffTheSeal, maxLength: 2 * OffTheSeal);
+        if (way is not { Count: > 1 })
             return;
-        Log($"Off {seal} before its boss comes out on it: {way.Count - 1} steps back.");
+        Log(portal is not null && way[^1].DistanceTo(portal.Position) <= 2
+            ? $"Off {seal} before its boss comes out on it: {way.Count - 1} steps back, to her town portal."
+            : $"Off {seal} before its boss comes out on it: {way.Count - 1} steps back.");
         await bot.WalkAsync(way[^1], arriveWithin: 2, until: () => SealBossInSight() is { } boss && boss.Position.DistanceTo(bot.Player().Position) < OffTheSeal / 2,
             what: "away from the seal", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // None near: one opened where she waits, before his pack is on her.
+        if (portal is null && (SealBossInSight() is not { } boss || boss.Position.DistanceTo(bot.Player().Position) >= OffTheSeal))
+            await bot.OpenPortalHereAsync(cancellationToken).ConfigureAwait(false);
     }
 
     // How far from a seal she waits for its boss on foot: beyond a Venom Lord's reach as his pack comes out.
     private const int OffTheSeal = 14;
+
+    // How far she walks back from a seal to wait beside her own town portal: a walk done before his pack comes out.
+    private const int ToHerPortal = 60;
 
     // Round the spots, the nearest next, for the seal bosses about them.
     private async Task HuntAsync(List<Point> spots, CancellationToken cancellationToken)

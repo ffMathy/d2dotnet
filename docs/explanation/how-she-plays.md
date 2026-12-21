@@ -174,6 +174,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
 - Fire, poison and storms on the ground are walked round, never into; so are the hydras a monster raises (the Council's in
   Travincal) and the traps, which are never fought but never stood on either. Caught by a hydra, she steps out beyond the
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
+- **Diablo's seals on foot**: before a seal's boss and his pack come out, she walks off the seal to her own town portal
+  when one stands near, or opens one where she waits, so that running from the pack is a trip to town and back in the same
+  game, the seals still open.
 
 ## What she wears and keeps
 
