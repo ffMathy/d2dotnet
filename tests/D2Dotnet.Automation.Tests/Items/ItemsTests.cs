@@ -173,7 +173,8 @@ public sealed class ItemsTests
         Assert.Equal(Element.Fire, needs.SpellElement);
         var barbarian = gear.NeedsOf(CharacterClass.Barbarian);
         Assert.Empty(barbarian.Skills);
-        Assert.False(barbarian.Caster);
+        // (The War Cry Barbarian spends mana on each cry, ed41cec0: his gear weighs mana as a caster's.)
+        Assert.True(barbarian.Caster);
         Assert.Equal(3, barbarian.LifePerVitality);
     }
 
