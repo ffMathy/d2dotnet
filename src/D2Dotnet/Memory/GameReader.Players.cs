@@ -119,7 +119,7 @@ public sealed partial class GameReader
     }
 
     // The skill list linked at +0x08 from the list's first skill. A skill she has points in and an item's charges of it are two
-    // entries: the points are the one without charges, the charges the other's. (An item with Cloak of Shadows at level 13 in
+    // entries: hers is the one without charges. (An item with Cloak of Shadows at level 13 in
     // charges read as 13 points, over her 1: the panel showed "Cloak of Shadows 13, 39 points spent" at 27, run3827 00:42,
     // 22 December 2026.) Otherwise a later entry replaces an earlier one.
     internal IReadOnlyDictionary<SkillId, SkillPoints> ReadSkills(nuint skillList)
@@ -143,12 +143,12 @@ public sealed partial class GameReader
         return Freeze(skills);
     }
 
-    // Two entries of one skill: the points spent from the one without charges, the charges from the one with them.
+    // Two entries of one skill: hers, the one without charges, whole. (Its charges are left out: a skill with charges is one
+    // she has from an item only, SwapCurses' test of her own curse.)
     internal static SkillPoints Merged(SkillPoints before, SkillPoints read) =>
         (before.Charges, read.Charges) switch
         {
-            (0, > 0) => before with { Charges = read.Charges },
-            ( > 0, 0) => read with { Charges = before.Charges },
+            (0, > 0) => before,
             _ => read,
         };
 

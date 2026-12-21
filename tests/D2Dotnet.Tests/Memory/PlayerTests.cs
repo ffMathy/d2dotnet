@@ -370,12 +370,12 @@ public sealed class PlayerTests
 
     [Fact]
     // (An item's Cloak of Shadows at 13 in charges read as her points, over her 1: run3827, 22 December 2026.)
-    public void A_skill_s_points_come_from_its_entry_without_charges_and_its_charges_from_the_item_s()
+    public void A_skill_s_points_come_from_its_entry_without_charges()
     {
         var points = new SkillPoints(1, 0, 0);
         var item = new SkillPoints(13, 0, 20);
-        Assert.Equal(new SkillPoints(1, 0, 20), GameReader.Merged(points, item));
-        Assert.Equal(new SkillPoints(1, 0, 20), GameReader.Merged(item, points));
+        Assert.Equal(points, GameReader.Merged(points, item));
+        Assert.Equal(points, GameReader.Merged(item, points));
         Assert.Equal(new SkillPoints(5, 0, 0), GameReader.Merged(points, new SkillPoints(5, 0, 0)));
     }
 }
