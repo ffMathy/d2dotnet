@@ -39,6 +39,22 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <summary>Forgets the way back through the town portal (taken, or it leads somewhere too dangerous).</summary>
     public void Forget() => (Area, CameOutAt) = (null, null);
 
+    /// <summary>
+    /// The boss she came out of her town portal beside, in which area and how many times in a row; null when the last
+    /// arrival through one was clear of bosses.
+    /// </summary>
+    public (AreaId Area, MonsterId Boss, int Times)? BesideBoss { get; private set; }
+
+    /// <summary>Notes an arrival through her town portal in <paramref name="area"/>: beside <paramref name="boss"/>, or clear of bosses (null).</summary>
+    public void CameOut(AreaId area, MonsterId? boss) =>
+        BesideBoss = boss is not { } b ? null : BesideBoss is { } last && last.Area == area && last.Boss == b ? (area, b, last.Times + 1) : (area, b, 1);
+
+    /// <summary>
+    /// True when her town portal to <paramref name="area"/> has opened beside the same boss at least twice in a row: he
+    /// waits at it, and a way back on foot meets him where he has not waited.
+    /// </summary>
+    public bool BossWaitsAt(AreaId area) => BesideBoss is { Times: >= 2 } b && b.Area == area;
+
     /// <inheritdoc />
     /// <remarks>First of all (0): before the skill keys (100) and the corpse (200).</remarks>
     public int Order => 0;
@@ -47,7 +63,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
     {
         Forget();
-        Opened = null;
+        (Opened, BesideBoss) = (null, null);
         return default;
     }
 
@@ -55,7 +71,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
     {
         Forget();
-        Opened = null;
+        (Opened, BesideBoss) = (null, null);
         return default;
     }
 }

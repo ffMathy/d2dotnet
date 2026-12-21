@@ -146,6 +146,16 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 : $"Not back through the town portal to {_tracker.Area}: it is avoided for now.");
             return false;
         }
+        // A boss that waited at her portal twice in a row waits there again: the way on foot, where he has not.
+        // (Run3812, 18:12-18:13, 21 December 2026: Kessra, a Trap Assassin, came out of her portal 2 from Andariel at 9% four
+        // times, took her blow at once and went back through it, not a shot fired, Andariel at 9% throughout.)
+        if (_tracker.BossWaitsAt(there) && _tracker.BesideBoss is { } waited)
+        {
+            Log(_logger, $"Not back to {there} through the town portal: {waited.Times} times in a row it opened beside {waited.Boss}, who waits at it; the way on foot.");
+            _tracker.Forget();
+            return false;
+        }
+
         var fromThere = there == destination ? 0 : RouteLength(there, destination) ?? int.MaxValue;
         var fromTown = RouteLength(Town, destination) ?? int.MaxValue;
         bool Standing() => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal);
@@ -180,7 +190,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // Out among a pack that waits at the portal: clear of them, at once. (Never back through it: her own portal closes
         // as she comes back by it, diablowiki's Portals; a second was spent looking for it among 9 monsters, and in each of
         // the four times on record none stood there.)
-        await ClearOfPackCore("away from the portal", "Out of the portal", cancellationToken).ConfigureAwait(false);
+        await ClearOfPortalArrivalAsync(cancellationToken).ConfigureAwait(false);
         await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
@@ -589,8 +599,14 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// fire, with a clear line back (else away anyway), else a walk. (Back through the portal beside Diablo, she
     /// stood in his lightning at 8% the next second and died.)
     /// </summary>
-    public Task ClearOfPortalArrivalAsync(CancellationToken cancellationToken = default) =>
-        ClearOfPackCore("away from the portal", "Out of the portal", cancellationToken);
+    public Task ClearOfPortalArrivalAsync(CancellationToken cancellationToken = default)
+    {
+        // (Which boss waited at the portal, for the next way back: BackWorkAsync.)
+        var player = Player();
+        _tracker.CameOut(player.Area, _roles.Monsters.Enemies(player.Position, _options.BossRange)
+            .Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).Select(m => (MonsterId?)m.Class).FirstOrDefault());
+        return ClearOfPackCore("away from the portal", "Out of the portal", cancellationToken);
+    }
 
 
     // Clear of a pack round her, as on coming out of a portal: the step `doing` only when she moves, the log line `said`.
