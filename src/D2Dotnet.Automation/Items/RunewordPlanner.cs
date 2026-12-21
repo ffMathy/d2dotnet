@@ -250,6 +250,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         _passedOver.Clear();
         _routes = null;
         _look = null;
+        _target = null;
     }
 
     // ---- The game scope (stage 39's behaviour commit) ----
@@ -470,6 +471,22 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     {
         var (owned, worn) = Look();
         var level = KindsLevel(worn);
+        // (The same answer while nothing it weighs changed: the runes she owns, what she and he wear and hold, their
+        // levels. Weighing every runeword in every base took 521 ms, every 5 minutes, at the choice of the next activity,
+        // standing her still; run3820 21:53:30, 21 December 2026.)
+        var key = string.Join(",", owned.OrderBy(o => o.Key).Select(o => $"{o.Key}{o.Value}")) + $"|{difficulty}|{minGain}|{maxRuns}|{worn.Player.Level}|{level}|"
+                  + string.Join(",", worn.Equipped.Concat(worn.Wears).Concat(worn.Hands).Select(i => i.Id.Value).Order());
+        if (_target is { } known && known.Key == key)
+            return known.Target;
+        var target = TargetFor(difficulty, minGain, maxRuns, owned, worn, level);
+        _target = (key, target);
+        return target;
+    }
+
+    private (string Key, CountessRunewordPlan? Target)? _target;
+
+    private CountessRunewordPlan? TargetFor(Difficulty difficulty, double minGain, double maxRuns, Dictionary<ItemId, int> owned, Worn worn, int level)
+    {
         CountessRunewordPlan? best = null;
         foreach (var runeword in _data.Runewords.Where(r => r.Enabled && r.Runes.Count > 0))
         {
