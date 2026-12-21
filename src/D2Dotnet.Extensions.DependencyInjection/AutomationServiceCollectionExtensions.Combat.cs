@@ -102,7 +102,10 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp =>
         {
             var attack = sp.Late<IAttackStrategy>();
-            return new CastReach(sp.Get<ICharacterProfileProvider>(), () => sp.Get<GameDatabase>().SkillTraits, () => attack.Value);
+            return new CastReach(sp.Get<ICharacterProfileProvider>(), () => sp.Get<GameDatabase>().SkillTraits, () => attack.Value)
+            {
+                Difficulty = () => sp.Get<IActMap>().KnownAct?.Difficulty,
+            };
         });
         services.TryAddSingleton(sp => new RangedPositioning(sp.Get<HazardService>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>()) { Reach = sp.Get<CastReach>() });
         // The clear of the enemies near her, the summoners first.

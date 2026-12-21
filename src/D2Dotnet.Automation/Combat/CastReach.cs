@@ -41,9 +41,18 @@ public sealed class CastReach
     public int For(MainPlayer player, Monster? target = null)
     {
         ArgumentNullException.ThrowIfNull(player);
-        var cap = _profiles.For(player).Style.CastRange;
-        return _attack()?.Choose(player, target) is { } skill ? Of(skill, cap) : cap;
+        var style = _profiles.For(player).Style;
+        var cap = style.CastRange;
+        // With no skill to cast (her mana out) and a weapon that fights without one here, she swings: a swing's reach, not
+        // her build's range. (Run3809, 16:51, 21 December 2026: Kessra, a Trap Assassin of level 4, out of mana for her Fire
+        // Blast, kept stepping back from Blood Raven to 15 away, mana 2, her claws never used, and the Sisters' Burial
+        // Grounds were tried five times in 15 minutes.)
+        return _attack()?.Choose(player, target) is { } skill ? Of(skill, cap)
+            : style.SwingsWithoutSkills(Difficulty?.Invoke()) ? Math.Min(Least, cap) : cap;
     }
+
+    /// <summary>The difficulty she plays (whether a build whose melee is a fallback swings there); null: only a melee build swings.</summary>
+    public Func<Difficulty?>? Difficulty { get; init; }
 
     /// <summary>How far <paramref name="skill"/> reaches, at most <paramref name="cap"/>.</summary>
     /// <param name="skill">The skill.</param>

@@ -206,3 +206,5 @@ static readonly D2Dotnet.Automation.Items.QuestWeapons.RingRects -> System.Colle
 static D2Dotnet.Automation.Items.QuestWeapons.WornRect(D2Dotnet.Game.Item! worn, D2Dotnet.Automation.Items.GearSlot slot) -> (int X, int Y, int Width, int Height)
 D2Dotnet.Automation.Interaction.NpcInteractor.Panels.get -> D2Dotnet.Automation.Steps.Panels.PanelCloser?
 D2Dotnet.Automation.Interaction.NpcInteractor.Panels.init -> void
+D2Dotnet.Automation.Combat.CastReach.Difficulty.get -> System.Func<D2Dotnet.Difficulty?>?
+D2Dotnet.Automation.Combat.CastReach.Difficulty.init -> void
