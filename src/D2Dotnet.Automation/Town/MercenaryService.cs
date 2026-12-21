@@ -318,7 +318,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         if (HirelingOf(kind) is { } hireling && beside.Class != hireling)
         {
             RememberKind(State.RightMercenaryKind = false);
-            Log(_logger, $"The mercenary is not {kind} (a {beside.Class}, not a {hireling}): swapped at the next town visit with 10,000 gold, his gear taken off first.");
+            Log(_logger, $"The mercenary is not {kind} (a {beside.Class}, not a {hireling}): swapped at the next town visit with {SwapGold:N0} gold, his gear taken off first.");
             return;
         }
 
@@ -342,7 +342,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         RememberKind(State.RightMercenaryKind = IsKind(player, kind, _roles.Act.Act.Difficulty));
         Log(_logger, State.RightMercenaryKind.Value
             ? $"The mercenary is {kind} (states {string.Join(", ", player.States)})."
-            : $"The mercenary is not {kind} (states {string.Join(", ", player.States)}): swapped at the next town visit only if he wears nothing.");
+            : $"The mercenary is not {kind} (states {string.Join(", ", player.States)}): swapped at the next town visit with {SwapGold:N0} gold, his gear taken off first.");
     }
 
     // ---- The hire ----
