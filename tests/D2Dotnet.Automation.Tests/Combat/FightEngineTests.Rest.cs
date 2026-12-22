@@ -853,6 +853,29 @@ public sealed partial class FightEngineTests
         }
     }
 
+    // (Run3869 19:28:27, 22 December 2026: the mercenary fell to Mephisto's guards, and the character fought Mephisto alone.)
+    [GoldenFact]
+    public async Task A_mercenary_lost_to_the_guards_is_brought_back_before_the_boss()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
+        for (var i = 0; i < 4; i++)
+            f.World.Monsters.Add(Foe(2 + (uint)i, new Point(104, 98 + i)));
+        var fights = new List<uint>();
+        f.Roles.OnFight = (id, _) =>
+        {
+            fights.Add(id.Value);
+            var at = f.World.Monsters.FindIndex(m => m.Id == id);
+            f.World.Monsters[at] = f.World.Monsters[at] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
+        };
+        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, f.Clock)
+            { BringBack = () => fights.Count > 0 ? "their mercenary is dead" : null };
+        var need = await Assert.ThrowsAsync<D2Dotnet.Automation.World.NeedTownException>(() => plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Character)));
+        Assert.Equal("their mercenary is dead; Andariel is next", need.Message);
+        Assert.NotEmpty(fights);
+        Assert.DoesNotContain(1u, fights);
+    }
+
     // The walk up to them ends once Andariel's guards are in reach. With Blood Raven's, who are left for them, it ended at each
     // step: twelve rounds gone in no time, and the quest without a shot at them.
     [GoldenFact]

@@ -137,6 +137,9 @@ public sealed class PlainBossTactic : IBossTactic
     /// <summary>The monsters the fights gave up on: none of them is fought as a guard while given up (null: none known).</summary>
     public TargetBlacklist? Blacklist { get => _rounds.Blacklist; init => _rounds.Blacklist = value; }
 
+    /// <summary>Why the character goes to town for a mercenary lost to the boss's guards (<c>MercenaryService.BringBackBeforeBoss</c>); null: never.</summary>
+    public Func<string?>? BringBack { get => _rounds.BringBack; init => _rounds.BringBack = value; }
+
     private readonly BossRounds _rounds;
 
     /// <summary>The plain fight of a boss.</summary>
@@ -193,6 +196,9 @@ public sealed class PortalFirstBossTactic : IBossTactic
 {
     /// <summary>The monsters the fights gave up on: none of them is fought as a guard while given up (null: none known).</summary>
     public TargetBlacklist? Blacklist { get => _rounds.Blacklist; init => _rounds.Blacklist = value; }
+
+    /// <summary>Why the character goes to town for a mercenary lost to the boss's guards (<c>MercenaryService.BringBackBeforeBoss</c>); null: never.</summary>
+    public Func<string?>? BringBack { get => _rounds.BringBack; init => _rounds.BringBack = value; }
 
     private readonly BossRounds _rounds;
     private readonly ITownPortalHere _portals;
@@ -262,6 +268,8 @@ internal sealed class BossRounds
     // gave "no shot", a crowd between, was sent for again at once, up to eight times: Devilkin 514 seven times in a second
     // at the Countess, run3665 21:27:29, a picture asked each time.)
     internal TargetBlacklist? Blacklist { get; set; }
+
+    internal Func<string?>? BringBack { get; set; }
 
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
@@ -386,6 +394,11 @@ internal sealed class BossRounds
                     Log($"{name}'s guards done in {(_clock.Time.GetUtcNow() - began).TotalSeconds:F0} s: {guardFights.Count} fought, {guardFights.Values.Sum()} fights, "
                         + $"{unhurtFights} of them leaving one unhurt ({unhurtTime.TotalSeconds:F1} s); {name} next.");
                     guardsBegan = null;
+                    // (Asked again once the guards are done, not only before the fight: the mercenary fell to Mephisto's guards, the
+                    // portal standing, and the character fought Mephisto alone, 383 life and three rejuvenations for a quarter of
+                    // theirs; with the mercenary back it was 98 life for the rest, run3869 19:28:27-19:29:54, 22 December 2026.)
+                    if (BringBack?.Invoke() is { } why)
+                        throw new NeedTownException($"{why}; {name} is next");
                 }
 
                 if (_player.Player().Position.DistanceTo(found.Position) > 25)
