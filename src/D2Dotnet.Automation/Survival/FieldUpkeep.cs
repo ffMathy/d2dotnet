@@ -134,8 +134,17 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
                 return false;
             }
 
-            // (A look every 300 ms, ended the moment her mana is up.)
-            await _clock.UntilAsync(() => (_player().ManaPercent ?? 100) >= percent, TimeSpan.FromMilliseconds(300), "TopUpMana", cancellationToken).ConfigureAwait(false);
+            // (Until her mana is up, a monster comes within 15 or a potion may be drunk again: the game's own signals, not slices
+            // of 300 ms, each logged as "Slow: waiting for TopUpMana gave up", 21 in 7 s at the Chaos Sanctuary's door, run3830
+            // 02:22:10-02:22:17, 22 December 2026.)
+            var count = near.Count;
+            var left = deadline - DateTime.UtcNow;
+            var until = _reader.ReadInventory().Belt.FindPotion(PotionType.Mana) is null ? left
+                : TimeSpan.FromSeconds(3) - (DateTime.UtcNow - _drinker.LastMana);
+            if (until < TimeSpan.FromMilliseconds(50))
+                until = TimeSpan.FromMilliseconds(50);
+            await _clock.UntilAsync(() => (_player().ManaPercent ?? 100) >= percent || _monsters.Enemies(_player().Position, 15).Count() > count,
+                until < left ? until : left, "TopUpMana", cancellationToken).ConfigureAwait(false);
         }
 
         return (_player().ManaPercent ?? 100) >= percent;
