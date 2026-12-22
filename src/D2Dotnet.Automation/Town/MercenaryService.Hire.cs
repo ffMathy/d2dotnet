@@ -124,7 +124,7 @@ public sealed partial class MercenaryService
         // run3763-3765, 21 December 2026. The guides' Act 2 mercenary for a bow or javelin Amazon: Icy Veins' Bowazon,
         // Blessed Aim or Might; maxroll.gg's Amazon levelling guide.)
         var wrongKind = geared && HirelingOf(kind) is not null && !IsRogue(kind);
-        var swap = hired && KnownKind() == false && (!geared || otherAct || wrongKind) && State.NextHireEntry < 4 && total >= SwapGold && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
+        var swap = hired && KnownKind() == false && (!geared || otherAct || wrongKind) && State.NextHireEntry < 4 && total >= SwapGold() && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
         if (!hired && (State.MercenaryDead ?? geared) && !WorthBringingBack(total))
         {
             State.MercenaryDead = true;
@@ -247,6 +247,7 @@ public sealed partial class MercenaryService
             // All the gold on them for a new one (what is left over 25,000 goes back at the visit's end).
             await _roles.Bus.InvokeAsync(new WithdrawGold(), cancellationToken).ConfigureAwait(false);
 
+            var goldBefore = _shops.Purse();
             // One hire: the list's next entry (the first for one that died unbought); its kind judged in the field.
             var entry = swap ? State.NextHireEntry : 0;
             if (await _shops.ChooseOptionByKeysAsync(hirer, ListOpen, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -268,7 +269,7 @@ public sealed partial class MercenaryService
                 State.MercenaryDead = false;
                 (State.RightMercenaryKind, State.MercenaryBesideSince) = (null, DateTime.MaxValue);
                 RememberKind(null);
-                Log(_logger, $"Hired a mercenary at {hirer} (the list's entry {entry + 1}); whether they are {kind} shows out of town.");
+                Log(_logger, $"Hired a mercenary at {hirer} (the list's entry {entry + 1}) for {goldBefore - _shops.Purse():N0} gold; whether they are {kind} shows out of town.");
                 _roles.Proof.Proof("hired a mercenary");
                 MercenaryBought();
             }

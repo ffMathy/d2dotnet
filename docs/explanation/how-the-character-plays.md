@@ -39,6 +39,9 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   opens once Diablo is dead in the same game: after the kill the character always goes to them, and in a game without that portal
   the character kills Diablo again rather than ask Tyrael's menu, which never offers the way. What the
   monsters of a quest's place are foreseen to do to them is said in the log and never holds it back: only their real tries do.
+- **The mercenary the build plans**: one of another act or another kind is swapped at a town visit once the gold covers twice
+  what the game's table asks for the new one, a first resurrection and the next potions, 10,000 at most. The old one's gear
+  comes off first and the new one wears it.
 - **Gold** when the character is broke or saving for something named (their mercenary first of all): a gold hunt that stops for
   champions, uniques and chests only. Broke means less than a town visit needs: what their repairs have cost so far (the most the
   smith has taken from them, kept with the character) and a full belt of the potions their difficulty's shops sell, at the

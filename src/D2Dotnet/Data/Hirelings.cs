@@ -61,6 +61,24 @@ public sealed class Hirelings
         return Math.Min(level * level / over * times, most);
     }
 
+    /// <summary>
+    /// What hireling.txt asks for hiring one of the kind (its <c>Gold</c>), by the dearest of the rows of the level reached last;
+    /// null for a monster that is none. The game adds to it for each level the mercenary is above the row's, by how much the
+    /// table does not say.
+    /// </summary>
+    /// <param name="kind">Their class.</param>
+    /// <param name="level">The level of the character who hires.</param>
+    /// <param name="difficulty">The difficulty played.</param>
+    public int? HirePrice(MonsterId kind, int level, Difficulty difficulty)
+    {
+        var them = _rows.Value.Where(r => r.Kind == kind && r.Difficulty == difficulty && r.Gold > 0).ToList();
+        if (them.Count == 0)
+            return null;
+        them = [.. them.Where(r => r.Version == them.Max(v => v.Version))];
+        var reached = them.Where(r => r.Level <= level).Select(r => r.Level).DefaultIfEmpty(them.Min(r => r.Level)).Max();
+        return them.Where(r => r.Level == reached).Max(r => r.Gold);
+    }
+
     private IReadOnlyList<Row> Load()
     {
         if (_data.GetTable("hireling") is not { } t)
@@ -68,7 +86,7 @@ public sealed class Hirelings
         var skills = _data.Skills.DistinctBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(s => s.Name, s => s.Id, StringComparer.OrdinalIgnoreCase);
         return [.. Enumerable.Range(0, t.RowCount).Where(row => t.GetInt32(row, "Class") > 0).Select(row => new Row((MonsterId)t.GetInt32(row, "Class"), t.GetInt32(row, "Version"),
             (Difficulty)(t.GetInt32(row, "Difficulty") - 1), t.GetInt32(row, "Level"), t.GetInt32(row, "HP"), t.GetInt32(row, "HP/Lvl"), t.GetInt32(row, "Defense"), t.GetInt32(row, "Def/Lvl"),
-            t.GetInt32(row, "Dex"), t.GetInt32(row, "Dex/Lvl"), Shoots(row)))];
+            t.GetInt32(row, "Dex"), t.GetInt32(row, "Dex/Lvl"), Shoots(row), t.GetInt32(row, "Gold")))];
 
         // Most of what they use (by its Chance) flies.
         bool Shoots(int row)
@@ -87,5 +105,5 @@ public sealed class Hirelings
         }
     }
 
-    private sealed record Row(MonsterId Kind, int Version, Difficulty Difficulty, int Level, int Life, int LifePerLevel, int Defense, int DefensePerLevel, int Dexterity, int DexterityPerLevel, bool Shoots);
+    private sealed record Row(MonsterId Kind, int Version, Difficulty Difficulty, int Level, int Life, int LifePerLevel, int Defense, int DefensePerLevel, int Dexterity, int DexterityPerLevel, bool Shoots, int Gold);
 }

@@ -543,6 +543,15 @@ public sealed class ItemsTests
     public void The_resurrection_price_is_read_from_the_game_s_hireling_table(int level, int gold) =>
         Assert.Equal(gold, new D2Dotnet.Data.Hirelings(D2Dotnet.Automation.Tests.Golden.GoldenGame.Install!.Data).ResurrectionCostAtMost(level));
 
+    // (An Act 2 mercenary is 350 gold in Normal, not the 10,000 a swap once waited for: run3853, 22 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.Guard, 12, Difficulty.Normal, 350)]
+    [InlineData(MonsterId.Guard, 5, Difficulty.Normal, 350)] // (below the first row's level: the first row)
+    [InlineData(MonsterId.Guard, 45, Difficulty.Nightmare, 7_900)]
+    [InlineData(MonsterId.Rogue2, 12, Difficulty.Normal, 150)] // (the dearer of the two)
+    public void A_hire_s_price_is_read_from_the_game_s_hireling_table(MonsterId kind, int level, Difficulty difficulty, int gold) =>
+        Assert.Equal(gold, new D2Dotnet.Data.Hirelings(D2Dotnet.Automation.Tests.Golden.GoldenGame.Install!.Data).HirePrice(kind, level, difficulty));
+
     [Fact]
     public void The_routine_s_state_is_the_mercenary_s()
     {

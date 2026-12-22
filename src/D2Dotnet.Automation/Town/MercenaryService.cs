@@ -318,7 +318,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         if (HirelingOf(kind) is { } hireling && beside.Class != hireling)
         {
             RememberKind(State.RightMercenaryKind = false);
-            Log(_logger, $"The mercenary is not {kind} (a {beside.Class}, not a {hireling}): swapped at the next town visit with {SwapGold:N0} gold, their gear taken off first.");
+            Log(_logger, $"The mercenary is not {kind} (a {beside.Class}, not a {hireling}): swapped at the next town visit with {SwapGold():N0} gold, their gear taken off first.");
             return;
         }
 
@@ -342,7 +342,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         RememberKind(State.RightMercenaryKind = IsKind(player, kind, _roles.Act.Act.Difficulty));
         Log(_logger, State.RightMercenaryKind.Value
             ? $"The mercenary is {kind} (states {string.Join(", ", player.States)})."
-            : $"The mercenary is not {kind} (states {string.Join(", ", player.States)}): swapped at the next town visit with {SwapGold:N0} gold, their gear taken off first.");
+            : $"The mercenary is not {kind} (states {string.Join(", ", player.States)}): swapped at the next town visit with {SwapGold():N0} gold, their gear taken off first.");
     }
 
     // ---- The hire ----
@@ -505,12 +505,32 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // Mail, and stayed dead with 14,470 gold: "they lived less than 10 minutes"; run3766, 21 December 2026. One of no known
         // kind too, in gear, with that gold: brought back, their kind is seen.)
         || (KnownKind() == false || KnownKind() is null && _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary))
-           && gold >= ResurrectionCostAtMost() + SwapGold
+           && gold >= ResurrectionCostAtMost() + SwapGold()
         || Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is not { Died: { } died } life
         || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter || gold >= ResurrectionCostAtMost() + GoldForThem();
 
-    // The gold the character keeps for a swap of a mercenary of the wrong kind: a new hire and their first resurrections.
-    private const int SwapGold = 10_000;
+    /// <summary>
+    /// The gold a swap of a mercenary of the wrong kind waits for: a new hire's price, one resurrection of theirs, and what the
+    /// next visit's potions take; never more than <see cref="SwapGoldAtMost"/>.
+    /// </summary>
+    // (By the game's table, twice what it asks at the row's level, as it does not say what each level above adds; the log tells
+    // what the hire took. It was 10,000 always: Thornwyn, a Druid of level 12, had 3,692 and a hire is 350 at level 9, and the
+    // Act 1 Rogue stayed, dying at every try for Radament, run3853-3855, 22 December 2026; so did Sereth's, run3736-3740.)
+    internal int SwapGold()
+    {
+        var player = _roles.Player.Player();
+        var level = player.Level;
+        var difficulty = _roles.Act.Act.Difficulty;
+        return HirelingOf(KindFor(player.Class, difficulty)) is { } hireling && (_hirelings ??= new Hirelings(_reader.Database)).HirePrice(hireling, level, difficulty) is { } price
+            ? Math.Min(SwapGoldAtMost, 2 * price + ResurrectionCostAtMost() + ForPotions)
+            : SwapGoldAtMost;
+    }
+
+    /// <summary>The most gold a swap waits for, and what it waits for where the table names no price.</summary>
+    public const int SwapGoldAtMost = 10_000;
+
+    // Left after it for a visit's potions and scrolls (some 30 to 90 each in Normal).
+    private const int ForPotions = 1_000;
 
     /// <summary>Where their kind is kept between runs of the bot (a dead one's kind cannot be seen); none: this run only.</summary>
     public Persistence.IPersistentStore? Store { get; init; }

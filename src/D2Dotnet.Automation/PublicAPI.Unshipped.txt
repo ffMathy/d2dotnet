@@ -253,3 +253,4 @@ D2Dotnet.Automation.Combat.Shooters.NoneComes(D2Dotnet.Game.Monster! target, Sys
 D2Dotnet.Automation.Combat.Shooters.Shooters(D2Dotnet.Data.MonsterStrength! strength, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.IActMap! acts) -> void
 D2Dotnet.Automation.Combat.Shooters.Shoots(D2Dotnet.Game.Monster! monster, D2Dotnet.AreaId area) -> bool
 D2Dotnet.Automation.Combat.Shooters.ToWalkUpTo(D2Dotnet.Game.Monster! target, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! others, D2Dotnet.AreaId area) -> bool
+const D2Dotnet.Automation.Town.MercenaryService.SwapGoldAtMost = 10000 -> int
