@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps.Panels;
@@ -67,6 +68,12 @@ public sealed partial class PointSpender : IPointSpender
     /// <summary>Told what points are spent on gear.</summary>
     public ILogger<PointSpender>? Logger { get; init; }
 
+    /// <summary>
+    /// Binds a skill just learned to a key: keys were bound on entering a game only, so a first point spent in the middle of one
+    /// was not cast until the next. Null: none is bound here.
+    /// </summary>
+    public SkillKeyBinder? Keys { get; init; }
+
     /// <summary>Spends every unspent stat and skill point by the build of the player's class.</summary>
     public async Task SpendPointsAsync(CancellationToken cancellationToken = default)
     {
@@ -81,6 +88,7 @@ public sealed partial class PointSpender : IPointSpender
         if ((player.GetStat(StatId.StatPoints) ?? 0) == 0 && (player.GetStat(StatId.SkillPoints) ?? 0) == 0)
             return;
 
+        var known = _player.Player().Skills;
         try
         {
             // (Asked once: what waits is the same for all the points of a visit.)
@@ -101,6 +109,9 @@ public sealed partial class PointSpender : IPointSpender
         {
             await _ui.ClosePanelsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
+
+        if (Keys is { } keys && _player.Player().Skills.Any(s => s.Value.Level > 0 && !(known.TryGetValue(s.Key, out var before) && before.Level > 0)))
+            await keys.BindAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The stat <paramref name="build"/> puts <paramref name="player"/>'s next point in.</summary>

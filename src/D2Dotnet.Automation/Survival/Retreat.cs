@@ -109,7 +109,7 @@ public sealed partial class Retreat
         QuickReturn = _options.HitAndRunAreas.Contains(leaving);
         try
         {
-            Log(_logger, $"{reason} Leaving for town.");
+            Log(_logger, $"{char.ToUpperInvariant(reason[0])}{reason[1..].TrimEnd('.')}. Leaving for town.");
             bool home = default;
             if (_player().Area != _traveler.Value.Town)
             {

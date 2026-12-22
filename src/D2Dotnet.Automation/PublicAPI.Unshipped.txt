@@ -294,3 +294,5 @@ D2Dotnet.Automation.Steps.IButtonHold.FollowHeld() -> void
 D2Dotnet.Automation.Steps.IButtonHold.HoldRight() -> System.IDisposable!
 D2Dotnet.Automation.Steps.InstrumentedGameInput.FollowHeld() -> void
 D2Dotnet.Automation.Steps.InstrumentedGameInput.HoldRight() -> System.IDisposable!
+D2Dotnet.Automation.Build.PointSpender.Keys.get -> D2Dotnet.Automation.Combat.SkillKeyBinder?
+D2Dotnet.Automation.Build.PointSpender.Keys.init -> void
