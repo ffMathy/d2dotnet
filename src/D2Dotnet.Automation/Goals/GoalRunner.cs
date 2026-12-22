@@ -204,9 +204,21 @@ public sealed partial class GoalRunner
         var state = new GoalRunState();
         // The town chores just run for a quest they put another before (below): not run again for that one.
         var choresDone = false;
+        // (From one activity's end to the next one's start, step by step: 1.1 and 1.5 s with no heartbeat went by there in the
+        // field, 1.5 s of it beside Endugu's Soul Killers, and none of the parts timed so far said so; run3863 18:12:02,
+        // run3865 18:35:55, 22 December 2026.)
+        var between = System.Diagnostics.Stopwatch.StartNew();
+        var laps = new List<(string Part, long Until)>();
+        void FromHere()
+        {
+            laps.Clear();
+            between.Restart();
+        }
+
         while (await NextAliveAsync(goal, context, last, state, cancellationToken).ConfigureAwait(false) is { } choice)
         {
             var activity = choice.Activity;
+            laps.Add(("choosing", between.ElapsedMilliseconds));
             // Levelling first only below an act boss's guide level (LevellingGuide); otherwise the quest is tried again and
             // again, leaving the game when it is too much; every try is experience. (A cap only against a quest the bot
             // cannot do at all.)
@@ -221,12 +233,15 @@ public sealed partial class GoalRunner
             Log(_logger, $"{activity.Title}: try {tries} since the bot started, at level {_preparation.ReadLevel()}{passedOver}.");
             // ("since the bot started": the count starts again with each start, the tries that ask for levels are the level
             // policy's, kept across starts: "try 1" read as a first try at Lam Esen's Tome after six, 17 December 2026.) // (a death shows in the try below)
+            laps.Add(("naming what is passed over", between.ElapsedMilliseconds));
             _preparation.Trying(activity);
+            laps.Add(("telling of it", between.ElapsedMilliseconds));
 
             try
             {
                 await Steps.RunAsync(ct => _preparation.PrepareAsync(activity, choresDone, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
                 choresDone = false;
+                laps.Add(("preparing", between.ElapsedMilliseconds));
                 // The chores can put something first (gold farming for the mercenary's resurrection): that, not the quest
                 // picked before them (run2254 at 02:30 and run2403 at 03:04: "Gold farming first: a mercenary", then
                 // Khalim's Will all the same, and a death at the High Council). (Their round is not walked again for it:
@@ -236,6 +251,7 @@ public sealed partial class GoalRunner
                     choresDone = true;
                     continue;
                 }
+                laps.Add(("choosing again", between.ElapsedMilliseconds));
                 // An act boss only at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
                 var wanted = _levels.RequiredLevel(activity, context);
                 if (_preparation.Level() < wanted && activity is IDeferrableActivity deferrable)
@@ -256,16 +272,24 @@ public sealed partial class GoalRunner
                             await Steps.MarkAsync($"levelling to {wanted}", ct).ConfigureAwait(false);
                             await _preparation.LevelUpAsync(wanted, ct).ConfigureAwait(false);
                         }, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    FromHere();
                     continue;
                 }
 
+                laps.Add(("the level it asks for", between.ElapsedMilliseconds));
                 _preparation.Starting(activity);
+                laps.Add(("starting it", between.ElapsedMilliseconds));
+                // (The town's chores are work, not a delay: a visit has lines of its own.)
+                if (between.ElapsedMilliseconds > SlowChoice && between.ElapsedMilliseconds < 10_000)
+                    Log(_logger, $"Slow: from one activity to the next took {between.ElapsedMilliseconds} ms: {string.Join(", ", laps.Select((l, i) => $"{l.Part} {l.Until - (i == 0 ? 0 : laps[i - 1].Until)} ms"))}.");
                 // (In a run of its own: each journey, walk, fight and talk it awaits shows under it, and marks in it.)
                 using (_reporter.Because(choice.Reason))
                     await Steps.RunAsync(ct => activity.RunAsync(context, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
+                FromHere();
                 state.StuckInRow = 0;
                 if (activity.IsDone(context))
                     _preparation.Completed(activity);
+                laps.Add(("the last one's end", between.ElapsedMilliseconds));
             }
             catch (AutomationInterruptedException interrupt)
             {
@@ -276,6 +300,7 @@ public sealed partial class GoalRunner
                 if (resolution.Kind == InterruptResolutionKind.Stop)
                     throw;
                 died = resolution.Died;
+                FromHere();
             }
             // (Not the run's own cancellation, Ctrl+C: it was taken for a bug, with a picture and a new game begun.)
             catch (Exception unexpected) when (unexpected is not AutomationInterruptedException
@@ -285,6 +310,7 @@ public sealed partial class GoalRunner
                 if (resolution.Kind == InterruptResolutionKind.Stop)
                     throw;
                 died = resolution.Died;
+                FromHere();
             }
 
             // Back to life in town and to the corpse; dying on the way there starts that again.
