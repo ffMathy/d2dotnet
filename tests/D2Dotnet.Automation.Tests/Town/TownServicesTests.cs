@@ -354,6 +354,7 @@ public sealed class TownServicesTests
         var (small, smallGame, _) = Plan(CharacterClass.Amazon, AreaId.LutGholein);
         smallGame.Player = smallGame.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, 45)]) };
         Assert.Equal(ProfileRestockPlan.SmallPoolSpareMana, ((IRestockPlan)small).SpareMana);
+        Assert.Equal(ProfileRestockPlan.SmallPoolSpareMana, ((IRestockPlan)small).MinimumSpareMana); // (room or not: run3861 17:35:44)
         Assert.Equal((2, 12), (D2Dotnet.Automation.Town.CubeUpgrades.Reserve, D2Dotnet.Automation.Town.CubeUpgrades.FullBelow));
     }
 
