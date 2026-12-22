@@ -157,7 +157,8 @@ public sealed class Act1QuestsTests
         Assert.True(progress.CairnStonesOpened("Ayla", Difficulty.Normal));
         Assert.Contains("Entering the portal to Tristram.", log.Lines);
         Assert.True(quest.IsDone(Context));
-        Assert.All(bot.Clock.Waits, w => Assert.Equal("SearchForCainQuest.OpenThePortal", w));
+        // (The portal's rising, and Cain stepping out of the cage and leaving: nothing else is waited for.)
+        Assert.All(bot.Clock.Waits, w => Assert.Contains(w, new[] { "SearchForCainQuest.OpenThePortal", "SearchForCain.CainStepsOut", "SearchForCain.CainLeaves" }));
     }
 
     [Fact]
@@ -229,6 +230,31 @@ public sealed class Act1QuestsTests
         await new SearchForCain(tristramServices, progress).RunAsync(Context);
         Assert.Equal(["KeepQuestItem ScrollOfInifuss", "WalkTo (1400, 1400) within 8", "FightNearby 25", "UseObject CainGibbet", "TravelTo RogueEncampment"],
             inTristram.Calls);
+    }
+
+    // (Thornwyn left Tristram two seconds after the cage opened, and the camp had no Cain for that game: run3849.)
+    [Fact]
+    public async Task Cain_has_left_Tristram_before_the_character_does()
+    {
+        var (bot, services, log) = World(AreaId.Tristram);
+        CairnWorld(bot);
+        var (moveOn, opened, walksOff) = (bot.OnUse!, DateTimeOffset.MaxValue, 6.0);
+        bot.OnUse = used =>
+        {
+            moveOn(used);
+            opened = bot.Clock.Time.GetUtcNow();
+            bot.Put("Monsters", new List<Monster> { Boss(MonsterId.DeckardCain, new Point(1402, 1402)) with { Type = default } });
+        };
+        bot.Clock.OnWait = () =>
+        {
+            if ((bot.Clock.Time.GetUtcNow() - opened).TotalSeconds >= walksOff)
+                bot.Put("Monsters", new List<Monster>());
+        };
+
+        await new SearchForCain(services, new MemoryQuestProgress()).RunAsync(Context);
+
+        Assert.Equal("TravelTo RogueEncampment", bot.Calls[^1]);
+        Assert.Contains(log.Lines, l => l.StartsWith("Cain left for the camp after 6", StringComparison.Ordinal));
     }
 
     [Fact]

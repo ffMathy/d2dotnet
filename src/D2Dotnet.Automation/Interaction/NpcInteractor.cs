@@ -180,9 +180,12 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 // towards the town's centre, where the NPCs stand.
                 // Some NPCs have no preset of their own but stand at an object placed for them (Hratli's start and end
                 // positions): try each in turn, the end one first.
+                // (Cain's in the Rogue Encampment is CainStartPosition, without the "Deckard": looked for at the town's centre
+                // instead, 30 away, run3849.)
+                var called = TownNpcs.DeckardCains.Contains(npc) ? "Cain" : npc.ToString();
                 var homes = level.Presets.Where(p => p.Kind == PresetKind.Npc && p.ClassId == (int)npc)
                     .Concat(level.Presets.Where(p => p.Kind == PresetKind.Object
-                        && Enum.GetName((ObjectId)p.ClassId) is { } name && name.StartsWith(npc.ToString(), StringComparison.Ordinal)
+                        && Enum.GetName((ObjectId)p.ClassId) is { } name && name.StartsWith(called, StringComparison.Ordinal)
                         // (Or a place holder: Jerhyn stands at JerhynPlaceHolder1 before the palace and at 2 inside it once it
                         // is open, and after Duriel they were looked for at the town's centre, 17 December 2026.)
                         // (And Larzuk's: LarzukGreeting where they meet them, LarzukStandard by their forge; with neither they were looked

@@ -5,6 +5,7 @@ using System.Collections.Immutable;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act1;
@@ -225,6 +226,29 @@ public sealed class SearchForCain : QuestActivity
             throw new AutomationStoppedException("The portal did not lead to Tristram.");
     }
 
+    // Cain steps out of the cage and leaves for the camp by a portal of their own; a character gone from Tristram before that
+    // leaves Cain there, and the camp has no Cain for the rest of that game: nobody to identify items, looked for at every
+    // visit. (Thornwyn walked off to the red portal two seconds after the click, run3849 09:02:00, 22 December 2026, and
+    // "Could not open DeckardCain5's dialog" at each visit after.) Waited for the unit to come and to be gone, each capped, as
+    // nothing else in the game's memory says Cain has left.
+    private async Task UntilCainHasLeft(CancellationToken cancellationToken)
+    {
+        var bot = Services;
+        bool Here() => bot.ReadMonsters().Any(m => TownNpcs.DeckardCains.Contains(m.Class));
+        var from = bot.Clock.Time.GetUtcNow();
+        if (!await bot.Clock.UntilAsync(Here, CainStepsOut, "SearchForCain.CainStepsOut", cancellationToken).ConfigureAwait(false))
+        {
+            Log("Cain was not seen out of the cage: on without waiting.");
+            return;
+        }
+
+        var left = await bot.Clock.UntilAsync(() => !Here(), CainLeaves, "SearchForCain.CainLeaves", cancellationToken).ConfigureAwait(false);
+        Log($"Cain {(left ? "left for the camp" : "is still in Tristram")} after {(bot.Clock.Time.GetUtcNow() - from).TotalSeconds:F1} s.");
+    }
+
+    // Caps only: Cain is there with the cage's opening, and gone when a few words and the portal are done.
+    private static readonly TimeSpan CainStepsOut = TimeSpan.FromSeconds(3), CainLeaves = TimeSpan.FromSeconds(20);
+
     private async Task FreeCain(CancellationToken cancellationToken)
     {
         var bot = Services;
@@ -236,6 +260,7 @@ public sealed class SearchForCain : QuestActivity
         used2 = await bot.UseObjectAsync(ObjectId.CainGibbet, until: Done, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!used2)
             Log("Clicked Cain's cage, but the quest log has not moved on yet.");
+        await UntilCainHasLeft(cancellationToken).ConfigureAwait(false);
         await bot.TravelAsync(AreaId.RogueEncampment, cancellationToken).ConfigureAwait(false);
     }
 }
