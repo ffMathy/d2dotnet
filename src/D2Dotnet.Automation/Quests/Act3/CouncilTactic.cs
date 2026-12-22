@@ -77,6 +77,12 @@ public sealed class CouncilTactic : IBossTactic
     // How far round them the council is fought.
     private const int FightReach = 40;
 
+    /// <summary>How near a member still standing is walked up to after <paramref name="idle"/> rounds in a row that felled none.</summary>
+    internal static int Within(int idle) => Math.Max(NearestWalk, FightReach - 10 - 5 * idle);
+
+    // No nearer than this, in among them.
+    private const int NearestWalk = 10;
+
     /// <summary>
     /// The High Council round the temple at Travincal fought, the nearest member still standing next, picking up what
     /// they drop, until <paramref name="until"/> holds or none is in sight.
@@ -136,8 +142,11 @@ public sealed class CouncilTactic : IBossTactic
                     break;
                 continue;
             }
-            // (Into the fight's reach, not up to it: the fight goes the rest of the way as its tactics choose.)
-            await bot.WalkAsync(member.Position, arriveWithin: FightReach - 10, what: $"the {bot.NameOf(member.Class)}", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Into the fight's reach, not up to it: the fight goes the rest of the way as its tactics choose. Nearer by 5 for each
+            // round that felled none: one within reach but behind the temple's walls was neither shot nor walked to, the six rounds
+            // were gone in a second, Ismail Vilehand at 10% of their life, and the character went to Cain and back, 25 s each time,
+            // run3868 19:12:10-19:13:09, 22 December 2026.)
+            await bot.WalkAsync(member.Position, arriveWithin: Within(idle), what: $"the {bot.NameOf(member.Class)}", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (!pickedUp)

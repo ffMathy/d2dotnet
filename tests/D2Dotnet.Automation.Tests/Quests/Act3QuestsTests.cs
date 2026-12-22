@@ -125,7 +125,9 @@ public sealed class Act3QuestsTests
         // (Not near at first: no portal; six rounds, each after the nearest member.)
         Assert.DoesNotContain("OpenPortalHere", bot.Calls);
         Assert.Equal(6, bot.Calls.Count(c => c == "FightNearby 40"));
-        Assert.Equal(6, bot.Calls.Count(c => c == "WalkTo (1400, 1400) within 30")); // (into the fight's reach, not up to it)
+        // (Into the fight's reach, then nearer after each round that felled none.)
+        Assert.Equal([30, 25, 20, 15, 10, 10], bot.Calls.Where(c => c.StartsWith("WalkTo (1400, 1400) within ", StringComparison.Ordinal))
+            .Select(c => int.Parse(c["WalkTo (1400, 1400) within ".Length..], System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     [Fact]
@@ -532,6 +534,11 @@ public sealed class Act3QuestsTests
         Assert.Empty(bot.Clock.Waits);
         Assert.True(quest.IsDone(Context));
     }
+
+    // (Run3868 19:12, 22 December 2026: a member behind the temple's walls was neither shot nor walked to, and six rounds were gone in a second.)
+    [Fact]
+    public void A_council_member_that_no_round_fells_is_walked_nearer_to_but_never_in_among_them() =>
+        Assert.Equal([30, 25, 20, 15, 10, 10], Enumerable.Range(0, 6).Select(CouncilTactic.Within));
 
     // (Run3867 18:54:07, 22 December 2026: the bird given, and a second figurine hunted for.)
     [Fact]
