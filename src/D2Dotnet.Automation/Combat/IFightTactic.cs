@@ -188,6 +188,19 @@ public sealed class FightSession
     /// <summary>Whether the character has gone once to a spot clear of a crowd to shoot it from (<c>Approach</c>).</summary>
     public bool SpotTried { get; set; }
 
+    // The time each tactic, and the upkeep between the rounds, took of the fight: said when it ends with no shot.
+    internal Dictionary<string, (int Rounds, TimeSpan Took)> Spent { get; } = [];
+
+    internal void Spend(string on, TimeSpan took)
+    {
+        var so = Spent.GetValueOrDefault(on);
+        Spent[on] = (so.Rounds + 1, so.Took + took);
+    }
+
+    // "Approach 3100 ms in 9, the upkeep 1370 ms in 11": what took a tenth of a second or more, the longest first.
+    internal string SpentSaid => string.Join(", ", Spent.Where(s => s.Value.Took >= TimeSpan.FromMilliseconds(100)).OrderByDescending(s => s.Value.Took)
+        .Select(s => $"{s.Key} {s.Value.Took.TotalMilliseconds:F0} ms in {s.Value.Rounds}"));
+
     /// <summary>The target's animation modes seen, in order (a river stalker's, to tell when it hides under water).</summary>
     public List<uint> ModesSeen { get; } = [];
 

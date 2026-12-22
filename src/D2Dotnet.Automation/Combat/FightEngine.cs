@@ -130,7 +130,7 @@ public sealed class FightEngine : IMonsterFight
                     return (tactic, result);
 
                 // (The tactic itself, not its wrapper: "ForCombatKinds 70 ms, ForCombatKinds 44 ms" named none, run3592 23:25:04.)
-                passed.Add(((tactic is ForCombatKinds kinds ? kinds.Inner : tactic).GetType().Name, watch.ElapsedMilliseconds));
+                passed.Add((NameOf(tactic), watch.ElapsedMilliseconds));
             }
 
             return (null, TacticResult.Pass);
@@ -141,6 +141,8 @@ public sealed class FightEngine : IMonsterFight
                 Log($"Slow tick: the tactics that passed took {thinking} ms: {string.Join(", ", passed.Where(p => p.Ms >= 10).OrderByDescending(p => p.Ms).Select(p => $"{p.Tactic} {p.Ms} ms"))}.");
         }
     }
+
+    private static string NameOf(IFightTactic tactic) => (tactic is ForCombatKinds kinds ? kinds.Inner : tactic).GetType().Name;
 
     /// <summary>The game's names of the monsters, for the panel's "fighting the Flayer"; null: their ids.</summary>
     public Localization? Names { get; init; }
@@ -219,6 +221,8 @@ public sealed class FightEngine : IMonsterFight
             + (session.FirstCast is { } firstMs ? $" (the first {firstMs:F0} ms in, the loop {loopStarts:F0})" : "")
             + (_attack.Selected is { } used ? $" with {used}" : "") + ", " +
             $"mana {startMana} -> {_player.Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%."
+            // (Where the time went that brought no attack: four seconds each, ten times in Travincal, run3868, and the log named nothing.)
+            + (outcome == "no shot" && session.SpentSaid is { Length: > 0 } took ? $" Spent: {took}." : "")
             // (The modes of one that hides under the water, to tell when it does.)
             + (first is { CanSubmerge: true } ? $" Modes seen: {string.Join(", ", session.ModesSeen)}." : ""));
     }
@@ -271,7 +275,9 @@ public sealed class FightEngine : IMonsterFight
                 }
 
                 var player = _player.Player();
+                var asked = Now();
                 await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
+                session.Spend("the upkeep", Now() - asked);
                 // (Read again: the upkeep steps them out of fire, and the round's casts and moves go from where the character is.)
                 player = _player.Player();
                 if (first is { CanSubmerge: true }
@@ -285,7 +291,9 @@ public sealed class FightEngine : IMonsterFight
                 _mercenary.Value.CheckMercenaryKind();
                 // (A mark a round: the fight is stopped between two rounds, never inside a cast.)
                 await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
-                var (_, result) = await TickAsync(new FightContext(session, player, monster, _grid.GridHere) { Reach = Reach?.For(player, monster) ?? RangedPositioning.CastRange }, cancellationToken).ConfigureAwait(false);
+                var ticked = Now();
+                var (by, result) = await TickAsync(new FightContext(session, player, monster, _grid.GridHere) { Reach = Reach?.For(player, monster) ?? RangedPositioning.CastRange }, cancellationToken).ConfigureAwait(false);
+                session.Spend(by is null ? "no tactic" : NameOf(by), Now() - ticked);
                 // Another in range while this one is not: that one fought here and now, and back to this one in the time left.
                 // A fight asked for one monster ended at once on it before, the caller asked for the same one again, and
                 // the one in range was never fought: Lord De Seis left alive behind a Doom Knight 15 off, the fight
