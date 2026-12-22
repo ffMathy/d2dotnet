@@ -117,7 +117,7 @@ public sealed class Wishes : IOverlayContributor, IItemNotes
         }
 
         return what.StartsWith(Mercenarys, StringComparison.Ordinal) ? (what[Mercenarys.Length..], true)
-            : (what.StartsWith("them ", StringComparison.Ordinal) ? what[4..] : what, false);
+            : (what.StartsWith("their ", StringComparison.Ordinal) ? what["their ".Length..] : what, false);
     }
 
     // The picture of the item a wish names ("a Crystal Sword with 4 sockets"): the one with the longest name in it.
