@@ -254,3 +254,4 @@ D2Dotnet.Automation.Combat.Shooters.Shooters(D2Dotnet.Data.MonsterStrength! stre
 D2Dotnet.Automation.Combat.Shooters.Shoots(D2Dotnet.Game.Monster! monster, D2Dotnet.AreaId area) -> bool
 D2Dotnet.Automation.Combat.Shooters.ToWalkUpTo(D2Dotnet.Game.Monster! target, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! others, D2Dotnet.AreaId area) -> bool
 const D2Dotnet.Automation.Town.MercenaryService.SwapGoldAtMost = 10000 -> int
+const D2Dotnet.Automation.Steps.VirtualKeys.Shift = 16 -> int

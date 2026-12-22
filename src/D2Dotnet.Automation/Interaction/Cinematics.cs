@@ -31,9 +31,10 @@ public sealed partial class Cinematics : ICinematics
     // The keys held, one after the other, once Space has been held this often for nothing. (Space alone: the films into
     // Harrogath skip for it, 13 to 32 s in every run; those that close Act 1 and Act 2 never did, 210 and 275 s in all of
     // run3675, run3699, run3735, run3814, run3817 and run3853, "Hold any button to skip" standing there from the first press
-    // on. Which button they take is not known: each is tried, and the line at the end tells which was held last.)
+    // on; Enter and Escape did not either, 273 s, run3863 18:08:48. Shift is told to the game however it asks (the input hook),
+    // the others by messages alone. Which button they take is not known: each is tried, and the line at the end tells which was held last.)
     private const int SpacesFirst = 3;
-    private static readonly IReadOnlyList<int> OtherKeys = [VirtualKeys.Return, VirtualKeys.Escape, Space];
+    private static readonly IReadOnlyList<int> OtherKeys = [VirtualKeys.Shift, VirtualKeys.Return, VirtualKeys.Escape, Space];
 
     private readonly GameReader _reader;
     private readonly IGameInput _input;
@@ -141,7 +142,7 @@ public sealed partial class Cinematics : ICinematics
         }
     }
 
-    private static string NameOf(int key) => key switch { Space => "Space", VirtualKeys.Return => "Enter", VirtualKeys.Escape => "Escape", _ => $"0x{key:X}" };
+    private static string NameOf(int key) => key switch { Space => "Space", VirtualKeys.Return => "Enter", VirtualKeys.Escape => "Escape", VirtualKeys.Shift => "Shift", _ => $"0x{key:X}" };
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The film before {Area} was over after {Seconds:F0} s: {Holds} keys held in it, {Key} the last, let go {Ago:F1} s before.")]
     private static partial void LogOver(ILogger logger, AreaId area, double seconds, int holds, string key, double ago);

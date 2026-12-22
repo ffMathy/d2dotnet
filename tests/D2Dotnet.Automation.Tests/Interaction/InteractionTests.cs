@@ -736,7 +736,7 @@ public sealed partial class InteractionTests
         f.Scene.Menus = new OpenMenus { LoadingScreen = true };
         f.Movement.Area = AreaId.LutGholein;
         await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 21);
-        Assert.Equal([0x20, 0x20, 0x20, VirtualKeys.Return, VirtualKeys.Escape, 0x20], f.Input.Keys.Take(6));
+        Assert.Equal([0x20, 0x20, 0x20, VirtualKeys.Shift, VirtualKeys.Return, VirtualKeys.Escape], f.Input.Keys.Take(6));
 
         var g = new Fixture(); // (no loading flag: the menu would open)
         await g.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 60);

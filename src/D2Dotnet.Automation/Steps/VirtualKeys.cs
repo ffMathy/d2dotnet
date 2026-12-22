@@ -13,6 +13,9 @@ public static class VirtualKeys
 {
     // The keys the panels press (stage 21: were Interop.VkEscape, VkBack and VkReturn of the Windows project).
 
+    /// <summary>Shift: the one key the input hook tells the game is held, however the game asks.</summary>
+    public const int Shift = 0x10;
+
     /// <summary>Esc: closes the open panels.</summary>
     public const int Escape = 0x1B;
 

@@ -173,6 +173,10 @@ public sealed partial class WindowMessageInput(
     /// </summary>
     public void HoldKey(int virtualKey, TimeSpan length) => Borrowed(_aim, () =>
     {
+        // (Shift is the one key the hook tells the game is down however it asks, not only by the message.)
+        var before = (hook as InputHook)?.Calls();
+        if (virtualKey == VirtualKeys.Shift)
+            hook.Shift(true);
         Key(virtualKey, down: true);
         var repeat = 1 | ((nint)Interop.ScanCode(virtualKey) << 16) | (nint)0x4000_0000;
         for (var until = clock.Time.GetUtcNow() + length; clock.Time.GetUtcNow() < until;)
@@ -182,7 +186,15 @@ public sealed partial class WindowMessageInput(
         }
 
         Key(virtualKey, down: false);
+        if (virtualKey == VirtualKeys.Shift)
+            hook.Shift(false);
+        // (By what the game asks while a key is held: which answer it goes by where the messages do nothing, as in its films.)
+        if (before is { } was && (hook as InputHook)?.Calls() is { } now)
+            LogHeld(_logger, virtualKey, now.KeyState - was.KeyState, now.AsyncKeyState - was.AsyncKeyState, now.KeyboardState - was.KeyboardState, now.RawInput - was.RawInput);
     });
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Held key 0x{Key:X}: meanwhile the game asked GetKeyState {KeyState} times, GetAsyncKeyState {AsyncKeyState}, GetKeyboardState {KeyboardState}, raw input {RawInput}.")]
+    private static partial void LogHeld(ILogger logger, int key, int keyState, int asyncKeyState, int keyboardState, int rawInput);
 
     public void PressKey(int virtualKey) => Borrowed(_aim, () =>
     {
