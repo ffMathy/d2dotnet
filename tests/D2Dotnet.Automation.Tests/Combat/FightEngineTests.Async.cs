@@ -46,8 +46,9 @@ public sealed partial class FightEngineTests
         await source.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => f.Engine([waits]).FightAsync(new UnitId(1), cancellationToken: source.Token));
         Assert.Equal(["Awaiting"], f.Clock.Waits);
-        // (Ended at the wait: no closing line, as a stop inside the old loop's wait gave none.)
-        Assert.DoesNotContain(f.Lines.Lines, l => l.StartsWith("Zombie 1:", StringComparison.Ordinal));
+        // (A champion's fight broken off says so, and what it had come to; no outcome is made up for it.)
+        var line = Assert.Single(f.Lines.Lines, l => l.StartsWith("Zombie 1:", StringComparison.Ordinal));
+        Assert.StartsWith("Zombie 1: broken off after ", line, StringComparison.Ordinal);
     }
 
     [Fact]

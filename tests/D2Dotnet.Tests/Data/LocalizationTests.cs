@@ -31,6 +31,12 @@ public class LocalizationTests
     private static Localization Parse(string language) => Localization.Parse(
         [("data/local/lng/strings/ui.json", [0xEF, 0xBB, 0xBF, .. Ui]), ("data/local/lng/strings/levels.json", Levels)], language);
 
+    [Theory]
+    [InlineData("an evil force", "evil force")]
+    [InlineData("a trap", "trap")]
+    [InlineData("Ancient Altar", "Ancient Altar")]
+    public void AnObjectIsNamedWithoutItsArticle(string name, string said) => Assert.Equal(said, Localization.WithoutArticle(name));
+
     [Fact]
     public void ReadsTheSelectedLanguage()
     {

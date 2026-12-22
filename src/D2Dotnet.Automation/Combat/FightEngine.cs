@@ -190,7 +190,22 @@ public sealed class FightEngine : IMonsterFight
         var called = first is not null && Names?[first.Class] is { Length: > 0 } shown ? shown : name;
         string outcome;
         using (Steps.Task($"fighting {(first?.Type is MonsterType.Normal or MonsterType.Minion ? "the " : "")}{called}"))
-            outcome = await RoundsAsync(id, first, name, session, nextPicture, cancellationToken, aside).ConfigureAwait(false);
+        {
+            var ended = false;
+            try
+            {
+                outcome = await RoundsAsync(id, first, name, session, nextPicture, cancellationToken, aside).ConfigureAwait(false);
+                ended = true;
+            }
+            // (Said on the way out: a fight fled from, or left with the game, ended with no word of what it had come to.
+            // Mephisto's first try, run3868 19:24:50-19:25:03: neither their life nor the casts were known.)
+            finally
+            {
+                if (!ended && session.Notable)
+                    Log($"{name} {id.Value}: broken off after {(Now() - started).TotalSeconds:F1} s, {session.Attacks} attacks, "
+                        + $"its life {startLife}% -> {_reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent}%. Spent: {session.SpentSaid}.");
+            }
+        }
 
         var endLife = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent ?? 0;
         if (outcome is "gave up" or "no shot")
@@ -222,7 +237,7 @@ public sealed class FightEngine : IMonsterFight
             + (_attack.Selected is { } used ? $" with {used}" : "") + ", " +
             $"mana {startMana} -> {_player.Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%."
             // (Where the time went that brought no attack: four seconds each, ten times in Travincal, run3868, and the log named nothing.)
-            + (outcome == "no shot" && session.SpentSaid is { Length: > 0 } took ? $" Spent: {took}." : "")
+            + ((outcome == "no shot" || session.Notable) && session.SpentSaid is { Length: > 0 } took ? $" Spent: {took}." : "")
             // (The modes of one that hides under the water, to tell when it does.)
             + (first is { CanSubmerge: true } ? $" Modes seen: {string.Join(", ", session.ModesSeen)}." : ""));
     }
