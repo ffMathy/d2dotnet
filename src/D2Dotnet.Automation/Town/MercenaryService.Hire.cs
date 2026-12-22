@@ -201,10 +201,18 @@ public sealed partial class MercenaryService
             // Hire (which opens the list: none dead).
             if (!swap && Hireling(_roles.Town) is { } here)
             {
+                // (Before it: a resurrection has their kind judged anew in the field, and it is the same mercenary.)
+                var wrong = KnownKind() == false;
                 var revival = await ResurrectAsync(ui, here, [1], cancellationToken).ConfigureAwait(false);
                 if (revival == Revival.Back)
                 {
-                    return mercenaryWantsGold;
+                    // One of the wrong kind, back with their gear: swapped now, not at a next visit that finds them alive. (Thornwyn's
+                    // Act 1 Rogue was dead at every visit and brought back each time, run3853-3857, 22 December 2026. Asked anew
+                    // with them beside the character, so no second resurrection: the gold and the kind decide, as for one who lives.)
+                    if (!wrong)
+                        return mercenaryWantsGold;
+                    State.RightMercenaryKind = false;
+                    return await SeeToMercenary(ui, cancellationToken).ConfigureAwait(false);
                 }
                 if (revival == Revival.NoneDead)
                 {
@@ -263,7 +271,11 @@ public sealed partial class MercenaryService
             }
 
             await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (Hired())
+            // (At a swap the one of before stands there whether the hire went or not: only the gold paid tells, which goes down a
+            // moment after, as at a resurrection.)
+            if (swap)
+                await WaitAsync(() => _shops.Purse() < goldBefore, 1, cancellationToken).ConfigureAwait(false);
+            if (Hired() && (!swap || _shops.Purse() < goldBefore))
             {
                 State.NextHireEntry = entry + 1;
                 State.MercenaryDead = false;

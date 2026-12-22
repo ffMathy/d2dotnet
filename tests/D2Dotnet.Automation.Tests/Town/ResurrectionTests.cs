@@ -100,6 +100,23 @@ public sealed class ResurrectionTests : IDisposable
         Assert.False(f.Service.State.MercenaryDead);
     }
 
+    // (Thornwyn's Act 1 Rogue was dead at every visit, brought back each time and never swapped: run3853-3857, 22 December 2026.)
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(null, false)]
+    public async Task One_of_the_wrong_kind_brought_back_is_swapped_in_the_same_visit(bool? rightKind, bool swapTried)
+    {
+        var f = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { Dead = true };
+        f.Service.State.RightMercenaryKind = rightKind;
+        await f.HireAsync();
+        Assert.False(f.Service.State.MercenaryDead);
+        // (This hirer's list never opens and no gold is paid: the swap was tried, and the one of before is not taken for a new one.)
+        Assert.Equal(swapTried, f.Service.NoHireUntil > DateTime.MinValue);
+        Assert.Equal(swapTried ? false : null, f.Service.State.RightMercenaryKind); // (else judged anew in the field)
+        Assert.Equal(0, f.Service.State.NextHireEntry);
+    }
+
     /// <summary>A town whose reviver's menu has its Resurrect row at a given place, worked by the keys.</summary>
     private sealed class Fortress : IGameInput, INpcDialogOpener, IObjectUse, ITraveler, IActMap
     {
