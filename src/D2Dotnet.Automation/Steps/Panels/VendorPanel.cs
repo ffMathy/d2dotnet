@@ -189,13 +189,13 @@ public sealed partial class VendorPanel
     // (Measured in run2664: clicks 133 and 434 ms after the last were refused, those 620 ms and more after it sold. With
     // the game at its full frame rate a payment shows after 60 to 300 ms: the second potion was then refused, 1.5 s were
     // waited for it, and the character left with 1 of the 14 mana potions wanted.)
-    // The last tooltip read for a price, for the line of goods that showed none (gambles at Jamella, run2781).
     // The price from the game's tables for the vendor whose shop is open; null when no vendor is known or the tables give none.
     private int? WorkedOutPrice(Item goods) =>
         Pace.OpenWith is { } vendor
             ? _reader.Database.ShopPrices.Price(goods, vendor, _reader.ReadQuests(), _reader.ReadMainPlayer()?.GetStat(StatId.ReducePrices) ?? 0)
             : null;
 
+    // The last tooltip read for a price, for the line of goods that showed none (gambles at Jamella, run2781).
     private string? _lastTooltip;
 
     public static TimeSpan PauseBeforeNextPurchase(TimeSpan sinceLast) =>
@@ -248,6 +248,13 @@ public sealed partial class VendorPanel
 
         await WaitToBuyAsync("Shop.BuyThis", cancellationToken).ConfigureAwait(false);
         var gold = Purse();
+        // (The purchase before paid for only now: see BuyAsync.)
+        if (price is { } costs && costs > gold)
+        {
+            LogNotBought(_logger, goods.Quality, goods.Info?.Name ?? goods.Class.ToString(), $"costs {costs:N0}", gold);
+            return false;
+        }
+
         await RightClickGoodsAsync(goods, "Shop.BuyThis", cancellationToken).ConfigureAwait(false);
         Pace.LastClick = Now();
         await WaitForPaymentAsync(gold, "Shop.BuyThis", cancellationToken).ConfigureAwait(false);
@@ -273,16 +280,11 @@ public sealed partial class VendorPanel
         int? tab = null;
         // (Each purchase: from its click to the gold going down, and from the click before it.)
         var paid = new List<string>();
-        // The gold left once the purchase before is paid: a scroll can be in its tome before the gold goes down, and the
-        // purse read then still holds it (Thornwyn clicked a second Scroll of Town Portal with 2 gold left, 1.5 s for
-        // nothing, run3847 08:34:17).
-        int? leftAfterPaid = null;
-        int Left() => leftAfterPaid is { } left ? Math.Min(left, Purse()) : Purse();
         for (var i = 0; i < count; i++)
         {
             // Gold kept for repairs (potions bought at every visit of a long Act 4 struggle left their 17 gold, and a
             // broken shield).
-            if (Left() < keepGold)
+            if (Purse() < keepGold)
                 break;
             if (_reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is not { } goods)
                 break;
@@ -292,14 +294,26 @@ public sealed partial class VendorPanel
             // tables, for a tome or a key too, not only the table cost of a potion or scroll: Thornwyn, a Druid with 47 gold,
             // clicked a Tome of Identify and a key at each visit, 1.5 s each, none taken (run3846 07:45:34, 07:51:00).
             var price = WorkedOutPrice(goods) ?? MostItCosts(goods);
-            if (price is { } cost && cost > Left())
+            if (price is { } cost && cost > Purse())
             {
-                LogTooDear(_logger, item, cost, Left());
+                LogTooDear(_logger, item, cost, Purse());
                 break;
             }
 
             await WaitToBuyAsync("Shop.Buy", cancellationToken).ConfigureAwait(false);
             var gold = Purse();
+            // Asked again with the gold of now: a scroll can be in its tome before it is paid for, and the purse read right
+            // after still holds its price, for the same goods or the next. (Thornwyn clicked a second Scroll of Town Portal
+            // with 2 gold left, run3847 08:34:17, and a healing potion with 16 after a scroll, run3849 09:09:18: 1.5 s each
+            // for nothing.)
+            if (gold < keepGold)
+                break;
+            if (price is { } costsNow && costsNow > gold)
+            {
+                LogTooDear(_logger, item, costsNow, gold);
+                break;
+            }
+
             var had = Carried(item);
             // (The tab shown once, not again for each of nine potions.)
             await RightClickGoodsAsync(goods, "Shop.Buy", cancellationToken, tabShown: tab == goods.Page).ConfigureAwait(false);
@@ -322,7 +336,6 @@ public sealed partial class VendorPanel
                 break;
             }
             bought++;
-            leftAfterPaid = price is { } paidFor ? gold - paidFor : null;
         }
 
         if (bought > 0)

@@ -50,6 +50,38 @@ public sealed class PurchaseTests
         Assert.Equal(0, _refused);
     }
 
+    // (A scroll is in its tome before it is paid for: a healing potion was clicked for with the 16 gold it left, 1.5 s for
+    // nothing, run3849 09:09:18, 22 December 2026.)
+    [Fact]
+    public async Task What_the_purchase_before_still_owes_is_not_spent_on_the_next_kind()
+    {
+        // (Potions by their type, so their price is known from the table.)
+        _scene.Game.Inventory = new Inventory
+        {
+            Gold = 700, StashGold = [0],
+            Items = [Good(1, Healing, 0) with { Info = Info(Healing, ItemTypeCode.HealingPotion) }, Good(2, Mana, 1) with { Info = Info(Mana, ItemTypeCode.ManaPotion) }],
+        };
+        var clicks = 0;
+        _scene.OnClick = (kind, _) =>
+        {
+            if (kind == nameof(IGameInput.LeftClick))
+                return;
+            clicks++;
+            var inventory = _scene.Game.Inventory;
+            _scene.Game.Inventory = inventory with { Items = [.. inventory.Items, Good(10, Healing, 5) with { Location = ItemLocation.Inventory }] };
+            var paidAt = _scene.Now.AddMilliseconds(100);
+            _scene.Clock.OnWait = () =>
+            {
+                if (_scene.Now >= paidAt)
+                    _scene.Game.Inventory = _scene.Game.Inventory with { Gold = 200 };
+            };
+        };
+        Assert.Equal(1, await Shop().BuyAsync(Healing, 1, keepGold: 0));
+        Assert.Equal(700, _scene.Game.Inventory.Gold); // (not paid for yet)
+        Assert.Equal(0, await Shop().BuyAsync(Mana, 1, keepGold: 0));
+        Assert.Equal(1, clicks);
+    }
+
     [Fact]
     public async Task One_click_fills_the_belt_and_none_is_bought_singly()
     {
