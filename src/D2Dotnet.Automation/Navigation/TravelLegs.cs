@@ -355,8 +355,7 @@ public sealed class RouteLeg : ITravelLeg
 
         // The only way left over a seam that failed them before (a walk to and fro in fire or among monsters, not a closed
         // way): walked again, a few times, rather than to town and back to it by waypoint without end.
-        if (route is null && act.FindRoute(here, area) is { } past
-            && past.FirstOrDefault(s => _memory.FailedSeams.Contains((act.Seed, s.From.Id, s.To.Id)) && (s.Exits[0].Kind == ExitKind.Warp || _seams.IsWalkable(s))) is { } failed
+        if (route is null && OnlyWay(here, area) is { } failed
             && _memory.OnlyWayRetries.GetValueOrDefault((act.Seed, failed.From.Id, failed.To.Id)) < NavigationMemory.OnlyWayRetryLimit)
         {
             var key = (act.Seed, failed.From.Id, failed.To.Id);
@@ -367,6 +366,14 @@ public sealed class RouteLeg : ITravelLeg
         }
 
         return route;
+    }
+
+    // The step of the map's way to the area that failed them before, though a walk crosses it; null when the way holds none.
+    private RouteStep? OnlyWay(AreaId here, AreaId area)
+    {
+        var act = _act.Act;
+        return act.FindRoute(here, area)?.Where(s => _memory.FailedSeams.Contains((act.Seed, s.From.Id, s.To.Id))
+            && (s.Exits[0].Kind == ExitKind.Warp || _seams.IsWalkable(s))).Select(s => (RouteStep?)s).FirstOrDefault();
     }
 
     /// <inheritdoc/>
@@ -382,6 +389,10 @@ public sealed class RouteLeg : ITravelLeg
         }
 
         var route = Route(here, area);
+        // (The only way, walked as often as it is worth in this game: stuck, so a new game with its monsters elsewhere, not to town and
+        // back by waypoint until the journey's limit stops the bot: River of Flame, run3877 22:07:06 to 22:08:36, 22 December 2026.)
+        if (route is null && here != state.Town && OnlyWay(here, area) is { } spent)
+            throw new NavigationStuckException($"The only way to {area}, from {spent.From.Id} into {spent.To.Id}, failed them {NavigationMemory.OnlyWayRetryLimit + 1} times in this game.");
         if (route is null)
             return false;
 

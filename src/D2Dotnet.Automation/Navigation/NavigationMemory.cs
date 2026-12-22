@@ -37,11 +37,12 @@ public sealed class NavigationMemory
     /// </summary>
     public HashSet<AreaId> ClearedLevels { get; } = [];
 
-    /// <summary>A new game: its waypoints are tried again (on another difficulty they are others), its levels' monsters are back.</summary>
+    /// <summary>A new game: its waypoints are tried again (on another difficulty they are others), its levels' monsters are back, and the only way somewhere is worth its tries anew.</summary>
     public void ForgetGame()
     {
         FailedWaypoints.Clear();
         ClearedLevels.Clear();
+        OnlyWayRetries.Clear();
     }
 
     /// <summary>The seams of the act of <paramref name="seed"/> that found no way through, as the route search avoids them.</summary>

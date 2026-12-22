@@ -339,6 +339,30 @@ public sealed class TravelerTests
         Assert.Empty(f.Memory.FailedSeamsOf(9));
     }
 
+    // (To town and back by waypoint twenty times instead, until the journey's limit stopped the bot: River of Flame, run3877.)
+    [Fact]
+    public async Task The_only_way_failed_as_often_as_it_is_worth_is_stuck_until_a_new_game()
+    {
+        var f = new Fixture();
+        var (c, d) = (Level(AreaId.StonyField, 0), Level(AreaId.UndergroundPassageLevel1, 10));
+        c = With(c, new LevelExit(AreaId.UndergroundPassageLevel1, new Point(10, 10), ExitKind.Warp));
+        f.Navigation.Act = new GeneratedAct { Seed = 8, Levels = [c, d, Level(AreaId.RogueEncampment, 40)] };
+        f.Movement.Area = AreaId.StonyField;
+        var leg = new RouteLeg(f.Navigation, f.Seams, f.Warps, f.Memory, f.Portals, RecordingBus.Over(f.Portals));
+        var key = (8u, AreaId.StonyField, AreaId.UndergroundPassageLevel1);
+        for (var i = 0; i < NavigationMemory.OnlyWayRetryLimit; i++)
+        {
+            f.Memory.FailedSeams.Add(key);
+            Assert.NotNull(leg.Route(AreaId.StonyField, AreaId.UndergroundPassageLevel1));
+        }
+
+        f.Memory.FailedSeams.Add(key);
+        Assert.Null(leg.Route(AreaId.StonyField, AreaId.UndergroundPassageLevel1));
+        await Assert.ThrowsAsync<NavigationStuckException>(() => leg.TryTravelAsync(f.State(AreaId.UndergroundPassageLevel1)));
+        f.Memory.ForgetGame();
+        Assert.NotNull(leg.Route(AreaId.StonyField, AreaId.UndergroundPassageLevel1));
+    }
+
     [Fact]
     public async Task No_route_is_left_to_the_fallbacks()
     {
