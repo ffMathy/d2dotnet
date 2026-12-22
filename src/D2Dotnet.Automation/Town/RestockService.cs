@@ -223,7 +223,11 @@ public sealed partial class RestockService
             // (Every empty column of the other kind: one potion claims only the first, the next stack on it until it is full.
             // With two mana columns empty, one mana potion left the second empty, no fill was made, and 13 potions were bought
             // one by one at the game's 700 ms each, 10.5 s at Lysander, run3738 22:25:35-46, 20 December 2026.)
-            foreach (var (kind, other, otherItem) in new[] { (PotionType.Healing, PotionType.Mana, mana), (PotionType.Mana, PotionType.Healing, healing) })
+            // (Each kind filled as soon as its columns are claimed for, the one that can be filled at once first: a kind filled leaves
+            // no empty column, and the other needs no claims. Both kinds claimed for before either was filled: eight potions one by one,
+            // 6.4 s at Jamella with Diablo waiting at 55 %, run3881 22:47:26, 22 December 2026.)
+            foreach (var (kind, item, other, otherItem) in new[] { (PotionType.Healing, healing, PotionType.Mana, mana), (PotionType.Mana, mana, PotionType.Healing, healing) }
+                         .OrderByDescending(k => Fills(k.Item1)).ToList())
             {
                 for (var claims = 0; claims < 4 * _reader.ReadInventory().Belt.Rows
                                      && Fills(kind) == 0 && Lacking(kind) >= VendorPanel.FillFrom && Lacking(other) > 0; claims++)
@@ -231,10 +235,10 @@ public sealed partial class RestockService
                     if (await _shops.BuyFillAsync(ui, otherItem, 0, 1, cancellationToken).ConfigureAwait(false) == 0)
                         break;
                 }
+
+                await _shops.BuyFillAsync(ui, item, Fills(kind), Lacking(kind), cancellationToken).ConfigureAwait(false);
             }
 
-            await _shops.BuyFillAsync(ui, healing, Fills(PotionType.Healing), Lacking(PotionType.Healing), cancellationToken).ConfigureAwait(false);
-            await _shops.BuyFillAsync(ui, mana, Fills(PotionType.Mana), Lacking(PotionType.Mana), cancellationToken).ConfigureAwait(false);
             Phase("the belt");
             if (_roles.Field.NoPotions)
                 return;

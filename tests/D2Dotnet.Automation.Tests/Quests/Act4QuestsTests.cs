@@ -388,6 +388,30 @@ public sealed partial class Act4QuestsTests
         Assert.DoesNotContain("TerrorsEndQuest.WaitForDiablo", bot.Clock.Waits);
     }
 
+    // (Dead at the first spot, and the next was walked to and watched for 5 s: run3880 22:37:38, 22 December 2026.)
+    [Fact]
+    public async Task A_seal_boss_gone_back_to_and_killed_is_not_looked_for_at_the_next_spot()
+    {
+        var (bot, services, log) = World();
+        SealsWorld(bot);
+        bot.Undying.Add(new UnitId(96)); // (the Infector, until the character is back)
+        bot.Presets[ObjectId.DiabloSeal2] = new Point(1150, 1000); // (their side's other seal: the next spot)
+        bot.Show([.. bot.ReadObjects(), new GameObject { Id = new UnitId(54), Class = ObjectId.DiabloSeal2, Position = new Point(1150, 1000), Mode = 2 }]);
+        bot.OnTopUpMana = _ =>
+        {
+            if (!services.Acts.Sanctuary.Alive.Contains(36) || !services.Acts.Sanctuary.Dead.Contains(38))
+                return;
+            bot.Undying.Clear();
+            bot.Put("Monsters", new List<Monster> { Unit(MonsterId.VenomLord, new Point(1105, 1000), MonsterType.SuperUnique, id: 96, superUnique: 36) });
+        };
+
+        await Assert.ThrowsAsync<NavigationStuckException>(async () => await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Single(log.Lines, l => l == "The Infector of Souls is still alive: back to them before Diablo.");
+        var after = bot.Calls.SkipWhile(c => c != "FightBoss the Infector of Souls").Skip(1).SkipWhile(c => c != "FightBoss the Infector of Souls").Skip(1);
+        Assert.DoesNotContain(after.TakeWhile(c => !c.Contains("the seals open", StringComparison.Ordinal)), c => c.EndsWith("within 8", StringComparison.Ordinal));
+    }
+
     // The Infector's own fight ended for a trip to town, an ordinary fight killed them on the way back, and the character looked for
     // them round their seals until the game was left (run3871, 20:28:04 to 20:49:23, 22 December 2026).
     [Theory]

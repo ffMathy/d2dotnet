@@ -190,7 +190,7 @@ public sealed class DiabloSealsTactic : IBossTactic
             Progress.Dead.Clear();
             var seals = missing.Count > 0 ? missing : [.. Seals];
             var spots = seals.Select(s => bot.PresetPosition(s)).OfType<Point>().ToList();
-            await HuntAsync(spots, cancellationToken).ConfigureAwait(false);
+            await HuntAsync(spots, null, cancellationToken).ConfigureAwait(false);
         }
 
         return await bot.KillBossAsync(m => m.IsEnemy && context.IsBoss(m), context.Name, cancellationToken).ConfigureAwait(false);
@@ -212,7 +212,7 @@ public sealed class DiabloSealsTactic : IBossTactic
                 if (!Progress.Dead.Contains(side.Boss) && !Progress.Alive.Contains(side.Boss))
                 {
                     await _steps.MarkAsync($"hunting {side.Name} by their seals", cancellationToken).ConfigureAwait(false);
-                    await HuntAsync(SpotsOf(side), cancellationToken).ConfigureAwait(false);
+                    await HuntAsync(SpotsOf(side), side, cancellationToken).ConfigureAwait(false);
                 }
 
                 continue;
@@ -237,7 +237,7 @@ public sealed class DiabloSealsTactic : IBossTactic
                         && bot.PresetPosition(seal) is { } at)
                     {
                         Log($"{Titled(side.Name)} did not come to their seal: to where they come out.");
-                        await HuntAsync([lair.Of(at)], ct).ConfigureAwait(false);
+                        await HuntAsync([lair.Of(at)], side, ct).ConfigureAwait(false);
                     }
 
                     if (!Progress.Dead.Contains(side.Boss) && shut.Any(s => !Progress.Open.Contains(s)))
@@ -254,7 +254,7 @@ public sealed class DiabloSealsTactic : IBossTactic
             Log($"{Titled(alive.Name)} is still alive: back to them before Diablo.");
             await _steps.MarkAsync($"back to {alive.Name} before Diablo", cancellationToken).ConfigureAwait(false);
             await ReadyForAsync(alive, cancellationToken).ConfigureAwait(false);
-            await HuntAsync(SpotsOf(alive), cancellationToken).ConfigureAwait(false);
+            await HuntAsync(SpotsOf(alive), alive, cancellationToken).ConfigureAwait(false);
             NoteTheDead();
         }
     }
@@ -374,8 +374,10 @@ public sealed class DiabloSealsTactic : IBossTactic
     // How far the character walks back from a seal to wait beside their own town portal: a walk done before their pack comes out.
     private const int ToOwnPortal = 60;
 
-    // Round the spots, the nearest next, for the seal bosses about them.
-    private async Task HuntAsync(List<Point> spots, CancellationToken cancellationToken)
+    // Round the spots, the nearest next, for the seal bosses about them: until the one of the side looked for is dead (null: every spot).
+    // (Lord De Seis dead at the first spot, the next one was walked to and watched for 5 s all the same, Diablo's way open;
+    // run3880 22:37:38-22:37:49, 22 December 2026.)
+    private async Task HuntAsync(List<Point> spots, Side? lookedFor, CancellationToken cancellationToken)
     {
         var bot = _services;
         while (spots.Count > 0)
@@ -392,6 +394,11 @@ public sealed class DiabloSealsTactic : IBossTactic
             }
 
             await FightSealBossesAsync(cancellationToken).ConfigureAwait(false);
+            if (lookedFor is null)
+                continue;
+            NoteTheDead();
+            if (Progress.Dead.Contains(lookedFor.Boss))
+                return;
         }
     }
 
