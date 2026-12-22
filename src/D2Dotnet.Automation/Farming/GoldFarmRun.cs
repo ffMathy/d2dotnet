@@ -44,6 +44,19 @@ public sealed class GoldFarmOptions
     /// </summary>
     public int BelowCharacter { get; set; } = 12;
 
+    /// <summary>
+    /// The same in Normal, where nothing lowers their resistances and the character has fought through these very levels on
+    /// the way: less, as the gold grows with the monsters' level. One that proves too hard is passed over all the same
+    /// (<see cref="PoorRounds"/>).
+    /// </summary>
+    // (With 12, a Druid of level 23 with Act 3 done went to the Catacombs, monster level 11, for a mercenary of 13,269 gold:
+    // run3870 19:54:48, 22 December 2026. The Catacombs paid some 300 a minute over 22 hunts, the tombs 740 over three.)
+    public int BelowCharacterInNormal { get; set; } = 5;
+
+    /// <summary>True when a spot with monsters of <paramref name="monsterLevel"/> is easy for a character of <paramref name="level"/>.</summary>
+    internal bool IsEasy(Difficulty difficulty, int monsterLevel, int level) =>
+        monsterLevel <= level - (difficulty == Difficulty.Normal ? BelowCharacterInNormal : BelowCharacter);
+
     /// <summary>Rounds in a row that earned too little (<see cref="EarnsAtLeast"/>) after which a spot is passed over for an easier one.</summary>
     public int PoorRounds { get; set; } = 2;
 
@@ -93,7 +106,7 @@ public sealed class GoldFarmOptions
 /// <see cref="GoldFarmOptions.FromLevel"/>, or a purchase asked for through <see cref="IFundsRequests"/>, the guide's
 /// farming spots of their difficulty are cleared (their loot picked up and sold) until the character has the target. Nothing else goes
 /// on meanwhile: broke, the character cannot repair or buy potions (a broken shield, an empty belt, 17 gold). The spot is the
-/// guides' one with the highest monster level the character can clear (their level less <see cref="GoldFarmOptions.BelowCharacter"/>), the lowest when none is: items and gold
+/// guides' one with the highest monster level the character can clear (their level less <see cref="GoldFarmOptions.BelowCharacter"/>, in Normal <see cref="GoldFarmOptions.BelowCharacterInNormal"/>), the lowest when none is: items and gold
 /// drops grow with the monster level, and selling items is the guides' main source of gold (Touch, Tap, Play, "How to
 /// Farm Gold"). A spot that does not pay (rounds in a row cut short that earned nothing) is passed over for the next
 /// easier one until the character levels: what the character can clear depends on their gear, their mercenary and their potions, not on the
@@ -279,7 +292,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
             .OrderBy(s => MonsterLevel(s[0])).ToList();
         if (spots.Count == 0)
             spots = _options.Spots[_roles.Act.Act.Difficulty].OrderBy(s => MonsterLevel(s[0])).ToList();
-        return spots.OrderBy(Pays).LastOrDefault(s => MonsterLevel(s[0]) <= level - _options.BelowCharacter && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds) ?? spots[0];
+        return spots.OrderBy(Pays).LastOrDefault(s => _options.IsEasy(_roles.Act.Act.Difficulty, MonsterLevel(s[0]), level) && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds) ?? spots[0];
     }
 
     // The round before judged once its loot is sold (the town visit before this round): one cut short that earned nothing

@@ -285,3 +285,5 @@ D2Dotnet.Automation.Quests.QuestServices.ProofQuestLogAsync(string! moment, Syst
 D2Dotnet.Automation.Steps.Panels.IQuestLogProof.TakeAsync(string! moment, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Steps.Panels.QuestLogProof.TakeAsync(string! moment, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 override D2Dotnet.Automation.Quests.Act3.GoldenBird.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+D2Dotnet.Automation.Farming.GoldFarmOptions.BelowCharacterInNormal.get -> int
+D2Dotnet.Automation.Farming.GoldFarmOptions.BelowCharacterInNormal.set -> void

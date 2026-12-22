@@ -50,7 +50,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **Rejuvenation potions from the Horadric Cube** are made only of potions beyond the trip's own: the belt and the spares in the
   bag are filled first, and the cheapest that are left go into the cube.
 - **Gold** when the character is broke or saving for something named (their mercenary first of all): a gold hunt that stops for
-  champions, uniques and chests only. Broke means less than a town visit needs: what their repairs have cost so far (the most the
+  champions, uniques and chests only, where the monsters are at least five levels below the character in Normal and twelve in
+  Nightmare and Hell. Broke means less than a town visit needs: what their repairs have cost so far (the most the
   smith has taken from them, kept with the character) and a full belt of the potions their difficulty's shops sell, at the
   item table's prices. Potions are bought with any gold beyond what their repairs cost, of the strongest kind the shop sells whose potions for the visit cost at most a fifth of their gold. On a trip to town to sell, the belt is filled too when it runs short. A build that lives on mana carries four mana potions beside the belt while their mana is under 100. Their mercenary is brought back only with that much left
   over (and when they are dead before a boss, or fell to the boss's guards, and the character has their price, the character goes to town for them before the boss, however short their last life was, unless they died again on the way since such a trip in the last ten minutes: then the character fights the boss without them), and potions and scrolls are bought by their table price, not by a price read from the shop. What a vendor asks

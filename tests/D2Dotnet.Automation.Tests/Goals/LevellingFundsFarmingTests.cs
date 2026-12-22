@@ -39,6 +39,17 @@ namespace D2Dotnet.Automation.Tests.Goals;
 /// </summary>
 public sealed class LevellingFundsFarmingTests
 {
+    // (A Druid of level 23 with Act 3 done farmed the Catacombs, monster level 11, not the tombs, 17: run3870, 22 December
+    // 2026. In Nightmare the tombs, 9 below a Sorceress of 58, cut some 1,200 rounds short.)
+    [Theory]
+    [InlineData(Difficulty.Normal, 17, 23, true)]
+    [InlineData(Difficulty.Normal, 17, 21, false)]
+    [InlineData(Difficulty.Nightmare, 49, 58, false)]
+    [InlineData(Difficulty.Nightmare, 43, 58, true)]
+    [InlineData(Difficulty.Hell, 80, 85, false)]
+    public void Gold_is_farmed_closer_to_their_level_in_normal(Difficulty difficulty, int monsterLevel, int level, bool easy) =>
+        Assert.Equal(easy, new GoldFarmOptions().IsEasy(difficulty, monsterLevel, level));
+
     private static readonly DateTimeOffset Noon = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
 
     internal static MainPlayer Character(int level, AreaId area = AreaId.BloodMoor, Point? at = null) => new()
@@ -1080,7 +1091,7 @@ public sealed class LevellingFundsFarmingTests
     [GoldenFact]
     public async Task A_gold_farm_round_clears_a_spot_sells_in_town_and_starts_a_new_game()
     {
-        var bot = new FakeFarming { GoldHeld = 100, Me = Character(20) };
+        var bot = new FakeFarming { GoldHeld = 100, Me = Character(14) };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
         var run = bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests());
         Assert.False(run.IsDone(Context()));
@@ -1096,7 +1107,7 @@ public sealed class LevellingFundsFarmingTests
     [GoldenFact]
     public async Task A_gold_farm_round_ends_where_the_gold_is_there()
     {
-        var bot = new FakeFarming { GoldHeld = 6_000, Me = Character(20) };
+        var bot = new FakeFarming { GoldHeld = 6_000, Me = Character(14) };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
         await bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests()).RunAsync(Context());
         Assert.Equal(["travel PitLevel1", "explore (found)", "pick up 30", "travel RogueEncampment", "town visit"], bot.Log[1..^1]);
@@ -1137,7 +1148,7 @@ public sealed class LevellingFundsFarmingTests
     public async Task A_hunt_for_gold_passes_the_rest_by_and_tells_what_it_brought()
     {
         var clock = new Session.FakeClock();
-        var bot = new FakeFarming { GoldHeld = 100, Me = Character(20) };
+        var bot = new FakeFarming { GoldHeld = 100, Me = Character(14) };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
         var hunt = new GoldHunt(clock);
         var funds = new FundsRequests();
