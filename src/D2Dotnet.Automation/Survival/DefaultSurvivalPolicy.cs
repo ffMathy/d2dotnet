@@ -222,7 +222,11 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
         // Beside a boss in a hit-and-run level, their portal standing or a scroll for a new one: the way to town, judged by what
         // such a boss does to them while the character takes it. It costs a walk, and the boss keeps what they lost.
-        if (bossLoss is { } hard && (c.OwnPortalDistance <= 400 || c.TownPortals > 0)
+        // (Not from one all but dead, while they live through the casts that finish it: to town at 56 % from Duriel at 0 %, back 80 s
+        // later, and two Firestorms killed him, run3862 17:52:21 and 17:53:43; at 51 % losing 70 a second from him at 0 % again,
+        // run3863 18:01:26, 22 December 2026. What the next second may take, a blow and all, is weighed below as ever.)
+        var finishing = bossLoss is not null && BossAllButDead(c) && LifeAfter(v, Seconds(LastCasts), Math.Max(threat.Loss, losing), best) > 0;
+        if (bossLoss is { } hard && !finishing && (c.OwnPortalDistance <= 400 || c.TownPortals > 0)
             && LifeAfter(v, WayToTown(c), hard / 100.0 * v.Max, best) is var afterWay && afterWay < v.Max * _options.BossBlow / 100)
         {
             // (What the rule weighed, to be held against what the next seconds took: it sent them to town from every seal boss at
@@ -330,6 +334,15 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         var bosses = c.EnemiesWithin(BossReach).Where(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)).ToList();
         return bosses.Count == 0 ? null : bosses.Any(m => ActBosses.Contains(m.Class)) ? _options.ActBossLoss : _options.SuperUniqueLoss;
     }
+
+    // Every boss near is at AllButDead of its life or under it, in the game's percent (rounded down: 0 still lives).
+    private static bool BossAllButDead(SurvivalContext c) =>
+        c.EnemiesWithin(BossReach).Where(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)).All(m => m.LifePercent <= AllButDead);
+
+    // What a character at the level of the quest takes off an act boss in a second (Duriel went from 10 % to 0 % in two, run3862
+    // 17:52:19-21), with room to spare, and that second.
+    private const int AllButDead = 2;
+    private static readonly TimeSpan LastCasts = TimeSpan.FromSeconds(1);
 
     // How long the character is under their blows on the way to town: through their own portal where the character fights from it, else a new one.
     private double WayToTown(SurvivalContext c)

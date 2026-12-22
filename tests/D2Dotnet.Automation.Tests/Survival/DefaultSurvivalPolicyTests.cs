@@ -344,6 +344,18 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(lair with { Life = 7 }).Action);
     }
 
+    // (To town at 56 % from Duriel at 0 %: 80 s more for two casts, run3862 17:52:21, 22 December 2026.)
+    [Fact]
+    public void A_boss_all_but_dead_is_finished_while_they_live_through_the_last_casts()
+    {
+        Monster Boss(int left) => Foe(20, MonsterType.Unique, MonsterId.Duriel) with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * left / 100)]) };
+        var lair = InNightmare(Context(life: 55, enemies: [Boss(1)], area: AreaId.DurielsLair)) with { InHitAndRunLevel = true, OwnPortalDistance = 20 };
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(lair).Action);
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(lair with { Enemies = [Boss(10)] }).Action);
+        // Not with too little life for the second they take.
+        Assert.NotEqual(SurvivalAction.Continue, Policy.Evaluate(lair with { Life = 15 }).Action);
+    }
+
     [Fact]
     public void In_a_boss_s_level_a_boss_near_sends_them_through_their_portal_by_how_far_it_is()
     {
