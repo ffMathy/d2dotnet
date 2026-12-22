@@ -5,6 +5,7 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Combat;
@@ -104,7 +105,9 @@ public sealed class DeathNovaDodge : IFightTactic
             .FirstOrDefault();
         if (danger is null || context.Session.DeathNovaSteps >= MostSteps)
             return TacticResult.Pass;
-        if (Beyond(context, danger.Position, reach + Margin, [.. dying.Select(d => (d.Monster.Position, d.Reach))]) is not { } spot)
+        // (On foot, a spot the character is at soon: not one across a ravine, the long way round.)
+        if (Beyond(context.Grid, me, danger.Position, reach + Margin, context.Reach, [.. dying.Select(d => (d.Monster.Position, d.Reach))],
+                onFoot: !_movement.Can(MobilityKind.Blink, new MoveContext(context.Player))) is not { } spot)
             return TacticResult.Pass;
         context.Session.DeathNovaSteps++;
         // (The target by the fight's name for it; another by its kind.)
@@ -120,19 +123,17 @@ public sealed class DeathNovaDodge : IFightTactic
 
     // The walkable spot nearest them at that distance from the monster, round from the way straight away from it; within
     // their shot (FightContext.Reach) of it, so the character shoots on from there.
-    private static Point? Beyond(FightContext context, Point from, double distance, IReadOnlyList<(Point At, double Reach)> others)
+    internal static Point? Beyond(MapGrid grid, Point me, Point from, double distance, double shot, IReadOnlyList<(Point At, double Reach)> others, bool onFoot)
     {
-        var me = context.Player.Position;
         var away = Math.Atan2(me.Y - from.Y, me.X - from.X);
         if (me == from)
             away = 0;
-        var grid = context.Grid;
         foreach (var turn in new[] { 0, 20, -20, 40, -40, 60, -60, 90, -90, 120, -120, 180 })
         {
             var angle = away + turn * Math.PI / 180;
             var spot = new Point(from.X + (int)Math.Round(Math.Cos(angle) * distance), from.Y + (int)Math.Round(Math.Sin(angle) * distance));
-            if (grid.IsWalkable(spot) && spot.DistanceTo(from) <= Math.Max(context.Reach, distance)
-                && others.All(o => spot.DistanceTo(o.At) > o.Reach))
+            if (grid.IsWalkable(spot) && spot.DistanceTo(from) <= Math.Max(shot, distance)
+                && others.All(o => spot.DistanceTo(o.At) > o.Reach) && (!onFoot || ShortWalk.To(grid, me, spot) is not null))
                 return spot;
         }
 

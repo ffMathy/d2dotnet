@@ -228,7 +228,7 @@ public sealed class Kite : IFightTactic
             .Take(8);
         foreach (var (at, _) in best)
         {
-            if (grid.FindPath(me, at) is { Count: > 1 } way && way.Count - 1 <= reach * 1.5
+            if (ShortWalk.To(grid, me, at, reach) is { } way
                 && way.Skip(1).All(p => near.All(m => p.DistanceTo(m.Position) > 2)))
                 return way;
         }

@@ -218,7 +218,7 @@ public sealed class MercenaryBossFight
     private bool OnCharacter(MainPlayer me, IReadOnlyList<Monster> about, int within) =>
         about.Count(m => m.IsEnemy && m.LifePercent > 0 && m.Position.DistanceTo(me.Position) <= within && _monsters.IsImmune(me, m)) >= OutOfThePack.PackByBoss;
 
-    /// <summary>The open ground nearest them, out of the boss's reach and in their sight (the mercenary keeps by them); null when none.</summary>
+    /// <summary>The open ground nearest them and soon walked to, out of the boss's reach and in their sight (the mercenary keeps by them); null when none.</summary>
     /// <param name="grid">The level's grid.</param>
     /// <param name="at">Where the character stands.</param>
     /// <param name="boss">Where they stand.</param>
@@ -229,6 +229,6 @@ public sealed class MercenaryBossFight
         return Enumerable.Range(0, 24).Select(i => 2 * Math.PI * i / 24)
             .Select(a => new Point(boss.X + (int)Math.Round(ring * Math.Cos(a)), boss.Y + (int)Math.Round(ring * Math.Sin(a))))
             .Where(p => grid.IsWalkable(p) && grid.IsLineClear(p, boss))
-            .OrderBy(p => p.DistanceTo(at)).Select(p => (Point?)p).FirstOrDefault();
+            .OrderBy(p => p.DistanceTo(at)).Where(p => Movement.ShortWalk.To(grid, at, p) is not null).Select(p => (Point?)p).FirstOrDefault();
     }
 }

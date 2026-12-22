@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Tests.Combat;
 
@@ -20,6 +21,24 @@ public sealed class DeathNovaDodgeTests
             new Lazy<IHurtCheck>(() => throw new NotSupportedException())), missiles, new Standing(), new D2Dotnet.Automation.Diagnostics.ActivityReporter());
         Assert.Equal(DeathNovaDodge.ReachOf(coldUnique), dodge.ReachOf(MonsterMod.ColdEnchanted));
         Assert.Null(dodge.ReachOf(MonsterMod.FireEnchanted));
+    }
+
+    [Fact]
+    public void On_foot_the_spot_out_of_reach_is_one_soon_walked_to_not_one_across_a_ravine()
+    {
+        // A ravine from edge to edge right behind the character, its only crossing far off (run3875, the Chaos Sanctuary, 21:30:30).
+        var cells = new ushort[200 * 200];
+        for (var x = 0; x < 190; x++)
+            cells[106 * 200 + x] = 0xFFFF;
+        var grid = new MapGrid(new MapLevel { Id = AreaId.ChaosSanctuary, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        var (me, dying) = (new Point(100, 104), new Point(100, 95));
+        Point? Spot(bool onFoot) => DeathNovaDodge.Beyond(grid, me, dying, 21.7, 30, [(dying, 15.7)], onFoot);
+        Assert.True(Spot(onFoot: false)!.Value.Y > 106); // (a hop goes over it)
+        var walked = Spot(onFoot: true)!.Value;
+        Assert.True(walked.Y < 106);
+        Assert.True(walked.DistanceTo(dying) > 15.7);
+        Assert.NotNull(D2Dotnet.Automation.Movement.ShortWalk.To(grid, me, walked));
+        Assert.Null(D2Dotnet.Automation.Movement.ShortWalk.To(grid, me, new Point(100, 117)));
     }
 
     private sealed class Standing : D2Dotnet.Automation.Movement.IMovement

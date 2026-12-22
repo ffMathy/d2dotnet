@@ -199,8 +199,14 @@ public sealed class AreaClearer : INearbyFight
             return false;
         var near = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).ToList();
         var grid = _grid.GridHere();
-        if ((OutOfThePack.LandingAhead(grid, player, near, _monsters, reach: Reach?.For(player) ?? RangedPositioning.CastRange)
-             ?? OutOfThePack.LandingAhead(grid, player, near, _monsters, clear: ImmuneClose)) is not { } to)
+        // (On foot, only a spot with a way to it that stays about as near: not one across a ravine.)
+        var at = player.Position;
+        const int hop = OutOfThePack.Reach;
+        var walked = movement.Can(D2Dotnet.Automation.Movement.MobilityKind.Blink, new D2Dotnet.Automation.Movement.MoveContext(player)) ? null
+            : grid.ReachableFrom(at, new Rect(at.X - hop, at.Y - hop, 2 * hop + 1, 2 * hop + 1));
+        Func<Point, bool>? reached = walked is null ? null : walked.Contains;
+        if ((OutOfThePack.LandingAhead(grid, player, near, _monsters, reached, reach: Reach?.For(player) ?? RangedPositioning.CastRange)
+             ?? OutOfThePack.LandingAhead(grid, player, near, _monsters, reached, clear: ImmuneClose)) is not { } to)
             return false;
         await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true }, cancellationToken).ConfigureAwait(false);
         CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Got clear of {near.Count} monsters, the near ones immune to their skills (life {player.LifePercent}%): to {to}, {near.Min(e => e.Position.DistanceTo(to)):0} from the nearest.");
