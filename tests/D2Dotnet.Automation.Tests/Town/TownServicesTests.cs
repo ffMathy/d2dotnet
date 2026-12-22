@@ -495,6 +495,14 @@ public sealed class TownServicesTests
         Assert.False(StashService.WorthLeast(0, []));
     }
 
+    // (A mercenary of 2,430 gold waited for a dearer base with 10,665 there: run3870 19:54:24, 22 December 2026.)
+    [Theory]
+    [InlineData(3_000, 30_000, 3_000)]
+    [InlineData(7_000, 2_700, 0)]
+    [InlineData(0, 2_700, 0)]
+    public void Gold_is_kept_for_gear_before_the_mercenary_only_when_the_gear_is_the_cheaper(int gear, int mercenary, int kept) =>
+        Assert.Equal(kept, MercenaryService.KeptForGear(gear, mercenary));
+
     [Theory]
     [InlineData(false, false, null, true)]   // cannot wear it, no mercenary
     [InlineData(true, true, false, false)]   // just made, better than what the character wears (a Leaf was once sold so)

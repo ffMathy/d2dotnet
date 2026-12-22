@@ -479,7 +479,16 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // (Not when a boss waits for them (State.NeededForBoss): with 6,752 gold and their 3,000, the 13,377 kept for their weapon sent
     // a Barbarian gold farming for 16,377 before Kurast, run3698 03:07:36, 20 December 2026.)
     // With the upkeep always (repairs and a belt of potions): paid for them without it, the character is farmed for it at once.
-    private int GoldForThem() => ResurrectionCostAtMost() + UpkeepKept() + (State.NeededForBoss ? 0 : GoldKept?.Invoke() ?? 0);
+    private int GoldForThem() => ResurrectionCostAtMost() + UpkeepKept() + KeptForGear();
+
+    // (Only for gear that costs less than they do: a mercenary of 2,430 gold waited for a dearer base with 10,665 there, and the
+    // character left the Chaos Sanctuary to farm the Catacombs for 13 minutes, run3870 19:54:24-20:08:12, 22 December 2026.)
+    private int KeptForGear() => State.NeededForBoss ? 0 : KeptForGear(GoldKept?.Invoke() ?? 0, ResurrectionCostAtMost());
+
+    /// <summary>What is kept for the character's own gear before the mercenary is brought back: the gear's price, when it is the cheaper of the two.</summary>
+    /// <param name="gear">What the gear costs.</param>
+    /// <param name="mercenary">What bringing the mercenary back costs.</param>
+    internal static int KeptForGear(int gear, int mercenary) => gear < mercenary ? gear : 0;
 
     /// <summary>The gold a town visit needs (repairs and a belt of potions), kept back from them even before a boss; null: none.</summary>
     public Func<int>? Upkeep { get; init; }

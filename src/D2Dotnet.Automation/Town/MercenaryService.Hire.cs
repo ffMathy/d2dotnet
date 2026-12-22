@@ -145,8 +145,9 @@ public sealed partial class MercenaryService
         if (WaitsForGold(hired, State.MercenaryDead ?? geared, total, GoldForThem()))
         {
             State.MercenaryDead = true;
-            if (GoldForThem() is var both && total >= ResurrectionCostAtMost())
-                Log(_logger, $"The mercenary waits: of their {total:N0} gold {both - ResurrectionCostAtMost():N0} are kept for their own weapon or armour first.");
+            if (total >= ResurrectionCostAtMost())
+                Log(_logger, $"The mercenary waits: they cost up to {ResurrectionCostAtMost():N0}, and of the character's {total:N0} gold {UpkeepKept():N0} are kept for repairs and potions"
+                    + $"{(KeptForGear() is > 0 and var gear ? $" and {gear:N0} for a weapon or armour of their own" : "")}.");
             _funds.Request(GoldForThem(), ForResurrection);
             return true;
         }
