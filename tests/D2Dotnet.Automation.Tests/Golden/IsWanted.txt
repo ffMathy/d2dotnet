@@ -299,30 +299,30 @@
   Normal Gold Ground 12551,11100: left
   Normal Gold Ground 12549,11102: left
 #3 field in BlackMarsh (level 56): 15 potions carried, 12 in the belt of 3 rows
-  a GreaterHealingPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
-  a GreaterManaPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
+  a GreaterHealingPotion at their feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
+  a GreaterManaPotion at their feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
 #7 fight in TowerCellarLevel5 (level 56): 15 potions carried, 8 in the belt of 3 rows
-  a RejuvenationPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a GreaterHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a RejuvenationPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a GreaterHealingPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperHealingPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a GreaterManaPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperManaPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
 #12 fight in TowerCellarLevel5 (level 56): 15 potions carried, 10 in the belt of 3 rows
-  a GreaterHealingPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
-  a SuperHealingPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
-  a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a GreaterHealingPotion at their feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
+  a SuperHealingPotion at their feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
+  a GreaterManaPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperManaPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
 #13 loot in TowerCellarLevel5 (level 56): 15 potions carried, 10 in the belt of 3 rows
-  a GreaterHealingPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
-  a SuperHealingPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
-  a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a GreaterHealingPotion at their feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
+  a SuperHealingPotion at their feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
+  a GreaterManaPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperManaPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
 #14 fight in TowerCellarLevel5 (level 56): 15 potions carried, 8 in the belt of 3 rows
-  a GreaterHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a GreaterHealingPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperHealingPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a GreaterManaPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperManaPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
 #15 loot in TowerCellarLevel5 (level 56): 15 potions carried, 8 in the belt of 3 rows
-  a GreaterHealingPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
-  a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a GreaterHealingPotion at their feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
+  a GreaterManaPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperManaPotion at their feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
