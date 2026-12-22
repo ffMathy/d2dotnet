@@ -50,6 +50,7 @@ public sealed partial class GameDatabase
     private readonly Lazy<IReadOnlyDictionary<ItemId, PotionInfo>> _potions;
     private readonly Lazy<IReadOnlyDictionary<CharacterClass, PotionShares>> _potionShares;
     private readonly Lazy<IReadOnlyDictionary<CharacterClass, int>> _attackRatingBonus;
+    private readonly Lazy<IReadOnlyDictionary<CharacterClass, int>> _manaRecovery;
 
     /// <summary>A database over the game files of <paramref name="files"/>.</summary>
     /// <param name="files">The game files.</param>
@@ -80,6 +81,7 @@ public sealed partial class GameDatabase
         _potions = new(LoadPotions, Once);
         _potionShares = new(LoadPotionShares, Once);
         _attackRatingBonus = new(LoadAttackRatingBonus, Once);
+        _manaRecovery = new(LoadManaRecovery, Once);
     }
 
     /// <summary>The game files the tables are read from.</summary>
@@ -108,6 +110,9 @@ public sealed partial class GameDatabase
 
     /// <summary>charstats.txt's <c>ToHitFactor</c>: what each class adds to the attack rating its Dexterity gives (20 for a Barbarian).</summary>
     public IReadOnlyDictionary<CharacterClass, int> AttackRatingBonus => _attackRatingBonus.Value;
+
+    /// <summary>charstats.txt's <c>ManaRegen</c>: the seconds in which each class's mana comes back from none to full, before what their gear adds.</summary>
+    public IReadOnlyDictionary<CharacterClass, int> ManaRecovery => _manaRecovery.Value;
 
     /// <summary>setitems.txt by index (an item's <see cref="Game.Item.FileIndex"/>).</summary>
     public GameTable<int, SetItemInfo> SetItems => _setItems.Value;
@@ -625,18 +630,23 @@ public sealed partial class GameDatabase
         return shares.ToFrozenDictionary();
     }
 
-    private IReadOnlyDictionary<CharacterClass, int> LoadAttackRatingBonus()
+    private IReadOnlyDictionary<CharacterClass, int> LoadAttackRatingBonus() => ByClass("ToHitFactor");
+
+    private IReadOnlyDictionary<CharacterClass, int> LoadManaRecovery() => ByClass("ManaRegen");
+
+    // A number of charstats.txt by class.
+    private IReadOnlyDictionary<CharacterClass, int> ByClass(string column)
     {
         var t = GetRequiredTable("charstats");
-        int name = t.GetRequiredColumnIndex("class"), factor = t.GetRequiredColumnIndex("ToHitFactor");
-        var bonus = new Dictionary<CharacterClass, int>();
+        int name = t.GetRequiredColumnIndex("class"), number = t.GetRequiredColumnIndex(column);
+        var by = new Dictionary<CharacterClass, int>();
         foreach (var r in GameRows(t))
         {
             if (Enum.TryParse<CharacterClass>(t.GetString(r, name), out var @class))
-                bonus[@class] = t.ParseInt32(r, factor);
+                by[@class] = t.ParseInt32(r, number);
         }
 
-        return bonus.ToFrozenDictionary();
+        return by.ToFrozenDictionary();
     }
 
     private GameTable<string, ItemTypeInfo> LoadItemTypes()

@@ -100,7 +100,8 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
     /// <summary>
     /// Mana up to <paramref name="percent"/> before something that needs a lot of it (the teleports of Mephisto's moat
     /// trick): mana potions drunk from the belt 3 seconds apart, else waited for while no monster is within 15;
-    /// up to 30 seconds. True when it got there.
+    /// up to 30 seconds. With no mana potion in the belt and more wanted than comes back by itself in that time, not waited
+    /// for at all. True when it got there.
     /// </summary>
     /// <param name="percent">The mana (percent) wanted.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
@@ -134,6 +135,16 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
                 return false;
             }
 
+            // (30 s stood at the Hellforge at 5 % for 50 with no potion left, and off to town for mana 35 s later: run3870
+            // 19:46:31, 22 December 2026.)
+            if (_reader.ReadInventory().Belt.FindPotion(PotionType.Mana) is null && _player() is { ManaPercent: { } mana } now
+                && _reader.Database.GetTable("charstats") is not null && _reader.Database.ManaRecovery.TryGetValue(now.Class, out var whole)
+                && !ComesBack(mana, percent, whole, now.GetStat(StatId.ManaRecoveryBonus) ?? 0, deadline - DateTime.UtcNow))
+            {
+                Log(_logger, $"Mana {mana}%, not waited for: no mana potion left, and it does not come back to {percent}% by itself in time.");
+                return false;
+            }
+
             // (Until their mana is up, a monster comes within 15 or a potion may be drunk again: the game's own signals, not slices
             // of 300 ms, each logged as "Slow: waiting for TopUpMana gave up", 21 in 7 s at the Chaos Sanctuary's door, run3830
             // 02:22:10-02:22:17, 22 December 2026.)
@@ -154,6 +165,15 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
     /// <param name="near">The monsters near them.</param>
     /// <param name="immune">Whether none of their attacks hurts one.</param>
     public static bool StaysForMana(IReadOnlyList<Monster> near, Func<Monster, bool> immune) => !near.Any(immune);
+
+    /// <summary>Whether mana gets from <paramref name="percent"/> to <paramref name="wanted"/> by itself within <paramref name="time"/>.</summary>
+    /// <param name="percent">The mana now, percent.</param>
+    /// <param name="wanted">The mana wanted, percent.</param>
+    /// <param name="wholeSeconds">The seconds the class's mana takes from none to full (<see cref="Data.GameDatabase.ManaRecovery"/>).</param>
+    /// <param name="bonus">What their gear and skills add to that, percent.</param>
+    /// <param name="time">The time there is.</param>
+    internal static bool ComesBack(int percent, int wanted, int wholeSeconds, int bonus, TimeSpan time) =>
+        wholeSeconds <= 0 || percent + 100.0 / wholeSeconds * (100 + bonus) / 100 * time.TotalSeconds >= wanted;
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);
