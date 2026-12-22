@@ -387,6 +387,35 @@ public sealed partial class CombatTests
         Assert.Equal([(3u, 12)], f.Roles.Fights.Select(x => (x.Id.Value, x.Seconds))); // (a plain monster: 12 seconds)
     }
 
+    // (Witch Doctor Endugu's pack at Khalim's Brain: got clear of 20 times in 70 s, their mercenary dead; run3863, 22 December 2026.)
+    [GoldenFact]
+    public async Task Immunes_in_the_way_twice_send_them_to_town_for_their_dead_mercenary_and_those_passed_by_do_not()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(103, 100)));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        var asked = 0;
+        AreaClearer Clearer(bool dead, string? why) => new(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter)
+        {
+            Clock = f.Clock, Movement = f.Movement, Mercenary = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = dead },
+            BringBack = () => { asked++; return why; },
+        };
+        var clearer = Clearer(dead: true, "their mercenary is dead");
+        await clearer.FightNearbyAsync(20);
+        Assert.Equal(0, asked); // (once: passed by)
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(40));
+        await clearer.FightNearbyAsync(20);
+        Assert.Equal(0, asked); // (long after)
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(5));
+        var town = await Assert.ThrowsAsync<NeedTownException>(() => clearer.FightNearbyAsync(20));
+        Assert.Contains("their mercenary is dead", town.Message, StringComparison.Ordinal);
+        // Not to be brought back (no gold, or fetched lately): on without them.
+        var poor = Clearer(dead: true, null);
+        await poor.FightNearbyAsync(20);
+        await poor.FightNearbyAsync(20);
+        Assert.Equal(2, asked);
+    }
+
     // ---- Fixture ----
 
     private static Monster Foe(uint id, Point at, MonsterId kind = MonsterId.Zombie, MonsterType type = MonsterType.Normal, int life = 100,

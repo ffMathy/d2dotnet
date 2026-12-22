@@ -255,3 +255,6 @@ D2Dotnet.Automation.Combat.Shooters.Shoots(D2Dotnet.Game.Monster! monster, D2Dot
 D2Dotnet.Automation.Combat.Shooters.ToWalkUpTo(D2Dotnet.Game.Monster! target, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! others, D2Dotnet.AreaId area) -> bool
 const D2Dotnet.Automation.Town.MercenaryService.SwapGoldAtMost = 10000 -> int
 const D2Dotnet.Automation.Steps.VirtualKeys.Shift = 16 -> int
+D2Dotnet.Automation.Combat.AreaClearer.BringBack.get -> System.Func<string?>?
+D2Dotnet.Automation.Combat.AreaClearer.BringBack.init -> void
+D2Dotnet.Automation.Town.MercenaryService.BringBackAgainstImmunes() -> string?

@@ -580,6 +580,20 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // 2026. Within WorthALife of that trip the character fights the boss without them; after it, they are worth a trip again.)
     public string? BringBackBeforeBoss()
     {
+        if (BringBack("the boss") is not { } why)
+            return null;
+        State.NeededForBoss = true;
+        return why;
+    }
+
+    /// <summary>
+    /// Why the character goes to town for their dead mercenary with monsters in the way that none of their skills hurts, as before a
+    /// boss (<see cref="BringBackBeforeBoss"/>); null when they live, wait for gold or were fetched lately.
+    /// </summary>
+    public string? BringBackAgainstImmunes() => BringBack("those immune to them");
+
+    private string? BringBack(string without)
+    {
         // (With the upkeep kept, and not within WorthALife of their last resurrection, a trip for a boss or not: Sereth paid
         // 5,070 for them at a town visit at 05:46:47, they died as they came out of their portal 8 from Diablo, the character paid 5,070 again
         // at 05:47:26, and was sent gold farming for repairs and potions, run3764, 21 December 2026.)
@@ -587,11 +601,10 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             return null;
         if (UtcNow - _lastTripForBoss < WorthALife)
         {
-            Log(_logger, $"Their mercenary died again since they were brought back {(UtcNow - _lastTripForBoss).TotalMinutes:F0} min ago: the boss without them.");
+            Log(_logger, $"Their mercenary died again since they were brought back {(UtcNow - _lastTripForBoss).TotalMinutes:F0} min ago: {without} without them.");
             return null;
         }
 
-        State.NeededForBoss = true;
         _lastTripForBoss = UtcNow;
         return $"their mercenary is dead, and their resurrection ({ResurrectionCostAtMost():N0} gold at most) is paid for";
     }

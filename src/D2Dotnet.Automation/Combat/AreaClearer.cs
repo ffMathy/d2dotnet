@@ -170,6 +170,23 @@ public sealed class AreaClearer : INearbyFight
     /// <summary>Where the line of getting clear goes.</summary>
     public Microsoft.Extensions.Logging.ILogger? Logger { get; init; }
 
+    /// <summary>Why the character goes to town for their dead mercenary (<c>MercenaryService.BringBackAgainstImmunes</c>); null: never for this.</summary>
+    public Func<string?>? BringBack { get; init; }
+
+    // Had to get clear of them before, within this: they are in the way, not passed by.
+    private static readonly TimeSpan InTheWay = TimeSpan.FromSeconds(30);
+    private DateTimeOffset _gotClearAt = DateTimeOffset.MinValue;
+
+    private bool InTheWayAgain()
+    {
+        if (Clock is not { } clock)
+            return false;
+        var now = clock.Time.GetUtcNow();
+        var again = now - _gotClearAt <= InTheWay;
+        _gotClearAt = now;
+        return again;
+    }
+
     // Close enough to hit them: a melee monster's reach and a step more (the pack's own measure).
     private const int ImmuneClose = OutOfThePack.Close;
 
@@ -257,7 +274,12 @@ public sealed class AreaClearer : INearbyFight
 
                 // And not stood among them: they hit them while nothing of theirs hurts them.
                 await Steps.MarkAsync("getting clear of monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
-                await GetClearOfImmunesAsync(player, worth, cancellationToken).ConfigureAwait(false);
+                // (In the way again and again, and their mercenary dead: to town for them. Witch Doctor Endugu's pack, fire enchanted,
+                // stood at Khalim's Brain; Thornwyn, all of whose skills are fire, got clear of them 20 times in 70 s, was stuck
+                // three times and left the game, run3863 18:25:06-18:26:15, 22 December 2026.)
+                if (await GetClearOfImmunesAsync(player, worth, cancellationToken).ConfigureAwait(false) && InTheWayAgain()
+                    && Mercenary is { MercenaryDead: true } && BringBack?.Invoke() is { } why)
+                    throw new NeedTownException($"{why}; none of their skills hurts what is in the way");
                 // And left to their mercenary to kill, not walked away from (a level to clear is never cleared so).
                 await LeaveImmunesToOwnMercenary(range, worth, cancellationToken).ConfigureAwait(false);
 
