@@ -553,6 +553,7 @@ public sealed class Act3QuestsTests
         Assert.Equal(2, talks);
         Assert.DoesNotContain("ExploreLevel", bot.Calls);
         Assert.True(quest.IsDone(Context));
+        Assert.Equal([MonsterId.Alkor], quest.RewardGivers);
     }
 
     [Fact]

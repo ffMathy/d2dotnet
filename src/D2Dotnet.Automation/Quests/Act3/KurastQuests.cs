@@ -161,6 +161,11 @@ public sealed class GoldenBird : QuestActivity
     protected override int LogLineShown => 1;
 
     /// <inheritdoc/>
+    // (Named, so that a potion still owed is fetched at the next visit to town, then drunk: with none named the quest counted as done
+    // and Thornwyn went to the High Council without its 20 life, run3868 19:08, 22 December 2026.)
+    public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.Alkor];
+
+    /// <inheritdoc/>
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.AJadeFigurine, ItemId.TheGoldenBird, ItemId.PotionOfLife];
 
     /// <inheritdoc/>
