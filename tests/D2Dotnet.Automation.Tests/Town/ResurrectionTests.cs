@@ -117,6 +117,18 @@ public sealed class ResurrectionTests : IDisposable
         Assert.Equal(0, f.Service.State.NextHireEntry);
     }
 
+    // (The kind was asked of a store that was never registered: each restart forgot it, run3857 17:03:10 to run3858 17:04:37.)
+    [Fact]
+    public async Task A_bot_started_anew_knows_they_are_of_the_wrong_kind()
+    {
+        var before = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder);
+        Assert.NotNull(before.Service.Store);
+        before.Service.Store.Set(StoreKey.ForCharacterDifficulty("mercenary-kind", "Ayla", Difficulty.Normal), false);
+        var again = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { Dead = true };
+        await again.HireAsync();
+        Assert.True(again.Service.NoHireUntil > DateTime.MinValue); // (the swap tried, as in the test above)
+    }
+
     /// <summary>A town whose reviver's menu has its Resurrect row at a given place, worked by the keys.</summary>
     private sealed class Fortress : IGameInput, INpcDialogOpener, IObjectUse, ITraveler, IActMap
     {

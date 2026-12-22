@@ -69,7 +69,6 @@ public sealed class RoleRegistrationTests
         // Chosen where they are used, or optional.
         [typeof(IPositioning)] = "chosen by the build's way of fighting: the tactics take the RangedPositioning, melee and hammer ones their own",
         [typeof(IVisitedTown)] = "private to TownTasks: the visit under way, nothing but its routine asks it",
-        [typeof(IPersistentStore)] = "the files under the stores, made by each store over the DataFolder",
         [typeof(ITargetObserver)] = "optional: the input itself, when it records (--record)",
         // The host's.
         [typeof(IGameInput)] = "the host's: the attached game's input (the library's own are none, and wrappers of one)",
