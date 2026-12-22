@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -74,13 +75,30 @@ public sealed class SkillCooldowns
             .Select(f => (f.Skill, FallOf(f.Skill) > TimeSpan.Zero ? 1 : Math.Clamp((f.Lands - now) / CoverOf(f.Skill), 0, 1)));
     }
 
+    /// <summary>
+    /// True while the game shows the character waiting for a skill to cool (<see cref="StateId.Cooldown"/>); null: the table's time alone counts.
+    /// </summary>
+    // (Fissure's 50 frames are 2.0 s, and the game refused every click up to some 2.5 s after the cast, the state still on: eight such rounds
+    // of clicks at Baal's waves alone, run3884 00:16:59-00:18:30.)
+    public Func<bool>? StateShown { get; init; }
+
+    // How long past the table's time the state is taken for this skill's: another skill's keeps it on as well, and must not hold this one back for good.
+    private static readonly TimeSpan Late = TimeSpan.FromSeconds(1);
+
     /// <summary>True while the game would not cast the skill again.</summary>
-    public bool Cooling(SkillId skill) =>
-        _castAt.TryGetValue(skill, out var at) && _time.GetUtcNow() < at + CooldownOf(skill);
+    public bool Cooling(SkillId skill) => CoolsFor(skill) > TimeSpan.Zero;
 
     /// <summary>How long until the game would cast the skill again; zero when it would now.</summary>
-    public TimeSpan CoolsFor(SkillId skill) =>
-        _castAt.TryGetValue(skill, out var at) && at + CooldownOf(skill) - _time.GetUtcNow() is var left && left > TimeSpan.Zero ? left : TimeSpan.Zero;
+    public TimeSpan CoolsFor(SkillId skill)
+    {
+        if (!_castAt.TryGetValue(skill, out var at) || CooldownOf(skill) is not { Ticks: > 0 } cooldown)
+            return TimeSpan.Zero;
+        var left = at + cooldown - _time.GetUtcNow();
+        if (left > TimeSpan.Zero)
+            return left;
+        // (Over by the table, and the state still on: a frame more, and looked at again.)
+        return left > -Late && StateShown?.Invoke() == true ? GameFrames.One : TimeSpan.Zero;
+    }
 
     /// <summary>The game's wait after a cast of <paramref name="skill"/> before it can be cast again (<see cref="SkillTrait.Cooldown"/>); none without the tables.</summary>
     public TimeSpan CooldownOf(SkillId skill) => _traits?.Invoke().Find(skill)?.Cooldown ?? TimeSpan.Zero;

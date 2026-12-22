@@ -142,7 +142,10 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IScreenAim>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<MonsterMotionTracker>(),
             sp.Log<SorceressMeteorTactics>()) { Cooldowns = sp.Get<SkillCooldowns>(), Line = sp.Get<SpotLine>(), Aims = sp.Get<AttackAims>() });
         services.TryAddSingleton(sp => new SpotLine(() => sp.Get<GameDatabase>().SkillTraits, sp.Get<IPlayerGrid>()));
-        services.TryAddSingleton(sp => new SkillCooldowns(sp.Get<IGameClock>().Time, () => sp.Get<GameDatabase>().SkillTraits));
+        services.TryAddSingleton(sp => new SkillCooldowns(sp.Get<IGameClock>().Time, () => sp.Get<GameDatabase>().SkillTraits)
+        {
+            StateShown = () => sp.Get<HeartbeatPlayer>().Player().States.Contains(StateId.Cooldown),
+        });
         services.TryAddSingleton(sp => new AreaPrecast(sp.Get<HeartbeatPlayer>(), sp.Get<SkillTableAttack>(), sp.Get<CrowdBlast>()) { Reach = sp.Get<CastReach>() });
         services.TryAddSingleton<CrowdBlastOptions>();
         services.TryAddSingleton(sp => new CrowdBlast(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<MonsterMotionTracker>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),

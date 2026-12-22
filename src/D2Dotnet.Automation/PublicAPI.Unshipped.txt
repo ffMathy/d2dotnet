@@ -333,3 +333,5 @@ D2Dotnet.Automation.Combat.FightSession.AttacksTold.set -> void
 D2Dotnet.Automation.Quests.QuestRewards.TakeFromAsync(D2Dotnet.MonsterId giver, D2Dotnet.ItemId item, int speech = 5, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Combat.FightSession.WaitingForShots.get -> (System.DateTime Since, int Attacks)?
 D2Dotnet.Automation.Combat.FightSession.WaitingForShots.set -> void
+D2Dotnet.Automation.Combat.SkillCooldowns.StateShown.get -> System.Func<bool>?
+D2Dotnet.Automation.Combat.SkillCooldowns.StateShown.init -> void

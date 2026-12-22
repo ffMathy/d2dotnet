@@ -192,6 +192,27 @@ public sealed partial class FightEngineTests
         Assert.Equal(80, AttackOf(f).Attack.Resisted(f.Roles.Character, venomLord));
     }
 
+    // (Fissure's 2.0 s by the table, refused up to 2.5 s after the cast with the state still on, run3884, 23 December 2026.)
+    [GoldenTheory]
+    [InlineData(SkillId.Fissure)]
+    [InlineData(SkillId.Meteor)]
+    public void A_skill_cools_until_the_game_says_it_no_longer_does(SkillId skill)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var shown = true;
+        var casts = new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits) { StateShown = () => shown };
+        Assert.False(casts.Cooling(skill)); // (another skill's)
+        casts.Cast(skill);
+        f.Clock.Fake.Advance(casts.CooldownOf(skill) + TimeSpan.FromMilliseconds(400));
+        Assert.True(casts.Cooling(skill));
+        shown = false;
+        Assert.False(casts.Cooling(skill));
+        // Kept on by another skill, it holds this one back for a second at the most.
+        shown = true;
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
+        Assert.False(casts.Cooling(skill));
+    }
+
     // ---- An attack kept for the immune ----
 
     // (The Grand Vizier of Chaos and six Storm Casters, immune to a Druid's fire, run3871, 22 December 2026.)
