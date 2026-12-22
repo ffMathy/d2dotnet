@@ -210,7 +210,12 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // new one here is quicker (26 steps to the old one under Mephisto's lightning, and the character died on the way).
         var here = Player();
         // (One teleport covers as much as those 26 steps in 0.4 s: so far off when the character can cast it.)
-        if ((OwnPortalHere(here, 12) ?? OwnPortalOneHopOff(here)) is { } standing && PortalToTake(here, standing, book is not null) is { } besetThere)
+        // (Shut in by a Bone Prison, one standing beyond its bars is out of their reach: another is opened between them. Diablo's,
+        // run3877 22:03:18, 22 December 2026: 3 off, and the clicks took them nowhere until the game had to be left.)
+        var caged = Caged(here);
+        if (caged)
+            Log(_logger, "Shut in by a Bone Prison: a town portal opened between its bars.");
+        if (!caged && (OwnPortalHere(here, 12) ?? OwnPortalOneHopOff(here)) is { } standing && PortalToTake(here, standing, book is not null) is { } besetThere)
         {
             await Steps.MarkAsync("into their standing town portal", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"To their town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
@@ -235,7 +240,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // the way back through it comes out among them again, where they stand still while the character is gone. (Travincal, Hell,
         // run3375 02:06:05: a portal opened among four of the High Council at full life; back through it at 02:06:41 the character lost
         // 57 % under the loading screen and left the game, the ninth try driven out.)
-        await ClearOfPackCore("away from them before the town portal", "Before the town portal", cancellationToken, leaving: true).ConfigureAwait(false);
+        if (!caged)
+            await ClearOfPackCore("away from them before the town portal", "Before the town portal", cancellationToken, leaving: true).ConfigureAwait(false);
         await OutOfLightningAsync(cancellationToken).ConfigureAwait(false);
         await Steps.MarkAsync("opening a town portal", cancellationToken).ConfigureAwait(false);
         var from = Player().Area;
@@ -305,9 +311,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     private Task<bool> OutOfLightningAsync(CancellationToken cancellationToken)
     {
         var here = Player();
+        if (Caged(here))
+            return Task.FromResult(false);
         var boss = _roles.Monsters.Enemies(here.Position, 40).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).MinBy(m => here.Position.DistanceTo(m.Position));
         return _roles.Hazards.DodgeLightningAsync(here, boss, cancellationToken);
     }
+
+    // Shut in by a Bone Prison with no teleport out of it: no step aside or to a portal beyond its bars.
+    private bool Caged(MainPlayer here) =>
+        _roles.Monsters.CagedBy(here.Position) is not null && !_roles.Teleport.Value.CanUse(new MoveContext(here) { Fleeing = true });
 
     // The portal remembered for the way back; not one a pack stands round in a level the character clears from its entrance on: by the
     // waypoint and over the ground the character cleared the character comes at them from where the character chooses, with what the character killed still dead.

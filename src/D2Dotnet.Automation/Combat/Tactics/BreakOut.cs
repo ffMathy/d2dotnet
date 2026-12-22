@@ -1,0 +1,65 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Steps.Routines;
+using D2Dotnet.Automation.World;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// Shut in by a Bone Prison: the nearest piece of it is broken before anything else, as no step aside, out of a beam or home gets
+/// past the bars. A character who can teleport is out without it.
+/// </summary>
+// (Diablo's, the Chaos Sanctuary, 22 December 2026, run3877 22:03:18: caged with the red lightning on them, the character tried to step
+// aside and to walk to a portal 3 off beyond the bars, 100% to 38% in two seconds, and left the game with Diablo at 21%.)
+public sealed class BreakOut : IFightTactic
+{
+    private readonly MonsterQueries _monsters;
+    private readonly IAttackStrategy _attack;
+    private readonly IMovement _movement;
+    private readonly IActivityReporter _reporter;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+
+    /// <summary>Breaks the bars with <paramref name="attack"/>.</summary>
+    /// <param name="monsters">The pieces round them.</param>
+    /// <param name="attack">The class's attack.</param>
+    /// <param name="movement">Whether the character can teleport out.</param>
+    /// <param name="reporter">The step on the panel.</param>
+    /// <param name="clock">The time of the first cast.</param>
+    /// <param name="logger">The log lines.</param>
+    public BreakOut(MonsterQueries monsters, IAttackStrategy attack, IMovement movement, IActivityReporter reporter, IGameClock clock, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(attack);
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_monsters, _attack, _movement, _reporter, _time) = (monsters, attack, movement, reporter, clock.Time);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    private StepScope? _steps;
+
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
+
+    /// <inheritdoc/>
+    public int Order => 50;
+
+    /// <inheritdoc/>
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var (session, player) = (context.Session, context.Player);
+        if (_monsters.CagedBy(player.Position) is not { } bar || _movement.Can(MobilityKind.Blink))
+            return TacticResult.Pass;
+        await Steps.MarkAsync("breaking out of the Bone Prison", cancellationToken).ConfigureAwait(false);
+        CombatLog.Line(_logger, $"Shut in by a Bone Prison: breaking the piece {player.Position.DistanceTo(bar.Position):F1} off, {bar.LifePercent}% of its life left.");
+        session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
+        await _attack.AttackAsync(player, bar, cancellationToken: cancellationToken).ConfigureAwait(false);
+        session.Attacks++;
+        return TacticResult.Handled;
+    }
+}

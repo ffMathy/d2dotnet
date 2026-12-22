@@ -43,6 +43,13 @@ along the line, the beam would still reach them. A character without a blink who
 to the nearest such spot within 10 steps and within their reach; one who fights them up close relies on potions and the portal.
 On the way out to town it is the same: a few steps off the line before the portal is cast, and again while it rises.
 
+## The Bone Prison
+
+Diablo shuts the character in with a Bone Prison and turns the lightning on it. Its four pieces are walls, not monsters: they are
+no guards of the boss, no pack and no danger. A character who cannot teleport out breaks the nearest piece before
+anything else ([`BreakOut`](xref:D2Dotnet.Automation.Combat.BreakOut)), and one who has to go home from inside opens a portal between the bars rather than
+walk to the one standing beyond them.
+
 ## Change it
 
 The seals are `VisitAllPresets` of [`QuestSteps`](xref:D2Dotnet.Automation.Quests.QuestSteps), with a callback at each: the same step does any round of objects in a

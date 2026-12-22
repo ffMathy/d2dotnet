@@ -187,8 +187,14 @@ public sealed record Monster
     private const uint MonsterModeSequence = 14;
 
     /// <summary>
-    /// A living hostile monster: not a mercenary, pet, friendly NPC or untargetable, and with a life stat above 0 (a monster
+    /// A living hostile monster: not a mercenary, pet, friendly NPC, conjured wall or untargetable, and with a life stat above 0 (a monster
     /// without a life stat is not an enemy).
     /// </summary>
-    public bool IsEnemy => !IsMercenary && !IsUntargetable && !IsFriendlyNpc && !IsPet && GetStat(StatId.Life) > 0;
+    public bool IsEnemy => !IsMercenary && !IsUntargetable && !IsFriendlyNpc && !IsPet && !IsConjuredWall && GetStat(StatId.Life) > 0;
+
+    /// <summary>
+    /// A piece of a Bone Prison or a Bone Wall: a monster to the game (monstats.txt: standing still, no attack), a wall in the way to
+    /// whoever stands by it, broken like any monster.
+    /// </summary>
+    public bool IsConjuredWall => Class is MonsterId.BonePrison or MonsterId.BonePrison2 or MonsterId.BonePrison3 or MonsterId.BonePrison4 or MonsterId.BoneWall;
 }

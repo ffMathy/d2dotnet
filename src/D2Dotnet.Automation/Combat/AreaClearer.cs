@@ -67,6 +67,9 @@ public sealed class AreaClearer : INearbyFight
     /// <summary>How far the character casts with the skill the character would use (<see cref="CastReach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
     public CastReach? Reach { get; init; }
 
+    /// <summary>Which of those that raise the others the character can shoot, from here or a hop away (null: not asked, each counts from as far as it is seen).</summary>
+    public RaiserReach? Raisers { get; init; }
+
     /// <summary>The hunt for gold its fights are told to (null: none).</summary>
     public D2Dotnet.Automation.Survival.GoldHunt? Hunt { get; init; }
 
@@ -259,7 +262,10 @@ public sealed class AreaClearer : INearbyFight
             // the fight's range and whatever it is worth: else the fight was left for one the next pick could not see, again and
             // again, six Doom Knights in 2 s with not a shot, the Chaos Sanctuary, run3585 22:31:05-22:31:07.)
             var firstFrom = Math.Max(range, ThreatTracker.FightRange) + MonsterQueries.SummonerReach;
-            bool GoesFirst(Monster m) => _monsters.KillFirstRank(m) > 0 && player.Position.DistanceTo(m.Position) <= firstFrom;
+            // (From beyond the fight's range only one the character can shoot, as SummonerPriority has it: from here, or a hop away.)
+            bool ShotAt(Monster m) => Raisers?.Reaches(player, m, grid) == true;
+            bool GoesFirst(Monster m) => _monsters.KillFirstRank(m) > 0 && player.Position.DistanceTo(m.Position) is var off
+                && (off <= range || off <= firstFrom && (Raisers is null || ShotAt(m)));
             var read = _monsters.Enemies(player.Position, Math.Max(firstFrom, coming.Count > 0 ? MonsterQueries.BurstComesFrom : 0)).ToList();
             Lap($"{read.Count} read");
             var inRange = read.Where(m => !skipped.Contains(m.Id) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(player, m) && (player.Position.DistanceTo(m.Position) <= range || coming.Contains(m.Id)
@@ -294,7 +300,8 @@ public sealed class AreaClearer : INearbyFight
                 return;
             }
 
-            if (!ThreatTracker.InReach(grid, player.Position, target.Position, RangedPositioning.MissileHalfWidth))
+            if (!ThreatTracker.InReach(grid, player.Position, target.Position, RangedPositioning.MissileHalfWidth)
+                && !coming.Contains(target.Id) && !(_monsters.KillFirstRank(target) > 0 && ShotAt(target)))
             {
                 skipped.Add(target.Id); // behind walls and far round (or no way at all): leave it
                 continue;

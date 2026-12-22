@@ -76,6 +76,33 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(2, new Point(102, 100))))));
     }
 
+    // (Diablo's Bone Prison: run3877 22:03:18, 22 December 2026.)
+    [Fact]
+    public async Task Shut_in_by_a_bone_prison_its_nearest_piece_is_broken_and_none_of_it_is_an_enemy()
+    {
+        var f = new Fixture();
+        var attack = new KeptAttack();
+        f.Movement.Blink = false;
+        var tactic = new BreakOut(f.Monsters, attack, f.Movement, f.Reporter, f.Clock);
+        var target = Foe(1, new Point(110, 100), MonsterId.Diablo, MonsterType.Unique);
+        f.World.Monsters.AddRange(
+        [
+            target, Foe(2, new Point(102, 100), MonsterId.BonePrison), Foe(3, new Point(98, 100), MonsterId.BonePrison2),
+            Foe(4, new Point(100, 101), MonsterId.BonePrison3), Foe(5, new Point(100, 98), MonsterId.BonePrison4),
+        ]);
+        Assert.Equal(["Diablo"], f.Monsters.Enemies(Here, 40).Select(m => m.Class.ToString()));
+        Assert.Empty(PlainBossTactic.GuardsToFight(Here, target, f.World.Monsters, _ => false));
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(["attack 4"], attack.Attacks);
+        // One who can teleport is out without breaking anything.
+        f.Movement.Blink = true;
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(target)));
+        f.Movement.Blink = false;
+        // One piece broken: out between the others.
+        f.World.Monsters.RemoveAll(m => m.Class == MonsterId.BonePrison3);
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(target)));
+    }
+
     [Fact]
     public async Task After_no_step_back_one_at_arm_s_length_is_hit_and_else_the_target()
     {

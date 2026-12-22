@@ -491,6 +491,11 @@ public sealed class WalkerTests
         var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
         var (character, monster) = (new Point(85, 100), new Point(102, 100));
         Assert.False(ThreatTracker.InReach(grid, character, monster, 0.75f));
+        // A clear line over lava counts only as far as a cast flies (28 off: the way nearer led far round, run3877).
+        var lava = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        lava.Overlay(new Rect(0, 0, 200, 200), cells);
+        Assert.True(ThreatTracker.InReach(lava, character, monster, 0.75f));
+        Assert.False(ThreatTracker.InReach(lava, character, new Point(113, 100), 0.75f));
         var spot = Assert.IsType<Point>(LevelExplorer.SpotToFightFrom(grid, character, monster));
         Assert.True(spot.X >= 93 && spot.DistanceTo(monster) <= 15 && grid.IsLineClear(spot, monster, 0.75f));
         Assert.Null(LevelExplorer.SpotToFightFrom(Walled(93, 96), character, monster));

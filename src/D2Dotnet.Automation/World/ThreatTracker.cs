@@ -65,7 +65,7 @@ public sealed class ThreatTracker
     private readonly Dictionary<UnitId, (Point From, Point To, bool Reached, DateTime When)> _reached = [];
 
     /// <summary>
-    /// True when a fight with <paramref name="monster"/> can begin from where the character stands: a clear line to it, or a way there not
+    /// True when a fight with <paramref name="monster"/> can begin from where the character stands: a clear line to it within casting range, or a way there not
     /// over twice <see cref="FightRange"/>. One behind a wall and far round is left by the fight, so nothing is to wait for it.
     /// </summary>
     /// <remarks>
@@ -94,7 +94,10 @@ public sealed class ThreatTracker
         ArgumentNullException.ThrowIfNull(grid);
         // (A search limited to the fight distance: a full one across a big level, for a monster on the far side of
         // a wall, takes seconds each.)
-        return grid.IsLineClear(from, to, missileHalfWidth) || grid.FindPathTo(from, p => p.DistanceTo(to) <= 2, maxLength: 2 * FightRange) is not null;
+        // (A clear line only as far as a cast flies: a World Killer 28 off across the lava had one, and the way nearer to it led round for
+        // more than 4 s; the character walked at it and back three times, and was sent to town for walking to and fro, River of Flame,
+        // run3877 22:04:37 to 22:08:36, 22 December 2026.)
+        return from.DistanceTo(to) <= Combat.RangedPositioning.CastRange && grid.IsLineClear(from, to, missileHalfWidth) || grid.FindPathTo(from, p => p.DistanceTo(to) <= 2, maxLength: 2 * FightRange) is not null;
     }
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;

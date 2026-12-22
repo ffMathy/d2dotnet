@@ -77,6 +77,17 @@ public sealed class MonsterQueries
         return read.Where(m => m.IsEnemy && m.Class != MonsterId.POW && from.DistanceTo(m.Position) <= range).OrderBy(m => from.DistanceTo(m.Position));
     }
 
+    /// <summary>The standing pieces of a Bone Prison or a Bone Wall within <paramref name="range"/> of <paramref name="from"/>, nearest first.</summary>
+    public IEnumerable<Monster> ConjuredWalls(Point from, int range) =>
+        _reader.ReadMonsters().Where(m => m.IsConjuredWall && m.GetStat(StatId.Life) > 0 && from.DistanceTo(m.Position) <= range)
+            .OrderBy(m => from.DistanceTo(m.Position));
+
+    /// <summary>
+    /// The nearest piece of the Bone Prison that shuts in whoever stands at <paramref name="at"/> (all four of its pieces stand
+    /// within 3); null when none does, or a piece of it is broken.
+    /// </summary>
+    public Monster? CagedBy(Point at) => ConjuredWalls(at, 3).ToList() is { Count: >= 4 } bars ? bars[0] : null;
+
     /// <summary>
     /// The monsters that make <paramref name="at"/> a crowd the character does not walk into (empty when it is none): two or more
     /// within 8 of it, any within 4, or a unique or champion within 10, <paramref name="except"/> (the target) not counted.
