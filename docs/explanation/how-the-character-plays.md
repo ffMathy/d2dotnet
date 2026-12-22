@@ -199,7 +199,7 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
 - **Out of a dying cold enchanted monster's reach**: such a monster casts a Frost Nova where it dies. Before their last
   shots at one about to die (at 60% of its life or less), the character steps well beyond the nova's reach (some 16 subtiles, from
   the game's missile table, and 6 more for its walk and their landing), to a spot out of reach of every such monster
-  about to die, and shoots from there.
+  about to die and with no more of the others round it than where the character stood, and shoots from there.
 - **A pick-up or a chest breaks off on peril**: picking up, opening a chest or a shrine stops the moment their life falls a tenth within
   a second or monsters that are a danger come near (`PerilWatch`), and the fight or the flight takes over. The character stops at
   the next safe point of it: on the way to the item, between the looks for it to leave the ground, in the wait for a

@@ -105,8 +105,11 @@ public sealed class DeathNovaDodge : IFightTactic
             .FirstOrDefault();
         if (danger is null || context.Session.DeathNovaSteps >= MostSteps)
             return TacticResult.Pass;
+        // (Never to where more of the others stand: from three Storm Casters at the Chaos Sanctuary's door the character stepped on into
+        // it twice, 48 steps, and stood among thirteen, 84 % to 40 % and out of the game; run3879 22:28:21 to 22:28:31, 22 December 2026.)
+        var round = _monsters.Enemies(me, CrowdSeen).Where(m => dying.All(d => d.Monster.Id != m.Id)).Select(m => m.Position).ToList();
         // (On foot, a spot the character is at soon: not one across a ravine, the long way round.)
-        if (Beyond(context.Grid, me, danger.Position, reach + Margin, context.Reach, [.. dying.Select(d => (d.Monster.Position, d.Reach))],
+        if (Beyond(context.Grid, me, danger.Position, reach + Margin, context.Reach, [.. dying.Select(d => (d.Monster.Position, d.Reach))], round,
                 onFoot: !_movement.Can(MobilityKind.Blink, new MoveContext(context.Player))) is not { } spot)
             return TacticResult.Pass;
         context.Session.DeathNovaSteps++;
@@ -121,10 +124,17 @@ public sealed class DeathNovaDodge : IFightTactic
     // (Twelve: with the margin the character no longer lands inside the reach and steps again for the same one.)
     private const int MostSteps = 12;
 
+    // How far off the others are looked at: a nova's reach and the margin past it, and a fight's range beyond that.
+    private const int CrowdSeen = 45;
+
     // The walkable spot nearest them at that distance from the monster, round from the way straight away from it; within
-    // their shot (FightContext.Reach) of it, so the character shoots on from there.
-    internal static Point? Beyond(MapGrid grid, Point me, Point from, double distance, double shot, IReadOnlyList<(Point At, double Reach)> others, bool onFoot)
+    // their shot (FightContext.Reach) of it, so the character shoots on from there, and with no more of the crowd in a fight's range
+    // than where the character stands.
+    internal static Point? Beyond(MapGrid grid, Point me, Point from, double distance, double shot, IReadOnlyList<(Point At, double Reach)> others,
+        IReadOnlyList<Point> crowd, bool onFoot)
     {
+        int About(Point p) => crowd.Count(c => p.DistanceTo(c) <= ThreatTracker.FightRange);
+        var here = About(me);
         var away = Math.Atan2(me.Y - from.Y, me.X - from.X);
         if (me == from)
             away = 0;
@@ -133,7 +143,7 @@ public sealed class DeathNovaDodge : IFightTactic
             var angle = away + turn * Math.PI / 180;
             var spot = new Point(from.X + (int)Math.Round(Math.Cos(angle) * distance), from.Y + (int)Math.Round(Math.Sin(angle) * distance));
             if (grid.IsWalkable(spot) && spot.DistanceTo(from) <= Math.Max(shot, distance)
-                && others.All(o => spot.DistanceTo(o.At) > o.Reach) && (!onFoot || ShortWalk.To(grid, me, spot) is not null))
+                && others.All(o => spot.DistanceTo(o.At) > o.Reach) && About(spot) <= here && (!onFoot || ShortWalk.To(grid, me, spot) is not null))
                 return spot;
         }
 

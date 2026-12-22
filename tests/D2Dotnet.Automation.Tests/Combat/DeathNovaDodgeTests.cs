@@ -32,13 +32,27 @@ public sealed class DeathNovaDodgeTests
             cells[106 * 200 + x] = 0xFFFF;
         var grid = new MapGrid(new MapLevel { Id = AreaId.ChaosSanctuary, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
         var (me, dying) = (new Point(100, 104), new Point(100, 95));
-        Point? Spot(bool onFoot) => DeathNovaDodge.Beyond(grid, me, dying, 21.7, 30, [(dying, 15.7)], onFoot);
+        Point? Spot(bool onFoot) => DeathNovaDodge.Beyond(grid, me, dying, 21.7, 30, [(dying, 15.7)], [], onFoot);
         Assert.True(Spot(onFoot: false)!.Value.Y > 106); // (a hop goes over it)
         var walked = Spot(onFoot: true)!.Value;
         Assert.True(walked.Y < 106);
         Assert.True(walked.DistanceTo(dying) > 15.7);
         Assert.NotNull(D2Dotnet.Automation.Movement.ShortWalk.To(grid, me, walked));
         Assert.Null(D2Dotnet.Automation.Movement.ShortWalk.To(grid, me, new Point(100, 117)));
+    }
+
+    // (Out of three Storm Casters' novas and in among ten more, 84 % to 40 %: run3879 22:28:21, the Chaos Sanctuary.)
+    [Fact]
+    public void Out_of_the_nova_s_reach_is_not_in_among_more_of_the_others()
+    {
+        var grid = new MapGrid(new MapLevel { Id = AreaId.ChaosSanctuary, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+        var (me, dying) = (new Point(100, 104), new Point(100, 95));
+        Point[] pack = [new(98, 131), new(101, 131), new(104, 132)];
+        var free = DeathNovaDodge.Beyond(grid, me, dying, 21.7, 30, [(dying, 15.7)], [], onFoot: true)!.Value;
+        Assert.Contains(pack, p => p.DistanceTo(free) <= ThreatTracker.FightRange);
+        var clear = DeathNovaDodge.Beyond(grid, me, dying, 21.7, 30, [(dying, 15.7)], pack, onFoot: true)!.Value;
+        Assert.DoesNotContain(pack, p => p.DistanceTo(clear) <= ThreatTracker.FightRange);
+        Assert.True(clear.DistanceTo(dying) > 15.7);
     }
 
     private sealed class Standing : D2Dotnet.Automation.Movement.IMovement
