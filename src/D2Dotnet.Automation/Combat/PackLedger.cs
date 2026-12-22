@@ -57,6 +57,14 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
     /// </summary>
     public Action<AreaId, double, double>? Fought { get; init; }
 
+    /// <summary>
+    /// Told of each super unique (superuniques.txt's row) that fell near them, whoever killed them and whatever was shot at (null:
+    /// nobody is told).
+    /// </summary>
+    // (The Grand Vizier of Chaos died in the stream sent at a guard before them, and was looked for until the game was left; run3872,
+    // 21:01:17, 22 December 2026.)
+    public Action<int>? SuperUniqueFell { get; init; }
+
     /// <summary>Told after each fight, for each kind in it: its seconds near them and striking, and whether the character died or fled (null: nobody is told).</summary>
     public Action<MonsterId, double, double, bool>? Struck { get; init; }
 
@@ -109,7 +117,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
                 // (What the character lost in this beat is the old pack's still.)
                 if (_pack is { } last && near.Count > 0 && !last.Has(near))
                 {
-                    last.Fallen(character, all);
+                    last.Fallen(character, all, SuperUniqueFell);
                     last.Seen(now, character, [], fell, null);
                     End("others came");
                     fell = 0;
@@ -117,7 +125,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
 
                 if (_pack is null && near.Count > 0)
                     _pack = new Pack(now, character);
-                _pack?.Fallen(character, all);
+                _pack?.Fallen(character, all, SuperUniqueFell);
                 _pack?.Seen(now, character, near, fell, dead ? null : threats);
             }
 
@@ -165,7 +173,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         private readonly Dictionary<string, double> _by = [];
         private readonly HashSet<UnitId> _killed = [];
         private HashSet<UnitId> _of = [];
-        private Dictionary<UnitId, Point> _near = [];
+        private Dictionary<UnitId, (Point At, int? SuperUnique)> _near = [];
         private double _life = character.GetStat(StatId.Life) ?? 0, _lowest = character.GetStat(StatId.Life) ?? 0;
         private double _lost, _trickled, _hardest, _seconds, _nearSeconds, _armSeconds, _strikingSeconds;
         private int _blows, _hops, _largest;
@@ -260,7 +268,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
                     _by["nobody seen striking"] = _by.GetValueOrDefault("nobody seen striking") + fell;
             }
 
-            _near = near.DistinctBy(m => m.Id).ToDictionary(m => m.Id, m => m.Position);
+            _near = near.DistinctBy(m => m.Id).ToDictionary(m => m.Id, m => (m.Position, m.SuperUniqueId));
             if (near.Count > 0)
                 LastNear = now;
             if (near.Count > _largest && threats is not null)
@@ -276,8 +284,14 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
 
         // Those near them at the last look and no longer among the living, where the character would still see them: a pack passed by has
         // none, one fought to the end all. (The game's list of monsters has the living alone.)
-        public void Fallen(MainPlayer character, IReadOnlyList<Monster> living) =>
-            _killed.UnionWith(_near.Where(n => n.Value.DistanceTo(character.Position) <= Loaded && living.All(m => m.Id != n.Key)).Select(n => n.Key));
+        public void Fallen(MainPlayer character, IReadOnlyList<Monster> living, Action<int>? superUniqueFell)
+        {
+            foreach (var (id, (at, superUnique)) in _near)
+            {
+                if (at.DistanceTo(character.Position) <= Loaded && living.All(m => m.Id != id) && _killed.Add(id) && superUnique is { } row)
+                    superUniqueFell?.Invoke(row);
+            }
+        }
 
         // Their blows, shots and spells: A1, A2, the cast, S1 to S4 and a sequence of them.
         private static bool Strikes(Monster monster) => monster.Mode is 4 or 5 or 7 or 8 or 9 or 10 or 11 or 14;

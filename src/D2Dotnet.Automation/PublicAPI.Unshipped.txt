@@ -309,3 +309,6 @@ D2Dotnet.Automation.Navigation.PointSpendInterjection.RunAsync(D2Dotnet.Automati
 D2Dotnet.Automation.Navigation.PointSpendInterjection.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
 D2Dotnet.Automation.Navigation.PointSpendInterjection.Steps.init -> void
 D2Dotnet.Automation.Navigation.PointSpendInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
+D2Dotnet.Automation.Combat.PackLedger.SuperUniqueFell.get -> System.Action<int>?
+D2Dotnet.Automation.Combat.PackLedger.SuperUniqueFell.init -> void
+D2Dotnet.Automation.World.TargetBlacklist.NoteKilled(int superUnique) -> void

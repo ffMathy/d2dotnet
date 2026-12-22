@@ -41,6 +41,23 @@ public class PackLedgerTests
         Assert.InRange(double.Parse(kind.Groups[2].Value, CultureInfo.InvariantCulture) / double.Parse(kind.Groups[1].Value, CultureInfo.InvariantCulture), 0.25, 0.45);
     }
 
+    // (The Grand Vizier of Chaos, killed by the stream sent at a guard; run3872, 22 December 2026.)
+    [Fact]
+    public void A_super_unique_that_falls_near_them_is_told_once_and_one_left_behind_is_not()
+    {
+        var fell = new List<int>();
+        _ledger = new PackLedger(new Lazy<IThreatAssessment>(new Says()), _lines) { SuperUniqueFell = fell.Add };
+        List<Monster> With(int row) => [.. Monsters(2, striking: 0), Monsters(1, striking: 0)[0] with { Id = new UnitId(90), Type = MonsterType.SuperUnique, SuperUniqueId = row }];
+        Beat(1000, With(38));
+        Assert.Empty(fell);
+        Beat(1000, Monsters(2, striking: 0));
+        Beat(1000, Monsters(2, striking: 0));
+        Assert.Equal([38], fell);
+        Beat(1000, With(37));
+        Beat(1000, [], x: 300); // (walked away from)
+        Assert.Equal([38], fell);
+    }
+
     [Fact]
     public void The_blow_that_kills_them_belongs_to_the_pack_and_is_told_once()
     {

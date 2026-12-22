@@ -48,7 +48,7 @@ public sealed class TargetBlacklist
     /// <summary>True when one of <paramref name="kind"/> was killed in <paramref name="area"/> by their fights in this game.</summary>
     public bool WasKilled(AreaId area, MonsterId kind) => _killed.Contains((area, kind));
 
-    /// <summary>True when the super unique of the row <paramref name="superUnique"/> (superuniques.txt) was killed by their fights in this game.</summary>
+    /// <summary>True when the super unique of the row <paramref name="superUnique"/> (superuniques.txt) was killed near them in this game.</summary>
     public bool WasKilled(int superUnique) => _superUniquesKilled.Contains(superUnique);
 
     /// <summary>True for one that ran off and is not back (null: none is known of).</summary>
@@ -85,8 +85,11 @@ public sealed class TargetBlacklist
         ArgumentNullException.ThrowIfNull(monster);
         NoteKilled(area, monster.Class);
         if (monster.SuperUniqueId is { } superUnique)
-            _superUniquesKilled.Add(superUnique);
+            NoteKilled(superUnique);
     }
+
+    /// <summary>The super unique of the row <paramref name="superUnique"/> died, whoever killed them.</summary>
+    public void NoteKilled(int superUnique) => _superUniquesKilled.Add(superUnique);
 
     /// <summary>One of the kind killed in the area: it can be hit here after all.</summary>
     public void NoteKilled(AreaId area, MonsterId kind)
