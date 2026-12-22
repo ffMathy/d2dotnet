@@ -145,6 +145,9 @@ public sealed class GoldenBird : QuestActivity
 {
     private static readonly ImmutableArray<AreaId> Hunting = [AreaId.SpiderForest, AreaId.GreatMarsh, AreaId.FlayerJungle, AreaId.LowerKurast];
 
+    // Alkor was asked for the potion with nothing left to hand over, and had none: a figurine is looked for after all.
+    private bool _askedForNothing;
+
     /// <summary>The quest through <paramref name="services"/>.</summary>
     public GoldenBird(QuestServices services)
         : base(services)
@@ -171,7 +174,11 @@ public sealed class GoldenBird : QuestActivity
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
-        if (!bot.HasItem(ItemId.AJadeFigurine) && !bot.HasItem(ItemId.TheGoldenBird) && !bot.HasItem(ItemId.PotionOfLife))
+        // (A figurine picked up sets InProgress2: with none carried it is handed over, and Alkor owes the potion. Thornwyn, with no
+        // errand between the bird given and the next choice, was sent to hunt for a second figurine, run3867 18:54:07, 22 December 2026.)
+        var nothingCarried = !bot.HasItem(ItemId.AJadeFigurine) && !bot.HasItem(ItemId.TheGoldenBird) && !bot.HasItem(ItemId.PotionOfLife);
+        var handedOver = nothingCarried && !_askedForNothing && (bot.QuestState(Quest) & QuestStatus.InProgress2) != 0;
+        if (nothingCarried && !handedOver)
         {
             // The figurine drops from a unique monster: the wilderness explored until one is picked up.
             foreach (var area in Hunting)
@@ -204,10 +211,17 @@ public sealed class GoldenBird : QuestActivity
         await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
         if (bot.HasItem(ItemId.AJadeFigurine))
             await bot.TalkToAsync(MonsterId.Meshif2, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-        for (var talk = 0; talk < 3 && bot.HasItem(ItemId.TheGoldenBird); talk++)
+        // Alkor takes the bird in one talk and gives the potion in a later one, in the same visit (diablo.fandom.com's walkthrough: no
+        // need to leave town; maxroll.gg: several talks may be needed). Each is waited for until the potion or the quest log shows it
+        // (3 s cap a talk that changed nothing).
+        for (var talk = 0; talk < 4 && !bot.HasItem(ItemId.PotionOfLife); talk++)
+        {
             await bot.TalkToAsync(MonsterId.Alkor, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (!bot.HasItem(ItemId.PotionOfLife))
-            await bot.TalkToAsync(MonsterId.Alkor, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await Services.Clock.UntilAsync(() => bot.HasItem(ItemId.PotionOfLife) || bot.QuestState(Quest).IsGoalMet(), TimeSpan.FromSeconds(3),
+                "GoldenBird.Potion", cancellationToken).ConfigureAwait(false);
+        }
+
+        _askedForNothing = handedOver && !bot.HasItem(ItemId.PotionOfLife) && !IsDone(q.Context);
         if (bot.ReadItems().FirstOrDefault(i => i.Class == ItemId.PotionOfLife && i.Location == ItemLocation.Inventory) is { } potion)
         {
             await Services.OpenInventoryAsync(cancellationToken: cancellationToken).ConfigureAwait(false);

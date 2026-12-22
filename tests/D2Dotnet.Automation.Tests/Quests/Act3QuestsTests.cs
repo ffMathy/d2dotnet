@@ -533,6 +533,40 @@ public sealed class Act3QuestsTests
         Assert.True(quest.IsDone(Context));
     }
 
+    // (Run3867 18:54:07, 22 December 2026: the bird given, and a second figurine hunted for.)
+    [Fact]
+    public async Task With_the_bird_handed_over_Alkor_is_asked_until_the_potion_and_no_figurine_hunted()
+    {
+        var (bot, services, _) = World(AreaId.KurastDocks);
+        bot.SetQuest(QuestId.Act3TheGoldenBird, QuestStatus.QuestInitiated | QuestStatus.InProgress2);
+        var talks = 0;
+        bot.OnTalk = _ =>
+        {
+            if (++talks == 1)
+                bot.SetQuest(QuestId.Act3TheGoldenBird, QuestStatus.QuestInitiated | QuestStatus.InProgress2 | QuestStatus.RewardPending);
+            else
+                bot.Carry(ItemId.PotionOfLife);
+        };
+        bot.OnRightClick = potion => bot.SetItemsTo(bot.ReadItems().Where(i => i.Id != potion.Id).ToList());
+        var quest = new GoldenBird(services);
+        await quest.RunAsync(Context);
+        Assert.Equal(2, talks);
+        Assert.DoesNotContain("ExploreLevel", bot.Calls);
+        Assert.True(quest.IsDone(Context));
+    }
+
+    [Fact]
+    public async Task Alkor_with_nothing_to_give_is_asked_once_and_a_figurine_hunted_the_next_time()
+    {
+        var (bot, services, _) = World(AreaId.KurastDocks);
+        bot.SetQuest(QuestId.Act3TheGoldenBird, QuestStatus.InProgress2);
+        var quest = new GoldenBird(services);
+        await quest.RunAsync(Context);
+        Assert.DoesNotContain("ExploreLevel", bot.Calls);
+        await Assert.ThrowsAsync<NavigationStuckException>(async () => await quest.RunAsync(Context));
+        Assert.Contains("TravelTo SpiderForest", bot.Calls);
+    }
+
     [Fact]
     public async Task No_Jade_Figurine_in_the_four_wildernesses_is_stuck_and_a_potion_carried_is_not_done()
     {
