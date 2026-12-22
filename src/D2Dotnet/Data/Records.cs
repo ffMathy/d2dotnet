@@ -76,7 +76,7 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     /// is the AI's: an Assassin's sentry (<c>AssassinSentry</c>) looks for a target within its fourth, 25 subtiles for a
     /// Lightning Sentry (16.6 yards, as the wikis give its search radius).
     /// </summary>
-    public IReadOnlyList<int> AiParameters { get; init; } = [];
+    public AiParameters AiParameters { get; init; }
 
     /// <summary>
     /// How many kinds come out of it, one from the other, by the <c>spawn</c> column: 0 for one that makes none, 1 for one
@@ -492,4 +492,28 @@ public readonly record struct PoisonFrames(int Normal, int Nightmare, int Hell)
 {
     /// <summary>On <paramref name="difficulty"/>.</summary>
     public int On(Difficulty difficulty) => difficulty switch { Difficulty.Nightmare => Nightmare, Difficulty.Hell => Hell, _ => Normal };
+}
+
+/// <summary>
+/// A monster's eight AI parameters, monstats.txt's <c>aip1</c> to <c>aip8</c> (0 for an empty one): a value, so two monsters'
+/// rows compare by what they hold.
+/// </summary>
+/// <param name="P1">aip1.</param>
+/// <param name="P2">aip2.</param>
+/// <param name="P3">aip3.</param>
+/// <param name="P4">aip4.</param>
+/// <param name="P5">aip5.</param>
+/// <param name="P6">aip6.</param>
+/// <param name="P7">aip7.</param>
+/// <param name="P8">aip8.</param>
+public readonly record struct AiParameters(int P1, int P2, int P3, int P4, int P5, int P6, int P7, int P8)
+{
+    /// <summary>The parameters from the eight columns in order; a missing one is 0.</summary>
+    /// <param name="values">aip1 onwards.</param>
+    public static AiParameters From(IReadOnlyList<int> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        int At(int i) => i < values.Count ? values[i] : 0;
+        return new(At(0), At(1), At(2), At(3), At(4), At(5), At(6), At(7));
+    }
 }

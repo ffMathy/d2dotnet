@@ -79,7 +79,7 @@ public static class TrapPlacement
     public static int Reach(GameDatabase data, SkillId skill)
     {
         ArgumentNullException.ThrowIfNull(data);
-        return Units.TryGetValue(skill, out var unit) && data.Monsters.Find(unit) is { AiParameters: { Count: > 3 } p } && p[3] > 0 ? p[3] : SpotRadius;
+        return Units.TryGetValue(skill, out var unit) && data.Monsters.Find(unit) is { AiParameters.P4: > 0 and var search } ? search : SpotRadius;
     }
 
     /// <summary>
