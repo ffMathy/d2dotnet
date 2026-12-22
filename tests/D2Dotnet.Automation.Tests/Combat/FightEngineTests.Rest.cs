@@ -222,6 +222,25 @@ public sealed partial class FightEngineTests
     }
 
     // (Hell's Jail, run3600 00:24:13-21: eight seconds of fights ended with no attack, each left for a Bone Mage given up before.)
+    // (Among six Doom Knights and two Venom Lords on the way to "a spot clear of them", 93 % to 44 %; run3876 21:44:01, 22 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task On_foot_no_spot_to_shoot_from_is_walked_to_in_the_crowd_the_way_led_into(bool blinks)
+    {
+        var f = new Fixture();
+        f.Movement.Blink = blinks;
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Blacklist = f.Blacklist, Positioning = Positioning(f) };
+        var target = Foe(1, new Point(130, 100));
+        Monster[] crowd = [Foe(2, new Point(112, 97)), Foe(3, new Point(112, 103)), Foe(4, new Point(113, 100))];
+        f.World.Monsters.AddRange([target, .. crowd]);
+        foreach (var one in crowd)
+            f.Blacklist.GiveUp(one.Id, TimeSpan.FromSeconds(30));
+        Assert.Equal(blinks ? TacticResult.Handled : TacticResult.End("no shot"), await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(blinks ? 1 : 0, f.Movement.Moves.Count);
+        Assert.Empty(f.Fight.Walks);
+    }
+
     [Fact]
     public async Task One_out_of_range_is_not_left_for_another_in_range_the_fight_has_given_up()
     {

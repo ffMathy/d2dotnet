@@ -149,6 +149,7 @@ public sealed class Approach : IFightTactic
                 // hydras, every way closer led into them, and each was given up unshot, 70 s and not one killed, six times
                 // over (Travincal, Hell, 17 December 2026).
                 if (Positioning?.SpotToAttackFrom(player, monster, grid) is { } spot && spot != player.Position && !session.SpotTried
+                    && (_movement.Can(MobilityKind.Blink, new MoveContext(player)) || ClearOnFoot(player.Position, spot, id, grid))
                     && (await _movement.MoveAsync(new MoveRequest(spot) { Quick = true }, cancellationToken: cancellationToken).ConfigureAwait(false)) is not null)
                 {
                     session.SpotTried = true;
@@ -198,5 +199,17 @@ public sealed class Approach : IFightTactic
         }
 
         return TacticResult.Pass;
+    }
+
+    // On foot neither the spot nor the way to it is in the crowd the straight way led into: no monster within 4 of a step, unless
+    // the character stands nearer it already and the step is no closer.
+    // (3 clear of them is all a spot is in Normal: walking to one the character came among six Doom Knights and two Venom Lords in
+    // the Chaos Sanctuary, 93 % to 44 % in 2 s, the game left; run3876, 21:44:01 to 21:44:06, 22 December 2026.)
+    private bool ClearOnFoot(Point me, Point spot, UnitId target, Maps.MapGrid grid)
+    {
+        if (_monsters.Crowding(spot, target).Count > 0 || ShortWalk.To(grid, me, spot, Math.Max(15, me.DistanceTo(spot))) is not { } way)
+            return false;
+        var others = _monsters.Enemies(me, 30).Where(m => m.Id != target).Select(m => m.Position).ToList();
+        return way.Skip(1).All(p => others.All(m => p.DistanceTo(m) > Math.Min(4, me.DistanceTo(m) - 0.5)));
     }
 }
