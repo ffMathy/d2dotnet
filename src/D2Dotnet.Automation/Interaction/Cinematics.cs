@@ -2,6 +2,8 @@ using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Interaction;
 
@@ -11,7 +13,7 @@ namespace D2Dotnet.Automation.Interaction;
 // bot, so the same as DateTime.UtcNow).
 
 /// <summary>The game's cinematics (an act's close, the end), skipped while the character waits to be where they lead.</summary>
-public sealed class Cinematics : ICinematics
+public sealed partial class Cinematics : ICinematics
 {
     private StepScope? _steps;
 
@@ -21,7 +23,17 @@ public sealed class Cinematics : ICinematics
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
+    /// <summary>Where a cinematic's end is told, with the keys held in it.</summary>
+    public ILogger Logger { get; init; } = NullLogger.Instance;
+
     private const int Space = 0x20;
+
+    // The keys held, one after the other, once Space has been held this often for nothing. (Space alone: the films into
+    // Harrogath skip for it, 13 to 32 s in every run; those that close Act 1 and Act 2 never did, 210 and 275 s in all of
+    // run3675, run3699, run3735, run3814, run3817 and run3853, "Hold any button to skip" standing there from the first press
+    // on. Which button they take is not known: each is tried, and the line at the end tells which was held last.)
+    private const int SpacesFirst = 3;
+    private static readonly int[] OtherKeys = [VirtualKeys.Return, VirtualKeys.Escape, Space];
 
     private readonly GameReader _reader;
     private readonly IGameInput _input;
@@ -56,6 +68,8 @@ public sealed class Cinematics : ICinematics
         await Steps.MarkAsync(new Checkpoint($"waiting to be in {area}") { Kind = StepKind.Wait }, cancellationToken).ConfigureAwait(false);
         var deadline = Now().AddSeconds(seconds);
         var nextSkip = Now().AddSeconds(2);
+        var began = Now();
+        var (holds, lastKey, lastAt) = (0, 0, began);
         while (Now() < deadline)
         {
             // (There only once the game's loading flag is down: a cinematic that plays after the area has changed keeps it
@@ -63,7 +77,11 @@ public sealed class Cinematics : ICinematics
             // Space pressed, the wait for the area holding on while the flag stayed up, 19 December 2026.)
             var menus = _reader.ReadMenus();
             if (_reader.ReadMainPlayer()?.Area == area && !menus.LoadingScreen || done?.Invoke() == true)
+            {
+                if (holds > 0)
+                    LogOver(Logger, area, (Now() - began).TotalSeconds, holds, NameOf(lastKey), (Now() - lastAt).TotalSeconds);
                 return true;
+            }
 
             // (Space under the loading flag too: in a load it does nothing, in such a cinematic it is the only way on.)
             if (Now() >= nextSkip && !menus.NpcInteract)
@@ -71,10 +89,15 @@ public sealed class Cinematics : ICinematics
                 await Steps.MarkAsync("skipping the cinematic", cancellationToken).ConfigureAwait(false);
                 // (Held: the act's cinematics in this version skip only for a held key, "Hold any button to skip"; a press every
                 // 3 s let the Act 5 one play five minutes, Harrogath, 19 December 2026.)
+                // (Escape only under the loading flag, up all through such a film: in the game it would open the menu.)
+                var key = holds < SpacesFirst ? Space : OtherKeys[(holds - SpacesFirst) % OtherKeys.Length];
+                if (key == VirtualKeys.Escape && !menus.LoadingScreen)
+                    key = Space;
                 if (_input is IKeyHold hold)
-                    hold.HoldKey(Space, HoldToSkip);
+                    hold.HoldKey(key, HoldToSkip);
                 else
-                    _input.PressKey(Space);
+                    _input.PressKey(key);
+                (holds, lastKey, lastAt) = (holds + 1, key, Now());
                 nextSkip = Now().AddSeconds(3);
             }
 
@@ -117,6 +140,11 @@ public sealed class Cinematics : ICinematics
                 _input.PressKey(VirtualKeys.Escape);
         }
     }
+
+    private static string NameOf(int key) => key switch { Space => "Space", VirtualKeys.Return => "Enter", VirtualKeys.Escape => "Escape", _ => $"0x{key:X}" };
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The film before {Area} was over after {Seconds:F0} s: {Holds} keys held in it, {Key} the last, let go {Ago:F1} s before.")]
+    private static partial void LogOver(ILogger logger, AreaId area, double seconds, int holds, string key, double ago);
 
     // The checkpoints' scope: the runner's (the one of dependency injection).
 }

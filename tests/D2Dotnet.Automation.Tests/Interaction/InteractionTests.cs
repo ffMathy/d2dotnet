@@ -703,6 +703,22 @@ public sealed partial class InteractionTests
         Assert.True(await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 10, done: () => true));
     }
 
+    // (The films that close Act 1 and Act 2 never took Space, 210 and 275 s each: run3853, 22 December 2026.)
+    [Fact]
+    public async Task A_film_that_takes_no_space_is_tried_with_other_keys_and_escape_only_under_the_loading_flag()
+    {
+        var f = new Fixture();
+        f.Scene.Menus = new OpenMenus { LoadingScreen = true };
+        f.Movement.Area = AreaId.LutGholein;
+        await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 21);
+        Assert.Equal([0x20, 0x20, 0x20, VirtualKeys.Return, VirtualKeys.Escape, 0x20], f.Input.Keys.Take(6));
+
+        var g = new Fixture(); // (no loading flag: the menu would open)
+        await g.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 60);
+        Assert.DoesNotContain(VirtualKeys.Escape, g.Input.Keys);
+        Assert.Contains(VirtualKeys.Return, g.Input.Keys);
+    }
+
     [Fact]
     public async Task No_space_while_a_dialog_is_open()
     {

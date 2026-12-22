@@ -266,7 +266,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.GetRequiredService<IWaypointStore>(), player.Player);
         });
         services.TryAddSingleton(sp => new Cinematics(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameInput>(),
-            sp.GetRequiredService<IGameClock>()) { Steps = sp.Get<StepScope>() });
+            sp.GetRequiredService<IGameClock>()) { Steps = sp.Get<StepScope>(), Logger = sp.Log<Cinematics>() ?? (Microsoft.Extensions.Logging.ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance });
 
         // The teleport path to a target, landing by landing (stage 69, step 8: was hand-built by Bot), measured on the
         // game's window (the IClientArea AddWindowsGameInput registers), their read as Bot.Player() read them.
