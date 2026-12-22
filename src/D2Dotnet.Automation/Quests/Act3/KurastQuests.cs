@@ -219,6 +219,8 @@ public sealed class GoldenBird : QuestActivity
         // Alkor takes the bird in one talk and gives the potion in a later one, in the same visit (diablo.fandom.com's walkthrough: no
         // need to leave town; maxroll.gg: several talks may be needed). Each is waited for until the potion or the quest log shows it
         // (3 s cap a talk that changed nothing).
+        // (Room for the potion first: with none free it falls to the ground, as Malah's did, run3883 23:55:25.)
+        await bot.Bus.InvokeAsync(new Items.MakeRoom(1, 1), cancellationToken).ConfigureAwait(false);
         for (var talk = 0; talk < 4 && !bot.HasItem(ItemId.PotionOfLife); talk++)
         {
             await bot.TalkToAsync(MonsterId.Alkor, 6, cancellationToken: cancellationToken).ConfigureAwait(false);

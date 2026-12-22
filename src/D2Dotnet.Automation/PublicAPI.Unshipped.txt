@@ -330,3 +330,4 @@ D2Dotnet.Automation.Farming.GoldFarmRun.BossWaits.get -> System.Func<bool>?
 D2Dotnet.Automation.Farming.GoldFarmRun.BossWaits.init -> void
 D2Dotnet.Automation.Combat.FightSession.AttacksTold.get -> int
 D2Dotnet.Automation.Combat.FightSession.AttacksTold.set -> void
+D2Dotnet.Automation.Quests.QuestRewards.TakeFromAsync(D2Dotnet.MonsterId giver, D2Dotnet.ItemId item, int speech = 5, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

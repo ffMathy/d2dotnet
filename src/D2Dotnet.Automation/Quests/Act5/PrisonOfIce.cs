@@ -63,7 +63,7 @@ public sealed class PrisonOfIce : QuestActivity
                 // (Until the quest log moves on, Anya seen; 3 s, the fixed wait it was, caps it.)
                 await clock.UntilAsync(() => bot.QuestState(Quest) != seen, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
                 await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
-                await bot.TalkToAsync(MonsterId.Malah, 5, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await bot.Rewards.TakeFromAsync(MonsterId.Malah, ItemId.MalahsPotion, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (!bot.HasItem(ItemId.MalahsPotion))
                     throw new NavigationStuckException("Malah gave no thawing potion.");
             }

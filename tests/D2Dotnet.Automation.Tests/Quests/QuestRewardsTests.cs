@@ -50,6 +50,19 @@ public sealed class QuestRewardsTests
     }
 
     [Fact]
+    public async Task An_item_that_falls_to_the_ground_all_the_same_is_picked_up()
+    {
+        var (bot, services, log) = World();
+        bot.OnTalk = _ => bot.DropOnGround(ItemId.MalahsPotion, bot.Player().Position);
+
+        await services.Rewards.TakeFromAsync(MonsterId.Malah, ItemId.MalahsPotion);
+
+        Assert.Equal(["MakeRoom 1x1", "TalkTo Malah 5", "PickUpNearby 10"], bot.Calls);
+        Assert.True(bot.HasItem(ItemId.MalahsPotion));
+        Assert.Equal(["Malah gave MalahsPotion."], log.Lines);
+    }
+
+    [Fact]
     public void The_line_says_what_waits_here_and_what_waited_in_the_other_difficulties()
     {
         var path = Path.Combine(Path.GetTempPath(), "D2Dotnet-rewards", Guid.NewGuid().ToString("N"));

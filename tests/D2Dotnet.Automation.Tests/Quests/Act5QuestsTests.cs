@@ -147,7 +147,7 @@ public sealed class Act5QuestsTests
         ], bot.Calls);
         Assert.Equal(
         [
-            "Prison of Ice: to Anya in the Frozen River.", $"Prison of Ice: Anya is placed at {Anya}.",
+            "Prison of Ice: to Anya in the Frozen River.", $"Prison of Ice: Anya is placed at {Anya}.", "Malah gave MalahsPotion.",
             "Prison of Ice: Anya thawed with Malah's potion.", $"Prison of Ice: Anya is placed at {Anya}.",
             "Malah gave ScrollOfResistance.",
         ], log.Lines);

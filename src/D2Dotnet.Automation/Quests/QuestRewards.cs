@@ -54,6 +54,23 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
             return;
         }
 
+        await TakeAsync(giver, handed, speech, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Talks to <paramref name="giver"/> for an item of a quest, one cell big (Malah's potion for Anya): room for it first, and picked up
+    /// when it lies at their feet all the same.
+    /// </summary>
+    /// <param name="giver">Who hands it over.</param>
+    /// <param name="item">What is handed over.</param>
+    /// <param name="speech">The seconds of speech sat through.</param>
+    /// <param name="cancellationToken">Stops it.</param>
+    // (With no cell free Malah's potion fell to the ground: "Malah gave no thawing potion", and the quest was begun again, run3883 23:55:25.)
+    public Task TakeFromAsync(MonsterId giver, ItemId item, int speech = 5, CancellationToken cancellationToken = default) =>
+        TakeAsync(giver, (1, 1, 1, i => i.Class == item), speech, cancellationToken);
+
+    private async Task TakeAsync(MonsterId giver, (int Width, int Height, int Count, Func<Item, bool> Is) handed, int speech, CancellationToken cancellationToken)
+    {
         await _steps.MarkAsync($"room for {NameOf(giver)}'s reward", cancellationToken).ConfigureAwait(false);
 
         if (services.Acts.Bus is { } bus)
