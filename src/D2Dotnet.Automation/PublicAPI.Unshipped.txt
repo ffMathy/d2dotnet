@@ -248,6 +248,10 @@ D2Dotnet.Automation.Interaction.Cinematics.Logger.init -> void
 const D2Dotnet.Automation.Combat.Shooters.Many = 3 -> int
 D2Dotnet.Automation.Combat.Approach.Shooters.get -> D2Dotnet.Automation.Combat.Shooters?
 D2Dotnet.Automation.Combat.Approach.Shooters.init -> void
+D2Dotnet.Automation.Combat.Approach.Selector.get -> D2Dotnet.Automation.Combat.SummonersFirstSelector?
+D2Dotnet.Automation.Combat.Approach.Selector.init -> void
+D2Dotnet.Automation.Combat.FightEngine.Selector.get -> D2Dotnet.Automation.Combat.SummonersFirstSelector?
+D2Dotnet.Automation.Combat.FightEngine.Selector.init -> void
 D2Dotnet.Automation.Combat.LineOfSight.Shooters.get -> D2Dotnet.Automation.Combat.Shooters?
 D2Dotnet.Automation.Combat.LineOfSight.Shooters.init -> void
 D2Dotnet.Automation.Combat.LineOfSight.Vitals.get -> D2Dotnet.Automation.Survival.VitalsHistory?

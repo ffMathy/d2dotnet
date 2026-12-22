@@ -127,6 +127,13 @@ public sealed partial class FightEngineTests
         Assert.Equal(walker, selector.Next(f.Roles.Character, Open(), [one, two, walker]));
         Assert.Equal(TacticResult.End("left for the others: a blast is on its way down on it"),
             await new SummonerPriority(f.Monsters, f.Blacklist) { Blasts = cooldowns }.TryAsync(f.Context(one)));
+        // And one out of range is not left for one it falls on, back and forth between the two: walked to instead.
+        // (A World Killer and a Strangler, run3870 19:48:42, 22 December 2026.)
+        f.World.Monsters.Remove(walker);
+        var away = f.Context(Foe(5, new Point(130, 100)));
+        Assert.Equal(TacticResult.End("another in range"), await new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18).TryAsync(away));
+        Assert.NotEqual(TacticResult.End("another in range"), await new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Selector = selector }.TryAsync(away));
+        f.World.Monsters.Add(walker);
         // Down on the first: it goes first again.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.2));
         Assert.Equal(first, selector.Next(f.Roles.Character, Open(), [one, two, walker]));

@@ -277,7 +277,7 @@ public sealed class TownVisitProfile
     ]) { WithCorpseInTown = Full };
 
     /// <summary>
-    /// A selling trip (no room left for loot): identified, what is better worn, the rest sold, keys merged, packed, the gold stashed; then back through
+    /// A selling trip (no room left for loot): identified, what is better worn, the rest sold, potions bought when the belt runs short, keys merged, packed, the gold stashed; then back through
     /// the portal to the loot (TownChores.SellingVisit; made wherever the character is, as it was).
     /// </summary>
     public static TownVisitProfile Selling { get; } = new("selling", [
@@ -289,6 +289,10 @@ public sealed class TownVisitProfile
         // (The treasures the character keeps make room in the stash, not at the vendor; what it has no room for is sold next.)
         new(TownTaskNames.StoreTreasures, "unique and set items of no use now: kept in the stash"),
         new(TownTaskNames.Sell),
+        // (Potions when the belt runs short, in the shop the character sold in: sold at Jamella's with no mana potion left and
+        // gone back without one, the character stood 30 s at the Hellforge for mana and was in town again for it 90 s later;
+        // run3870 19:46:01-19:47:36, 22 December 2026.)
+        new(TownTaskNames.TopUpPotions),
         new(TownTaskNames.CloseDialog),
         new(TownTaskNames.MergeKeys),
         new(TownTaskNames.PackInventory),

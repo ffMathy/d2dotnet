@@ -201,6 +201,7 @@ public static partial class AutomationServiceCollectionExtensions
             Steps = sp.Get<StepScope>(),
             Names = sp.Get<GameDatabase>().Localization,
             Reach = sp.Get<CastReach>(),
+            Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector,
         });
         services.TryAddSingleton<FightLeave>();
         services.TryAddSingleton(sp =>
@@ -261,7 +262,7 @@ public static partial class AutomationServiceCollectionExtensions
             // Sewers four times, run3736-3737, 20 December 2026.)
             new TakeCover(monsters, sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), acts, movement, clock, reporter, sp.Log<TakeCover>()) { Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() },
             new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()) { Shooters = shooters, Vitals = sp.Get<VitalsHistory>(), Clock = sp.Get<IGameClock>(), Steps = sp.Get<StepScope>(), Ground = sp.Get<HeldGround>() }, profiles, ForCombatKinds.RangedKinds),
-            new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Shooters = shooters, Blacklist = sp.Get<TargetBlacklist>(), Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>(), Clock = clock, Positioning = positioning, Ground = sp.Get<HeldGround>(), Profiles = profiles },
+            new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Shooters = shooters, Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>(), Clock = clock, Positioning = positioning, Ground = sp.Get<HeldGround>(), Profiles = profiles },
             new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles) { Steps = sp.Get<StepScope>() },
             new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()) { Steps = sp.Get<StepScope>(), Teleport = sp.Get<TeleportOptions>() }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new BackToTheWall(monsters, movement, reporter, clock, sp.Log<BackToTheWall>()) { Steps = sp.Get<StepScope>() }, profiles, CombatKind.Melee),

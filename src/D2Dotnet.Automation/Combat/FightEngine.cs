@@ -150,6 +150,9 @@ public sealed class FightEngine : IMonsterFight
     /// <summary>How far the character casts at the target with the skill the character would use (each tick's <see cref="FightContext.Reach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
     public CastReach? Reach { get; init; }
 
+    /// <summary>What picks the next monster: one it passes over for now is not fought meanwhile (null: not asked).</summary>
+    public SummonersFirstSelector? Selector { get; init; }
+
     /// <summary>Attacks one monster with the class's combat until it dies, leaves, or <paramref name="seconds"/> pass.</summary>
     // (The task "fighting the Flayer" of the panel's tree, a mark before each round: .claude/rules/flow-and-interrupts.md.)
     public async Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default) =>
@@ -315,7 +318,7 @@ public sealed class FightEngine : IMonsterFight
                 // ending some forty times in a second, the seals' boss given up (Chaos Sanctuary, run3637, 15:01:03 on
                 // 19 December 2026). Not inside such a fight aside, and at most 5 a fight.
                 if (result.Verdict == TacticVerdict.End && result.Outcome == "another in range" && !aside && detours < 5
-                    && AnotherTarget.Instead(_monsters, _blacklist, player, monster, _grid.GridHere(), Reach?.For(player, monster) ?? RangedPositioning.CastRange, session.KillFirst) is { } other
+                    && AnotherTarget.Instead(_monsters, _blacklist, player, monster, _grid.GridHere(), Reach?.For(player, monster) ?? RangedPositioning.CastRange, session.KillFirst, Selector) is { } other
                     && session.Deadline - Now() is { TotalSeconds: >= 1 } left)
                 {
                     detours++;

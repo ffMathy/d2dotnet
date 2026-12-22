@@ -86,6 +86,9 @@ public sealed class Approach : IFightTactic
     /// <summary>Which of them shoot: a few that only shoot are walked up to, not kept out of as a crowd (null: not known).</summary>
     public Shooters? Shooters { get; init; }
 
+    /// <summary>What picks the next monster: one it passes over for now is not left for (null: not asked).</summary>
+    public SummonersFirstSelector? Selector { get; init; }
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
@@ -123,7 +126,7 @@ public sealed class Approach : IFightTactic
             // (For one who swings, "in range" is what a step or two reaches: their weapon's own reach found none of a pack 4 to 6
             // off, and they walked after a Dark Shaman that kept away, 12 s and one kill, while the pack about them killed theirs
             // mercenary and drove them out of the Catacombs at 59%, run3667 21:48:48-21:49:00, 19 December 2026.)
-            if (AnotherTarget.Instead(_monsters, Blacklist, player, monster, grid, castRange, context.Session.KillFirst) is { } inRange)
+            if (AnotherTarget.Instead(_monsters, Blacklist, player, monster, grid, castRange, context.Session.KillFirst, Selector) is { } inRange)
             {
                 Log($"Not closer to {name} ({player.Position.DistanceTo(monster.Position):F0} away): {inRange.Class} is in range, {player.Position.DistanceTo(inRange.Position):F0} off; that one first.");
                 return TacticResult.End("another in range");

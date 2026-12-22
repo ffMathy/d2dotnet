@@ -143,7 +143,7 @@ public sealed class TownRoutineTests
 
         await h.Routine().RunAsync(TownVisitProfile.Selling);
 
-        Assert.Equal(["having their finds identified", "putting on better gear", "giving their mercenary better gear", "putting rare finds in the stash", "selling what the character has no use for", "ending the talk", "putting their keys together",
+        Assert.Equal(["having their finds identified", "putting on better gear", "giving their mercenary better gear", "putting rare finds in the stash", "selling what the character has no use for", "buying the potions the character is short of", "ending the talk", "putting their keys together",
             "packing their bag", "putting their gold in the stash"], steps);
         Assert.Equal("back in town", h.Reporter.Step);
     }
@@ -212,7 +212,7 @@ public sealed class TownRoutineTests
 
         await h.Routine().RunAsync(TownVisitProfile.Selling);
 
-        Assert.Equal(["Identify", "WearUpgrades [carried items that beat what the character wears]", "GearMercenary [items that beat what the mercenary wears]", "StoreTreasures [unique and set items of no use now: kept in the stash]", "Sell", "CloseDialog", "MergeKeys", "PackInventory", "StashGold"], h.Log);
+        Assert.Equal(["Identify", "WearUpgrades [carried items that beat what the character wears]", "GearMercenary [items that beat what the mercenary wears]", "StoreTreasures [unique and set items of no use now: kept in the stash]", "Sell", "TopUpPotions", "CloseDialog", "MergeKeys", "PackInventory", "StashGold"], h.Log);
         Assert.Equal(1, h.Town.Ended);
     }
 

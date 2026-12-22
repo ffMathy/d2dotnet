@@ -1,11 +1,11 @@
 0: GoldFarming, "Gold farming", from level 1, givers [], not waiting for the guide's level
-1: Act1DenOfEvil, "Den of Evil", from level 3, givers [Akara]
+1: Act1DenOfEvil, "Den of Evil", from level 1, givers [Akara]
 2: Act1DenOfEvil, "Respec at Akara", from level 1, givers [], not waiting for the guide's level
 3: LowerDifficultyBases, "A base from easier shops", from level 1, givers [], not waiting for the guide's level
 4: CountessRunes, "Countess runes", from level 12, givers [], not waiting for the guide's level
-5: Act1SistersBurialGrounds, "Sisters' Burial Grounds", from level 7, givers [Kashya]
+5: Act1SistersBurialGrounds, "Sisters' Burial Grounds", from level 1, givers [Kashya]
 6: Act1TheSearchForCain, "The Search for Cain", from level 1, givers [Akara]
-7: Act1TheForgottenTower, "The Forgotten Tower", from level 10, givers [Akara]
+7: Act1TheForgottenTower, "The Forgotten Tower", from level 1, givers [Akara]
 8: Act1ToolsOfTheTrade, "Tools of the Trade", from level 1, givers []
 9: Act1SistersToTheSlaughter, "Sisters to the Slaughter", from level 1, givers [Akara]
 10: Act1SistersToTheSlaughter, "Act 1: every reward", from level 1, givers [], not waiting for the guide's level
