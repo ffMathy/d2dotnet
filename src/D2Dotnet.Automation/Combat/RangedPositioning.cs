@@ -36,7 +36,7 @@ public sealed class RangedPositioning : IPositioning
     /// <summary>How far the character casts with the skill the character would use on the target (<see cref="CastReach"/>); null: <see cref="CastRange"/>.</summary>
     public CastReach? Reach { get; init; }
 
-    /// <summary>What stops the character's cast at the target (<see cref="CastReach.StoppedBy"/>).</summary>
+    /// <summary>What stops the character's cast at the target (<see cref="CastReach.StoppedBy(MainPlayer, Monster)"/>).</summary>
     internal ushort StoppedBy(MainPlayer player, Monster target) => Reach?.StoppedBy(player, target) ?? CollisionMap.MissileFlight;
 
     private int ReachAt(MainPlayer player, Monster target) => Reach?.For(player, target) ?? CastRange;
