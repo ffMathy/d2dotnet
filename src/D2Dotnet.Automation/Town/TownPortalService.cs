@@ -236,6 +236,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // run3375 02:06:05: a portal opened among four of the High Council at full life; back through it at 02:06:41 the character lost
         // 57 % under the loading screen and left the game, the ninth try driven out.)
         await ClearOfPackCore("away from them before the town portal", "Before the town portal", cancellationToken, leaving: true).ConfigureAwait(false);
+        await OutOfLightningAsync(cancellationToken).ConfigureAwait(false);
         await Steps.MarkAsync("opening a town portal", cancellationToken).ConfigureAwait(false);
         var from = Player().Area;
         await _roles.Upkeep.Value.DrinkIfNeededAsync(Player(), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -295,6 +296,17 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (Player().Area == Town)
             Leave(from, beset, Player().Position);
         return Player().Area == Town;
+    }
+
+    // Out of the lightning that strikes them, before the cast and while the portal rises (a second and more, all of it stood in the beam):
+    // the fight's own dodge, which ends with the fight as they leave for town.
+    // (Diablo's red lightning took them from 81 % to 37 % beside the portal they opened in it, and the game was left with Diablo at 42 %;
+    // run3873, 21:12:22, 22 December 2026.)
+    private Task<bool> OutOfLightningAsync(CancellationToken cancellationToken)
+    {
+        var here = Player();
+        var boss = _roles.Monsters.Enemies(here.Position, 40).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).MinBy(m => here.Position.DistanceTo(m.Position));
+        return _roles.Hazards.DodgeLightningAsync(here, boss, cancellationToken);
     }
 
     // The portal remembered for the way back; not one a pack stands round in a level the character clears from its entrance on: by the
@@ -417,6 +429,13 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 modes.Add(portal.Mode);
             if (portal.Mode != 1)
                 open ??= Now();
+            // (A step aside while it rises may take them farther off than the reach: the portal is the one meant all the same.)
+            else if (await OutOfLightningAsync(cancellationToken).ConfigureAwait(false))
+            {
+                reach = Math.Max(reach, 45);
+                continue;
+            }
+
             await _roles.Upkeep.Value.DrinkIfNeededAsync(me, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Still rising (mode 1): a click now is lost; clicked the moment it is open (mode 2).
             // (The old way, kept for the measurement against clicking on it from the first sight of it: PortalClicking.)

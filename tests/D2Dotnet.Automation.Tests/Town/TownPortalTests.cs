@@ -317,6 +317,38 @@ public sealed class TownPortalTests
         Assert.Empty(game.Objects);
     }
 
+    // (Diablo's lightning, stood in beside the portal opened in it: 81 % to 37 %; run3873, 22 December 2026.)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_way_home_steps_out_of_lightning_before_the_portal_is_cast_and_while_it_rises(bool rising)
+    {
+        var movement = new Stepping();
+        var (service, legacy, game) = Make(movement: movement);
+        legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.BlackMarsh, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+        game.Player = FakeGame.Alive(AreaId.BlackMarsh);
+        var at = game.Player.Position;
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        game.PortalRises = rising;
+        game.Monsters = [Monster(1, MonsterId.Diablo, MonsterType.Unique) with { Position = new Point(at.X - 10, at.Y) }];
+        var bolt = new Missile { Id = new UnitId(1), Name = "diablight", Position = at, Element = "ltng", Velocity = 20 };
+        game.Missiles = () => (game.Objects.Count > 0) == rising && movement.Escapes.Count == 0 ? [bolt] : [];
+        movement.OnEscape = () =>
+        {
+            Assert.Equal(rising ? 1 : 0, game.Objects.Count);
+            for (var i = 0; i < game.Objects.Count; i++)
+                game.Objects[i] = game.Objects[i] with { Mode = 2 };
+        };
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        var to = Assert.Single(movement.Escapes);
+        Assert.True(HazardService.FromRay(new Point(at.X - 10, at.Y), at, to) >= 6);
+        Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
+    }
+
     [Fact]
     public async Task No_scroll_and_no_portal_standing_is_no_way_home()
     {
@@ -336,7 +368,7 @@ public sealed class TownPortalTests
     private static GameObject Portal(uint id, Point at, string owner) =>
         new() { Id = new UnitId(id), Class = ObjectId.TownPortal, Position = at, Owner = owner, Mode = 2 };
 
-    private static (TownPortalService Service, Legacy Legacy, Game Game) Make(IThreatAssessment? threats = null)
+    private static (TownPortalService Service, Legacy Legacy, Game Game) Make(IThreatAssessment? threats = null, IMovement? movement = null)
     {
         var game = new Game { Player = FakeGame.Alive(AreaId.RogueEncampment) };
         var legacy = new Legacy(game);
@@ -355,7 +387,7 @@ public sealed class TownPortalTests
         var heart = FakeGame.Heart(() => game.Player!);
         var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
             new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), legacy,
-            new HazardService(reader, heart, legacy, new NoMovement(), reporter, clock),
+            new HazardService(reader, heart, legacy, movement ?? new NoMovement(), reporter, clock),
             new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, LeftByWaypoint = _ => game.LeftByWaypoint, Threats = threats };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, new NoMovement(), roles);
@@ -375,6 +407,11 @@ public sealed class TownPortalTests
 
         public int? TomeKey { get; set; }
 
+        /// <summary>The portal cast is seen rising first (mode 1), not open at once.</summary>
+        public bool PortalRises { get; set; }
+
+        public Func<List<Missile>> Missiles { get; set; } = static () => [];
+
         public bool Clearing { get; set; }
 
         public bool WaypointNear { get; set; }
@@ -391,7 +428,7 @@ public sealed class TownPortalTests
             "MainPlayer" => Player,
             "Objects" => (object)Objects.ToList(),
             "Monsters" => Monsters.ToList(),
-            "Missiles" => new List<Missile>(),
+            "Missiles" => Missiles(),
             "Inventory" => Inventory,
             "Menus" => default(OpenMenus),
             "IsInGame" or "PlayerInWorld" => Player is not null,
@@ -550,6 +587,33 @@ public sealed class TownPortalTests
         }
     }
 
+    // (The steps aside, noted.)
+    private sealed class Stepping : IMovement
+    {
+        public List<Point> Escapes { get; } = [];
+
+        public Action? OnEscape { get; set; }
+
+        public bool Can(MobilityKind kind) => false;
+
+        public bool Can(MobilityKind kind, MoveContext context) => false;
+
+        public bool Has(MobilityKind kind) => false;
+
+        public IReadOnlyList<SkillId> RequiredSkills => [];
+
+        public Task<bool> MoveToAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(false);
+
+        public Task<bool> EscapeAsync(Point to, CancellationToken cancellationToken = default)
+        {
+            Escapes.Add(to);
+            OnEscape?.Invoke();
+            return Task.FromResult(true);
+        }
+
+        public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default) => Task.FromResult<MobilityKind?>(null);
+    }
+
     private sealed class NoMovement : IMovement
     {
         public bool Can(MobilityKind kind) => false;
@@ -602,7 +666,7 @@ public sealed class TownPortalTests
             CancellationToken cancellationToken = default)
         {
             game.Objects.RemoveAll(o => o.Owner == player.Name);
-            game.Objects.Add(Portal(99, new Point(player.Position.X + 2, player.Position.Y), player.Name));
+            game.Objects.Add(Portal(99, new Point(player.Position.X + 2, player.Position.Y), player.Name) with { Mode = game.PortalRises ? 1u : 2u });
             return Task.FromResult(true);
         }
     }

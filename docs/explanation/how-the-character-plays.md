@@ -153,7 +153,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
 - **A town portal away from them**: with a pack or a boss round them, the character hops clear of them before the character opens a town
   portal, the one the character leaves standing as a way out before a boss fight too, so the character is not struck while it opens, and their way back through it does not come out among them again (they stand
   where the character left them while the character is in town). On the way out, a monster whose attacks reach past that distance anyway
-  (Diablo's red lightning) is no reason to walk: the character opens the portal where the character stands. A portal of theirs left standing is taken when it is near, but not when a pack stands round it that the character would have to go
+  (Diablo's red lightning) is no reason to walk out of their reach: the character opens the portal where the character stands, but for a few steps aside when lightning strikes them there, before
+  the portal is cast and while it rises. A portal of theirs left standing is taken when it is near, but not when a pack stands round it that the character would have to go
   in among: then the character hops clear of them and opens another; when their steps
   bring them no nearer to it (it stands beyond a wall), the character opens a new one where the character stands and goes into that one.
   Their tome of town portals is filled again on every visit to town where it holds fewer than 8. With no portal at all the character
