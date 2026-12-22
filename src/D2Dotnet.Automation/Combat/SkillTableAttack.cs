@@ -145,6 +145,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
+    // The target last told of waiting by her traps, and when (one call's diagnostics: unit ids of one game, at most 3 s old).
+    private (UnitId Target, DateTime At)? _waitTold;
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     private void Observe(IEnumerable<Monster> monsters) => Motion.Observe(monsters);
@@ -323,6 +326,16 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             }
             else
             {
+                // (Why she waits, once a target every 3 s: where her traps stand from it and how far it is from her. A Grotesque
+                // waited on for 12 s with five of hers standing was not hurt, run3830 01:47:49-01:48:01, 22 December 2026.)
+                if (_waitTold is not { } told || told.Target != target.Id || Now() - told.At > TimeSpan.FromSeconds(3))
+                {
+                    _waitTold = (target.Id, Now());
+                    var standing = _reader.ReadTraps();
+                    Log($"{target.Class} {target.Id}: waiting by {standing.Count} of her traps, {player.Position.DistanceTo(target.Position):F0} from her, "
+                        + $"its life {target.LifePercent}%; they stand at {string.Join(", ", standing.Select(t => $"{t.Class} {t.Position.DistanceTo(target.Position):F0}"))} from it.");
+                }
+
                 await _clock.DelayAsync(LayTraps.Wait, "SkillTableAttack", cancellationToken: cancellationToken).ConfigureAwait(false);
                 return;
             }
