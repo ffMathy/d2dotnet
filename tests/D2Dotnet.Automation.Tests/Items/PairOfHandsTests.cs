@@ -102,7 +102,7 @@ public sealed class PairOfHandsTests
 
     private static MainPlayer Character() => new()
     {
-        Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Them", Area = AreaId.Harrogath,
+        Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Ayla", Area = AreaId.Harrogath,
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 59)]),
         BaseStats = new StatList([new Stat(StatId.Level, 59), new Stat(StatId.Strength, 55), new Stat(StatId.Dexterity, 50)]),
     };

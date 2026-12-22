@@ -24,7 +24,7 @@ public sealed class GameEntranceTests : IDisposable
     public GameEntranceTests()
     {
         Directory.CreateDirectory(Path.Combine(_folder, "screenshots"));
-        File.WriteAllText(Path.Combine(_folder, "Them.d2s"), "");
+        File.WriteAllText(Path.Combine(_folder, "Ayla.d2s"), "");
     }
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
@@ -40,7 +40,7 @@ public sealed class GameEntranceTests : IDisposable
     [Fact]
     public async Task In_an_offline_game_already_the_character_stays_there_and_no_window_is_opened()
     {
-        (_game.Map, _game.Character) = (Camp, "Them");
+        (_game.Map, _game.Character) = (Camp, "Ayla");
 
         Assert.Equal(Camp, await EnterAsync());
         Assert.Equal((0, ""), (_windows.Opened, _output.ToString()));
@@ -58,7 +58,7 @@ public sealed class GameEntranceTests : IDisposable
     [Fact]
     public async Task An_online_game_is_refused()
     {
-        (_game.Map, _game.Character, _game.Online) = (Camp, "Them", true);
+        (_game.Map, _game.Character, _game.Online) = (Camp, "Ayla", true);
 
         Assert.Null(await EnterAsync());
         Assert.StartsWith("This bot is for offline games only", _output.ToString(), StringComparison.Ordinal);
@@ -81,7 +81,7 @@ public sealed class GameEntranceTests : IDisposable
         _windows.Input.OnKey = _ =>
         {
             if (_windows.Input.Keys.Count == 3)
-                (_game.Map, _game.Character) = (Camp, "Them");
+                (_game.Map, _game.Character) = (Camp, "Ayla");
         };
 
         Assert.Equal(Camp, await EnterAsync());

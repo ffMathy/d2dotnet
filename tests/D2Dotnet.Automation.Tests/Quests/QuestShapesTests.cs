@@ -331,19 +331,19 @@ public sealed class QuestShapesTests
 
         await new QuestSteps(services, "Act3KhalimsWill").Wield(ItemId.KhalimsWill)
             .Do(() => Assert.Equal(ItemId.KhalimsWill, bot.Worn()))
-            .Do(() => Assert.Equal(new UnitId(9), bot.Store.OldWeapon("Them")))
+            .Do(() => Assert.Equal(new UnitId(9), bot.Store.OldWeapon("Ayla")))
             .RunAsync();
         Assert.Equal(ItemId.ShortSword, bot.Worn());
-        Assert.Null(bot.Store.OldWeapon("Them"));
+        Assert.Null(bot.Store.OldWeapon("Ayla"));
 
         // An interrupt (the orb not smashed): the will stays in hand, the sword's id kept; PutBack later wears it.
         await Assert.ThrowsAsync<NavigationStuckException>(() => new QuestSteps(services, "Act3KhalimsWill").Wield(ItemId.KhalimsWill)
             .Do(() => throw new NavigationStuckException("The Compelling Orb is not smashed.")).RunAsync());
         Assert.Equal(ItemId.KhalimsWill, bot.Worn());
-        Assert.Equal(new UnitId(9), bot.Store.OldWeapon("Them"));
+        Assert.Equal(new UnitId(9), bot.Store.OldWeapon("Ayla"));
         await services.Equipment!.PutBackAsync(ItemId.KhalimsWill);
         Assert.Equal(ItemId.ShortSword, bot.Worn());
-        Assert.Null(bot.Store.OldWeapon("Them"));
+        Assert.Null(bot.Store.OldWeapon("Ayla"));
     }
 
     [Fact]
@@ -353,7 +353,7 @@ public sealed class QuestShapesTests
         var (bot, services, _) = World(area: AreaId.RiverOfFlame);
         bot.Carry(ItemId.ShortSword, new UnitId(9));
         bot.Wear(new UnitId(11), ItemId.HellforgeHammer);
-        bot.Store.RememberOldWeapon("Them", new UnitId(9));
+        bot.Store.RememberOldWeapon("Ayla", new UnitId(9));
 
         await using (var scope = await services.Equipment!.WieldAsync(ItemId.HellforgeHammer))
         {
@@ -467,7 +467,7 @@ public sealed class QuestShapesTests
         bot.Presets[ObjectId.HoradricCubeChest] = new Point(1100, 1000);
         bot.MonsterPresets[MonsterId.Andariel] = new Point(1200, 1000);
         Assert.Equal(AreaId.RogueEncampment, services.Town);
-        Assert.Equal("Them", services.Player().Name);
+        Assert.Equal("Ayla", services.Player().Name);
         Assert.Equal(AreaId.BloodMoor, services.ReadPlayer()?.Area);
         Assert.Equal(new Point(1100, 1000), services.PresetPosition(ObjectId.HoradricCubeChest));
         Assert.Equal(new Point(1200, 1000), services.PresetMonster(MonsterId.Andariel));
@@ -506,12 +506,12 @@ public sealed class QuestShapesTests
         try
         {
             var store = new WieldFileStore(new DataFolder(folder));
-            Assert.Null(store.OldWeapon("Them"));
-            store.RememberOldWeapon("Them", new UnitId(4242));
-            Assert.Equal(new UnitId(4242), new WieldFileStore(new DataFolder(folder)).OldWeapon("Them"));
+            Assert.Null(store.OldWeapon("Ayla"));
+            store.RememberOldWeapon("Ayla", new UnitId(4242));
+            Assert.Equal(new UnitId(4242), new WieldFileStore(new DataFolder(folder)).OldWeapon("Ayla"));
             Assert.Null(store.OldWeapon("Another"));
-            store.ForgetOldWeapon("Them");
-            Assert.Null(store.OldWeapon("Them"));
+            store.ForgetOldWeapon("Ayla");
+            Assert.Null(store.OldWeapon("Ayla"));
         }
         finally
         {

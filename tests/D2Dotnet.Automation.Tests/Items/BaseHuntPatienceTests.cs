@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Tests.Items;
 public sealed class BaseHuntPatienceTests : IDisposable
 {
     private static readonly DateTime Start = new(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
-    private static readonly StoreKey Character = StoreKey.ForCharacterDifficulty("base-hunt-rounds", "Them", Difficulty.Nightmare);
+    private static readonly StoreKey Character = StoreKey.ForCharacterDifficulty("base-hunt-rounds", "Ayla", Difficulty.Nightmare);
     private static readonly string[] Sword = ["Fara: Broad Sword for Spirit"], Both = [.. Sword, "Larzuk: Voulge for Insight"];
 
     private readonly string _folder = Directory.CreateTempSubdirectory("hunt-patience").FullName;

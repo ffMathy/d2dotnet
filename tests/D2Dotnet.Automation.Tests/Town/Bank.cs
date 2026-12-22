@@ -31,7 +31,7 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
     {
         Game.Player = new MainPlayer
         {
-            Class = characterClass, Area = AreaId.RogueEncampment, IsMainPlayer = true, Name = "Them",
+            Class = characterClass, Area = AreaId.RogueEncampment, IsMainPlayer = true, Name = "Ayla",
             BaseStats = new StatList([new Stat(StatId.Level, 58), new Stat(StatId.Strength, 60), new Stat(StatId.Dexterity, 100)]),
         };
         Game.Inventory = new Inventory { Items = items };

@@ -148,7 +148,7 @@ public sealed class WearableTests
 
     private static MainPlayer Character(CharacterClass characterClass, int strength, int dexterity, int points = 0) => new()
     {
-        Class = characterClass, IsMainPlayer = true, Name = "Them", Area = AreaId.RogueEncampment,
+        Class = characterClass, IsMainPlayer = true, Name = "Ayla", Area = AreaId.RogueEncampment,
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 66), new Stat(StatId.StatPoints, points)]),
         BaseStats = new StatList([new Stat(StatId.Level, 66), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, dexterity), new Stat(StatId.StatPoints, points)]),
     };

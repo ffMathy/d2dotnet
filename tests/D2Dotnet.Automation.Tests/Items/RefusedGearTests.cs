@@ -82,7 +82,7 @@ public sealed class RefusedGearTests : IDisposable
 
     private static MainPlayer Character(int level) => new()
     {
-        Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Them", Stats = new StatList([new Stat(StatId.Level, level)]),
+        Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Ayla", Stats = new StatList([new Stat(StatId.Level, level)]),
         BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 40), new Stat(StatId.Dexterity, 40)]),
     };
 

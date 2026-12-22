@@ -239,7 +239,7 @@ public sealed class MercenaryTenderTests
 
         private MainPlayer Character => new()
         {
-            Area = AreaId.BloodMoor, IsMainPlayer = true, Name = "Them", Position = new Point(100, 100),
+            Area = AreaId.BloodMoor, IsMainPlayer = true, Name = "Ayla", Position = new Point(100, 100),
             Stats = new StatList([new Stat(StatId.Life, OwnLife), new Stat(StatId.MaxLife, 100)]),
         };
 

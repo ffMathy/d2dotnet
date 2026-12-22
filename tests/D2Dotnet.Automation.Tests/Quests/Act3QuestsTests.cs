@@ -253,7 +253,7 @@ public sealed class Act3QuestsTests
         Assert.Equal("The Compelling Orb is not smashed.", stuck.Message);
         Assert.Equal(ItemId.KhalimsWill, bot.Worn());
         // (Kept for the town's chore that wears it again.)
-        Assert.Equal(new UnitId(7), bot.Store.OldWeapon("Them"));
+        Assert.Equal(new UnitId(7), bot.Store.OldWeapon("Ayla"));
 
         var (none, noneServices, _) = World(AreaId.KurastDocks);
         Assert.Equal("Travincal has no Compelling Orb.",

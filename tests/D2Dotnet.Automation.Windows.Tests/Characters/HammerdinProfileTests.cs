@@ -23,7 +23,7 @@ public sealed class HammerdinProfileTests
     {
         Class = CharacterClass.Paladin,
         IsMainPlayer = true,
-        Name = "Them",
+        Name = "Ayla",
         Area = area,
         RightSkill = right,
         Stats = new StatList([new Stat(StatId.Level, level)]),

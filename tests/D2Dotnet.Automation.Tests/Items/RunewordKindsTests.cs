@@ -74,7 +74,7 @@ public sealed class RunewordKindsTests
 
     private static MainPlayer Character(CharacterClass characterClass, int strength) => new()
     {
-        Class = characterClass, IsMainPlayer = true, Name = "Them",
+        Class = characterClass, IsMainPlayer = true, Name = "Ayla",
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 65)]),
         BaseStats = new StatList([new Stat(StatId.Level, 65), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, 60)]),
     };

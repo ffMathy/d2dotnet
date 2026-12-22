@@ -45,7 +45,7 @@ public sealed class LevellingFundsFarmingTests
     {
         Class = CharacterClass.Sorceress,
         IsMainPlayer = true,
-        Name = "Them",
+        Name = "Ayla",
         Area = area,
         Position = at ?? new Point(100, 100),
         Stats = new StatList([new Stat(StatId.Level, level)]),

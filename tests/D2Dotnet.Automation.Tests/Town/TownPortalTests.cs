@@ -111,7 +111,7 @@ public sealed class TownPortalTests
     public async Task Back_through_the_portal_into_a_quiet_level()
     {
         var (service, legacy, game) = Make();
-        game.Objects.Add(Portal(1, new Point(100, 104), "Them"));
+        game.Objects.Add(Portal(1, new Point(100, 104), "Ayla"));
         service.Tracker.Remember(AreaId.BlackMarsh);
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh), service, default));
         Assert.Null(service.Tracker.Area);
@@ -136,7 +136,7 @@ public sealed class TownPortalTests
         public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null,
             CancellationToken cancellationToken = default)
         {
-            game.Objects.Add(Portal(1, target, "Them"));
+            game.Objects.Add(Portal(1, target, "Ayla"));
             Assert.True(until!());
             return Task.CompletedTask;
         }
@@ -147,7 +147,7 @@ public sealed class TownPortalTests
     {
         // (Stage 63: the portal trips are asynchronous; the click on the portal awaited with the trip's token.)
         var (service, legacy, game) = Make();
-        game.Objects.Add(Portal(1, new Point(100, 104), "Them"));
+        game.Objects.Add(Portal(1, new Point(100, 104), "Ayla"));
         service.Tracker.Remember(AreaId.BlackMarsh);
         using var source = new CancellationTokenSource();
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh), service, source.Token));
@@ -158,7 +158,7 @@ public sealed class TownPortalTests
     public async Task A_portal_not_worth_taking_is_forgotten()
     {
         var (service, legacy, game) = Make();
-        game.Objects.Add(Portal(1, new Point(100, 104), "Them"));
+        game.Objects.Add(Portal(1, new Point(100, 104), "Ayla"));
         // (The act's levels in a row: three from the Black Marsh to the Cold Plains, one from town.)
         Assert.Equal(3, legacy.Act.FindRoute(AreaId.BlackMarsh, AreaId.ColdPlains)?.Count);
         Assert.Equal(1, legacy.Act.FindRoute(AreaId.RogueEncampment, AreaId.ColdPlains)?.Count);
@@ -173,7 +173,7 @@ public sealed class TownPortalTests
     {
         var (service, legacy, game) = Make();
         legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.DurielsLair, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
-        game.Objects.Add(Portal(1, new Point(100, 104), "Them"));
+        game.Objects.Add(Portal(1, new Point(100, 104), "Ayla"));
         game.Monsters = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal)).ToList();
         service.Tracker.Remember(AreaId.DurielsLair);
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.DurielsLair), service, default));
@@ -234,7 +234,7 @@ public sealed class TownPortalTests
     public async Task Back_through_their_portal_only_to_its_own_area()
     {
         var (service, legacy, game) = Make();
-        game.Objects.Add(Portal(1, new Point(100, 104), "Them"));
+        game.Objects.Add(Portal(1, new Point(100, 104), "Ayla"));
         service.Tracker.Remember(AreaId.BlackMarsh);
         Assert.False(await service.ReturnThroughPortalAsync(AreaId.ColdPlains));
         Assert.Empty(legacy.Calls);
@@ -247,8 +247,8 @@ public sealed class TownPortalTests
     {
         var (service, _, game) = Make();
         game.Objects.Add(Portal(1, new Point(103, 100), "Another"));
-        game.Objects.Add(Portal(2, new Point(110, 100), "Them"));
-        game.Objects.Add(Portal(3, new Point(106, 100), "Them"));
+        game.Objects.Add(Portal(2, new Point(110, 100), "Ayla"));
+        game.Objects.Add(Portal(3, new Point(106, 100), "Ayla"));
         var character = FakeGame.Alive(AreaId.BlackMarsh);
         Assert.Equal(new UnitId(3), service.OwnPortalHere(character, 12)?.Id);
         Assert.Null(service.OwnPortalHere(character, 5));

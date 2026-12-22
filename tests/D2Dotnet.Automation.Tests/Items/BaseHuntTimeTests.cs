@@ -17,14 +17,14 @@ public sealed class BaseHuntTimeTests : IDisposable
     [Fact]
     public void One_character_s_round_holds_back_no_other_s_nor_their_own_on_the_next_difficulty()
     {
-        var (game, act) = (new FakeGame { Player = FakeGame.Alive(AreaId.RogueEncampment) with { Name = "Them" } }, new TownAct());
+        var (game, act) = (new FakeGame { Player = FakeGame.Alive(AreaId.RogueEncampment) with { Name = "Ayla" } }, new TownAct());
         var hunter = Hunter(game, act);
         Assert.Equal(DateTime.MinValue, hunter.NextHunt);
         hunter.NextHunt = Due;
 
-        game.Player = game.Player with { Name = "Them" };
+        game.Player = game.Player with { Name = "Bram" };
         Assert.Equal(DateTime.MinValue, hunter.NextHunt);
-        game.Player = game.Player with { Name = "Them" };
+        game.Player = game.Player with { Name = "Ayla" };
         act.Difficulty = Difficulty.Nightmare;
         Assert.Equal(DateTime.MinValue, hunter.NextHunt);
         act.Difficulty = Difficulty.Normal;
@@ -37,7 +37,7 @@ public sealed class BaseHuntTimeTests : IDisposable
     [Fact]
     public void A_file_that_cannot_be_written_or_read_stops_nothing()
     {
-        var (game, act) = (new FakeGame { Player = FakeGame.Alive(AreaId.RogueEncampment) with { Name = "Them" } }, new TownAct());
+        var (game, act) = (new FakeGame { Player = FakeGame.Alive(AreaId.RogueEncampment) with { Name = "Ayla" } }, new TownAct());
         var hunter = Hunter(game, act);
         hunter.NextHunt = Due;
         var file = Assert.Single(Directory.GetFiles(_folder));

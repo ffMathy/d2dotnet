@@ -511,7 +511,7 @@ public sealed class TravelerTests
         Assert.True(registry.Has(player, AreaId.ColdPlains));
         Assert.True(registry.Has(player, AreaId.DarkWood));
         Assert.False(registry.Has(player, AreaId.BlackMarsh));
-        Assert.Equal(["load Their Normal"], store.Calls);
+        Assert.Equal(["load Ayla Normal"], store.Calls);
     }
 
     [Fact]
@@ -520,7 +520,7 @@ public sealed class TravelerTests
         var (registry, store, _) = Registry();
         registry.Remember(AreaId.DarkWood);
         registry.Remember(AreaId.DarkWood);
-        Assert.Equal(["load Their Normal", "save Their Normal DarkWood"], store.Calls);
+        Assert.Equal(["load Ayla Normal", "save Ayla Normal DarkWood"], store.Calls);
         Assert.Contains(AreaId.DarkWood, registry.Known(FakeGame.Alive(AreaId.BloodMoor)));
     }
 
@@ -533,7 +533,7 @@ public sealed class TravelerTests
         Assert.True(registry.Has(FakeGame.Alive(AreaId.BloodMoor), AreaId.DarkWood));
         Assert.True(registry.Forget(AreaId.DarkWood));
         Assert.False(registry.Forget(AreaId.BlackMarsh));
-        Assert.Equal(["load Their Normal", "save Their Normal "], store.Calls);
+        Assert.Equal(["load Ayla Normal", "save Ayla Normal "], store.Calls);
     }
 
     [Fact]
@@ -545,7 +545,7 @@ public sealed class TravelerTests
         world.Map = new MapContext(1, Difficulty.Nightmare, AreaId.BloodMoor);
         store.Kept = [];
         Assert.False(registry.Has(player, AreaId.DarkWood));
-        Assert.Equal(["load Their Normal", "load Their Nightmare"], store.Calls);
+        Assert.Equal(["load Ayla Normal", "load Ayla Nightmare"], store.Calls);
     }
 
     // ---- Fakes ----

@@ -401,7 +401,7 @@ public sealed class ItemsTests
         Assert.Contains(planner.Wanted(), p => p is { ForMercenary: true, Runeword.Name: "Insight" });
         Assert.True(planner.IsWorthyBase(voulge));
         // (Another character's is not theirs.)
-        game.Player = game.Player! with { Name = "Them" };
+        game.Player = game.Player! with { Name = "Bram" };
         Assert.Null(planner.BestFor(voulge));
     }
 
@@ -622,7 +622,7 @@ public sealed class ItemsTests
 
     private static MainPlayer Character(CharacterClass characterClass, int level, int strength) => new()
     {
-        Class = characterClass, IsMainPlayer = true, Name = "Them",
+        Class = characterClass, IsMainPlayer = true, Name = "Ayla",
         BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, 100)]),
     };
 

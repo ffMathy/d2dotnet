@@ -625,7 +625,7 @@ public sealed class TownServicesTests
 
     private static (ProfileRestockPlan Plan, TownGame Game, TownLegacy Legacy) Plan(CharacterClass characterClass, AreaId town)
     {
-        var game = new TownGame { Player = new MainPlayer { Class = characterClass, Area = town, IsMainPlayer = true, Name = "Them", Stats = new StatList([new Stat(StatId.MaxMana, 300)]) } };
+        var game = new TownGame { Player = new MainPlayer { Class = characterClass, Area = town, IsMainPlayer = true, Name = "Ayla", Stats = new StatList([new Stat(StatId.MaxMana, 300)]) } };
         var legacy = new TownLegacy { Town = town };
         return (new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy), game, legacy);
     }

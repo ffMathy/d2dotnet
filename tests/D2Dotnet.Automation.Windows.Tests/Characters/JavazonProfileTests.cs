@@ -28,7 +28,7 @@ public sealed class JavazonProfileTests
     {
         Class = CharacterClass.Amazon,
         IsMainPlayer = true,
-        Name = "Them",
+        Name = "Ayla",
         Area = AreaId.BloodMoor,
         Stats = new StatList([new Stat(StatId.Level, level)]),
         BaseStats = new StatList([new Stat(StatId.Level, level)]),

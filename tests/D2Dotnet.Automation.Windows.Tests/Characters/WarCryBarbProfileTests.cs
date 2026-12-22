@@ -25,7 +25,7 @@ public sealed class WarCryBarbProfileTests
     {
         Class = CharacterClass.Barbarian,
         IsMainPlayer = true,
-        Name = "Them",
+        Name = "Ayla",
         Area = area,
         Stats = new StatList([new Stat(StatId.Level, level)]),
         BaseStats = new StatList([new Stat(StatId.Level, level)]),

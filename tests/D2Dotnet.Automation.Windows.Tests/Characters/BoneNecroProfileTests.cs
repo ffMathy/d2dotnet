@@ -27,7 +27,7 @@ public sealed class BoneNecroProfileTests
     {
         Class = CharacterClass.Necromancer,
         IsMainPlayer = true,
-        Name = "Them",
+        Name = "Ayla",
         Area = area,
         Position = At,
         Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100)]),

@@ -44,7 +44,7 @@ public sealed class CastReachTests
         var reach = new CastReach(CharacterProfileProvider.Default, () => throw new InvalidOperationException("No table is read here."), () => null) { Difficulty = () => Difficulty.Normal };
         MainPlayer Character(params (SkillId Id, ushort Level)[] skills) => new()
         {
-            Class = CharacterClass.Assassin, IsMainPlayer = true, Name = "Them",
+            Class = CharacterClass.Assassin, IsMainPlayer = true, Name = "Ayla",
             BaseStats = new StatList([new Stat(StatId.Level, 24)]),
             Skills = skills.ToDictionary(s => s.Id, s => new SkillPoints(s.Level, 0, 0)),
         };

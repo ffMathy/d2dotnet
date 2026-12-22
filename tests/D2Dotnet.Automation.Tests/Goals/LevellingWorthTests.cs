@@ -59,7 +59,7 @@ public sealed class LevellingWorthTests
             var difficulty = Difficulty.Nightmare;
             AreaDifficultyMemory Started() => new(new LevellingFundsFarmingTests.MemoryStore())
             {
-                Yields = new AreaYieldFileStore(new DataFolder(folder)), Who = () => ("Them", difficulty),
+                Yields = new AreaYieldFileStore(new DataFolder(folder)), Who = () => ("Ayla", difficulty),
             };
             var before = Started();
             before.Recall(66, Start);
@@ -99,7 +99,7 @@ public sealed class LevellingWorthTests
         {
             AreaDifficultyMemory Started() => new(new LevellingFundsFarmingTests.MemoryStore())
             {
-                Yields = new AreaYieldFileStore(new DataFolder(folder)), Who = () => ("Them", Difficulty.Nightmare),
+                Yields = new AreaYieldFileStore(new DataFolder(folder)), Who = () => ("Ayla", Difficulty.Nightmare),
             };
             var memory = Started();
             memory.Recall(66, Start);

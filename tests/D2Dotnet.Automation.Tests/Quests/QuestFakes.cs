@@ -75,7 +75,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         {
             Class = CharacterClass.Sorceress,
             IsMainPlayer = true,
-            Name = "Them",
+            Name = "Ayla",
             Area = area,
             Position = Start,
             Stats = new StatList([new Stat(StatId.Level, 30)]),

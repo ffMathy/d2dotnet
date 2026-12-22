@@ -156,7 +156,7 @@ public sealed class ClassChecksItemsTownTests
 
     private static MainPlayer With(CharacterClass characterClass, int energy) => new()
     {
-        Class = characterClass, IsMainPlayer = true, Name = "Them",
+        Class = characterClass, IsMainPlayer = true, Name = "Ayla",
         BaseStats = new StatList([new Stat(StatId.Level, 30), new Stat(StatId.Energy, energy)]),
     };
 

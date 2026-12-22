@@ -27,7 +27,7 @@ public sealed class OwnWeaponTests
         bot.WeaponClicksFail = true;
 
         Assert.False(await equipment.PutBackAsync(quests));
-        Assert.Equal(new UnitId(9), bot.Store.OldWeapon("Them"));
+        Assert.Equal(new UnitId(9), bot.Store.OldWeapon("Ayla"));
         Assert.True(equipment.HasOldWeapon);
 
         bot.WeaponClicksFail = false;
@@ -58,7 +58,7 @@ public sealed class OwnWeaponTests
 
         // (The quest was left by leaving the game, the will still in their hand.)
         Assert.True(equipment.HasOldWeapon);
-        Assert.NotEqual(new UnitId(9), bot.Store.OldWeapon("Them"));
+        Assert.NotEqual(new UnitId(9), bot.Store.OldWeapon("Ayla"));
         Assert.True(await equipment.PutBackAsync());
         Assert.False(equipment.HasOldWeapon);
 
@@ -96,7 +96,7 @@ public sealed class OwnWeaponTests
         var bot = new FakeQuestBot(AreaId.Travincal);
         bot.Carry(ItemId.GnarledStaff, new UnitId(9));
         bot.Wear(new UnitId(10), inHand);
-        bot.Store.RememberOldWeapon("Them", new UnitId(9));
+        bot.Store.RememberOldWeapon("Ayla", new UnitId(9));
         return (bot, bot.Services(new ListLogger()).Equipment!);
     }
 }

@@ -127,7 +127,7 @@ public sealed class HopRestTests
 
     private void Character(int life, int mana) => _game.Player = new MainPlayer
     {
-        Class = CharacterClass.Sorceress, Area = AreaId.BloodMoor, IsMainPlayer = true, Name = "Them", Position = new Point(100, 100),
+        Class = CharacterClass.Sorceress, Area = AreaId.BloodMoor, IsMainPlayer = true, Name = "Ayla", Position = new Point(100, 100),
         Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100), new Stat(StatId.Mana, mana), new Stat(StatId.MaxMana, 100)]),
     };
 

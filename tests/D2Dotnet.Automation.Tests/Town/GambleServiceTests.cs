@@ -124,7 +124,7 @@ public sealed class GambleServiceTests
 
     private static MainPlayer Character(CharacterClass characterClass, int level) => new()
     {
-        Class = characterClass, IsMainPlayer = true, Name = "Them",
+        Class = characterClass, IsMainPlayer = true, Name = "Ayla",
         BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 60), new Stat(StatId.Dexterity, 60)]),
     };
 }

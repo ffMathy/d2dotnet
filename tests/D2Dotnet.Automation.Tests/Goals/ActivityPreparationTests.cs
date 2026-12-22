@@ -76,14 +76,14 @@ public sealed class ActivityPreparationTests
         rig.Bot.MoveTo(AreaId.RockyWaste);
         rig.Bot.Carry(ItemId.GnarledStaff, new UnitId(9));
         rig.Bot.Wear(new UnitId(10), ItemId.KhalimsWill);
-        rig.Bot.Store.RememberOldWeapon("Them", new UnitId(9));
+        rig.Bot.Store.RememberOldWeapon("Ayla", new UnitId(9));
         rig.Bot.Calls.Clear();
 
         await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
 
         Assert.Equal("WearOldWeapon KhalimsWill 9", rig.Bot.Calls[0]);
         Assert.Equal(ItemId.GnarledStaff, rig.Bot.Worn());
-        Assert.Null(rig.Bot.Store.OldWeapon("Them"));
+        Assert.Null(rig.Bot.Store.OldWeapon("Ayla"));
     }
 
     [Fact]

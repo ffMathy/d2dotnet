@@ -145,7 +145,7 @@ public sealed class ImbueBasesTests
         {
             Player = new MainPlayer
             {
-                Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Them", Stats = new StatList([new Stat(StatId.Level, 59)]),
+                Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Ayla", Stats = new StatList([new Stat(StatId.Level, 59)]),
                 BaseStats = new StatList([new Stat(StatId.Level, 59), new Stat(StatId.Strength, 55), new Stat(StatId.Dexterity, 50)]),
             },
         };

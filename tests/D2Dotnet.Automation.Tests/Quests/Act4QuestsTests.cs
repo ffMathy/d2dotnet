@@ -78,7 +78,7 @@ public sealed partial class Act4QuestsTests
         ], log.Lines);
         Assert.True(bot.HasItem(ItemId.LemRune));
         Assert.Equal(ItemId.ShortSword, bot.Worn());
-        Assert.Null(bot.Store.OldWeapon("Them"));
+        Assert.Null(bot.Store.OldWeapon("Ayla"));
         Assert.Empty(bot.Clock.Waits);
         Assert.True(quest.IsDone(Context));
     }

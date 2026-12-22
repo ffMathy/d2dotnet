@@ -92,6 +92,9 @@ public sealed class SampleBotServicesTests
     [Fact]
     public void The_quest_let_through_wraps_the_level_policy_and_nothing_without_one()
     {
+        // (JasperFx, under Wolverine, adds the configuring of its options only at the process's first registration: one made
+        // before, so the counts compared are of registrations made alike, whichever test ran first.)
+        _ = new ServiceCollection().AddSampleBot();
         var plain = new ServiceCollection().AddSampleBot();
         var count = plain.Count;
         Assert.Equal(count, plain.LetThrough(null).Count);

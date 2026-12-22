@@ -200,7 +200,7 @@ public sealed class OutfitTests
 
     private static MainPlayer Character(CharacterClass characterClass, int level, int strength) => new()
     {
-        Class = characterClass, IsMainPlayer = true, Name = "Them",
+        Class = characterClass, IsMainPlayer = true, Name = "Ayla",
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, level)]),
         BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, 80)]),
     };

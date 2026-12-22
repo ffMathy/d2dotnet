@@ -154,7 +154,7 @@ public sealed class Act1QuestsTests
             "UseObject PermanentTownPortal", "WaitForArea Tristram 10", "WalkTo (1400, 1400) within 8", "FightNearby 25",
             "UseObject CainGibbet", "TravelTo RogueEncampment",
         ], bot.Calls.TakeLast(6));
-        Assert.True(progress.CairnStonesOpened("Them", Difficulty.Normal));
+        Assert.True(progress.CairnStonesOpened("Ayla", Difficulty.Normal));
         Assert.Contains("Entering the portal to Tristram.", log.Lines);
         Assert.True(quest.IsDone(Context));
         Assert.All(bot.Clock.Waits, w => Assert.Equal("SearchForCainQuest.OpenThePortal", w));
@@ -197,7 +197,7 @@ public sealed class Act1QuestsTests
         Assert.Contains("TalkTo Akara 4", bot.Calls);
         Assert.True(bot.HasItem(ItemId.KeyToTheCairnStones));
         Assert.Equal("TravelTo RogueEncampment", bot.Calls[^1]);
-        Assert.True(progress.CairnStonesOpened("Them", Difficulty.Normal));
+        Assert.True(progress.CairnStonesOpened("Ayla", Difficulty.Normal));
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public sealed class Act1QuestsTests
     {
         var (bot, services, _) = World();
         var progress = new MemoryQuestProgress();
-        progress.MarkCairnStonesOpened("Them", Difficulty.Normal, "");
+        progress.MarkCairnStonesOpened("Ayla", Difficulty.Normal, "");
         CairnWorld(bot, openWithoutKey: true);
 
         await new SearchForCain(services, progress).RunAsync(Context);

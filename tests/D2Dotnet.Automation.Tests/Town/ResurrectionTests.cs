@@ -114,7 +114,7 @@ public sealed class ResurrectionTests : IDisposable
             (Town, _reviver, _resurrectRow) = (town, reviver, resurrectRow);
             _game.Player = new MainPlayer
             {
-                Class = CharacterClass.Sorceress, Area = town, IsMainPlayer = true, Name = "Them", Position = new Point(100, 100),
+                Class = CharacterClass.Sorceress, Area = town, IsMainPlayer = true, Name = "Ayla", Position = new Point(100, 100),
                 BaseStats = new StatList([new Stat(StatId.Level, 55)]),
             };
             _game.Inventory = new Inventory { Gold = 2_000, StashGold = [60_000] };

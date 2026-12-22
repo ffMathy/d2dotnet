@@ -211,7 +211,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
 
     private static MainPlayer Character() => new()
     {
-        Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Them",
+        Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Ayla",
         Stats = new StatList([new Stat(StatId.Level, 64)]),
         BaseStats = new StatList([new Stat(StatId.Level, 64), new Stat(StatId.Strength, 80), new Stat(StatId.Dexterity, 25), new Stat(StatId.MaxLife, 630)]),
         Skills = new Dictionary<SkillId, SkillPoints>
