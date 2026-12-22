@@ -258,3 +258,5 @@ const D2Dotnet.Automation.Steps.VirtualKeys.Shift = 16 -> int
 D2Dotnet.Automation.Combat.AreaClearer.BringBack.get -> System.Func<string?>?
 D2Dotnet.Automation.Combat.AreaClearer.BringBack.init -> void
 D2Dotnet.Automation.Town.MercenaryService.BringBackAgainstImmunes() -> string?
+D2Dotnet.Automation.Survival.PotionDrinker.DryFile.get -> string?
+D2Dotnet.Automation.Survival.PotionDrinker.DryFile.init -> void

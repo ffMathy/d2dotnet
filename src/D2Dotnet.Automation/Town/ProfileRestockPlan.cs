@@ -159,7 +159,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     // (A small pool's spares even when the bag is short of loot room: its every attack is paid in mana. Thornwyn, a Druid of 53
     // mana with the Horadric Cube, the staff and four thawing potions in their bag, had room for none, drank the belt's four in
     // half a minute of Tal Rasha's Tomb and fled at 1 % mana, run3861 17:34:54-17:35:44, 22 December 2026.)
-    int IRestockPlan.MinimumSpareMana => UsesMana(_player.Player().Class) && SmallPool() ? SmallPoolSpareMana : MinimumSpareMana;
+    int IRestockPlan.MinimumSpareMana => UsesMana(_player.Player().Class) && SmallPool() ? SmallPoolSpareMana + DrySpares(PotionType.Mana) : MinimumSpareMana;
 
     int IRestockPlan.MinKeys => MinKeys;
 

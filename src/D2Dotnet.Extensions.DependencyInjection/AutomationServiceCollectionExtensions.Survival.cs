@@ -29,7 +29,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The potions drunk (belt or inventory), and when each kind was last; the belt refilled from the inventory, on the way
         // when no monster is near and in town.
         services.TryAddSingleton(sp => new PotionDrinker(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
-            sp.Get<GameUi>()) { PaceFile = sp.Get<DataFolder>().PathOf("rejuvenations-drunk.txt") });
+            sp.Get<GameUi>()) { PaceFile = sp.Get<DataFolder>().PathOf("rejuvenations-drunk.txt"), DryFile = sp.Get<DataFolder>().PathOf("potions-ran-dry.txt") });
         services.TryAddSingleton(sp => new BeltRefiller(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
             sp.Get<GameUi>(), sp.Get<IRestockPlan>(), sp.ReadCharacter(), sp.Get<MonsterQueries>(), sp.Failed(), sp.Log<BeltRefiller>()) { Threats = sp.Get<IThreatAssessment>() });
         services.TryAddRole<IBeltRefill, BeltRefiller>();

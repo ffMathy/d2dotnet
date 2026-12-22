@@ -336,7 +336,9 @@ public sealed partial class SurvivalCheck
         // Driven out with a kind of potion all gone: the town's spares are sized by it (ProfileRestockPlan).
         if (!c.Belt.Items.Any(i => i.IsHealingPotion))
             _drinker.RanDry(PotionType.Healing, Now());
-        if (c.Mana < 10 && !c.Belt.Items.Any(i => i.IsManaPotion))
+        // (Out of mana as the policy means it, not only under 10%: a pool of 58 is dry at 12%, and three flights of five "to
+        // town for mana" at 10 to 12% were not counted; 22 December 2026.)
+        if ((c.Mana < 10 || c.OutOfMana) && !c.Belt.Items.Any(i => i.IsManaPotion))
             _drinker.RanDry(PotionType.Mana, Now());
         _underWayUntil = Now() + (decision.Action == SurvivalAction.Retreat ? TimeSpan.FromSeconds(3) : TimeSpan.FromSeconds(15));
         if (decision.Action != SurvivalAction.Retreat)

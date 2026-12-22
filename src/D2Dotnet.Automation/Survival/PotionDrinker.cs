@@ -186,16 +186,60 @@ public sealed class PotionDrinker
     /// <summary>The character fled with no potion of <paramref name="kind"/> left in their belt, at <paramref name="at"/>.</summary>
     public void RanDry(PotionType kind, DateTime at)
     {
+        DryLoaded();
         _dry.Enqueue((kind, at));
         while (_dry.Count > 0 && at - _dry.Peek().At > RanDryWindow)
             _dry.Dequeue();
+        if (DryFile is not { } file)
+            return;
+        try
+        {
+            Persistence.DataFolder.WriteAllLines(file, _dry.Select(d => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{d.Kind} {d.At.Ticks}")));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // only a memory across restarts
+        }
+    }
+
+    /// <summary>Where the flights with a kind of potion all gone are kept across restarts, as <see cref="PaceFile"/>; null: kept in memory only.</summary>
+    // (Thornwyn, a Druid of 58 mana, fled for mana five times in an hour and was sold four spares each time: every restart had
+    // forgotten the flight before it, runs 3861 to 3865, 22 December 2026.)
+    public string? DryFile { get; init; }
+
+    private bool _dryLoaded;
+
+    private void DryLoaded()
+    {
+        if (_dryLoaded)
+            return;
+        _dryLoaded = true;
+        if (DryFile is not { } file || !File.Exists(file))
+            return;
+        try
+        {
+            foreach (var line in Persistence.DataFolder.ReadAllLines(file))
+            {
+                if (line.Split(' ') is [var kind, var at] && Enum.TryParse<PotionType>(kind, out var potion)
+                    && long.TryParse(at, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var ticks))
+                    _dry.Enqueue((potion, new DateTime(ticks, DateTimeKind.Utc)));
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // none kept
+        }
     }
 
     /// <summary>
     /// The times the character fled with no potion of <paramref name="kind"/> left in the last <see cref="RanDryWindow"/>: what sizes the
-    /// spares the town buys (<see cref="Town.ProfileRestockPlan"/>). Kept over games, in memory only.
+    /// spares the town buys (<see cref="Town.ProfileRestockPlan"/>). Kept over games, and over restarts in <see cref="DryFile"/>.
     /// </summary>
-    public int RanDryLately(PotionType kind, DateTime now) => _dry.Count(d => d.Kind == kind && now - d.At <= RanDryWindow);
+    public int RanDryLately(PotionType kind, DateTime now)
+    {
+        DryLoaded();
+        return _dry.Count(d => d.Kind == kind && now - d.At <= RanDryWindow);
+    }
 
     /// <summary>How far back <see cref="RanDryLately"/> counts.</summary>
     public static readonly TimeSpan RanDryWindow = TimeSpan.FromHours(1);

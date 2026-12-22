@@ -342,6 +342,37 @@ public sealed class TownServicesTests
         Assert.Equal([ItemId.ChippedTopaz, ItemId.Ruby, ItemId.ChippedRuby], ProfileRestockPlan.RejuvenationGems(gems, null).Select(g => g.Class));
     }
 
+    // (Every restart forgot the flights for mana before it, and the town sold the same four spares; runs 3861-3865, 22 December 2026.)
+    [Fact]
+    public void A_flight_with_the_mana_gone_buys_a_column_more_also_after_a_restart_and_for_an_hour()
+    {
+        var scene = new Steps.PanelScene();
+        var file = Path.Combine(Path.GetTempPath(), $"ran-dry-{Guid.NewGuid():N}.txt");
+        PotionDrinker Started() => new(scene.Game.Reader, scene.Input, () => new KeyBindings(), scene.Clock,
+            new InventoryPanel(scene.Game.Reader, scene.Input, () => new KeyBindings(), scene.Clock, HdLayout.Default), scene.Ui) { DryFile = file };
+        try
+        {
+            var at = new DateTime(2026, 12, 22, 18, 31, 10, DateTimeKind.Utc);
+            Assert.Equal(0, Started().RanDryLately(PotionType.Mana, at));
+            Started().RanDry(PotionType.Mana, at);
+            var after = Started();
+            Assert.Equal((1, 0), (after.RanDryLately(PotionType.Mana, at.AddMinutes(5)), after.RanDryLately(PotionType.Healing, at.AddMinutes(5))));
+            Assert.Equal(0, after.RanDryLately(PotionType.Mana, at.AddMinutes(61)));
+
+            var (_, game, legacy) = Plan(CharacterClass.Druid, AreaId.KurastDocks);
+            game.Player = game.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, 58)]) };
+            IRestockPlan plan = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy)
+            {
+                RanDryLately = kind => after.RanDryLately(kind, at.AddMinutes(5)),
+            };
+            Assert.Equal((8, 8), (plan.SpareMana, plan.MinimumSpareMana));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     [Fact]
     public void The_plan_s_numbers_are_the_shop_s_with_no_potion_beside_the_belt()
     {
