@@ -70,7 +70,8 @@ Press **End** to stop it: the run ends in an `AutomationStoppedException` whose 
 
 ## Which classes
 
-Every class has a built-in profile. The Fire Sorceress is the one played most; the others are marked as previews
+Every class has a built-in profile. The Fire Sorceress is the one played most, and the Trap Assassin has played every quest
+of Normal; the others are marked as previews
 ([`CharacterProfile`](xref:D2Dotnet.Automation.Characters.CharacterProfile)'s `Preview`), which is logged when the game begins.
 
 | Class | Profile |

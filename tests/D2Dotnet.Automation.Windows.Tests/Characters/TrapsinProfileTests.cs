@@ -38,12 +38,12 @@ public sealed class TrapsinProfileTests
     // ---- The profile ----
 
     [Fact]
-    public void The_assassin_plays_the_trap_assassin_marked_as_a_preview()
+    public void The_assassin_plays_the_trap_assassin_proven_live()
     {
         Assert.Same(Assassin, Profiles.Builtin[CharacterClass.Assassin]);
         Assert.Same(Assassin, CharacterProfileProvider.Default.For(CharacterClass.Assassin));
         Assert.Equal(("Trap Assassin", CharacterClass.Assassin), (Assassin.Build, Assassin.Class));
-        Assert.True(Assassin.Preview);
+        Assert.False(Assassin.Preview);
         Assert.Empty(Assassin.Auras);
         Assert.Empty(Assassin.Summons);
         Assert.Empty(Assassin.FightBuffs);

@@ -108,8 +108,8 @@ dotnet run --project src/SampleBot -- --plan        # only lists the quests and 
 | What she is after | a `QuestActivity` | [Write a quest](docs/how-to/quest.md) |
 
 There are over a hundred such [roles](docs/explanation/layers.md#roles), each with a default. All eight classes have a
-profile; the Sorceress is the one proven in play (Fire through Nightmare, Frozen Orb and Fire Ball in Hell, level 79),
-the other seven are previews.
+profile; two are proven in play: the Sorceress (Fire through Nightmare, Frozen Orb and Fire Ball in Hell, level 79) and
+the Trap Assassin (every quest of Normal, Baal at level 30). The other six are previews.
 
 ## The whole system
 

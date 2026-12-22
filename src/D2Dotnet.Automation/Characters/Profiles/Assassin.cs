@@ -14,7 +14,7 @@ public static partial class Profiles
     /// afar; from 12 two Wake of Fire traps laid by the target, Fire Blast thrown while they burn; after the respec five
     /// Lightning Sentries at one spot and she waits by them. Burst of Speed kept up; a monster her element does not hurt
     /// gets a Death Sentry by a corpse beside it, Lower Resist from the wand on her weapon swap, else the mercenary.
-    /// [Preview] until a live run proves it (stage 49's deferred check).
+    /// Proven live: Kessra played every quest of Normal with it, Baal killed at level 30 (22 December 2026).
     /// </summary>
     /// <remarks>
     /// (Stage 49 of the architecture's migration. Departures from the guide, and why: the guide's Fire Blast "for bosses" and Wake of
@@ -126,6 +126,5 @@ public static partial class Profiles
         ManaPerEnergy = 1.5,
         // No Teleport: no mana kept for one.
         MobilityManaReserve = [],
-        Preview = true,
     };
 }
