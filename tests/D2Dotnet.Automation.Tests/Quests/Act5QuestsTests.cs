@@ -352,7 +352,7 @@ public sealed class Act5QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo ThroneOfDestruction", "WalkTo (1504, 1027) within 10", "FightNearbyWorth 40",
+            "ReturnThroughPortal WorldstoneChamber", "TravelTo ThroneOfDestruction", "WalkTo (1504, 1027) within 10", "FightNearbyWorth 40",
             "Proof the waves beaten", "PickUpNearby 40", "UseObject BaalsPortal", "WaitForArea WorldstoneChamber 20", "ExploreLevel",
             "FightBoss Baal", "Proof Baal killed", "WalkTo (1100, 1000) within 6", "FightNearby 20", "PickUpNearby 30",
         ], bot.Calls);
@@ -380,6 +380,23 @@ public sealed class Act5QuestsTests
 
         Assert.Equal(["ExploreLevel", "FightBoss Baal", "Proof Baal killed", "WalkTo (1100, 1000) within 6", "FightNearby 20", "PickUpNearby 30"], bot.Calls);
         Assert.Equal("Baal killed.", log.Lines[0]);
+    }
+
+    // (The portal in the chamber refused and the keep walked again, run3885 00:22:51.)
+    [Fact]
+    public async Task Back_from_town_the_portal_left_beside_Baal_is_taken_not_the_way_through_the_keep()
+    {
+        var (bot, services, _) = World();
+        bot.PortalBackTo = AreaId.WorldstoneChamber;
+        bot.OnExplore = () =>
+        {
+            bot.Put("Monsters", new List<Monster> { Unit(MonsterId.BaalCrab, new Point(1100, 1000)) });
+            bot.SetQuest(QuestId.Act5EveOfDestruction, QuestStatus.UpdateQuestLogCompleted);
+        };
+
+        await new EveOfDestruction(services, new BaalWavesTactic(services)).RunAsync(Context);
+
+        Assert.Equal(["ReturnThroughPortal WorldstoneChamber", "ExploreLevel", "FightBoss Baal"], bot.Calls.Take(3));
     }
 
     [Fact]

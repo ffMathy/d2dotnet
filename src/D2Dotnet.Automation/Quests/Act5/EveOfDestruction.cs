@@ -51,6 +51,11 @@ public sealed class EveOfDestruction : QuestActivity
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
+        // Back from town after a flight: through their portal, Baal as hurt as the character left them. (Asked for the throne only, the way
+        // refused the portal that stood in the chamber, no level leading there from the map's: through the Worldstone Keep again, run3885
+        // 00:22:51, 23 December 2026.)
+        if (bot.Player().Area != AreaId.WorldstoneChamber)
+            await bot.ReturnThroughPortalAsync(AreaId.WorldstoneChamber, cancellationToken).ConfigureAwait(false);
         if (bot.Player().Area != AreaId.WorldstoneChamber)
         {
             q.Log("Eve of Destruction: to Baal's throne.");

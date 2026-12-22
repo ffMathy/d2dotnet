@@ -134,6 +134,18 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// <inheritdoc/>
     public void ForgetPortal() => _tracker.Forget();
 
+    private bool Standing() => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal);
+
+    // Out of sight from where the visit ended (the game shows only what is near): back to where the character came out of it.
+    // (Lut Gholein's bank, run 2653: "the portal back did not take them", and the way through two levels again.)
+    private async Task IntoSightAsync(CancellationToken cancellationToken)
+    {
+        if (Standing() || _tracker.CameOutAt is not { } cameOut)
+            return;
+        Log(_logger, $"Their town portal is out of sight: back to where the character came out of it, {Player().Position.DistanceTo(cameOut):F0} away.");
+        await _roles.Bus.InvokeAsync(new Navigation.WalkTo(_roles.Grid.GridHere(), cameOut, ArriveWithin: 6, Fight: false, Standing, "their town portal"), cancellationToken).ConfigureAwait(false);
+    }
+
     // The trip back itself, which TakePortalBack's handler runs.
     internal async Task<bool> BackWorkAsync(AreaId destination, CancellationToken cancellationToken)
     {
@@ -163,15 +175,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // waypoint, 13 s for nothing, run3867 18:50:59-18:51:12, 22 December 2026.)
         if (_roles.LeftByWaypoint?.Invoke(destination) is { } left && left < fromTown)
             fromTown = left + 1;
-        bool Standing() => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal);
-        // Out of sight from where the visit ended (the game shows only what is near): back to where the character came out of it.
-        // (Lut Gholein's bank, run 2653: "the portal back did not take them", and the way through two levels again.)
-        if (!Standing() && _tracker.CameOutAt is { } cameOut
-            && WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, () => true))
-        {
-            Log(_logger, $"Their town portal is out of sight: back to where the character came out of it, {Player().Position.DistanceTo(cameOut):F0} away.");
-            await _roles.Bus.InvokeAsync(new Navigation.WalkTo(_roles.Grid.GridHere(), cameOut, ArriveWithin: 6, Fight: false, Standing, "their town portal"), cancellationToken).ConfigureAwait(false);
-        }
+        if (WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, () => true))
+            await IntoSightAsync(cancellationToken).ConfigureAwait(false);
 
         if (!WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, Standing))
         {
@@ -618,7 +623,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// <summary>In town with their portal to <paramref name="area"/> standing: through it (true once there).</summary>
     public async Task<bool> ReturnThroughPortalAsync(AreaId area, CancellationToken cancellationToken = default)
     {
-        if (Player().Area != Town || _tracker.Area != area || !_reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal))
+        if (Player().Area != Town || _tracker.Area != area)
+            return false;
+        await IntoSightAsync(cancellationToken).ConfigureAwait(false);
+        if (!Standing())
             return false;
         Log(_logger, $"Back to {area} through their town portal.");
         if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.TownPortal, () => _reader.ReadMainPlayer() is { } p && p.Area == area), cancellationToken).ConfigureAwait(false))
