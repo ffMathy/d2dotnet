@@ -101,7 +101,11 @@ public sealed class Approach : IFightTactic
         var castRange = context.Reach;
         // Too far for a bolt to reach (summoners are gone for from further than the fight range, and an aim off
         // the screen is pulled in): walk closer first.
-        if (player.Position.DistanceTo(monster.Position) > castRange
+        // (To the edge of a boss's body, not its middle: a step closer is four at least. Kited to 15 to 15.6 from Diablo with a Firestorm that flies
+        // 15, the character walked four steps back at them each time, 19 times in one fight, and the last time into their lightning, 80 %
+        // to 38 %; run3879 22:22:59 and run3880 22:38:11, 22 December 2026. Not for a swing, whose reach counts the body already.)
+        var body = Profiles?.For(player).Style.Kind == CombatKind.Melee ? 0 : HalfOf(monster);
+        if (player.Position.DistanceTo(monster.Position) > castRange + body
             && grid.FindPath(player.Position, monster.Position) is { Count: > 1 } nearer)
         {
             // The ground held (HeldGround): no step towards it, the cast goes from here (a Fire Ball flies further than the
@@ -200,6 +204,10 @@ public sealed class Approach : IFightTactic
 
         return TacticResult.Pass;
     }
+
+    // Half a boss's body, in subtiles: monstats2's SizeX is 3 for the act bosses. None for the others: with one of them at the edge of
+    // their range, another that is well in it goes first.
+    private static double HalfOf(Monster monster) => monster.Type is MonsterType.Unique or MonsterType.SuperUnique ? 1.5 : 0;
 
     // On foot neither the spot nor the way to it is in the crowd the straight way led into: no monster within 4 of a step, unless
     // the character stands nearer it already and the step is no closer.

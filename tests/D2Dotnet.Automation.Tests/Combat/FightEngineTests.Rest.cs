@@ -252,6 +252,19 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(2, new Point(115, 100))))));
     }
 
+    // (Kited to 15.6 from Diablo with a skill that flies 15: four steps back at them each time, run3879 and run3880.)
+    [Fact]
+    public async Task One_whose_body_is_in_range_is_not_walked_closer_to()
+    {
+        var f = new Fixture();
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18);
+        var reach = f.Context(Foe(1, new Point(130, 100))).Reach;
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(Foe(2, new Point(100 + reach + 1, 100), MonsterId.Diablo, MonsterType.Unique))));
+        Assert.Empty(f.Fight.Walks);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(Foe(3, new Point(100 + reach + 2, 100), MonsterId.Diablo, MonsterType.Unique))));
+        Assert.Single(f.Fight.Walks);
+    }
+
     // (Hell's Jail, run3600 00:24:13-21: eight seconds of fights ended with no attack, each left for a Bone Mage given up before.)
     // (Among six Doom Knights and two Venom Lords on the way to "a spot clear of them", 93 % to 44 %; run3876 21:44:01, 22 December 2026.)
     [Theory]
