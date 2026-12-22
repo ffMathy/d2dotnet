@@ -110,7 +110,10 @@ public sealed class LayTraps : IFightTactic
             // fight.)
             if (laid == 0)
                 return TacticResult.Pass;
-            _thrown.Add((now, spot, standing + laid));
+            // (All it expects standing once landed, those of earlier throws still in the air included: with only those standing
+            // and its own, a second throw's 1 + 2 hid the first's 3 in the air, and 3, 2, 1, 1 and 1 were laid in one second at
+            // one Urdar, run3829 00:56:53, 22 December 2026.)
+            _thrown.Add((now, spot, standing + Math.Max(0, inFlight) + laid));
             // (With hers standing before and how far from the spot: whether they ran out or the spot moved on.)
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name} trap{(laid == 1 ? "" : "s")} laid by it; "
                 + $"{traps.Count} of hers standing before{(traps.Count > 0 ? $", at {string.Join(", ", traps.Take(5).Select(t => t.Position.DistanceTo(spot).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)))} from the spot" : "")}; its reach {reach}, {standing} of hers within it of {session.Said} ({string.Join(", ", traps.Take(5).Select(t => $"{t.Class} {t.Position.DistanceTo(target.Position):F0}"))}).");
