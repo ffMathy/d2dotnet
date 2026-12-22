@@ -8,8 +8,8 @@ namespace D2Dotnet.Automation.Survival;
 
 // Moved verbatim from the SampleBot's ILegacySurvival.ReadSurvival (Bot.SurvivalCheck.cs) at stage 69 (step 5) of
 // .claude/rules/design.md, with its comment: the read of a survival check. What it asked of the bot is given to it: the
-// reader, the hit-and-run levels (the RetreatOptions' HitAndRunAreas, which equal the bot's HitAndRun table it read), them
-// profile (the game scope's, as Game.ProfileOf read it), the act's difficulty, the retreat under way, the field's mode, them
+// reader, the hit-and-run levels (the RetreatOptions' HitAndRunAreas, which equal the bot's HitAndRun table it read), their
+// profile (the game scope's, as Game.ProfileOf read it), the act's difficulty, the retreat under way, the field's mode, their
 // own portal, the monsters near them and the belt's surplus (the restock plan). The bot's seam forwarded to it until
 // ILegacySurvival went (step 7): the SurvivalCheck takes it.
 

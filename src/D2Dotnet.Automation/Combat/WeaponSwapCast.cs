@@ -8,9 +8,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 47 of the architecture's migration: the Lower Resist wand rule. The Amazon carries a Wand of Lower Resistance on them
+// Stage 47 of the architecture's migration: the Lower Resist wand rule. The Amazon carries a Wand of Lower Resistance on their
 // weapon swap (the research: bought from Akara or Drognan in Nightmare at levels 30 to 35) and curses with its charges a
-// monster their javelins do not hurt: the swap key pressed (a window message, as every key), the charges' skill read in them
+// monster their javelins do not hurt: the swap key pressed (a window message, as every key), the charges' skill read in their
 // skill list once the wand is in their hands, bound to a free key through the game's memory if it has none, cast at the
 // monster held as the hovered unit (SkillCast.AtUnit), and the swap key pressed again until it is gone from the list.
 // (Stage 62: the swap's cast is asynchronous, AtUnitAsync, the waits for the hands, the binding and the cast awaited.)

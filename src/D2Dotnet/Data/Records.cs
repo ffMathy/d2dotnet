@@ -103,7 +103,7 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
 
     /// <summary>
     /// True when one of its skills lays a curse (skills.txt's <c>auratargetstate</c> a state states.txt's <c>curse</c> marks): the
-    /// Oblivion Knights' Decrepify, the Succubus witches' Amplify Damage and Weaken. Killed first: what they leave of them
+    /// Oblivion Knights' Decrepify, the Succubus witches' Amplify Damage and Weaken. Killed first: what they leave of their
     /// defences is what all the others hit.
     /// </summary>
     public bool Curses { get; init; }

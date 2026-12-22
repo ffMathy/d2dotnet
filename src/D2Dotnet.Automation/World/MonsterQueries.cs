@@ -325,7 +325,7 @@ public sealed class MonsterQueries
     // (The guides on the Chaos Sanctuary: kill the Oblivion Knights first, their Amplify Damage, Decrepify and Lower Resist are what
     // make the others deadly: Maxroll's "Chaos Sanctuary Farming Guide", GamerGuides' "Chaos Sanctuary", d2emu's Terror Zone guide.
     // runs 2777 to 2782: 20 game leaves at 30-50 % cursed by them, 120-230 life a second lost against 23-40 healed.)
-    // (An aura enchanted boss as well: their aura is on them and their pack while they stand near them, Conviction 80 off each of them
+    // (An aura enchanted boss as well: their aura is on them and their pack while they stand near them, Conviction 80 off each of their
     // resistances, Fanaticism or Might on their blows. The Chaos Sanctuary's door, run3596 00:05:39: in a Conviction aura their fire
     // was 12 and their cold -26 among Venom Lords, 77 % to 15 % in 2 s. The guides: kill Lord De Seis, the Sanctuary's aura
     // enchanted boss, first, or draw their pack out of their aura: amazonbasin's Terror's End, GamerGuides' Chaos Sanctuary.)

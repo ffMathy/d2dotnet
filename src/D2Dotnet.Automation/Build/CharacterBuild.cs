@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Build;
 // their comments; SorceressProfileTests hold them equal). This record is the plan's runtime: ByClass is built from the
 // built-in profiles, the PointSpender reads the game scope's profile.
 // Stage 69 (step 17): moved verbatim out of the SampleBot's CharacterBuild.cs; what spends the points by it (SpendPointsAsync,
-// NextStat, StrengthFor, NextSkill, Spendable) is the PointSpender's. The Strength goal takes the difficulty played and them
+// NextStat, StrengthFor, NextSkill, Spendable) is the PointSpender's. The Strength goal takes the difficulty played and their
 // level, which were all it read of the bot and the player.
 
 /// <summary>

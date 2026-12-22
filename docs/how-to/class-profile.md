@@ -1,6 +1,6 @@
 # Add a class profile
 
-A [`CharacterProfile`](xref:D2Dotnet.Automation.Characters.CharacterProfile) is a build as data: the skills the character attacks with, where their points go, their buffs, their mercenary, them
+A [`CharacterProfile`](xref:D2Dotnet.Automation.Characters.CharacterProfile) is a build as data: the skills the character attacks with, where their points go, their buffs, their mercenary, their
 belt. The default roles read it, so most builds need no code.
 
 ## Write it

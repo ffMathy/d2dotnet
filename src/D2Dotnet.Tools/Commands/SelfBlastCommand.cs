@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Tools.Commands;
 
 /// <summary>
-/// <c>d2dotnet run self-blast [--times 3] [--area ColdPlains] [--skill Meteor]</c>: with no monster near, the spell at them
+/// <c>d2dotnet run self-blast [--times 3] [--area ColdPlains] [--skill Meteor]</c>: with no monster near, the spell at their
 /// own feet and on their mercenary's spot, and the least life of both while it falls and burns.
 /// </summary>
 public sealed class SelfBlastCommand : GameCommand

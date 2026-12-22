@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // passed to them); nothing else changed.
 
 /// <summary>
-/// The waypoint menu once a waypoint is open: the destination chosen, and the menu closed when it did not take them
+/// The waypoint menu once a waypoint is open: the destination chosen, and the menu closed when it did not take their
 /// (stage 32: what the waypoint traveller of the navigation clicks through).
 /// </summary>
 /// <remarks>

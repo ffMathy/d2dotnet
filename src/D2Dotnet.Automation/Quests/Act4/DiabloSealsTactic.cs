@@ -320,7 +320,7 @@ public sealed class DiabloSealsTactic : IBossTactic
             return;
         var grid = bot.Grid.GridHere();
         // Beside their own town portal when one stands near, off the seal: the way to town is then a step, and the flight from
-        // their pack a trip home and back in the same game, the seals still open. (Run3770 08:34:10: 14 off the seal, them
+        // their pack a trip home and back in the same game, the seals still open. (Run3770 08:34:10: 14 off the seal, their
         // portal too far once their Venom Lords were round them, and out of the game with two seals open, the third try running.)
         var name = bot.Player().Name;
         var portal = bot.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && o.Owner == name && o.Position.DistanceTo(at) >= OffTheSeal

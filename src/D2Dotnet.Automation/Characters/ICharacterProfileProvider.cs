@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Characters;
 public interface ICharacterProfileProvider
 {
     /// <summary>
-    /// The profile registered for the player's class, else the class's generic one, as the character plays it now (its phase by them
+    /// The profile registered for the player's class, else the class's generic one, as the character plays it now (its phase by their
     /// skills: <see cref="CharacterProfile.AsPlayed"/>).
     /// </summary>
     CharacterProfile For(MainPlayer player);

@@ -577,7 +577,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
     public const double WeaponFitWorth = 40;
 
     /// <summary>
-    /// The item types the weapon must be of for the attack the character plays now (stage 47): those of the first attack of them
+    /// The item types the weapon must be of for the attack the character plays now (stage 47): those of the first attack of their
     /// profile as played (its phase) that the character has points in; empty when that attack needs no weapon type (a spell), or the character
     /// has none yet.
     /// </summary>

@@ -34,7 +34,7 @@ background. A click on a clip opens it as video.</sub>
   menu only when their life really is higher than when the character chose to leave.
 - **Gears up**: one outfit planner for them and their mercenary, outfits taken from the stash whole (the stash lent as a
   buffer for the room), charms only as many as leave a 4x4 block of the bag free, the runewords the guides pick for
-  their build first, cast speed weighed by the frames it saves, cube crafts, gambling, and stat points only where them
+  their build first, cast speed weighed by the frames it saves, cube crafts, gambling, and stat points only where their
   gear needs them.
 
 More in [How the character plays](docs/explanation/how-the-character-plays.md).
@@ -53,7 +53,7 @@ than cut off; the whole reason is in the log. Every picture on
 it is the game's own, read from its files as it runs. Under a quest, the line of the game's own quest log for the step the character is on (“Kill Duriel”, “Talk to
 Jerhyn”), for every quest.
 
-Over the game itself: a line from them to each target the character aims at, one for their bolts, one for their blows and one for them
+Over the game itself: a line from them to each target the character aims at, one for their bolts, one for their blows and one for their
 area skills, with the skill's own icon from the game at its end; their way and their teleports; and their last events, kills,
 loot and potions, each told whole.
 

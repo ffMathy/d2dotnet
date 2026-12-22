@@ -31,7 +31,7 @@ public sealed record WishSources(GameReader Reader, GameDatabase Data, GearEvalu
 
 /// <summary>
 /// The wish list over their plans: nothing is decided here that a plan decides, it is only asked in one place. Their quest items,
-/// tomes and cube; the keys, potions and scrolls of the restock plan; runes and gems; the best base for each runeword them
+/// tomes and cube; the keys, potions and scrolls of the restock plan; runes and gems; the best base for each runeword their
 /// runes make, and the item for Charsi's imbue; what the character or the mercenary would wear, now or within ten levels; what the character
 /// wore before; good charms; unique and set items until the stash gives the worst of them up.
 /// </summary>

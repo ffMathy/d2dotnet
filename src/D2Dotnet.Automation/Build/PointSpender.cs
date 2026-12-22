@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Build;
 
 // Stage 69 (step 17) of the architecture's migration (.claude/rules/projects-and-layers.md): the SampleBot's CharacterBuild.SpendPointsAsync, NextStat,
-// StrengthFor, NextSkill and Spendable (CharacterBuild.cs), moved verbatim. The bot they took is the library's roles: them
+// StrengthFor, NextSkill and Spendable (CharacterBuild.cs), moved verbatim. The bot they took is the library's roles: their
 // read at a safe point, the act's map (the difficulty), the profile the character plays with, the gear's wish for Strength, the
 // equipped items over the reader, the skill table and whether Akara's respec was used. The panels' clicks are the caller's
 // (each made its own GameUi, as the bot's callers did).
@@ -135,7 +135,7 @@ public sealed partial class PointSpender : IPointSpender
             if ((player.BaseStats.GetValue(stat) ?? 0) < upTo)
                 return stat;
             // (The game checks an item's Strength against them whole Strength, gear counted: points of their own only for what
-            // the gear does not give. Before, the worn items' needs were held against their own Strength alone: 142 of them
+            // the gear does not give. Before, the worn items' needs were held against their own Strength alone: 142 of their
             // own and 24 from gear at level 79, 166, ten past even a Spirit Monarch's 156. The guides: Gamer Guides' "Stat
             // Points" and Spirit pages, icy-veins' Sorceress gear pages, read 2026-12-16: 156 for the Monarch, gear counted.)
             if (stat == StatId.Strength && (player.GetStat(StatId.Strength) ?? 0) < StrengthFor(build.GearStrengthCap))

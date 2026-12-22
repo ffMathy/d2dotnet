@@ -7,7 +7,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
-/// Stage 37 of the architecture's migration: which town tasks a visit runs. At each recorded town moment (as recorded, with them
+/// Stage 37 of the architecture's migration: which town tasks a visit runs. At each recorded town moment (as recorded, with their
 /// corpse lying in town, and out of town), each visit (full, quick, selling) runs the town tasks (the library's TownTasks,
 /// their conditions asked of the replayed game) through a <see cref="TownRoutine"/>, the tasks' work not done: each
 /// run returns what the mode says (nothing changing, or everything changing, which runs the follow-ups). The golden file

@@ -123,7 +123,7 @@ public sealed class Kite : IFightTactic
             _ => canHop ? bossAbout ? 20 : 6 : 3,
         };
         // Only from a danger: a boss, a champion at arm's length, two or more at arm's length, or one while their life
-        // is under 70%. One ordinary monster beside them at good health is killed where the character stands (the Meteor at them
+        // is under 70%. One ordinary monster beside them at good health is killed where the character stands (the Meteor at their
         // feet, then the cast at it): stepping back from each, 11 off and by Teleport, the character spent fights moving.
         var danger = bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
                      || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player)));

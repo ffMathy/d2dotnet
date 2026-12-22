@@ -164,7 +164,7 @@ public sealed class HellGate : QuestActivity
         {
             await bot.WalkAsync(gate, arriveWithin: 8, until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), what: "the Hell Gate", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
-        // The gate stands (open, mode 2) once Mephisto is dead, also in a later game after the quest is done (run3396: them
+        // The gate stands (open, mode 2) once Mephisto is dead, also in a later game after the quest is done (run3396: their
         // click on it took them through, Mephisto not killed in that game). Should none be there, they are killed first (the
         // bridge and the portal rise when they die: Diablo Wiki, Durance of Hate).
         bool GateInSight() => bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate);

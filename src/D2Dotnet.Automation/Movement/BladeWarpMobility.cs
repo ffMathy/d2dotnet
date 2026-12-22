@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Movement;
 // warped before. The skill (skills.txt's row 390, read from the installed game) throws a blade (missiles.txt's bladewarp:
 // lobbed, 20 frames at a speed of 36, so about three quarters of a Fire Ball's 50 at 20) and warps them to where it lands,
 // as a Teleport does to the spot clicked: so it is a Blink, cast as Teleport is (CastBlinkMobility), and the walk's hops,
-// the curse's, the beam's and the kite's take it as they take Teleport. What is its own: it needs a melee weapon in them
+// the curse's, the beam's and the kite's take it as they take Teleport. What is its own: it needs a melee weapon in their
 // hand (requiresweapon, itypea1 mele: a dagger, a sword, a staff, not a bow), costs 15 mana at every level, and has a
 // cooldown of 20 frames (localdelay: 0.8 s at 25 frames a second), waited out before a cast; the blade flies before the character
 // warps, so a cast that has not moved them is waited on longer than a teleport (1.3 s travelling, else 2 s). Whether the

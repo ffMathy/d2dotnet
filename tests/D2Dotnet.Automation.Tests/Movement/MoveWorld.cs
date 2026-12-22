@@ -30,7 +30,7 @@ namespace D2Dotnet.Automation.Tests.Movement;
 /// </summary>
 internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallWatch
 {
-    // The skills' mana costs (manashift 8: the mana column is the cost): Teleport's is above each of the reserve's, and them
+    // The skills' mana costs (manashift 8: the mana column is the cost): Teleport's is above each of the reserve's, and their
     // mana without the fight's reserve (MobilityManaReserve: Fire Ball and Meteor, the Sorceress's) is between a cast's
     // cost and the cost with the reserve.
     private static readonly (SkillId Skill, int Cost)[] Costs =

@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// Lays their strongest area skill on a spot where monsters are about to come out (Baal's waves), so they come out into it:
-/// Meteor or Blizzard for a sorceress, Fissure or Firestorm for a druid, Fire Blast for an assassin, whatever them
+/// Meteor or Blizzard for a sorceress, Fissure or Firestorm for a druid, Fire Blast for an assassin, whatever their
 /// profile's table holds. (kolbot's Baal.js casts its sorceresses', druids' and assassins' area skills at the waves' spot
 /// before each wave the same way; the Diablo II wiki: the waves come out in front of the throne.)
 /// </summary>

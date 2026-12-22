@@ -107,7 +107,7 @@ public static partial class Profiles
                 GearStrengthCap = 156,
             },
         },
-        // A monster their element does not hurt (a fire immune to their Fire Blast and Wake of Fire, a lightning immune to them
+        // A monster their element does not hurt (a fire immune to their Fire Blast and Wake of Fire, a lightning immune to their
         // sentries): a Death Sentry by a corpse beside it (its blasts are the corpses', not lightning), Lower Resist from the
         // wand on their weapon swap (from Nightmare and 30), else left to the mercenary.
         Immunity = new ImmunityFallback(Curses: [SkillId.LowerResist], Mercenary: true) { AtCorpse = SkillId.DeathSentry },

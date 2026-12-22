@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// When each skill the game makes their wait for (<see cref="CooldownOf"/>) was cast last, whoever of them
+/// When each skill the game makes their wait for (<see cref="CooldownOf"/>) was cast last, whoever of their
 /// tactics cast it: a cast before the wait is over does nothing.
 /// </summary>
 public sealed class SkillCooldowns

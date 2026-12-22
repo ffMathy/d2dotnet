@@ -115,7 +115,7 @@ internal sealed class OverlayLayout
 
     /// <summary>
     /// The layout of a window of <paramref name="window"/> pixels with <paramref name="menus"/> open, them at
-    /// <paramref name="character"/> (its pixels) and the game's portraits of <paramref name="companions"/> (their mercenary and them
+    /// <paramref name="character"/> (its pixels) and the game's portraits of <paramref name="companions"/> (their mercenary and their
     /// summons) kept clear.
     /// </summary>
     public static OverlayLayout Of(Size window, OpenMenus menus = default, Point? character = null, int companions = 1) => new(window, menus, character, companions);

@@ -53,7 +53,7 @@ public sealed class TownRoutine
     public IReadOnlyDictionary<string, ITownTask> Tasks => _tasks;
 
     /// <summary>
-    /// Makes a visit of <paramref name="profile"/> (or of its <see cref="TownVisitProfile.WithCorpseInTown"/> with them
+    /// Makes a visit of <paramref name="profile"/> (or of its <see cref="TownVisitProfile.WithCorpseInTown"/> with their
     /// corpse in town); nothing when the profile is <see cref="TownVisitProfile.InTownOnly"/> and the character is not in town.
     /// </summary>
     /// <returns>The visit, with the steps as they went.</returns>
