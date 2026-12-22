@@ -277,7 +277,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
                 return new Wish(WishKind.Supply, "drunk from the belt");
             var forCube = now.ForCube.Value;
             var spare = _of.Field.NoPotions ? 0 : item.IsHealingPotion ? plan.SpareHealing : plan.SpareMana;
-            if (AmongTheBest(i => item.IsHealingPotion ? i.IsHealingPotion : i.IsManaPotion, Math.Max(spare, forCube)))
+            if (AmongTheBest(i => item.IsHealingPotion ? i.IsHealingPotion : i.IsManaPotion, spare + forCube))
                 return new Wish(WishKind.Supply, forCube > 0 ? "for a rejuvenation potion from the Horadric Cube" : "a spare for the belt");
             return null;
         }
@@ -318,7 +318,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
         return better.Sum(p => p.Chance) >= 1 ? null : new Wish(WishKind.Base, $"a base for {Whose(plan)}");
     }
 
-    private static string Whose(RunewordPlan plan) => $"{(plan.ForMercenary ? "the mercenary's" : "them")} {plan.Runeword.Name}";
+    private static string Whose(RunewordPlan plan) => $"{(plan.ForMercenary ? "the mercenary's" : "their")} {plan.Runeword.Name}";
 
     private Wish? GearWish(Item item, Now now)
     {

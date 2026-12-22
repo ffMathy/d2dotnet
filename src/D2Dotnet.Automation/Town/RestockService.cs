@@ -135,7 +135,7 @@ public sealed partial class RestockService
         room = new[] { PotionType.Healing, PotionType.Mana }
             .Sum(t => Math.Max(0, beltNeeds.GetValueOrDefault(t) - Carried().Count(i => InventoryRoom.FitsColumn(i, t))));
         var cubeShort = _plan.WantsCubeRejuvenation() && CubePotionsWanted() is var each
-                        && (Carried().Count(i => i.IsHealingPotion) < each || Carried().Count(i => i.IsManaPotion) < each);
+                        && (ForTheCube(PotionType.Healing).Count < each || ForTheCube(PotionType.Mana).Count < each);
         if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !cubeShort && _roles.Carried.KeysCarried() >= _plan.MinKeys)
             || _shops.Purse() < 50 || _roles.Player.Player().Area != _roles.Town)
             return;
@@ -264,8 +264,19 @@ public sealed partial class RestockService
                 && Carried().Count(i => i.IsThawingPotion) is var thawings && thawings < _plan.Thawings()
                 && SpecialPotionsFit(_plan.Thawings() - thawings))
                 await _shops.BuyAsync(ui, ItemId.ThawingPotion, _plan.Thawings() - thawings, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // Spares of mana beside the belt only for a build that asks for them (the built-in ones while their mana is small:
+            // ProfileRestockPlan.SmallPoolSpareMana); half the loot room at most.
+            var manaCarried = Carried().Count(i => i.IsManaPotion);
+            var manaRoom = Math.Max(InventoryRoom.FreeCellsOf(Carried()) - ProfileRestockPlan.LootRoom / 2,
+                Math.Min(_plan.MinimumSpareMana - manaCarried, InventoryRoom.FreeCellsOf(Carried()) - 2));
+            if (caster && manaRoom > 0)
+                await _shops.BuyAsync(ui, mana, Math.Min(manaRoom, Math.Max(0, _plan.SpareMana - manaCarried)), cancellationToken: cancellationToken).ConfigureAwait(false);
+
             // For a rejuvenation from the cube (none is sold): 3 healing and 3 mana potions in the inventory beyond what
-            // the belt takes, the cheapest sold.
+            // the belt takes and the spares of the trip, the cheapest sold. (After the spares: bought before them, the cube's nine
+            // counted as the eight spares, none of those was bought, and the cube took them all. Thornwyn, a Druid, went into the
+            // Maggot Lair with the belt's six mana potions and was out of mana in three and a half minutes, run3858
+            // 17:08:58-17:12:02, 22 December 2026.)
             if (_plan.WantsCubeRejuvenation())
             {
                 var cheapHealing = goods.Where(g => g.IsPotionOf(PotionType.Healing)).Select(g => g.Class).DefaultIfEmpty(healing).Min();
@@ -277,17 +288,10 @@ public sealed partial class RestockService
                 // Minor Mana Potions went into their belt and were drunk in the Chaos Sanctuary; run3819 21:31-21:34, 21
                 // December 2026.)
                 var gemCells = wantedEach / 3;
-                await _shops.BuyAsync(ui, cheapHealing, Math.Min((InventoryRoom.FreeCellsOf(Carried()) - gemCells) / 2, Math.Max(0, wantedEach - Carried().Count(i => i.IsHealingPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _shops.BuyAsync(ui, cheapMana, Math.Min(InventoryRoom.FreeCellsOf(Carried()) - gemCells, Math.Max(0, wantedEach - Carried().Count(i => i.IsManaPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _shops.BuyAsync(ui, cheapHealing, Math.Min((InventoryRoom.FreeCellsOf(Carried()) - gemCells) / 2, Math.Max(0, wantedEach - ForTheCube(PotionType.Healing).Count)), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _shops.BuyAsync(ui, cheapMana, Math.Min(InventoryRoom.FreeCellsOf(Carried()) - gemCells, Math.Max(0, wantedEach - ForTheCube(PotionType.Mana).Count)), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
-            // Spares of mana beside the belt only for a build that asks for them (the built-in ones while their mana is small:
-            // ProfileRestockPlan.SmallPoolSpareMana); half the loot room at most.
-            var manaCarried = Carried().Count(i => i.IsManaPotion);
-            var manaRoom = Math.Max(InventoryRoom.FreeCellsOf(Carried()) - ProfileRestockPlan.LootRoom / 2,
-                Math.Min(_plan.MinimumSpareMana - manaCarried, InventoryRoom.FreeCellsOf(Carried()) - 2));
-            if (caster && manaRoom > 0)
-                await _shops.BuyAsync(ui, mana, Math.Min(manaRoom, Math.Max(0, _plan.SpareMana - manaCarried)), cancellationToken: cancellationToken).ConfigureAwait(false);
             Phase("spares, keys and the cube's");
         }
         finally
@@ -310,10 +314,26 @@ public sealed partial class RestockService
     private int CubePotionsWanted()
     {
         var made = Math.Min(_plan.Rejuvenations - _plan.RejuvenationsCarried(), ProfileRestockPlan.RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Count);
-        // (The potions carried already go into the cube too: their cells count. Counted as taken, the three spare healing
+        // (The potions carried already that go into the cube: their cells count. Counted as taken, the three spare healing
         // potions bought first left 6 cells of 7, and no mana potion was bought for it, 18 December 2026.)
-        var potions = Carried().Count(i => i.IsHealingPotion || i.IsManaPotion);
+        var potions = ForTheCube(PotionType.Healing).Count + ForTheCube(PotionType.Mana).Count;
         return 3 * Math.Min(made, (InventoryRoom.FreeCellsOf(Carried()) + potions - 1) / 7);
+    }
+
+    // The potions of the kind the cube may take, the cheapest first: those carried beyond the spares of the trip.
+    private List<Item> ForTheCube(PotionType kind) => BeyondTheSpares(Carried(), kind, kind == PotionType.Healing ? _plan.SpareHealing : _plan.SpareMana);
+
+    /// <summary>
+    /// The potions of <paramref name="kind"/> among <paramref name="carried"/> that are no spares of the trip, the cheapest first: all but
+    /// the <paramref name="spares"/> strongest.
+    /// </summary>
+    /// <param name="carried">What lies in the inventory.</param>
+    /// <param name="kind">Healing or mana.</param>
+    /// <param name="spares">How many the trip takes beside the belt.</param>
+    internal static List<Item> BeyondTheSpares(IEnumerable<Item> carried, PotionType kind, int spares)
+    {
+        var potions = carried.Where(i => i.IsPotionOf(kind)).OrderBy(i => i.Class).ToList();
+        return [.. potions.Take(Math.Max(0, potions.Count - spares))];
     }
 
     /// <summary>True when fewer town portals are carried than a trip may take: the tome is filled again below it.</summary>
@@ -399,7 +419,7 @@ public sealed partial class RestockService
         }
 
         // The gems out of the stash's stacks, for as many as the potions carried make.
-        var enough = Math.Min(Carried().Count(i => i.IsHealingPotion) / CubeRecipes.RejuvenationHealingPotions, Carried().Count(i => i.IsManaPotion) / CubeRecipes.RejuvenationManaPotions);
+        var enough = Math.Min(ForTheCube(PotionType.Healing).Count / CubeRecipes.RejuvenationHealingPotions, ForTheCube(PotionType.Mana).Count / CubeRecipes.RejuvenationManaPotions);
         var missing = Math.Min(enough, _plan.Rejuvenations - _plan.RejuvenationsCarried());
         var stacked = ProfileRestockPlan.RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Take(Math.Max(0, missing)).Where(g => g.Location == ItemLocation.StackedStash).ToList();
         if (stacked.Count > 0)
@@ -408,8 +428,8 @@ public sealed partial class RestockService
         for (var made = 0; made < _plan.Rejuvenations && _plan.WantsCubeRejuvenation(toBuy: false); made++)
         {
             var carried = Carried();
-            var healing = carried.Where(i => i.IsHealingPotion).OrderBy(i => i.Class).Take(CubeRecipes.RejuvenationHealingPotions).ToList();
-            var mana = carried.Where(i => i.IsManaPotion).OrderBy(i => i.Class).Take(CubeRecipes.RejuvenationManaPotions).ToList();
+            var healing = ForTheCube(PotionType.Healing).Take(CubeRecipes.RejuvenationHealingPotions).ToList();
+            var mana = ForTheCube(PotionType.Mana).Take(CubeRecipes.RejuvenationManaPotions).ToList();
             // (Not one of the colour kept for a base's sockets.)
             var gems = carried.Where(i => SocketBases?.KeepsGem(i.Class) != true).ToList();
             if ((gems.Find(i => i.IsChippedGem) ?? gems.Find(i => i.IsStandardGem)) is not { } gem)
@@ -421,7 +441,7 @@ public sealed partial class RestockService
 
             if (healing.Count < CubeRecipes.RejuvenationHealingPotions || mana.Count < CubeRecipes.RejuvenationManaPotions)
             {
-                Log(_logger, $"No rejuvenation from the cube: {healing.Count} healing and {mana.Count} mana potions in the inventory (3 of each wanted).");
+                Log(_logger, $"No rejuvenation from the cube: {healing.Count} healing and {mana.Count} mana potions beyond the trip's spares (3 of each wanted).");
                 return;
             }
 

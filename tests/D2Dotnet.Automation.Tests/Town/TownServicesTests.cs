@@ -70,6 +70,19 @@ public sealed class TownServicesTests
         Assert.Equal("Healing Healing Mana Thawing", string.Join(" ", plan.BeltLayout()));
     }
 
+    // (Nine mana potions bought for the cube counted as the trip's eight spares, and the cube took them all: Thornwyn was out of
+    // mana three and a half minutes later, run3858 17:08:58-17:12:02, 22 December 2026.)
+    [Fact]
+    public void The_cube_takes_only_what_is_carried_beyond_the_trip_s_spares_the_cheapest_first()
+    {
+        Item Mana(ItemId kind, uint id) => new() { Id = new UnitId(id), Class = kind, Location = ItemLocation.Inventory, Info = new ItemInfo(kind, ItemKind.Misc, "", "", "", "", "", "", ItemTypeCode.ManaPotion, 1, 1, 0, 0) };
+        List<Item> carried = [Mana(ItemId.LightManaPotion, 1), Mana(ItemId.MinorManaPotion, 2), Mana(ItemId.LightManaPotion, 3), Mana(ItemId.MinorManaPotion, 4), Mana(ItemId.LightManaPotion, 5)];
+        Assert.Empty(RestockService.BeyondTheSpares(carried, PotionType.Mana, 8));
+        Assert.Equal([ItemId.MinorManaPotion, ItemId.MinorManaPotion, ItemId.LightManaPotion], RestockService.BeyondTheSpares(carried, PotionType.Mana, 2).Select(i => i.Class));
+        Assert.Equal(5, RestockService.BeyondTheSpares(carried, PotionType.Mana, 0).Count);
+        Assert.Empty(RestockService.BeyondTheSpares(carried, PotionType.Healing, 0));
+    }
+
     [Fact]
     public void The_potions_wanted_are_the_belt_s_free_slots_and_none_for_the_inventory()
     {
