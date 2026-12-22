@@ -93,21 +93,26 @@ public sealed class Kite : IFightTactic
         // (A unique or super unique, Andariel among them, all fight long: up to 40 times.)
         // (By the strongest at arm's length, not only the target: Andariel beside them while the character casts at a shaman.)
         // (A boss reaches further and hits far harder: one within 7 counts as at arm's length.)
-        var bossNear = _monsters.Enemies(player.Position, 7).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList();
-        var atArm = _monsters.Enemies(player.Position, 4).ToList();
+        // (On foot, not from one that outruns them: it is beside them again before the next cast, and strikes meanwhile. Duriel runs
+        // 17 a second and chills them to half their pace: Thornwyn, a Druid, walked back 13 times, half of 32 s, took 20 blows all the
+        // same and cast a third of the time; twice driven out, Duriel at 22 % the first time, run3861 17:37 and 17:41, 22 December
+        // 2026. The guides: a small room, no room to kite, he closes in at once; gamepur.com, segmentnext.com.)
+        var canHop = _movement.Can(MobilityKind.Blink, new MoveContext(player)) && player.Area != Town;
+        bool Outruns(Monster m) => !canHop && (m.Type is MonsterType.Unique or MonsterType.SuperUnique) && _monsters.Comes(m, 1) >= RunPace;
+        var bossNear = _monsters.Enemies(player.Position, 7).Where(m => (m.Type is MonsterType.Unique or MonsterType.SuperUnique) && !Outruns(m)).ToList();
+        var atArm = _monsters.Enemies(player.Position, 4).Where(m => !Outruns(m)).ToList();
         // On its way and at arm's length within two of their casts (what it runs in them, by its pace): as good as there. Four
         // Thrashers walked up from 13 off while the character stood and cast at one, and took them from 91% to 57% in a second once all
         // were beside them (Upper Kurast, 17 December 2026, 20:28:19); a step back while they come keeps them off.
         var cast = player.CastingFrames / 25.0;
         var closing = _monsters.Enemies(player.Position, 30)
-            .Where(m => m.Position.DistanceTo(player.Position) > 4 && MonsterQueries.OnTheMove(m) && m.Position.DistanceTo(player.Position) - _monsters.Comes(m, 2 * cast) <= 4)
+            .Where(m => m.Position.DistanceTo(player.Position) > 4 && !Outruns(m) && MonsterQueries.OnTheMove(m) && m.Position.DistanceTo(player.Position) - _monsters.Comes(m, 2 * cast) <= 4)
             .ToList();
         var strongest = atArm.Concat(bossNear).Append(monster)
             .MaxBy(m => m.Type switch { MonsterType.Unique or MonsterType.SuperUnique => 2, MonsterType.Champion => 1, _ => 0 })!;
         // With Teleport and the mana for it, a hop away is cheap and the pack cannot follow at once (Act 4's Dark
         // Familiars and Urdars took them from 68% to 7% in two seconds while the character stood and cast).
         // (Stage 41: a blink of the movement's, not Teleport by name.)
-        var canHop = _movement.Can(MobilityKind.Blink, new MoveContext(player)) && player.Area != Town;
         // (Walking, only from drainers the character outruns by a third: a walk back from one at nearly their pace gains it under a second
         // and costs them the throw. Sereth, a Javazon without Teleport, stepped back from Wraiths (7 a second to their run of 9)
         // seven times in 12 s without one attack, while Death Clans struck them, and was driven out of the Jail four times on
@@ -183,6 +188,10 @@ public sealed class Kite : IFightTactic
     // The pace (subtiles a second) a drainer must be under for a walk back to keep it off: two thirds of their run (charstats.txt's
     // RunVelocity 9, every class).
     private const double OutrunPace = 6;
+
+    // A character's own run, in subtiles a second: 11 steps back in some 0.9 s unhindered (run3853). A boss as fast or faster is
+    // not walked away from.
+    private const double RunPace = 12;
 
     // No spot to step back to: said in the log, once in two seconds at most (the step back is asked at every tick).
     private IReadOnlyList<Point>? NoWayBack(IReadOnlyList<Monster> from, MainPlayer player)
