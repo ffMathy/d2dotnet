@@ -121,7 +121,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   and the teleport after it), and the character goes first a few steps past its reach, never further than the character shoots from, with a
   clear shot back at it. One too fast to stay ahead of and still shoot is stepped away from only once it is within 7. A boss with no ranged attack is shot from a few steps ahead of it, as the guides fight Hephasto. This is a ranged build's way: one who fights in melee stays at the boss.
 - **A clear spot to shoot from**: when the way closer to a monster out of range leads into a crowd, the character goes once to a
-  spot in range with a clear line and room from the others (teleporting where the character can), rather than giving that monster up.
+  spot in range with a clear line and room from the others (teleporting where the character can), rather than giving that monster up. On foot only when neither the spot nor the way
+  there is among the others; else the character lets them come.
   A character who fights at arm's length (a Barbarian) walks on into the crowd: it is where their blows land. With four
   or more round them in the open, they first take a few steps to a wall, a corner or a corridor, so that fewer reach them at
   once and those that do come from the front.
