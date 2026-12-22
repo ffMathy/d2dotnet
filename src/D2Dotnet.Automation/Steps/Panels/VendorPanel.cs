@@ -159,8 +159,7 @@ public sealed partial class VendorPanel
         ArgumentNullException.ThrowIfNull(goods);
         // (The game draws a weapon's or armour's price where no text of its interface holds it: a second hovered over each
         // for nothing, 19 December 2026. Each purchase checks the price worked out against the gold paid: LogPriceWrong.)
-        if (Pace.OpenWith is { } vendor
-            && _reader.Database.ShopPrices.Price(goods, vendor, _reader.ReadQuests(), _reader.ReadMainPlayer()?.GetStat(StatId.ReducePrices) ?? 0) is { } worked)
+        if (WorkedOutPrice(goods) is { } worked)
             return worked;
         await ShowTabAsync(goods.Page, "Shop.PriceOf", GameFrames.ClickTaken, cancellationToken).ConfigureAwait(false);
         // (The text stays when the cursor leaves: a new one is waited for, up to 0.4 s; the same one again is the price of
@@ -191,6 +190,12 @@ public sealed partial class VendorPanel
     // the game at its full frame rate a payment shows after 60 to 300 ms: the second potion was then refused, 1.5 s were
     // waited for it, and the character left with 1 of the 14 mana potions wanted.)
     // The last tooltip read for a price, for the line of goods that showed none (gambles at Jamella, run2781).
+    // The price from the game's tables for the vendor whose shop is open; null when no vendor is known or the tables give none.
+    private int? WorkedOutPrice(Item goods) =>
+        Pace.OpenWith is { } vendor
+            ? _reader.Database.ShopPrices.Price(goods, vendor, _reader.ReadQuests(), _reader.ReadMainPlayer()?.GetStat(StatId.ReducePrices) ?? 0)
+            : null;
+
     private string? _lastTooltip;
 
     public static TimeSpan PauseBeforeNextPurchase(TimeSpan sinceLast) =>
@@ -278,8 +283,10 @@ public sealed partial class VendorPanel
                 break;
             // Not clicked for when its price is more than the character has: the shop takes nothing, and the click and the wait for it
             // are time lost. (Run3809, 16:58:35-42, 21 December 2026: Kessra, a new Assassin with 8 gold, clicked a Tome of
-            // Identify, scrolls, a potion and a key, 1.7 s each, none taken.)
-            if (MostItCosts(goods) is { } cost && cost > Purse())
+            // Identify, scrolls, a potion and a key, 1.7 s each, none taken.) Its price is the one worked out from the game's
+            // tables, for a tome or a key too, not only the table cost of a potion or scroll: Thornwyn, a Druid with 47 gold,
+            // clicked a Tome of Identify and a key at each visit, 1.5 s each, none taken (run3846 07:45:34, 07:51:00).
+            if ((WorkedOutPrice(goods) ?? MostItCosts(goods)) is { } cost && cost > Purse())
             {
                 LogTooDear(_logger, item, cost, Purse());
                 break;
