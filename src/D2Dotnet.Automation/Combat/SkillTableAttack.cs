@@ -422,6 +422,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // for the fight to step back from it.
             var clearAtStart = !_monsters.Enemies(player.Position, 3).Any();
             var manaBefore = player.GetStat(StatId.Mana) ?? 0;
+            var refused = new List<string>(); // (their mode at each click that cast nothing)
             Shots?.Aimed(_player.Player(), chosen, aim, lead?.At ?? aim.Position, starts: true);
             while (true)
             {
@@ -442,8 +443,19 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     // (Clicked on until their mana says it went: one click alone, during the cast before, was lost.)
                     // (Against the most the character had since: what the character regained meanwhile hid the cost of a cast that had gone.)
                     manaBefore = Math.Max(manaBefore, me.GetStat(StatId.Mana) ?? 0);
-                    if (manaBefore - (me.GetStat(StatId.Mana) ?? 0) < _mana.ManaCostOf(player, chosen) / 2 && Now() < deadline)
-                        continue;
+                    // (A quarter of it, as CrowdBlast: a potion and the mercenary's Meditation gave back 18 of 26 between two looks.)
+                    if (manaBefore - (me.GetStat(StatId.Mana) ?? 0) < _mana.ManaCostOf(player, chosen) / 4)
+                    {
+                        refused.Add($"{me.Mode}{(me.States.Contains(StateId.Cooldown) ? "/cooling" : "")}");
+                        if (Now() < deadline)
+                            continue;
+                        // (Never cast: no blast is on its way and nothing cools. Noted as cast, it was left for a fire that never came:
+                        // 10 of the 15 that "lived through what was to kill it" had all their life, a Crush Biest at run3884 00:05:14.)
+                        Log($"{chosen} at {target.Class} {target.Id.Value} was not cast in {refused.Count} clicks: modes {string.Join(",", refused)}, right skill {me.RightSkill}, "
+                            + $"mana {manaBefore}, {target.Position.DistanceTo(me.Position):F0} away, life {me.LifePercent}%, moved {me.Position.DistanceTo(player.Position):F0}.");
+                        return;
+                    }
+
                     Casts.Cast(chosen, aim.Position);
                     return;
                 }

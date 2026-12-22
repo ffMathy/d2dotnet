@@ -155,12 +155,13 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
 
     private async Task CastMeteorAsync(MainPlayer player, Point at, CancellationToken cancellationToken)
     {
-        Cooldowns?.Cast(SkillId.Meteor, at);
         await SkillTableAttack.SelectAsync(_caster, _keys, player, SkillId.Meteor, cancellationToken).ConfigureAwait(false);
         Aims?.Aimed(SkillId.Meteor, at);
         _aim.Aim(player.Position, at, 0);
         _input.RightClickStandingStill();
         // Until the cast is under way (at most 400 ms), so the next skill's key does not cut it short.
-        await _clock.UntilAsync(() => !_player.Player().IsIdle, TimeSpan.FromMilliseconds(400), "ClassCombat.CastMeteor", cancellationToken).ConfigureAwait(false);
+        // (Noted only then: a click the game did not take brings no Meteor down.)
+        if (await _clock.UntilAsync(() => !_player.Player().IsIdle, TimeSpan.FromMilliseconds(400), "ClassCombat.CastMeteor", cancellationToken).ConfigureAwait(false))
+            Cooldowns?.Cast(SkillId.Meteor, at);
     }
 }

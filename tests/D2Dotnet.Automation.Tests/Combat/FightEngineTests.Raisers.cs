@@ -202,12 +202,20 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.Character = Fiery(f, mana: 1000);
-        var (attack, _) = AttackOf(f);
+        var (attack, input) = AttackOf(f);
         var foe = Foe(1, new Point(112, 100), type: MonsterType.Champion);
         f.World.Monsters.AddRange([foe, Foe(2, new Point(114, 101)), Foe(3, new Point(114, 98))]);
         attack.Motion.Read([foe]);
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(2.5));
         attack.Motion.Read([foe]);
+        // Clicked for, but their mana never fell: the game did not take it, no Meteor is on its way and none cools.
+        await attack.AttackAsync(f.Roles.Character, foe);
+        Assert.Equal(SkillId.Meteor, attack.Selected);
+        Assert.False(attack.Casts.Cooling(SkillId.Meteor));
+        Assert.False(attack.Casts.SeenTo(foe.Position));
+        attack.Motion.Read([foe]);
+        Assert.Equal(SkillId.Meteor, attack.Choose(f.Roles.Character, foe));
+        input.OnCast = () => f.Roles.Character = Fiery(f, (f.Roles.Character.GetStat(StatId.Mana) ?? 0) - 50);
         await attack.AttackAsync(f.Roles.Character, foe);
         Assert.Equal(SkillId.Meteor, attack.Selected);
         Assert.Equal(SkillId.FireBall, attack.Choose(f.Roles.Character, foe));
