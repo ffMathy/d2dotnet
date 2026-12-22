@@ -111,6 +111,39 @@ public sealed class WalkerTests
         Assert.Equal(["walking to Akara (picking up)", "walking to Akara (chests and shrines)", "walking to Akara (refilling the belt)"], steps);
     }
 
+    // (Thornwyn reached level 24 in the Chaos Sanctuary and fought on with their points unspent; run3872, 20:54:49, 22 December 2026.)
+    [Fact]
+    public async Task A_new_levels_points_are_spent_once_in_the_field_when_no_monster_is_near()
+    {
+        var (walker, movement, _, clock, _) = Make();
+        var spender = new Spender();
+        var errand = new PointSpendInterjection(new Lazy<D2Dotnet.Automation.Build.IPointSpender>(spender), movement.Heart, movement.Queries(hurts: true), clock);
+        var context = new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false);
+        Assert.False(errand.Wants(context)); // (no points)
+        movement.SkillPoints = 1;
+        Assert.True(errand.Wants(context));
+        movement.Enemy = true;
+        Assert.False(errand.Wants(context));
+        movement.Enemy = false;
+        movement.Area = AreaId.RogueEncampment;
+        Assert.False(errand.Wants(context)); // (the town visit's)
+        movement.Area = AreaId.BloodMoor;
+        await errand.RunAsync(context);
+        Assert.Equal(1, spender.Times);
+        Assert.False(errand.Wants(context)); // (what is left over waits for the next level)
+    }
+
+    private sealed class Spender : D2Dotnet.Automation.Build.IPointSpender
+    {
+        public int Times { get; private set; }
+
+        public Task SpendPointsAsync(CancellationToken cancellationToken = default)
+        {
+            Times++;
+            return Task.CompletedTask;
+        }
+    }
+
     [Fact]
     public async Task Travelling_by_teleport_the_shrines_alone_and_no_belt_asked_once()
     {

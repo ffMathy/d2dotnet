@@ -300,3 +300,12 @@ D2Dotnet.Automation.World.TargetBlacklist.WasKilled(int superUnique) -> bool
 D2Dotnet.Automation.World.TargetBlacklist.NoteKilled(D2Dotnet.AreaId area, D2Dotnet.Game.Monster! monster) -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.SuperUniqueKilled.get -> System.Func<int, bool>!
 D2Dotnet.Automation.Quests.ActQuestRoles.SuperUniqueKilled.init -> void
+D2Dotnet.Automation.Navigation.PointSpendInterjection
+D2Dotnet.Automation.Navigation.PointSpendInterjection.PointSpendInterjection(System.Lazy<D2Dotnet.Automation.Build.IPointSpender!>! points, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.PointSpendInterjection!>? logger = null) -> void
+D2Dotnet.Automation.Navigation.PointSpendInterjection.Priority.get -> int
+D2Dotnet.Automation.Navigation.PointSpendInterjection.Quiet.get -> int
+D2Dotnet.Automation.Navigation.PointSpendInterjection.Quiet.init -> void
+D2Dotnet.Automation.Navigation.PointSpendInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.PointSpendInterjection.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
+D2Dotnet.Automation.Navigation.PointSpendInterjection.Steps.init -> void
+D2Dotnet.Automation.Navigation.PointSpendInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool

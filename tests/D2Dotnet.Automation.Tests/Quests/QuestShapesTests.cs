@@ -221,6 +221,25 @@ public sealed class QuestShapesTests
         Assert.Equal("BloodMoor places no DiabloSeal4 or DiabloSeal5.", none.Message);
     }
 
+    // Gold at the Chaos Sanctuary's edge took the character into the River of Flame: "No DiabloSeal3 in sight" (run3872, 22 December 2026).
+    [Fact]
+    public async Task VisitAllPresets_goes_back_when_the_walk_led_over_the_levels_edge()
+    {
+        var (bot, services, log) = World();
+        var level = bot.Player().Area;
+        bot.Presets[ObjectId.DiabloSeal1] = new Point(1100, 1000);
+        bot.OnWalk = () =>
+        {
+            bot.OnWalk = null;
+            bot.Put("MainPlayer", bot.Player() with { Area = AreaId.RiverOfFlame });
+        };
+
+        await new QuestSteps(services, "Act4TerrorsEnd").VisitAllPresets([ObjectId.DiabloSeal1], options: new VisitOptions { Operate = false, ArriveWithin = 8 }).RunAsync();
+
+        Assert.Equal(["WalkTo (1100, 1000) within 8", $"TravelTo {level}", "WalkTo (1100, 1000) within 8", "FightNearby 30"], bot.Calls);
+        Assert.Contains("Act4TerrorsEnd: over the edge into RiverOfFlame: back for DiabloSeal1.", log.Lines);
+    }
+
     [Fact]
     public async Task VisitAllPresets_without_operating_only_goes_there()
     {

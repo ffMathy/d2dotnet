@@ -73,6 +73,9 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
 
     public int Life { get; set; } = 100;
 
+    /// <summary>Their skill points not yet spent.</summary>
+    public int SkillPoints { get; set; }
+
     public bool Enemy { get; set; }
 
     /// <summary>How far off that Zombie stands.</summary>
@@ -150,7 +153,7 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
         return alive with
         {
             Position = At, RightSkill = SkillId.Teleport, Class = CharacterClass.Sorceress, Skills = skills.ToFrozenDictionary(),
-            Stats = new StatList([.. alive.Stats, new Stat(StatId.Mana, mana)]),
+            Stats = new StatList([.. alive.Stats, new Stat(StatId.Mana, mana), .. SkillPoints > 0 ? new[] { new Stat(StatId.SkillPoints, SkillPoints) } : []]),
         };
     }
 

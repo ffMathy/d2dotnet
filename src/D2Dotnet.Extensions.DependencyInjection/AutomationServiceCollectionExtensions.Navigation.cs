@@ -1,5 +1,6 @@
 using Wolverine;
 using D2Dotnet.Automation.Steps.Routines;
+using D2Dotnet.Automation.Build;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Farming;
@@ -72,7 +73,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<ISpotDescriber, SpotDescriber>();
 
         // The walk along the level's paths, with its chores at each step: the interjections in their order (the oncoming
-        // threat, the buffs, the pick-up, the chests and shrines, the belt), and the blinks it hops with, the first the character can
+        // threat, the buffs, the pick-up, the chests and shrines, the belt, a new level's points), and the blinks it hops with, the first the character can
         // use (Teleport, then Blade Warp).
         services.TryAddSingleton(sp => new Walker(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<PanelCloser>(), sp.Get<GameReader>(),
             sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TeleportPlanner>(), sp.Get<TeleportMobility>(), sp.Get<WalkMobility>(),
@@ -83,6 +84,7 @@ public static partial class AutomationServiceCollectionExtensions
                 new LootInterjection(sp.Late<INearbyLoot>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<LootInterjection>()) { Steps = sp.Get<StepScope>(), Doors = sp.Get<DoorService>() },
                 new ShrineAndChestInterjection(sp.Late<INearbyObjects>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<ShrineAndChestInterjection>()) { Steps = sp.Get<StepScope>(), Doors = sp.Get<DoorService>() },
                 new BeltRefillInterjection(sp.Get<IBeltRefill>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<BeltRefillInterjection>()) { Steps = sp.Get<StepScope>() },
+                new PointSpendInterjection(sp.Late<IPointSpender>(), sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IGameClock>(), sp.Log<PointSpendInterjection>()) { Steps = sp.Get<StepScope>() },
             ]),
             sp.Get<DoorService>(), NewStuckChain(sp),
             new WalkerRoles(sp.Get<ISpotDescriber>(), sp.Get<ICursorClearer>(), sp.Late<LevelExplorer>(), sp.Get<IWalkState>(), sp.Late<IMovement>(),

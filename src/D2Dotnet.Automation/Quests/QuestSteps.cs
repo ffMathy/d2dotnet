@@ -369,6 +369,7 @@ public sealed partial class QuestSteps
             .Select(s => (s.Object, Spot: s.Spot!.Value)).ToList();
         if (left.Count == 0)
             throw Fail($"{_bot.ReadPlayer()?.Area.ToString() ?? "This level"} places no {string.Join(" or ", objects.Distinct())}.");
+        var level = _bot.Player().Area;
         while (left.Count > 0)
         {
             var here = _bot.Player().Position;
@@ -376,6 +377,16 @@ public sealed partial class QuestSteps
             left.Remove(next);
             Log(_logger, $"{_name}: to {next.Object}.");
             await _bot.WalkAsync(next.Spot, o.ArriveWithin, what: $"the {_bot.NameOf(next.Object)}", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Over the level's edge on the way, after what lay there or away from a pack: the walk ends at the other level, and the
+            // object is not there to be seen. Back in, and on. Run3872, 20:51:47, 22 December 2026: gold at the Chaos Sanctuary's
+            // edge, "No DiabloSeal3 in sight" in the River of Flame, and the quest's try was over.)
+            if (_bot.Player().Area != level)
+            {
+                Log(_logger, $"{_name}: over the edge into {_bot.NameOf(_bot.Player().Area)}: back for {next.Object}.");
+                await _bot.TravelAsync(level, cancellationToken).ConfigureAwait(false);
+                await _bot.WalkAsync(next.Spot, o.ArriveWithin, what: $"the {_bot.NameOf(next.Object)}", cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+
             await _bot.FightNearbyAsync(o.ClearRadius, cancellationToken: cancellationToken).ConfigureAwait(false);
             // (Not in sight at all is not open: "All" over none said every seal was, and one never clicked held Diablo back, the
             // Grand Vizier never called. Run 2793.)
