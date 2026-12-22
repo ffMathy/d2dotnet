@@ -62,22 +62,26 @@ public sealed class Hirelings
     }
 
     /// <summary>
-    /// What hireling.txt asks for hiring one of the kind (its <c>Gold</c>), by the dearest of the rows of the level reached last;
-    /// null for a monster that is none. The game adds to it for each level the mercenary is above the row's, by how much the
-    /// table does not say.
+    /// The most hiring one of the kind costs: hireling.txt's <c>Gold</c>, by the dearest of the rows of the level reached last, and
+    /// <see cref="HirePricePerLevel"/> of it more for each level above the row's; null for a monster that is none.
     /// </summary>
     /// <param name="kind">Their class.</param>
     /// <param name="level">The level of the character who hires.</param>
     /// <param name="difficulty">The difficulty played.</param>
-    public int? HirePrice(MonsterId kind, int level, Difficulty difficulty)
+    // (Measured: an Act 2 mercenary for 612 gold at level 15, 350 at the row's 9, run3858 17:12:26, 22 December 2026. The table does
+    // not say it: 15 % a level for one a level below the character, or 12.5 % for one of theirs, both make 612; the more.)
+    public int? HirePriceAtMost(MonsterId kind, int level, Difficulty difficulty)
     {
         var them = _rows.Value.Where(r => r.Kind == kind && r.Difficulty == difficulty && r.Gold > 0).ToList();
         if (them.Count == 0)
             return null;
         them = [.. them.Where(r => r.Version == them.Max(v => v.Version))];
         var reached = them.Where(r => r.Level <= level).Select(r => r.Level).DefaultIfEmpty(them.Min(r => r.Level)).Max();
-        return them.Where(r => r.Level == reached).Max(r => r.Gold);
+        return (int)Math.Ceiling(them.Where(r => r.Level == reached).Max(r => r.Gold) * (1 + HirePricePerLevel * Math.Max(0, level - reached)));
     }
+
+    /// <summary>What a level above the row's adds to a hire's price, as a share of it.</summary>
+    public const double HirePricePerLevel = 0.15;
 
     private IReadOnlyList<Row> Load()
     {

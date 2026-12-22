@@ -545,12 +545,13 @@ public sealed class ItemsTests
 
     // (An Act 2 mercenary is 350 gold in Normal, not the 10,000 a swap once waited for: run3853, 22 December 2026.)
     [GoldenTheory]
-    [InlineData(MonsterId.Guard, 12, Difficulty.Normal, 350)]
+    [InlineData(MonsterId.Guard, 9, Difficulty.Normal, 350)]
+    [InlineData(MonsterId.Guard, 15, Difficulty.Normal, 665)] // (612 paid, run3858 17:12:26: at most, never under it)
     [InlineData(MonsterId.Guard, 5, Difficulty.Normal, 350)] // (below the first row's level: the first row)
-    [InlineData(MonsterId.Guard, 45, Difficulty.Nightmare, 7_900)]
-    [InlineData(MonsterId.Rogue2, 12, Difficulty.Normal, 150)] // (the dearer of the two)
-    public void A_hire_s_price_is_read_from_the_game_s_hireling_table(MonsterId kind, int level, Difficulty difficulty, int gold) =>
-        Assert.Equal(gold, new D2Dotnet.Data.Hirelings(D2Dotnet.Automation.Tests.Golden.GoldenGame.Install!.Data).HirePrice(kind, level, difficulty));
+    [InlineData(MonsterId.Guard, 45, Difficulty.Nightmare, 10_270)]
+    [InlineData(MonsterId.Rogue2, 3, Difficulty.Normal, 150)] // (the dearer of the two)
+    public void A_hire_s_most_is_read_from_the_game_s_hireling_table(MonsterId kind, int level, Difficulty difficulty, int gold) =>
+        Assert.Equal(gold, new D2Dotnet.Data.Hirelings(D2Dotnet.Automation.Tests.Golden.GoldenGame.Install!.Data).HirePriceAtMost(kind, level, difficulty));
 
     [Fact]
     public void The_routine_s_state_is_the_mercenary_s()
