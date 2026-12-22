@@ -288,7 +288,7 @@ public sealed partial class GoalRunner
                 FromHere();
                 state.StuckInRow = 0;
                 if (activity.IsDone(context))
-                    _preparation.Completed(activity);
+                    await _preparation.CompletedAsync(activity, cancellationToken).ConfigureAwait(false);
                 laps.Add(("the last one's end", between.ElapsedMilliseconds));
             }
             catch (AutomationInterruptedException interrupt)

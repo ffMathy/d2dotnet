@@ -121,8 +121,8 @@ internal static class StepRoles
     #endregion
 
     #region IQuestLogProof
-    // The quest log opened, pictured and closed again, beside the log line that says the quest is done.
-    public static void Prove(IQuestLogProof proof) => proof.Take("after the Den of Evil");
+    // In town: the quest log opened, pictured and closed again, beside the log line that says the quest is done.
+    public static Task ProveAsync(IQuestLogProof proof, CancellationToken cancellationToken) => proof.TakeAsync("after the Den of Evil", cancellationToken);
     #endregion
 
     #region IWaypointMenu

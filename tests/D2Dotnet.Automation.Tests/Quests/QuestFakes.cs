@@ -581,7 +581,11 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
 
     public void CloseDialog() => Calls.Add("CloseDialog");
 
-    public void Take(string moment) => Calls.Add($"ProofQuestLog {moment}");
+    public Task TakeAsync(string moment, CancellationToken cancellationToken = default)
+    {
+        Calls.Add($"ProofQuestLog {moment}");
+        return Task.CompletedTask;
+    }
 
     public IReadOnlyList<AreaId> WaypointsOf(ActId act) => Waypoints.GetValueOrDefault(act, []);
 

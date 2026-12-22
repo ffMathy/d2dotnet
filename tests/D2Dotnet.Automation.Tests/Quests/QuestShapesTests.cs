@@ -440,7 +440,7 @@ public sealed class QuestShapesTests
         await services.TopUpManaAsync(80);
         services.PressKey(13);
         await services.CloseDialogAsync();
-        services.ProofQuestLog("after Duriel");
+        await services.ProofQuestLogAsync("after Duriel");
         services.Failure("It went wrong.");
         await services.SkipArrivalAsync();
         await services.SkipEndCinematicAsync(TimeSpan.FromMinutes(6));

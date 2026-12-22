@@ -115,7 +115,7 @@ public sealed class SevenTombs : QuestActivity
             await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
             await bot.MustTalkToAsync(MonsterId.Jerhyn, speech: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
             Log($"After Jerhyn: {bot.QuestState(QuestId.Act2TheSevenTombs)}.");
-            Services.ProofQuestLog("after Duriel");
+            await Services.ProofQuestLogAsync("after Duriel", cancellationToken).ConfigureAwait(false);
         }
     }
 

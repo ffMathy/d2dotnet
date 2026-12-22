@@ -66,7 +66,7 @@ public sealed class LamEsensTome : QuestActivity
 
         await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
         await bot.TalkToAsync(MonsterId.Alkor, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-        Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
+        await Services.ProofQuestLogAsync($"{Quest} ({bot.QuestState(Quest)})", cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -106,7 +106,7 @@ public sealed class BladeOfTheOldReligion : QuestActivity
             await bot.TalkToAsync(MonsterId.Asheara, 4, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (IsDone(q.Context))
             {
-                Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
+                await Services.ProofQuestLogAsync($"{Quest} ({bot.QuestState(Quest)})", cancellationToken).ConfigureAwait(false);
                 return;
             }
         }
@@ -133,7 +133,7 @@ public sealed class BladeOfTheOldReligion : QuestActivity
         await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
         await bot.TalkToAsync(MonsterId.Ormus, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.TalkToAsync(MonsterId.Asheara, 4, cancellationToken: cancellationToken).ConfigureAwait(false);
-        Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
+        await Services.ProofQuestLogAsync($"{Quest} ({bot.QuestState(Quest)})", cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -233,6 +233,6 @@ public sealed class GoldenBird : QuestActivity
             q.Log("Drank the Potion of Life.");
         }
 
-        Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
+        await Services.ProofQuestLogAsync($"{Quest} ({bot.QuestState(Quest)})", cancellationToken).ConfigureAwait(false);
     }
 }

@@ -110,7 +110,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
             return await probe.RunAsync(session, probeArguments, cancellationToken);
         if (options.QuestLog)
         {
-            provider.GetRequiredService<IQuestLogProof>().Take("quest log");
+            await provider.GetRequiredService<IQuestLogProof>().TakeAsync("quest log", cancellationToken);
             return 0;
         }
 

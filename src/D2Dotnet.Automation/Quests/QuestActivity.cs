@@ -440,7 +440,7 @@ public sealed partial class QuestServices
     public void Failure(string message) => Trail.Failure(message);
 
     /// <summary>Opens the quest log, pictures it for the trail, and closes it.</summary>
-    public void ProofQuestLog(string moment) => Acts.QuestLog.Take(moment);
+    public Task ProofQuestLogAsync(string moment, CancellationToken cancellationToken = default) => Acts.QuestLog.TakeAsync(moment, cancellationToken);
 
     /// <summary>
     /// An item the character can wear that <paramref name="fits"/> handed to <paramref name="giver"/>'s anvil and accepted for the

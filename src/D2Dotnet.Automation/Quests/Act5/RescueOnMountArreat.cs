@@ -66,6 +66,6 @@ public sealed class RescueOnMountArreat : QuestActivity
         q.Log($"Rescue on Mount Arreat: {opened} cages opened; to Qual-Kehk.");
         await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
         await bot.Rewards.TalkAsync(MonsterId.QualKehk, cancellationToken: cancellationToken).ConfigureAwait(false);
-        Services.ProofQuestLog($"{Quest} ({q.Status})");
+        await Services.ProofQuestLogAsync($"{Quest} ({q.Status})", cancellationToken).ConfigureAwait(false);
     }
 }

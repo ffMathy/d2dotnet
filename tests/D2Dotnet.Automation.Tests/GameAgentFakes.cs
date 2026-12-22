@@ -103,7 +103,11 @@ internal static class GameAgentFakes
 
         public void Starting(IActivity activity) => Log.Add($"start {activity.Title}");
 
-        public void Completed(IActivity activity) => Log.Add($"done {activity.Title}");
+        public Task CompletedAsync(IActivity activity, CancellationToken cancellationToken = default)
+        {
+            Log.Add($"done {activity.Title}");
+            return Task.CompletedTask;
+        }
 
         public Task ExitAndRetryAsync(string reason, CancellationToken cancellationToken = default)
         {

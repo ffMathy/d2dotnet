@@ -44,7 +44,7 @@ public interface IActivityPreparation
     void Starting(IActivity activity);
 
     /// <summary><paramref name="activity"/> is done after its run (its proof).</summary>
-    void Completed(IActivity activity);
+    Task CompletedAsync(IActivity activity, CancellationToken cancellationToken = default);
 
     /// <summary>Talks to the givers of the rewards the quest log says are waiting (in town only).</summary>
     Task CollectRewardsAsync(CancellationToken cancellationToken = default);

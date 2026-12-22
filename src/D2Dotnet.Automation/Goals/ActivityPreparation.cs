@@ -217,7 +217,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
             {
                 await _roles.Rewards.TalkAsync(giver, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
-            _roles.QuestLog.Take($"{quest.Quest} reward");
+            await _roles.QuestLog.TakeAsync($"{quest.Quest} reward", cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -401,7 +401,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
     }
 
     /// <inheritdoc />
-    public void Completed(IActivity activity) => _roles.QuestLog.Take($"{QuestRunner.IdOf(activity)} done");
+    public Task CompletedAsync(IActivity activity, CancellationToken cancellationToken = default) => _roles.QuestLog.TakeAsync($"{QuestRunner.IdOf(activity)} done", cancellationToken);
 
     /// <inheritdoc />
     public Task ExitAndRetryAsync(string reason, CancellationToken cancellationToken = default) => _roles.Session.ExitAndRetryAsync(reason, cancellationToken: cancellationToken);

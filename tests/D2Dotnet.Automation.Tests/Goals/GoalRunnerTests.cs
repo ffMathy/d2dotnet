@@ -124,7 +124,11 @@ public sealed class GoalRunnerTests
 
         public void Starting(IActivity activity) => log.Add($"start {activity.Title}");
 
-        public void Completed(IActivity activity) => log.Add($"done {activity.Title}");
+        public Task CompletedAsync(IActivity activity, CancellationToken cancellationToken = default)
+        {
+            log.Add($"done {activity.Title}");
+            return Task.CompletedTask;
+        }
 
         /// <summary>False: a leaving for their life is called off at the menu (their life came back).</summary>
         public bool LifeExitLeaves { get; set; } = true;

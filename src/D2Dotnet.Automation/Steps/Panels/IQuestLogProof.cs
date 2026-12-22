@@ -11,6 +11,6 @@ namespace D2Dotnet.Automation.Steps.Panels;
 /// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="IQuestLogProof"/></example>
 public interface IQuestLogProof
 {
-    /// <summary>Opens the quest log, pictures it for the trail, and closes it.</summary>
-    void Take(string moment);
+    /// <summary>In town, opens the quest log, pictures it for the trail, and closes it; out of town the game alone is pictured.</summary>
+    Task TakeAsync(string moment, CancellationToken cancellationToken = default);
 }

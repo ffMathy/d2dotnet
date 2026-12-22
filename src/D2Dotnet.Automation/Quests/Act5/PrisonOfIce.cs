@@ -79,7 +79,7 @@ public sealed class PrisonOfIce : QuestActivity
 
         if (!bot.HasItem(ItemId.ScrollOfResistance))
             await bot.Rewards.TalkAsync(MonsterId.Malah, cancellationToken: cancellationToken).ConfigureAwait(false);
-        Services.ProofQuestLog($"{Quest} ({q.Status})");
+        await Services.ProofQuestLogAsync($"{Quest} ({q.Status})", cancellationToken).ConfigureAwait(false);
     }
 
     private async Task GoToAnya(QuestContext q, CancellationToken cancellationToken)

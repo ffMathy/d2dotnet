@@ -107,7 +107,7 @@ public sealed class RewardsActivity : QuestActivity
             }
 
             q.Log($"The {quest} reward is collected.");
-            Services.ProofQuestLog($"{quest} reward");
+            await Services.ProofQuestLogAsync($"{quest} reward", cancellationToken).ConfigureAwait(false);
         }
     }
 

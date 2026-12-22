@@ -266,3 +266,13 @@ D2Dotnet.Automation.Navigation.WaypointTraveler.ByTown(D2Dotnet.AreaId area) -> 
 D2Dotnet.Automation.Town.TownPortalRoles.LeftByWaypoint.get -> System.Func<D2Dotnet.AreaId, int?>?
 D2Dotnet.Automation.Town.TownPortalRoles.LeftByWaypoint.init -> void
 static D2Dotnet.Automation.Items.BasePrices.AtLeast(D2Dotnet.Data.ItemInfo! kind) -> int
+*REMOVED*D2Dotnet.Automation.Goals.ActivityPreparation.Completed(D2Dotnet.Automation.Activities.IActivity! activity) -> void
+*REMOVED*D2Dotnet.Automation.Goals.IActivityPreparation.Completed(D2Dotnet.Automation.Activities.IActivity! activity) -> void
+*REMOVED*D2Dotnet.Automation.Quests.QuestServices.ProofQuestLog(string! moment) -> void
+*REMOVED*D2Dotnet.Automation.Steps.Panels.IQuestLogProof.Take(string! moment) -> void
+*REMOVED*D2Dotnet.Automation.Steps.Panels.QuestLogProof.Take(string! moment) -> void
+D2Dotnet.Automation.Goals.ActivityPreparation.CompletedAsync(D2Dotnet.Automation.Activities.IActivity! activity, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.IActivityPreparation.CompletedAsync(D2Dotnet.Automation.Activities.IActivity! activity, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.ProofQuestLogAsync(string! moment, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.IQuestLogProof.TakeAsync(string! moment, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.QuestLogProof.TakeAsync(string! moment, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

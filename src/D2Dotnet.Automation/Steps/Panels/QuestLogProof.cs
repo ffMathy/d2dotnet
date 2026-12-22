@@ -1,3 +1,4 @@
+using D2Dotnet.Game;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.World;
 
@@ -36,26 +37,41 @@ public sealed class QuestLogProof : IQuestLogProof
         (_panels, _input, _keys, _clock, _screenshots, _trail) = (panels, input, keys, clock, screenshots, trail);
     }
 
-    /// <summary>Opens the quest log, pictures it in the trail (or as a plain screenshot without one), and closes it: proof of a quest's state.</summary>
+    /// <summary>
+    /// In town, opens the quest log, pictures it in the trail (or as a plain screenshot without one), and closes it: proof of a
+    /// quest's state. Out of town the game alone is pictured.
+    /// </summary>
     /// <param name="moment">The moment in a few words (the picture is named after it).</param>
-    public void Take(string moment)
+    /// <param name="cancellationToken">Ends the waits.</param>
+    // (Never out in the field: the log covers half the window, and opened and shut took 0.8 to 1.5 s with nothing watched, beside
+    // Endugu's Soul Killers too, run3865 18:35:55, 22 December 2026. The bot's log has the quest's state in words.)
+    public async Task TakeAsync(string moment, CancellationToken cancellationToken = default)
     {
-        _panels.ClosePanels();
-        NpcMenu.Shut(_panels.Reader, _input, _clock);
-        _input.Press(_keys.Keys.QuestLog);
-        // (Until its flag is up, 700 ms capping a key the game missed; then the frames it takes to draw it.)
-        if (_clock.Poll(() => _panels.Reader.ReadMenus().QuestLog, TimeSpan.FromMilliseconds(700), "ProofQuestLog"))
-            _clock.Sleep(GameFrames.ClickTaken, "ProofQuestLog");
-        if (_trail.Folder is null)
-            _screenshots.Screenshot(moment);
-        else
+        if (_panels.Reader.ReadMainPlayer()?.Area.IsTown() != true)
         {
-            _trail.Proof(moment);
-            // The trail's picture is captured behind the flow, a frame later: the log stays open until it is taken. (Every
-            // "after Duriel" proof showed the town, the log shut before its picture, 19 December 2026.)
-            _screenshots.Flush();
+            Picture(moment);
+            return;
         }
 
         _panels.ClosePanels();
+        // (Pressed again when the menu a speech ends in took the key: every picture after a talk showed Alkor's menu and no quest
+        // log, after the whole 700 ms, run3867 18:54:06. The cap is for a key the game missed; then the frames it takes to draw it.)
+        if (await NpcMenu.PressAsync(_panels.Reader, _input, _clock, () => _input.Press(_keys.Keys.QuestLog), () => _panels.Reader.ReadMenus().QuestLog,
+                TimeSpan.FromMilliseconds(700), "ProofQuestLog", cancellationToken).ConfigureAwait(false))
+            await _clock.DelayAsync(GameFrames.ClickTaken, "ProofQuestLog", cancellationToken).ConfigureAwait(false);
+        Picture(moment);
+        // The trail's picture is captured behind the flow, a frame later: the log stays open until it is taken. (Every
+        // "after Duriel" proof showed the town, the log shut before its picture, 19 December 2026.)
+        if (_trail.Folder is not null)
+            _screenshots.Flush();
+        _panels.ClosePanels();
+    }
+
+    private void Picture(string moment)
+    {
+        if (_trail.Folder is null)
+            _screenshots.Screenshot(moment);
+        else
+            _trail.Proof(moment);
     }
 }

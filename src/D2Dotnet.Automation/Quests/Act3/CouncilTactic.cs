@@ -183,6 +183,6 @@ public sealed class BlackenedTemple : QuestActivity
             await bot.TalkToAsync(MonsterId.DeckardCain3, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
+        await Services.ProofQuestLogAsync($"{Quest} ({bot.QuestState(Quest)})", cancellationToken).ConfigureAwait(false);
     }
 }

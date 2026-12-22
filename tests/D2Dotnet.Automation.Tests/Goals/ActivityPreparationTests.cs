@@ -206,7 +206,7 @@ public sealed class ActivityPreparationTests
     }
 
     [Fact]
-    public void Trying_an_activity_names_it_keeps_the_potions_while_gold_is_farmed_and_tells_what_the_hook_blocked()
+    public async Task Trying_an_activity_names_it_keeps_the_potions_while_gold_is_farmed_and_tells_what_the_hook_blocked()
     {
         var rig = new Rig(AreaId.LutGholein);
         var gold = new Gold();
@@ -222,7 +222,7 @@ public sealed class ActivityPreparationTests
         Assert.Equal(["Input hook: the game asked 3 times to move the cursor, 2 to clip it, 1 to take the focus; all blocked."], rig.Log.Lines);
         Assert.Equal(["Gold", "Radament", "Radament"], rig.Titles);
 
-        rig.Preparation.Completed(rig.Quest);
+        await rig.Preparation.CompletedAsync(rig.Quest);
         Assert.Equal(["ProofQuestLog Act2RadamentsLair done"], rig.Bot.Calls);
     }
 
