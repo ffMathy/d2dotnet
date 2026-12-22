@@ -425,12 +425,17 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // (Out of mana is one cast of their cheapest attack or none, not only under 5%: Thornwyn, a Druid of level 6 with 30
         // mana, stood at 3 and 4 (13%, one Firestorm) among 7 in the Dark Wood, five shooting from beyond their reach, life
         // 96% to 26% in five seconds, and the game was left, run3847 08:45:03-12, 22 December 2026.)
-        if (c.OutOfMana && !c.Retreating && (!c.SwingsWithoutMana || c.Fights is not CombatKind.Melee && c.EnemiesWithin(20).Count() >= DryAmongPack)
-            && c.EnemiesWithin(20).Any()
+        // (Nor does it swing at a boss: the Grand Vizier of Chaos fought for 80 s at 6% mana, their portal standing; run3874, 21:21:57.)
+        if (c.OutOfMana && !c.Retreating && (!c.SwingsWithoutMana || c.Fights is not CombatKind.Melee
+                && (c.EnemiesWithin(DryAmong).Count() >= DryAmongPack || c.EnemiesWithin(DryAmong).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)))
+            && c.EnemiesWithin(DryAmong).Any()
             && (PortalClose(c) || c.TownPortals > 0 && c.Now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1)))
             return new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {c.Mana}%, no mana potion left and {c.EnemiesWithin(20).Count()} monsters about: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true };
         return SurvivalDecision.Continue;
     }
+
+    /// <summary>How near the monsters are among which a character out of mana does not stand.</summary>
+    public const int DryAmong = 20;
 
     /// <summary>The monsters within 20 among which a caster's weapon no longer stands in for their mana.</summary>
     public const int DryAmongPack = 3;

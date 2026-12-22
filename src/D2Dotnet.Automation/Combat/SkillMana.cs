@@ -50,13 +50,21 @@ public sealed class SkillMana
     /// mana pays for; null when one of those attacks costs nothing or none is played.
     /// </summary>
     /// <param name="player">Them.</param>
-    public int? CastsLeft(MainPlayer player)
+    /// <param name="hurts">Whether a skill hurts any of those near: only such are counted, those kept for the immune among them; all
+    /// the character plays when none does, or null.</param>
+    // (The Grand Vizier of Chaos, whom no fire hurts: at 6 mana of 104 for 80 s, which paid for a Firestorm but hardly for the start of an
+    // Arctic Blast, and so was not "out of mana"; run3874, 21:21:57, 22 December 2026.)
+    public int? CastsLeft(MainPlayer player, Func<SkillId, bool>? hurts = null)
     {
         ArgumentNullException.ThrowIfNull(player);
-        var played = _profileOf(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Level : 0);
+        var table = _profileOf(player).AsPlayed(player).Skills;
+        int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? (int)points.Level : 0;
+        var played = table.Played(Points);
+        if (hurts is not null && played.Concat(table.Reserve.Where(s => Points(s) > 0)).Where(hurts).ToList() is { Count: > 0 } hurting)
+            played = hurting;
         if (played.Count == 0)
             return null;
-        var cheapest = played.Min(s => ManaCostOf(player, s));
+        var cheapest = played.Min(s => Math.Max(ManaCostOf(player, s), _data.SkillTraits.Find(s)?.StartMana ?? 0));
         return cheapest <= 0 ? null : (int)((player.GetStat(StatId.Mana) ?? 0) / cheapest);
     }
 

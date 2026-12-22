@@ -237,7 +237,7 @@ D2Dotnet.Automation.Combat.CastReach.Mana.get -> D2Dotnet.Automation.Combat.Skil
 D2Dotnet.Automation.Combat.CastReach.Mana.init -> void
 static D2Dotnet.Automation.Combat.TrapPlacement.Missing(D2Dotnet.SkillId skill, D2Dotnet.Point target, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters, int count, int reach) -> int
 static D2Dotnet.Automation.Combat.TrapPlacement.Reach(D2Dotnet.Data.GameDatabase! data, D2Dotnet.SkillId skill) -> int
-D2Dotnet.Automation.Combat.SkillMana.CastsLeft(D2Dotnet.Game.MainPlayer! player) -> int?
+D2Dotnet.Automation.Combat.SkillMana.CastsLeft(D2Dotnet.Game.MainPlayer! player, System.Func<D2Dotnet.SkillId, bool>? hurts = null) -> int?
 D2Dotnet.Automation.Survival.SurvivalContext.CastsLeft.get -> int?
 D2Dotnet.Automation.Survival.SurvivalContext.CastsLeft.init -> void
 D2Dotnet.Automation.Survival.SurvivalContext.OutOfMana.get -> bool
@@ -312,3 +312,7 @@ D2Dotnet.Automation.Navigation.PointSpendInterjection.Wants(D2Dotnet.Automation.
 D2Dotnet.Automation.Combat.PackLedger.SuperUniqueFell.get -> System.Action<int>?
 D2Dotnet.Automation.Combat.PackLedger.SuperUniqueFell.init -> void
 D2Dotnet.Automation.World.TargetBlacklist.NoteKilled(int superUnique) -> void
+const D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.DryAmong = 20 -> int
+D2Dotnet.Automation.Combat.SkillTableAttack.SkillHurts(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Survival.SurvivalContextReader.Hurts.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.SkillId, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Survival.SurvivalContextReader.Hurts.init -> void

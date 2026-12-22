@@ -680,7 +680,18 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // for none: the character swings or throws with the left skill, which this table does not judge; before, every monster was
         // "immune to every attack" to a new build at level 1.)
         var character = table.Where(s => player.Skills.ContainsKey(s) && WeaponCasts(s)).ToList();
-        return character.Count == 0 || character.Any(s => !TryResistance(s, out var element) || _monsters.Resistance(player, target, element) < 95);
+        return character.Count == 0 || character.Any(s => SkillHurts(player, s, target));
+    }
+
+    /// <summary>Whether <paramref name="skill"/> hurts <paramref name="monster"/>: it is not immune to what the skill deals.</summary>
+    /// <param name="player">Them, with what their gear and curses take off a resistance.</param>
+    /// <param name="skill">The skill.</param>
+    /// <param name="monster">The monster, with its resistances.</param>
+    public bool SkillHurts(MainPlayer player, SkillId skill, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        return !TryResistance(skill, out var element) || _monsters.Resistance(player, monster, element) < 95;
     }
 
     /// <inheritdoc/>

@@ -58,6 +58,9 @@ public sealed class SurvivalContextReader
     /// <summary>The skills' mana costs, for the casts their mana pays for; none: not counted.</summary>
     public Combat.SkillMana? SkillMana { get; init; }
 
+    /// <summary>Whether a skill of theirs hurts a monster (null: every one is taken to): the casts left are of those that hurt one near.</summary>
+    public Func<MainPlayer, SkillId, Monster, bool>? Hurts { get; init; }
+
     /// <summary>Where a blink (of two at most) takes them clear of the enemies given, from where the character stands (null: the character has none).</summary>
     public Func<MainPlayer, IReadOnlyList<Monster>, Point?>? SafeLanding { get; init; }
 
@@ -71,6 +74,7 @@ public sealed class SurvivalContextReader
         var inventory = _reader.ReadInventory();
         var hitAndRun = _retreatOptions.HitAndRunAreas.Contains(player.Area);
         IReadOnlyList<Monster> enemies = [.. _monsters.Enemies(player.Position, DefaultSurvivalPolicy.ShotFrom)];
+        var near = enemies.Where(m => m.Position.DistanceTo(player.Position) <= DefaultSurvivalPolicy.DryAmong).ToList();
         return new SurvivalContext
         {
             Now = now,
@@ -85,7 +89,7 @@ public sealed class SurvivalContextReader
             States = player.States,
             Difficulty = _actMap.KnownAct?.Difficulty,
             SwingsWithoutMana = _profileOf(player).Style.SwingsWithoutSkills(_actMap.KnownAct?.Difficulty),
-            CastsLeft = SkillMana?.CastsLeft(player),
+            CastsLeft = SkillMana?.CastsLeft(player, Hurts is { } hurts && near.Count > 0 ? skill => near.Any(m => hurts(player, skill, m)) : null),
             PoisonLengthReduced = player.GetStat(StatId.PoisonLengthReduced) ?? 0,
             PoisonResist = player.GetStat(StatId.PoisonResist) ?? 0,
             Retreating = _retreat.Retreating,

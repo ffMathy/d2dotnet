@@ -461,6 +461,9 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.False((oneCast with { CastsLeft = 2 }).OutOfMana);
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(oneCast with { CastsLeft = 2 }));
         Assert.False((oneCast with { CastsLeft = null }).OutOfMana);
+        // One alone is swung at, but no boss (run3874, the Grand Vizier of Chaos).
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(oneCast with { Enemies = [Foe(12)] }));
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(oneCast with { Enemies = [Foe(12) with { Type = MonsterType.SuperUnique }] }).Action);
         // None near: waiting for it to come back (out of a pool of 30, not only under 5%).
         Assert.Equal(SurvivalAction.WaitForMana, Policy.Evaluate(oneCast with { SwingsWithoutMana = false, Enemies = [Foe(22)] }).Action);
     }

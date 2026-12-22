@@ -217,6 +217,23 @@ public sealed partial class FightEngineTests
         Assert.False(without.CanHurt(f.Roles.Character, immune));
     }
 
+    // (80 s at 6 % mana at the Grand Vizier of Chaos, a Firestorm's 4 mana at hand and no fire hurting them; run3874, 22 December 2026.)
+    [GoldenFact]
+    public void The_casts_left_are_of_the_skills_that_hurt_those_near()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var (attack, _) = Druid(f, (SkillId.Fissure, 12), (SkillId.Firestorm, 12), (SkillId.MoltenBoulder, 2), (SkillId.ArcticBlast, 1));
+        var character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Mana, 9), new Stat(StatId.MaxMana, 104)]) };
+        var (immune, other) = (Resisting(1, new Point(110, 100), fire: 125), Resisting(2, new Point(110, 100), fire: 0));
+        Assert.True(attack.SkillHurts(character, SkillId.ArcticBlast, immune));
+        Assert.False(attack.SkillHurts(character, SkillId.Firestorm, immune));
+        Assert.Equal(2, f.Mana.CastsLeft(character));
+        Assert.Equal(2, f.Mana.CastsLeft(character, s => attack.SkillHurts(character, s, other)));
+        Assert.Equal(1, f.Mana.CastsLeft(character, s => attack.SkillHurts(character, s, immune)));
+        // Nothing of theirs hurts any of them: counted as ever.
+        Assert.Equal(2, f.Mana.CastsLeft(character, _ => false));
+    }
+
     [GoldenFact]
     public async Task A_stream_is_held_for_the_burst_and_let_go_of()
     {
