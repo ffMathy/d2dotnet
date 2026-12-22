@@ -92,7 +92,11 @@ public sealed class RewardsActivity : QuestActivity
                 QuestId.Act5SiegeOnHarrogath => Services.Acts.SocketBases?.ForLarzuk() is { } forHim
                     && await Services.AnvilAsync(quest, Givers[quest], "Larzuk's sockets", i => i.Id == forHim.Id, cancellationToken: cancellationToken).ConfigureAwait(false),
                 QuestId.Act5BetrayalOfHarrogath => await Services.AnvilAsync(quest, Givers[quest], "Anya's personalizing",
-                    i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique, cancellationToken: cancellationToken).ConfigureAwait(false),
+                    // (Not jewelry: she takes no ring or amulet, as the Lurker Lounge's players found of personalizing, "every piece
+                    // of equipment ... except jewelry". A worn Rare Ring stayed on the cursor over her empty anvil, the reward still
+                    // waiting, run3833 04:52:05-04:52:14, 22 December 2026, as in run3786 and run3791.)
+                    i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique && _items.SlotOf(i) is not (GearSlot.Ring or GearSlot.Neck),
+                    cancellationToken: cancellationToken).ConfigureAwait(false),
                 _ => await TalkAsync(quest, cancellationToken).ConfigureAwait(false),
             };
             if (!collected)
