@@ -63,6 +63,17 @@ public sealed class NoDamageReposition : IFightTactic
         var session = context.Session;
         var (player, monster, grid) = (context.Player, context.Target, context.Grid);
         var (id, name) = (session.Id, session.Name);
+        // (A line at every twelfth attack on one: 88 on a Crush Biest a step away from them, 54 s, told nothing of why so few hurt it, run3883
+        // 23:47:36, 22 December 2026.)
+        if (session.Attacks >= session.AttacksTold + 12)
+        {
+            session.AttacksTold = session.Attacks;
+            Log($"{name}: {session.Attacks} attacks in {(_time.GetUtcNow().UtcDateTime - session.Started).TotalSeconds:F0} s and {monster.LifePercent}% of its life left. It is "
+                + $"{player.Position.DistanceTo(monster.Position):F1} away at {monster.Position}, mode {monster.Mode} (me {player.Position}), line {(grid.IsLineClear(player.Position, monster.Position, MissileHalfWidth) ? "clear" : "blocked")}, "
+                + $"on foot {grid.FindPath(player.Position, monster.Position)?.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "no way"}, resistances fire {_monsters.Resistance(monster, StatId.FireResist)} cold {_monsters.Resistance(monster, StatId.ColdResist)}, "
+                + $"right skill {player.RightSkill}.");
+        }
+
         // Casts that do nothing: something the map does not show is in the way (a low stone wall, a fence end).
         // Walk a few steps towards the monster and try again from there.
         if ((monster.LifePercent ?? 100) < session.LastLife)

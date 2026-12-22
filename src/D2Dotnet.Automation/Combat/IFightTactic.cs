@@ -119,6 +119,9 @@ public sealed class FightSession
     /// <summary>The attacks counted when <see cref="LastAttackAt"/> was set.</summary>
     public int AttacksSeen { get; set; }
 
+    /// <summary>The attacks counted when the log last told how the fight goes (every twelfth).</summary>
+    public int AttacksTold { get; set; }
+
     /// <summary>When the last attack was seen (or a curse's hop put it off).</summary>
     public DateTime LastAttackAt { get; set; }
 

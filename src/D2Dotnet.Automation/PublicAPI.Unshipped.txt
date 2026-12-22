@@ -328,3 +328,5 @@ D2Dotnet.Automation.Combat.AreaClearer.Raisers.get -> D2Dotnet.Automation.Combat
 D2Dotnet.Automation.Combat.AreaClearer.Raisers.init -> void
 D2Dotnet.Automation.Farming.GoldFarmRun.BossWaits.get -> System.Func<bool>?
 D2Dotnet.Automation.Farming.GoldFarmRun.BossWaits.init -> void
+D2Dotnet.Automation.Combat.FightSession.AttacksTold.get -> int
+D2Dotnet.Automation.Combat.FightSession.AttacksTold.set -> void
