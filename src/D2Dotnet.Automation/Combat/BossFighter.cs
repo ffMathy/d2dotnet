@@ -295,6 +295,10 @@ internal sealed class BossRounds
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
+    // A round at the boss shorter than this did nothing but find no shot; and the most fights with those in the way for it.
+    private static readonly TimeSpan NoShotRound = TimeSpan.FromSeconds(1);
+    private const int MostCrowdFights = 30;
+
     public async Task<bool> FightAsync(BossContext context, Func<CancellationToken, Task>? whenFound, CancellationToken cancellationToken)
     {
         var name = context.Name;
@@ -326,6 +330,7 @@ internal sealed class BossRounds
         }
         Point? lastSeen = null;
         var waits = 0;
+        var crowdFights = 0;
         for (var round = 0; round < 12; round++)
         {
             if (_reader.ReadMonsters().FirstOrDefault(IsBoss) is { } found)
@@ -441,7 +446,35 @@ internal sealed class BossRounds
                     throw new TooDangerousException($"{name} resists every skill the character has (mods [{string.Join(", ", found.Mods)}]), their mercenary too: a new game, for other modifiers.");
                 }
 
+                var bossLife = found.LifePercent;
+                var bossBegan = _clock.Time.GetUtcNow();
                 await _bus.InvokeAsync(new Combat.FightMonster(found.Id, Seconds: 120), cancellationToken).ConfigureAwait(false);
+                // A round at the boss that did nothing, ended at once (no shot: a crowd between, not walked into): the nearest of
+                // those about is fought first, as they come, so the way to the boss clears; not the next round at the boss at once. (Blood
+                // Raven, who raises their own and so has no guards fought first: their Hungry Dead between, twelve rounds of "no
+                // shot" in one second, and the quest gave the Burial Grounds up as explored, run3846 07:52:23, 22 December 2026.)
+                if (_clock.Time.GetUtcNow() - bossBegan < NoShotRound && crowdFights < MostCrowdFights
+                    && _reader.ReadMonsters().FirstOrDefault(m => m.Id == found.Id) is { LifePercent: > 0 } still && still.LifePercent >= bossLife)
+                {
+                    var me = _player.Player();
+                    var nearest = _reader.ReadMonsters()
+                        .Where(m => m.IsEnemy && m.LifePercent > 0 && !IsBoss(m) && m.Position.DistanceTo(me.Position) <= PlainBossTactic.InReach
+                                    && !_monsters.IsImmune(me, m) && Blacklist?.GivenUp(m.Id) != true && guardFights.GetValueOrDefault(m.Id) < 8)
+                        .MinBy(m => m.Position.DistanceTo(me.Position));
+                    if (nearest is not null)
+                    {
+                        crowdFights++;
+                        guardFights[nearest.Id] = guardFights.GetValueOrDefault(nearest.Id) + 1;
+                        Log($"No shot at {name} past those about: the {nearest.Class} first, {me.Position.DistanceTo(nearest.Position):F0} off.");
+                        await _bus.InvokeAsync(new Combat.FightMonster(nearest.Id, Seconds: 12), cancellationToken).ConfigureAwait(false);
+                        round = Math.Max(0, round - 1); // (not one of the boss's rounds)
+                        continue;
+                    }
+
+                    // None in reach yet: a moment for them to come, not the next round at once.
+                    await _clock.UntilAsync(() => _reader.ReadMonsters().Any(m => m.IsEnemy && !IsBoss(m) && m.Position.DistanceTo(_player.Player().Position) <= PlainBossTactic.InReach),
+                        NoShotRound, "BossRounds.CrowdComes", cancellationToken).ConfigureAwait(false);
+                }
             }
             else if (lastSeen is { } spot)
             {
