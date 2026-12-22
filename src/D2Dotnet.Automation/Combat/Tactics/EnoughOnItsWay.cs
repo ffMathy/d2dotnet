@@ -6,13 +6,17 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// No shot at one that those on their way will kill (<see cref="ShotsInFlight"/>): another that needs one is shot at meanwhile,
-/// and with none about the character waits until they have hit or missed, and sees what is left of it.
+/// and with none about the character waits until they have hit or missed, and sees what is left of it. With mana to spare that wait is
+/// no longer than a cast: what takes longer (a fire that burns on the ground for seconds) is helped along by the next one.
 /// </summary>
 /// <remarks>All that keeps them out of harm's way comes before it, so a wait is never one in danger.</remarks>
 public sealed class EnoughOnItsWay : IFightTactic
 {
     // Between two looks while nothing else is to be shot at: the game's frames are 40 ms.
     private static readonly TimeSpan Look = TimeSpan.FromMilliseconds(15);
+
+    // The percentage of their mana above which a cast too many costs nothing: it comes back on the way to the next fight.
+    private const int ManaToSpare = 50;
 
     private readonly ShotsInFlight _shots;
     private readonly MonsterQueries _monsters;
@@ -54,6 +58,12 @@ public sealed class EnoughOnItsWay : IFightTactic
         _shots.LeaveToThem(player, monster, another);
         if (another)
             return TacticResult.End("left for the others: enough is on its way to kill it");
+        // (32 such waits took 39 s of one evening, 3.5 s beside one harlot over a Fissure's fire, their mana at 97 of 127: run3883-3884.)
+        var (session, now) = (context.Session, _clock.Time.GetUtcNow().UtcDateTime);
+        if (session.WaitingForShots is not { } waiting || waiting.Attacks != session.Attacks)
+            session.WaitingForShots = waiting = (now, session.Attacks);
+        if (player.ManaPercent >= ManaToSpare && now - waiting.Since >= TimeSpan.FromSeconds(player.CastingFrames / 25.0))
+            return TacticResult.Pass;
         await _clock.DelayAsync(Look, "EnoughOnItsWay", cancellationToken).ConfigureAwait(false);
         return TacticResult.Handled;
     }

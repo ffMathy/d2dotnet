@@ -190,6 +190,27 @@ public sealed partial class FightEngineTests
             && l.Contains("FireBall: last seen 3 of 20 on its way, 17 from where it was aimed, 17 from its target, which is 0 from there", StringComparison.Ordinal));
     }
 
+    [GoldenTheory]
+    [InlineData(100, TacticVerdict.Pass)]
+    [InlineData(20, TacticVerdict.Handled)]
+    public async Task One_alone_is_waited_for_no_longer_than_a_cast_takes_while_there_is_mana_to_spare(int mana, TacticVerdict then)
+    {
+        var gun = Armed(CharacterClass.Sorceress, SkillId.FireBall);
+        var f = gun.F;
+        var rule = new EnoughOnItsWay(gun.Shots, f.Monsters, f.Blacklist, f.Clock);
+        var foe = Taking(gun, SkillId.FireBall, 0.8, 1, new Point(120, 100));
+        f.World.Monsters.Add(foe);
+        gun.Shots.Aimed(f.Roles.Character, SkillId.FireBall, foe, foe.Position, starts: true);
+        f.World.Missiles.Add(Missile(gun, SkillId.FireBall, 1, new Point(103, 100)));
+        var tick = f.Context(foe);
+        var player = tick.Player with { Stats = new StatList([.. tick.Player.Stats.Where(s => s.Id is not (StatId.Mana or StatId.MaxMana)), new Stat(StatId.Mana, mana), new Stat(StatId.MaxMana, 100)]) };
+        FightContext Tick() => new(tick.Session, player, foe, () => tick.Grid);
+
+        Assert.Equal(TacticResult.Handled, await rule.TryAsync(Tick()));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(player.CastingFrames / 25.0));
+        Assert.Equal(then, (await rule.TryAsync(Tick())).Verdict);
+    }
+
     // "Why some shots miss": a Slime Prince under the water, in the mode of one standing, took 16 of them in 30 s (2026-12-15).
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress, SkillId.FireBall, MonsterId.SlimePrince, 1)]

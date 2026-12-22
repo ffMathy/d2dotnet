@@ -122,6 +122,11 @@ public sealed class FightSession
     /// <summary>The attacks counted when the log last told how the fight goes (every twelfth).</summary>
     public int AttacksTold { get; set; }
 
+    /// <summary>
+    /// Since when, and after how many attacks, the character waits for what is on its way to a target alone; null when they do not.
+    /// </summary>
+    public (DateTime Since, int Attacks)? WaitingForShots { get; set; }
+
     /// <summary>When the last attack was seen (or a curse's hop put it off).</summary>
     public DateTime LastAttackAt { get; set; }
 
