@@ -214,7 +214,7 @@ public sealed class MonsterQueries
 
     /// <summary>
     /// A monster's resistance: its class's for the difficulty (monstats.txt), with its unique modifiers (magic
-    /// resistant +40 to fire, cold and lightning; fire, cold and lightning enchanted +75 to theirs) and what its stats
+    /// resistant +40 to fire, cold and lightning; fire, cold and lightning enchanted +75 to theirs; not a minion's) and what its stats
     /// add. A random unique's modifiers are not known, so they are not counted.
     /// </summary>
     public int Resistance(Monster monster, StatId resistance)
@@ -229,7 +229,10 @@ public sealed class MonsterQueries
         var info = _data.Monsters.Find(monster.Class);
         var value = info?.ResistancesIn(_acts.KnownAct?.Difficulty ?? Difficulty.Normal).Of(resistance) ?? 0;
         // The modifiers read from memory (any unique or champion), else a super unique's from superuniques.txt.
-        IEnumerable<int> mods = monster.Mods;
+        // (A minion carries its unique's modifiers, not what they add to its resistances: The Arreat Summit's monster bonuses give the
+        // enchantments' +75% to the unique alone, its minions more damage from Nightmare on. Counted for them, the Grand Vizier of Chaos's
+        // Storm Casters, 60% in Normal, read as immune to fire, and the character stood 20 s beside two of them; run3871, 20:46:41.)
+        IEnumerable<int> mods = monster.Type == MonsterType.Minion ? [] : monster.Mods;
         if (monster.Mods.Count == 0 && monster.Type == MonsterType.SuperUnique && info is not null
             && _data.SuperUniques.FirstOrDefault(u => u.MonsterCode == info.Code) is { } unique)
             mods = [unique.Mods.First, unique.Mods.Second, unique.Mods.Third];
@@ -240,7 +243,7 @@ public sealed class MonsterQueries
                 {
                     (8, StatId.FireResist or StatId.ColdResist or StatId.LightningResist) => 40,
                     // (+75 each, as the guides give the enchantments: gamerguides' resistances page, "Fire Enchanted ... Fire
-                    // Resist: 75%"; 50 had the Grand Vizier of Chaos's minions at 110, immune all the same.)
+                    // Resist: 75%".)
                     (9, StatId.FireResist) or (17, StatId.LightningResist) or (18, StatId.ColdResist) => 75,
                     _ => 0,
                 };

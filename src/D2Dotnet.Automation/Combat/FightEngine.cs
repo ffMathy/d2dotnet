@@ -231,7 +231,7 @@ public sealed class FightEngine : IMonsterFight
         // (One of the kind killed: it can be hit here after all.)
         if (outcome == "killed" && first is not null)
         {
-            _blacklist.NoteKilled(_player.Player().Area, first.Class);
+            _blacklist.NoteKilled(_player.Player().Area, first);
         }
         if (session.Notable)
             _proof.Proof($"{name} {outcome}", log: true);

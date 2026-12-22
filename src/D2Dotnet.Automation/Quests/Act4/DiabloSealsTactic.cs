@@ -202,6 +202,7 @@ public sealed class DiabloSealsTactic : IBossTactic
         var bot = _services;
         foreach (var side in Sides)
         {
+            NoteTheDead();
             var shut = side.Seals.Where(s => !Progress.Open.Contains(s) && bot.PresetPosition(s) is not null).ToList();
             if (shut.Count == 0)
             {
@@ -237,6 +238,7 @@ public sealed class DiabloSealsTactic : IBossTactic
                 .RunAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        NoteTheDead();
         for (var hunt = 0; Sides.FirstOrDefault(s => Progress.Alive.Contains(s.Boss)) is { } alive; hunt++)
         {
             if (hunt >= 2)
@@ -245,6 +247,21 @@ public sealed class DiabloSealsTactic : IBossTactic
             await _steps.MarkAsync($"back to {alive.Name} before Diablo", cancellationToken).ConfigureAwait(false);
             await ReadyForAsync(alive, cancellationToken).ConfigureAwait(false);
             await HuntAsync(SpotsOf(alive), cancellationToken).ConfigureAwait(false);
+            NoteTheDead();
+        }
+    }
+
+    // Those killed in any fight of theirs (on the way, beside another seal), or lying dead in sight (their mercenary's kill), are dead:
+    // not only those whose own fight here saw it.
+    private void NoteTheDead()
+    {
+        var corpses = _services.ReadCorpses();
+        foreach (var side in Sides.Where(s => !Progress.Dead.Contains(s.Boss)
+                                              && (_services.Acts.SuperUniqueKilled(s.Boss) || corpses.Any(c => c.SuperUniqueId == s.Boss))))
+        {
+            Progress.Alive.Remove(side.Boss);
+            Progress.Dead.Add(side.Boss);
+            Log($"{Titled(side.Name)} is dead: killed on the way.");
         }
     }
 

@@ -296,3 +296,7 @@ D2Dotnet.Automation.Steps.InstrumentedGameInput.FollowHeld() -> void
 D2Dotnet.Automation.Steps.InstrumentedGameInput.HoldRight() -> System.IDisposable!
 D2Dotnet.Automation.Build.PointSpender.Keys.get -> D2Dotnet.Automation.Combat.SkillKeyBinder?
 D2Dotnet.Automation.Build.PointSpender.Keys.init -> void
+D2Dotnet.Automation.World.TargetBlacklist.WasKilled(int superUnique) -> bool
+D2Dotnet.Automation.World.TargetBlacklist.NoteKilled(D2Dotnet.AreaId area, D2Dotnet.Game.Monster! monster) -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.SuperUniqueKilled.get -> System.Func<int, bool>!
+D2Dotnet.Automation.Quests.ActQuestRoles.SuperUniqueKilled.init -> void

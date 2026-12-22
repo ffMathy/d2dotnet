@@ -23,6 +23,10 @@ public sealed class TargetBlacklist
     // (Diablo killed on the way round the seals, then waited for at the star 4 minutes; run3782, 14:21, 21 December 2026).
     private readonly HashSet<(AreaId, MonsterId)> _killed = [];
 
+    // The super uniques among them, by their row: another of the kind killed is not them (the Infector of Souls killed in an ordinary
+    // fight at 20:28:04, their seal's quest looking for them until it left the game at 20:49:23; run3871, 22 December 2026).
+    private readonly HashSet<int> _superUniquesKilled = [];
+
     /// <summary>A blacklist timed by <paramref name="clock"/>.</summary>
     public TargetBlacklist(IGameClock clock)
     {
@@ -38,10 +42,14 @@ public sealed class TargetBlacklist
         _givenUp.Clear();
         _unhurtGiveUps.Clear();
         _killed.Clear();
+        _superUniquesKilled.Clear();
     }
 
     /// <summary>True when one of <paramref name="kind"/> was killed in <paramref name="area"/> by their fights in this game.</summary>
     public bool WasKilled(AreaId area, MonsterId kind) => _killed.Contains((area, kind));
+
+    /// <summary>True when the super unique of the row <paramref name="superUnique"/> (superuniques.txt) was killed by their fights in this game.</summary>
+    public bool WasKilled(int superUnique) => _superUniquesKilled.Contains(superUnique);
 
     /// <summary>True for one that ran off and is not back (null: none is known of).</summary>
     public Func<UnitId, bool>? RanOff { get; init; }
@@ -69,6 +77,15 @@ public sealed class TargetBlacklist
     {
         var key = (area, kind);
         return _unhurtGiveUps[key] = _unhurtGiveUps.GetValueOrDefault(key) + 1;
+    }
+
+    /// <summary><paramref name="monster"/> killed in the area: its kind can be hit here, and a super unique is known to be dead.</summary>
+    public void NoteKilled(AreaId area, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        NoteKilled(area, monster.Class);
+        if (monster.SuperUniqueId is { } superUnique)
+            _superUniquesKilled.Add(superUnique);
     }
 
     /// <summary>One of the kind killed in the area: it can be hit here after all.</summary>

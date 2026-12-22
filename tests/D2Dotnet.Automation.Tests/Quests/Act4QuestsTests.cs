@@ -356,6 +356,33 @@ public sealed partial class Act4QuestsTests
         Assert.DoesNotContain("TerrorsEndQuest.WaitForDiablo", bot.Clock.Waits);
     }
 
+    // The Infector's own fight ended for a trip to town, an ordinary fight killed them on the way back, and the character looked for
+    // them round their seals until the game was left (run3871, 20:28:04 to 20:49:23, 22 December 2026).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_seal_boss_killed_in_another_fight_or_lying_dead_in_sight_is_not_gone_back_to(bool byTheirFight)
+    {
+        var (bot, services, log) = World();
+        SealsWorld(bot);
+        bot.Undying.Add(new UnitId(96)); // (the Infector's own fight ends with them alive)
+        bot.OnFight = _ =>
+        {
+            if (!services.Acts.Sanctuary.Alive.Contains(36))
+                return;
+            if (byTheirFight)
+                bot.SuperUniquesKilled.Add(36);
+            else
+                bot.Put("Corpses", new List<Monster> { Unit(MonsterId.VenomLord, bot.Player().Position, MonsterType.SuperUnique, id: 96, superUnique: 36) });
+        };
+
+        await Assert.ThrowsAsync<NavigationStuckException>(async () => await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Contains("The Infector of Souls is dead: killed on the way.", log.Lines);
+        Assert.DoesNotContain(log.Lines, l => l.Contains("still alive: back to them", StringComparison.Ordinal));
+        Assert.Contains("TerrorsEndQuest.WaitForDiablo", bot.Clock.Waits);
+    }
+
     [Fact]
     public async Task Hurt_the_character_is_healed_in_town_before_a_seal_that_calls_a_boss_is_opened()
     {

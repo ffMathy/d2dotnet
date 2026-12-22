@@ -40,7 +40,8 @@ public sealed partial class HazardService
     {
         if (Monsters is not { } monsters)
             return [];
-        bool Explodes(Monster m) => monsters.ExplodesOnDeath(m) || m.Mods.Contains((int)MonsterMod.FireEnchanted);
+        // (A fire enchanted unique, not its minions, who carry its modifiers: The Arreat Summit's monster bonuses.)
+        bool Explodes(Monster m) => monsters.ExplodesOnDeath(m) || m.Type != MonsterType.Minion && m.Mods.Contains((int)MonsterMod.FireEnchanted);
         if (monsters.Enemies(player.Position, SeenWithin).Any(Explodes))
             _explosiveSeen = Now();
         else if (Now() - _explosiveSeen > Dying)

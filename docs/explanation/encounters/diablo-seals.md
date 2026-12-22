@@ -18,13 +18,13 @@ Infector of Souls) are dead. The sanctuary's layout differs per game, and a seal
    for a boss. One second within 45 missed Lord De Seis.
 4. **Each seal boss** is fought with the [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter), then what is left of their pack, then the loot. One still alive
    after the fight is gone back to, twice at most, before Diablo is waited for.
-5. **The Grand Vizier is fire enchanted**, and so are the Storm Casters about them: +75 fire resistance on a kind that resists 60%
-   of fire in Normal and 75% in Nightmare, so no fire hurts any of them, in any game. A build whose attacks do not hurt them
+5. **The Grand Vizier is fire enchanted**: +75 fire resistance on a kind that resists 60% of fire in Normal and 75% in Nightmare,
+   so no fire hurts them, in any game. The Storm Casters about them do not get the +75, and fire takes them down, slowly. A build whose attacks do not hurt them
    leaves them to the mercenary ([`MercenaryBossFight`](xref:D2Dotnet.Automation.Combat.MercenaryBossFight)): the character fights their guards and stays near. Without a living
    mercenary the character goes to town for them before that side, twice a game at most. A boss immune to them only by a modifier rolled
    for this game, whom the mercenary does not kill, is left with the game: the next one rolls them anew. One immune in every
    game is not, as another game would bring them back the same. The Trap Assassin takes up Lightning Sentry at 24 in Normal
-   for this pack: their fire traps never hurt it.
+   for this pack: their fire traps never hurt the Vizier.
 6. **Mana before Diablo.** The character fills it to 70% and goes to the star. Once the character met them with 2%, after the teleports between the
    seals.
 7. **The wait**, up to 20 seconds. If they do not come, a seal boss was missed: the character goes round the seals of those not seen dead

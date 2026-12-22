@@ -108,6 +108,19 @@ public sealed partial class CombatTests
         Assert.False(f.Blacklist.Hopeless(f.Player, locust));
     }
 
+    [Fact]
+    public void A_super_unique_killed_is_known_until_the_game_ends_another_of_its_kind_is_not_taken_for_it()
+    {
+        var f = new Fixture();
+        f.Blacklist.NoteKilled(AreaId.ChaosSanctuary, Foe(1, Here, kind: MonsterId.VenomLord));
+        Assert.True(f.Blacklist.WasKilled(AreaId.ChaosSanctuary, MonsterId.VenomLord));
+        Assert.False(f.Blacklist.WasKilled(36));
+        f.Blacklist.NoteKilled(AreaId.ChaosSanctuary, Foe(2, Here, kind: MonsterId.VenomLord) with { SuperUniqueId = 36 });
+        Assert.True(f.Blacklist.WasKilled(36));
+        f.Blacklist.ForgetGame();
+        Assert.False(f.Blacklist.WasKilled(36));
+    }
+
     // ---- ThreatTracker ----
 
     [Fact]

@@ -99,6 +99,20 @@ public class EngagementTests
         Assert.Equal(ThreatGrade.Harmless, engagement.Landing(ThreatAssessmentTests.Sorceress12(AreaId.TowerCellarLevel3), [new Point(150, 100)], pack, ends: false).Grade);
     }
 
+    // (The Storm Casters about the Grand Vizier of Chaos carry their fire enchantment, and were left alone as immune; run3871, 20:46:41.)
+    [GoldenFact]
+    public void An_enchantment_adds_to_its_uniques_resistance_not_to_the_minions_that_carry_it()
+    {
+        var queries = new MonsterQueries(new NavWorld(() => null).Reader, GoldenGame.Install!.Data, new ThreatAssessmentTests.Acts(Difficulty.Normal), new Lazy<IHurtCheck>(() => throw new NotSupportedException()));
+        foreach (var (mod, resistance) in new[] { (MonsterMod.FireEnchanted, StatId.FireResist), (MonsterMod.LightningEnchanted, StatId.LightningResist), (MonsterMod.ColdEnchanted, StatId.ColdResist) })
+        {
+            var plain = ThreatAssessmentTests.One(7, MonsterId.StormCaster, Here);
+            var own = queries.Resistance(plain, resistance);
+            Assert.Equal(own + 75, queries.Resistance(plain with { Type = MonsterType.Unique, Mods = [(int)mod] }, resistance));
+            Assert.Equal(own, queries.Resistance(plain with { Type = MonsterType.Minion, Mods = [(int)mod] }, resistance));
+        }
+    }
+
     // (A chest or an item beside which one is on its way to blow up is let lie until it is down: 279 of their 771 at 23:51:39.)
     [GoldenFact]
     public void One_on_the_run_to_blow_up_counts_from_farther_off()
