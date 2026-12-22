@@ -182,6 +182,9 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     /// <summary>How near a point <see cref="MoveToAsync(Point, CancellationToken)"/> counts as reached, in subtiles.</summary>
     internal const int ThereWithin = 3;
 
+    // Pressing move and not a subtile moved for this long: something is in the way that the map does not show.
+    private static readonly TimeSpan StuckAfter = TimeSpan.FromMilliseconds(400);
+
     // How near a step's goal short of the path's end counts as reached.
     private const int ShortOfTheEnd = 4;
 
@@ -201,7 +204,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             last++;
         var goal = path[last];
         var lifeAtStart = _player.Player().GetStat(StatId.Life) ?? 0;
-        var stepStart = Now();
+        var (stepStart, stoodAt) = (Now(), start);
         // (The game's reads of the cursor and keys at the step's start: a stall logs them again, to see whether the game
         // still asks for the cursor.)
         var stallInput = _stalls.Watch();
@@ -256,13 +259,17 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
 
             _arrival.NoteFirstMove(player.Area, "walking");
 
-            // Not a subtile moved after 0.4 s of pressing: the step ends (the character stood 2.5 s pressing move, a dialog or a
-            // panel in the way of the keys), and the walk looks again.
+            // Not a subtile moved in the last 0.4 s of pressing: the step ends (the character stood 2.5 s pressing move, a dialog or
+            // a panel in the way of the keys), and the walk looks again.
+            // (Wherever the character came to stand, not only where the step began: after one subtile the rest of the 2.5 s was
+            // pressed for nothing, six times in 25 minutes, once with six Storm Casters about them, run3871 20:30:09.)
             // (Not while in an action the game finishes first: the key is not taken then, MoveToAsync's own note.)
-            if (player.IsInAction)
-                stepStart = Now();
-            if (Now() - stepStart > TimeSpan.FromMilliseconds(400) && player.Position == start)
+            if (player.IsInAction || player.Position != stoodAt)
+                (stepStart, stoodAt) = (Now(), player.Position);
+            if (Now() - stepStart > StuckAfter)
             {
+                if (player.Position != start)
+                    return player.Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
                 var panel = _reader.ReadMenus().IsAnyPanelOpen;
                 // (Why the character stood: logged to find the cause of these stalls.)
                 Log(_logger, $"Walk stalled at {player.Position} (mode {player.Mode}) aiming at {AimAlong(path, at, last, player.Position)}: "
@@ -291,29 +298,29 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
 
     /// <summary>
     /// Runs straight at <paramref name="point"/> (force move) for up to 2.5 s: true once within 3 of it, or nearer; false
-    /// when not a subtile moved after 0.4 s.
+    /// when the character stood 0.4 s before that.
     /// </summary>
     /// <param name="point">Where to.</param>
     /// <param name="cancellationToken">Ends the waits early (no default: the public API keeps one overload with optional parameters).</param>
     public async Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken)
     {
         var start = _player.Player().Position;
-        var began = Now();
+        var (began, stoodAt) = (Now(), start);
         var deadline = Now().AddSeconds(2.5);
         while (Now() < deadline)
         {
             var player = _player.Player();
             if (player.Position.DistanceTo(point) <= ThereWithin)
                 return true;
-            // Not a subtile moved after 0.4 s of pressing (against a wall the map does not show, a monster in the way):
+            // Not a subtile moved in the last 0.4 s of pressing (against a wall the map does not show, a monster in the way):
             // given up, not pressed for the whole 2.5 s (4.5 s stood "round the wall" in a fight, twice over).
             // (Time in an action the game finishes first (a blow's recovery, a swing) is not time pressing: the key is not
             // taken then. Hit by Sand Warriors and lightning bugs, four of them were given up in 3 s, "could not get closer",
             // each 0.4 s spent flinching, run3681 23:51:50-53.)
-            if (player.IsInAction)
-                began = Now();
-            if (Now() - began > TimeSpan.FromMilliseconds(400) && player.Position == start)
-                return false;
+            if (player.IsInAction || player.Position != stoodAt)
+                (began, stoodAt) = (Now(), player.Position);
+            if (Now() - began > StuckAfter)
+                return player.Position.DistanceTo(point) < start.DistanceTo(point) - 2;
             await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
             _aim.Aim(player.Position, point, aimHeight: 0);
             _input.Press(_keys().ForceMove);

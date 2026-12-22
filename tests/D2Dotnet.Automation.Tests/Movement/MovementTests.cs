@@ -773,6 +773,26 @@ public sealed class MovementTests
         Assert.Contains("watch input", legacy.Calls);
     }
 
+    // (Run3871: one subtile on and then something in the way, the move key was pressed for the rest of the 2.5 s.)
+    [Fact]
+    public async Task A_walk_blocked_on_its_way_ends_as_soon_as_one_blocked_at_its_start()
+    {
+        foreach (var straight in new[] { false, true })
+        {
+            var (walk, legacy, input, clock, _) = Walk();
+            var steps = 0;
+            input.OnKey = key =>
+            {
+                if (key == ForceMoveKey && steps++ < 1)
+                    legacy.StepTowardAim(1);
+            };
+            var path = Enumerable.Range(0, 21).Select(i => new Point(100 + i, 100)).ToList();
+            var began = clock.Time.GetUtcNow();
+            Assert.False(straight ? await walk.MoveToAsync(new Point(120, 100), CancellationToken.None) : await walk.FollowPathAsync(path, 20));
+            Assert.InRange((clock.Time.GetUtcNow() - began).TotalMilliseconds, 400, 900);
+        }
+    }
+
     [Fact]
     public async Task Hit_on_the_way_is_noted_for_the_walk()
     {
