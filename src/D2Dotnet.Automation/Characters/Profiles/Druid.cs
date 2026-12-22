@@ -41,11 +41,15 @@ public static partial class Profiles
         Phases =
         [
             // From their first point in Fissure (12): the ground split under the target, eruptions all round it; Firestorm
-            // and Molten Boulder behind it (the cheapest for a weak monster).
-            new CombatPhase(SkillId.Fissure, new CombatStyle(CombatKind.Ranged, CastRange: 12, MissileHalfWidth: 0.75, MeleeIsFallback: true),
+            // and Molten Boulder behind it (the cheapest for a weak monster). It comes down where it is aimed, so it reaches as
+            // far as the build casts: 15, as far as Firestorm's waves run (missiles.txt: 40 frames at 8). At the 12 guessed
+            // before, no boss could be kept 11 away and still be shot at, so the character stepped back from none: 103 s at
+            // arm's length of Izual, 1757 life lost (run3869 19:34:04-19:35:46, 22 December 2026).
+            new CombatPhase(SkillId.Fissure, new CombatStyle(CombatKind.Ranged, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.Fissure, SkillId.Firestorm, SkillId.MoltenBoulder])),
-            // From the respec (Tornado, 38): the whirlwinds that go on through every monster.
-            new CombatPhase(SkillId.Tornado, new CombatStyle(CombatKind.Ranged, CastRange: 12, MissileHalfWidth: 0.75, MeleeIsFallback: true),
+            // From the respec (Tornado, 38): the whirlwinds that go on through every monster (75 frames at 8, 28 far; cast from
+            // where Fissure was).
+            new CombatPhase(SkillId.Tornado, new CombatStyle(CombatKind.Ranged, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.Tornado])),
         ],
         // Cyclone Armor (it soaks fire, cold and lightning damage) from their first point in it, after the respec.

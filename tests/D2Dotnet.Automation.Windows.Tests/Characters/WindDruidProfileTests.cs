@@ -63,14 +63,14 @@ public sealed class WindDruidProfileTests
         // From its first point: Fissure first, Firestorm and Molten Boulder behind it, from further off.
         var fissure = Druid.AsPlayed(Character(12, skills: [(SkillId.Firestorm, 9), (SkillId.MoltenBoulder, 2), (SkillId.Fissure, 1)]));
         Assert.Equal([SkillId.Fissure, SkillId.Firestorm, SkillId.MoltenBoulder], fissure.Skills.Attacks);
-        Assert.Equal((CombatKind.Ranged, 12), (fissure.Style.Kind, fissure.Style.CastRange));
+        Assert.Equal((CombatKind.Ranged, 15), (fissure.Style.Kind, fissure.Style.CastRange));
         // The provider gives the phase the character plays.
         Assert.Equal([SkillId.Fissure, SkillId.Firestorm, SkillId.MoltenBoulder],
             CharacterProfileProvider.Default.For(Character(12, skills: [(SkillId.Fissure, 1)])).Skills.Attacks);
         // After the respec: Tornado (the last phase the character has points in).
         var tornado = Druid.AsPlayed(Character(38, skills: [(SkillId.Tornado, 15), (SkillId.Hurricane, 9)]));
         Assert.Equal([SkillId.Tornado], tornado.Skills.Attacks);
-        Assert.Equal((CombatKind.Ranged, 12), (tornado.Style.Kind, tornado.Style.CastRange));
+        Assert.Equal((CombatKind.Ranged, 15), (tornado.Style.Kind, tornado.Style.CastRange));
         // The ranged tactics are theirs in every phase.
         var ranged = new ForCombatKinds(new NoTactic(), CharacterProfileProvider.Default, ForCombatKinds.RangedKinds);
         Assert.True(ranged.AppliesTo(Druid));

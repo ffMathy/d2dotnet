@@ -143,6 +143,9 @@ public sealed class MonsterQueries
     /// <summary>True when a kill of <paramref name="monster"/> still gives their experience worth fighting for (<see cref="WorthFightingFor"/>).</summary>
     public bool GivesExperience(MainPlayer player, Monster monster) => ExperienceWorth(player, monster) is not { } worth || worth >= WorthFightingFor;
 
+    /// <summary>True for Act IV's trapped souls: fire-spitting traps in the walls, which come after nobody and which nothing hurts, a mercenary neither.</summary>
+    internal static bool InTheWall(Monster monster) => monster.Class is MonsterId.TrappedSoul or MonsterId.TrappedSoul2;
+
     /// <summary>True when hitting the monster lets loose lightning: Lightning Enchanted, or a scarab beetle.</summary>
     // (Moved to D2Dotnet.Game.MonsterTraits.ShocksWhenHit, stage 11.)
     public static bool ShocksWhenHit(Monster monster) => monster.ShocksWhenHit();
@@ -155,7 +158,7 @@ public sealed class MonsterQueries
     public bool IsImmune(MainPlayer player, Monster monster)
     {
         ArgumentNullException.ThrowIfNull(monster);
-        return monster.Class is MonsterId.TrappedSoul or MonsterId.TrappedSoul2 || !_hurt.Value.CanHurt(player, monster);
+        return InTheWall(monster) || !_hurt.Value.CanHurt(player, monster);
     }
 
     /// <summary>

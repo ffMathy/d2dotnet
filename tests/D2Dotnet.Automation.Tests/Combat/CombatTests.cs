@@ -416,6 +416,33 @@ public sealed partial class CombatTests
         Assert.Equal(2, asked);
     }
 
+    // (Eight seconds beside three of them in the Plains of Despair; run3870 19:37:50, 22 December 2026.)
+    [GoldenFact]
+    public async Task A_trapped_soul_in_the_wall_is_not_waited_for_to_be_killed_by_the_mercenary()
+    {
+        Assert.True(await Waited(MonsterId.Zombie) >= TimeSpan.FromSeconds(8));
+        Assert.Equal(TimeSpan.Zero, await Waited(MonsterId.TrappedSoul));
+
+        static async Task<TimeSpan> Waited(MonsterId kind)
+        {
+            var f = new Fixture(GoldenGame.Install!.Data);
+            f.World.Monsters.Add(Foe(1, new Point(108, 100), kind: kind));
+            f.Roles.Unhurt.Add(new UnitId(1));
+            var clearer = new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter)
+                { Clock = f.Clock, Movement = f.Movement, Mercenary = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = false } };
+            var began = f.Clock.Fake.GetUtcNow();
+            var fight = clearer.FightNearbyAsync(20);
+            for (var i = 0; i < 1000 && !fight.IsCompleted; i++)
+            {
+                f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(50));
+                await Task.Yield();
+            }
+
+            await fight;
+            return f.Clock.Fake.GetUtcNow() - began;
+        }
+    }
+
     // ---- Fixture ----
 
     private static Monster Foe(uint id, Point at, MonsterId kind = MonsterId.Zombie, MonsterType type = MonsterType.Normal, int life = 100,

@@ -281,6 +281,21 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(f.World.Monsters[0]))));
     }
 
+    // (Izual at arm's length for 103 s, run3869, 22 December 2026: their build's reach was too short for the rule.)
+    [Fact]
+    public async Task A_Druid_who_casts_Fissure_or_Tornado_steps_back_from_a_boss_too()
+    {
+        foreach (var phase in D2Dotnet.Automation.Characters.Profiles.WindDruid.Phases)
+        {
+            var f = new Fixture();
+            var boss = Foe(1, new Point(102, 100), type: MonsterType.SuperUnique);
+            f.World.Monsters.Add(boss);
+            var context = f.Context(boss, reach: phase.Style.CastRange);
+            Assert.Equal(TacticResult.Handled, await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines).TryAsync(context));
+            Assert.InRange(Assert.Single(f.Movement.Moves).To.DistanceTo(boss.Position), 11, phase.Style.CastRange);
+        }
+    }
+
     [Fact]
     public async Task A_teleport_away_from_a_boss_goes_back_the_way_the_character_came()
     {
@@ -668,8 +683,8 @@ public sealed partial class FightEngineTests
         public CurseEvasion Curse() => new(Monsters, Hazards, Roles, Movement, Reporter, Clock, CurseLines);
 
         /// <summary>A first tick of a fight of <paramref name="target"/>.</summary>
-        public FightContext Context(Monster target) =>
-            new(new FightSession(target.Id, target, target.Class.ToString(), Now, Now.AddSeconds(12)), Roles.Character, target, Roles.GridHere);
+        public FightContext Context(Monster target, int reach = RangedPositioning.CastRange) =>
+            new(new FightSession(target.Id, target, target.Class.ToString(), Now, Now.AddSeconds(12)), Roles.Character, target, Roles.GridHere) { Reach = reach };
     }
 
     /// <summary>

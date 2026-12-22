@@ -99,7 +99,9 @@ public sealed class AreaClearer : INearbyFight
         // further round a wall than the character would. Run2943 21:17:48-21:17:57, the Tower Cellar: the Countess, immune to both
         // their elements in Hell, 38 off but round a wall; 8 s of "keeping clear" while they never came near them.)
         List<Monster> Left() => _monsters.Enemies(_player.Player().Position, range + ImmuneClose)
-            .Where(m => _monsters.IsImmune(_player.Player(), m) && !_blacklist.GivenUp(m.Id) && worth?.Invoke(m) != false
+            // (Not the trapped souls in the walls, which no mercenary hurts either: 8 s of waiting for three of them beside Izual,
+            // run3870 19:37:50-19:37:58, 22 December 2026.)
+            .Where(m => _monsters.IsImmune(_player.Player(), m) && !MonsterQueries.InTheWall(m) && !_blacklist.GivenUp(m.Id) && worth?.Invoke(m) != false
                 && ThreatTracker.InReach(_grid.GridHere(), _player.Player().Position, m.Position, RangedPositioning.MissileHalfWidth)).ToList();
         var left = Left();
         if (left.Count == 0)

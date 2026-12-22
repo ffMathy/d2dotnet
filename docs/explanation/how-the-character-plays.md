@@ -144,6 +144,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
 - **Where the character flees to**: every hop away from monsters lands as far as the character can from all those near any spot the character could hop
   to, not only those round them, so the character does not draw in a pack just beyond; never in fire, a hydra or a trap when there is
   clear ground; and back over ground the character has already been over before new ground.
+- **A portal standing for the long fights**: at each act boss, at the High Council and in the Plains of Despair, where Izual is, the
+  character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
 - **A town portal away from them**: with a pack or a boss round them, the character hops clear of them before the character opens a town
   portal, the one the character leaves standing as a way out before a boss fight too, so the character is not struck while it opens, and their way back through it does not come out among them again (they stand
   where the character left them while the character is in town). On the way out, a monster whose attacks reach past that distance anyway

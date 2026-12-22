@@ -145,5 +145,5 @@ public sealed partial class Walker
     public static int PackWithin(bool tripEnds) => tripEnds ? 16 : 8;
 
     // Act IV's trapped souls: in the walls, they come after nobody (the monsters the character cannot hurt that walk do, and count where the character lands).
-    private static bool InTheWall(Monster monster) => monster.Class is MonsterId.TrappedSoul or MonsterId.TrappedSoul2;
+    private static bool InTheWall(Monster monster) => MonsterQueries.InTheWall(monster);
 }
