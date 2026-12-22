@@ -36,6 +36,19 @@ public sealed class OwnWeaponTests
         Assert.False(equipment.HasOldWeapon);
     }
 
+    // (The named mace, "could not be collected" for nine seconds, run3884 00:11:08.)
+    [Fact]
+    public void A_name_or_more_sockets_on_the_item_show_the_givers_work_done()
+    {
+        var mace = new Item { Class = ItemId.Mace, Quality = ItemQuality.Unique };
+        Item With(int sockets) => mace with { Stats = new StatList([new Stat(StatId.NumSockets, sockets)]) };
+        Assert.True(QuestWeapons.WorkedOn(mace, mace with { IsPersonalized = true }));
+        Assert.True(QuestWeapons.WorkedOn(mace, With(2)));
+        Assert.False(QuestWeapons.WorkedOn(mace, mace));
+        Assert.False(QuestWeapons.WorkedOn(With(2), With(2)));
+        Assert.False(QuestWeapons.WorkedOn(mace with { IsPersonalized = true }, mace with { IsPersonalized = true }));
+    }
+
     [Fact]
     public void Something_picked_up_into_their_empty_hand_does_not_stand_in_for_their_weapon()
     {

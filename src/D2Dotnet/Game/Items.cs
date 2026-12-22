@@ -148,6 +148,9 @@ public sealed record Item
     /// <summary>True for an ethereal item.</summary>
     public bool IsEthereal { get; init; }
 
+    /// <summary>True for an item that bears a character's name (Anya's personalizing).</summary>
+    public bool IsPersonalized { get; init; }
+
     /// <summary>True for an identified item.</summary>
     public bool IsIdentified { get; init; }
 

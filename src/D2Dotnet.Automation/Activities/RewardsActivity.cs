@@ -28,6 +28,7 @@ public sealed class RewardsActivity : QuestActivity
 
     // Rewards that could not be collected in this run: not tried again (the quest would never end).
     private readonly ISet<QuestId> _failed;
+    private readonly HashSet<(QuestId, Difficulty)> _collected = [];
 
     /// <summary>
     /// The rewards of <paramref name="act"/>, the items for an anvil judged by <paramref name="items"/>; those that could
@@ -58,7 +59,7 @@ public sealed class RewardsActivity : QuestActivity
     private List<QuestId> Pending()
     {
         var bot = Services;
-        return Givers.Keys.Where(q => q.Act() == _act && !_failed.Contains(q) && !(q == QuestId.Act1ToolsOfTheTrade && NothingToImbue()) && !QuestRewards.IsGivenByTheJourney(q)
+        return Givers.Keys.Where(q => q.Act() == _act && !_failed.Contains(q) && !_collected.Contains((q, bot.Difficulty)) && !(q == QuestId.Act1ToolsOfTheTrade && NothingToImbue()) && !QuestRewards.IsGivenByTheJourney(q)
                                       && (bot.QuestState(q) & QuestStatus.RewardPending) != 0
                                       // (Larzuk's sockets keep until the character has the base they are for: once given they are gone, and
                                       // any item without sockets was handed over, their worn helmet first.)
@@ -106,6 +107,8 @@ public sealed class RewardsActivity : QuestActivity
                 continue;
             }
 
+            // (The quest log may say it waits for some seconds more: not asked for again.)
+            _collected.Add((quest, bot.Difficulty));
             q.Log($"The {quest} reward is collected.");
             await Services.ProofQuestLogAsync($"{quest} reward", cancellationToken).ConfigureAwait(false);
         }

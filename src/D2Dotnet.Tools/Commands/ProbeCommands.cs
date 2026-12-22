@@ -121,7 +121,7 @@ public sealed class GearProbe : LiveProbeCommand
                 ItemQuality.Unique => data.UniqueItems.Find(item.FileIndex) is { } unique ? $" \"{unique.Name}\"" : "",
                 _ => "",
             };
-            output.WriteLine($"{item.Location} {item.Position}: {item.Quality} {(item.IsEthereal ? "ethereal " : "")}{item.Class}{named}{(item.IsIdentified ? "" : " (unidentified)")}, score {gear.Score(item, gearPlayer.Class):F0}"
+            output.WriteLine($"{item.Location} {item.Position}: {item.Quality} {(item.IsEthereal ? "ethereal " : "")}{(item.IsPersonalized ? "personalized " : "")}{item.Class}{named}{(item.IsIdentified ? "" : " (unidentified)")}, score {gear.Score(item, gearPlayer.Class):F0}"
                              + (gain is { } g ? $", the set {g:+0;-0} with it{(game.Outfits.Best().Holds(item.Id) ? " (in their best outfit)" : "")}" : "")
                              + (arguments.Flag("stats")
                                  ? $" | {string.Join(", ", item.Stats.Where(st => st.Id is not (StatId.Durability or StatId.MaxDurability or StatId.Quantity)).Select(st => st.Layer == 0 ? $"{st.Id}={st.Value}" : $"{st.Id}[{st.Layer}]={st.Value}"))}"

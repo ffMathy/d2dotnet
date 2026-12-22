@@ -294,6 +294,7 @@ public sealed partial class GameReader
                     Page = page,
                     IsEthereal = (0x00400000 & flags) != 0,
                     IsIdentified = (0x00000010 & flags) != 0,
+                    IsPersonalized = (0x01000000 & flags) != 0,
                     IsBroken = (0x00000100 & flags) != 0,
                     IsRuneword = (0x04000000 & flags) != 0,
                     // The set or unique row (item data +0x34; Sigon's Guard read 40, its row in setitems.txt).

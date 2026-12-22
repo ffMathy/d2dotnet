@@ -201,7 +201,10 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         var before = _reader.ReadInventory().Items.Select(i => i.Id).ToHashSet();
         // The giver's work is back: a new unit of the item's kind (the imbued one is a new unit at once, while the quest log
         // says the reward waits a few seconds more: the wait below ran out its 4 s at every imbue, run3675 22:49:48-52).
-        bool Back() => _reader.ReadInventory().Items.Any(i => i.Class == item.Class && !before.Contains(i.Id));
+        // Anya and Larzuk hand the same unit back, with the name or the sockets on it: seen on the item, for the quest log says so only
+        // some seconds later (the named mace called "could not be collected" after 9 s, run3884 00:11:08-00:11:26).
+        bool Back() => _reader.ReadInventory().Items.Any(i => i.Class == item.Class && (!before.Contains(i.Id) || i.Id == item.Id && WorkedOn(item, i)));
+        var done = false;
         foreach (var button in new[] { AcceptButton, (AcceptButton.X, 1073) })
         {
             // (What the anvil shows before and after its button, to find why Anya hands an item back with the reward still
@@ -211,25 +214,26 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
             _ui.ClickLeftPanel(button);
             // (Until the reward no longer waits or the item is back; 4 s caps a button that missed.)
             await _clock.UntilAsync(() => !Waiting(quest) || Back(), TimeSpan.FromSeconds(4), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
+            done = !Waiting(quest) || Back();
             Log(_logger, $"{what}: after the button: {Seen()}.");
-            if (!Waiting(quest) || Back() || quest == QuestId.Act1ToolsOfTheTrade)
+            if (done || quest == QuestId.Act1ToolsOfTheTrade)
                 break;
         }
 
         // (The item handed over is gone from their items once the giver has it: the imbued one comes back as a new unit.
         // 500 ms caps it, the fixed wait it was.)
-        await _clock.UntilAsync(() => !_reader.ReadInventory().Items.Any(i => i.Id == item.Id), TimeSpan.FromMilliseconds(500),
-            "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
+        if (!done)
+            await _clock.UntilAsync(() => !_reader.ReadInventory().Items.Any(i => i.Id == item.Id), TimeSpan.FromMilliseconds(500),
+                "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
         _panels.ClosePanels();
         await _cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (quest != QuestId.Act1ToolsOfTheTrade)
         {
-            Log(_logger, Waiting(quest) ? $"{what}: the {item.Class} handed over, the reward still waiting." : $"{what}: the {item.Class} is done.");
+            Log(_logger, done ? $"{what}: the {item.Class} is done." : $"{what}: the {item.Class} handed over, the reward still waiting.");
             // (What the character took off for it is worn again: the ring and the circlet the character took off for Anya stayed in their bag,
             // run3790-3791, 21 December 2026.)
-            if (Waiting(quest))
-                await _bus.InvokeAsync(new WearUpgrades(), cancellationToken).ConfigureAwait(false);
-            return !Waiting(quest);
+            await _bus.InvokeAsync(new WearUpgrades(), cancellationToken).ConfigureAwait(false);
+            return done;
         }
 
         // The imbued item comes back as a new unit (a new id), rare; the quest log may still say the reward waits a while.
@@ -238,6 +242,10 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         Log(_logger, rare is not null ? $"Imbued: the {item.Class} came back rare." : $"Imbued: no rare {item.Class} came back.");
         return rare is not null || !Waiting(quest);
     }
+
+    // The giver's work on the same unit: a name on it, or more sockets.
+    internal static bool WorkedOn(Item before, Item now) =>
+        now.IsPersonalized && !before.IsPersonalized || (now.GetStat(StatId.NumSockets) ?? 0) > (before.GetStat(StatId.NumSockets) ?? 0);
 
     /// <summary>
     /// The weapon worn before Khalim's Will back in its slot (the will is no use once the orb is smashed: the character went to
