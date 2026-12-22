@@ -46,8 +46,9 @@ On the way out to town it is the same: a few steps off the line before the porta
 ## The Bone Prison
 
 Diablo shuts the character in with a Bone Prison and turns the lightning on it. Its four pieces are walls, not monsters: they are
-no guards of the boss, no pack and no danger. A character who cannot teleport out breaks the nearest piece before
-anything else ([`BreakOut`](xref:D2Dotnet.Automation.Combat.BreakOut)), and one who has to go home from inside opens a portal between the bars rather than
+no guards of the boss, no pack and no danger. A character who cannot teleport out goes on casting at
+Diablo when the skill lands over the bars (a Fissure, not a bolt), and else breaks the nearest piece before
+anything else ([`BreakOut`](xref:D2Dotnet.Automation.Combat.BreakOut)); one who has to go home from inside opens a portal between the bars rather than
 walk to the one standing beyond them.
 
 ## Change it

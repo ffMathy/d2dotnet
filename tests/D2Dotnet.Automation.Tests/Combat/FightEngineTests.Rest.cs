@@ -81,7 +81,7 @@ public sealed partial class FightEngineTests
     public async Task Shut_in_by_a_bone_prison_its_nearest_piece_is_broken_and_none_of_it_is_an_enemy()
     {
         var f = new Fixture();
-        var attack = new KeptAttack();
+        var attack = new KeptAttack { StopsAtFirst = true };
         f.Movement.Blink = false;
         var tactic = new BreakOut(f.Monsters, attack, f.Movement, f.Reporter, f.Clock);
         var target = Foe(1, new Point(110, 100), MonsterId.Diablo, MonsterType.Unique);
@@ -94,6 +94,10 @@ public sealed partial class FightEngineTests
         Assert.Empty(PlainBossTactic.GuardsToFight(Here, target, f.World.Monsters, _ => false));
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
         Assert.Equal(["attack 4"], attack.Attacks);
+        // What lands over the bars goes at the boss itself. (Diablo at 3 %, run3879.)
+        var over = new KeptAttack();
+        Assert.Equal(TacticResult.Handled, await new BreakOut(f.Monsters, over, f.Movement, f.Reporter, f.Clock).TryAsync(f.Context(target)));
+        Assert.Equal(["attack 1"], over.Attacks);
         // One who can teleport is out without breaking anything.
         f.Movement.Blink = true;
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(target)));

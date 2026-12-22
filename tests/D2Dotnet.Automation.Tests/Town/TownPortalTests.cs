@@ -245,6 +245,22 @@ public sealed class TownPortalTests
         Assert.Contains(game.Objects, o => o.Id == new UnitId(99));
     }
 
+    // (An old one 3 off, beyond the bars of a Bone Prison, was taken for the new one and none was cast: run3879 22:24:10.)
+    [Fact]
+    public async Task A_portal_already_standing_beside_them_is_not_taken_for_the_one_being_opened()
+    {
+        var (service, _, game) = Make();
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        game.MoveTo(AreaId.DurielsLair);
+        game.Objects.Add(Portal(1, game.Player!.Position, "Another"));
+        await TownPortalTripHandler.Handle(new TakePortalHome("for a test"), service, default);
+        Assert.Contains(game.Objects, o => o.Id == new UnitId(99));
+    }
+
     [Fact]
     public async Task Back_through_their_portal_only_to_its_own_area()
     {

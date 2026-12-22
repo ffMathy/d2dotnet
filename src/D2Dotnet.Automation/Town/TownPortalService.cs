@@ -707,10 +707,13 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var started = Now();
         Last = new PortalTimes { Cast = started };
         var deadline = started.AddSeconds(4);
+        // (Only a new one: the old one 3 off beyond the bars of a Bone Prison was taken for it, "open after 2 ms", with no cast made;
+        // run3879 22:24:10, 22 December 2026.)
+        var standingBefore = _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal).Select(o => o.Id).ToHashSet();
         while (Now() < deadline)
         {
             var me = Player();
-            if (_reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal
+            if (_reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && !standingBefore.Contains(o.Id)
                     && (me.Position.DistanceTo(o.Position) < 8 || castAt is { } at && at.DistanceTo(o.Position) < 8)))
             {
                 Log(_logger, $"Town portal open {(Now() - started).TotalMilliseconds:F0} ms after the first key.");

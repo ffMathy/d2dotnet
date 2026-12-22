@@ -2,17 +2,19 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// Shut in by a Bone Prison: the nearest piece of it is broken before anything else, as no step aside, out of a beam or home gets
-/// past the bars. A character who can teleport is out without it.
+/// Shut in by a Bone Prison, no step aside, out of a beam or home gets past the bars: a boss their skill lands on over the bars is struck
+/// on, and else the nearest piece is broken before anything else. A character who can teleport is out without it.
 /// </summary>
 // (Diablo's, the Chaos Sanctuary, 22 December 2026, run3877 22:03:18: caged with the red lightning on them, the character tried to step
-// aside and to walk to a portal 3 off beyond the bars, 100% to 38% in two seconds, and left the game with Diablo at 21%.)
+// aside and to walk to a portal 3 off beyond the bars, 100% to 38% in two seconds, and left the game with Diablo at 21%.
+// Diablo at 3 %, 8 off, two casts from their end: both went at the bars, and the game was left; run3879 22:24:09, the same day.)
 public sealed class BreakOut : IFightTactic
 {
     private readonly MonsterQueries _monsters;
@@ -55,6 +57,18 @@ public sealed class BreakOut : IFightTactic
         var (session, player) = (context.Session, context.Player);
         if (_monsters.CagedBy(player.Position) is not { } bar || _movement.Can(MobilityKind.Blink))
             return TacticResult.Pass;
+        var target = context.Target;
+        if (target.Type is MonsterType.Unique or MonsterType.SuperUnique && !_attack.StopsAtFirstHit(player, target) && !_attack.Melees(player, target)
+            && player.Position.DistanceTo(target.Position) <= context.Reach && context.Grid.IsLineClear(player.Position, target.Position, RangedPositioning.MissileHalfWidth))
+        {
+            await Steps.MarkAsync($"over the bars at {session.Said}", cancellationToken).ConfigureAwait(false);
+            CombatLog.Line(_logger, $"Shut in by a Bone Prison: over its bars at {session.Name}, {player.Position.DistanceTo(target.Position):F1} off, {target.LifePercent}% of their life left.");
+            session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
+            await _attack.AttackAsync(player, target, cancellationToken: cancellationToken).ConfigureAwait(false);
+            session.Attacks++;
+            return TacticResult.Handled;
+        }
+
         await Steps.MarkAsync("breaking out of the Bone Prison", cancellationToken).ConfigureAwait(false);
         CombatLog.Line(_logger, $"Shut in by a Bone Prison: breaking the piece {player.Position.DistanceTo(bar.Position):F1} off, {bar.LifePercent}% of its life left.");
         session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
