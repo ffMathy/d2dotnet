@@ -28,13 +28,13 @@ public sealed partial class Cinematics : ICinematics
 
     private const int Space = 0x20;
 
-    // The keys held, one after the other, once Space has been held this often for nothing. (Space alone: the films into
-    // Harrogath skip for it, 13 to 32 s in every run; those that close Act 1 and Act 2 never did, 210 and 275 s in all of
-    // run3675, run3699, run3735, run3814, run3817 and run3853, "Hold any button to skip" standing there from the first press
-    // on; Enter and Escape did not either, 273 s, run3863 18:08:48. Shift is told to the game however it asks (the input hook),
-    // the others by messages alone. Which button they take is not known: each is tried, and the line at the end tells which was held last.)
-    private const int SpacesFirst = 3;
-    private static readonly IReadOnlyList<int> OtherKeys = [VirtualKeys.Shift, VirtualKeys.Return, VirtualKeys.Escape, Space];
+    // How often Space alone is held first, one hold every 4.5 s: past the longest film it skips (those into Harrogath, 13 to 32 s in every
+    // run). The films that close Act 1 and Act 2 it never did, 210 to 275 s in every run, "Hold any button to skip" standing there from
+    // the first press on, nor did Enter and Escape, 273 s, run3863 18:08:48: Shift is tried on those, told to the game however it asks (the
+    // input hook), in turn with Space; the line at the end tells which was held last.
+    // (Shift is the game's "stand still": held already after three Spaces it fell in the loading screen behind a film Space had skipped,
+    // and the character took not one step in Harrogath, 24 s, until the game was left, run3883 23:33:35-23:34:04, 22 December 2026.)
+    private const int SpacesFirst = 8;
 
     private readonly GameReader _reader;
     private readonly IGameInput _input;
@@ -90,10 +90,7 @@ public sealed partial class Cinematics : ICinematics
                 await Steps.MarkAsync("skipping the cinematic", cancellationToken).ConfigureAwait(false);
                 // (Held: the act's cinematics in this version skip only for a held key, "Hold any button to skip"; a press every
                 // 3 s let the Act 5 one play five minutes, Harrogath, 19 December 2026.)
-                // (Escape only under the loading flag, up all through such a film: in the game it would open the menu.)
-                var key = holds < SpacesFirst ? Space : OtherKeys[(holds - SpacesFirst) % OtherKeys.Count];
-                if (key == VirtualKeys.Escape && !menus.LoadingScreen)
-                    key = Space;
+                var key = holds < SpacesFirst || (holds - SpacesFirst) % 2 == 1 ? Space : VirtualKeys.Shift;
                 if (_input is IKeyHold hold)
                     hold.HoldKey(key, HoldToSkip);
                 else
@@ -142,7 +139,7 @@ public sealed partial class Cinematics : ICinematics
         }
     }
 
-    private static string NameOf(int key) => key switch { Space => "Space", VirtualKeys.Return => "Enter", VirtualKeys.Escape => "Escape", VirtualKeys.Shift => "Shift", _ => $"0x{key:X}" };
+    private static string NameOf(int key) => key == Space ? "Space" : "Shift";
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The film before {Area} was over after {Seconds:F0} s: {Holds} keys held in it, {Key} the last, let go {Ago:F1} s before.")]
     private static partial void LogOver(ILogger logger, AreaId area, double seconds, int holds, string key, double ago);

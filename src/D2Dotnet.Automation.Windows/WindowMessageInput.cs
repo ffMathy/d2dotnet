@@ -224,9 +224,10 @@ public sealed partial class WindowMessageInput(
             Send(KeyDown, virtualKey, repeat);
         }
 
-        Key(virtualKey, down: false);
+        // (The hook lets go before the message says so: asked while it came, the game was told Shift is still down.)
         if (virtualKey == VirtualKeys.Shift)
             hook.Shift(false);
+        Key(virtualKey, down: false);
         // (By what the game asks while a key is held: which answer it goes by where the messages do nothing, as in its films.)
         if (before is { } was && (hook as InputHook)?.Calls() is { } now)
             LogHeld(_logger, virtualKey, now.KeyState - was.KeyState, now.AsyncKeyState - was.AsyncKeyState, now.KeyboardState - was.KeyboardState, now.RawInput - was.RawInput);

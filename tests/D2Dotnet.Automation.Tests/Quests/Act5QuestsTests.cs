@@ -72,7 +72,7 @@ public sealed class Act5QuestsTests
     // ---- The Rescue on Mount Arreat ----
 
     [Fact]
-    public async Task The_Rescue_opens_each_cage_the_highlands_place_nearest_first_then_tells_Qual_Kehk()
+    public async Task The_Rescue_breaks_the_door_of_each_cage_nearest_first_then_tells_Qual_Kehk()
     {
         var (bot, services, log) = World();
         CagesWorld(bot);
@@ -84,8 +84,8 @@ public sealed class Act5QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo FrigidHighlands", "GoTo (1100, 1000) within 8", "FightNearby 20", "UseObjectUnit CagedWussie 71", "Proof cage 1 opened",
-            "GoTo (1300, 1000) within 8", "FightNearby 20", "UseObjectUnit CagedWussie 72", "Proof cage 2 opened", "TravelTo Harrogath",
+            "TravelTo FrigidHighlands", "GoTo (1100, 1000) within 8", "FightNearby 20", "Fight 71 20", "Proof cage 1 opened",
+            "GoTo (1300, 1000) within 8", "FightNearby 20", "Fight 72 20", "Proof cage 2 opened", "TravelTo Harrogath",
             "TalkTo QualKehk 5", "ProofQuestLog Act5RescueOnMountArreat (RewardPending)",
         ], bot.Calls);
         Assert.Equal(
@@ -97,6 +97,20 @@ public sealed class Act5QuestsTests
             "Qual-Kehk gave nothing.",
         ], log.Lines);
         Assert.True(quest.IsDone(Context));
+    }
+
+    // (The Barbarians in the cage were clicked, 25 times at three cages, though the fight had broken its door: run3883 23:40:59.)
+    [Fact]
+    public async Task A_cage_whose_door_the_fight_broke_needs_nothing_more()
+    {
+        var (bot, services, log) = World();
+        CagesWorld(bot);
+        bot.OnFight = _ => bot.Put("Monsters", new List<Monster>());
+
+        await new RescueOnMountArreat(services).RunAsync(Context);
+
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("Fight ", StringComparison.Ordinal) || c.StartsWith("UseObject", StringComparison.Ordinal));
+        Assert.Contains("Rescue on Mount Arreat: 2 cages opened; to Qual-Kehk.", log.Lines);
     }
 
     [Fact]
@@ -548,13 +562,17 @@ public sealed class Act5QuestsTests
         return (bot, bot.Services(log), log);
     }
 
-    // Two cages placed in the Frigid Highlands, each in sight and closed.
+    private static readonly StatList Alive = new([new Stat(StatId.Life, Monster.FullLife)]);
+
+    // Two cages placed in the Frigid Highlands, the door of each standing.
     private static void CagesWorld(FakeQuestBot bot)
     {
         bot.Placements[(AreaId.FrigidHighlands, ObjectId.CagedWussie)] = [new Point(1300, 1000), new Point(1100, 1000)];
-        bot.Show(
-            new GameObject { Id = new UnitId(71), Class = ObjectId.CagedWussie, Position = new Point(1102, 1000), IsSelectable = true },
-            new GameObject { Id = new UnitId(72), Class = ObjectId.CagedWussie, Position = new Point(1301, 1000), IsSelectable = true });
+        bot.Put("Monsters", new List<Monster>
+        {
+            new() { Id = new UnitId(71), Class = MonsterId.PrisonDoor, Position = new Point(1106, 1000), Stats = Alive },
+            new() { Id = new UnitId(72), Class = MonsterId.PrisonDoor, Position = new Point(1307, 1000), Stats = Alive },
+        });
     }
 
     // Anya placed in the Frozen River; Malah gives the potion before and the scroll after; the potion thaws them.

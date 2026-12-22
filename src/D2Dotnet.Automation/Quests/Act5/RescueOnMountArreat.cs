@@ -13,11 +13,14 @@ namespace D2Dotnet.Automation.Quests.Act5;
 
 /// <summary>
 /// Rescue on Mount Arreat: the fifteen barbarians caged in the Frigid Highlands freed. Each cage (the level places them)
-/// is gone to, its guards fought, and it is opened; then Qual-Kehk is told. (Exploring the level killed the guards but
+/// is gone to, its guards fought, and its door broken; then Qual-Kehk is told. (Exploring the level killed the guards but
 /// opened no cage.)
 /// </summary>
 public sealed class RescueOnMountArreat : QuestActivity
 {
+    // How far from the middle of a cage its door may stand (the cages of the Frigid Highlands are some 16 across).
+    private const int DoorWithin = 16;
+
     /// <inheritdoc/>
     protected override int LogLineShown => 1;
 
@@ -52,14 +55,22 @@ public sealed class RescueOnMountArreat : QuestActivity
             cages.Remove(cage);
             q.Log($"Rescue on Mount Arreat: to the cage at {cage} ({cages.Count} left after it).");
             await bot.GoToAsync(cage, arriveWithin: 8, "a cage of the Barbarians", cancellationToken: cancellationToken).ConfigureAwait(false);
-            // Its guards first: a cage opened among them is a fight with them back to the bars.
+            // Its guards first: a cage opened among them is a fight with them back to the bars. The cage's door is a monster (monstats.txt's
+            // prisondoor), and breaking it frees the Barbarians: the fight broke it with the guards, or it is broken now. (The Barbarians
+            // themselves, the object CagedWussie, were clicked: it never did anything, 25 clicks and half a minute at three cages, run3883
+            // 23:40:59-23:44:03, 22 December 2026.)
             await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
-            var near = bot.ReadObjects().Where(o => o.Class == ObjectId.CagedWussie && o.IsSelectable && o.Position.DistanceTo(cage) <= 12).ToList();
-            foreach (var each in near)
+            Monster? Door() => bot.ReadMonsters().Where(m => m.Class == MonsterId.PrisonDoor && m.IsEnemy && m.Position.DistanceTo(cage) <= DoorWithin)
+                .MinBy(m => m.Position.DistanceTo(cage));
+            if (Door() is { } door)
+                await bot.Bus.InvokeAsync(new Combat.FightMonster(door.Id, Seconds: 20), cancellationToken).ConfigureAwait(false);
+            if (Door() is not null)
             {
-                await Services.Bus.InvokeAsync<bool>(new UseObject(ObjectId.CagedWussie, () => !bot.ReadObjects().Any(o => o.Id == each.Id && o.IsSelectable), each.Id), cancellationToken).ConfigureAwait(false);
-                opened++;
+                bot.Failure($"The door of the cage at {cage} still stands.");
+                continue;
             }
+
+            opened++;
             bot.Proof($"cage {opened} opened");
         }
 

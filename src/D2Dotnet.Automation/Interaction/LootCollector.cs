@@ -348,10 +348,28 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // 18 s, and the walk's to-and-fro failed the leg to the Arreat Plateau beside it, three times, until the bot
             // stopped; run3784, 14:53-14:58, 21 December 2026. An item not reached is left below, like one not picked.)
             var wanted = QuestItems.Contains(item.Class) || item.IsQuestItem;
-            var (nearest, since) = (player.Position.DistanceTo(item.Position), Now());
+            // (Nearer by the way there, not as the crow flies: on the way round a wall the character comes no nearer in a straight line, and a
+            // Diamond was given up 4 s into the walk to it, run3883 23:48:39, 22 December 2026. The way too long for what lies there is not begun.)
+            var way = _grid.GridHere().FindPathTo(player.Position, p => p.DistanceTo(item.Position) <= 2, maxLength: LongestWayTo(player.Position.DistanceTo(item.Position)));
+            if (way is null && !wanted)
+            {
+                _unreachableItems.Add(item.Id);
+                Log($"The {item.Class} at {item.Position} is too long a way round, though only {player.Position.DistanceTo(item.Position):F0} off: left lying.");
+                return true;
+            }
+
+            double Left(Point from)
+            {
+                if (way is null)
+                    return from.DistanceTo(item.Position);
+                var on = way.Select((p, i) => (Off: p.DistanceTo(from), i)).Min();
+                return way.Count - 1 - on.i + on.Off;
+            }
+
+            var (nearest, since) = (Left(player.Position), Now());
             bool NoNearer()
             {
-                var now = Player().Position.DistanceTo(item.Position);
+                var now = Left(Player().Position);
                 if (now < nearest - 1)
                     (nearest, since) = (now, Now());
                 return Now() - since > NoNearerFor;
@@ -440,6 +458,9 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     // How long a walk to an item may bring them no nearer to it before it is left: a cap on a wait whose end the game cannot
     // tell (a stalled walk keeps them idle; the walk's own "going round" took 2 s each time there).
     private static readonly TimeSpan NoNearerFor = TimeSpan.FromSeconds(4);
+
+    // The longest way on foot, in steps, that is gone for an item this far off in a straight line: round a wall or a fence, not round half the level.
+    private static int LongestWayTo(double distance) => (int)(2 * distance) + 30;
 
     private bool Lies(Item item) => _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground);
 
