@@ -160,6 +160,32 @@ public sealed partial class FightEngineTests
         Assert.Contains(crowded, new[] { TacticResult.End("no shot"), TacticResult.Handled });
     }
 
+    // (4 s stood for an Oblivion Knight that walked away; run3873, 22 December 2026.)
+    [Theory]
+    [InlineData(false, 5)]
+    [InlineData(true, 20)]
+    public async Task A_crowd_round_the_wall_is_waited_for_only_while_it_comes_nearer(bool comes, int waits)
+    {
+        var f = new Fixture(grid: Walled(Enumerable.Range(80, 61).Select(y => new Point(105, y))));
+        var tactic = new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18) { Clock = f.Clock };
+        var target = Foe(1, new Point(108, 100));
+        // (Two where the way round leads.)
+        f.World.Monsters.AddRange([target, Foe(2, new Point(102, 92)), Foe(3, new Point(103, 92))]);
+        var context = f.Context(target);
+        context.Session.MovesWithoutAttack = 4;
+        TacticResult result;
+        while ((result = await tactic.TryAsync(context)) == TacticResult.Handled)
+        {
+            if (comes)
+                target = target with { Position = new Point(108, target.Position.Y - 1) }; // (along the way round, by the wall's nearer end)
+            context = new FightContext(context.Session, f.Roles.Character, target, f.Roles.GridHere) { Reach = context.Reach };
+        }
+
+        Assert.Equal(TacticResult.End("no shot"), result);
+        Assert.Equal(waits, f.Clock.Waits.Count(w => w == "LineOfSight.WaitRound"));
+        Assert.Empty(f.Movement.Moves);
+    }
+
     [Fact]
     public async Task A_wall_with_no_way_round_ends_the_fight()
     {

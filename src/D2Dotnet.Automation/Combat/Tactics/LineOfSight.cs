@@ -75,8 +75,13 @@ public sealed class LineOfSight : IFightTactic
     /// <summary>How often the character looks again while the character waits for them.</summary>
     public static readonly TimeSpan LookEvery = TimeSpan.FromMilliseconds(200);
 
-    // The fight that waits, and since when: a new fight waits anew.
-    private (FightSession? Fight, DateTime Since) _waiting;
+    // None of them any nearer for so long: they do not come, and the hold is over. (The slowest walk three subtiles in it, as the Dung
+    // Soldiers above. 4 s stood for an Oblivion Knight walking away, five others about to shoot at; run3873, 21:04:52, 22 December 2026.)
+    private static readonly TimeSpan NoneNearerFor = TimeSpan.FromSeconds(1);
+
+    // The fight that waits, and since when: a new fight waits anew. How near the target was at its nearest by the way, the nearest of the
+    // crowd as the crow flies, and when either last came nearer.
+    private (FightSession? Fight, DateTime Since, int Way, double Crowd, DateTime Nearer) _waiting;
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
@@ -133,18 +138,22 @@ public sealed class LineOfSight : IFightTactic
             // those that only shoot: they never come.)
             if (Shooters?.NoneComes(monster, crowd, player.Area) != true && Clock is { } clock && clock.Time.GetUtcNow().UtcDateTime is var now)
             {
+                var nearest = crowd.Min(m => m.Position.DistanceTo(player.Position));
                 if (!ReferenceEquals(_waiting.Fight, session))
                 {
-                    _waiting = (session, now);
+                    _waiting = (session, now, path.Count, nearest, now);
                     Log($"Round the wall to {name}: {crowd.Count + 1} monsters where the way leads ({ahead}); holding here up to {WaitRound.TotalSeconds:F0} s for them to come round.");
                 }
 
                 // (Hit while standing there, by those that do not come: 100 % to 69 % in one hold under four Burning Dead
                 // Archers in the Sewers, run3853 16:26:27-31.)
+                if (path.Count < _waiting.Way || nearest <= _waiting.Crowd - 1)
+                    _waiting = _waiting with { Way = Math.Min(path.Count, _waiting.Way), Crowd = Math.Min(nearest, _waiting.Crowd), Nearer = now };
+                var coming = now - _waiting.Nearer < NoneNearerFor;
                 var hit = player.LifePercent is { } life && Vitals is { } vitals && vitals.HighestWithin(now, now - _waiting.Since, life) - life >= TakeCover.Fallen;
                 if (hit)
                     Log($"Holding for {name} to come round costs life ({player.LifePercent}% now): no longer.");
-                if (!hit && now - _waiting.Since < WaitRound && now < session.Deadline)
+                if (!hit && coming && now - _waiting.Since < WaitRound && now < session.Deadline)
                 {
                     session.MovesWithoutAttack--;
                     await Steps.MarkAsync($"letting {session.Said} come round the wall", cancellationToken).ConfigureAwait(false);

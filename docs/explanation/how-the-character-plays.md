@@ -131,8 +131,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   is going (15 points in three seconds, or below 60 %), the character takes a few steps to a spot behind a wall that at most one of
   them can see, waits there up to five seconds, and shoots those that come round it one by one. This is for every class.
 - **Round a bend from a pack**: when the one the character fights stands round a wall and the way round leads into a pack, the character does
-  not walk into them: the character holds where the character is up to four seconds for them to come round into their line, and only then
-  looks for another. Archers and casters never come
+  not walk into them: the character holds where the character is up to four seconds for them to come round into their line, as long as they come
+  nearer, and then looks for another. Archers and casters never come
   round, so they are not waited for: the character goes round the wall to one or two of them, leaves three or more alone, and
   ends any such wait as soon as it costs life.
 - **Out of a crowd their potions cannot keep up with**: the character teleports out of a pack that would empty their life within five
