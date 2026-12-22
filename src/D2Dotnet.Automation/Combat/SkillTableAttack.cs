@@ -554,6 +554,11 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// <summary>The level the character is on, where their traps go by the target (null: at the target itself).</summary>
     public IPlayerGrid? Grid { get; init; }
 
+    // Whether the skill's missile runs along the ground and something on its way there cannot be walked on.
+    private bool StopsShort(MainPlayer player, Monster target, SkillId skill) =>
+        Grid is { } level && _reader.Database.SkillTraits.Find(skill) is { AlongTheGround: true }
+        && !level.GridHere().IsLineClear(player.Position, target.Position, CastReach.GroundBlocks);
+
     // The table's choice, and the skills the character could cast at the target now.
     private SkillId? ByTable(MainPlayer player, Monster? target, out IReadOnlyList<SkillId> castable)
     {
@@ -575,6 +580,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 .Where(s => !TrapPlacement.IsTrap(s.Skill))
                 .Where(s => target is null || !TryResistance(s.Skill, out var element) || _monsters.Resistance(player, target, element) < 95)
                 .ToList();
+            // One that runs along the ground is no choice at a target with ground between that cannot be walked on, while the character
+            // has another. (Before the cooldowns: with that other one cooling, it is waited for.)
+            // (27 Firestorms and Fissures at a Storm Caster hovering behind a ledge 5 away, the fires ending at the ledge, two
+            // mana potions and 17.5 s for 9% of its life, run3870 19:52:08-26, 22 December 2026.)
+            if (target is not null && usable.Exists(s => !StopsShort(player, target, s.Skill)))
+                usable.RemoveAll(s => StopsShort(player, target, s.Skill));
             // (Stage 50: a skill whose cooldown since its last cast is not over (Abyss) waits: another is cast meanwhile.)
             // (With no other that hurts this one it is the one clicked on until it goes: a Frozen Orb at a fire immune, whom the character
             // would walk up to with their staff for the second it cools down.)

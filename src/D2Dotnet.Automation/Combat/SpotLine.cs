@@ -27,6 +27,11 @@ public sealed class SpotLine
         (_traits, _grid) = (traits, grid);
     }
 
-    /// <summary>True when the game casts <paramref name="skill"/> at <paramref name="at"/> for one standing at <paramref name="from"/>.</summary>
-    public bool Open(SkillId skill, Point from, Point at) => _traits().Find(skill)?.NeedsLine != true || _grid.GridHere().IsLineClear(from, at);
+    /// <summary>True when <paramref name="skill"/>, cast at <paramref name="at"/> by one standing at <paramref name="from"/>, is cast by the game and gets there.</summary>
+    // (One that runs along the ground is cast all the same, and ends at the first subtile that cannot be walked on: no blast there.)
+    public bool Open(SkillId skill, Point from, Point at)
+    {
+        var trait = _traits().Find(skill);
+        return trait is not { NeedsLine: true } and not { AlongTheGround: true } || _grid.GridHere().IsLineClear(from, at, CastReach.StoppedBy(trait));
+    }
 }

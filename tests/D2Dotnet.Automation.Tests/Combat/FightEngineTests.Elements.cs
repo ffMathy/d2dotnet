@@ -8,6 +8,7 @@ using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Tests.Combat;
 
@@ -190,6 +191,66 @@ public sealed partial class FightEngineTests
         f.Roles.Character = With(f, (SkillId.FireBall, 20), (SkillId.IceBolt, 1));
         Assert.Equal(80, AttackOf(f).Attack.Resisted(f.Roles.Character, venomLord));
     }
+
+    // ---- Along the ground ----
+
+    // A ledge (not to be walked on, though every arrow flies over it) between the character at (100, 100) and what stands at (110, 100).
+    // (Run3870 19:52:08-26, 22 December 2026: 27 casts at a Storm Caster hovering behind one, the fires ending at the ledge.)
+    private static (Fixture F, SkillTableAttack Attack, RangedPositioning Positioning) BehindALedge(CharacterProfile profile, params (SkillId, int)[] skills)
+    {
+        var cells = new ushort[200 * 200];
+        for (var y = 0; y < 200; y++)
+            cells[y * 200 + 105] = CollisionMap.BlockPlayer;
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        grid.Overlay(new Rect(0, 0, 200, 200), cells); // (as the running game has it: a generated map's ledge is taken for a wall)
+        var f = new Fixture(GoldenGame.Install!.Data, grid);
+        f.Roles.Character = With(f, skills) with { Class = profile.Class };
+        var profiles = new CharacterProfileProvider([profile]);
+        var attack = new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), new Clicks(),
+            f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: profiles) { Grid = f.Roles };
+        var reach = new CastReach(profiles, () => f.Data.SkillTraits, () => attack);
+        return (f, attack, new RangedPositioning(f.Hazards, f.Roles.Heart, f.Roles, f.Monsters) { Reach = reach });
+    }
+
+    [GoldenFact]
+    public void Over_a_ledge_a_Druid_casts_what_erupts_under_the_target_and_waits_for_it()
+    {
+        var (f, attack, positioning) = BehindALedge(Profiles.WindDruid, (SkillId.Fissure, 12), (SkillId.Firestorm, 12), (SkillId.MoltenBoulder, 2));
+        var (over, near) = (Foe(1, new Point(110, 100), type: MonsterType.Champion), Foe(2, new Point(103, 100), type: MonsterType.Champion));
+        Assert.Equal(SkillId.Fissure, attack.Choose(f.Roles.Character, over));
+        attack.Casts.Cast(SkillId.Fissure);
+        Assert.Equal(SkillId.Fissure, attack.Choose(f.Roles.Character, over));
+        Assert.True(positioning.HasShot(f.Roles.Character, over, f.Roles.GridHere()));
+        Assert.Equal(SkillId.Firestorm, attack.Choose(f.Roles.Character, near));
+    }
+
+    [GoldenFact]
+    public void With_only_skills_along_the_ground_there_is_no_shot_over_a_ledge()
+    {
+        var (f, attack, positioning) = BehindALedge(Profiles.WindDruid, (SkillId.Firestorm, 12));
+        var (over, near) = (Foe(1, new Point(107, 100)), Foe(2, new Point(103, 100)));
+        Assert.Equal(SkillId.Firestorm, attack.Choose(f.Roles.Character, over));
+        Assert.False(positioning.HasShot(f.Roles.Character, over, f.Roles.GridHere()));
+        Assert.True(positioning.HasShot(f.Roles.Character, near, f.Roles.GridHere()));
+    }
+
+    [GoldenFact]
+    public void A_ledge_stops_no_Fire_Ball()
+    {
+        var (f, _, positioning) = BehindALedge(Profiles.OrbFireSorceress, (SkillId.FireBall, 12));
+        Assert.True(positioning.HasShot(f.Roles.Character, Foe(1, new Point(110, 100)), f.Roles.GridHere()));
+    }
+
+    [GoldenTheory]
+    [InlineData(SkillId.Firestorm, true)]
+    [InlineData(SkillId.MoltenBoulder, true)]
+    [InlineData(SkillId.FlameWave, true)]
+    [InlineData(SkillId.Fissure, false)]
+    [InlineData(SkillId.FireWall, false)] // laid where it is aimed
+    [InlineData(SkillId.FireBall, false)]
+    [InlineData(SkillId.Tornado, false)]
+    public void The_table_says_which_skills_run_along_the_ground(SkillId skill, bool along) =>
+        Assert.Equal(along, GoldenGame.Install!.Data.SkillTraits.Find(skill)!.AlongTheGround);
 
     // ---- Any class, any element ----
 

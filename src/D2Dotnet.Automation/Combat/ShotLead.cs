@@ -94,7 +94,7 @@ public sealed class ShotLead
             return Unled("on the line anyway");
         if (player.Position.DistanceTo(at) > CastReach.Of(_traits().Find(skill), RangedPositioning.CastRange))
             return Unled("the meeting out of reach");
-        if (_grid is not null && !_grid.GridHere().IsLineClear(player.Position, at))
+        if (_grid is not null && !_grid.GridHere().IsLineClear(player.Position, at, CastReach.StoppedBy(_traits().Find(skill))))
             return Unled("the meeting behind a wall");
         Count("led");
         return new Aim(at, beside, TimeSpan.FromSeconds(flight), TimeSpan.FromSeconds(release));

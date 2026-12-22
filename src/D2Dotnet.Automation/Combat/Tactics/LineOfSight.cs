@@ -92,9 +92,11 @@ public sealed class LineOfSight : IFightTactic
         // cluttered ground the line only clears right next to it); with none near, round the wall towards it.
         // After a few such moves without a cast (the wide check too strict among rocks and bushes), the thin line
         // is enough.
+        // (By what stops the skill the character would cast: ground that cannot be walked on, for one that runs along it.)
+        var stoppedBy = _positioning.StoppedBy(player, monster);
         var blocked = closedDoor is not null || (session.MovesWithoutAttack < 4
-            ? !grid.IsLineClear(player.Position, monster.Position, RangedPositioning.MissileHalfWidth)
-            : !grid.IsLineClear(player.Position, monster.Position));
+            ? !grid.IsLineClear(player.Position, monster.Position, RangedPositioning.MissileHalfWidth, stoppedBy)
+            : !grid.IsLineClear(player.Position, monster.Position, stoppedBy));
         if (!blocked)
             return TacticResult.Pass;
 

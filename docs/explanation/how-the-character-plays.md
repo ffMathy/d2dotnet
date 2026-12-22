@@ -124,6 +124,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   A character who fights at arm's length (a Barbarian) walks on into the crowd: it is where their blows land. With four
   or more round them in the open, they first take a few steps to a wall, a corner or a corridor, so that fewer reach them at
   once and those that do come from the front.
+- **Over a ledge, lava or water** the character casts what flies (a Fire Ball) or comes down on the target (a Fissure); fire that runs
+  along the ground (a Firestorm, a Molten Boulder, a Flame Wave) ends there, and is not cast at what hovers beyond it.
 - **Behind a wall from a pack that shoots**: when three or more archers or casters have a clear line to them and their life
   is going (15 points in three seconds, or below 60 %), the character takes a few steps to a spot behind a wall that at most one of
   them can see, waits there up to five seconds, and shoots those that come round it one by one. This is for every class.

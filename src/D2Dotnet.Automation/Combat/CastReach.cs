@@ -1,6 +1,7 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Combat;
@@ -56,6 +57,19 @@ public sealed class CastReach
         return _attack()?.Choose(player, target) is { } skill ? Of(skill, cap)
             : style.SwingsWithoutSkills(Difficulty?.Invoke()) ? Math.Min(Least, cap) : cap;
     }
+
+    /// <summary>What stops a missile that runs along the ground: walls, and whatever cannot be walked on.</summary>
+    internal const ushort GroundBlocks = CollisionMap.BlockPlayer | CollisionMap.MissileBarrier;
+
+    /// <summary>What stops the skill the character would use on <paramref name="target"/> now: more, for one that runs along the ground (<see cref="SkillTrait.AlongTheGround"/>).</summary>
+    /// <param name="player">The character.</param>
+    /// <param name="target">What the character casts at.</param>
+    internal ushort StoppedBy(MainPlayer player, Monster target) =>
+        StoppedBy(_attack()?.Choose(player, target) is { } skill ? _traits().Find(skill) : null);
+
+    /// <summary>What stops a skill of <paramref name="trait"/> on its way.</summary>
+    /// <param name="trait">The skill's traits; null when unknown.</param>
+    internal static ushort StoppedBy(SkillTrait? trait) => trait is { AlongTheGround: true } ? GroundBlocks : CollisionMap.MissileFlight;
 
     /// <summary>Whether the character has the mana for a skill (null: a trap the character has is always thrown).</summary>
     public SkillMana? Mana { get; init; }

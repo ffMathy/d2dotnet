@@ -36,6 +36,9 @@ public sealed class RangedPositioning : IPositioning
     /// <summary>How far the character casts with the skill the character would use on the target (<see cref="CastReach"/>); null: <see cref="CastRange"/>.</summary>
     public CastReach? Reach { get; init; }
 
+    /// <summary>What stops the character's cast at the target (<see cref="CastReach.StoppedBy"/>).</summary>
+    internal ushort StoppedBy(MainPlayer player, Monster target) => Reach?.StoppedBy(player, target) ?? CollisionMap.MissileFlight;
+
     private int ReachAt(MainPlayer player, Monster target) => Reach?.For(player, target) ?? CastRange;
 
     private IReadOnlyList<Monster> EnemiesNear(MainPlayer player) =>
@@ -48,7 +51,7 @@ public sealed class RangedPositioning : IPositioning
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(grid);
         var others = EnemiesNear(player).Where(e => e.Id != target.Id).ToList();
-        return player.Position.DistanceTo(target.Position) <= ReachAt(player, target) && grid.IsLineClear(player.Position, target.Position, MissileHalfWidth)
+        return player.Position.DistanceTo(target.Position) <= ReachAt(player, target) && grid.IsLineClear(player.Position, target.Position, MissileHalfWidth, StoppedBy(player, target))
             && MonsterQueries.InTheWay(player.Position, target, others) is null;
     }
 
@@ -80,6 +83,7 @@ public sealed class RangedPositioning : IPositioning
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(enemies);
         var others = enemies.Where(e => e.Id != target.Id).ToList();
+        var stoppedBy = StoppedBy(_player.Player(), target);
         var fire = _hazards.GroundFire();
         // Past Normal, not into the pack: 3 from the others let them walk 12 steps into a unique Dark Shaman's seven, and
         // the character went from 51% to dead in two seconds of fireballs (Catacombs 2, Nightmare).
@@ -89,7 +93,7 @@ public sealed class RangedPositioning : IPositioning
         return grid.FindPathTo(_player.Player().Position, p =>
             p.DistanceTo(target.Position) is var d && d <= castRange && d >= (hard ? 10 : 8)
             && others.All(e => p.DistanceTo(e.Position) >= keep) && !HazardService.InFire(p, fire)
-            && grid.IsLineClear(p, target.Position, MissileHalfWidth)
+            && grid.IsLineClear(p, target.Position, MissileHalfWidth, stoppedBy)
             && MonsterQueries.InTheWay(p, target, others) is null, maxLength: 15);
     }
 }

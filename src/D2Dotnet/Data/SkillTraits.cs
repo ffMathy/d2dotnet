@@ -63,6 +63,13 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
     public int MissileFrames { get; init; }
 
     /// <summary>
+    /// True when that missile runs along the ground from the caster (missiles.txt's <c>CollideType</c> 8: a Firestorm, a Molten
+    /// Boulder, a Flame Wave): whatever cannot be walked on stops it, a ledge, lava or water as a wall does, where an arrow or a
+    /// Fire Ball (3) flies over. False for one that comes down where it is aimed (a Fire Wall).
+    /// </summary>
+    public bool AlongTheGround { get; init; }
+
+    /// <summary>
     /// For one that comes down on the spot it is cast at and hits all round it: how long that takes from the cast, or goes on
     /// (missiles.txt's <c>Range</c>, in frames of 40 ms, of its missile that does not fly: a Meteor's fall, a Blizzard's rain).
     /// Zero for every other skill.
@@ -113,6 +120,9 @@ public sealed partial class SkillTraits
     /// <summary>missiles.txt's <c>pSrvHitFunc</c> of a missile that bursts into others all round it at the end of its way (a Frozen Orb).</summary>
     public const int BurstHitFunction = 29;
 
+    /// <summary>missiles.txt's <c>CollideType</c> of a missile that runs along the ground, stopped by what cannot be walked on.</summary>
+    public const int GroundCollision = 8;
+
     /// <summary>missiles.txt's <c>pSrvHitFunc</c> of a missile that jumps to the next target (Chain Lightning, Lightning Strike).</summary>
     public const int ChainHitFunction = 12;
 
@@ -160,6 +170,7 @@ public sealed partial class SkillTraits
                 Spray = rows.Select(missiles.SprayOf).FirstOrDefault(s => s is not null),
                 MissileVelocity = rows.Select(m => m.Velocity).FirstOrDefault(v => v > 0),
                 MissileFrames = rows.FirstOrDefault(m => m.Velocity > 0)?.Range ?? 0,
+                AlongTheGround = rows.FirstOrDefault(m => m.Velocity > 0)?.Collides == GroundCollision && !(line >= 0 && skills.GetInt32(row, line) > 0),
             });
             foreach (var missile in missiles.Tree(made))
                 Owners(missile).Add(skill);
@@ -215,6 +226,8 @@ public sealed partial class SkillTraits
     {
         public int DoFunction { get; init; }
 
+        public int Collides { get; init; }
+
         // Its first parameter, the missiles it sends out on its way and at its end, and how sparse the latter are.
         public int Every { get; init; }
 
@@ -268,7 +281,7 @@ public sealed partial class SkillTraits
                     velocity >= 0 ? table.GetInt32(row, velocity) : 0,
                     range >= 0 ? table.GetInt32(row, range) : 0)
                 {
-                    DoFunction = Number("pSrvDoFunc"), Every = Number("Param1"), Sends = Text("SubMissile1"), Bursts = Text("HitSubMissile1"), Sparse = Number("sHitPar1"),
+                    DoFunction = Number("pSrvDoFunc"), Collides = Number("CollideType"), Every = Number("Param1"), Sends = Text("SubMissile1"), Bursts = Text("HitSubMissile1"), Sparse = Number("sHitPar1"),
                 };
                 int Number(string column) => table.GetColumnIndex(column) is var c and >= 0 ? table.GetInt32(row, c) : 0;
                 string Text(string column) => table.GetColumnIndex(column) is var c and >= 0 ? table.GetString(row, c) : "";
