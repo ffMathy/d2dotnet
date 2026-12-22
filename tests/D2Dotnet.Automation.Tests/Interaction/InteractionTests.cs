@@ -639,6 +639,31 @@ public sealed partial class InteractionTests
         Assert.DoesNotContain("TalkTo", f.Clock.Waits);
     }
 
+    // (Tyrael's speech after Duriel cut at 25 s, the text still coming, and the quest not counted: run3862 17:54:22, 22 December 2026.)
+    [Theory]
+    [InlineData(25, 38, 38)] // (the quest moves on after 38 s: heard until then)
+    [InlineData(25, 10, 25)] // (it moved on meanwhile: no longer than asked)
+    [InlineData(25, 999, 60)] // (it never does: a minute at most)
+    [InlineData(6, 999, 6)] // (a speech nothing waits for)
+    public async Task A_speech_its_quest_waits_for_is_heard_until_the_quest_moves_on(int speech, int movesAfter, int heard)
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Scene.Monsters.Add(new Monster { Id = new UnitId(110), Class = MonsterId.Akara, Position = new Point(102, 100) });
+        f.Movement.Mode = 1; // (standing still beside them with no menu: their speech began)
+        f.Scene.Quests[QuestId.Act2TheSevenTombs] = QuestStatus.QuestInitiated;
+        DateTimeOffset? began = null;
+        f.Clock.OnWait = () =>
+        {
+            if (f.Clock.Waits[^1].StartsWith("TalkTo", StringComparison.Ordinal))
+                began ??= f.Clock.Time.GetUtcNow() - TimeSpan.FromSeconds(speech);
+            if (began is { } from && f.Clock.Time.GetUtcNow() - from >= TimeSpan.FromSeconds(movesAfter))
+                f.Scene.Quests[QuestId.Act2TheSevenTombs] = QuestStatus.RewardPending;
+        };
+        Assert.True(await f.Npcs.TalkToAsync(MonsterId.Akara, speech));
+        Assert.InRange((f.Clock.Time.GetUtcNow() - began!.Value).TotalSeconds, heard - 0.1, heard + 1);
+    }
+
     [Fact]
     public async Task A_dialog_that_never_opens_is_a_failure_with_a_screenshot_each_try()
     {
@@ -954,6 +979,8 @@ public sealed partial class InteractionTests
 
         public OpenMenus Menus { get; set; }
 
+        public Dictionary<QuestId, QuestStatus> Quests { get; } = [];
+
         public GameReader Reader => new(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
 
         public T Read<T>(string read) => (T)(read switch
@@ -964,6 +991,7 @@ public sealed partial class InteractionTests
             "Objects" => (object)Objects.ToList(),
             "Monsters" => Monsters.ToList(),
             "Inventory" => Inventory,
+            "Quests" => new Dictionary<QuestId, QuestStatus>(Quests),
             "IsInGame" or "PlayerInWorld" => true,
             _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
         })!;

@@ -119,6 +119,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
     private async Task<bool> TalkToCore(MonsterId npc, int speech, CancellationToken cancellationToken)
     {
+        var quests = speech >= HeardOut ? _reader.ReadQuests() : null;
         // (A quest speech, the click starting it, is enough: Tyrael has no menu, and Jerhyn after Duriel was clicked
         // three times through their speech, each click cutting it, and the Seven Tombs were never done.)
         if (!await OpenDialogCore(npc, speechIsEnough: speech > 2, cancellationToken).ConfigureAwait(false))
@@ -135,9 +136,26 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         await Steps.MarkAsync($"listening to {npc}", cancellationToken).ConfigureAwait(false);
         // (How long a speech runs the game does not tell: speech caps it.)
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (But one that has to be heard out moves its quest on, and until that it is not over: Tyrael's after Duriel, cut at 25 s with
+        // the text still coming, did not count; Meshif sailed for no one, and the way back to Tyrael took minutes. Kessra's run3816
+        // 19:57:47 and Thornwyn's run3862 17:54:22, 22 December 2026.)
+        if (quests is not null && !Moved(quests))
+        {
+            var moved = await _clock.UntilAsync(() => Moved(quests), LongestSpeech - TimeSpan.FromSeconds(speech), "TalkTo.HeardOut", cancellationToken).ConfigureAwait(false);
+            Log($"{npc}'s speech heard on past {speech} s: {(moved ? "a quest moved on" : $"no quest moved on in {LongestSpeech.TotalSeconds:F0} s")}.");
+        }
+
         await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
+
+    // A speech given this many seconds or more is one its quest waits for; the longest any is listened to (a cap: the game
+    // tells its end by the quest alone).
+    private const int HeardOut = 20;
+    private static readonly TimeSpan LongestSpeech = TimeSpan.FromSeconds(60);
+
+    private bool Moved(IReadOnlyDictionary<QuestId, QuestStatus> before) =>
+        _reader.ReadQuests().Any(q => before.GetValueOrDefault(q.Key) != q.Value);
 
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
     public async Task<bool> OpenDialogAsync(MonsterId npc, bool speechIsEnough = false, CancellationToken cancellationToken = default) =>
