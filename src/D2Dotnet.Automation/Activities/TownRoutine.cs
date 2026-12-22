@@ -8,10 +8,10 @@ namespace D2Dotnet.Automation.Activities;
 // Stage 37 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's TownChores.Run and SellingVisit as a pipeline. The
 // profile's steps run in order, each within its reason (Bot.Because, the reporter's); a step whose task changed something
 // runs its follow-ups; the visit ends, whatever happened, with the town's EndVisit (the old finally: the dialog, the
-// panels and the cursor). What happens only in town (the full and quick visits; the selling one wherever she is) and the
-// full visit in place of the quick one with her corpse in town are TownChores.Run's first two checks, as they were.
+// panels and the cursor). What happens only in town (the full and quick visits; the selling one wherever the character is) and the
+// full visit in place of the quick one with their corpse in town are TownChores.Run's first two checks, as they were.
 // Stage 64: asynchronous (RunAsync), like the tasks it runs: each task and the visit's end awaited. Stage 69 (step 19): where
-// she is and the visit's end are the IVisitedTown's (the Town.TownVisitEnds), not the ILegacyTown seam's.
+// the character is and the visit's end are the IVisitedTown's (the Town.TownVisitEnds), not the ILegacyTown seam's.
 // 16 December 2026 (.claude/rules/flow-and-interrupts.md): the visit is a routine (Visit), a mark before each task, so a
 // bigger routine can be made of it and stop it cleanly between two tasks; RunAsync runs it to its end, as before.
 
@@ -22,7 +22,7 @@ public sealed class TownRoutine
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
@@ -32,7 +32,7 @@ public sealed class TownRoutine
 
     /// <summary>A routine that runs <paramref name="tasks"/> (by name; a later one of the same name replaces an earlier one).</summary>
     /// <param name="tasks">The tasks the profiles' steps name.</param>
-    /// <param name="town">Where she is, and the close of a visit.</param>
+    /// <param name="town">Where the character is, and the close of a visit.</param>
     /// <param name="reporter">Shows each step's reason while it runs.</param>
     /// <param name="state">What the visits keep between them; a new one when null.</param>
     public TownRoutine(IEnumerable<ITownTask> tasks, IVisitedTown town, IActivityReporter reporter, TownVisitState? state = null)
@@ -46,15 +46,15 @@ public sealed class TownRoutine
         (_town, _reporter, State) = (town, reporter, state ?? new TownVisitState());
     }
 
-    /// <summary>What the visits keep between them (the mercenary's kind, whether he is dead).</summary>
+    /// <summary>What the visits keep between them (the mercenary's kind, whether they are dead).</summary>
     public TownVisitState State { get; }
 
     /// <summary>The tasks, by name.</summary>
     public IReadOnlyDictionary<string, ITownTask> Tasks => _tasks;
 
     /// <summary>
-    /// Makes a visit of <paramref name="profile"/> (or of its <see cref="TownVisitProfile.WithCorpseInTown"/> with her
-    /// corpse in town); nothing when the profile is <see cref="TownVisitProfile.InTownOnly"/> and she is not in town.
+    /// Makes a visit of <paramref name="profile"/> (or of its <see cref="TownVisitProfile.WithCorpseInTown"/> with them
+    /// corpse in town); nothing when the profile is <see cref="TownVisitProfile.InTownOnly"/> and the character is not in town.
     /// </summary>
     /// <returns>The visit, with the steps as they went.</returns>
     /// <exception cref="InvalidOperationException">A step names a task the routine does not have.</exception>
@@ -64,7 +64,7 @@ public sealed class TownRoutine
         if (profile.InTownOnly && !_town.InTown)
             return new TownContext(profile, State);
 
-        // Back from a hit-and-run fight: the quick visit, unless her corpse lies in town.
+        // Back from a hit-and-run fight: the quick visit, unless their corpse lies in town.
         if (profile.WithCorpseInTown is { } instead && _town.CorpseInTown)
             profile = instead;
         var context = new TownContext(profile, State);

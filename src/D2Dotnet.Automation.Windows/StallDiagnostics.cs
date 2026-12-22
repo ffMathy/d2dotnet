@@ -10,7 +10,7 @@ namespace D2Dotnet.Automation.Windows;
 
 /// <summary>
 /// What the game makes of the bot's input while a walk stalls: the hook's counts of the game's reads, what it hovers,
-/// whether the aim reaches a unit near her, the move key and the window.
+/// whether the aim reaches a unit near them, the move key and the window.
 /// </summary>
 public sealed class StallDiagnostics : IStallWatch
 {
@@ -22,7 +22,7 @@ public sealed class StallDiagnostics : IStallWatch
     private readonly KeyBindingsCache _keys;
 
     /// <summary>The diagnostics of a stall, read through <paramref name="reader"/> and <paramref name="hook"/>.</summary>
-    /// <param name="reader">The hovered unit and the units near her.</param>
+    /// <param name="reader">The hovered unit and the units near them.</param>
     /// <param name="input">Peeks at what the aim hovers.</param>
     /// <param name="aim">Where a unit is aimed at on the window.</param>
     /// <param name="window">The game's window.</param>
@@ -50,7 +50,7 @@ public sealed class StallDiagnostics : IStallWatch
 
     // What the game makes of the bot's input while a walk stalls (mode 5 for 40 s after a swap, every move key ignored
     // until a new game, cause not yet known): its reads of the cursor and keys since the step began, what it hovers,
-    // whether the aim reaches it (a town NPC near her peeked at), the move key, the window.
+    // whether the aim reaches it (a town NPC near their peeked at), the move key, the window.
     private string StallInput(MainPlayer player, (int Cursor, int KeyState, int AsyncKeyState, int CursorInfo, int MessagePos, int KeyboardState, int RawInput)? callsAtStart)
     {
         var reader = _reader;

@@ -24,14 +24,14 @@ public sealed class RunewordsMadeTests
     [InlineData(ItemLocation.SharedStash)]
     public void The_mercenarys_Hearth_is_not_made_again_worn_or_lying_ready(ItemLocation where)
     {
-        // (Too weak for a Crown herself, the 40 points she may put in included: what is planned is his alone.)
-        var her = Her(CharacterClass.Sorceress, 65, 10);
-        var (planner, game) = Planner(her, Hearth);
+        // (Too weak for a Crown themselves, the 40 points the character may put in included: what is planned is their alone.)
+        var character = Character(CharacterClass.Sorceress, 65, 10);
+        var (planner, game) = Planner(character, Hearth);
         game.Monsters = [Guard];
         Assert.Contains(planner.Wanted(), p => p.Runeword.Name == "Hearth" && p.ForMercenary);
         Assert.Equal("Hearth", planner.BestFor(Base("crn", 3))?.Runeword.Name);
 
-        var (after, then) = Planner(her, Hearth, Made("Hearth", "crn", 3, GemSlot.Helm) with { Location = where });
+        var (after, then) = Planner(character, Hearth, Made("Hearth", "crn", 3, GemSlot.Helm) with { Location = where });
         then.Monsters = [Guard];
         Assert.DoesNotContain(after.Wanted(), p => p.Runeword.Name == "Hearth" && p.ForMercenary);
         Assert.Null(after.BestFor(Base("crn", 3)));
@@ -39,9 +39,9 @@ public sealed class RunewordsMadeTests
     }
 
     [GoldenFact]
-    public void His_Hearth_is_not_hers_each_is_asked_by_itself()
+    public void Their_Hearth_is_not_theirs_each_is_asked_by_itself()
     {
-        var (planner, game) = Planner(Her(CharacterClass.Sorceress, 65, 85), Hearth, Made("Hearth", "crn", 3, GemSlot.Helm) with { Location = ItemLocation.Mercenary });
+        var (planner, game) = Planner(Character(CharacterClass.Sorceress, 65, 85), Hearth, Made("Hearth", "crn", 3, GemSlot.Helm) with { Location = ItemLocation.Mercenary });
         game.Monsters = [Guard];
         Assert.True(planner.BestFor(Base("crn", 3)) is { ForMercenary: false, Runeword.Name: "Hearth" });
     }
@@ -49,15 +49,15 @@ public sealed class RunewordsMadeTests
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Paladin)]
-    public void Her_Spirit_is_made_once_but_for_one_that_frees_a_hand_and_one_in_the_other_hand(CharacterClass characterClass)
+    public void Their_Spirit_is_made_once_but_for_one_that_frees_a_hand_and_one_in_the_other_hand(CharacterClass characterClass)
     {
-        var her = Her(characterClass, 65, 200);
-        var (sword, _) = Planner(her, Spirit, Made("Spirit", "bsd", 4, GemSlot.Weapon) with { Location = ItemLocation.Equipped });
+        var character = Character(characterClass, 65, 200);
+        var (sword, _) = Planner(character, Spirit, Made("Spirit", "bsd", 4, GemSlot.Weapon) with { Location = ItemLocation.Equipped });
         Assert.Null(sword.BestFor(Base("crs", 4)));
         Assert.False(sword.BestFor(Base("uit", 4))?.FreesHand ?? true);
 
         // The Claymore's takes both hands: the Broad Sword's is another goal, and says so; another Claymore's is none.
-        var (claymore, _) = Planner(her, Spirit, Made("Spirit", "clm", 4, GemSlot.Weapon) with { Location = ItemLocation.Stash });
+        var (claymore, _) = Planner(character, Spirit, Made("Spirit", "clm", 4, GemSlot.Weapon) with { Location = ItemLocation.Stash });
         var plan = claymore.BestFor(Base("bsd", 4));
         Assert.True(plan?.FreesHand);
         Assert.Contains("to free a hand", plan!.ToString(), StringComparison.Ordinal);
@@ -73,10 +73,10 @@ public sealed class RunewordsMadeTests
         Assert.True(hearth.GainPerHour < RunewordPlanner.WorthAnHour);
         Assert.True(new CountessRunewordPlan(Plan("Spirit", 298), [ItemId.AmnRune], 30).GainPerHour > RunewordPlanner.WorthAnHour);
 
-        // Every target given is worth its time, and none is what he wears.
+        // Every target given is worth its time, and none is what they wear.
         foreach (var worn in new[] { false, true })
         {
-            var (planner, game) = Planner(Her(CharacterClass.Sorceress, 65, 85), [ItemId.ShaelRune, ItemId.ThulRune, .. Spirit],
+            var (planner, game) = Planner(Character(CharacterClass.Sorceress, 65, 85), [ItemId.ShaelRune, ItemId.ThulRune, .. Spirit],
                 worn ? [Made("Hearth", "crn", 3, GemSlot.Helm) with { Location = ItemLocation.Mercenary }] : []);
             game.Monsters = [Guard];
             var target = planner.CountessTarget(Difficulty.Nightmare, 30);
@@ -98,9 +98,9 @@ public sealed class RunewordsMadeTests
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.Level, 64), new Stat(StatId.Strength, 180), new Stat(StatId.Dexterity, 130)]),
     };
 
-    private static MainPlayer Her(CharacterClass characterClass, int level, int strength) => new()
+    private static MainPlayer Character(CharacterClass characterClass, int level, int strength) => new()
     {
-        Class = characterClass, IsMainPlayer = true, Name = "Her",
+        Class = characterClass, IsMainPlayer = true, Name = "Them",
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, level)]),
         BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, 50)]),
     };
@@ -118,11 +118,11 @@ public sealed class RunewordsMadeTests
         // (As the game keeps it: the percent on its defense or damage is in those, and no stat to be read.)
         ? made with { Id = new UnitId(3), Stats = new StatList([.. made.Stats.Where(s => s.Id is not (StatId.EnhancedDefense or StatId.EnhancedDamage or StatId.EnhancedDamageMax))]) } : throw new InvalidOperationException();
 
-    private static (RunewordPlanner Planner, ItemsGame Game) Planner(MainPlayer her, IReadOnlyList<ItemId> runes, params Item[] more)
+    private static (RunewordPlanner Planner, ItemsGame Game) Planner(MainPlayer character, IReadOnlyList<ItemId> runes, params Item[] more)
     {
         var game = new ItemsGame
         {
-            Player = her,
+            Player = character,
             Inventory = new Inventory
             {
                 Items = [.. runes.Select((r, n) => new Item { Id = new UnitId(1000 + (uint)n), Class = r, Info = Data.Items.Find(r), Quality = ItemQuality.Normal, Location = ItemLocation.Stash }), .. more],

@@ -111,7 +111,7 @@ public sealed class TownPortalTests
     public async Task Back_through_the_portal_into_a_quiet_level()
     {
         var (service, legacy, game) = Make();
-        game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
+        game.Objects.Add(Portal(1, new Point(100, 104), "Them"));
         service.Tracker.Remember(AreaId.BlackMarsh);
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh), service, default));
         Assert.Null(service.Tracker.Area);
@@ -136,7 +136,7 @@ public sealed class TownPortalTests
         public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null,
             CancellationToken cancellationToken = default)
         {
-            game.Objects.Add(Portal(1, target, "Her"));
+            game.Objects.Add(Portal(1, target, "Them"));
             Assert.True(until!());
             return Task.CompletedTask;
         }
@@ -147,7 +147,7 @@ public sealed class TownPortalTests
     {
         // (Stage 63: the portal trips are asynchronous; the click on the portal awaited with the trip's token.)
         var (service, legacy, game) = Make();
-        game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
+        game.Objects.Add(Portal(1, new Point(100, 104), "Them"));
         service.Tracker.Remember(AreaId.BlackMarsh);
         using var source = new CancellationTokenSource();
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh), service, source.Token));
@@ -158,7 +158,7 @@ public sealed class TownPortalTests
     public async Task A_portal_not_worth_taking_is_forgotten()
     {
         var (service, legacy, game) = Make();
-        game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
+        game.Objects.Add(Portal(1, new Point(100, 104), "Them"));
         // (The act's levels in a row: three from the Black Marsh to the Cold Plains, one from town.)
         Assert.Equal(3, legacy.Act.FindRoute(AreaId.BlackMarsh, AreaId.ColdPlains)?.Count);
         Assert.Equal(1, legacy.Act.FindRoute(AreaId.RogueEncampment, AreaId.ColdPlains)?.Count);
@@ -173,7 +173,7 @@ public sealed class TownPortalTests
     {
         var (service, legacy, game) = Make();
         legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.DurielsLair, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
-        game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
+        game.Objects.Add(Portal(1, new Point(100, 104), "Them"));
         game.Monsters = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal)).ToList();
         service.Tracker.Remember(AreaId.DurielsLair);
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.DurielsLair), service, default));
@@ -203,7 +203,7 @@ public sealed class TownPortalTests
     [InlineData(ThreatGrade.Nuisance, 0.1, true)]
     [InlineData(ThreatGrade.Nuisance, 0.3, false)] // no danger one after the other, but all of them at once
     [InlineData(ThreatGrade.Danger, 0.1, false)]
-    public async Task A_pack_that_is_no_danger_to_her_does_not_close_her_portal(ThreatGrade grade, double metAtOnce, bool remembered)
+    public async Task A_pack_that_is_no_danger_to_them_does_not_close_their_portal(ThreatGrade grade, double metAtOnce, bool remembered)
     {
         var (service, legacy, game) = Make(new Combat.EngagementTests.Says(() => grade, metAtOnce));
         game.Player = FakeGame.Alive(AreaId.DisusedReliquary);
@@ -231,10 +231,10 @@ public sealed class TownPortalTests
     }
 
     [Fact]
-    public async Task Back_through_her_portal_only_to_its_own_area()
+    public async Task Back_through_their_portal_only_to_its_own_area()
     {
         var (service, legacy, game) = Make();
-        game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
+        game.Objects.Add(Portal(1, new Point(100, 104), "Them"));
         service.Tracker.Remember(AreaId.BlackMarsh);
         Assert.False(await service.ReturnThroughPortalAsync(AreaId.ColdPlains));
         Assert.Empty(legacy.Calls);
@@ -243,19 +243,19 @@ public sealed class TownPortalTests
     }
 
     [Fact]
-    public void Her_own_portal_is_the_nearest_of_hers_within_reach()
+    public void Their_own_portal_is_the_nearest_of_theirs_within_reach()
     {
         var (service, _, game) = Make();
         game.Objects.Add(Portal(1, new Point(103, 100), "Another"));
-        game.Objects.Add(Portal(2, new Point(110, 100), "Her"));
-        game.Objects.Add(Portal(3, new Point(106, 100), "Her"));
-        var her = FakeGame.Alive(AreaId.BlackMarsh);
-        Assert.Equal(new UnitId(3), service.OwnPortalHere(her, 12)?.Id);
-        Assert.Null(service.OwnPortalHere(her, 5));
+        game.Objects.Add(Portal(2, new Point(110, 100), "Them"));
+        game.Objects.Add(Portal(3, new Point(106, 100), "Them"));
+        var character = FakeGame.Alive(AreaId.BlackMarsh);
+        Assert.Equal(new UnitId(3), service.OwnPortalHere(character, 12)?.Id);
+        Assert.Null(service.OwnPortalHere(character, 5));
     }
 
     [Fact]
-    public async Task Her_portal_comes_along_in_a_boss_s_level_when_nothing_is_near_and_it_is_more_than_three_teleports_behind()
+    public async Task Their_portal_comes_along_in_a_boss_s_level_when_nothing_is_near_and_it_is_more_than_three_teleports_behind()
     {
         async Task<bool> BroughtAsync(AreaId area, int behind, bool monster, int scrolls)
         {
@@ -276,7 +276,7 @@ public sealed class TownPortalTests
 
         Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: false, scrolls: 10));
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: false, scrolls: 10));
-        // (Some hops behind is still the way out: at 35 she opened six in 30 s, run2777; five in 7 s with it out of sight, run2780.)
+        // (Some hops behind is still the way out: at 35 the character opened six in 30 s, run2777; five in 7 s with it out of sight, run2780.)
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 100, monster: false, scrolls: 10));
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: true, scrolls: 10));
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: false, scrolls: 3));
@@ -284,7 +284,7 @@ public sealed class TownPortalTests
     }
 
     [Fact]
-    public async Task The_portal_she_left_behind_counts_where_it_was_opened_when_the_game_no_longer_shows_it()
+    public async Task The_portal_the_character_left_behind_counts_where_it_was_opened_when_the_game_no_longer_shows_it()
     {
         // (run2780-2781: the game drops a portal a hop or two behind from its objects; each was taken for none, 5 in 7 s.)
         var (service, _, game) = Make();
@@ -573,7 +573,7 @@ public sealed class TownPortalTests
         public Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
-    // (The tome's key, when the game has one: her portal opens beside her, her old one closed, a scroll less.)
+    // (The tome's key, when the game has one: their portal opens beside them, their old one closed, a scroll less.)
     private sealed class TomeCaster(Game game) : ISkillCaster
     {
         public int? KeyFor(SkillId skill) => game.TomeKey;

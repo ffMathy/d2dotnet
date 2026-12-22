@@ -11,7 +11,7 @@ namespace D2Dotnet.Tools;
 /// <summary>
 /// The running game, attached read only (stage 66 of the architecture's migration): no hook is installed and no input is
 /// sent, so a probe runs beside a playing bot. It reads what the SampleBot's <c>Bot</c> read for the probes (the
-/// player, her act's generated map, the walkable grid of her level with the game's collision laid over it, the gear
+/// player, their act's generated map, the walkable grid of their level with the game's collision laid over it, the gear
 /// and runeword judgements), made here from the library's types, as the tool cannot use the SampleBot.
 /// </summary>
 public sealed class LiveGame : IDisposable
@@ -73,7 +73,7 @@ public sealed class LiveGame : IDisposable
     }
 
     /// <summary>
-    /// Whether she is in an offline game, as the SampleBot required before its probes ran; if not, says why on
+    /// Whether the character is in an offline game, as the SampleBot required before its probes ran; if not, says why on
     /// <paramref name="output"/> in the SampleBot's words.
     /// </summary>
     public bool CheckInGame(TextWriter output)
@@ -97,7 +97,7 @@ public sealed class LiveGame : IDisposable
     /// <summary>The main player (read now).</summary>
     public MainPlayer Player() => Reader.ReadMainPlayer() ?? throw new InvalidOperationException("Not in a game any more.");
 
-    /// <summary>The generated map of the act she is in, generated again when the act or the game changes.</summary>
+    /// <summary>The generated map of the act the character is in, generated again when the act or the game changes.</summary>
     // (The SampleBot's Bot.Act, with what its getter set on the gear: the difficulty, and the runeword bases.)
     public GeneratedAct Act
     {
@@ -117,7 +117,7 @@ public sealed class LiveGame : IDisposable
     }
 
     /// <summary>
-    /// The walkable grid of her level, with the game's collision of the loaded rooms laid over it (the SampleBot's
+    /// The walkable grid of their level, with the game's collision of the loaded rooms laid over it (the SampleBot's
     /// <c>Bot.GridHere</c>); where the game's collision differs from the map is noted, as the bot logged it.
     /// </summary>
     public MapGrid GridHere()
@@ -138,15 +138,15 @@ public sealed class LiveGame : IDisposable
     }
 
     /// <summary>
-    /// The runewords her runes make and the bases for them (the SampleBot's <c>Bot.Runewords</c>), the sockets
+    /// The runewords their runes make and the bases for them (the SampleBot's <c>Bot.Runewords</c>), the sockets
     /// remembered in the bot's own file.
     /// </summary>
-    // (Stage 69, step 14: the planner asks only for her, read anew; the probe gives it its plain read, as the read-only
+    // (Stage 69, step 14: the planner asks only for them, read anew; the probe gives it its plain read, as the read-only
     // ReadOnlyTownServices answered the ILegacyTownServices seam's Player before both went.)
     public RunewordPlanner Runewords => _runewords ??=
         new RunewordPlanner(Reader, Data, Gear, new SocketCountFileStore(Folder), Player, TimeProvider.System) { Outfits = Outfits };
 
-    /// <summary>The best outfit of all she has, as the bot puts it on.</summary>
+    /// <summary>The best outfit of all the character has, as the bot puts it on.</summary>
     public OutfitPlanner Outfits => _outfits ??= new OutfitPlanner(Reader, Data, Gear, CharacterProfileProvider.Default, Player, TimeProvider.System);
 
     private OutfitPlanner? _outfits;

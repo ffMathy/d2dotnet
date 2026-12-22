@@ -3,7 +3,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Combat;
 
-// "General pathfinding with A* should penalize nodes and surrounding nodes to poison clouds and fire etc, so that she tries to
+// "General pathfinding with A* should penalize nodes and surrounding nodes to poison clouds and fire etc, so that the character tries to
 // run outside of them generally (unless it's too far of a slowdown)" (the user, 14 December 2026).
 public sealed partial class HazardService
 {
@@ -19,11 +19,11 @@ public sealed partial class HazardService
     private DateTime _explosiveSeen = DateTime.MinValue;
 
     /// <summary>
-    /// What the dangerous ground near her costs a path, in steps she would rather walk: by what it would take of her life, at
-    /// her resistances and her speed (a harmless flicker next to nothing, a deadly wall a long way round), the most in it and
+    /// What the dangerous ground near their costs a path, in steps the character would rather walk: by what it would take of their life, at
+    /// their resistances and their speed (a harmless flicker next to nothing, a deadly wall a long way round), the most in it and
     /// less over the subtiles round it. Null when there is none, and in town.
     /// </summary>
-    /// <param name="player">Her, as just read.</param>
+    /// <param name="player">Them, as just read.</param>
     public GroundCosts? Costs(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);

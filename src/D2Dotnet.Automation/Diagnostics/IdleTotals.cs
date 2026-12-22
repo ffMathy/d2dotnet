@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Diagnostics;
 
-/// <summary>The idle stretches added up by what she waited for, so that many short ones are seen beside one long.</summary>
+/// <summary>The idle stretches added up by what the character waited for, so that many short ones are seen beside one long.</summary>
 public sealed class IdleTotals
 {
     /// <summary>How often the totals are told.</summary>
@@ -10,8 +10,8 @@ public sealed class IdleTotals
     private DateTime? _since;
 
     /// <summary>Adds a stretch.</summary>
-    /// <param name="cause">What she waited for.</param>
-    /// <param name="length">How long she stood.</param>
+    /// <param name="cause">What the character waited for.</param>
+    /// <param name="length">How long the character stood.</param>
     /// <param name="now">The time.</param>
     public void Add(string cause, TimeSpan length, DateTime now)
     {

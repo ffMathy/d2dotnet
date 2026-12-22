@@ -3,7 +3,7 @@ using D2Dotnet.Screen;
 namespace D2Dotnet.Automation.Steps;
 
 /// <summary>
-/// The game's window before she is in a game (the title screen, the character selection), which the game's entry plays
+/// The game's window before the character is in a game (the title screen, the character selection), which the game's entry plays
 /// on: each step there opens the window as it is then, with an input of its own to it. Implemented by
 /// D2Dotnet.Automation.Windows over the attached game.
 /// </summary>

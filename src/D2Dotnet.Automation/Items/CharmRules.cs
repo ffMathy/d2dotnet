@@ -18,12 +18,12 @@ internal static class CharmRules
     /// <summary>True for a charm: its bonuses count while it is carried in the inventory.</summary>
     public static bool IsCharm(GameDatabase data, Item item) => item.TypeCode is { } type && data.IsItemType(type, "char");
 
-    /// <summary>True for a charm worth carrying for the class (on its own, whatever else she carries).</summary>
+    /// <summary>True for a charm worth carrying for the class (on its own, whatever else the character carries).</summary>
     public static bool IsGood(GameDatabase data, GearEvaluator gear, Item item, CharacterClass characterClass) =>
         IsCharm(data, item) && gear.Score(item, characterClass) >= WorthCarrying;
 
     /// <summary>
-    /// True for a charm worth carrying that is among those she keeps: the best of the identified good charms she carries
+    /// True for a charm worth carrying that is among those the character keeps: the best of the identified good charms the character carries
     /// (with <paramref name="item"/> among them, wherever it is now), taken by score, each while all those taken still
     /// leave a <see cref="FreeWidth"/> by <see cref="FreeHeight"/> block of the bag free. A weaker one is sold, or left.
     /// </summary>

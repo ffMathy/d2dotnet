@@ -90,7 +90,7 @@ internal static class AttackRoles
 
     /// <summary>
     /// The mana rules over <paramref name="data"/> (none: a game whose skills table is empty, so no skill has a known cost,
-    /// each costs 0, and she can cast every skill she has, as the ILegacyFight fakes' CanCast had it before stage 69's step 10).
+    /// each costs 0, and the character can cast every skill the character has, as the ILegacyFight fakes' CanCast had it before stage 69's step 10).
     /// </summary>
     public static SkillMana Mana(GameDatabase? data = null) =>
         new(data ?? new GameDatabase(new NoSkillCosts()), () => [], player => CharacterProfileProvider.Default.For(player.Class));

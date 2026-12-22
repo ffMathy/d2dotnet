@@ -10,8 +10,8 @@ namespace D2Dotnet.Automation.Quests.Act1;
 // until the Malus drops, half a second, the pick-up, stopped when it is not carried) is QuestSteps.FetchFrom, which
 // does those steps in that order, with a fight within 15 after the click as every fetch had, and the pick-up within 15
 // (the bot's default reach, which await PickUpNearbyAsync(cancellationToken: cancellationToken).ConfigureAwait(false) was), and its lines ("<quest>: the HoradricMalus from the Malus in
-// Barracks.", "<quest>: got the HoradricMalus."); its stop stays a stop (FailingWith). Charsi is DeliverTo's: to her
-// town (the Rogue Encampment, where bot.Town was the act she stood in) and a talk through 5 seconds of speech.
+// Barracks.", "<quest>: got the HoradricMalus."); its stop stays a stop (FailingWith). Charsi is DeliverTo's: to them
+// town (the Rogue Encampment, where bot.Town was the act the character stood in) and a talk through 5 seconds of speech.
 
 /// <summary>
 /// Tools of the Trade: the Horadric Malus lies on its stand in the Barracks (a click on the stand drops it); Charsi takes

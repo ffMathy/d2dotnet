@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.World;
 
 /// <summary>
-/// The third guard: notes when she comes into another area (<see cref="LastArea"/>, <see cref="ArrivedAt"/>) and
+/// The third guard: notes when the character comes into another area (<see cref="LastArea"/>, <see cref="ArrivedAt"/>) and
 /// publishes <see cref="AreaEntered"/> (the proof trail takes its "arrived in" screenshot on it).
 /// </summary>
 public sealed partial class AreaArrivalGuard : IHeartbeatGuard
@@ -35,11 +35,11 @@ public sealed partial class AreaArrivalGuard : IHeartbeatGuard
     /// <inheritdoc />
     public int Order => DefaultOrder;
 
-    /// <summary>The area she was last seen in, or null before the first beat.</summary>
+    /// <summary>The area the character was last seen in, or null before the first beat.</summary>
     public AreaId? LastArea { get; private set; }
 
     /// <summary>
-    /// When she came into <see cref="LastArea"/> (the time of the beat that saw it), or null once taken (the SampleBot
+    /// When the character came into <see cref="LastArea"/> (the time of the beat that saw it), or null once taken (the SampleBot
     /// logs how long the first move there took, once an area, and clears it).
     /// </summary>
     public DateTime? ArrivedAt { get; set; }
@@ -60,11 +60,11 @@ public sealed partial class AreaArrivalGuard : IHeartbeatGuard
     // verbatim, its line through ILogger in the same words.
 
     /// <summary>
-    /// The time from arriving in an area to her first move there (a walk step or a teleport), logged once an area: the
+    /// The time from arriving in an area to them first move there (a walk step or a teleport), logged once an area: the
     /// first call after an arrival logs it and clears <see cref="ArrivedAt"/>.
     /// </summary>
-    /// <param name="area">The area she moves in.</param>
-    /// <param name="how">How she moves ("walking", "teleporting"...).</param>
+    /// <param name="area">The area the character moves in.</param>
+    /// <param name="how">How the character moves ("walking", "teleporting"...).</param>
     public void NoteFirstMove(AreaId area, string how)
     {
         if (ArrivedAt is not { } arrived)

@@ -6,12 +6,12 @@ namespace D2Dotnet.Overlay.Contributors;
 // monsters are the bot's Enemies(me.Position, 30) (MonsterQueries.Enemies), read from the overlay's own game state.
 
 /// <summary>
-/// Where she stands (the halo round her) and the monsters near her (a ring on each), in the overlay's pixels; the
+/// Where the character stands (the halo round them) and the monsters near them (a ring on each), in the overlay's pixels; the
 /// monsters read ten times a second at most, none in town.
 /// </summary>
 public sealed class WorldMarkers : IOverlayContributor
 {
-    /// <summary>How far from her a monster is marked, in subtiles.</summary>
+    /// <summary>How far from them a monster is marked, in subtiles.</summary>
     public const int Range = 30;
 
     private readonly IOverlayProjection _projection;
@@ -42,9 +42,9 @@ public sealed class WorldMarkers : IOverlayContributor
         });
     }
 
-    // Where she stands and the monsters near her, in the client's pixels. (A side panel open moves her view: the inventory
-    // or skill tree on the right puts her left of the middle by a third of the height, a panel on the left puts her right
-    // of it; both, in the middle again. Without this the halo and the rings stood a third of a screen away from her while
+    // Where the character stands and the monsters near them, in the client's pixels. (A side panel open moves their view: the inventory
+    // or skill tree on the right puts them left of the middle by a third of the height, a panel on the left puts them right
+    // of it; both, in the middle again. Without this the halo and the rings stood a third of a screen away from them while
     // the inventory was open.)
     private (int X, int Y) InClient(OverlayContext context, Point player, Point target)
     {
@@ -53,7 +53,7 @@ public sealed class WorldMarkers : IOverlayContributor
         return (x + shift * (int)(_projection.ClientHeight * 0.32), y);
     }
 
-    /// <summary>Which way the open side panels move her view: -1 left (a panel on the right), 1 right, 0 none or both.</summary>
+    /// <summary>Which way the open side panels move their view: -1 left (a panel on the right), 1 right, 0 none or both.</summary>
     public static int PanelShift(OpenMenus menus)
     {
         var right = menus.Inventory || menus.SkillTree;

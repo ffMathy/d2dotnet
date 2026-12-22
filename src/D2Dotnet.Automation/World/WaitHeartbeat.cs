@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.World;
 /// <list type="bullet">
 /// <item>no game (the menus, a load between games): a read of the player stops the bot ("Not in a game any more."),
 /// but a wait there is the bot's own business (leaving a game, making the next); only the stop key is checked;</item>
-/// <item>a death being handled (the <see cref="DeathGuard"/> threw for it and she is still dead: the death screen, the
+/// <item>a death being handled (the <see cref="DeathGuard"/> threw for it and the character is still dead: the death screen, the
 /// Esc, the screenshot): the death is not thrown again from the handler's own waits; only the stop key is checked.</item>
 /// </list>
 /// Otherwise the player is read once (on the state's current generation) and the heartbeat runs on that read.

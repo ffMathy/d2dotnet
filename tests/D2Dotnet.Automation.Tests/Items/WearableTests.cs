@@ -10,7 +10,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Items;
 
 /// <summary>
-/// What she can hold (2026-12-14, runs 2711 and 2712): Spirit was made in an ethereal Battle Sword 2 Dexterity beyond her, a
+/// What the character can hold (2026-12-14, runs 2711 and 2712): Spirit was made in an ethereal Battle Sword 2 Dexterity beyond them, a
 /// Cryptic Sword and a Phase Blade were wished for, and the outfit with the sword was told at every visit and never put on.
 /// </summary>
 public sealed class WearableTests
@@ -32,11 +32,11 @@ public sealed class WearableTests
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Necromancer)]
     [InlineData(CharacterClass.Paladin)]
-    public void A_runewords_base_is_one_she_can_hold_now_or_within_two_levels(CharacterClass characterClass)
+    public void A_runewords_base_is_one_the_character_can_hold_now_or_within_two_levels(CharacterClass characterClass)
     {
-        var her = Her(characterClass, 90, 25);
+        var character = Character(characterClass, 90, 25);
         Item[] worn = [Claymore(), Armour(dexterity: 6)];
-        var planner = Planner(her, worn);
+        var planner = Planner(character, worn);
         var wanted = planner.Wanted().First(p => p.Runeword.Name == "Spirit" && !p.ForMercenary);
         Assert.True(GearEvaluator.RequiredDexterity(wanted.Base) <= 41 && GearEvaluator.RequiredStrength(wanted.Base) <= 100, $"{wanted}");
         Assert.Equal("Spirit", planner.BestFor(Base("crs"))?.Runeword.Name);
@@ -49,25 +49,25 @@ public sealed class WearableTests
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Barbarian)]
-    public void What_she_wears_beside_it_counts_for_what_an_item_asks_and_what_comes_off_for_it_does_not(CharacterClass characterClass)
+    public void What_the_character_wears_beside_it_counts_for_what_an_item_asks_and_what_comes_off_for_it_does_not(CharacterClass characterClass)
     {
         // (A War Sword asks 71 Strength and 45 Dexterity.)
-        var her = Her(characterClass, 71, 35);
+        var character = Character(characterClass, 71, 35);
         var gear = Gear();
         var sword = Of("wsd", 5, (StatId.AllSkills, 3), (StatId.MaxLife, 60));
-        Assert.False(gear.IsUpgrade(sword, her, []));
-        Assert.True(gear.IsUpgrade(sword, her, [Armour(dexterity: 10)]));
-        Assert.False(gear.IsUpgrade(sword, her, [Of("dir", 6, (StatId.Dexterity, 10)) with { Location = ItemLocation.Equipped }]));
-        // Two that hold one another up hold nothing: the gloves' Dexterity is hers only while something else gives their Strength.
+        Assert.False(gear.IsUpgrade(sword, character, []));
+        Assert.True(gear.IsUpgrade(sword, character, [Armour(dexterity: 10)]));
+        Assert.False(gear.IsUpgrade(sword, character, [Of("dir", 6, (StatId.Dexterity, 10)) with { Location = ItemLocation.Equipped }]));
+        // Two that hold one another up hold nothing: the gloves' Dexterity is theirs only while something else gives their Strength.
         var gloves = Of("hgl", 7, (StatId.Dexterity, 10), (StatId.Strength, 5)) with { Location = ItemLocation.Equipped };
         // (A Long Sword asks 55 and 39, Gauntlets 60 Strength.)
-        Assert.False(gear.CanWear(Her(characterClass, 57, 35), Of("lsd", 8), [gloves]));
-        Assert.True(gear.CanWear(Her(characterClass, 60, 35), Of("lsd", 8), [gloves]));
+        Assert.False(gear.CanWear(Character(characterClass, 57, 35), Of("lsd", 8), [gloves]));
+        Assert.True(gear.CanWear(Character(characterClass, 60, 35), Of("lsd", 8), [gloves]));
         // The armour whose Dexterity holds the sword is not given up for one a little better.
         Item[] worn = [Armour(dexterity: 10), sword with { Location = ItemLocation.Equipped }];
         var other = Of("lea", 9, (StatId.MaxLife, 60));
-        Assert.False(gear.IsUpgrade(other, her, worn));
-        Assert.True(gear.IsUpgrade(other, Her(characterClass, 71, 45), worn));
+        Assert.False(gear.IsUpgrade(other, character, worn));
+        Assert.True(gear.IsUpgrade(other, Character(characterClass, 71, 45), worn));
     }
 
     [GoldenTheory]
@@ -77,7 +77,7 @@ public sealed class WearableTests
     {
         Item[] items = [Claymore(), Armour(dexterity: 6), Made("Spirit", "9bs", 11, GemSlot.Weapon), Made("Rhyme", "tow", 12, GemSlot.Shield)];
         var bank = new Bank(characterClass, items);
-        bank.Game.Player = Her(characterClass, 90, 25, points: 5);
+        bank.Game.Player = Character(characterClass, 90, 25, points: 5);
         var waiting = bank.Get<OutfitPlanner>().Waiting();
         Assert.Equal((2, 12), (waiting?.Strength, waiting?.Dexterity));
         Assert.Equal("2 strength and 12 dexterity short of the Battle Sword's Spirit", $"{waiting!.Lacks} short of {waiting.For}");
@@ -85,7 +85,7 @@ public sealed class WearableTests
         StatId Next(int strength, int dexterity)
         {
             var then = new Bank(characterClass, items);
-            then.Game.Player = Her(characterClass, strength, dexterity, points: 5);
+            then.Game.Player = Character(characterClass, strength, dexterity, points: 5);
             return then.Get<PointSpender>().NextStat(plan, then.Game.Player);
         }
 
@@ -100,14 +100,14 @@ public sealed class WearableTests
     public void Points_to_come_are_not_counted_for_Strength_and_for_Dexterity_both()
     {
         // 20 and 20 short: 40 points, not the 25 of five levels.
-        var her = Her(CharacterClass.Sorceress, 72, 23);
-        Assert.False(Outfits(her).Keeps(Made("Spirit", "9bs", 11, GemSlot.Weapon), her, [Claymore()]));
-        var near = Her(CharacterClass.Sorceress, 85, 33);
+        var character = Character(CharacterClass.Sorceress, 72, 23);
+        Assert.False(Outfits(character).Keeps(Made("Spirit", "9bs", 11, GemSlot.Weapon), character, [Claymore()]));
+        var near = Character(CharacterClass.Sorceress, 85, 33);
         Assert.True(Outfits(near).Keeps(Made("Spirit", "9bs", 11, GemSlot.Weapon), near, [Claymore(), Made("Rhyme", "tow", 12, GemSlot.Shield)]));
     }
 
     [GoldenFact]
-    public void A_mercenary_is_wished_nothing_he_cannot_hold()
+    public void A_mercenary_is_wished_nothing_they_cannot_hold()
     {
         var guard = new Monster { Id = new UnitId(9), Class = MonsterId.Guard, Stats = new StatList([new Stat(StatId.Level, 66), new Stat(StatId.Strength, 157), new Stat(StatId.Dexterity, 125)]) };
         // (A Cryptic Axe asks 165 Strength; ethereal 155.)
@@ -119,13 +119,13 @@ public sealed class WearableTests
     [GoldenFact]
     public void Manald_Heals_faster_casts_are_worth_something_only_where_they_reach_a_step()
     {
-        var her = Her(CharacterClass.Sorceress, 90, 25);
+        var character = Character(CharacterClass.Sorceress, 90, 25);
         var gear = Gear();
         var manald = Ring(21, (StatId.MaxLife, 20), (StatId.ManaRecoveryBonus, 20), (StatId.ManaSteal, 7), (StatId.ReplenishLife, 6), (StatId.FasterCastRate, 10));
         Item[] Worn(int cast) => [Armour(0) with { Stats = new StatList([new Stat(StatId.FasterCastRate, cast)]) },
             Ring(22, (StatId.MaxMana, 63)) with { Location = ItemLocation.Equipped }, Ring(23, (StatId.Energy, 20)) with { Location = ItemLocation.Equipped }];
-        Assert.False(gear.IsUpgrade(manald, her, Worn(73)));
-        Assert.True(gear.IsUpgrade(manald, her, Worn(53)));
+        Assert.False(gear.IsUpgrade(manald, character, Worn(73)));
+        Assert.True(gear.IsUpgrade(manald, character, Worn(53)));
     }
 
     // Run 2712, 20:54, 20:59 and 21:04: to town because the bag was full, so that nothing of the outfit could be taken from the stash.
@@ -146,9 +146,9 @@ public sealed class WearableTests
 
     // ---- Fixture ----
 
-    private static MainPlayer Her(CharacterClass characterClass, int strength, int dexterity, int points = 0) => new()
+    private static MainPlayer Character(CharacterClass characterClass, int strength, int dexterity, int points = 0) => new()
     {
-        Class = characterClass, IsMainPlayer = true, Name = "Her", Area = AreaId.RogueEncampment,
+        Class = characterClass, IsMainPlayer = true, Name = "Them", Area = AreaId.RogueEncampment,
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 66), new Stat(StatId.StatPoints, points)]),
         BaseStats = new StatList([new Stat(StatId.Level, 66), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, dexterity), new Stat(StatId.StatPoints, points)]),
     };
@@ -184,14 +184,14 @@ public sealed class WearableTests
         return gear;
     }
 
-    private static OutfitPlanner Outfits(MainPlayer her) =>
-        new(new ItemsGame { Player = her }.Reader, Data, Gear(), CharacterProfileProvider.Default, () => her, TimeProvider.System);
+    private static OutfitPlanner Outfits(MainPlayer character) =>
+        new(new ItemsGame { Player = character }.Reader, Data, Gear(), CharacterProfileProvider.Default, () => character, TimeProvider.System);
 
-    private static RunewordPlanner Planner(MainPlayer her, IReadOnlyList<Item> worn)
+    private static RunewordPlanner Planner(MainPlayer character, IReadOnlyList<Item> worn)
     {
         var game = new ItemsGame
         {
-            Player = her,
+            Player = character,
             Inventory = new Inventory
             {
                 // (A second Tal: Stealth, a guide's pick as Spirit is, outweighs it with one, its cast step counted by the frame.)

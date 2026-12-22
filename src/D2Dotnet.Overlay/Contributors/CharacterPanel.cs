@@ -10,8 +10,8 @@ namespace D2Dotnet.Overlay.Contributors;
 // the quest (Overlay.Quest, set by the SampleBot's goal runner; now its ActivityStarted event).
 
 /// <summary>
-/// The panel at the top left: the quest she is on, what she does and why, her life and mana, and her character (level,
-/// area, gold, attributes, unspent points, resistances; her skills on the card at the top right), read once a second.
+/// The panel at the top left: the quest the character is on, what the character does and why, their life and mana, and their character (level,
+/// area, gold, attributes, unspent points, resistances; their skills on the card at the top right), read once a second.
 /// </summary>
 public sealed class CharacterPanel : IOverlayContributor, IDisposable
 {
@@ -27,7 +27,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
 
     /// <summary>
     /// The panel of the activities <paramref name="events"/> announce, the step <paramref name="reporter"/> reports, and
-    /// her character, whose act, skills' trees and their names <paramref name="data"/> gives (none without), in a game of the
+    /// their character, whose act, skills' trees and their names <paramref name="data"/> gives (none without), in a game of the
     /// difficulty <paramref name="difficulty"/> reads.
     /// </summary>
     public CharacterPanel(IActivityReporter reporter, IAutomationEvents events, GameDatabase? data = null, Func<Difficulty?>? difficulty = null)
@@ -39,7 +39,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         _rewardsTold = events.Subscribe<RewardsWaiting>(e => _rewards = e.Rewards.Count == 0 ? "" : "Rewards waiting: " + string.Join(", ", e.Rewards));
     }
 
-    /// <summary>The quest (or errand) she is on, as the last <see cref="ActivityStarted"/> named it.</summary>
+    /// <summary>The quest (or errand) the character is on, as the last <see cref="ActivityStarted"/> named it.</summary>
     public string Quest => _quest;
 
     /// <inheritdoc/>
@@ -49,7 +49,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         var scene = context.Scene;
         scene.Quest = _quest;
         scene.Menus = context.State.Menus;
-        // (The game shows a portrait for her mercenary and one for each kind of her summons, while they live.)
+        // (The game shows a portrait for their mercenary and one for each kind of their summons, while they live.)
         scene.Companions = context.State.Monsters.Where(m => (m.IsMercenary || m.IsPet) && m.GetStat(StatId.Life) > 0)
             .Select(m => m.IsMercenary ? MonsterId.Guard : m.Class).Distinct().Count();
         var me = context.Player;
@@ -59,7 +59,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         scene.Tasks = _reporter.Reasons;
         scene.Rewards = _rewards;
         scene.Vitals = me is null ? null : new OverlayVitals(me.LifePercent ?? 0, me.ManaPercent ?? 0);
-        // (While an area loads the level read is still the one left: the line without it, until she is there.)
+        // (While an area loads the level read is still the one left: the line without it, until the character is there.)
         var character = _character.Get(context.Now, last =>
         {
             try
@@ -76,7 +76,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
     }
 
     /// <summary>
-    /// The skills she has, each with the points spent and what items add (<see cref="SkillLevels"/>), by skill tree
+    /// The skills the character has, each with the points spent and what items add (<see cref="SkillLevels"/>), by skill tree
     /// (skilldesc SkillPage), the trees in order and the highest first in each. (Stage 42 of the architecture's migration: the tree's name the game's for every class, charstats' StrSkillTab of the
     /// page: "Fire", "Poison and Bone", "Offensive Auras".)
     /// </summary>

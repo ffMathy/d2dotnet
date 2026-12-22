@@ -12,7 +12,7 @@ public interface IOverlayProjection
     int ClientHeight { get; }
 }
 
-/// <summary>The projection of the game window: the game draws the world isometrically round her, at the client area's middle.</summary>
+/// <summary>The projection of the game window: the game draws the world isometrically round them, at the client area's middle.</summary>
 public sealed class GameWindowProjection : IOverlayProjection
 {
     private readonly GameWindow _window;

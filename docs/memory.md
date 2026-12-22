@@ -77,7 +77,7 @@ IReadOnlyList<Monster> monsters = reader.ReadMonsters();
 bool inGame = reader.IsInGame();
 ```
 
-Her own stash and the shared tabs are read with the inventory, also while the stash is closed:
+Their own stash and the shared tabs are read with the inventory, also while the stash is closed:
 
 ```csharp
 Inventory inventory = reader.ReadInventory();

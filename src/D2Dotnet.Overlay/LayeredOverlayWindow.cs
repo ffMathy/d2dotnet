@@ -23,7 +23,7 @@ internal sealed class LayeredOverlayWindow : Form
     private readonly OverlayRenderer _renderer;
     private readonly OverlayImageStore _images;
     private readonly TimeProvider _time;
-    // About 30 frames a second: the trail moves with her (at 4 a second it lagged behind every step).
+    // About 30 frames a second: the trail moves with them (at 4 a second it lagged behind every step).
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 33 };
     // (Twice as often, so what the user's pointer is on is told at once: it costs a look at where the pointer is.)
     private readonly System.Windows.Forms.Timer _pointer = new() { Interval = 15 };

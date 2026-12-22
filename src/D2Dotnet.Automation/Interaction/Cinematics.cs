@@ -10,14 +10,14 @@ namespace D2Dotnet.Automation.Interaction;
 // and the end cinematic's Esc (TheEnd.Enter, QuestsAct5.cs). The times are the clock's TimeProvider (the system's in the
 // bot, so the same as DateTime.UtcNow).
 
-/// <summary>The game's cinematics (an act's close, the end), skipped while she waits to be where they lead.</summary>
+/// <summary>The game's cinematics (an act's close, the end), skipped while the character waits to be where they lead.</summary>
 public sealed class Cinematics : ICinematics
 {
     private StepScope? _steps;
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
@@ -28,7 +28,7 @@ public sealed class Cinematics : ICinematics
     private readonly IGameClock _clock;
 
     /// <summary>Cinematics skipped with <paramref name="input"/>'s keys.</summary>
-    /// <param name="reader">Where she is, the menus, the game or the character selection.</param>
+    /// <param name="reader">Where the character is, the menus, the game or the character selection.</param>
     /// <param name="input">Space and Escape.</param>
     /// <param name="clock">The waits.</param>
     public Cinematics(GameReader reader, IGameInput input, IGameClock clock)
@@ -59,7 +59,7 @@ public sealed class Cinematics : ICinematics
         while (Now() < deadline)
         {
             // (There only once the game's loading flag is down: a cinematic that plays after the area has changed keeps it
-            // up all along, Meshif's sail to Kurast left her 3 minutes under it with the area already the Docks and no
+            // up all along, Meshif's sail to Kurast left their 3 minutes under it with the area already the Docks and no
             // Space pressed, the wait for the area holding on while the flag stayed up, 19 December 2026.)
             var menus = _reader.ReadMenus();
             if (_reader.ReadMainPlayer()?.Area == area && !menus.LoadingScreen || done?.Invoke() == true)
@@ -98,7 +98,7 @@ public sealed class Cinematics : ICinematics
 
     /// <summary>
     /// The end cinematic after Baal's red portal: Esc skips it (only out of the game: in it, Esc opens the menu), until
-    /// she is at the character selection or in Harrogath, or <paramref name="limit"/> passes.
+    /// the character is at the character selection or in Harrogath, or <paramref name="limit"/> passes.
     /// </summary>
     public async Task SkipEndAsync(TimeSpan limit, CancellationToken cancellationToken = default)
     {

@@ -16,11 +16,11 @@ public sealed record SkillWeight(SkillId Skill, double Damage, int Casts, double
 /// <summary>
 /// Which of several skills of one family does best against this very target: the life it has left against what a cast of
 /// each takes off it, how long the casts it needs take and what mana they cost. Every number is the game's own
-/// (skills.txt, missiles.txt, monstats.txt, monlvl.txt) or hers, so it holds for every class and build.
+/// (skills.txt, missiles.txt, monstats.txt, monlvl.txt) or theirs, so it holds for every class and build.
 /// </summary>
 public sealed class SkillEconomy
 {
-    // What mana costs her is a trip to town for a belt of potions: some 30 s for eight, each about half of her mana.
+    // What mana costs them is a trip to town for a belt of potions: some 30 s for eight, each about half of their mana.
     private const double SecondsForABelt = 30, ManaOfABelt = 8 * 0.5;
 
     private readonly SkillOnTarget _on;
@@ -28,7 +28,7 @@ public sealed class SkillEconomy
     private readonly SkillMana _mana;
 
     /// <summary>The weighing by what each cast takes off a target.</summary>
-    /// <param name="onTarget">What a skill of hers takes off a monster, and the life that has left.</param>
+    /// <param name="onTarget">What a skill of theirs takes off a monster, and the life that has left.</param>
     /// <param name="monsters">The monsters about.</param>
     /// <param name="mana">What a cast costs.</param>
     public SkillEconomy(SkillOnTarget onTarget, MonsterQueries monsters, SkillMana mana)
@@ -46,7 +46,7 @@ public sealed class SkillEconomy
     private double? Life(MainPlayer player, Monster monster) => _on.LifeLeft(player, monster) is { } life ? Math.Max(1, life - (OnItsWay?.Invoke(player, monster) ?? 0)) : null;
 
     /// <summary>What <paramref name="skill"/> would do to <paramref name="target"/> and those beside it; null when it cannot be told.</summary>
-    /// <param name="player">Her.</param>
+    /// <param name="player">Them.</param>
     /// <param name="skill">The skill.</param>
     /// <param name="target">Whom it is cast at.</param>
     /// <param name="about">Those that may stand in its blast.</param>
@@ -96,7 +96,7 @@ public sealed class SkillEconomy
 
     /// <summary>
     /// What a point of mana is worth in seconds: its share of a trip to town for a belt of potions, the more the emptier
-    /// she is. With a full orb it costs nothing to spend: it comes back by itself.
+    /// the character is. With a full orb it costs nothing to spend: it comes back by itself.
     /// </summary>
     public static double SecondsPerMana(MainPlayer player)
     {

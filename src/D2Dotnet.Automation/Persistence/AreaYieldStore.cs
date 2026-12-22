@@ -4,7 +4,7 @@ namespace D2Dotnet.Automation.Persistence;
 
 /// <summary>
 /// What each levelling area gave, per character and difficulty. Kept across restarts: two trips tell what an area is worth, and
-/// each restart had her make them again in the poor ones.
+/// each restart had their make them again in the poor ones.
 /// </summary>
 /// <remarks>
 /// Default <see cref="AreaYieldFileStore"/>, text files in the <see cref="DataFolder"/>. Register one of your own before
@@ -22,7 +22,7 @@ public interface IAreaYieldStore
 
 /// <summary>What the trips to level in an area gave and took.</summary>
 /// <param name="Area">The area.</param>
-/// <param name="Level">Her level then.</param>
+/// <param name="Level">Their level then.</param>
 /// <param name="Experience">The experience of all the trips.</param>
 /// <param name="Time">The time they took, the way back included.</param>
 /// <param name="Trips">How many.</param>

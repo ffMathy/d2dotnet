@@ -35,17 +35,17 @@ internal sealed partial class GoldenServices
 
     public RecordingGameInput Input { get; }
 
-    /// <summary>What is worked out beside her play: where it is asked, unless held.</summary>
-    public BesideHerPlay Beside => (BesideHerPlay)Get<TaskScheduler>();
+    /// <summary>What is worked out beside their play: where it is asked, unless held.</summary>
+    public BesideOwnPlay Beside => (BesideOwnPlay)Get<TaskScheduler>();
 
     /// <summary>The role <typeparamref name="T"/>.</summary>
     public T Get<T>()
         where T : notnull => Services.GetRequiredService<T>();
 
-    /// <summary>Her, read anew at a heartbeat.</summary>
+    /// <summary>Them, read anew at a heartbeat.</summary>
     public MainPlayer Player() => Get<HeartbeatPlayer>().Player();
 
-    /// <summary>The collision of the level she is in.</summary>
+    /// <summary>The collision of the level the character is in.</summary>
     public MapGrid GridHere() => Get<IPlayerGrid>().GridHere();
 
     /// <summary>The roles at <paramref name="moment"/>; its act's map generated once for every test (as once a game in play).</summary>
@@ -89,11 +89,11 @@ internal sealed partial class GoldenServices
             .AddSingleton(reader)
             .AddSingleton(input)
             // (A golden answer does not hang on a thread.)
-            .AddSingleton<TaskScheduler>(new BesideHerPlay())
+            .AddSingleton<TaskScheduler>(new BesideOwnPlay())
             .AddSingleton(window))
             .AddWindowsGameInput(hook: null, memory: null);
 
-    /// <summary>What spends the points of her character (stage 69, step 17: the library's PointSpender).</summary>
+    /// <summary>What spends the points of their character (stage 69, step 17: the library's PointSpender).</summary>
     public PointSpender Points => Get<PointSpender>();
 
     /// <summary>The registrations as <see cref="At"/> makes them, with the replayed reads.</summary>

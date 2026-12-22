@@ -31,7 +31,7 @@ internal static class ItemRoles
     #endregion
 
     #region IItemEvaluator
-    // What an item would add to what she wears; null when she has no use for its slot.
+    // What an item would add to what the character wears; null when the character has no use for its slot.
     public static bool IsWorthWearing(IItemEvaluator items, Item item, MainPlayer player, IReadOnlyList<Item> worn) =>
         items.CanWear(player, item) && items.Gain(item, player, worn) > 0;
     #endregion
@@ -43,13 +43,13 @@ internal static class ItemRoles
     #endregion
 
     #region IRewardAnvil
-    // Charsi's imbue: any rare-to-be she carries that is plain enough.
+    // Charsi's imbue: any rare-to-be the character carries that is plain enough.
     public static Task<bool> ImbueAsync(IRewardAnvil anvil, CancellationToken cancellationToken) =>
         anvil.AnvilAsync(QuestId.Act1ToolsOfTheTrade, MonsterId.Charsi, "Charsi's imbue", item => item.Quality == ItemQuality.Normal, cancellationToken);
     #endregion
 
     #region MakeRoom
-    // Room for a two by three item, her potions kept.
+    // Room for a two by three item, their potions kept.
     public static Task RoomForArmourAsync(Wolverine.IMessageBus bus, CancellationToken cancellationToken) =>
         bus.InvokeAsync(new MakeRoom(Width: 2, Height: 3, KeepPotions: true), cancellationToken);
     #endregion
@@ -69,7 +69,7 @@ internal static class ItemRoles
     #endregion
 
     #region IWeaponSwap
-    // Khalim's Will in hand for the orb, then her own weapon again.
+    // Khalim's Will in hand for the orb, then their own weapon again.
     public static async Task SmashAsync(IWeaponSwap weapons, Func<Task> smash, CancellationToken cancellationToken)
     {
         var old = await weapons.WearInHandAsync(ItemId.KhalimsWill, cancellationToken);

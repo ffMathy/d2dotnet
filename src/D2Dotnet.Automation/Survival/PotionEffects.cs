@@ -46,7 +46,7 @@ public readonly record struct PotionsAtWork(double Amount, double Seconds)
 /// </summary>
 /// <remarks>
 /// A potion over time gives twice that by chance, more often with more Vitality (Energy for mana): 100 * (Vitality - 101) /
-/// Vitality percent past 200 (Maxroll), 62% at her 265. It is not counted on before it shows: the recordings of 2026-12-10 and
+/// Vitality percent past 200 (Maxroll), 62% at their 265. It is not counted on before it shows: the recordings of 2026-12-10 and
 /// 2026-12-11 have Greater Healing Potions giving a Sorceress 23.4 a second for 7.7 s (180, as the tables say) and others 46.9.
 /// </remarks>
 public sealed class PotionEffects

@@ -7,7 +7,7 @@ Each guide does one thing, starts from a working bot, and shows code that is com
 
 <div class="guides">
 
-- <span>[Inject an attack strategy](attack-strategy.md) What she attacks with.</span> `IAttackStrategy`
+- <span>[Inject an attack strategy](attack-strategy.md) What the character attacks with.</span> `IAttackStrategy`
 - <span>[Add a boss tactic](boss-tactic.md) How one boss is fought.</span> `IBossTactic`
 
 </div>
@@ -20,7 +20,7 @@ Each guide does one thing, starts from a working bot, and shows code that is com
 
 </div>
 
-## Change what she does
+## Change what the character does
 
 <div class="guides">
 
@@ -29,7 +29,7 @@ Each guide does one thing, starts from a working bot, and shows code that is com
 
 </div>
 
-## Direct her yourself
+## Direct their yourself
 
 <div class="guides">
 

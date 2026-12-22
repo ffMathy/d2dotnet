@@ -22,10 +22,10 @@ internal sealed class FakeGameState
     /// <summary>The level warps as last read (they are not part of a <see cref="GameSnapshot"/>).</summary>
     public IReadOnlyList<LevelWarp> Warps { get; private set; } = [];
 
-    /// <summary>The collision of the rooms loaded round her as last read (the live overlay of the walk grid).</summary>
+    /// <summary>The collision of the rooms loaded round them as last read (the live overlay of the walk grid).</summary>
     public IReadOnlyList<RoomCollision> RoomCollisions { get; private set; } = [];
 
-    /// <summary>The rooms of her level as last read.</summary>
+    /// <summary>The rooms of their level as last read.</summary>
     public IReadOnlyList<LevelRoom> LevelRooms { get; private set; } = [];
 
     /// <summary>

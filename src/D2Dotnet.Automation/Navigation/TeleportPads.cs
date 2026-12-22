@@ -5,12 +5,12 @@ using D2Dotnet.Maps;
 namespace D2Dotnet.Automation.Navigation;
 
 /// <summary>
-/// The teleportation pads of a level (objects.txt's <c>OperateFn</c> 27: the Arcane Sanctuary's), which carry her between
+/// The teleportation pads of a level (objects.txt's <c>OperateFn</c> 27: the Arcane Sanctuary's), which carry them between
 /// parts of it no walk joins: which one to step on when no path leads to a target.
 /// </summary>
 /// <remarks>
-/// Where a pad leads is not in the map, so the pad is chosen by where it stands: of those she can walk to and has not used
-/// on this walk, the one nearest the target; from where it lands her, the path is looked for again. (Run3750, 23:59:06,
+/// Where a pad leads is not in the map, so the pad is chosen by where it stands: of those the character can walk to and has not used
+/// on this walk, the one nearest the target; from where it lands them, the path is looked for again. (Run3750, 23:59:06,
 /// 21 December 2026: an Amazon, who walks, "No path" from the sanctuary's landing to Horazon's Journal, on an arm the pads
 /// alone reach, three times and out of the game.)
 /// </remarks>
@@ -33,8 +33,8 @@ public static class TeleportPads
     }
 
     /// <summary>
-    /// The pad to step on from <paramref name="from"/> for <paramref name="target"/>: one she can walk to (a walkable subtile
-    /// within 2 of it reached on foot, the approach), not in <paramref name="used"/>, nor the one she stands by, the nearest the target; null: none.
+    /// The pad to step on from <paramref name="from"/> for <paramref name="target"/>: one the character can walk to (a walkable subtile
+    /// within 2 of it reached on foot, the approach), not in <paramref name="used"/>, nor the one the character stands by, the nearest the target; null: none.
     /// </summary>
     public static (ObjectId Kind, Point At, Point Approach)? Choose(MapGrid grid, IReadOnlyList<(ObjectId Kind, Point At)> pads, Point from, Point target, IReadOnlySet<Point> used)
     {
@@ -57,7 +57,7 @@ public static class TeleportPads
                 yield return new Point(at.X + dx, at.Y + dy);
     }
 
-    // What she reaches on foot from where she stands (diagonals only past two open sides, as the path search walks), within
+    // What the character reaches on foot from where the character stands (diagonals only past two open sides, as the path search walks), within
     // a square of the given half-width.
     private static HashSet<Point> Reach(MapGrid grid, Point start, int within)
     {

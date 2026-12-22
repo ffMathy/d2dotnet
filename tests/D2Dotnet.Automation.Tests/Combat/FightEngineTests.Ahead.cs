@@ -37,14 +37,14 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
-    public void One_that_comes_at_her_is_expected_to_stop_at_her()
+    public void One_that_comes_at_them_is_expected_to_stop_at_them()
     {
         var (forecast, see) = Watching();
         see(0, [Foe(1, new Point(110, 100))]);
         var foe = Foe(1, new Point(106, 100));
-        see(500, [foe]); // 8 a second: 19 in the fall, and she is 6 away
+        see(500, [foe]); // 8 a second: 19 in the fall, and the character is 6 away
         Assert.Equal(new Point(102, 100), forecast.PositionIn(foe, Fall, [new Point(100, 100)]));
-        // Away from her, it goes on.
+        // Away from them, it goes on.
         see(500, [foe with { Position = new Point(110, 100) }]);
         Assert.True(forecast.PositionIn(foe with { Position = new Point(110, 100) }, Fall, [new Point(100, 100)])!.Value.X > 110);
     }
@@ -53,9 +53,9 @@ public sealed partial class FightEngineTests
     public async Task A_Meteor_goes_where_three_will_be_as_it_falls_and_none_for_two()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Roles.Her = Fiery(f, mana: 1000);
+        f.Roles.Character = Fiery(f, mana: 1000);
         var (blast, input, motion) = BlastOf(f);
-        // Three walk the same way past her, 16 off, 4 a second: 10 further on when it lands.
+        // Three walk the same way past them, 16 off, 4 a second: 10 further on when it lands.
         async Task<bool> Walk(int count)
         {
             motion.ForgetGame();
@@ -69,7 +69,7 @@ public sealed partial class FightEngineTests
                     f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
             }
 
-            return await blast.BeforeAttackAsync(f.Roles.Her);
+            return await blast.BeforeAttackAsync(f.Roles.Character);
         }
 
         Assert.False(await Walk(2));
@@ -81,7 +81,7 @@ public sealed partial class FightEngineTests
         Assert.False(await Walk(3));
         // What came of it is told as it has landed.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(0.8));
-        await blast.BeforeAttackAsync(f.Roles.Her);
+        await blast.BeforeAttackAsync(f.Roles.Character);
         Assert.Contains(f.Lines.Lines, l => l.StartsWith("The blast came down: of 3 expected there ", StringComparison.Ordinal));
     }
 
@@ -96,10 +96,10 @@ public sealed partial class FightEngineTests
     // ---- Blasts spread over those that stand, before the rest (2026-12-14) ----
 
     [GoldenFact]
-    public async Task Each_that_stands_gets_a_blast_before_the_others_are_shot_unless_one_is_at_her()
+    public async Task Each_that_stands_gets_a_blast_before_the_others_are_shot_unless_one_is_at_them()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Roles.Her = Fiery(f, mana: 1000);
+        f.Roles.Character = Fiery(f, mana: 1000);
         var cooldowns = new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits);
         var (blast, input, motion) = BlastOf(f, cooldowns);
         var (one, two) = (Foe(1, new Point(112, 90), MonsterId.FallenShaman), Foe(2, new Point(112, 110), MonsterId.FallenShaman));
@@ -110,26 +110,26 @@ public sealed partial class FightEngineTests
             f.World.Monsters.Clear();
             f.World.Monsters.AddRange(about);
             motion.Read(about);
-            return await blast.BeforeAttackAsync(f.Roles.Her);
+            return await blast.BeforeAttackAsync(f.Roles.Character);
         }
 
         Assert.False(await After(0, one, two, walker));
-        Assert.False(await After(0.5, one, two, walker, close)); // one at her goes first
+        Assert.False(await After(0.5, one, two, walker, close)); // one at them goes first
         Assert.True(await After(0.1, one, two, walker));
         // The first has one on its way: the other shaman next, then the rest, until it is down.
         var selector = new SummonersFirstSelector(f.Monsters) { Blasts = cooldowns };
         var first = cooldowns.SeenTo(one.Position) ? one : two;
         var other = first == one ? two : one;
-        Assert.Equal(other, selector.Next(f.Roles.Her, Open(), [one, two, walker]));
+        Assert.Equal(other, selector.Next(f.Roles.Character, Open(), [one, two, walker]));
         Assert.True(await After(1.25, one, two, walker));
         Assert.Equal(2, input.RightClicks);
         Assert.True(cooldowns.SeenTo(one.Position) && cooldowns.SeenTo(two.Position));
-        Assert.Equal(walker, selector.Next(f.Roles.Her, Open(), [one, two, walker]));
+        Assert.Equal(walker, selector.Next(f.Roles.Character, Open(), [one, two, walker]));
         Assert.Equal(TacticResult.End("left for the others: a blast is on its way down on it"),
             await new SummonerPriority(f.Monsters, f.Blacklist) { Blasts = cooldowns }.TryAsync(f.Context(one)));
         // Down on the first: it goes first again.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.2));
-        Assert.Equal(first, selector.Next(f.Roles.Her, Open(), [one, two, walker]));
+        Assert.Equal(first, selector.Next(f.Roles.Character, Open(), [one, two, walker]));
     }
 
     [GoldenTheory]
@@ -171,36 +171,36 @@ public sealed partial class FightEngineTests
     public void A_shot_at_one_walking_across_meets_it_where_both_are_at_the_same_moment(SkillId skill, CharacterClass who)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        var her = f.Roles.Her with { Class = who };
+        var character = f.Roles.Character with { Class = who };
         var (lead, walk) = Leading(f);
         walk(new Point(112, 94));
-        var foe = walk(new Point(112, 97)); // 6 a second down, 12 in front of her at 100,100
-        var aim = lead.For(her, foe, skill)!;
+        var foe = walk(new Point(112, 97)); // 6 a second down, 12 in front of them at 100,100
+        var aim = lead.For(character, foe, skill)!;
         Assert.Equal(112, aim.At.X);
         // Where the target is after the cast and the flight, and the missile got there in that flight.
         Assert.InRange(aim.At.Y - (97 + 6 * (aim.Release + aim.Flight).TotalSeconds), -0.6, 0.6);
         var velocity = GoldenGame.Install!.Data.SkillTraits.Find(skill)!.MissileVelocity;
-        Assert.InRange(aim.Flight.TotalSeconds * velocity * ShotLead.SubtilesPerVelocity - her.Position.DistanceTo(aim.At), -1, 1);
+        Assert.InRange(aim.Flight.TotalSeconds * velocity * ShotLead.SubtilesPerVelocity - character.Position.DistanceTo(aim.At), -1, 1);
     }
 
     [GoldenFact]
-    public void No_lead_for_one_that_stands_comes_at_her_or_for_a_skill_that_flies_nowhere()
+    public void No_lead_for_one_that_stands_comes_at_them_or_for_a_skill_that_flies_nowhere()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         var (lead, walk) = Leading(f);
-        Assert.Null(lead.For(f.Roles.Her, walk(new Point(115, 100)), SkillId.FireBall)); // not watched yet
-        Assert.Null(lead.For(f.Roles.Her, walk(new Point(112, 100)), SkillId.FireBall)); // at her
+        Assert.Null(lead.For(f.Roles.Character, walk(new Point(115, 100)), SkillId.FireBall)); // not watched yet
+        Assert.Null(lead.For(f.Roles.Character, walk(new Point(112, 100)), SkillId.FireBall)); // at them
         walk(new Point(112, 96));
-        Assert.Null(lead.For(f.Roles.Her, walk(new Point(112, 98)), SkillId.Blizzard)); // falls where it is cast
+        Assert.Null(lead.For(f.Roles.Character, walk(new Point(112, 98)), SkillId.Blizzard)); // falls where it is cast
         var stands = walk(new Point(112, 98));
-        Assert.Null(lead.For(f.Roles.Her, stands, SkillId.FireBall));
+        Assert.Null(lead.For(f.Roles.Character, stands, SkillId.FireBall));
     }
 
     [GoldenFact]
     public async Task The_burst_goes_at_the_ground_ahead_of_one_walking_across_and_at_the_unit_once_it_stands()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Roles.Her = Fiery(f, mana: 1000);
+        f.Roles.Character = Fiery(f, mana: 1000);
         var aim = new FakeAim();
         var targeter = new FakeTargeter();
         var (attack, _) = AttackOf(f, aim, targeter);
@@ -209,7 +209,7 @@ public sealed partial class FightEngineTests
         var foe = Foe(1, new Point(112, 97), life: Monster.FullLife);
         f.World.Monsters.Add(foe);
         attack.Motion.Read([foe]);
-        await attack.AttackAsync(f.Roles.Her, foe);
+        await attack.AttackAsync(f.Roles.Character, foe);
         Assert.True(aim.Aimed[0].Target.Y > 98, $"aimed at {aim.Aimed[0].Target}");
         Assert.Contains(f.Lines.Lines, l => l.Contains("led ahead of the Zombie", StringComparison.Ordinal));
         // It stands where it was through the burst: held as the unit again.

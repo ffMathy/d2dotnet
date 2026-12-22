@@ -55,7 +55,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The one step scope: whatever runs outside another run runs in it, so the panel's
         // step and the tree of tasks come from the checkpoints alone, whichever class began it (.claude/rules/flow-and-interrupts.md).
         services.TryAddSingleton(sp => new StepScope(sp.GetRequiredService<IActivityReporter>()));
-        // Her actions as commands on the bus, with their middleware (.claude/rules/actions-as-commands.md): always there, started
+        // Their actions as commands on the bus, with their middleware (.claude/rules/actions-as-commands.md): always there, started
         // on the first command sent.
         AddTheCommands(services);
         services.TryAddSingleton<InputStats>();
@@ -123,7 +123,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<FieldMode>();
 
         // The purchases waiting for gold (stage 69, step 17: was hand-built by Bot), the farming flag kept on the field's mode.
-        // She carries 10,000 a level; each tab of the stash, hers and the shared, holds 2,500,000 (Blizzard's forums, D2R).
+        // The character carries 10,000 a level; each tab of the stash, theirs and the shared, holds 2,500,000 (Blizzard's forums, D2R).
         services.TryAddSingleton(sp => new FundsRequests(0, sp.GetService<ILogger<FundsRequests>>())
         {
             FieldMode = sp.GetRequiredService<FieldMode>(),
@@ -134,7 +134,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IGoldRequests>(sp => sp.GetRequiredService<FundsRequests>());
         services.TryAddSingleton<IFundsGoal>(sp => sp.GetRequiredService<FundsRequests>());
 
-        // The areas that drove her out while levelling (stage 69, step 17: was made by the QuestRunner), over their store.
+        // The areas that drove them out while levelling (stage 69, step 17: was made by the QuestRunner), over their store.
         services.TryAddSingleton(sp => new AreaDifficultyMemory(sp.GetRequiredService<IAreaDifficultyStore>())
         {
             DangerIsJudged = true,
@@ -157,9 +157,9 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<TownVisitState>();
         services.TryAddSingleton<MercenaryState>(sp => sp.GetRequiredService<TownVisitState>());
 
-        // Her life seen at the last survival checks (stage 69, step 7: was Bot.Vitals): one a process, as the bot's was.
+        // Their life seen at the last survival checks (stage 69, step 7: was Bot.Vitals): one a process, as the bot's was.
         services.TryAddSingleton<VitalsHistory>();
-        // The chores (pick-ups, chests) broken off when her life falls fast or a danger comes near.
+        // The chores (pick-ups, chests) broken off when their life falls fast or a danger comes near.
         services.TryAddSingleton(new PerilOptions());
         services.TryAddSingleton(sp => new PerilWatch(sp.Get<VitalsHistory>(), sp.Get<PerilOptions>()));
 
@@ -176,7 +176,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(new CastTiming());
 
         // The world's maps (stage 69): the act's generated map, generated again on a new act, seed or difficulty, and the
-        // walkable grid of her level with the game's live collision laid over it. They need the game's reader, data and
+        // walkable grid of their level with the game's live collision laid over it. They need the game's reader, data and
         // generator, which the host registers once the game is attached.
         services.TryAddSingleton(sp => new ActMapCache(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<GameDatabase>(),
             sp.GetRequiredService<MapGenerator>()).WhenGenerated(sp));
@@ -213,24 +213,24 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IHeartbeat>(sp => sp.GetRequiredService<Heartbeat>());
         services.TryAddSingleton(sp => new WaitHeartbeat(sp.GetRequiredService<Heartbeat>(), sp.GetRequiredService<CachedGameState>(),
             sp.GetRequiredService<DeathGuard>(), sp.GetRequiredService<StopKeyGuard>()));
-        // Her read afresh at a safe point, as Bot.Player() read her (stage 69, step 8): the state invalidated, a beat, the
+        // Their read afresh at a safe point, as Bot.Player() read them (stage 69, step 8): the state invalidated, a beat, the
         // beat's player.
         services.TryAddSingleton(sp => new HeartbeatPlayer(sp.GetRequiredService<IGameState>(), sp.GetRequiredService<Heartbeat>()));
-        // The grid of the level she stands in (stage 69, step 8: was ILegacyMovement.GridHere and StallFlags, the bot's
+        // The grid of the level the character stands in (stage 69, step 8: was ILegacyMovement.GridHere and StallFlags, the bot's
         // WorldGrid.GridHere(Player().Area)).
         services.TryAddSingleton<IPlayerGrid>(sp => new PlayerGrid(sp.GetRequiredService<WorldGrid>(), sp.GetRequiredService<HeartbeatPlayer>())
         {
-            Costs = her => sp.GetRequiredService<HazardService>().Costs(her),
+            Costs = character => sp.GetRequiredService<HazardService>().Costs(character),
         });
 
-        // The curses she cast lately and the monsters given up on (stage 69, step 9: were hand-built by Bot), over the
+        // The curses the character cast lately and the monsters given up on (stage 69, step 9: were hand-built by Bot), over the
         // clock.
         services.TryAddSingleton(sp => new CurseMarks(sp.GetRequiredService<IGameClock>().Time));
         services.TryAddSingleton(sp => new Runaways(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameClock>().Time));
         services.TryAddSingleton(sp => new TargetBlacklist(sp.GetRequiredService<IGameClock>()) { RanOff = id => sp.Late<Runaways>().Value.Away(id), Hidden = id => sp.Late<ShotsInFlight>().Value.FliesThrough(id) });
 
-        // When she last flinched, where the monsters were seen lately (the attack's and its Meteor's one tracker) and which
-        // skills the weapon she wears casts (stage 69, step 10: were hand-built by Bot), over the clock and the reader's
+        // When the character last flinched, where the monsters were seen lately (the attack's and its Meteor's one tracker) and which
+        // skills the weapon the character wears casts (stage 69, step 10: were hand-built by Bot), over the clock and the reader's
         // equipped items.
         services.TryAddSingleton(sp => new FlinchWatch(sp.GetRequiredService<IGameClock>().Time));
         services.TryAddSingleton(sp => new MonsterMotionTracker(sp.GetRequiredService<IGameClock>().Time));
@@ -253,9 +253,9 @@ public static partial class AutomationServiceCollectionExtensions
         // A spot named as a player would (stage 69, step 3: was Bot.Describe), the panel's "walking to Akara".
         services.TryAddSingleton(sp => new SpotDescriber(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IActMap>()));
 
-        // The navigation's memory and waits, the waypoints she has and the cinematics skipped (stage 69, step 12: were
-        // hand-built by Bot): the ways that failed her (one a process, as the bot's was), the waits between areas over the
-        // reader and the clock, the waypoints over the waypoint store and her as Bot.Player() read her, the cinematics over
+        // The navigation's memory and waits, the waypoints the character has and the cinematics skipped (stage 69, step 12: were
+        // hand-built by Bot): the ways that failed them (one a process, as the bot's was), the waits between areas over the
+        // reader and the clock, the waypoints over the waypoint store and them as Bot.Player() read them, the cinematics over
         // the reader, the input and the clock.
         services.TryAddSingleton<NavigationMemory>();
         services.TryAddSingleton(sp => new AreaTransitionWaiter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameClock>(), sp.GetService<ILogger<AreaTransitionWaiter>>()) { Monsters = sp.Late<MonsterQueries>() });
@@ -269,17 +269,17 @@ public static partial class AutomationServiceCollectionExtensions
             sp.GetRequiredService<IGameClock>()) { Steps = sp.Get<StepScope>() });
 
         // The teleport path to a target, landing by landing (stage 69, step 8: was hand-built by Bot), measured on the
-        // game's window (the IClientArea AddWindowsGameInput registers), her read as Bot.Player() read her.
+        // game's window (the IClientArea AddWindowsGameInput registers), their read as Bot.Player() read them.
         services.TryAddSingleton(sp => new TeleportPlanner(sp.GetRequiredService<HeartbeatPlayer>(), sp.GetRequiredService<IClientArea>(),
             sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<TeleportOptions>(), sp.GetService<ILogger<TeleportPlanner>>())
         {
-            // (The enemies within two screens of her, each with how far it comes in one cast of hers (its pace from the tables,
-            // her faster cast rate's frames): each landing weighed by those that can be near it as she lands.)
+            // (The enemies within two screens of them, each with how far it comes in one cast of theirs (its pace from the tables,
+            // their faster cast rate's frames): each landing weighed by those that can be near it as the character lands.)
             Enemies = () =>
             {
-                var her = sp.GetRequiredService<HeartbeatPlayer>().Player();
+                var character = sp.GetRequiredService<HeartbeatPlayer>().Player();
                 var monsters = sp.GetRequiredService<MonsterQueries>();
-                return [.. monsters.Enemies(her.Position, 80).Select(m => (m.Position, monsters.Comes(m, her.CastingFrames / 25.0)))];
+                return [.. monsters.Enemies(character.Position, 80).Select(m => (m.Position, monsters.Comes(m, character.CastingFrames / 25.0)))];
             },
         });
 
@@ -331,8 +331,8 @@ public static partial class AutomationServiceCollectionExtensions
     private static Lazy<T> Late<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] T>(this IServiceProvider services)
         where T : notnull => services.GetRequiredService<Lazy<T>>();
 
-    // Her read anew at a safe point (was Bot.Player).
-    private static Func<MainPlayer> ReadHer(this IServiceProvider services) => services.GetRequiredService<HeartbeatPlayer>().Player;
+    // Their read anew at a safe point (was Bot.Player).
+    private static Func<MainPlayer> ReadCharacter(this IServiceProvider services) => services.GetRequiredService<HeartbeatPlayer>().Player;
 
     // The game's key bindings, as they are at each ask (was Bot.Keys).
     private static Func<KeyBindings> ReadKeys(this IServiceProvider services)
@@ -355,7 +355,7 @@ public static partial class AutomationServiceCollectionExtensions
         var stuck = services.GetRequiredService<StuckWatchdog>();
         var stop = services.GetRequiredService<StopKeyGuard>();
         var input = new Lazy<InstrumentedGameInput?>(() => services.GetService<IGameInput>() as InstrumentedGameInput);
-        // (Her potions and her flight, and her mercenary's potions, at every wait: the survival check needs the game's tables, which a host that only reads the
+        // (Their potions and their flight, and their mercenary's potions, at every wait: the survival check needs the game's tables, which a host that only reads the
         // game does not register.)
         IHeartbeatGuard[] survival = services.GetService<GameDatabase>() is null ? [] : [new SurvivalGuard(services.Late<SurvivalCheck>(), () => input.Value?.UnderWay == true, () => input.Value?.Release()),
             new MercenaryGuard(services.Late<MercenaryTender>(), services.GetRequiredService<IGameClock>().Time, () => input.Value?.UnderWay == true), new PackLedger(services.Late<IThreatAssessment>(), services.GetRequiredService<ILogger<PackLedger>>())
@@ -369,7 +369,7 @@ public static partial class AutomationServiceCollectionExtensions
         }
 
         // A flow that hangs cannot be stopped from inside (its guards run at its beats, and it gives none): the process ends,
-        // with exit code HungExitCode, so a supervisor starts the bot again rather than leave her standing for hours.
+        // with exit code HungExitCode, so a supervisor starts the bot again rather than leave their standing for hours.
         services.GetRequiredService<IAutomationEvents>().Subscribe<FlowHung>(_ => Environment.Exit(HungExitCode));
 
         return heartbeat;

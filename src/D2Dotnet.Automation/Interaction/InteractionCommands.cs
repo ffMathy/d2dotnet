@@ -4,12 +4,12 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Interaction;
 
-// Stage 4 of the commands (.claude/rules/actions-as-commands.md): her interactions with the world as commands. The roles
+// Stage 4 of the commands (.claude/rules/actions-as-commands.md): their interactions with the world as commands. The roles
 // that do them (INpcTalk, IObjectUse, IQuestLoot, INearbyObjects) are what the handlers take, so a role a user registers
 // still does the work; the panel's task is the role's own ("talking to Akara"), so no ITellsPanel here. The talk
 // and the use await the role's method in the sender's run, so their marks nest there.
 
-/// <summary>A talk with an NPC, his speech sat through: true when his dialog opened.</summary>
+/// <summary>A talk with an NPC, their speech sat through: true when their dialog opened.</summary>
 /// <param name="Npc">Whom to talk to.</param>
 /// <param name="Speech">The seconds of speech sat through.</param>
 public sealed record TalkTo(MonsterId Npc, int Speech = 2);
@@ -31,14 +31,14 @@ public sealed record TouchObject(ObjectId Object, Func<bool> Until);
 /// <param name="MostStrikes">The most strikes tried.</param>
 public sealed record StrikeObject(ObjectId Object, Func<bool> Done, int MostStrikes = 8);
 
-/// <summary>What lies about within <paramref name="Range"/> of her and is worth it picked up.</summary>
-/// <param name="Range">How far round her.</param>
+/// <summary>What lies about within <paramref name="Range"/> of them and is worth it picked up.</summary>
+/// <param name="Range">How far round them.</param>
 public sealed record PickUpNearby(int Range = 15);
 
 /// <summary>The quest items left lying about (in town, by the stash or the cube) picked up again.</summary>
 public sealed record RecoverQuestItems;
 
-/// <summary>The shrines, chests and other objects worth it near her used.</summary>
+/// <summary>The shrines, chests and other objects worth it near their used.</summary>
 /// <param name="ShrinesOnly">Only the shrines.</param>
 public sealed record UseNearbyObjects(bool ShrinesOnly = false);
 

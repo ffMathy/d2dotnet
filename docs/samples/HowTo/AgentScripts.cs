@@ -26,7 +26,7 @@ internal static class AgentScripts
     #endregion
 
     #region TownAndBack
-    /// <summary>Sold up and healed in the middle of a level, and back to where she was.</summary>
+    /// <summary>Sold up and healed in the middle of a level, and back to where the character was.</summary>
     public static async Task SellAndGoOnAsync(GameAgent agent, CancellationToken cancellationToken)
     {
         var area = agent.State.Player.Area;
@@ -48,7 +48,7 @@ internal static class AgentScripts
     #endregion
 
     #region Look
-    /// <summary>What she is and has, read without a click.</summary>
+    /// <summary>What the character is and has, read without a click.</summary>
     public static string Describe(GameAgent agent) =>
         $"{agent.State.Player.Name}, level {agent.State.Player.Level}, in {agent.State.Player.Area}; "
         + $"{agent.State.Items.Count} items, Den of Evil {agent.State.Quest(QuestId.Act1DenOfEvil)}";

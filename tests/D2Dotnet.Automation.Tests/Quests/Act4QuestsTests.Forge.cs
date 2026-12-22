@@ -33,7 +33,7 @@ public sealed partial class Act4QuestsTests
     }
 
     [Fact]
-    public async Task Hurt_she_heals_before_the_forge_is_smashed_not_after()
+    public async Task Hurt_the_character_heals_before_the_forge_is_smashed_not_after()
     {
         var (bot, services, _) = World();
         ForgeWorld(bot);
@@ -61,7 +61,7 @@ public sealed partial class Act4QuestsTests
     }
 
     [Fact]
-    public async Task Interrupted_while_the_souls_rise_she_goes_back_for_the_forge_s_reward()
+    public async Task Interrupted_while_the_souls_rise_the_character_goes_back_for_the_forge_s_reward()
     {
         var (bot, services, log) = World();
         ForgeWorld(bot);

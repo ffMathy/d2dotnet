@@ -17,11 +17,11 @@ namespace D2Dotnet.Automation.Survival;
 public interface IHopRest
 {
     /// <summary>
-    /// Waits for life and mana enough to hop on, drinking for it, while no monster is near; true when she waited (what is
-    /// round her is to be looked at again before the hop), false at once when there is nothing to wait for, or when the last
-    /// wait left her short: she hops on as she is.
+    /// Waits for life and mana enough to hop on, drinking for it, while no monster is near; true when the character waited (what is
+    /// round them is to be looked at again before the hop), false at once when there is nothing to wait for, or when the last
+    /// wait left their short: the character hops on as the character is.
     /// </summary>
-    /// <param name="hop">The blink she travels by.</param>
+    /// <param name="hop">The blink the character travels by.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     Task<bool> RestBeforeHopAsync(SkillId hop, CancellationToken cancellationToken = default);
 
@@ -33,19 +33,19 @@ public interface IHopRest
 }
 
 /// <summary>
-/// The rest before a hop: past Normal, where the monsters at a landing kill in seconds, she hops on only with the mana for
-/// this hop and the one out of where it lands, and with most of her life.
+/// The rest before a hop: past Normal, where the monsters at a landing kill in seconds, the character hops on only with the mana for
+/// this hop and the one out of where it lands, and with most of their life.
 /// </summary>
 public sealed partial class HopRest : IHopRest
 {
-    /// <summary>The life (percent) below which she heals before she hops on.</summary>
+    /// <summary>The life (percent) below which the character heals before the character hops on.</summary>
     public const int LifeToHopOn = 65;
 
     // How long life or mana is given to rise before it is taken not to (a point of mana comes back in about a second at the
     // least; a potion's filling shows after 1.5 s at most).
     private static readonly TimeSpan Still = TimeSpan.FromSeconds(1.5), PotionShows = TimeSpan.FromSeconds(2);
 
-    // No monster nearer than this while she rests.
+    // No monster nearer than this while the character rests.
     private const int ClearOf = 25;
 
     private readonly Func<MainPlayer> _player;
@@ -61,17 +61,17 @@ public sealed partial class HopRest : IHopRest
     private readonly ILogger _logger;
 
     // The life and the mana (points) at which a rest found them not to rise, with no potion for them: no rest is
-    // taken for them again until they are well above it (a twentieth of all she has: a point every two seconds, a ring's,
-    // had her stand 1.5 s before each hop), or there is a potion (the same 20 s stood out before every hop).
+    // taken for them again until they are well above it (a twentieth of all the character has: a point every two seconds, a ring's,
+    // had them stand 1.5 s before each hop), or there is a potion (the same 20 s stood out before every hop).
     private double _lifeStill = -1;
     private double _manaStill = -1;
 
-    // The last rest left her short: the next hop is made as she is, what is round her looked at again first.
-    private bool _onAsSheIs;
+    // The last rest left their short: the next hop is made as the character is, what is round their looked at again first.
+    private bool _onAsTheCharacterIs;
 
     /// <summary>The rest before a hop.</summary>
-    /// <param name="player">Her, read anew.</param>
-    /// <param name="monsters">The monsters near her.</param>
+    /// <param name="player">Them, read anew.</param>
+    /// <param name="monsters">The monsters near them.</param>
     /// <param name="mana">What a hop costs.</param>
     /// <param name="reader">The belt.</param>
     /// <param name="drinker">The mana potions.</param>
@@ -99,21 +99,21 @@ public sealed partial class HopRest : IHopRest
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>In a level being cleared, done before each hop: her portal brought along (<see cref="Town.TownPortalService.BringPortalAlongAsync"/>).</summary>
+    /// <summary>In a level being cleared, done before each hop: their portal brought along (<see cref="Town.TownPortalService.BringPortalAlongAsync"/>).</summary>
     public Func<CancellationToken, Task>? BeforeHopInClearing { get; init; }
 
-    /// <summary>What the monsters near are to her (null: any near ends a rest). With it, she rests beside what is harmless.</summary>
+    /// <summary>What the monsters near are to them (null: any near ends a rest). With it, the character rests beside what is harmless.</summary>
     public IThreatAssessment? Threats { get; init; }
 
     /// <summary>
-    /// True when she is to fill up before she hops on: less life than <see cref="LifeToHopOn"/>, or mana for this hop but
+    /// True when the character is to fill up before the character hops on: less life than <see cref="LifeToHopOn"/>, or mana for this hop but
     /// not for two more out of where it lands.
     /// </summary>
-    /// <param name="life">Her life, percent.</param>
-    /// <param name="mana">Her mana, in points.</param>
+    /// <param name="life">Their life, percent.</param>
+    /// <param name="mana">Their mana, in points.</param>
     /// <param name="hopCost">What a hop costs, in points.</param>
     /// <param name="reserve">The mana no hop is cast with: kept for the fight.</param>
-    /// <param name="most">Her mana when full, in points: no more than that is waited for.</param>
+    /// <param name="most">Their mana when full, in points: no more than that is waited for.</param>
     public static bool Wanted(int life, double mana, double hopCost, double reserve, double most = double.PositiveInfinity) =>
         life < LifeToHopOn || mana < Math.Min(reserve + 3 * hopCost, most);
 
@@ -125,17 +125,17 @@ public sealed partial class HopRest : IHopRest
     {
         if (BeforeHopInClearing is { } before && _field.Clearing)
             await before(cancellationToken).ConfigureAwait(false);
-        if (_onAsSheIs)
+        if (_onAsTheCharacterIs)
         {
-            _onAsSheIs = false;
+            _onAsTheCharacterIs = false;
             return false;
         }
 
         var me = _player();
         if (_field.NoPotions || _acts.KnownAct?.Difficulty is not (Difficulty.Nightmare or Difficulty.Hell) || Near(me))
             return false;
-        // (Travelling by teleport the walk's own refill does not run: she came to the Chaos Sanctuary's fights with 4 of 8 in
-        // the belt and 17 potions in her pack. It asks for a row's room, eight seconds since the last, and nothing near.)
+        // (Travelling by teleport the walk's own refill does not run: the character came to the Chaos Sanctuary's fights with 4 of 8 in
+        // the belt and 17 potions in their pack. It asks for a row's room, eight seconds since the last, and nothing near.)
         if (_belt is not null)
         {
             await _belt.RefillBeltWhenQuietAsync(cancellationToken).ConfigureAwait(false);
@@ -158,7 +158,7 @@ public sealed partial class HopRest : IHopRest
                 Log(_logger, $"Mana {me.ManaPercent}%: drinking from belt column {potion.Position.X + 1} before the next hop, nothing near.");
             }
 
-            // (Kept: the pace of the rest's looks and drinks; the loop's own test is what ends it, on her life, mana and what is near.)
+            // (Kept: the pace of the rest's looks and drinks; the loop's own test is what ends it, on their life, mana and what is near.)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "HopRest", cancellationToken).ConfigureAwait(false);
             var last = me;
             me = _player();
@@ -181,9 +181,9 @@ public sealed partial class HopRest : IHopRest
 
         var filled = !LifeShort(me) && !ManaShort(me, hop);
         Log(_logger, $"{(filled ? "Filled up" : came ? "Broke off filling up" : "Nothing more to fill up with")} before the next hop: life {me.LifePercent}%, mana {me.ManaPercent}%, in {(Now() - started).TotalSeconds:F1} s.");
-        // (Still short with the wait at its end, or nothing to drink: on all the same, once what came about her meanwhile and
+        // (Still short with the wait at its end, or nothing to drink: on all the same, once what came about their meanwhile and
         // where the hop lands are looked at again. The look before the wait is up to 20 s old.)
-        _onAsSheIs = !filled && !came;
+        _onAsTheCharacterIs = !filled && !came;
         return true;
     }
 

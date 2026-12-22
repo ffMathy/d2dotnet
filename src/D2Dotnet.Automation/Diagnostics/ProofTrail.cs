@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Diagnostics;
 
 // Stage 69 (step 3) of the architecture's migration: the SampleBot's ProofTrail moved here verbatim (its comments with it),
-// taking the screenshots (IScreenshots) and the arrival guard (the area she is in) rather than the bot; with it the
+// taking the screenshots (IScreenshots) and the arrival guard (the area the character is in) rather than the bot; with it the
 // bot's Proof (the key moment published), Failure (logged with a picture) and TrailFolder (Folder). Its lines go
 // through ILogger in the same words.
 
@@ -27,7 +27,7 @@ public sealed partial class ProofTrail
     /// <summary>A trail of <paramref name="screenshots"/> taken on <paramref name="events"/>.</summary>
     /// <param name="screenshots">Where the pictures are taken and saved.</param>
     /// <param name="events">The key moments, arrivals and deaths (the heartbeat's guards publish them).</param>
-    /// <param name="arrival">The area she is in, named in each picture's file.</param>
+    /// <param name="arrival">The area the character is in, named in each picture's file.</param>
     /// <param name="logger">The trail's and the failures' lines.</param>
     public ProofTrail(IScreenshots screenshots, IAutomationEvents events, AreaArrivalGuard arrival, ILogger<ProofTrail>? logger = null)
     {

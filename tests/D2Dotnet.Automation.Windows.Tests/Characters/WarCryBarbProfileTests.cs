@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Tests.Characters;
 /// <summary>
 /// Stage 46 of the architecture's migration: <see cref="Profiles.WarCryBarb"/>, the Barbarian's build. Its decisions: melee with
 /// Bash, then War Cry once it has its points; the shouts kept up (Battle Command, Battle Orders, Shout); the bind list (Leap
-/// with the movement's skills); the Act 1 Fire Rogue, hired from Kashya and told by his arrows; the respec at 31 in Normal
+/// with the movement's skills); the Act 1 Fire Rogue, hired from Kashya and told by their arrows; the respec at 31 in Normal
 /// and the plan after it; the points as the plan spends them level by level (the game's skill table, the reset at 31); the
 /// stats; the belt and the immunity. Leap's own decisions are MovementTests'. The live run is the stage's deferred check.
 /// </summary>
@@ -21,11 +21,11 @@ public sealed class WarCryBarbProfileTests
 {
     private static CharacterProfile Barb => Profiles.WarCryBarb;
 
-    private static MainPlayer Her(int level = 10, AreaId area = AreaId.BloodMoor, params (SkillId Skill, int Points)[] skills) => new()
+    private static MainPlayer Character(int level = 10, AreaId area = AreaId.BloodMoor, params (SkillId Skill, int Points)[] skills) => new()
     {
         Class = CharacterClass.Barbarian,
         IsMainPlayer = true,
-        Name = "Her",
+        Name = "Them",
         Area = area,
         Stats = new StatList([new Stat(StatId.Level, level)]),
         BaseStats = new StatList([new Stat(StatId.Level, level)]),
@@ -39,7 +39,7 @@ public sealed class WarCryBarbProfileTests
     {
         Assert.Same(Barb, Profiles.Builtin[CharacterClass.Barbarian]);
         Assert.Same(Barb, CharacterProfileProvider.Default.For(CharacterClass.Barbarian));
-        Assert.Same(Barb, CharacterProfileProvider.Default.For(Her(31, skills: [(SkillId.WarCry, 2)])));
+        Assert.Same(Barb, CharacterProfileProvider.Default.For(Character(31, skills: [(SkillId.WarCry, 2)])));
         Assert.Equal(("War Cry Barbarian", CharacterClass.Barbarian), (Barb.Build, Barb.Class));
         Assert.True(Barb.Preview);
         Assert.Empty(Barb.Phases);
@@ -49,7 +49,7 @@ public sealed class WarCryBarbProfileTests
     }
 
     [Fact]
-    public void He_fights_in_melee_with_war_cry_then_bash_and_the_ranged_tactics_are_off()
+    public void They_fight_in_melee_with_war_cry_then_bash_and_the_ranged_tactics_are_off()
     {
         Assert.Equal(CombatKind.Melee, Barb.Style.Kind);
         Assert.Equal(3, Barb.Style.AttackRange);
@@ -62,14 +62,14 @@ public sealed class WarCryBarbProfileTests
     }
 
     [Fact]
-    public void The_shouts_are_due_once_he_has_their_points_battle_command_first()
+    public void The_shouts_are_due_once_they_have_their_points_battle_command_first()
     {
-        Assert.Empty(ProfileBuffs.Due(Barb, Her(5, skills: [(SkillId.Bash, 4)]), _ => true));
-        Assert.Equal([SkillId.Shout], ProfileBuffs.Due(Barb, Her(15, skills: [(SkillId.Shout, 1)]), _ => true).Select(b => b.Skill));
-        var all = Her(31, skills: [(SkillId.Shout, 1), (SkillId.BattleOrders, 8), (SkillId.BattleCommand, 2)]);
+        Assert.Empty(ProfileBuffs.Due(Barb, Character(5, skills: [(SkillId.Bash, 4)]), _ => true));
+        Assert.Equal([SkillId.Shout], ProfileBuffs.Due(Barb, Character(15, skills: [(SkillId.Shout, 1)]), _ => true).Select(b => b.Skill));
+        var all = Character(31, skills: [(SkillId.Shout, 1), (SkillId.BattleOrders, 8), (SkillId.BattleCommand, 2)]);
         Assert.Equal([SkillId.BattleCommand, SkillId.BattleOrders, SkillId.Shout], ProfileBuffs.Due(Barb, all, _ => true).Select(b => b.Skill));
         Assert.Equal([StateId.BattleCommand, StateId.BattleOrders, StateId.Shout], Barb.Buffs.Select(b => b.State));
-        // One that is on him is not cast again; none in town, none without the mana.
+        // One that is on them is not cast again; none in town, none without the mana.
         Assert.Equal([SkillId.BattleCommand, SkillId.Shout],
             ProfileBuffs.Due(Barb, all with { States = [StateId.BattleOrders] }, _ => true).Select(b => b.Skill));
         Assert.Empty(ProfileBuffs.Due(Barb, all with { Area = AreaId.RogueEncampment }, _ => true));
@@ -77,7 +77,7 @@ public sealed class WarCryBarbProfileTests
     }
 
     [Fact]
-    public void Every_skill_he_casts_is_bound_his_attacks_the_shouts_and_leap()
+    public void Every_skill_they_cast_is_bound_their_attacks_the_shouts_and_leap()
     {
         Assert.Equal(
             [SkillId.Teleport, SkillId.Leap, SkillId.TomeOfTownPortal, SkillId.WarCry, SkillId.Bash, SkillId.BattleCommand, SkillId.BattleOrders, SkillId.Shout],
@@ -89,7 +89,7 @@ public sealed class WarCryBarbProfileTests
     }
 
     [Fact]
-    public void He_lives_on_mana_takes_an_act_1_fire_rogue_and_leaves_physical_immunes_to_her()
+    public void They_live_on_mana_takes_an_act_1_fire_rogue_and_leaves_physical_immunes_to_them()
     {
         // War Cry costs mana: two columns of it, as a caster's (run3711, 20 December 2026: Bash at 3 to 11 mana).
         Assert.True(Barb.UsesMana);
@@ -121,7 +121,7 @@ public sealed class WarCryBarbProfileTests
     private static Missile Arrow(string name, string element, Point at) => new() { Id = new UnitId(50), Name = name, Element = element, Position = at };
 
     [Fact]
-    public void A_rogue_s_kind_is_told_by_the_arrows_he_shoots()
+    public void A_rogue_s_kind_is_told_by_the_arrows_they_shoot()
     {
         Assert.True(MercenaryService.IsRogue(MercenaryKind.Act1Fire));
         Assert.False(MercenaryService.IsRogue(MercenaryKind.Act2Defensive));
@@ -129,11 +129,11 @@ public sealed class WarCryBarbProfileTests
         var by = new Point(102, 100);
         Assert.True(MercenaryService.IsRogueKind(Rogue(), [Arrow("firearrow", "fire", by)], MercenaryKind.Act1Fire));
         Assert.False(MercenaryService.IsRogueKind(Rogue(), [Arrow("coldarrow", "cold", by)], MercenaryKind.Act1Fire));
-        // Not shooting yet, a plain arrow, or arrows far from him (not his): not told.
+        // Not shooting yet, a plain arrow, or arrows far from them (not theirs): not told.
         Assert.Null(MercenaryService.IsRogueKind(Rogue(), [], MercenaryKind.Act1Fire));
         Assert.Null(MercenaryService.IsRogueKind(Rogue(), [Arrow("arrow", "", by)], MercenaryKind.Act1Fire));
         Assert.Null(MercenaryService.IsRogueKind(Rogue(), [Arrow("firearrow", "fire", new Point(130, 100))], MercenaryKind.Act1Fire));
-        // A burning missile that is no arrow (a monster's fire): not his.
+        // A burning missile that is no arrow (a monster's fire): not theirs.
         Assert.Null(MercenaryService.IsRogueKind(Rogue(), [Arrow("firebolt", "fire", by)], MercenaryKind.Act1Fire));
         // Another act's mercenary is not a Rogue of any kind.
         Assert.False(MercenaryService.IsRogueKind(Rogue(MonsterId.Guard), [Arrow("firearrow", "fire", by)], MercenaryKind.Act1Fire));
@@ -146,20 +146,20 @@ public sealed class WarCryBarbProfileTests
     {
         var respec = Barb.Plan!.Respec!;
         Assert.Equal(QuestId.Act1DenOfEvil, respec.Reward);
-        Assert.False(respec.Holds(Her(30), Difficulty.Normal));
-        Assert.True(respec.Holds(Her(31), Difficulty.Normal));
-        Assert.False(respec.Holds(Her(40), Difficulty.Nightmare));
-        Assert.False(respec.Holds(Her(70), Difficulty.Hell));
+        Assert.False(respec.Holds(Character(30), Difficulty.Normal));
+        Assert.True(respec.Holds(Character(31), Difficulty.Normal));
+        Assert.False(respec.Holds(Character(40), Difficulty.Nightmare));
+        Assert.False(respec.Holds(Character(70), Difficulty.Hell));
 
         QuestId? asked = null;
-        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Barb, Her(30), Difficulty.Normal, q => (asked = q) is not null));
+        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Barb, Character(30), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Null(asked);
-        Assert.True(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Barb, Her(31), Difficulty.Normal, q => (asked = q) is not null));
+        Assert.True(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Barb, Character(31), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Equal(QuestId.Act1DenOfEvil, asked);
     }
 
     [Fact]
-    public void His_points_follow_the_plan_after_the_respec_once_it_was_used()
+    public void Their_points_follow_the_plan_after_the_respec_once_it_was_used()
     {
         var plan = Barb.Plan!;
         var after = plan.AfterRespec!;
@@ -172,44 +172,44 @@ public sealed class WarCryBarbProfileTests
 
     /// <summary>
     /// A new Barbarian's skill points, one a level, the Den of Evil's at 5, Radament's at 15 and Izual's two at 21, spent at
-    /// each level as the plan asks (a point the game refuses, a skill at the most his level allows, waits, as the panel's
+    /// each level as the plan asks (a point the game refuses, a skill at the most their level allows, waits, as the panel's
     /// click does), then the reset at 31 and the plan after it. Read with the game's skill table (the skills each needs
     /// first, the level each asks).
     /// </summary>
     [GoldenFact]
-    public void The_skill_points_go_as_the_guide_levels_him_with_a_weapon_and_a_shield()
+    public void The_skill_points_go_as_the_guide_levels_them_with_a_weapon_and_a_shield()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         var data = bot.Get<GameDatabase>();
         var before = CharacterBuild.From(Barb.Plan!);
         var after = CharacterBuild.From(Barb.Plan!.AfterRespec!);
-        var her = Her(1);
+        var character = Character(1);
         var unspent = 0;
         var atLevel = new Dictionary<int, IReadOnlyDictionary<SkillId, SkillPoints>>();
         var left = new Dictionary<int, int>();
         for (var level = 2; level <= 34; level++)
         {
-            her = her with { Stats = new StatList([new Stat(StatId.Level, level)]) };
+            character = character with { Stats = new StatList([new Stat(StatId.Level, level)]) };
             unspent += level switch { 5 or 15 => 2, 21 => 3, _ => 1 };
             if (level == 31)
             {
                 // Akara's reset: every point back (30 levels, the Den of Evil's, Radament's and Izual's two).
-                her = her with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
+                character = character with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
                 unspent = 34;
             }
 
             var build = level >= 31 ? after : before;
-            while (unspent > 0 && bot.Points.NextSkill(build, her) is { } skill)
+            while (unspent > 0 && bot.Points.NextSkill(build, character) is { } skill)
             {
-                var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
-                // The game's limit: a skill's level is at most his level less its own, plus one.
+                var points = character.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
+                // The game's limit: a skill's level is at most their level less its own, plus one.
                 // (The game takes a skill\'s points one a level from its required one: never a point it would refuse.)
                 Assert.True(points < level - data.Skills.Find(skill)!.RequiredLevel + 1, $"At level {level} the spender chose a point the game refuses: {skill} at {points}.");
-                her = her with { Skills = her.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
+                character = character with { Skills = character.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
                 unspent--;
             }
 
-            atLevel[level] = her.Skills;
+            atLevel[level] = character.Skills;
             left[level] = unspent;
         }
 
@@ -249,11 +249,11 @@ public sealed class WarCryBarbProfileTests
     }
 
     [GoldenFact]
-    public void His_stats_go_to_dexterity_at_8_strength_at_11_then_vitality_and_dexterity_at_the_respec()
+    public void Their_stats_go_to_dexterity_at_8_strength_at_11_then_vitality_and_dexterity_at_the_respec()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         var before = CharacterBuild.From(Barb.Plan!);
-        MainPlayer With(int level, int strength, int dexterity) => Her(level) with
+        MainPlayer With(int level, int strength, int dexterity) => Character(level) with
         {
             BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, dexterity), new Stat(StatId.Vitality, 25)]),
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
@@ -276,12 +276,12 @@ public sealed class WarCryBarbProfileTests
 
     // ---- The gear ----
 
-    // War Cry is cast, its damage the skill's and not the weapon's: the guides gear him as a caster, faster cast rate to 63 %
+    // War Cry is cast, its damage the skill's and not the weapon's: the guides gear them as a caster, faster cast rate to 63 %
     // or 105 % (the Sorceress's breakpoints), Heart of the Oak, Spirit, Arachnid Mesh, Magefist (maxroll.gg's, icy-veins.com's
-    // and diablobytes.com's War Cry Barbarian, read 21 December 2026). His profile uses mana since ed41cec0, which weighs his
+    // and diablobytes.com's War Cry Barbarian, read 21 December 2026). Their profile uses mana since ed41cec0, which weighs theirs
     // gear so.
     [GoldenFact]
-    public void His_gear_is_weighed_by_war_cry_as_a_caster()
+    public void Their_gear_is_weighed_by_war_cry_as_a_caster()
     {
         var needs = GearEvaluator.FromProfiles(GoldenGame.Install!.Data, CharacterProfileProvider.Default).NeedsOf(CharacterClass.Barbarian);
         Assert.True(needs.Caster);

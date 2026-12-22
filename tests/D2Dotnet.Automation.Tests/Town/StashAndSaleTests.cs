@@ -15,8 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Town;
 
 /// <summary>
-/// What a town visit does with the gear she carries, over a stash and an inventory that answer the clicks as the game's
-/// do: an item picked up from the cell clicked, and put down on it. A broken item she would wear again once repaired is
+/// What a town visit does with the gear the character carries, over a stash and an inventory that answer the clicks as the game's
+/// do: an item picked up from the cell clicked, and put down on it. A broken item the character would wear again once repaired is
 /// neither sold nor stashed, and the shared tab's pages are filled before a treasure is sold.
 /// </summary>
 public sealed class StashAndSaleTests
@@ -29,13 +29,13 @@ public sealed class StashAndSaleTests
     public async Task A_broken_runeword_worth_repairing_is_not_sold()
     {
         // (A selling visit has no repair in it, and the repairs of a full one may lack the gold: the sale finds it broken.)
-        var hisHelm = Worn("crn") with { Id = new UnitId(10), Location = ItemLocation.Mercenary };
-        var bank = new Bank(Broken("hlm") with { IsRuneword = true }, Worn("skp"), hisHelm) { WithMercenary = true };
+        var theirHelm = Worn("crn") with { Id = new UnitId(10), Location = ItemLocation.Mercenary };
+        var bank = new Bank(Broken("hlm") with { IsRuneword = true }, Worn("skp"), theirHelm) { WithMercenary = true };
         await bank.Get<TownSeller>().SellAsync(bank.Get<GameUi>());
         Assert.Equal(0, bank.DialogsAsked);
 
-        // One no better repaired than what she wears is of no use: sold, as before.
-        var worse = new Bank(Broken("skp") with { IsRuneword = true }, Worn("crn", 100), hisHelm) { WithMercenary = true };
+        // One no better repaired than what the character wears is of no use: sold, as before.
+        var worse = new Bank(Broken("skp") with { IsRuneword = true }, Worn("crn", 100), theirHelm) { WithMercenary = true };
         await worse.Get<TownSeller>().SellAsync(worse.Get<GameUi>());
         Assert.NotEqual(0, worse.DialogsAsked);
     }
@@ -80,7 +80,7 @@ public sealed class StashAndSaleTests
         Assert.Equal(2, bank.Game.Inventory.Items.Single(i => i.Id == CarriedItem).Page);
         Assert.Empty(bank.Get<StashService>().ToSell);
 
-        // Her crown gone, the helm is of use: taken from its page.
+        // Their crown gone, the helm is of use: taken from its page.
         bank.Game.Inventory = new Inventory { Items = [.. bank.Game.Inventory.Items.Where(i => i.Location != ItemLocation.Equipped)] };
         await bank.Get<StashService>().TakeUpgradesAsync();
         Assert.Equal(ItemLocation.Inventory, bank.Where(CarriedItem));
@@ -99,14 +99,14 @@ public sealed class StashAndSaleTests
         Assert.DoesNotContain(CarriedItem, bank.Get<StashService>().ToSell);
     }
 
-    /// <summary>Her Leaf staff, off for a dagger and a shield, was sold at the same visit (14 December 2026, run 2684).</summary>
+    /// <summary>Their Leaf staff, off for a dagger and a shield, was sold at the same visit (14 December 2026, run 2684).</summary>
     [GoldenFact]
-    public async Task The_staff_she_has_just_replaced_is_stashed_not_sold_and_comes_back_when_better()
+    public async Task The_staff_the_character_has_just_replaced_is_stashed_not_sold_and_comes_back_when_better()
     {
-        var hisHelm = Worn("crn") with { Id = new UnitId(10), Location = ItemLocation.Mercenary };
-        // (+6 skills: the Leaf staff is one of her guides' runewords, 40 more since 2026-12-16, above a +4 dagger.)
+        var theirHelm = Worn("crn") with { Id = new UnitId(10), Location = ItemLocation.Mercenary };
+        // (+6 skills: the Leaf staff is one of their guides' runewords, 40 more since 2026-12-16, above a +4 dagger.)
         var (staff, dagger) = (Staff(), Dagger(skills: 6));
-        var bank = new Bank(staff, dagger, hisHelm) { WithMercenary = true };
+        var bank = new Bank(staff, dagger, theirHelm) { WithMercenary = true };
         bank.Get<FormerGear>().Replaced([staff], dagger);
         await bank.Get<TownSeller>().SellAsync(bank.Get<GameUi>());
         Assert.Equal(0, bank.DialogsAsked);
@@ -121,9 +121,9 @@ public sealed class StashAndSaleTests
     }
 
     [GoldenFact]
-    public async Task What_she_wore_before_is_sold_two_levels_later_or_when_the_stash_has_no_room()
+    public async Task What_the_character_wore_before_is_sold_two_levels_later_or_when_the_stash_has_no_room()
     {
-        // (+6 skills: the Leaf staff is one of her guides' runewords, 40 more since 2026-12-16, above a +4 dagger.)
+        // (+6 skills: the Leaf staff is one of their guides' runewords, 40 more since 2026-12-16, above a +4 dagger.)
         var (staff, dagger) = (Staff(), Dagger(skills: 6));
         var bank = new Bank(staff with { Location = ItemLocation.Stash }, dagger);
         bank.Get<FormerGear>().Replaced([staff], dagger);
@@ -151,7 +151,7 @@ public sealed class StashAndSaleTests
         var bank = new Bank([.. Full(ItemLocation.Stash, 0), .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. Full(ItemLocation.SharedStash, 3)]);
         await bank.Get<StashService>().StoreTreasuresAsync();
         var going = bank.Get<StashService>().ToSell;
-        // Three caps of four cells for the nine kept free, from her own page only: the shared pages are not hers to judge.
+        // Three caps of four cells for the nine kept free, from their own page only: the shared pages are not theirs to judge.
         Assert.Equal(3, going.Count);
         Assert.All(going, id => Assert.InRange(id.Value, 1000u, 1099u));
         Assert.All(going, id => Assert.Equal(ItemLocation.Inventory, bank.Where(id)));
@@ -160,7 +160,7 @@ public sealed class StashAndSaleTests
     [GoldenFact]
     public void Only_one_former_weapon_is_kept_the_better()
     {
-        // (+6 skills: the Leaf staff is one of her guides' runewords, 40 more since 2026-12-16, above a +4 dagger.)
+        // (+6 skills: the Leaf staff is one of their guides' runewords, 40 more since 2026-12-16, above a +4 dagger.)
         var (staff, dagger) = (Staff(), Dagger(skills: 6));
         var former = new Bank(staff, dagger).Get<FormerGear>();
         var wand = Of("wnd", 30, new Stat(StatId.AllSkills, 1)) with { Quality = ItemQuality.Magic };
@@ -176,11 +176,11 @@ public sealed class StashAndSaleTests
         Assert.False(former.Holds(better));
     }
 
-    /// <summary>Her two-handed Spirit made, two helms in the bag and no place for her shield: the game refused the swap (14 December 2026, 13:11:09).</summary>
+    /// <summary>Them two-handed Spirit made, two helms in the bag and no place for their shield: the game refused the swap (14 December 2026, 13:11:09).</summary>
     [GoldenTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task The_bag_is_cleared_before_a_two_handed_sword_takes_off_her_weapon_and_her_shield(bool stashFull)
+    public async Task The_bag_is_cleared_before_a_two_handed_sword_takes_off_their_weapon_and_their_shield(bool stashFull)
     {
         var sword = Of("clm", 80, new Stat(StatId.AllSkills, 8)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory };
         var shield = Of("lrg", 81, new Stat(StatId.Durability, 20), new Stat(StatId.MaxDurability, 20)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Equipped };
@@ -222,7 +222,7 @@ public sealed class StashAndSaleTests
     private static Item Idle(string code) => Of(code, CarriedItem.Value, new(StatId.Durability, 24), new(StatId.MaxDurability, 24), new(StatId.Defense, 16))
         with { Quality = ItemQuality.Unique, Location = ItemLocation.Inventory };
 
-    // (Her old cap, or a crown of hers, better than any other here.)
+    // (Their old cap, or a crown of theirs, better than any other here.)
     private static Item Worn(string code, int resist = 40) => Of(code, 8, new Stat(StatId.Durability, 11), new Stat(StatId.MaxDurability, 18), new Stat(StatId.Defense, 8),
         new Stat(StatId.LightningResist, code == "crn" ? resist : 0), new Stat(StatId.AllSkills, code == "crn" ? 3 : 0)) with { Location = ItemLocation.Equipped };
 

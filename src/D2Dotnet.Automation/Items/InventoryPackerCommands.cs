@@ -2,21 +2,21 @@ using D2Dotnet.Automation.Steps.Commands;
 
 namespace D2Dotnet.Automation.Items;
 
-/// <summary>Her bag packed so that most of what she finds still fits.</summary>
+/// <summary>Their bag packed so that most of what the character finds still fits.</summary>
 public sealed record PackInventory : ITellsPanel
 {
     /// <inheritdoc/>
-    public string Doing => "packing her bag";
+    public string Doing => "packing their bag";
 }
 
-/// <summary>Her stacks of keys merged into one.</summary>
+/// <summary>Their stacks of keys merged into one.</summary>
 public sealed record MergeKeys : ITellsPanel
 {
     /// <inheritdoc/>
-    public string Doing => "merging her keys";
+    public string Doing => "merging their keys";
 }
 
-/// <summary>A block of her bag kept free for a big find, the cheapest carried items given up for it.</summary>
+/// <summary>A block of their bag kept free for a big find, the cheapest carried items given up for it.</summary>
 public sealed record KeepReserve : ITellsPanel
 {
     /// <inheritdoc/>

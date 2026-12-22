@@ -96,13 +96,13 @@ public sealed partial class GoalRunner
                 passed.Add($"{candidate.Title} ({readiness.Kind}: {readiness.Reason})");
         }
 
-        // (Only those of the act she is in, the last few: the earlier acts' are done.)
+        // (Only those of the act the character is in, the last few: the earlier acts' are done.)
         return passed.Count == 0 ? "" : $"; passed over: {string.Join(", ", passed.TakeLast(4))}";
     }
 
     // The next quest, with the character alive: dead when it is looked for (a run stopped in a fight), back to life
     // first (the quest checks read the player). Any other interrupt while choosing is handled as during an activity
-    // (the one tried last, or the choosing itself): the checks read her, and a read beats the survival guard. (A start
+    // (the one tried last, or the choosing itself): the checks read them, and a read beats the survival guard. (A start
     // among 19 monsters in the River of Flame threw "to town to heal" out of the choice, unhandled: the bot ended and
     // started again in the same place, 90 times in half an hour, 18 December 2026.)
     private async Task<ActivityChoice?> NextAliveAsync(IGoal goal, ActivityContext context, IActivity? last, GoalRunState state,
@@ -146,7 +146,7 @@ public sealed partial class GoalRunner
         }
     }
 
-    // Choosing the next activity stood her still for 1.2 to 3 s between activities (run3818, 21 December 2026: "No heartbeat
+    // Choosing the next activity stood them still for 1.2 to 3 s between activities (run3818, 21 December 2026: "No heartbeat
     // for 2.3 s in Step \"starting\"" after the Guardian was met, and after Alkor's reward): more than 200 ms is a delay to cut.
     private const int SlowChoice = 200;
 
@@ -271,7 +271,7 @@ public sealed partial class GoalRunner
             {
                 var interrupted = new InterruptContext(activity, context, state);
                 // (An interrupt raised while one is handled, a death on the flight to town above all, is handed on in its turn:
-                // it once ended the run from inside the handler, and every restart met her dead, run3564 21:55:24.)
+                // it once ended the run from inside the handler, and every restart met them dead, run3564 21:55:24.)
                 var resolution = await HandleAsync(interrupt, interrupted, cancellationToken).ConfigureAwait(false);
                 if (resolution.Kind == InterruptResolutionKind.Stop)
                     throw;
@@ -307,7 +307,7 @@ public sealed partial class GoalRunner
                 }
                 catch (AutomationInterruptedException danger) when (danger is LowLifeException or TooDangerousException)
                 {
-                    // Hurt again after coming back: out of the game; the corpse waits in town (unless her life came back
+                    // Hurt again after coming back: out of the game; the corpse waits in town (unless their life came back
                     // before Save and Exit).
                     await _preparation.LeaveForAsync(danger, cancellationToken).ConfigureAwait(false);
                 }

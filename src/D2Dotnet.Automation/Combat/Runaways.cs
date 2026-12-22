@@ -5,11 +5,11 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// The monsters that ran from her out of reach: left alone, by the fights and by the walks (<see cref="TargetBlacklist.GivenUp"/>),
+/// The monsters that ran from them out of reach: left alone, by the fights and by the walks (<see cref="TargetBlacklist.GivenUp"/>),
 /// until they are back within it, whoever of the two came nearer.
 /// </summary>
 /// <remarks>
-/// Which run is not kept in a list: it is seen by how they move. (A Zakarum zealot hit runs off faster than she walks: 12.5 s
+/// Which run is not kept in a list: it is seen by how they move. (A Zakarum zealot hit runs off faster than the character walks: 12.5 s
 /// after one Faithful in the Kurast Bazaar, five shots and all its life left, 2026-12-14, 16:45.)
 /// </remarks>
 public sealed class Runaways
@@ -26,7 +26,7 @@ public sealed class Runaways
     private DateTimeOffset _looked;
 
     /// <summary>Nobody has run yet.</summary>
-    /// <param name="reader">Where she and they are.</param>
+    /// <param name="reader">Where the character and they are.</param>
     /// <param name="time">The time.</param>
     public Runaways(GameReader reader, TimeProvider time)
     {
@@ -38,12 +38,12 @@ public sealed class Runaways
     /// <summary>A new game: its unit ids are other monsters.</summary>
     public void ForgetGame() => _away.Clear();
 
-    /// <summary>The monster ran out of her reach.</summary>
+    /// <summary>The monster ran out of their reach.</summary>
     /// <param name="id">The monster.</param>
-    /// <param name="reach">How far she reaches, in subtiles.</param>
+    /// <param name="reach">How far the character reaches, in subtiles.</param>
     public void RanOff(UnitId id, int reach) => _away[id] = reach;
 
-    /// <summary>True while the monster is away: not back within her reach.</summary>
+    /// <summary>True while the monster is away: not back within their reach.</summary>
     /// <param name="id">The monster.</param>
     public bool Away(UnitId id)
     {

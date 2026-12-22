@@ -10,8 +10,8 @@ namespace D2Dotnet.Tools;
 
 /// <summary>
 /// What a command that plays the game works with (stage 67 of the architecture's migration): the <see cref="GameAgent"/> of the
-/// game she is in (L4: travel, the NPCs, fights, the town, the quests), the reader, the clock every wait goes through,
-/// her level's walkable grid, the gear's judgements, the screenshot, and the game's services (the input, the window,
+/// game the character is in (L4: travel, the NPCs, fights, the town, the quests), the reader, the clock every wait goes through,
+/// their level's walkable grid, the gear's judgements, the screenshot, and the game's services (the input, the window,
 /// the process). It is made from the game's provider (<see cref="From"/>; until stage 69's step 21 round the
 /// SampleBot's bot).
 /// </summary>
@@ -21,11 +21,11 @@ public sealed class GameSession
     private readonly Func<string, string?> _screenshot;
 
     /// <summary>A session over <paramref name="agent"/> and the game's services.</summary>
-    /// <param name="agent">The agent of the game she is in.</param>
+    /// <param name="agent">The agent of the game the character is in.</param>
     /// <param name="reader">The reader of the game's memory.</param>
     /// <param name="clock">The clock every wait goes through.</param>
     /// <param name="gear">What the bot thinks of items.</param>
-    /// <param name="gridHere">The walkable grid of her level, the game's collision of the loaded rooms laid over it.</param>
+    /// <param name="gridHere">The walkable grid of their level, the game's collision of the loaded rooms laid over it.</param>
     /// <param name="screenshot">Saves a screenshot for a moment; its path, or null when none was taken.</param>
     /// <param name="output">Where the command's findings go.</param>
     /// <param name="services">The game's services (the input, the window, the process, the bot's own).</param>
@@ -55,7 +55,7 @@ public sealed class GameSession
             services.GetRequiredService<GearEvaluator>(), grid.GridHere, moment => screenshots.Screenshot(moment), output, services);
     }
 
-    /// <summary>The agent of the game she is in.</summary>
+    /// <summary>The agent of the game the character is in.</summary>
     public GameAgent Agent { get; }
 
     /// <summary>The reader of the game's memory.</summary>
@@ -73,7 +73,7 @@ public sealed class GameSession
     /// <summary>The game's services.</summary>
     public IServiceProvider Services { get; }
 
-    /// <summary>The walkable grid of her level, the game's collision of the loaded rooms laid over it.</summary>
+    /// <summary>The walkable grid of their level, the game's collision of the loaded rooms laid over it.</summary>
     public MapGrid GridHere() => _gridHere();
 
     /// <summary>A screenshot for <paramref name="moment"/>; its path, or null when none was taken.</summary>

@@ -49,7 +49,7 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
     /// <summary>Skill hotkeys over the game's key binding table.</summary>
     /// <param name="reader">Reads the key bindings and finds each slot's entry.</param>
     /// <param name="memory">Writes the entries (the hook's writer); null without the hook, and then nothing is bound.</param>
-    /// <param name="player">Reads the player afresh (the skills she has).</param>
+    /// <param name="player">Reads the player afresh (the skills the character has).</param>
     /// <param name="clock">The waits.</param>
     /// <param name="closePanels">Closes the game's panels once the skills are bound.</param>
     /// <param name="keysChanged">Tells the bot's cached key bindings they changed (read again on next use).</param>
@@ -69,11 +69,11 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
     }
 
     /// <summary>
-    /// The one list of skills to bind, in the order the free keys go: the skills her ways of moving need
+    /// The one list of skills to bind, in the order the free keys go: the skills their ways of moving need
     /// (<paramref name="mobilitySkills"/>: Teleport), the Tome of Town Portal, then the skills the class casts
-    /// (<paramref name="castSkills"/>; the profile's <c>SkillsToBind</c>), each once. A skill she does not have is skipped
-    /// when bound. (The way round and the way home first: with her keys reset, three skills of one point each took the last
-    /// free keys before Teleport, and she walked Travincal on foot into the High Council, 17 December 2026.)
+    /// (<paramref name="castSkills"/>; the profile's <c>SkillsToBind</c>), each once. A skill the character does not have is skipped
+    /// when bound. (The way round and the way home first: with their keys reset, three skills of one point each took the last
+    /// free keys before Teleport, and the character walked Travincal on foot into the High Council, 17 December 2026.)
     /// </summary>
     public static IReadOnlyList<SkillId> BindList(IEnumerable<SkillId> castSkills, IEnumerable<SkillId> mobilitySkills)
     {

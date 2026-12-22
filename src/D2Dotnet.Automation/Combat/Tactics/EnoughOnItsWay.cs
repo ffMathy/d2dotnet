@@ -6,9 +6,9 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// No shot at one that those on their way will kill (<see cref="ShotsInFlight"/>): another that needs one is shot at meanwhile,
-/// and with none about she waits until they have hit or missed, and sees what is left of it.
+/// and with none about the character waits until they have hit or missed, and sees what is left of it.
 /// </summary>
-/// <remarks>All that keeps her out of harm's way comes before it, so a wait is never one in danger.</remarks>
+/// <remarks>All that keeps them out of harm's way comes before it, so a wait is never one in danger.</remarks>
 public sealed class EnoughOnItsWay : IFightTactic
 {
     // Between two looks while nothing else is to be shot at: the game's frames are 40 ms.
@@ -45,10 +45,10 @@ public sealed class EnoughOnItsWay : IFightTactic
         _shots.Look(player);
         // (Hidden under the water or the ground: no shot reaches it until it comes out.)
         if (_shots.FliesThrough(monster.Id))
-            return TacticResult.End("left alone: her shots go through it");
+            return TacticResult.End("left alone: their shots go through it");
         if (!_shots.Enough(player, monster))
             return TacticResult.Pass;
-        // (A boss's fight is his quest's, which takes it up again at once: waited for, not left.)
+        // (A boss's fight is their quest's, which takes it up again at once: waited for, not left.)
         var another = monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && AnotherTarget.Find(_monsters, _blacklist, player, monster, context.Grid, ThreatTracker.FightRange, m => !_shots.Enough(player, m)) is not null;
         _shots.LeaveToThem(player, monster, another);

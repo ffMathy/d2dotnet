@@ -13,23 +13,23 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Farming;
 
 // Stage 52 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's CountessRunesQuest (CountessRunesQuest.cs), moved
-// verbatim. Its constants are BossRunOptions', the boss and her lair the preset's (BossRuns.CountessForRunewordRunes), its
+// verbatim. Its constants are BossRunOptions', the boss and their lair the preset's (BossRuns.CountessForRunewordRunes), its
 // state (the runs left, the next round, the target and when it was worked out) a BossRunState the caller keeps, so the
 // run itself can be made anew each time. DateTime.UtcNow is the clock's TimeProvider.
 // Stage 69 (step 17): the ILegacyFarming seam is retired; the roles it forwarded to are the FarmRoles (the reads, the act's
-// map, the travel, the explore, the pick-up, the new game), what she carries, the Countess's target and the boss fight.
+// map, the travel, the explore, the pick-up, the new game), what the character carries, the Countess's target and the boss fight.
 
-/// <summary>A boss farmed in its lair for the runes of a runeword: where, who, and what the log calls her.</summary>
-/// <param name="Lair">The level she is in.</param>
-/// <param name="Name">Her name, as a player says it ("The Countess").</param>
-/// <param name="IsBoss">Picks her out of the monsters about.</param>
+/// <summary>A boss farmed in its lair for the runes of a runeword: where, who, and what the log calls them.</summary>
+/// <param name="Lair">The level the character is in.</param>
+/// <param name="Name">Their name, as a player says it ("The Countess").</param>
+/// <param name="IsBoss">Picks them out of the monsters about.</param>
 public sealed record BossRunPreset(AreaId Lair, string Name, Func<Monster, bool> IsBoss);
 
 /// <summary>The boss runs the library knows.</summary>
 public static class BossRuns
 {
     /// <summary>
-    /// The Countess in the Forgotten Tower's cellar, for the runes of a runeword worth having that she drops often at the
+    /// The Countess in the Forgotten Tower's cellar, for the runes of a runeword worth having that the character drops often at the
     /// difficulty (see <see cref="RunewordPlanner.CountessTarget"/>).
     /// </summary>
     public static BossRunPreset CountessForRunewordRunes { get; } =
@@ -71,8 +71,8 @@ public sealed class BossRunState
 }
 
 /// <summary>
-/// Runes from a boss for a runeword worth having: when a runeword her runes do not make yet would be clearly better than
-/// what she or the mercenary wears (in its best base kind), and every rune it still needs is one the boss drops often at
+/// Runes from a boss for a runeword worth having: when a runeword their runes do not make yet would be clearly better than
+/// what the character or the mercenary wears (in its best base kind), and every rune it still needs is one the boss drops often at
 /// this difficulty (the Countess: Normal up to Ral, Nightmare up to Io, Hell up to Ist, the low ones far the likeliest),
 /// <see cref="BossRunOptions.RunsInARow"/> runs, a new game each; then the game goes on for
 /// <see cref="BossRunOptions.Between"/> before more. The base is bought by the shop hunt, the runeword made by the town
@@ -96,9 +96,9 @@ public sealed partial class BossRun : IDeferrableActivity
     /// <param name="carried">Whether a rune is carried by now.</param>
     /// <param name="targets">The runeword the runs are for.</param>
     /// <param name="clock">The waits and the time of the next round.</param>
-    /// <param name="preset">The boss and her lair.</param>
+    /// <param name="preset">The boss and their lair.</param>
     /// <param name="state">What the runs keep between them.</param>
-    /// <param name="options">How often she is run.</param>
+    /// <param name="options">How often the character is run.</param>
     /// <param name="logger">The log lines.</param>
     public BossRun(FarmRoles roles, ICarriedItems carried, ICountessTargets targets, IGameClock clock, BossRunPreset preset,
         BossRunState state, BossRunOptions? options = null, ILogger<BossRun>? logger = null)
@@ -149,7 +149,7 @@ public sealed partial class BossRun : IDeferrableActivity
         return _state.Target is null;
     }
 
-    /// <summary>One run: to the lair, the boss found and fought, her drop picked up, a new game.</summary>
+    /// <summary>One run: to the lair, the boss found and fought, their drop picked up, a new game.</summary>
     public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -177,7 +177,7 @@ public sealed partial class BossRun : IDeferrableActivity
         await _roles.Bus.InvokeAsync(new Navigation.ExploreLevel(() => _roles.Reader.ReadMonsters().Any(_preset.IsBoss)), cancellationToken).ConfigureAwait(false);
         await _steps.MarkAsync($"fighting {_preset.Name}", cancellationToken).ConfigureAwait(false);
         await _roles.Bus.InvokeAsync<bool>(new Combat.FightBoss(_preset.IsBoss, _preset.Name), cancellationToken).ConfigureAwait(false);
-        // (What she drops lies once her body is down: until none of hers is still dying, 800 ms, the fixed wait it was,
+        // (What the character drops lies once their body is down: until none of theirs is still dying, 800 ms, the fixed wait it was,
         // capping it.)
         await _clock.UntilAsync(() => !_roles.Reader.ReadMonsters().Any(m => _preset.IsBoss(m) && m.Mode == Quests.BossLoot.Dying),
             TimeSpan.FromMilliseconds(800), "CountessRunesQuest.Run", cancellationToken).ConfigureAwait(false);

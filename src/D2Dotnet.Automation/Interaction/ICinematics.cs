@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Interaction;
 /// <example><code source="../../../docs/samples/Roles/InteractionRoles.cs" region="ICinematics"/></example>
 public interface ICinematics
 {
-    /// <summary>Waits up to <paramref name="seconds"/> to be in <paramref name="area"/> (or <paramref name="done"/>), skipping a cinematic on the way; true when she is.</summary>
+    /// <summary>Waits up to <paramref name="seconds"/> to be in <paramref name="area"/> (or <paramref name="done"/>), skipping a cinematic on the way; true when the character is.</summary>
     Task<bool> WaitThroughCinematicAsync(AreaId area, int seconds = 300, Func<bool>? done = null, CancellationToken cancellationToken = default);
 
     /// <summary>The cinematics on arrival in a new act skipped.</summary>

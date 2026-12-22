@@ -23,7 +23,7 @@ public sealed class ResurrectionTests : IDisposable
     [Theory]
     [InlineData(AreaId.PandemoniumFortress, MonsterId.Tyrael2)]
     [InlineData(AreaId.KurastDocks, MonsterId.Asheara)]
-    public async Task He_is_brought_back_where_she_is_with_the_stash_s_gold_left_where_it_is(AreaId town, MonsterId reviver)
+    public async Task They_are_brought_back_where_the_character_is_with_the_stash_s_gold_left_where_it_is(AreaId town, MonsterId reviver)
     {
         var f = new Fortress(town, reviver, resurrectRow: 1, _folder) { Dead = true };
         await f.HireAsync();
@@ -43,7 +43,7 @@ public sealed class ResurrectionTests : IDisposable
     }
 
     [Fact]
-    public async Task When_Tyrael_does_not_she_goes_to_Lut_Gholein_and_asks_him_again_at_the_next_visit()
+    public async Task When_Tyrael_does_not_the_character_goes_to_Lut_Gholein_and_asks_them_again_at_the_next_visit()
     {
         var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 9, _folder) { Dead = true };
         await f.HireAsync();
@@ -55,7 +55,7 @@ public sealed class ResurrectionTests : IDisposable
     }
 
     [Fact]
-    public async Task A_bot_started_anew_knows_he_is_dead_and_looks_for_him_no_5_s()
+    public async Task A_bot_started_anew_knows_they_are_dead_and_looks_for_them_no_5_s()
     {
         var f = new Fortress(AreaId.KurastDocks, MonsterId.Asheara, resurrectRow: 1, _folder) { Dead = true, Poor = true };
         await f.HireAsync();
@@ -71,17 +71,17 @@ public sealed class ResurrectionTests : IDisposable
     {
         var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, _folder) { Dead = true };
         await f.HireAsync(); // (Back: the record says alive.)
-        var again = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, _folder) { HisGear = true };
+        var again = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, _folder) { TheirGear = true };
         await again.HireAsync();
         Assert.Equal([MonsterId.Tyrael2], again.Talks.Distinct());
         Assert.Empty(again.Travels);
     }
 
-    /// <summary>30,720 gold for the two minutes from 12:22:57 to 12:24:46, with 57,817 to her name: not again at once.</summary>
+    /// <summary>30,720 gold for the two minutes from 12:22:57 to 12:24:46, with 57,817 to their name: not again at once.</summary>
     [Theory]
     [InlineData(2, 60_000, true)]
     [InlineData(50, 30_000, false)]
-    public async Task After_a_life_of_a_few_minutes_he_is_brought_back_only_with_as_much_gold_again(int minutes, int stash, bool waits)
+    public async Task After_a_life_of_a_few_minutes_they_are_brought_back_only_with_as_much_gold_again(int minutes, int stash, bool waits)
     {
         var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, _folder) { Dead = true, Stash = 60_000 };
         await f.HireAsync();
@@ -114,7 +114,7 @@ public sealed class ResurrectionTests : IDisposable
             (Town, _reviver, _resurrectRow) = (town, reviver, resurrectRow);
             _game.Player = new MainPlayer
             {
-                Class = CharacterClass.Sorceress, Area = town, IsMainPlayer = true, Name = "Her", Position = new Point(100, 100),
+                Class = CharacterClass.Sorceress, Area = town, IsMainPlayer = true, Name = "Them", Position = new Point(100, 100),
                 BaseStats = new StatList([new Stat(StatId.Level, 55)]),
             };
             _game.Inventory = new Inventory { Gold = 2_000, StashGold = [60_000] };
@@ -139,7 +139,7 @@ public sealed class ResurrectionTests : IDisposable
             (Service.State.MercenaryDead, Service.State.MercenaryDiedAt) = (true, Clock.Time.GetUtcNow().UtcDateTime);
         }
 
-        public bool HisGear
+        public bool TheirGear
         {
             init => _game.Inventory = _game.Inventory with { Items = [new Item { Id = new UnitId(50), Class = ItemId.Cap, Location = ItemLocation.Mercenary }] };
         }

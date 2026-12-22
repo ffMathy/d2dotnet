@@ -10,7 +10,7 @@ public sealed partial class Walker
     /// when it passes nowhere near, or there is no short walk to it.
     /// </summary>
     /// <param name="grid">The level's grid.</param>
-    /// <param name="at">Where she is.</param>
+    /// <param name="at">Where the character is.</param>
     /// <param name="path">The path found before.</param>
     public static IReadOnlyList<Point>? BackOnto(MapGrid grid, Point at, IReadOnlyList<Point> path)
     {

@@ -8,8 +8,8 @@ namespace D2Dotnet.Automation.Session;
 /// Which character a run plays: the offline character <see cref="Name"/>, made first as a new offline character of the class
 /// <see cref="CreateAs"/> when this computer has no save of that name. Null name: the offline character played last.
 /// </summary>
-/// <param name="Name">Her name (2 to 15 letters, as the game allows), or null for the one played last.</param>
-/// <param name="CreateAs">The class she is made as when there is no save of <paramref name="Name"/>; null: never made.</param>
+/// <param name="Name">Their name (2 to 15 letters, as the game allows), or null for the one played last.</param>
+/// <param name="CreateAs">The class the character is made as when there is no save of <paramref name="Name"/>; null: never made.</param>
 public sealed record CharacterChoice(string? Name = null, CharacterClass? CreateAs = null);
 
 // The character's choice and making: the character creation screen (charactercreatepanelhd.json) and the selection's Create
@@ -18,8 +18,8 @@ public sealed partial class GameEntry
 {
     /// <summary>
     /// At the character selection, makes a new offline character <paramref name="name"/> of <paramref name="class"/>: the
-    /// Offline tab, Create New, the class, the name typed, Create; true once she stands in her first game (a new character has
-    /// Normal only, and Create takes her straight in).
+    /// Offline tab, Create New, the class, the name typed, Create; true once the character stands in them first game (a new character has
+    /// Normal only, and Create takes their straight in).
     /// </summary>
     /// <remarks>
     /// The positions are the HD layouts': Create New 636 left of the right edge and 1815 down (the selection's background 801
@@ -53,10 +53,10 @@ public sealed partial class GameEntry
             }
         }
 
-        // The class (a click on her figure), the name and Create, as one round tried again whole until the game leaves the
+        // The class (a click on their figure), the name and Create, as one round tried again whole until the game leaves the
         // screen: the screen's camera moves in for its first seconds and drops what is sent meanwhile (run3603, 19 December
         // 2026: the class's click went unseen and "Velmora" came out "mora", and Create alone was tried again: "Choose a
-        // class and set a name"). Nothing the reader has says which class is chosen or what the box holds; the game she
+        // class and set a name"). Nothing the reader has says which class is chosen or what the box holds; the game the character
         // enters says it.
         for (var round = 0; round < 6 && _reader.IsInCharacterCreation() && !_reader.IsInGame(); round++)
         {
@@ -84,10 +84,10 @@ public sealed partial class GameEntry
         }
 
         await WaitForLoadAsync("GameEntry.CreateCharacter", cancellationToken).ConfigureAwait(false);
-        // (A new character has Normal only: kept as hers, not the difficulty another character played last.)
+        // (A new character has Normal only: kept as theirs, not the difficulty another character played last.)
         Chose(Difficulty.Normal);
         var made = _reader.ReadMainPlayer();
-        Log(_logger, $"Made \"{made?.Name}\", {(made?.Class is CharacterClass.Amazon or CharacterClass.Assassin ? "an" : "a")} {made?.Class}, and in {(made is { } m && Pronouns.IsMale(m.Class) ? "his" : "her")} first game.");
+        Log(_logger, $"Made \"{made?.Name}\", {(made?.Class is CharacterClass.Amazon or CharacterClass.Assassin ? "an" : "a")} {made?.Class}, and in their first game.");
         return made?.Name == name;
     }
 
@@ -153,8 +153,8 @@ public sealed partial class GameEntry
     }
 
     /// <summary>
-    /// Out of the game she is in, to the character selection (Save and Exit, tried for up to 45 s); true once there. For a run
-    /// that wants another character than the one in the game; a game's own leaving (with her death and dialogs seen to) is
+    /// Out of the game the character is in, to the character selection (Save and Exit, tried for up to 45 s); true once there. For a run
+    /// that wants another character than the one in the game; a game's own leaving (with their death and dialogs seen to) is
     /// <see cref="GameSessionManager.SaveAndExitAsync"/>.
     /// </summary>
     public async Task<bool> LeaveToCharacterSelectionAsync(CancellationToken cancellationToken = default)

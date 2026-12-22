@@ -3,10 +3,10 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Survival;
 
-// The check made off the bot's thread, by the SurvivalWatch, while the bot's own thread neither waits nor reads her (a path
-// searched, a level's map made): her life was looked at by the heartbeat alone, at the bot's waits, and between two of
+// The check made off the bot's thread, by the SurvivalWatch, while the bot's own thread neither waits nor reads them (a path
+// searched, a level's map made): their life was looked at by the heartbeat alone, at the bot's waits, and between two of
 // them went up to 924 ms unseen, run2948 to run2950 (3112 packs: median 95 ms, 1 in 100 over 559 ms), at 330 a second a
-// third of her life.
+// third of their life.
 public sealed partial class SurvivalCheck
 {
     // The reads, the life seen, the potions' times and the drinks: the bot's thread and the watch's take turns at them.
@@ -23,11 +23,11 @@ public sealed partial class SurvivalCheck
 
     /// <summary>
     /// The check made by the survival watch, on its own thread, while the bot's thread is busy elsewhere: decides on a read of
-    /// her and the monsters, and drinks from the belt at once (the input takes one send at a time), or keeps the flight for
+    /// them and the monsters, and drinks from the belt at once (the input takes one send at a time), or keeps the flight for
     /// <see cref="TakePendingFlight"/> (the bot's thread acts on it at its next beat, once handed over by <see cref="PublishFlight"/>). A hop, a move the watch cannot make, is
     /// decided again without it. Nothing while a check runs on the bot's thread, or a flight is under way or kept.
     /// </summary>
-    /// <param name="player">Her, read by the watch.</param>
+    /// <param name="player">Them, read by the watch.</param>
     /// <returns>The decision acted on or kept; null when none was made or there was nothing to do.</returns>
     public SurvivalDecision? CheckOffThread(MainPlayer player)
     {

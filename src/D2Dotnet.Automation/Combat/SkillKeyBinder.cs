@@ -10,12 +10,12 @@ namespace D2Dotnet.Automation.Combat;
 
 // Moved verbatim from the SampleBot's Bot.BindSkillKeysAsync, SkillKeyFailedAsync and _keysCheckedAt (Bot.Core.cs) and
 // its SkillKeysOnEntry handler (Bot.Session.cs) at stage 69 of the architecture's migration (step 2), with their comments. The
-// hotkeys, the key bindings, her profile and her movement (read at each ask: they are built after this) are given to it;
+// hotkeys, the key bindings, their profile and their movement (read at each ask: they are built after this) are given to it;
 // the time is the TimeProvider's (the system's in the bot, so the same as DateTime.UtcNow), the line goes through ILogger
 // in the same words.
 
 /// <summary>
-/// Binds the skills she casts to the game's skill hotkeys, again after each game entered and when a key did not select
+/// Binds the skills the character casts to the game's skill hotkeys, again after each game entered and when a key did not select
 /// its skill.
 /// </summary>
 public sealed partial class SkillKeyBinder : IGameLifecycleHandler
@@ -29,11 +29,11 @@ public sealed partial class SkillKeyBinder : IGameLifecycleHandler
 
     private DateTime _keysCheckedAt = DateTime.MinValue;
 
-    /// <summary>Binds <paramref name="profile"/>'s skills and her movement's through <paramref name="hotkeys"/>.</summary>
+    /// <summary>Binds <paramref name="profile"/>'s skills and their movement's through <paramref name="hotkeys"/>.</summary>
     /// <param name="hotkeys">Binds the skills to the hotkeys (through the game's memory).</param>
     /// <param name="keys">The game's key bindings, read again around a binding.</param>
-    /// <param name="profile">The profile she plays with: the skills her build casts.</param>
-    /// <param name="movement">Her movement: the skills her ways of moving cast.</param>
+    /// <param name="profile">The profile the character plays with: the skills their build casts.</param>
+    /// <param name="movement">Their movement: the skills their ways of moving cast.</param>
     /// <param name="time">The time a failed key is checked at (at most every 10 s).</param>
     /// <param name="logger">Where a failed key's line goes.</param>
     public SkillKeyBinder(ISkillHotkeys hotkeys, KeyBindingsCache keys, Func<CharacterProfile> profile, Func<IMovement> movement,
@@ -52,7 +52,7 @@ public sealed partial class SkillKeyBinder : IGameLifecycleHandler
     /// Reads the game's skill hotkeys again and binds the skills the bot casts (the class's attack skills, Teleport and
     /// the town portal tome) where one has lost its key: a new game loads the character's saved hotkeys (IceBolt on F1,
     /// FireBolt on F2), undoing the bot's bindings, and a key read before then pressed something else (Teleport's F5
-    /// selected nothing for a day and a half: 13,000 "teleports" that never moved her). Returns how many were bound.
+    /// selected nothing for a day and a half: 13,000 "teleports" that never moved them). Returns how many were bound.
     /// </summary>
     /// <param name="cancellationToken">Ends the binding's waits early.</param>
     public async Task<int> BindAsync(CancellationToken cancellationToken = default)
@@ -78,7 +78,7 @@ public sealed partial class SkillKeyBinder : IGameLifecycleHandler
 
     // The game loads the character's saved hotkeys with a new game: the bot's own bound again, after every entry (a new
     // game, and a start from the character selection), as GameSession did. (Was the SampleBot's SkillKeysOnEntry: order
-    // 100, after the portal of the old game is forgotten, before her corpse is picked up.)
+    // 100, after the portal of the old game is forgotten, before their corpse is picked up.)
 
     /// <inheritdoc/>
     public int Order => 100;

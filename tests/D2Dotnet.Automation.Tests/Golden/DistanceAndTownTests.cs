@@ -15,7 +15,7 @@ public sealed class DistanceAndTownTests
     /// <summary><c>Bot.Distance</c> as it was, verbatim: the formula the bot's distances were tuned with.</summary>
     private static double BotDistance(Point a, Point b) => Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2));
 
-    // Every point a moment holds: hers, the units', the missiles', the warps' and the corpses'.
+    // Every point a moment holds: theirs, the units', the missiles', the warps' and the corpses'.
     private static List<Point> Points(Moment moment)
     {
         var s = moment.Snapshot;
@@ -39,7 +39,7 @@ public sealed class DistanceAndTownTests
         foreach (var moment in GoldenMoments.All)
         {
             var points = Points(moment);
-            // Each point against each other point of its moment (hers among them), both ways round.
+            // Each point against each other point of its moment (theirs among them), both ways round.
             foreach (var a in points)
                 foreach (var b in points)
                 {

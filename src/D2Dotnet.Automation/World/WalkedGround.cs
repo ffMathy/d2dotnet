@@ -4,19 +4,19 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.World;
 
 /// <summary>
-/// Where she has been in each level of this game, noted at every heartbeat: ground she has fought clear or passed over, the
-/// way to fall back. (Her hops out of a pack in the Chaos Sanctuary took the spot farthest from the monsters she saw, which
-/// was the ground ahead she had not seen yet: 89 steps on, beside the next pack, and out of the level within seconds.)
+/// Where the character has been in each level of this game, noted at every heartbeat: ground the character has fought clear or passed over, the
+/// way to fall back. (Their hops out of a pack in the Chaos Sanctuary took the spot farthest from the monsters the character saw, which
+/// was the ground ahead the character had not seen yet: 89 steps on, beside the next pack, and out of the level within seconds.)
 /// </summary>
 public sealed class WalkedGround : IHeartbeatGuard
 {
     /// <summary>The order the beat runs it in: last, when nothing has interrupted.</summary>
     public const int DefaultOrder = 500;
 
-    /// <summary>How near a place she has been is known ground.</summary>
+    /// <summary>How near a place the character has been is known ground.</summary>
     public const int Near = 8;
 
-    // Two notes apart, and a jump no hop makes (a portal, a waypoint): not a way she went.
+    // Two notes apart, and a jump no hop makes (a portal, a waypoint): not a way the character went.
     private const int Apart = 5, Jump = 45;
 
     // (A beat can come from another thread's wait.)
@@ -34,7 +34,7 @@ public sealed class WalkedGround : IHeartbeatGuard
         Note(context.Player.Area, context.Player.Position);
     }
 
-    /// <summary>She is at <paramref name="at"/> in <paramref name="area"/>.</summary>
+    /// <summary>The character is at <paramref name="at"/> in <paramref name="area"/>.</summary>
     public void Note(AreaId area, Point at)
     {
         lock (_gate)
@@ -54,12 +54,12 @@ public sealed class WalkedGround : IHeartbeatGuard
         }
     }
 
-    /// <summary>Whether <paramref name="spot"/> in <paramref name="area"/> is within <see cref="Near"/> of where she has been.</summary>
+    /// <summary>Whether <paramref name="spot"/> in <paramref name="area"/> is within <see cref="Near"/> of where the character has been.</summary>
     public bool Knows(AreaId area, Point spot) => Since(area, spot) is not null;
 
     /// <summary>
-    /// How early she first came within <see cref="Near"/> of <paramref name="spot"/> in <paramref name="area"/>, as a number
-    /// that is lower the earlier (0: where she came in); null when never.
+    /// How early the character first came within <see cref="Near"/> of <paramref name="spot"/> in <paramref name="area"/>, as a number
+    /// that is lower the earlier (0: where the character came in); null when never.
     /// </summary>
     public int? Since(AreaId area, Point spot)
     {

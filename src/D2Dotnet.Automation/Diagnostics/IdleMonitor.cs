@@ -8,8 +8,8 @@ namespace D2Dotnet.Automation.Diagnostics;
 // Bot.Diagnostics.cs's until stage 65); it takes its services from the container and is started by GameWatchers.
 
 /// <summary>
-/// Logs every stretch of more than 100 ms in which she stands doing nothing (neutral: not walking, casting or hit)
-/// once it ends, with how long and the steps the bot was in meanwhile: where the bot keeps her waiting. Since stage
+/// Logs every stretch of more than 100 ms in which the character stands doing nothing (neutral: not walking, casting or hit)
+/// once it ends, with how long and the steps the bot was in meanwhile: where the bot keeps their waiting. Since stage
 /// 15 the line also names the clock's waits the bot's thread (the one that starts the log: the GoalHost's flow, as
 /// <see cref="GameWatchers.Start"/> runs there) stood in meanwhile, with the method that waited and how long it asked
 /// for ("waits: Shop.ChooseOption, 300 ms"). Moved from Bot.StartIdleLog.
@@ -35,7 +35,7 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
             var lastTick = DateTime.UtcNow;
             var waits = new List<ClockWait>();
             var inputsAtStart = 0;
-            // (Whether the game showed its loading screen in the stretch: her area changes early under it, so the area alone
+            // (Whether the game showed its loading screen in the stretch: their area changes early under it, so the area alone
             // missed most loads, "Idle 1062 ms ... clicking the way into Den of Evil" over a 1029 ms loading screen, run3611.)
             var loaded = false;
             var totals = new IdleTotals();
@@ -119,7 +119,7 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
             : "";
     }
 
-    /// <summary>The name of the wait seen most in an idle stretch; "no wait seen" when there was none (her own thinking, or the game's).</summary>
+    /// <summary>The name of the wait seen most in an idle stretch; "no wait seen" when there was none (their own thinking, or the game's).</summary>
     public static string MostWaitedFor(IReadOnlyCollection<ClockWait> waits)
     {
         ArgumentNullException.ThrowIfNull(waits);

@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 namespace D2Dotnet.Automation.Items.Packing;
 
 /// <summary>
-/// The sizes of what she finds, as often as she finds them, and the same runs of finds drawn from them each time: what a
+/// The sizes of what the character finds, as often as the character finds them, and the same runs of finds drawn from them each time: what a
 /// layout is tried with.
 /// </summary>
 internal sealed class FindSizes

@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Characters;
 public interface ICharacterProfileProvider
 {
     /// <summary>
-    /// The profile registered for the player's class, else the class's generic one, as she plays it now (its phase by her
+    /// The profile registered for the player's class, else the class's generic one, as the character plays it now (its phase by them
     /// skills: <see cref="CharacterProfile.AsPlayed"/>).
     /// </summary>
     CharacterProfile For(MainPlayer player);
@@ -52,7 +52,7 @@ public sealed class CharacterProfileProvider : ICharacterProfileProvider
     public CharacterProfile For(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        // (Stage 44: the phase she plays, the Hammerdin's hammers once she has them.)
+        // (Stage 44: the phase the character plays, the Hammerdin's hammers once the character has them.)
         return For(player.Class).AsPlayed(player);
     }
 

@@ -51,7 +51,7 @@ public sealed partial class BeltStocker
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>True when a slot of the belt is empty, or it holds fewer mana potions than the build's columns take: all she drinks from is the belt, so no visit leaves it short.</summary>
+    /// <summary>True when a slot of the belt is empty, or it holds fewer mana potions than the build's columns take: all the character drinks from is the belt, so no visit leaves it short.</summary>
     public bool BeltRunsShort()
     {
         var belt = _reader.ReadInventory().Belt;
@@ -65,7 +65,7 @@ public sealed partial class BeltStocker
     internal async Task TopUpPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
-        // The belt as it came back: what she drank shares its columns between healing and mana (IBeltUse).
+        // The belt as it came back: what the character drank shares its columns between healing and mana (IBeltUse).
         if ((_plan as IBeltUse)?.Observe(_reader.ReadInventory().Belt) is { } learned)
             Log(_logger, learned);
         // A column of a kind beyond the layout's drunk empty first, so the potions bought have their place.

@@ -18,8 +18,8 @@ public sealed partial class WantedGuard
     private readonly ILogger _logger;
 
     /// <summary>The guard of what is on <paramref name="wishes"/>.</summary>
-    /// <param name="wishes">What she wants, and why.</param>
-    /// <param name="aim">Where the dropped item goes: at her feet.</param>
+    /// <param name="wishes">What the character wants, and why.</param>
+    /// <param name="aim">Where the dropped item goes: at their feet.</param>
     /// <param name="input">The click that drops it.</param>
     /// <param name="logger">The log lines.</param>
     public WantedGuard(IWishList wishes, IScreenAim aim, IGameInput input, ILogger<WantedGuard>? logger = null)
@@ -31,7 +31,7 @@ public sealed partial class WantedGuard
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>What she wants now.</summary>
+    /// <summary>What the character wants now.</summary>
     public IWishList Wishes => _wishes;
 
     /// <summary>True when <paramref name="item"/> may be sold; a wanted one is refused, and logged.</summary>
@@ -54,13 +54,13 @@ public sealed partial class WantedGuard
 
     /// <summary>
     /// A wanted item that gives way to a quest item: what a shop sells again (<see cref="GivesWay"/>), and a unique or set item
-    /// (not a runeword), dearly (InventoryKeeper's cost): a quest item comes once, gear she would wear comes again. (A Set Kite
+    /// (not a runeword), dearly (InventoryKeeper's cost): a quest item comes once, gear the character would wear comes again. (A Set Kite
     /// Shield wished as gear held the Hellforge Hammer's place, run3542 13:18:38, and the kill of Hephasto was lost.)
     /// </summary>
     internal static bool YieldsToQuestItem(Item item) => GivesWay(item) || KeepPolicy.IsTreasure(item) && !item.IsRuneword && !item.IsQuestItem;
 
     /// <summary>
-    /// A healing or mana potion in her bag: dropped for a find's room though it is wanted, by the cube too. (With the cube's
+    /// A healing or mana potion in their bag: dropped for a find's room though it is wanted, by the cube too. (With the cube's
     /// gems in the stash three potions always were, and no find of 2 by 3 had room any more.) A rejuvenation, which no shop
     /// sells, is none.
     /// </summary>
@@ -74,7 +74,7 @@ public sealed partial class WantedGuard
     {
         ArgumentNullException.ThrowIfNull(held);
         if (_wishes.For(held) is { } wish && !GivesWay(held))
-            Log(_logger, $"The {NameOf(held)} is wanted ({wish.Reason}), but nothing she carries can make room for it: put down, to be picked up again.");
+            Log(_logger, $"The {NameOf(held)} is wanted ({wish.Reason}), but nothing the character carries can make room for it: put down, to be picked up again.");
         _aim.Aim(feet, feet, aimHeight: 0);
         _input.LeftClick();
     }

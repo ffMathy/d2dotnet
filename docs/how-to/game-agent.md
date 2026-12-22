@@ -39,8 +39,8 @@ The methods under the nouns that do one thing (`Travel`, `Combat`, `Items`, `Tow
 [`AutomationInterruptedException`](xref:D2Dotnet.Automation.World.AutomationInterruptedException) when the game gets in the way: low life, a death, no way through. A script that calls them
 handles that itself, or ends.
 
-`Quests`, `Acts`, `Runewords`, `RunAsync` and `RunGoalAsync` go through the [`GoalRunner`](xref:D2Dotnet.Automation.Goals.GoalRunner), which recovers: she retreats, comes
-back to life, fetches her corpse, and tries again. To have that round a script, make it an [`IActivity`](xref:D2Dotnet.Automation.Activities.IActivity) and pass it to
+`Quests`, `Acts`, `Runewords`, `RunAsync` and `RunGoalAsync` go through the [`GoalRunner`](xref:D2Dotnet.Automation.Goals.GoalRunner), which recovers: the character retreats, comes
+back to life, fetches their corpse, and tries again. To have that round a script, make it an [`IActivity`](xref:D2Dotnet.Automation.Activities.IActivity) and pass it to
 `RunAsync`, or list several in an [`IGoal`](xref:D2Dotnet.Automation.Goals.IGoal):
 
 [!code-csharp[](../samples/HowTo/AgentScripts.cs#Goal)]

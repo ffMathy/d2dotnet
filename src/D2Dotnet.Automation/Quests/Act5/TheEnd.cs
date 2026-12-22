@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Quests.Act5;
 // IsInCharacterSelection), Bot.Log the quests' logger, BotStopped the AutomationStoppedException it names.
 
 /// <summary>
-/// The end of a difficulty, after Baal: Tyrael talked to in the Worldstone Chamber and his red portal taken, the end
+/// The end of a difficulty, after Baal: Tyrael talked to in the Worldstone Chamber and their red portal taken, the end
 /// cinematic skipped (Esc), which leaves the game for the character selection.
 /// </summary>
 public sealed class TheEnd
@@ -24,7 +24,7 @@ public sealed class TheEnd
         _services = services;
     }
 
-    /// <summary>True when the red portal took her out of the game to the character selection.</summary>
+    /// <summary>True when the red portal took them out of the game to the character selection.</summary>
     public async Task<bool> EnterAsync(CancellationToken cancellationToken = default)
     {
         var bot = _services;

@@ -7,8 +7,8 @@ using D2Dotnet.Overlay.Contributors;
 namespace D2Dotnet.Automation.Tests.Overlays;
 
 /// <summary>
-/// What a sorceress of level 56 has on her, as the reader gives it: runewords, a rare ring, uniques, a set, charms, a jewel,
-/// gems and runes, an unidentified item, her mercenary's gear and the plain things. Described with the game's tables when
+/// What a sorceress of level 56 has on them, as the reader gives it: runewords, a rare ring, uniques, a set, charms, a jewel,
+/// gems and runes, an unidentified item, their mercenary's gear and the plain things. Described with the game's tables when
 /// it is installed, else with made-up descriptions of the same sizes.
 /// </summary>
 internal static class OverlayItems
@@ -63,7 +63,7 @@ internal static class OverlayItems
             int Cast(SkillId skill, int level) => ((int)skill << 6) + level;
             int Unique(string name) => GoldenGame.Install!.Data.UniqueItems.First(u => u.Name == name).Index;
             int Set(string name) => GoldenGame.Install!.Data.SetItems.First(u => u.Name == name).Index;
-            const ItemLocation worn = ItemLocation.Equipped, his = ItemLocation.Mercenary;
+            const ItemLocation worn = ItemLocation.Equipped, them = ItemLocation.Mercenary;
             return new Inventory
             {
                 Items =
@@ -85,7 +85,7 @@ internal static class OverlayItems
                     At(worn, 6, ItemId.Ring, ItemQuality.Rare, [(StatId.FasterCastRate, 10, 0), (StatId.MaxMana, 74, 0), (StatId.Strength, 9, 0), (StatId.FireResist, 11, 0), (StatId.ColdResist, 11, 0),
                         (StatId.LightningResist, 11, 0), (StatId.PoisonResist, 11, 0), (StatId.MagicFind, 12, 0)]),
                     At(worn, 2, ItemId.Amulet, ItemQuality.Crafted, [(StatId.AddClassSkills, 2, 1), (StatId.FasterCastRate, 18, 0), (StatId.SkillOnGetHit, 5, Cast(SkillId.FrostNova, 4)), (StatId.MaxLife, 37, 0)]),
-                    At(his, 4, ItemId.Bardiche, ItemQuality.Normal, [(StatId.TwoHandedMinDamage, 1, 0), (StatId.TwoHandedMaxDamage, 36, 0), (StatId.LifeSteal, 7, 0), (StatId.CrushingBlow, 25, 0), (StatId.Strength, 20, 0),
+                    At(them, 4, ItemId.Bardiche, ItemQuality.Normal, [(StatId.TwoHandedMinDamage, 1, 0), (StatId.TwoHandedMaxDamage, 36, 0), (StatId.LifeSteal, 7, 0), (StatId.CrushingBlow, 25, 0), (StatId.Strength, 20, 0),
                         (StatId.Vitality, 10, 0), (StatId.ManaAfterKill, 2, 0), (StatId.NumSockets, 2, 0), (StatId.Durability, 32, 0), (StatId.MaxDurability, 50, 0)],
                         (StatId.TwoHandedMinDamage, 1, 0), (StatId.TwoHandedMaxDamage, 27, 0)) with { IsRuneword = true, IsSocketed = true },
                     Bag(0, 0, ItemId.GrandCharm, ItemQuality.Magic, [(StatId.AddSkillTab, 1, 8), (StatId.MaxLife, 27, 0)]),
@@ -102,7 +102,7 @@ internal static class OverlayItems
                     Bag(6, 2, ItemId.HoradricCube, ItemQuality.Normal, []), At(ItemLocation.Cube, 0, ItemId.PerfectAmethyst, ItemQuality.Normal, []),
                     At(worn, 11, ItemId.ShortStaff, ItemQuality.Normal, [(StatId.TwoHandedMinDamage, 1, 0), (StatId.TwoHandedMaxDamage, 5, 0), (StatId.AllSkills, 1, 0), (StatId.NumSockets, 2, 0),
                         (StatId.Durability, 18, 0), (StatId.MaxDurability, 20, 0)], (StatId.TwoHandedMinDamage, 1, 0), (StatId.TwoHandedMaxDamage, 5, 0)),
-                    At(his, 1, ItemId.Crown, ItemQuality.Rare, [(StatId.Defense, 41, 0), (StatId.LifeSteal, 5, 0), (StatId.FireResist, 22, 0), (StatId.Durability, 31, 0), (StatId.MaxDurability, 50, 0)], (StatId.Defense, 41, 0)),
+                    At(them, 1, ItemId.Crown, ItemQuality.Rare, [(StatId.Defense, 41, 0), (StatId.LifeSteal, 5, 0), (StatId.FireResist, 22, 0), (StatId.Durability, 31, 0), (StatId.MaxDurability, 50, 0)], (StatId.Defense, 41, 0)),
                     At(ItemLocation.Stash, 1, ItemId.PerfectTopaz, ItemQuality.Normal, []), At(ItemLocation.Stash, 2, ItemId.PerfectTopaz, ItemQuality.Normal, []),
                     At(ItemLocation.Stash, 0, ItemId.PerfectRuby, ItemQuality.Normal, []),
                 ],

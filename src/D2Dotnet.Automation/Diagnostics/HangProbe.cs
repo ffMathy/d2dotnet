@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Diagnostics;
 // Bot.Diagnostics.cs's until stage 65); it takes its services from the container and is started by GameWatchers.
 
 /// <summary>
-/// Logs where the bot is when no input went out for 5 s with monsters within 12, out of town: she stood 24 s among
+/// Logs where the bot is when no input went out for 5 s with monsters within 12, out of town: the character stood 24 s among
 /// Death Maulers in the Bloody Foothills, 55% to dead, no potion drunk and nothing logged (moved from Bot.StartHangProbe).
 /// </summary>
 public sealed class HangProbe(GameReader reader, IActivityReporter reporter, InputStats inputs, ActivityLog log, MonsterQueries monsters,

@@ -52,7 +52,7 @@ public abstract class GameCommand : IGameCommand
 
 /// <summary>
 /// One of the scripts over the <see cref="GameAgent"/> (stage 59's AgentScript, D2_RUN="act 2"): run as the bot's run,
-/// her corpse first; 0 when it did what was asked, 1 when not, 2 for words it does not take.
+/// their corpse first; 0 when it did what was asked, 1 when not, 2 for words it does not take.
 /// </summary>
 public abstract class AgentScriptCommand : GameCommand
 {
@@ -138,7 +138,7 @@ public sealed class VisitCommand : GameCommand
         if (!Enum.TryParse<AreaId>(visitSpec.Split(':')[0], ignoreCase: true, out _)
             && Enum.TryParse<MonsterId>(visitSpec, ignoreCase: true, out var who))
         {
-            // (Stage 67: someone visited, `run visit Akara`: to their town first when she is elsewhere, as the agent's talk
+            // (Stage 67: someone visited, `run visit Akara`: to their town first when the character is elsewhere, as the agent's talk
             // goes, then up to them where they are seen, else where the level places them.)
             if (TownNpcs.NpcTown(who) is { } town && agent.State.Player.Area != town)
                 await agent.Travel.ToAsync(town, cancellationToken).ConfigureAwait(false);
@@ -219,7 +219,7 @@ public sealed class HomeCommand : GameCommand
     public override string Name => "run home";
 
     /// <inheritdoc />
-    public override string Usage => ": to town by portal and healed there (her own retreat)";
+    public override string Usage => ": to town by portal and healed there (their own retreat)";
 
     /// <inheritdoc />
     protected override async Task<int> RunCoreAsync(GameSession session, DiagnosticArguments arguments, CancellationToken cancellationToken)
@@ -289,14 +289,14 @@ public sealed class QuestCommand : AgentScriptCommand
             : null;
 }
 
-/// <summary><c>d2dotnet run level &lt;N&gt;</c>: levelling, where she levels best, until she is of that level; no quest.</summary>
+/// <summary><c>d2dotnet run level &lt;N&gt;</c>: levelling, where the character levels best, until the character is of that level; no quest.</summary>
 public sealed class LevelCommand : AgentScriptCommand
 {
     /// <inheritdoc />
     public override string Name => "run level";
 
     /// <inheritdoc />
-    public override string Usage => "<1-99>: levels until that level, where she levels best, and nothing else";
+    public override string Usage => "<1-99>: levels until that level, where the character levels best, and nothing else";
 
     /// <inheritdoc />
     protected override async Task<bool?> RunScriptAsync(GameAgent agent, IReadOnlyList<string> rest, CancellationToken cancellationToken) =>
@@ -376,7 +376,7 @@ public sealed class RunewordCommand : AgentScriptCommand
     public override string Name => "run runeword";
 
     /// <inheritdoc />
-    public override string Usage => "best | <name> [mercenary]: the best runeword her runes make, or one by name, made in town";
+    public override string Usage => "best | <name> [mercenary]: the best runeword their runes make, or one by name, made in town";
 
     /// <inheritdoc />
     protected override async Task<bool?> RunScriptAsync(GameAgent agent, IReadOnlyList<string> rest, CancellationToken cancellationToken) => rest switch

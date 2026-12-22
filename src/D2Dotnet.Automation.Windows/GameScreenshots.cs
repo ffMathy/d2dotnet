@@ -184,7 +184,7 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
 
     /// <inheritdoc />
     // (The capture waits for the window's next frame, some 250 ms: taken on the caller's time at the start and the end of
-    // every fight with a boss, a unique or a summoner, and of each of the thirty flies round Hephasto, she stood that long
+    // every fight with a boss, a unique or a summoner, and of each of the thirty flies round Hephasto, the character stood that long
     // among them each time: "the loop 253" in 300 such fights, 7 in the others.)
     public string? Save(string folder, string prefix, string reason, bool log) => Save(folder, prefix, reason, log, wait: false);
 
@@ -254,7 +254,7 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
 
         var shot = taken;
         // The overlay as it is now, not when the file is written: with the pictures queueing behind each other (5 to
-        // 30 s on a busy machine), one of her dead read "Life 100%" and "Fighting Sand Raer".
+        // 30 s on a busy machine), one of them dead read "Life 100%" and "Fighting Sand Raer".
         var layer = _layer?.Layer;
         lock (_savingLock)
         {

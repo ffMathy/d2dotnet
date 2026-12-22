@@ -13,10 +13,10 @@ namespace D2Dotnet.Automation.Town;
 // town's Cain (CainOf, CainIn), moved verbatim with its comments. Cain's menu is the NpcDialog's (through the ShopService);
 // the clicks on the tome and the item go through the visit's GameUi.
 
-/// <summary>Identifying what she carries: at Deckard Cain for nothing, else with the Tome or a Scroll of Identify.</summary>
+/// <summary>Identifying what the character carries: at Deckard Cain for nothing, else with the Tome or a Scroll of Identify.</summary>
 public sealed partial class IdentifyService
 {
-    // Deckard Cain, one in each act's town once he is freed.
+    // Deckard Cain, one in each act's town once they are freed.
     private static readonly FrozenSet<MonsterId> Cains = new HashSet<MonsterId>([.. TownNpcs.DeckardCains]).ToFrozenSet();
 
     private readonly GameReader _reader;
@@ -31,7 +31,7 @@ public sealed partial class IdentifyService
     /// <param name="clock">The waits.</param>
     /// <param name="shops">Cain's menu.</param>
     /// <param name="inventory">The inventory panel.</param>
-    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="roles">The roles that were the SampleBot's (them, the town, what the character carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
     public IdentifyService(GameReader reader, IGameClock clock, INpcMenu shops, InventoryPanel inventory, TownServiceRoles roles,
         ILogger<IdentifyService>? logger = null)
@@ -49,20 +49,20 @@ public sealed partial class IdentifyService
     public static List<Item> Unknown(IEnumerable<Item> carried) =>
         carried.Where(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted).ToList();
 
-    /// <summary>A forwarder to TownNpcs: the town's Cain, but none in the Rogue Encampment until he is freed.</summary>
+    /// <summary>A forwarder to TownNpcs: the town's Cain, but none in the Rogue Encampment until they are freed.</summary>
     public static MonsterId? CainIn(AreaId town, bool cainFreed) =>
         town == AreaId.RogueEncampment && !cainFreed ? null : TownNpcs.Of(town)?.Cain;
 
-    // The town's Cain: in every act's town, in the Rogue Encampment once he is freed from Tristram.
+    // The town's Cain: in every act's town, in the Rogue Encampment once they are freed from Tristram.
     private MonsterId? CainOf() =>
         CainIn(_roles.Town, _roles.Town == AreaId.RogueEncampment && _reader.ReadQuests().GetValueOrDefault(QuestId.Act1TheSearchForCain).IsCompleted());
 
-    /// <summary>The most items read with the tome where Cain is not beside her: half a second each, his walk and menu five and more.</summary>
+    /// <summary>The most items read with the tome where Cain is not beside them: half a second each, theirs walk and menu five and more.</summary>
     public const int MostByTome = 6;
 
     /// <summary>
     /// Whether the tome does it rather than Cain: it has a scroll for each of the <paramref name="unknown"/> items, they are
-    /// <see cref="MostByTome"/> at most, and he is not a few steps away (<paramref name="toCain"/>, null when out of sight).
+    /// <see cref="MostByTome"/> at most, and they are not a few steps away (<paramref name="toCain"/>, null when out of sight).
     /// </summary>
     public static bool ByTome(int unknown, int scrolls, double? toCain) => unknown <= Math.Min(scrolls, MostByTome) && toCain is not <= 8;
 
@@ -74,10 +74,10 @@ public sealed partial class IdentifyService
         if (unknown.Count == 0)
             return;
 
-        // Deckard Cain in town identifies everything at once, for nothing: his menu's second row (Talk, Identify Items).
-        // The tome when he is not there (Act 1 before he is freed), and for a few items with him some way off (every visit
-        // walked to him for one or two: ByTome).
-        // (Out of sight too: the dialog walks to where the town's map places him, as for the vendors.)
+        // Deckard Cain in town identifies everything at once, for nothing: their menu's second row (Talk, Identify Items).
+        // The tome when they are not there (Act 1 before they are freed), and for a few items with them some way off (every visit
+        // walked to them for one or two: ByTome).
+        // (Out of sight too: the dialog walks to where the town's map places them, as for the vendors.)
         var inSight = _reader.ReadMonsters().FirstOrDefault(m => Cains.Contains(m.Class));
         var scrolls = Carried().Where(i => i.Class == ItemId.TomeOfIdentify).Sum(i => i.GetStat(StatId.Quantity) ?? 0);
         var cain = inSight?.Class ?? CainOf();
@@ -85,15 +85,15 @@ public sealed partial class IdentifyService
         {
             if (await WithTheTomeAsync(ui, unknown, cancellationToken).ConfigureAwait(false) || cain is null)
                 return;
-            // (What the tome did not read is his after all.)
+            // (What the tome did not read is theirs after all.)
             await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             await AtCainAsync(cain.Value, Unknown(Carried()), cancellationToken).ConfigureAwait(false);
             return;
         }
 
-        if (cain is { } he)
+        if (cain is { } them)
         {
-            if (await AtCainAsync(he, unknown, cancellationToken).ConfigureAwait(false))
+            if (await AtCainAsync(them, unknown, cancellationToken).ConfigureAwait(false))
                 return;
             _roles.Proof.Failure("Deckard Cain did not identify the items: the tome instead.");
         }

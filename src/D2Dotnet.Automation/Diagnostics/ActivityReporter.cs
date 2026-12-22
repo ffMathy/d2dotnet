@@ -12,7 +12,7 @@ public sealed class ActivityReporter : IActivityReporter
     private volatile string _where = "";
     private long _lastLogTicks;
 
-    // Why she does what she does now: reasons nested as the work goes (the quest, a town trip in it, a chore in that).
+    // Why the character does what the character does now: reasons nested as the work goes (the quest, a town trip in it, a chore in that).
     private readonly List<string> _reasons = [];
 
     /// <summary>A reporter whose times come from <paramref name="time"/> (the system's when none is given).</summary>

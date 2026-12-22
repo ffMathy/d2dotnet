@@ -15,12 +15,12 @@ run before anything is changed).
 
 ## Before editing
 
-1. **She must not be in a game**: the game writes the save every few seconds while she plays and would overwrite the
-   edit. Stop the bot with the supervisor's hold file, or wait until she is at the menu between games; best, close the
+1. **The character must not be in a game**: the game writes the save every few seconds while the character plays and would overwrite the
+   edit. Stop the bot with the supervisor's hold file, or wait until the character is at the menu between games; best, close the
    game. The script refuses when the game wrote the save in the last 30 s and the game is running.
 2. Only offline characters (a `<name>.d2s` in `%USERPROFILE%\Saved Games\Diablo II Resurrected`). Never an online one.
 3. Every write first copies the save to `%LOCALAPPDATA%\D2Dotnet\save-backups\<name>-<time>.d2s`. To undo, copy that
-   file back while she is out of the game.
+   file back while the character is out of the game.
 
 ## Commands
 
@@ -34,10 +34,10 @@ export DOTNET_ROOT=~/.dotnet
 | Command | Does |
 |---------|------|
 | `info <name>` | Prints level, class, gold, stats, skills and every quest by difficulty (`done`, `open`, `-` not started). Writes nothing. |
-| `gold <name> inventory\|stash <amount>` | Sets her gold, within the game's caps (10,000 a level carried, 2,500,000 in the stash). |
+| `gold <name> inventory\|stash <amount>` | Sets their gold, within the game's caps (10,000 a level carried, 2,500,000 in the stash). |
 | `stat <name> <StatId> <value>` | Sets any player stat by D2SSharp's `StatId` name: `Strength`, `StatPoints`, `SkillPoints`, `Experience`... Derived stats (life from vitality) are not recomputed: prefer `respec` for stats. |
 | `reset-skills <name>` | Every skill point back to unspent. |
-| `respec <name> [normal\|nightmare\|hell\|all]` | Akara's free reset of skills and stats offered again (the game recomputes everything when she takes it). |
+| `respec <name> [normal\|nightmare\|hell\|all]` | Akara's free reset of skills and stats offered again (the game recomputes everything when the character takes it). |
 | `quest <name> <difficulty> <act> <Quest> reset\|done` | A quest not started again, or done. Names as `info` prints them: `quest Testing Hell 2 RadamentsLair reset`. |
 
 `D2_SAVE_FOLDER` points the script at another folder, to try an edit on copies first.

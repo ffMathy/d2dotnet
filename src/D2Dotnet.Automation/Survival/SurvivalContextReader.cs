@@ -8,12 +8,12 @@ namespace D2Dotnet.Automation.Survival;
 
 // Moved verbatim from the SampleBot's ILegacySurvival.ReadSurvival (Bot.SurvivalCheck.cs) at stage 69 (step 5) of
 // .claude/rules/design.md, with its comment: the read of a survival check. What it asked of the bot is given to it: the
-// reader, the hit-and-run levels (the RetreatOptions' HitAndRunAreas, which equal the bot's HitAndRun table it read), her
-// profile (the game scope's, as Game.ProfileOf read it), the act's difficulty, the retreat under way, the field's mode, her
-// own portal, the monsters near her and the belt's surplus (the restock plan). The bot's seam forwarded to it until
+// reader, the hit-and-run levels (the RetreatOptions' HitAndRunAreas, which equal the bot's HitAndRun table it read), them
+// profile (the game scope's, as Game.ProfileOf read it), the act's difficulty, the retreat under way, the field's mode, them
+// own portal, the monsters near them and the belt's surplus (the restock plan). The bot's seam forwarded to it until
 // ILegacySurvival went (step 7): the SurvivalCheck takes it.
 
-/// <summary>What a survival check reads: her vitals, the level, her potions and portals, the enemies near her.</summary>
+/// <summary>What a survival check reads: their vitals, the level, their potions and portals, the enemies near them.</summary>
 public sealed class SurvivalContextReader
 {
     private readonly GameReader _reader;
@@ -27,14 +27,14 @@ public sealed class SurvivalContextReader
     private readonly IRestockPlan _plan;
 
     /// <summary>The read of a check through <paramref name="reader"/>.</summary>
-    /// <param name="reader">Her inventory and belt.</param>
+    /// <param name="reader">Their inventory and belt.</param>
     /// <param name="retreatOptions">The hit-and-run levels.</param>
-    /// <param name="profileOf">Her profile (whether she uses mana).</param>
+    /// <param name="profileOf">Their profile (whether the character uses mana).</param>
     /// <param name="actMap">The act's difficulty.</param>
-    /// <param name="retreat">Whether she is retreating.</param>
+    /// <param name="retreat">Whether the character is retreating.</param>
     /// <param name="fieldMode">Whether potions are drunk (not while gold farming).</param>
-    /// <param name="portals">Her own portal in the level.</param>
-    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="portals">Their own portal in the level.</param>
+    /// <param name="monsters">The enemies near them.</param>
     /// <param name="plan">The belt's surplus healing potion.</param>
     public SurvivalContextReader(GameReader reader, RetreatOptions retreatOptions, Func<MainPlayer, CharacterProfile> profileOf, IActMap actMap,
         Retreat retreat, FieldMode fieldMode, TownPortalService portals, MonsterQueries monsters, IRestockPlan plan)
@@ -55,12 +55,12 @@ public sealed class SurvivalContextReader
     /// <summary>Whether something holds the bot up; null: never asked.</summary>
     public HeldUpWatch? HeldUp { get; init; }
 
-    /// <summary>Where a blink (of two at most) takes her clear of the enemies given, from where she stands (null: she has none).</summary>
+    /// <summary>Where a blink (of two at most) takes their clear of the enemies given, from where the character stands (null: the character has none).</summary>
     public Func<MainPlayer, IReadOnlyList<Monster>, Point?>? SafeLanding { get; init; }
 
     // The read of a check (stage 24's SurvivalContextOf, without the life seen and the times: the check adds them).
     /// <summary>The survival context read now for <paramref name="player"/>, without the life seen and the potions' times.</summary>
-    /// <param name="player">Her, as just read.</param>
+    /// <param name="player">Them, as just read.</param>
     public SurvivalContext Read(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -99,7 +99,7 @@ public sealed class SurvivalContextReader
         };
     }
 
-    // Her life and mana in points, with the game's forecast of where the potions at work take them.
+    // Their life and mana in points, with the game's forecast of where the potions at work take them.
     // (The forecast is in the base stats: gear that replenishes life adds its own to stat 74 of the full ones.)
     private static LifeReading VitalsOf(MainPlayer player, DateTime at)
     {

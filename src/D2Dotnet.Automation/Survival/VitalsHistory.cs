@@ -1,9 +1,9 @@
 namespace D2Dotnet.Automation.Survival;
 
 // Moved at stage 25 of the architecture's migration: the SampleBot's _lifeSeen queue (Bot.Survival), read by the survival check
-// (how fast her life falls) and by the Diablo fight (his lightning). The potion controllers follow it since 2026-12-14.
+// (how fast their life falls) and by the Diablo fight (their lightning). The potion controllers follow it since 2026-12-14.
 
-/// <summary>Her life and mana as read at the survival checks of the last seconds, in one area: what the potion controllers follow.</summary>
+/// <summary>Their life and mana as read at the survival checks of the last seconds, in one area: what the potion controllers follow.</summary>
 public sealed class VitalsHistory
 {
     /// <summary>How long a reading is kept: as long as a potion works (10 s), which is the integral's memory too.</summary>
@@ -21,7 +21,7 @@ public sealed class VitalsHistory
 
     /// <summary>
     /// Adds a reading taken in <paramref name="area"/>; in another area than the last one's, the readings before it are
-    /// forgotten (an area load, a new game, a death: what hurt her there is not here).
+    /// forgotten (an area load, a new game, a death: what hurt them there is not here).
     /// </summary>
     public void Add(LifeReading reading, AreaId area)
     {

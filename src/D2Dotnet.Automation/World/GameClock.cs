@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.World;
 /// clock a <see cref="Sleep"/> is the very wait the SampleBot made with <c>Thread.Sleep</c> (it sets the timer period
 /// to 1 ms, so both wake on the same millisecond); on any other provider (a test's fake time) it waits on that
 /// provider's timer. Every wait is noted for its thread while it runs (<see cref="WaitOn"/>: the idle log names the
-/// wait she stood in) and measured when it ends:
+/// wait the character stood in) and measured when it ends:
 /// <list type="bullet">
 /// <item>a wait that took over <see cref="SlowThreshold"/> longer than asked logs "Slow: the wait in Why took N ms
 /// (M ms asked)." (Information: the thread was held up, not the wait itself);</item>
@@ -229,7 +229,7 @@ public sealed partial class GameClock : IGameClock
         if (_flowPoint.Value is { Ended: false } flow && (ReferenceEquals(flow.Owner, thread) || thread.IsThreadPoolThread))
             return flow;
         // (The very thread, not its id alone: the flow goes on after the thread that began it has ended, and the next
-        // thread started took that id. The hover writer did: it beat the bot's heartbeat, and its waits hid hers.)
+        // thread started took that id. The hover writer did: it beat the bot's heartbeat, and its waits hid theirs.)
         return _safePoints.TryGetValue(thread.ManagedThreadId, out var point) && ReferenceEquals(point.Owner, thread) ? point : null;
     }
 

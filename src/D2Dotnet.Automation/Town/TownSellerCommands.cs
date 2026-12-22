@@ -2,18 +2,18 @@ using D2Dotnet.Automation.Steps.Commands;
 
 namespace D2Dotnet.Automation.Town;
 
-/// <summary>What she does not keep sold at the town's buyer, identified first where that pays.</summary>
+/// <summary>What the character does not keep sold at the town's buyer, identified first where that pays.</summary>
 public sealed record SellLoot : ITellsPanel
 {
     /// <inheritdoc/>
-    public string Doing => "selling what she does not keep";
+    public string Doing => "selling what the character does not keep";
 }
 
-/// <summary>Items sold until her gold reaches the reserve a visit keeps (repairs, potions).</summary>
+/// <summary>Items sold until their gold reaches the reserve a visit keeps (repairs, potions).</summary>
 public sealed record SellForReserve : ITellsPanel
 {
     /// <inheritdoc/>
-    public string Doing => "selling for the gold she keeps in reserve";
+    public string Doing => "selling for the gold the character keeps in reserve";
 }
 
 /// <summary>What is still unidentified (the tome was empty until the scrolls just bought) identified, and sold when not kept.</summary>

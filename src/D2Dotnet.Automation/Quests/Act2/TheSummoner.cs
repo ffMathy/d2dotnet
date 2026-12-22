@@ -10,7 +10,7 @@ namespace D2Dotnet.Automation.Quests.Act2;
 // QuestActivity: the bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (bot.Reader's reads and
 // bot.Fight), Bot.Log the quest's logger, Stuck a NavigationStuckException, Clock.Sleep the
 // services' clock with the same name. The way into the Arcane Sanctuary is QuestSteps.TakeObjectPortal (the travel to the
-// palace cellars' third level, the walk to the portal's preset within 6, the click until she is there, the wait), as stage
+// palace cellars' third level, the walk to the portal's preset within 6, the click until the character is there, the wait), as stage
 // 53 lifted it from here; its failure reads "Could not take the ArcaneSanctuaryPortal to ArcaneSanctuary." The journal's red
 // portal stays as it was (it is opened by the journal, not placed, and waited for).
 

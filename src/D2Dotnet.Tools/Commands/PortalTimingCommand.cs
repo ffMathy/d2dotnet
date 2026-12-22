@@ -40,9 +40,9 @@ public sealed class PortalTimingCommand : GameCommand
             {
                 if (agent.State.Player.Area != area)
                     await agent.Travel.ToAsync(area, cancellationToken).ConfigureAwait(false);
-                // (Just come by one, the game takes her through no other for some seconds, which are not the click's: 2.5 s and
+                // (Just come by one, the game takes them through no other for some seconds, which are not the click's: 2.5 s and
                 // more from the sight of the next when it was cast 1 to 2 s after, 1 s when 20 s after. Its state JustPortaled stays
-                // on her for minutes and says nothing of it.)
+                // on them for minutes and says nothing of it.)
                 var round = $"Timing the town portal, {i + 1} of {times * ways.Length}";
                 reporter.Step = round;
                 await session.Clock.DelayAsync(TimeSpan.FromSeconds(settle), "PortalTiming", cancellationToken).ConfigureAwait(false);

@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-/// <summary>Out of town only while nothing holds the bot up (<see cref="HeldUpWatch"/>): before any other leg she waits it out there.</summary>
+/// <summary>Out of town only while nothing holds the bot up (<see cref="HeldUpWatch"/>): before any other leg the character waits it out there.</summary>
 public sealed partial class HeldUpLeg : ITravelLeg
 {
     private readonly StepScope _steps;

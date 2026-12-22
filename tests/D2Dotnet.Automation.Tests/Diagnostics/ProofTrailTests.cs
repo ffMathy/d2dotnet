@@ -86,7 +86,7 @@ public sealed class ProofTrailTests : IDisposable
             Assert.Equal("KeepWithinBudget", shots.Calls[0]);
             var saves = shots.Calls.Skip(1).Select(c => c.Split(' ')).ToList();
             Assert.All(saves, c => Assert.Equal(new[] { "Save", run }, c[..2]));
-            // The number in order, the time, the area she was last seen in (none before a beat), the moment (none for the
+            // The number in order, the time, the area the character was last seen in (none before a beat), the moment (none for the
             // regular picture) and whether its path is logged.
             Assert.Equal(["0001", "0002", "0003", "0004"], saves.Select(c => c[2][..4]));
             Assert.All(saves, c => Assert.Matches(@"^\d{4}-\d{6}-$", c[2]));

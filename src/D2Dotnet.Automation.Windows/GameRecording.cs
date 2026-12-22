@@ -33,7 +33,7 @@ public sealed partial class GameRecording : GameWatcher, IScreenRecording
     /// <summary>
     /// How many times each frame is halved (<see cref="GameScreenshots.Capture"/>): a quarter of the window's width and height.
     /// Halved once, a 4500 by 3000 window gave frames of 470 KB that took some 600 ms each to make (16 in 10 s, 17 December
-    /// 2026); 1125 by 750 still shows her, the monsters and the panel.
+    /// 2026); 1125 by 750 still shows them, the monsters and the panel.
     /// </summary>
     public const int Halvings = 2;
 
@@ -61,7 +61,7 @@ public sealed partial class GameRecording : GameWatcher, IScreenRecording
     /// <param name="capture">The game window at the size kept, with the overlay (<see cref="GameScreenshots.Capture"/>, halved <see cref="Halvings"/> times).</param>
     /// <param name="screenshots">The screenshots' folder: the dumps go into its <c>recordings</c> folder, within its budget.</param>
     /// <param name="dataFolder">The bot's data folder, where the request file is looked for.</param>
-    /// <param name="events">Her deaths.</param>
+    /// <param name="events">Their deaths.</param>
     /// <param name="options">Whether it runs, and how long it keeps.</param>
     /// <param name="clock">The frames' times, and the waits.</param>
     /// <param name="logger">Where each dump is.</param>

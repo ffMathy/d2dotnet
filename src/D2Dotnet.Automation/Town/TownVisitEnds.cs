@@ -9,12 +9,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Town;
 
 // Moved verbatim at stage 69 (step 19) of the architecture's migration from the SampleBot: what a town visit begins and ends with,
-// TownChores' (her corpse in town and its pick-up, the quick visit announced, the close of a visit, the old Run's finally)
-// and, with whether she is in her act's town, the ILegacyTown seam's, which the bot implemented. What they asked of the bot
-// is given to it: the reader, her corpse's recovery and the town's roles (her, the act's town, the dialog and the panels
+// TownChores' (their corpse in town and its pick-up, the quick visit announced, the close of a visit, the old Run's finally)
+// and, with whether the character is in their act's town, the ILegacyTown seam's, which the bot implemented. What they asked of the bot
+// is given to it: the reader, their corpse's recovery and the town's roles (them, the act's town, the dialog and the panels
 // closed, the cursor cleared). The visit's panels' clicks are passed in. The log lines go through ILogger in the same words.
 
-/// <summary>What a town visit begins with (where she is, her corpse in town) and how it ends (the dialog, the panels, the cursor).</summary>
+/// <summary>What a town visit begins with (where the character is, their corpse in town) and how it ends (the dialog, the panels, the cursor).</summary>
 public sealed partial class TownVisitEnds
 {
     private readonly GameReader _reader;
@@ -24,8 +24,8 @@ public sealed partial class TownVisitEnds
 
     /// <summary>The ends of the town visits.</summary>
     /// <param name="reader">The corpses read.</param>
-    /// <param name="corpses">Her corpse picked up.</param>
-    /// <param name="roles">Her, the act's town, the dialog and the panels closed, the cursor cleared.</param>
+    /// <param name="corpses">Their corpse picked up.</param>
+    /// <param name="roles">Them, the act's town, the dialog and the panels closed, the cursor cleared.</param>
     /// <param name="logger">The log lines.</param>
     public TownVisitEnds(GameReader reader, CorpseRecovery corpses, TownServiceRoles roles, ILogger<TownVisitEnds>? logger = null)
     {
@@ -39,22 +39,22 @@ public sealed partial class TownVisitEnds
     /// <summary>The wish list gone over anew at a visit's start, when a runeword was made, and at its end; null: none is kept.</summary>
     public IWishList? Wishes { get; init; }
 
-    /// <summary>What she is looking for worked out again: her runes, gear or level may have changed.</summary>
+    /// <summary>What the character is looking for worked out again: their runes, gear or level may have changed.</summary>
     public void RefreshWishes() => Wishes?.Refresh();
 
     // (TownChores.Run's first check, the act's town: Bot.Town, the Traveler's.)
-    /// <summary>True when she stands in the town of her act.</summary>
+    /// <summary>True when the character stands in the town of their act.</summary>
     public bool InTown => _roles.Player.Player().Area == _roles.Town;
 
-    /// <summary>True when her corpse lies in town (a run stopped while she was dead: the next one played on naked).</summary>
+    /// <summary>True when their corpse lies in town (a run stopped while the character was dead: the next one played on naked).</summary>
     public bool CorpseInTown => _reader.ReadPlayers().Any(p => p.IsCorpse);
 
-    /// <summary>Her corpse lying in town picked up.</summary>
+    /// <summary>Their corpse lying in town picked up.</summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
     internal async Task PickUpCorpseInTownAsync(CancellationToken cancellationToken = default)
     {
-        // Her corpse lying in town (a run stopped while she was dead: the next one played on naked) picked up first.
-        Log(_logger, "Her corpse lies in town: picking it up.");
+        // Their corpse lying in town (a run stopped while the character was dead: the next one played on naked) picked up first.
+        Log(_logger, "Their corpse lies in town: picking it up.");
         await _corpses.PickUpAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 

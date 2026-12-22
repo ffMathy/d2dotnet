@@ -134,7 +134,7 @@ public sealed class GoldHunt
         return new Work(this);
     }
 
-    /// <summary>A monster she fought is dead.</summary>
+    /// <summary>A monster the character fought is dead.</summary>
     public void Killed(Monster monster)
     {
         ArgumentNullException.ThrowIfNull(monster);
@@ -148,14 +148,14 @@ public sealed class GoldHunt
             Others++;
     }
 
-    /// <summary>A chest she opened.</summary>
+    /// <summary>A chest the character opened.</summary>
     public void Opened()
     {
         if (On)
             Chests++;
     }
 
-    /// <summary>The monsters round her at a step of the way.</summary>
+    /// <summary>The monsters round them at a step of the way.</summary>
     public void Seen(IEnumerable<Monster> monsters)
     {
         ArgumentNullException.ThrowIfNull(monsters);

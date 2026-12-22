@@ -9,8 +9,8 @@ namespace D2Dotnet.Automation.World;
 // two breaks an immunity; nothing goes under -100. Conviction is not counted: its level on a monster is not read.)
 
 /// <summary>
-/// How much of what a monster resists is left for a character, of any class and element: her items' Sunder Charms and "-x%
-/// to enemy resistance", and her masteries that pierce (Cold Mastery), by the game's order.
+/// How much of what a monster resists is left for a character, of any class and element: their items' Sunder Charms and "-x%
+/// to enemy resistance", and their masteries that pierce (Cold Mastery), by the game's order.
 /// </summary>
 public sealed class ResistancePierce
 {
@@ -26,7 +26,7 @@ public sealed class ResistancePierce
     public ResistancePierce(Lazy<SkillDamage>? masteries = null) => _masteries = masteries;
 
     /// <summary>What <paramref name="player"/> finds left of <paramref name="own"/>, the monster's own resistance.</summary>
-    /// <param name="player">Her, with her items' stats and her points.</param>
+    /// <param name="player">Them, with their items' stats and their points.</param>
     /// <param name="resistance">Which resistance.</param>
     /// <param name="own">The monster's own, before any curse.</param>
     /// <param name="cursed">What a curse on it takes off one that is not immune.</param>
@@ -40,7 +40,7 @@ public sealed class ResistancePierce
         if (left >= Immune)
             return left;
         var mastery = MasteryOf(player, element);
-        // (Her total of the stat may hold the mastery's share beside the items': what is over the mastery's is theirs.)
+        // (Their total of the stat may hold the mastery's share beside the items': what is over the mastery's is theirs.)
         var total = pierced is { } stat ? Math.Abs(player.GetStat(stat) ?? 0) : 0;
         var items = total >= mastery ? total - mastery : total;
         return Math.Max(Lowest, left - items - (immune ? mastery / OnImmune : mastery));

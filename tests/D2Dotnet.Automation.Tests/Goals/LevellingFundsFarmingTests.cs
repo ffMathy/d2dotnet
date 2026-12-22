@@ -41,11 +41,11 @@ public sealed class LevellingFundsFarmingTests
 {
     private static readonly DateTimeOffset Noon = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
 
-    internal static MainPlayer Her(int level, AreaId area = AreaId.BloodMoor, Point? at = null) => new()
+    internal static MainPlayer Character(int level, AreaId area = AreaId.BloodMoor, Point? at = null) => new()
     {
         Class = CharacterClass.Sorceress,
         IsMainPlayer = true,
-        Name = "Her",
+        Name = "Them",
         Area = area,
         Position = at ?? new Point(100, 100),
         Stats = new StatList([new Stat(StatId.Level, level)]),
@@ -92,7 +92,7 @@ public sealed class LevellingFundsFarmingTests
     internal sealed class FakeLevelling : ITraveler, ILevelExplorer, IActMap, IWaypointRegistry, INewGames, ILevellingQuests, IPointSpender,
         ITownPortalTrips
     {
-        private readonly FakeGame _game = new() { Player = Her(10) };
+        private readonly FakeGame _game = new() { Player = Character(10) };
 
         public FakeLevelling()
         {
@@ -140,7 +140,7 @@ public sealed class LevellingFundsFarmingTests
 
         public HashSet<ActId> ActsBeenIn { get; } = [ActId.Act1];
 
-        // What each exploration does to her level (by area); a throw for an area too dangerous.
+        // What each exploration does to their level (by area); a throw for an area too dangerous.
         public Dictionary<AreaId, int> LevelAfterExploring { get; } = [];
 
         public HashSet<AreaId> TooDangerous { get; } = [];
@@ -404,20 +404,20 @@ public sealed class LevellingFundsFarmingTests
     // ---- The level wanted (EscalatingLevelPolicy) ----
 
     [Fact]
-    public void An_act_boss_beaten_more_than_five_times_asks_a_level_above_where_she_was_beaten_never_the_guides()
+    public void An_act_boss_beaten_more_than_five_times_asks_a_level_above_where_the_character_was_beaten_never_the_guides()
     {
         var rig = new PolicyRig();
         var context = Context();
-        rig.Bot.Me = Her(8);
+        rig.Bot.Me = Character(8);
         var andariel = new QuestStep(QuestId.Act1SistersToTheSlaughter);
-        // (Tried first as she is: the user, 17 December 2026, "try doing a quest or action more than 5 times".)
+        // (Tried first as the character is: the user, 17 December 2026, "try doing a quest or action more than 5 times".)
         Assert.Equal(1, rig.Policy.RequiredLevel(andariel, context));
         for (var i = 0; i < EscalatingLevelPolicy.TriesFirst + 1; i++)
             rig.DrivenOut(andariel);
-        // (A level above the 8 she was beaten at, not the guides' 13: no quest has a level of its own, the user, 20 December
+        // (A level above the 8 the character was beaten at, not the guides' 13: no quest has a level of its own, the user, 20 December
         // 2026.)
         Assert.Equal(9, rig.Policy.RequiredLevel(andariel, context));
-        // The boat east after Andariel shares her quest's id, without her level.
+        // The boat east after Andariel shares their quest's id, without their level.
         Assert.Equal(9, rig.Policy.RequiredLevel(new QuestStep(QuestId.Act1SistersToTheSlaughter, waitsForGuide: false), context));
         Assert.Equal(7, rig.Policy.RequiredLevel(new QuestStep(QuestId.Act1SistersBurialGrounds, minimum: 7), context));
         rig.Bot.Act = new GeneratedAct { Act = ActId.Act3, Difficulty = Difficulty.Nightmare };
@@ -440,16 +440,16 @@ public sealed class LevellingFundsFarmingTests
             for (var run = 0; run < EscalatingLevelPolicy.TriesFirst + 1; run++)
             {
                 var rig = new PolicyRig();
-                rig.Bot.Me = Her(8) with { Name = "Testing" };
+                rig.Bot.Me = Character(8) with { Name = "Testing" };
                 var policy = Started(rig);
                 Assert.Equal(1, policy.RequiredLevel(den, Context()));
                 policy.Record(den, TryOutcome.DrivenOut);
             }
 
             var last = new PolicyRig();
-            last.Bot.Me = Her(8) with { Name = "Testing" };
+            last.Bot.Me = Character(8) with { Name = "Testing" };
             Assert.Equal(9, Started(last).RequiredLevel(den, Context()));
-            last.Bot.Me = Her(8) with { Name = "Another" };
+            last.Bot.Me = Character(8) with { Name = "Another" };
             Assert.Equal(1, Started(last).RequiredLevel(den, Context()));
         }
         finally
@@ -465,7 +465,7 @@ public sealed class LevellingFundsFarmingTests
         var den = new QuestStep(QuestId.Act1DenOfEvil);
         void Ends(TryOutcome outcome, int experience)
         {
-            rig.Bot.Me = Her(8) with
+            rig.Bot.Me = Character(8) with
             {
                 Stats = new StatList([new Stat(StatId.Level, 8), new Stat(StatId.Experience, experience), new Stat(StatId.LastExp, 1000), new Stat(StatId.NextExp, 2000)]),
             };
@@ -480,7 +480,7 @@ public sealed class LevellingFundsFarmingTests
         Ends(TryOutcome.DrivenOut, 1260); // (a twentieth since 1200, the two together)
         Ends(TryOutcome.Died, 1400); // a death, whatever it gave: the third
         Ends(TryOutcome.Died, 1400);
-        Ends(TryOutcome.Died, 1400); // the fifth: still tried as she is
+        Ends(TryOutcome.Died, 1400); // the fifth: still tried as the character is
         Assert.Equal(1, rig.Policy.RequiredLevel(den, Context()));
         Ends(TryOutcome.Died, 1400); // the sixth
         Assert.Equal(9, rig.Policy.RequiredLevel(den, Context()));
@@ -491,7 +491,7 @@ public sealed class LevellingFundsFarmingTests
     {
         var rig = new PolicyRig();
         var andariel = new QuestStep(QuestId.Act1SistersToTheSlaughter);
-        rig.Bot.Me = Her(14);
+        rig.Bot.Me = Character(14);
         rig.Bot.Monsters.Add(Boss(MonsterId.Andariel, new Point(120, 100)));
         for (var i = 0; i < EscalatingLevelPolicy.TriesFirst; i++)
             rig.DrivenOut(andariel);
@@ -503,7 +503,7 @@ public sealed class LevellingFundsFarmingTests
         Assert.Equal(15, rig.Policy.RequiredLevel(andariel, Context()));
         rig.DrivenOut(andariel);
         Assert.Equal(16, rig.Policy.RequiredLevel(andariel, Context()));
-        Assert.Equal("Act1SistersToTheSlaughter: beaten by the boss 1 times; tried again as she is, up to 5 times.", rig.Logger.Lines[0]);
+        Assert.Equal("Act1SistersToTheSlaughter: beaten by the boss 1 times; tried again as the character is, up to 5 times.", rig.Logger.Lines[0]);
         Assert.Equal("Act1SistersToTheSlaughter: beaten by the boss 6 times; levelling to 15 first.", rig.Logger.Lines[5]);
     }
 
@@ -527,17 +527,17 @@ public sealed class LevellingFundsFarmingTests
         rig.Bot.Monsters.Add(Boss(MonsterId.Andariel, new Point(120, 100), lifePercent: 60));
         rig.DrivenOut(andariel);
         Assert.Equal(["Act1SistersToTheSlaughter: Andariel is down to 60% (from 100%): not counted as a beating."], rig.Logger.Lines);
-        // As hurt as she left him (within 2%): a beating.
+        // As hurt as the character left them (within 2%): a beating.
         rig.Bot.Monsters[0] = Boss(MonsterId.Andariel, new Point(120, 100), lifePercent: 59);
         rig.DrivenOut(andariel);
-        Assert.Equal("Act1SistersToTheSlaughter: beaten by the boss 1 times; tried again as she is, up to 5 times.", rig.Logger.Lines[^1]);
+        Assert.Equal("Act1SistersToTheSlaughter: beaten by the boss 1 times; tried again as the character is, up to 5 times.", rig.Logger.Lines[^1]);
     }
 
     [Fact]
     public void Every_third_hard_try_asks_a_level_more_and_on_the_way_to_the_boss_too()
     {
         var rig = new PolicyRig();
-        rig.Bot.Me = Her(8);
+        rig.Bot.Me = Character(8);
         var den = new QuestStep(QuestId.Act1DenOfEvil, minimum: 3);
         for (var i = 0; i < EscalatingLevelPolicy.TriesFirst + 1; i++)
             rig.DrivenOut(den);
@@ -549,7 +549,7 @@ public sealed class LevellingFundsFarmingTests
         for (var i = 0; i < 6; i++)
             rig.DrivenOut(andariel);
         Assert.Equal(9, rig.Policy.RequiredLevel(andariel, Context()));
-        rig.Bot.Me = Her(14);
+        rig.Bot.Me = Character(14);
         Assert.Equal(9, rig.Policy.RequiredLevel(andariel, Context()));
         Assert.Contains("Act1SistersToTheSlaughter: driven out 6 times; levelling to 9 first.", rig.Logger.Lines);
     }
@@ -563,10 +563,10 @@ public sealed class LevellingFundsFarmingTests
             rig.DrivenOut(farm);
         Assert.Empty(rig.Logger.Lines);
 
-        // Levelling: the area she was in drove her out; the second time at the level it is too hard until the next.
+        // Levelling: the area the character was in drove them out; the second time at the level it is too hard until the next.
         var den = new QuestStep(QuestId.Act1DenOfEvil, minimum: 3);
         rig.Progress.Levelling = true;
-        rig.Bot.Me = Her(20, AreaId.OuterCloister);
+        rig.Bot.Me = Character(20, AreaId.OuterCloister);
         rig.DrivenOut(den);
         rig.DrivenOut(den);
         Assert.Equal(
@@ -579,13 +579,13 @@ public sealed class LevellingFundsFarmingTests
         Assert.Equal(3, rig.Policy.RequiredLevel(den, Context()));
 
         // Out of mana while levelling: a trip for potions, nothing against the area.
-        rig.Bot.Me = Her(20, AreaId.CatacombsLevel1);
+        rig.Bot.Me = Character(20, AreaId.CatacombsLevel1);
         rig.Policy.Record(den, TryOutcome.OutOfMana);
         rig.Policy.Record(den, TryOutcome.OutOfMana);
         Assert.Equal(2, rig.Logger.Lines.Count);
 
         // In town while levelling: nothing counted at all.
-        rig.Bot.Me = Her(20, AreaId.RogueEncampment);
+        rig.Bot.Me = Character(20, AreaId.RogueEncampment);
         rig.DrivenOut(den);
         Assert.Equal(2, rig.Logger.Lines.Count);
     }
@@ -594,7 +594,7 @@ public sealed class LevellingFundsFarmingTests
 
     private static (FakeLevelling Bot, LevellingActivity Levelling, FakeAreas Areas, AreaDifficultyMemory Memory, ListLogger<LevellingActivity> Logger) Levelling(params AreaId[] areas)
     {
-        var bot = new FakeLevelling { Me = Her(10, AreaId.RogueEncampment) };
+        var bot = new FakeLevelling { Me = Character(10, AreaId.RogueEncampment) };
         var choose = new FakeAreas(areas);
         var memory = new AreaDifficultyMemory(new MemoryStore());
         var logger = new ListLogger<LevellingActivity>();
@@ -602,7 +602,7 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
-    public async Task She_levels_in_the_best_area_not_explored_and_spends_her_points()
+    public async Task The_character_levels_in_the_best_area_not_explored_and_spends_their_points()
     {
         var (bot, levelling, _, _, logger) = Levelling(AreaId.BlackMarsh, AreaId.TamoeHighland);
         bot.LevelAfterExploring[AreaId.TamoeHighland] = 11;
@@ -630,7 +630,7 @@ public sealed class LevellingFundsFarmingTests
         bot.LevelAfterExploring[AreaId.TamoeHighland] = 11;
         bot.LevelAfterExploring[AreaId.BlackMarsh] = 12;
         await levelling.LevelUpAsync(12);
-        // (At first she has no boots for it.)
+        // (At first the character has no boots for it.)
         Assert.Equal(["travel TamoeHighland", "explore TamoeHighland", "points", "imbue", "told", "travel BlackMarsh", "explore BlackMarsh", "points"], bot.Log);
     }
 
@@ -661,8 +661,8 @@ public sealed class LevellingFundsFarmingTests
     [Fact]
     public async Task Where_the_ordinary_monsters_are_too_low_only_the_elites_are_come_for_and_the_panel_says_so()
     {
-        // (An area whose monsters are too low and one whose are not, for whoever levels: the area's level against hers decides.)
-        var bot = new FakeLevelling { Me = Her(10, AreaId.RogueEncampment) };
+        // (An area whose monsters are too low and one whose are not, for whoever levels: the area's level against theirs decides.)
+        var bot = new FakeLevelling { Me = Character(10, AreaId.RogueEncampment) };
         bot.LevelAfterExploring[AreaId.TamoeHighland] = 11;
         bot.LevelAfterExploring[AreaId.BlackMarsh] = 12;
         var reporter = new ActivityReporter();
@@ -676,7 +676,7 @@ public sealed class LevellingFundsFarmingTests
         bot.OnExplore = () => seen.Add((bot.Field.OnlyWorth is not null, reporter.Why));
         await new LevellingActivity(roles, new FakeAreas([AreaId.BlackMarsh, AreaId.TamoeHighland]), new AreaDifficultyMemory(new MemoryStore())).LevelUpAsync(12);
         Assert.Equal([true, false], seen.Select(s => s.Only));
-        // (Each trip a task of the panel's tree: the outermost reason while she is in it.)
+        // (Each trip a task of the panel's tree: the outermost reason while the character is in it.)
         Assert.Equal("skipping the Zombie and the Skeleton of TamoeHighland: too low to give experience; after the champions, uniques and bosses  ·  levelling to 12 in TamoeHighland", seen[0].Why);
         Assert.Equal("levelling to 12 in BlackMarsh", seen[1].Why);
         Assert.Empty(reporter.Reasons);
@@ -698,7 +698,7 @@ public sealed class LevellingFundsFarmingTests
     public async Task Every_area_explored_a_new_game_brings_the_monsters_back()
     {
         var (bot, levelling, _, _, _) = Levelling(AreaId.TamoeHighland);
-        bot.Me = Her(10, AreaId.TamoeHighland);
+        bot.Me = Character(10, AreaId.TamoeHighland);
         // The first exploration gives no level; after the new game, the second does.
         bot.LevelAfterExploring[AreaId.TamoeHighland] = 10;
         bot.OnNewGame = () => bot.LevelAfterExploring[AreaId.TamoeHighland] = 11;
@@ -721,12 +721,12 @@ public sealed class LevellingFundsFarmingTests
         bot.LevelAfterExploring[AreaId.BlackMarsh] = 11;
         await levelling.LevelUpAsync(11);
         Assert.Equal(["travel TamoeHighland", "explore TamoeHighland", "retreat Too dangerous here", "travel BlackMarsh", "explore BlackMarsh", "points"], bot.Log);
-        // The portal she came home by leads back to the danger: forgotten.
+        // The portal the character came home by leads back to the danger: forgotten.
         Assert.Null(bot.Portals.Area);
     }
 
     [Fact]
-    public async Task Areas_too_hard_at_her_level_give_way_to_easier_ones_elsewhere()
+    public async Task Areas_too_hard_at_their_level_give_way_to_easier_ones_elsewhere()
     {
         var (bot, levelling, areas, memory, logger) = Levelling(AreaId.RiverOfFlame);
         memory.DrivenOut(AreaId.RiverOfFlame, 10);
@@ -772,7 +772,7 @@ public sealed class LevellingFundsFarmingTests
     public void Easier_elsewhere_is_the_two_waypoint_areas_with_the_most_monster_level_below_the_too_hard_ones()
     {
         var data = GoldenGame.Install!.Data;
-        var bot = new FakeLevelling { Me = Her(34, AreaId.PandemoniumFortress) };
+        var bot = new FakeLevelling { Me = Character(34, AreaId.PandemoniumFortress) };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
         foreach (var level in data.Levels.Where(l => l.Act <= ActId.Act4))
             bot.Waypoints.Add(level.Id);
@@ -784,17 +784,17 @@ public sealed class LevellingFundsFarmingTests
         var below = Math.Min(Monsters(AreaId.ChaosSanctuary), Monsters(AreaId.RiverOfFlame));
         Assert.All(easier, a => Assert.True(Monsters(a) < below && !a.IsTown()));
         Assert.True(Monsters(easier[0]) <= Monsters(easier[1]));
-        // One of them too hard at her level: the next one down instead.
+        // One of them too hard at their level: the next one down instead.
         memory.DrivenOut(easier[1], 34);
         memory.DrivenOut(easier[1], 34);
         Assert.DoesNotContain(easier[1], selector.EasierThan([AreaId.ChaosSanctuary, AreaId.RiverOfFlame], 34));
     }
 
     [GoldenFact]
-    public void Another_act_s_higher_monsters_are_levelled_on_where_they_are_safe_for_her()
+    public void Another_act_s_higher_monsters_are_levelled_on_where_they_are_safe_for_them()
     {
         var data = GoldenGame.Install!.Data;
-        var bot = new FakeLevelling { Me = Her(65, AreaId.KurastDocks), Town = AreaId.KurastDocks, Act = new() { Act = ActId.Act3, Difficulty = Difficulty.Nightmare } };
+        var bot = new FakeLevelling { Me = Character(65, AreaId.KurastDocks), Town = AreaId.KurastDocks, Act = new() { Act = ActId.Act3, Difficulty = Difficulty.Nightmare } };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
         foreach (var level in data.Levels.Where(l => l.Act <= ActId.Act4))
             bot.Waypoints.Add(level.Id);
@@ -802,13 +802,13 @@ public sealed class LevellingFundsFarmingTests
         bot.Safe = a => a is AreaId.CityOfTheDamned or AreaId.OuterSteppes;
         Assert.Equal(AreaId.CityOfTheDamned, bot.Selector(data, memory).Choose(Context(), 65)[^1]);
         Assert.DoesNotContain(AreaId.ChaosSanctuary, bot.Selector(data, memory).Choose(Context(), 65));
-        // (By what a kill gives her there: more than three times a kill in the act she is in.)
+        // (By what a kill gives them there: more than three times a kill in the act the character is in.)
         var gives = bot.Selector(data, memory);
         Assert.NotEmpty(gives.TooLowIn(AreaId.DisusedReliquary, 65));
         Assert.Empty(gives.TooLowIn(AreaId.DisusedReliquary, 60));
         Assert.Empty(gives.TooLowIn(AreaId.CityOfTheDamned, 65));
         Assert.True(gives.ExperienceOf(AreaId.CityOfTheDamned, 65) > 3 * gives.ExperienceOf(AreaId.DisusedReliquary, 65));
-        // Nothing of it safe: the act she is in.
+        // Nothing of it safe: the act the character is in.
         bot.Safe = _ => false;
         Assert.DoesNotContain(bot.Selector(data, memory).Choose(Context(), 65), a => data.Levels.Find(a)!.Act == ActId.Act4);
     }
@@ -840,7 +840,7 @@ public sealed class LevellingFundsFarmingTests
     [InlineData(50_000, 20_000, 3, 30_000, 50_000)] // and never less than the thing costs
     [InlineData(50_000, 50_000, 3, 10_650_000, 50_000)]
     [InlineData(50_000, 343_098, 3, 10_650_000, 343_098)] // nothing missing, nothing farmed
-    public void The_goal_is_what_she_has_and_what_is_missing_three_times(int needed, int had, double times, long holds, int target) =>
+    public void The_goal_is_what_the_character_has_and_what_is_missing_three_times(int needed, int had, double times, long holds, int target) =>
         Assert.Equal(target, FundsGoal.For("a base", needed, had, times, holds).Target);
 
     [Fact]
@@ -859,7 +859,7 @@ public sealed class LevellingFundsFarmingTests
         Assert.Null(funds.Open);
         Assert.Equal(new FundsGoal("a Monarch for Spirit", 50_000, 20_000, 110_000), funds.Goal);
         Assert.Equal($"Gold for a Monarch for Spirit: {20_000:N0} of {110_000:N0} ({50_000:N0} needed).", logger.Lines[^1]);
-        // It does not grow as she earns, nor by what is asked for meanwhile.
+        // It does not grow as the character earns, nor by what is asked for meanwhile.
         gold = 60_000;
         funds.Request(55_000, "a Monarch for Spirit");
         funds.Request(200_000, "something dearer");
@@ -902,7 +902,7 @@ public sealed class LevellingFundsFarmingTests
     private sealed class FakeFarming : ITraveler, ILevelExplorer, IActMap, IWaypointRegistry, INewGames, IQuestLoot, ICarriedItems, ICountessTargets,
         IBossFight, IObjectReach, IPickupReach
     {
-        private readonly FakeGame _game = new() { Player = Her(20, AreaId.RogueEncampment) };
+        private readonly FakeGame _game = new() { Player = Character(20, AreaId.RogueEncampment) };
         private readonly FieldMode _field = new();
         private int _pickupReach = 15;
 
@@ -1046,12 +1046,12 @@ public sealed class LevellingFundsFarmingTests
     [Fact]
     public void Gold_is_farmed_for_repairs_when_broke_and_for_a_named_purchase_only()
     {
-        var bot = new FakeFarming { GoldHeld = 900, Me = Her(10) };
+        var bot = new FakeFarming { GoldHeld = 900, Me = Character(10) };
         var funds = new FundsRequests(0) { Held = () => (bot.GoldHeld, 10_000_000) };
         var logger = new ListLogger<GoldFarmRun>();
         var run = bot.GoldFarm(new GameDatabase(new NoFiles()), funds, logger);
         Assert.True(run.IsDone(Context()));
-        bot.Me = Her(11);
+        bot.Me = Character(11);
         Assert.False(run.IsDone(Context()));
         Assert.Equal($"Gold for repairs and potions: {900:N0} of {13_200:N0} ({5_000:N0} needed)", run.Title);
         bot.GoldHeld = 13_199;
@@ -1060,7 +1060,7 @@ public sealed class LevellingFundsFarmingTests
         Assert.True(run.IsDone(Context()));
         Assert.Equal(["Gold: 13200: done farming."], logger.Lines);
 
-        // With nothing to buy, none is farmed, however little more she has than nothing.
+        // With nothing to buy, none is farmed, however little more the character has than nothing.
         bot.GoldHeld = 1_000;
         Assert.True(run.IsDone(Context()));
 
@@ -1080,7 +1080,7 @@ public sealed class LevellingFundsFarmingTests
     [GoldenFact]
     public async Task A_gold_farm_round_clears_a_spot_sells_in_town_and_starts_a_new_game()
     {
-        var bot = new FakeFarming { GoldHeld = 100, Me = Her(20) };
+        var bot = new FakeFarming { GoldHeld = 100, Me = Character(20) };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
         var run = bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests());
         Assert.False(run.IsDone(Context()));
@@ -1096,17 +1096,17 @@ public sealed class LevellingFundsFarmingTests
     [GoldenFact]
     public async Task A_gold_farm_round_ends_where_the_gold_is_there()
     {
-        var bot = new FakeFarming { GoldHeld = 6_000, Me = Her(20) };
+        var bot = new FakeFarming { GoldHeld = 6_000, Me = Character(20) };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
         await bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests()).RunAsync(Context());
         Assert.Equal(["travel PitLevel1", "explore (found)", "pick up 30", "travel RogueEncampment", "town visit"], bot.Log[1..^1]);
     }
 
     [GoldenFact]
-    public async Task A_farming_spot_that_does_not_pay_gives_way_to_an_easier_one_until_she_levels()
+    public async Task A_farming_spot_that_does_not_pay_gives_way_to_an_easier_one_until_the_character_levels()
     {
         // Level 61 on Nightmare with Act 4 reached: the tombs (monster level 49), every round there cut short for nothing.
-        var bot = new FakeFarming { GoldHeld = 0, Me = Her(61), Act = new GeneratedAct { Act = ActId.Act2, Difficulty = Difficulty.Nightmare } };
+        var bot = new FakeFarming { GoldHeld = 0, Me = Character(61), Act = new GeneratedAct { Act = ActId.Act2, Difficulty = Difficulty.Nightmare } };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
         var run = bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests());
         async Task<string> CutShort()
@@ -1126,10 +1126,10 @@ public sealed class LevellingFundsFarmingTests
         bot.GoldHeld += 20_000;
         Assert.Equal(paying, await CutShort());
         // A new level: the tombs tried again.
-        bot.Me = Her(62);
+        bot.Me = Character(62);
         Assert.Equal("travel TalRashasTomb1", await CutShort());
-        // At 58 the tombs are no spot for her at all: the Jail (41), three levels of it with more leaders than the Sewers (43).
-        bot.Me = Her(58);
+        // At 58 the tombs are no spot for them at all: the Jail (41), three levels of it with more leaders than the Sewers (43).
+        bot.Me = Character(58);
         Assert.Equal("travel JailLevel1", await CutShort());
     }
 
@@ -1137,7 +1137,7 @@ public sealed class LevellingFundsFarmingTests
     public async Task A_hunt_for_gold_passes_the_rest_by_and_tells_what_it_brought()
     {
         var clock = new Session.FakeClock();
-        var bot = new FakeFarming { GoldHeld = 100, Me = Her(20) };
+        var bot = new FakeFarming { GoldHeld = 100, Me = Character(20) };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
         var hunt = new GoldHunt(clock);
         var funds = new FundsRequests();
@@ -1165,7 +1165,7 @@ public sealed class LevellingFundsFarmingTests
     [Fact]
     public async Task The_countess_runs_three_in_a_row_then_twenty_minutes_of_the_game()
     {
-        var bot = new FakeFarming { Me = Her(12), Target = Leaf() };
+        var bot = new FakeFarming { Me = Character(12), Target = Leaf() };
         bot.Monsters.Add(new Monster { Id = new UnitId(3), Class = MonsterId.DarkStalker, Type = MonsterType.SuperUnique, Stats = new StatList([new Stat(StatId.Life, 100)]) });
         var clock = new FakeClock();
         var time = clock.Fake;
@@ -1196,14 +1196,14 @@ public sealed class LevellingFundsFarmingTests
     [Fact]
     public async Task The_countess_target_is_worked_out_every_five_minutes_and_none_means_done()
     {
-        var bot = new FakeFarming { Me = Her(11) };
+        var bot = new FakeFarming { Me = Character(11) };
         var clock = new FakeClock();
         var time = clock.Fake;
         var state = new BossRunState();
         BossRun Run() => bot.Countess(clock, state);
         Assert.True(Run().IsDone(Context()));
         Assert.Equal(0, bot.TargetsWorkedOut); // below level 12
-        bot.Me = Her(12);
+        bot.Me = Character(12);
         Assert.True(Run().IsDone(Context()));
         Assert.True(Run().IsDone(Context()));
         Assert.Equal(1, bot.TargetsWorkedOut);
@@ -1233,7 +1233,7 @@ public sealed class LevellingFundsFarmingTests
         Assert.Equal(0, funds.Target);
         Assert.NotNull(funds.Held);
         // Its farming is on the field's mode, which the repairs read.
-        // (Asked for straight: the gold she has is read from a game, and there is none here.)
+        // (Asked for straight: the gold the character has is read from a game, and there is none here.)
         Assert.Same(funds, services.GetRequiredService<IFundsGoal>());
         Assert.Same(services.GetRequiredService<FieldMode>(), funds.FieldMode);
         Assert.Same(services.GetRequiredService<AreaDifficultyMemory>(), services.GetRequiredService<AreaDifficultyMemory>());
@@ -1243,9 +1243,9 @@ public sealed class LevellingFundsFarmingTests
 
     // (Stage 69: moved from GoalsTests.)
     [Fact]
-    public void ReachLevel_levels_until_her_level_is_reached()
+    public void ReachLevel_levels_until_their_level_is_reached()
     {
-        var bot = new FakeLevelling { Me = Her(12) };
+        var bot = new FakeLevelling { Me = Character(12) };
         var levelling = new LevellingActivity(bot.Roles, new FakeAreas(),
             new AreaDifficultyMemory(new MemoryStore()));
 

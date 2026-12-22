@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Persistence;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 52 of the architecture's migration (.claude/rules/state-lifetimes.md): the SampleBot's QuestRunner kept the areas that drove her out while
+// Stage 52 of the architecture's migration (.claude/rules/state-lifetimes.md): the SampleBot's QuestRunner kept the areas that drove them out while
 // levelling (_tooHardToLevel, kept in too-hard-to-level.txt, and _drivenOutOnce, the first flight at a level, kept only
 // for the run). Moved verbatim here; the levelling's area choice and the level policy share one memory.
 
@@ -12,7 +12,7 @@ public enum DrivenOutCount
     /// <summary>The first time at this level: a trip to town to heal, not an area too hard.</summary>
     FirstTime,
 
-    /// <summary>The second time at this level: the area is too hard until she gains one (newly kept).</summary>
+    /// <summary>The second time at this level: the area is too hard until the character gains one (newly kept).</summary>
     TooHard,
 
     /// <summary>Already known as too hard at this level.</summary>
@@ -21,12 +21,12 @@ public enum DrivenOutCount
     /// <summary>Not counted: the trip gave a good part of a level all the same.</summary>
     WorthIt,
 
-    /// <summary>Not counted: what the place is to her is judged by what its monsters can do (<see cref="AreaDifficultyMemory.DangerIsJudged"/>).</summary>
+    /// <summary>Not counted: what the place is to them is judged by what its monsters can do (<see cref="AreaDifficultyMemory.DangerIsJudged"/>).</summary>
     Judged,
 }
 
 /// <summary>
-/// The areas she was driven out of while levelling, with the level she had: left out until she gains one. Kept across
+/// The areas the character was driven out of while levelling, with the level the character had: left out until the character gains one. Kept across
 /// restarts in an <see cref="IAreaDifficultyStore"/>. And what each area gave: its experience over the time its
 /// trips took, the flights and the way back included, kept too (<see cref="Yields"/>).
 /// </summary>
@@ -34,8 +34,8 @@ public sealed class AreaDifficultyMemory
 {
     private readonly IAreaDifficultyStore _store;
 
-    // The areas she was driven out of while levelling, with the level she had (left out until she gains one).
-    // (Kept in a file: a restart of the bot sent her back through Act 4's four areas, an hour of flights, before the
+    // The areas the character was driven out of while levelling, with the level the character had (left out until the character gains one).
+    // (Kept in a file: a restart of the bot sent them back through Act 4's four areas, an hour of flights, before the
     // levelling went to Act 3 again.)
     private readonly HashSet<(AreaId Area, int Level)> _tooHardToLevel;
 
@@ -53,9 +53,9 @@ public sealed class AreaDifficultyMemory
     private static readonly TimeSpan MostAfter = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// True when the levelling's places are chosen by what their monsters can do to her (<c>IPlaceDanger</c> over
+    /// True when the levelling's places are chosen by what their monsters can do to them (<c>IPlaceDanger</c> over
     /// <c>IThreatAssessment</c>): then no flight closes one, as that is the one judgement of danger, and what the flights cost
-    /// is in the experience a minute (<see cref="RateOf"/>). Only a death does, the first one, until she gains a level: it shows
+    /// is in the experience a minute (<see cref="RateOf"/>). Only a death does, the first one, until the character gains a level: it shows
     /// that the judgement missed something there.
     /// </summary>
     // (Durance of Hate 2 gave 200,000 a minute, four times any other place, and was closed at level 66 for two flights from the
@@ -79,13 +79,13 @@ public sealed class AreaDifficultyMemory
     private readonly Dictionary<AreaId, AreaYield> _before = [];
 
     /// <summary>
-    /// She chooses where to level at <paramref name="level"/>: what the areas gave her at it before a restart is known again. (It
-    /// takes two trips to tell, and at each restart she made them in the poor areas again: 73 % of the time in those two that gave
+    /// The character chooses where to level at <paramref name="level"/>: what the areas gave them at it before a restart is known again. (It
+    /// takes two trips to tell, and at each restart the character made them in the poor areas again: 73 % of the time in those two that gave
     /// a quarter of the others, 14 December 2026.)
     /// </summary>
     public void Recall(int level, DateTime now)
     {
-        // (What an area gave at the level before is not what it gives now: ten levels above its monsters she gets a tenth.)
+        // (What an area gave at the level before is not what it gives now: ten levels above its monsters the character gets a tenth.)
         if (_level != level && _level > 0)
         {
             foreach (var (area, sum) in _trips)
@@ -154,7 +154,7 @@ public sealed class AreaDifficultyMemory
 
     /// <summary>
     /// How long a trip to <paramref name="area"/> takes, the way there and back and the new game with it, at whatever level it was
-    /// made; where she has not levelled yet, as long as those she knows take; null when there are none.
+    /// made; where the character has not levelled yet, as long as those the character knows take; null when there are none.
     /// </summary>
     /// <param name="area">The area.</param>
     public TimeSpan? TripTo(AreaId area)
@@ -176,13 +176,13 @@ public sealed class AreaDifficultyMemory
         _tooHardToLevel = [.. store.Load()];
     }
 
-    /// <summary>True when <paramref name="area"/> drove her out twice at <paramref name="level"/>.</summary>
+    /// <summary>True when <paramref name="area"/> drove them out twice at <paramref name="level"/>.</summary>
     public bool IsTooHard(AreaId area, int level) => _tooHardToLevel.Contains((area, level));
 
     /// <summary>
     /// Counts a flight out of <paramref name="area"/> at <paramref name="level"/>: the first is only noted, the second
     /// makes the area too hard at that level (kept in the store). A trip that gave <see cref="WorthAFlight"/> of a level or
-    /// more does not count, unless she <paramref name="died"/>: what an area gives decides, not that she comes home hurt.
+    /// more does not count, unless the character <paramref name="died"/>: what an area gives decides, not that the character comes home hurt.
     /// </summary>
     // (At 60 and 61 the River of Flame, the City of the Damned and the Plains of Despair came off the list by their second
     // flight, after trips of 2 million and more, a third of a level in 3 minutes.)
@@ -193,7 +193,7 @@ public sealed class AreaDifficultyMemory
         if (!died && _last is { Ended: not null } trip && trip.Area == area && trip.LevelShare >= WorthAFlight)
             return DrivenOutCount.WorthIt;
         // (The second time at the level: once is a trip to town to heal, not an area too hard. On the first each,
-        // she went from the Throne of Destruction down to the Glacial Trail at level 42, levelling for next to nothing.)
+        // the character went from the Throne of Destruction down to the Glacial Trail at level 42, levelling for next to nothing.)
         if (_drivenOutOnce.Add((area, level)) && !DangerIsJudged)
             return DrivenOutCount.FirstTime;
         if (!_tooHardToLevel.Add((area, level)))

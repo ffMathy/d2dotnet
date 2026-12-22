@@ -41,7 +41,7 @@ public sealed partial class RepairService : IRepairBudget
 
     private const int VkUp = 0x26;
 
-    // The carried items the smith did not repair, with the gold she had: not tried again with no more.
+    // The carried items the smith did not repair, with the gold the character had: not tried again with no more.
     private readonly Dictionary<string, int> _notRepaired = [];
 
     /// <summary>The repairs at the smith's shop opened through <paramref name="shops"/>.</summary>
@@ -49,10 +49,10 @@ public sealed partial class RepairService : IRepairBudget
     /// <param name="clock">The waits and the time.</param>
     /// <param name="shops">The smith's shop.</param>
     /// <param name="gold">Gold taken out of the stash for the repair.</param>
-    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="roles">The roles that were the SampleBot's (them, the town, what the character carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="sale">The loot sold to the smith when the gold falls short of the repair.</param>
     /// <param name="fieldMode">Whether gold is being farmed (no repairs trip after a failed one until the round ends).</param>
-    /// <param name="gear">Which broken items she carries are worth repairing.</param>
+    /// <param name="gear">Which broken items the character carries are worth repairing.</param>
     /// <param name="inventory">Where a carried item is clicked.</param>
     /// <param name="input">The keys that answer the game's question ("Repair ...? Gold: 474").</param>
     /// <param name="logger">The log lines.</param>
@@ -79,7 +79,7 @@ public sealed partial class RepairService : IRepairBudget
     public DateTime NoRepairUntil { get; set; } = DateTime.MinValue;
 
     /// <summary>
-    /// The gold she had (carried and stashed) when the smith last did not repair (-1 after a repair): a trip to town for
+    /// The gold the character had (carried and stashed) when the smith last did not repair (-1 after a repair): a trip to town for
     /// repairs with no more than that fails the same way (run2488: "Repair all equipment: 2030" with 1,809 gold, and a
     /// trip out of the Pit for it twice in three minutes while gold farming).
     /// </summary>
@@ -95,18 +95,18 @@ public sealed partial class RepairService : IRepairBudget
         !(lowest >= 0.5 || gold < 100 || (now < noRepairUntil && !broken) || gold <= failedWithGold);
 
     // No more gold than when the smith last did not repair: a trip for repairs would fail the same way. Nor while gold
-    // farming once he has not: the round ends in town, where repairs are tried with what it brought in (run2524: 5 gold
+    // farming once they have not: the round ends in town, where repairs are tried with what it brought in (run2524: 5 gold
     // more, 1,814 against 2,030, and out of the Pit for it at once).
     /// <summary>
     /// Whether a trip to town for repairs can pay: more gold (carried and stashed) than when the smith last did not
-    /// repair, and not while gold farming once he has not.
+    /// repair, and not while gold farming once they have not.
     /// </summary>
     public bool RepairsAffordable() =>
         _reader.ReadInventory() is var purse && Affordable(purse.Gold + purse.StashGold.Sum(), FailedWithGold, _fieldMode.Farming);
 
     /// <summary>
     /// The rule of <see cref="RepairsAffordable"/>: more <paramref name="gold"/> than when the smith last did not repair
-    /// (<paramref name="failedWithGold"/>, -1 after a repair), and not while <paramref name="farming"/> once he has not.
+    /// (<paramref name="failedWithGold"/>, -1 after a repair), and not while <paramref name="farming"/> once they have not.
     /// </summary>
     public static bool Affordable(int gold, int failedWithGold, bool farming) =>
         gold > failedWithGold && !(farming && failedWithGold >= 0);
@@ -122,7 +122,7 @@ public sealed partial class RepairService : IRepairBudget
         if (!worn && CarriedToRepair(gold).Count == 0)
             return;
         // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").
-        // (What her repairs have cost; before the first is seen, what she carries anyway.)
+        // (What their repairs have cost; before the first is seen, what the character carries anyway.)
         await _roles.Bus.InvokeAsync(new BringGoldWithinReach(_shops.RepairReserve is > 0 and var known ? known : GoldService.CarryFloat), cancellationToken).ConfigureAwait(false);
         var smith = ShopService.SmithIn(_roles.Town);
         if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -140,7 +140,7 @@ public sealed partial class RepairService : IRepairBudget
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    // The broken items she carries that would be worn once repaired, the best first (one for each slot), but those the smith
+    // The broken items the character carries that would be worn once repaired, the best first (one for each slot), but those the smith
     // did not repair with as much gold.
     private List<Item> CarriedToRepair(int gold)
     {
@@ -188,28 +188,28 @@ public sealed partial class RepairService : IRepairBudget
             {
                 // (The item reads whole a moment before the gold is taken.)
                 await WaitAsync(() => Purse() != gold, 1, cancellationToken).ConfigureAwait(false);
-                Log(_logger, $"Repaired the broken {item.Info?.Name ?? item.Class.ToString()} she carried at {smith}, for {gold - Purse()} gold.");
+                Log(_logger, $"Repaired the broken {item.Info?.Name ?? item.Class.ToString()} the character carried at {smith}, for {gold - Purse()} gold.");
                 _roles.Proof.Proof("a carried item repaired");
             }
             else
             {
                 _notRepaired[RunewordPlanner.Fingerprint(item)] = gold;
-                _roles.Proof.Failure($"Could not repair the broken {item.Info?.Name ?? item.Class.ToString()} she carries at {smith} (gold {gold:N0}).");
+                _roles.Proof.Failure($"Could not repair the broken {item.Info?.Name ?? item.Class.ToString()} the character carries at {smith} (gold {gold:N0}).");
             }
         }
     }
 
-    // The smith's shop open: what she wears repaired, all at once.
+    // The smith's shop open: what the character wears repaired, all at once.
     private async Task RepairWornAsync(GameUi ui, MonsterId smith, double lowest, CancellationToken cancellationToken)
     {
-        // (No fixed wait after the click: the wait is for her gear's durability to go up.)
+        // (No fixed wait after the click: the wait is for their gear's durability to go up.)
         int Purse() => _reader.ReadInventory() is var purse ? purse.Gold + purse.StashGold.Sum() : 0;
         var before = Purse();
         ui.ClickLeftPanel(RepairButton);
         var repaired = await WaitAsync(() => _roles.Carried.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);
         _roles.Proof.Proof("after the repair click");
-        // Short of gold with the smith's shop open: the loot sold to him here (every smith buys) and the repair tried
-        // again in the same shop. The repairs come before the visit's sale, which is where her gold comes from (run2611:
+        // Short of gold with the smith's shop open: the loot sold to them here (every smith buys) and the repair tried
+        // again in the same shop. The repairs come before the visit's sale, which is where their gold comes from (run2611:
         // "Could not repair at Charsi (gold 1,809)", the game's "You do not have enough gold for that", then 15,115 gold
         // from the sale 11 s later and off to the quest with the armour at 39%). Tried once, here: a try after the sale
         // came back at every later visit that sold anything, with a walk to the smith and the half hour's lock cleared

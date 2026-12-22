@@ -14,7 +14,7 @@ using Point = D2Dotnet.Point;
 namespace D2Dotnet.Automation.Tests.Overlays;
 
 /// <summary>
-/// The lines to the targets she aims at, one for each kind of attack (bolt, blow, area), each with its skill's icon from the
+/// The lines to the targets the character aims at, one for each kind of attack (bolt, blow, area), each with its skill's icon from the
 /// game's files; and the last events told whole, wrapped, with no time.
 /// </summary>
 public sealed class TargetLinesTests
@@ -69,7 +69,7 @@ public sealed class TargetLinesTests
     }
 
     [Fact]
-    public void The_last_aim_of_each_kind_is_drawn_from_her_for_a_moment_and_none_in_town()
+    public void The_last_aim_of_each_kind_is_drawn_from_them_for_a_moment_and_none_in_town()
     {
         var bus = new AutomationEventBus();
         var time = new FakeTimeProvider(T0);
@@ -93,7 +93,7 @@ public sealed class TargetLinesTests
     [Fact]
     public void A_long_event_is_kept_whole_and_drawn_wrapped_with_the_lines_to_the_targets()
     {
-        var died = "Died in the Throne of Destruction to Baal Subject 4 and its Venom Lords, her life gone in 0.8 s while she cast a Meteor at the pack.";
+        var died = "Died in the Throne of Destruction to Baal Subject 4 and its Venom Lords, their life gone in 0.8 s while the character cast a Meteor at the pack.";
         Assert.Equal(died, EventFeed.AsEvent(died)?.Text);
         var scene = new OverlayScene
         {

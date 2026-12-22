@@ -3,9 +3,9 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of the architecture's migration (.claude/rules/class-profiles.md): the Hammerdin's place to stand. Blessed Hammers spiral out from her
+// Stage 43 of the architecture's migration (.claude/rules/class-profiles.md): the Hammerdin's place to stand. Blessed Hammers spiral out from them
 // (clockwise from 9 o'clock) and vanish on walls (Maxroll's Blessed Hammer guide), so the target is kept close, on the
-// spiral's first turn, with open ground round her; koolo's Hammerdin asks the same with step.Distance(2, 2) (research:
+// spiral's first turn, with open ground round them; koolo's Hammerdin asks the same with step.Distance(2, 2) (research:
 // koolo internal/character/hammerdin.go).
 
 /// <summary>A Hammerdin's place to stand: the target on the hammers' first turn, in the open.</summary>
@@ -17,7 +17,7 @@ public sealed class HammerPositioning : IPositioning
     /// <summary>The furthest the target is kept, in subtiles (the spiral's first turn).</summary>
     public const double Far = 3.5;
 
-    /// <summary>The ground round her that must be open (walkable), in subtiles: hammers vanish on a wall.</summary>
+    /// <summary>The ground round them that must be open (walkable), in subtiles: hammers vanish on a wall.</summary>
     public const int OpenRadius = 2;
 
     /// <summary>How far a spot is looked for, in steps.</summary>

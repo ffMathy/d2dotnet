@@ -1,21 +1,21 @@
 # Add a class profile
 
-A [`CharacterProfile`](xref:D2Dotnet.Automation.Characters.CharacterProfile) is a build as data: the skills she attacks with, where her points go, her buffs, her mercenary, her
+A [`CharacterProfile`](xref:D2Dotnet.Automation.Characters.CharacterProfile) is a build as data: the skills the character attacks with, where their points go, their buffs, their mercenary, them
 belt. The default roles read it, so most builds need no code.
 
 ## Write it
 
 [!code-csharp[](../samples/HowTo/ClassProfiles.cs#Profile)]
 
-- **`Skills`** is the attack table, strongest first. She casts the first one she has points in, can pay for, and that the
+- **`Skills`** is the attack table, strongest first. The character casts the first one the character has points in, can pay for, and that the
   target does not resist.
-- **`Style`** is where she stands: [`CombatKind`](xref:D2Dotnet.Automation.Characters.CombatKind)`.Ranged` with a clear line within `CastRange`, `Melee` within reach, and so on.
-- **`Plan`** spends her points: `Stats` up to their targets and the rest into one stat, `Skills` step by step, each to a
+- **`Style`** is where the character stands: [`CombatKind`](xref:D2Dotnet.Automation.Characters.CombatKind)`.Ranged` with a clear line within `CastRange`, `Melee` within reach, and so on.
+- **`Plan`** spends their points: `Stats` up to their targets and the rest into one stat, `Skills` step by step, each to a
   level. `Respec` and `AfterRespec` describe a reset. Without a plan the points are left unspent.
 - **`Belt`** is the columns of the belt, and the spare potions carried beside it.
-- **`Immunity`** is what she does with a monster none of her attacks hurt; left out, it is left alone.
-- **`GuideRunewords`** are the runewords the build's guides give her (runes.txt names): she makes and wears them before
-  another runeword her gear's scoring alone would like as much. Left out, the scoring alone decides.
+- **`Immunity`** is what the character does with a monster none of their attacks hurt; left out, it is left alone.
+- **`GuideRunewords`** are the runewords the build's guides give them (runes.txt names): the character makes and wears them before
+  another runeword their gear's scoring alone would like as much. Left out, the scoring alone decides.
 
 The [reference](xref:D2Dotnet.Automation.Characters.CharacterProfile) lists the rest: summons, auras, traps, phases (a build that changes as it
 levels), the mana a teleport leaves for the fight.

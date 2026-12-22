@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Town;
 // every new-game path), in one place. Game-scoped: a portal never outlives its game.
 
 /// <summary>
-/// The area of the town portal she came home by, left standing in town as a way back there; forgotten with every new
+/// The area of the town portal the character came home by, left standing in town as a way back there; forgotten with every new
 /// game (a portal belongs to the game it was cast in).
 /// </summary>
 public sealed class PortalTracker : IGameLifecycleHandler
@@ -17,21 +17,21 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <summary>The area the last town portal was opened in, or null when none stands to go back through.</summary>
     public AreaId? Area { get; private set; }
 
-    /// <summary>Where in town she came out of it: it stands there; null when not known.</summary>
+    /// <summary>Where in town the character came out of it: it stands there; null when not known.</summary>
     public Point? CameOutAt { get; private set; }
 
-    /// <summary>Remembers the portal she just came home by, from <paramref name="area"/>.</summary>
+    /// <summary>Remembers the portal the character just came home by, from <paramref name="area"/>.</summary>
     /// <param name="area">The level it leads back to.</param>
-    /// <param name="cameOutAt">Where in town she came out of it, when known.</param>
+    /// <param name="cameOutAt">Where in town the character came out of it, when known.</param>
     public void Remember(AreaId area, Point? cameOutAt = null) => (Area, CameOutAt) = (area, cameOutAt);
 
     /// <summary>
-    /// Where in the field her last portal was opened (a new one closes it): known after the game drops it from its objects,
-    /// as it does with the rooms far behind her (run2781: "out of sight" a hop or two later). Null when none this game.
+    /// Where in the field their last portal was opened (a new one closes it): known after the game drops it from its objects,
+    /// as it does with the rooms far behind them (run2781: "out of sight" a hop or two later). Null when none this game.
     /// </summary>
     public (AreaId Area, Point At)? Opened { get; private set; }
 
-    /// <summary>Remembers where she just opened a portal in the field.</summary>
+    /// <summary>Remembers where the character just opened a portal in the field.</summary>
     /// <param name="area">The level.</param>
     /// <param name="at">Where it stands.</param>
     public void Open(AreaId area, Point at) => Opened = (area, at);
@@ -40,18 +40,18 @@ public sealed class PortalTracker : IGameLifecycleHandler
     public void Forget() => (Area, CameOutAt) = (null, null);
 
     /// <summary>
-    /// The boss she came out of her town portal beside, in which area and how many times in a row; null when the last
+    /// The boss the character came out of their town portal beside, in which area and how many times in a row; null when the last
     /// arrival through one was clear of bosses.
     /// </summary>
     public (AreaId Area, MonsterId Boss, int Times)? BesideBoss { get; private set; }
 
-    /// <summary>Notes an arrival through her town portal in <paramref name="area"/>: beside <paramref name="boss"/>, or clear of bosses (null).</summary>
+    /// <summary>Notes an arrival through their town portal in <paramref name="area"/>: beside <paramref name="boss"/>, or clear of bosses (null).</summary>
     public void CameOut(AreaId area, MonsterId? boss) =>
         BesideBoss = boss is not { } b ? null : BesideBoss is { } last && last.Area == area && last.Boss == b ? (area, b, last.Times + 1) : (area, b, 1);
 
     /// <summary>
-    /// True when her town portal to <paramref name="area"/> has opened beside the same boss at least twice in a row: he
-    /// waits at it, and a way back on foot meets him where he has not waited.
+    /// True when their town portal to <paramref name="area"/> has opened beside the same boss at least twice in a row: they
+    /// waits at it, and a way back on foot meets them where they have not waited.
     /// </summary>
     public bool BossWaitsAt(AreaId area) => BesideBoss is { Times: >= 2 } b && b.Area == area;
 

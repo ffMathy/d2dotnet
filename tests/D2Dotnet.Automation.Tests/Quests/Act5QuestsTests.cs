@@ -115,7 +115,7 @@ public sealed class Act5QuestsTests
     // ---- The Prison of Ice ----
 
     [Fact]
-    public async Task The_Prison_of_Ice_sees_Anya_gets_Malah_s_potion_thaws_her_and_takes_the_scroll()
+    public async Task The_Prison_of_Ice_sees_Anya_gets_Malah_s_potion_thaws_them_and_takes_the_scroll()
     {
         var (bot, services, log) = World();
         PrisonWorld(bot);
@@ -351,7 +351,7 @@ public sealed class Act5QuestsTests
     }
 
     [Fact]
-    public async Task Baal_dead_and_the_quest_not_counted_in_the_Worldstone_Chamber_she_goes_home_where_it_is()
+    public async Task Baal_dead_and_the_quest_not_counted_in_the_Worldstone_Chamber_the_character_goes_home_where_it_is()
     {
         var (bot, services, log) = World(AreaId.WorldstoneChamber);
         bot.OnExplore = () => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.BaalCrab, new Point(1100, 1000)) });
@@ -369,7 +369,7 @@ public sealed class Act5QuestsTests
         ThroneWorld(bot, leader: true);
         await tactic.FightAsync(EveOfDestruction.Baal(bot.Player()));
 
-        // Back from town: no leader in sight, and still begun (the throne room not cleared first; from her spot beside it,
+        // Back from town: no leader in sight, and still begun (the throne room not cleared first; from their spot beside it,
         // within 30 of the throne, the portal is seen open).
         log.Lines.Clear();
         bot.MoveTo(AreaId.ThroneOfDestruction);
@@ -378,12 +378,12 @@ public sealed class Act5QuestsTests
         Assert.DoesNotContain("Eve of Destruction: no wave yet; clearing the throne room.", log.Lines);
         Assert.Contains("Baal killed.", log.Lines);
 
-        // A new tactic: not begun, so never up to the throne; Baal gone from it in sight of her spot beside it is a game
-        // whose waves are beaten, his portal open. (From 26 east of it, out of 30, the throne room was cleared first.)
+        // A new tactic: not begun, so never up to the throne; Baal gone from it in sight of their spot beside it is a game
+        // whose waves are beaten, their portal open. (From 26 east of it, out of 30, the throne room was cleared first.)
         var (fresh, freshServices, freshLog) = World(AreaId.ThroneOfDestruction);
         ThroneWorld(fresh, leader: false);
         await new BaalWavesTactic(freshServices).FightAsync(EveOfDestruction.Baal(fresh.Player()));
-        Assert.DoesNotContain(freshLog.Lines, l => l.Contains("up to his throne", StringComparison.Ordinal));
+        Assert.DoesNotContain(freshLog.Lines, l => l.Contains("up to their throne", StringComparison.Ordinal));
         Assert.Contains("Baal killed.", freshLog.Lines);
     }
 
@@ -399,7 +399,7 @@ public sealed class Act5QuestsTests
     }
 
     [Fact]
-    public async Task A_walk_to_her_waiting_spot_that_ends_short_is_told_and_not_started_again_from_there()
+    public async Task A_walk_to_their_waiting_spot_that_ends_short_is_told_and_not_started_again_from_there()
     {
         var (bot, services, log) = World(AreaId.ThroneOfDestruction);
         ThroneWorld(bot, leader: false, baalLeaves: false);
@@ -409,7 +409,7 @@ public sealed class Act5QuestsTests
 
         // (Every 200 ms loop of twelve minutes walked to it again before.)
         Assert.Single(bot.Calls, c => c == "WalkTo (1504, 1027) within 10");
-        Assert.Single(log.Lines, l => l.StartsWith("Eve of Destruction: the walk to her waiting spot", StringComparison.Ordinal) && l.Contains("not walked again from here", StringComparison.Ordinal));
+        Assert.Single(log.Lines, l => l.StartsWith("Eve of Destruction: the walk to their waiting spot", StringComparison.Ordinal) && l.Contains("not walked again from here", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -429,7 +429,7 @@ public sealed class Act5QuestsTests
     // ---- The end and the next difficulty ----
 
     [Fact]
-    public async Task The_end_talks_to_Tyrael_and_takes_his_red_portal_to_the_character_selection()
+    public async Task The_end_talks_to_Tyrael_and_takes_their_red_portal_to_the_character_selection()
     {
         var (bot, services, log) = EndWorld();
 
@@ -557,7 +557,7 @@ public sealed class Act5QuestsTests
             new GameObject { Id = new UnitId(72), Class = ObjectId.CagedWussie, Position = new Point(1301, 1000), IsSelectable = true });
     }
 
-    // Anya placed in the Frozen River; Malah gives the potion before and the scroll after; the potion thaws her.
+    // Anya placed in the Frozen River; Malah gives the potion before and the scroll after; the potion thaws them.
     private static void PrisonWorld(FakeQuestBot bot)
     {
         bot.Presets[ObjectId.FrozenAnya] = Anya;
@@ -602,13 +602,13 @@ public sealed class Act5QuestsTests
         };
     }
 
-    // Baal on his throne with his portal there (shut until he leaves); with a leader, a wave's super unique beside the
-    // spot she waits at. Her first fight there kills the wave and (unless not) sends Baal through his portal; the portal
-    // takes her to the chamber, where Baal is found and killed, which moves the quest log on.
+    // Baal on their throne with their portal there (shut until they leave); with a leader, a wave's super unique beside the
+    // spot the character waits at. Them first fight there kills the wave and (unless not) sends Baal through their portal; the portal
+    // takes them to the chamber, where Baal is found and killed, which moves the quest log on.
     private static void ThroneWorld(FakeQuestBot bot, bool leader, bool baalLeaves = true)
     {
         bot.StandAt(FakeQuestBot.Start);
-        // (Baal on his throne is only in the game's whole monster table: the monster read leaves him out, as he gives no
+        // (Baal on their throne is only in the game's whole monster table: the monster read leaves them out, as they give no
         // experience.)
         bot.Put("MonsterUnits", new List<(int Class, uint Mode, Point Position)> { ((int)MonsterId.BaalThrone, 1, Throne) });
         var monsters = new List<Monster>();
@@ -633,7 +633,7 @@ public sealed class Act5QuestsTests
         };
     }
 
-    // In the Worldstone Chamber with Tyrael and his red portal; the portal leaves her at the character selection.
+    // In the Worldstone Chamber with Tyrael and their red portal; the portal leaves them at the character selection.
     private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) EndWorld()
     {
         var world = World(AreaId.WorldstoneChamber);

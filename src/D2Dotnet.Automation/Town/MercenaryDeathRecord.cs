@@ -6,13 +6,13 @@ namespace D2Dotnet.Automation.Town;
 
 /// <summary>
 /// Whether the mercenary was dead when last seen to in town, per character and difficulty
-/// (<c>mercenary-dead-&lt;character&gt;[-&lt;difficulty&gt;].txt</c>): a bot started anew with him dead stood 5 s looking for
-/// him before she went to have him brought back. A file that cannot be read or written costs that look, no more.
+/// (<c>mercenary-dead-&lt;character&gt;[-&lt;difficulty&gt;].txt</c>): a bot started anew with them dead stood 5 s looking for
+/// them before the character went to have them brought back. A file that cannot be read or written costs that look, no more.
 /// </summary>
 /// <param name="folder">The folder of the file; null to remember nothing.</param>
 public sealed class MercenaryDeathRecord(DataFolder? folder = null)
 {
-    /// <summary>Whether he was dead; null when it is not known.</summary>
+    /// <summary>Whether they were dead; null when it is not known.</summary>
     public bool? WasDead(string character, Difficulty difficulty)
     {
         try
@@ -25,7 +25,7 @@ public sealed class MercenaryDeathRecord(DataFolder? folder = null)
         }
     }
 
-    /// <summary>Keeps whether he is dead.</summary>
+    /// <summary>Keeps whether they are dead.</summary>
     public void Keep(string character, Difficulty difficulty, bool dead)
     {
         try
@@ -39,7 +39,7 @@ public sealed class MercenaryDeathRecord(DataFolder? folder = null)
     }
 
     /// <summary>
-    /// When he was last brought back and when he died after it (<c>mercenary-life-…</c>); null when not known. A life of a
+    /// When they were last brought back and when they died after it (<c>mercenary-life-…</c>); null when not known. A life of a
     /// few minutes is no bargain at what the next one costs (<see cref="MercenaryService.WorthBringingBack"/>).
     /// </summary>
     public (DateTime Back, DateTime? Died)? LastLife(string character, Difficulty difficulty)
@@ -58,10 +58,10 @@ public sealed class MercenaryDeathRecord(DataFolder? folder = null)
         static DateTime? Time(string line) => DateTime.TryParse(line, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at) ? at : null;
     }
 
-    /// <summary>He was brought back at <paramref name="at"/>.</summary>
+    /// <summary>They were brought back at <paramref name="at"/>.</summary>
     public void BroughtBack(string character, Difficulty difficulty, DateTime at) => KeepLife(character, difficulty, [at.ToString("O", CultureInfo.InvariantCulture)]);
 
-    /// <summary>He died at <paramref name="at"/>: kept once for each time he was brought back.</summary>
+    /// <summary>They died at <paramref name="at"/>: kept once for each time they were brought back.</summary>
     public void Died(string character, Difficulty difficulty, DateTime at)
     {
         if (LastLife(character, difficulty) is { Died: null } life && at > life.Back)

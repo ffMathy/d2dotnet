@@ -10,8 +10,8 @@ namespace D2Dotnet.Automation.Quests.Act5;
 // WalkTo's), Bot.Log the quest's logger, Stuck a NavigationStuckException, IsDone (Act3.GoalMet) QuestActivity's default.
 
 /// <summary>
-/// Betrayal of Harrogath: Nihlathak in the Halls of Vaught (through Anya's red portal in town to his temple), killed,
-/// and Anya told (she personalizes an item).
+/// Betrayal of Harrogath: Nihlathak in the Halls of Vaught (through Anya's red portal in town to their temple), killed,
+/// and Anya told (the character personalizes an item).
 /// </summary>
 public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(services)
 {
@@ -36,11 +36,11 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
         var here = bot.ReadPlayer()?.Area;
         if (here is not (AreaId.NihlathaksTemple or AreaId.HallsOfAnguish or AreaId.HallsOfPain or AreaId.HallsOfVaught))
         {
-            // No way on foot from Harrogath: the red portal to his temple, which Anya opens by her once she is told
+            // No way on foot from Harrogath: the red portal to their temple, which Anya opens by them once the character is told
             // in town (the travel stopped with "No route from Harrogath to HallsOfVaught").
             await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
             await bot.TalkToAsync(MonsterId.Drehya, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-            // (Waited for, not read once at the speech's end: three tries in the game she freed Anya in found none, run3786
+            // (Waited for, not read once at the speech's end: three tries in the game the character freed Anya in found none, run3786
             // 15:13:51-15:14:08, and the next game's first did. The cap: the game tells nothing of a portal to come.)
             if (!bot.ReadObjects().Any(o => o.IsRedPortal)
                 && !await bot.Clock.UntilAsync(() => bot.ReadObjects().Any(o => o.IsRedPortal), TimeSpan.FromSeconds(8), "Betrayal.RedPortal", cancellationToken).ConfigureAwait(false))
@@ -49,7 +49,7 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
             bool through = default;
             through = await bot.UseObjectAsync(ObjectId.PermanentTownPortal, until: () => bot.ReadPlayer()?.Area == AreaId.NihlathaksTemple, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!through)
-                throw new NavigationStuckException("The red portal did not take her to Nihlathak's Temple.");
+                throw new NavigationStuckException("The red portal did not take them to Nihlathak's Temple.");
         }
 
         await bot.TravelAsync(AreaId.HallsOfVaught, cancellationToken).ConfigureAwait(false);

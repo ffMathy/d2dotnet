@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Movement;
 
 /// <summary>
 /// Moves with the best usable mobility: the highest <see cref="IMobility.Score"/> among those that
-/// <see cref="IMobility.CanUse"/>, the next tried when one does not move her; walking is always there last.
+/// <see cref="IMobility.CanUse"/>, the next tried when one does not move them; walking is always there last.
 /// </summary>
 public sealed class DefaultMovement : IMovement
 {
@@ -21,7 +21,7 @@ public sealed class DefaultMovement : IMovement
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
@@ -29,7 +29,7 @@ public sealed class DefaultMovement : IMovement
     private readonly IReadOnlyList<IMobility> _mobilities;
 
     /// <summary>Movement with <paramref name="mobilities"/> (a walk among them, or the moves can fail with nothing to fall back on).</summary>
-    /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
+    /// <param name="player">Them, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
     /// <param name="mobilities">The ways to move.</param>
     public DefaultMovement(HeartbeatPlayer player, IEnumerable<IMobility> mobilities)
     {
@@ -82,7 +82,7 @@ public sealed class DefaultMovement : IMovement
     }
 
     // (No panel of its own: the move is a step of what tells it. A mark with no words of its own before each way of moving
-    // tried; the one that got her there, null when none did.)
+    // tried; the one that got them there, null when none did.)
     private async Task<MobilityKind?> MoveCore(MoveRequest request, CancellationToken cancellationToken)
     {
         var first = new MoveContext(_player.Player(), request.Fleeing, request.Quick, request.Straight);
@@ -97,7 +97,7 @@ public sealed class DefaultMovement : IMovement
                 continue;
             if (request.Only is { } only && mobility.Kind != only)
                 continue;
-            // (Read again for each after the first: the failed move may have changed where she is, and whether the next
+            // (Read again for each after the first: the failed move may have changed where the character is, and whether the next
             // can be used is asked when it comes to it, as the copies asked CanCast only after the walk had failed.)
             if (tried)
                 context = context with { Player = _player.Player() };

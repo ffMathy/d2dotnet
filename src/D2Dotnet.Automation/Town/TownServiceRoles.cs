@@ -14,16 +14,16 @@ namespace D2Dotnet.Automation.Town;
 // the town portals). The object click, the NPC's dialog and the pick-up walk (and the walk comes back to the town): those
 // edges are Lazy, so no role is made before the services it takes.
 
-/// <summary>The roles the town's services ask: her, the act's town, the field's mode, what she carries, the cursor, the panels, the clicks, the pictures.</summary>
+/// <summary>The roles the town's services ask: them, the act's town, the field's mode, what the character carries, the cursor, the panels, the clicks, the pictures.</summary>
 public sealed class TownServiceRoles
 {
     /// <summary>The roles the town's services ask.</summary>
-    /// <param name="player">Her, read afresh at a safe point (was the seam's Player).</param>
+    /// <param name="player">Them, read afresh at a safe point (was the seam's Player).</param>
     /// <param name="act">The act's map, for its town (was the seam's Town: the Traveler's town, over the same map).</param>
     /// <param name="field">The field's mode: gold farming buys no potion (was the seam's NoPotions).</param>
-    /// <param name="carried">What she carries and how worn her gear is (the InventoryKeeper's HasItem, KeysCarried, TownPortals, LowestDurability).</param>
+    /// <param name="carried">What the character carries and how worn their gear is (the InventoryKeeper's HasItem, KeysCarried, TownPortals, LowestDurability).</param>
     /// <param name="cursor">An item held on the cursor put back (the InventoryKeeper's ClearCursorAsync).</param>
-    /// <param name="room">What she carries, and what goes first when room is made (<see cref="InventoryKeeper.GivenUpFor"/>; the room itself is the command <see cref="MakeRoom"/>).</param>
+    /// <param name="room">What the character carries, and what goes first when room is made (<see cref="InventoryKeeper.GivenUpFor"/>; the room itself is the command <see cref="MakeRoom"/>).</param>
     /// <param name="panels">The panels closed with Escape (was the seam's ClosePanels).</param>
     /// <param name="stower">The town chores' close: the cursor's item stowed, then the panels closed (was the seam's StowCursorAndClosePanelsAsync).</param>
     /// <param name="objects">The stash and other objects used (the ObjectInteractor's UseObjectAsync).</param>
@@ -52,25 +52,25 @@ public sealed class TownServiceRoles
         (Panels, Stower, Objects, Dialogs, Loot, Proof, Bus) = (panels, stower, objects, dialogs, loot, proof, bus);
     }
 
-    /// <summary>Her, read afresh at a safe point.</summary>
+    /// <summary>Them, read afresh at a safe point.</summary>
     public HeartbeatPlayer Player { get; }
 
     /// <summary>The act's map.</summary>
     public IActMap Act { get; }
 
-    /// <summary>The town of the act she is in: the act's first town level (the Traveler's rule, which Bot.Town forwarded to).</summary>
+    /// <summary>The town of the act the character is in: the act's first town level (the Traveler's rule, which Bot.Town forwarded to).</summary>
     public AreaId Town => Act.Act.Levels.First(l => l.Id.IsTown()).Id;
 
     /// <summary>The field's mode: gold farming buys no potion but the cheapest for the belt.</summary>
     public FieldMode Field { get; }
 
-    /// <summary>What she carries and how worn her gear is.</summary>
+    /// <summary>What the character carries and how worn their gear is.</summary>
     public ICarriedItems Carried { get; }
 
     /// <summary>An item held on the cursor put back.</summary>
     public ICursorClearer Cursor { get; }
 
-    /// <summary>What she carries, and what goes first when room is made.</summary>
+    /// <summary>What the character carries, and what goes first when room is made.</summary>
     public InventoryKeeper Room { get; }
 
     /// <summary>The panels closed with Escape.</summary>

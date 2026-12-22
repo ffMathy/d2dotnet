@@ -120,7 +120,7 @@ public sealed partial class CombatTests
     }
 
     [Fact]
-    public void A_monster_further_ahead_is_oncoming_once_it_has_moved_towards_her()
+    public void A_monster_further_ahead_is_oncoming_once_it_has_moved_towards_them()
     {
         var f = new Fixture();
         f.World.Monsters.Add(Foe(1, new Point(122, 100)));
@@ -145,7 +145,7 @@ public sealed partial class CombatTests
     }
 
     [Fact]
-    public void A_monster_to_fight_is_one_in_range_she_can_hurt_with_a_clear_line()
+    public void A_monster_to_fight_is_one_in_range_the_character_can_hurt_with_a_clear_line()
     {
         var f = new Fixture();
         Assert.False(f.Threats.MonsterToFight());
@@ -162,7 +162,7 @@ public sealed partial class CombatTests
     // ---- HazardService ----
 
     [Fact]
-    public void Enemy_fire_on_the_ground_is_seen_and_her_own_is_not()
+    public void Enemy_fire_on_the_ground_is_seen_and_their_own_is_not()
     {
         var f = new Fixture();
         f.World.Missiles.AddRange(
@@ -172,16 +172,16 @@ public sealed partial class CombatTests
             Fire(3, new Point(150, 100), "flamefront"), // beyond 45
         ]);
         Assert.Equal([new Point(104, 100)], f.Hazards.GroundFire());
-        Assert.Contains($"Fire on the ground: flamefront at {new Point(104, 100)} (4 from her).", f.HazardLines.Lines);
+        Assert.Contains($"Fire on the ground: flamefront at {new Point(104, 100)} (4 from them).", f.HazardLines.Lines);
         f.Hazards.GroundFire();
         Assert.Single(f.HazardLines.Lines, l => l.StartsWith("Fire on the ground", StringComparison.Ordinal)); // (each kind once)
-        // Another class's own fire wall would hurt her.
-        f.Roles.Her = f.Roles.Her with { Class = CharacterClass.Necromancer };
+        // Another class's own fire wall would hurt them.
+        f.Roles.Character = f.Roles.Character with { Class = CharacterClass.Necromancer };
         Assert.Equal(2, f.Hazards.GroundFire().Count);
     }
 
     [Fact]
-    public async Task She_steps_out_of_fire_to_a_spot_five_from_it()
+    public async Task The_character_steps_out_of_fire_to_a_spot_five_from_it()
     {
         var f = new Fixture();
         Assert.False((await f.Hazards.StepOutOfFireAsync(f.Player)));
@@ -278,7 +278,7 @@ public sealed partial class CombatTests
     public async Task A_lightning_enchanted_pack_below_level_thirteen_is_fought_all_the_same()
     {
         // (Once left the game on the forecast alone; the user, 17 December 2026: "We should never chicken out just based on
-        // predictions." She leaves on what is really taken from her.)
+        // predictions." The character leaves on what is really taken from them.)
         var f = new Fixture(GoldenGame.Install!.Data);
         f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.Champion, mods: [(int)MonsterMod.LightningEnchanted]));
         await f.Clearer(new Nearest()).FightNearbyAsync(20);
@@ -296,7 +296,7 @@ public sealed partial class CombatTests
     }
 
     // (Durance of Hate, 14 December 2026, 23:54:39: hopped clear of two dolls, one 19 off and on the run; nothing within 18, so
-    // the fight was over and she picked up what lay there: 300 of her 771 a second later.)
+    // the fight was over and the character picked up what lay there: 300 of their 771 a second later.)
     [GoldenFact]
     public async Task One_on_the_run_to_blow_up_is_fought_from_afar_and_again_after_a_hop_from_it()
     {
@@ -363,7 +363,7 @@ public sealed partial class CombatTests
     }
 
     [GoldenFact]
-    public void A_summoner_behind_a_wall_waits_for_those_she_can_shoot()
+    public void A_summoner_behind_a_wall_waits_for_those_the_character_can_shoot()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         var shaman = Foe(1, new Point(108, 100), kind: MonsterId.FallenShaman);
@@ -428,7 +428,7 @@ public sealed partial class CombatTests
         public Fixture(GameDatabase? data = null)
         {
             Roles = new Roles(Open());
-            World = new CombatWorld(() => Roles.Her);
+            World = new CombatWorld(() => Roles.Character);
             var reader = World.Reader(data);
             Monsters = new MonsterQueries(reader, data ?? new GameDatabase(new NoFiles()), Roles, new Lazy<IHurtCheck>(() => Roles));
             Blacklist = new TargetBlacklist(Clock);
@@ -460,7 +460,7 @@ public sealed partial class CombatTests
 
         public ListLogger<HazardService> HazardLines { get; } = new();
 
-        public MainPlayer Player => Roles.Her;
+        public MainPlayer Player => Roles.Character;
 
         // (A fight's seconds ask monstats.txt whether the monster summons: the tests that fight need the game's tables.)
         public AreaClearer Clearer(ITargetSelector selector) => new(Monsters, Blacklist, selector, Roles.Heart, Roles, Roles, RecordingBus.Over(Roles), Reporter);
@@ -498,7 +498,7 @@ public sealed partial class CombatTests
     }
 
     /// <summary>
-    /// What the combat's first part asks of the roles round it: her (read through the library's heartbeat read), the grids,
+    /// What the combat's first part asks of the roles round it: them (read through the library's heartbeat read), the grids,
     /// the act, the walk's state, the attack that cannot hurt, the fights (stage 69, step 9: was the ILegacyCombat seam's
     /// fake).
     /// </summary>
@@ -509,13 +509,13 @@ public sealed partial class CombatTests
         public Roles(MapGrid grid)
         {
             _grid = grid;
-            Heart = FakeGame.Heart(() => Her);
+            Heart = FakeGame.Heart(() => Character);
         }
 
-        /// <summary>Her, read afresh as the library reads her (each read is <see cref="Her"/> now).</summary>
+        /// <summary>Them, read afresh as the library reads them (each read is <see cref="Character"/> now).</summary>
         public HeartbeatPlayer Heart { get; }
 
-        public MainPlayer Her { get; set; } = FakeGame.Alive(AreaId.BloodMoor) with
+        public MainPlayer Character { get; set; } = FakeGame.Alive(AreaId.BloodMoor) with
         {
             Position = Here, Class = CharacterClass.Sorceress,
             Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8)]),
@@ -566,7 +566,7 @@ public sealed partial class CombatTests
         }
     }
 
-    /// <summary>The monsters and missiles in sight, and her.</summary>
+    /// <summary>The monsters and missiles in sight, and them.</summary>
     private sealed class CombatWorld(Func<MainPlayer> player) : IGameReadSource
     {
         public List<Monster> Monsters { get; } = [];

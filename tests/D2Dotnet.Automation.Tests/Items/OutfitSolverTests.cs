@@ -35,7 +35,7 @@ public sealed class OutfitSolverTests
     [Fact]
     public void Heavy_pieces_none_of_which_can_be_held_up_leave_the_best_of_what_can_be_worn()
     {
-        // (A Barbarian's bag of armour too heavy for him: tried in every way until the search gave up, with nothing to show.)
+        // (A Barbarian's bag of armour too heavy for them: tried in every way until the search gave up, with nothing to show.)
         var needs = new GearNeeds { Class = CharacterClass.Barbarian, Difficulty = Difficulty.Nightmare };
         var problem = Problem(new Random(1), needs, places: 8, choices: 0) with
         {

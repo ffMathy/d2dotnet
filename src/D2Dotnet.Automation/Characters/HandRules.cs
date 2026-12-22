@@ -26,7 +26,7 @@ public sealed record HandRules
     /// <summary>The types that go in the other hand beside a two-handed weapon; empty for any shield.</summary>
     public IReadOnlyList<string> BesideTwoHanders { get; init; } = [];
 
-    /// <summary>Whether the weapon takes both her hands: a two-handed one, but for a class that holds its kind in one.</summary>
+    /// <summary>Whether the weapon takes both their hands: a two-handed one, but for a class that holds its kind in one.</summary>
     public bool TakesBoth(GameDatabase data, MainPlayer player, Item weapon)
     {
         ArgumentNullException.ThrowIfNull(data);

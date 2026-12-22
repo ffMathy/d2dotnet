@@ -21,12 +21,12 @@ namespace D2Dotnet.Automation.Combat;
 // The blast's radius is the skill's description, 2.6 yards at level 1 and a third of a yard more each level; a subtile is
 // two thirds of a yard, so 4 subtiles at level 1 and half a subtile more a level. Unproven live (the stage's deferred
 // check: the pack round the corpse dies).
-// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether she has a skill's mana is the
+// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether the character has a skill's mana is the
 // SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>
 /// Blows up a corpse among living monsters before an attack (the profile's <see cref="CharacterProfile.CorpseFollowUp"/>,
-/// the Necromancer's Corpse Explosion), and finds the corpse beside a monster her attacks do not hurt.
+/// the Necromancer's Corpse Explosion), and finds the corpse beside a monster their attacks do not hurt.
 /// </summary>
 public sealed class CorpseExplosionFollowUp : IAttackTactics
 {
@@ -43,18 +43,18 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
     private readonly ICharacterProfileProvider _profiles;
     private readonly ILogger _logger;
 
-    // The corpses blown up (or tried) in the area she is in: a corpse is cast at once.
+    // The corpses blown up (or tried) in the area the character is in: a corpse is cast at once.
     private readonly HashSet<UnitId> _used = [];
     private AreaId _usedIn;
 
     /// <summary>Casts the profile's corpse skill through <paramref name="cast"/>.</summary>
-    /// <param name="reader">The corpses near her.</param>
+    /// <param name="reader">The corpses near them.</param>
     /// <param name="monsters">The living enemies round a corpse.</param>
-    /// <param name="mana">Whether she has a skill's mana.</param>
+    /// <param name="mana">Whether the character has a skill's mana.</param>
     /// <param name="cast">The cast at the corpse, held as the hovered unit.</param>
     /// <param name="reporter">The step on the panel (none: not shown).</param>
     /// <param name="logger">The log lines.</param>
-    /// <param name="profiles">Her corpse skill (the built-in profiles when none is given).</param>
+    /// <param name="profiles">Their corpse skill (the built-in profiles when none is given).</param>
     public CorpseExplosionFollowUp(GameReader reader, MonsterQueries monsters, SkillMana mana, SkillCast cast,
         IActivityReporter? reporter = null, ILogger? logger = null, ICharacterProfileProvider? profiles = null)
     {
@@ -83,12 +83,12 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
     public const uint DeadMode = 12;
 
     /// <summary>
-    /// The corpse to cast at: of <paramref name="corpses"/> within <paramref name="castRange"/> of her, lying still and
+    /// The corpse to cast at: of <paramref name="corpses"/> within <paramref name="castRange"/> of them, lying still and
     /// not in <paramref name="used"/>, the one whose blast (<paramref name="radius"/>) catches the most of
-    /// <paramref name="enemies"/> (nearest her on a tie), with at least <paramref name="minimum"/> caught or an elite among
+    /// <paramref name="enemies"/> (nearest them on a tie), with at least <paramref name="minimum"/> caught or an elite among
     /// them; with <paramref name="near"/> given, only a corpse whose blast catches that monster. Null when none does.
     /// </summary>
-    public static (Monster Corpse, IReadOnlyList<Monster> Caught)? Pick(IEnumerable<Monster> corpses, IReadOnlyList<Monster> enemies, Point her,
+    public static (Monster Corpse, IReadOnlyList<Monster> Caught)? Pick(IEnumerable<Monster> corpses, IReadOnlyList<Monster> enemies, Point character,
         double radius, int castRange, IReadOnlySet<UnitId> used, int minimum = MinimumCaught, Monster? near = null)
     {
         ArgumentNullException.ThrowIfNull(corpses);
@@ -98,13 +98,13 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         foreach (var corpse in corpses)
         {
             if (corpse.Mode != DeadMode || used.Contains(corpse.Id) || corpse.IsPet || corpse.IsMercenary
-                || corpse.Position.DistanceTo(her) > castRange)
+                || corpse.Position.DistanceTo(character) > castRange)
                 continue;
             var caught = enemies.Where(m => m.Position.DistanceTo(corpse.Position) <= radius).ToList();
             if (near is not null ? caught.All(m => m.Id != near.Id) : caught.Count < minimum && !caught.Any(m => m.IsElite))
                 continue;
             if (best is not { } b || caught.Count > b.Caught.Count
-                || caught.Count == b.Caught.Count && corpse.Position.DistanceTo(her) < b.Corpse.Position.DistanceTo(her))
+                || caught.Count == b.Caught.Count && corpse.Position.DistanceTo(character) < b.Corpse.Position.DistanceTo(character))
                 best = (corpse, caught);
         }
 
@@ -112,11 +112,11 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
     }
 
     /// <inheritdoc/>
-    /// <remarks>Every skill of the table is allowed: the corpse skill is not one of her attacks.</remarks>
+    /// <remarks>Every skill of the table is allowed: the corpse skill is not one of their attacks.</remarks>
     public bool Allows(SkillId skill, Monster? target) => true;
 
     /// <inheritdoc/>
-    /// <remarks>A corpse among living monsters blown up, when she has the skill, its mana and its key.</remarks>
+    /// <remarks>A corpse among living monsters blown up, when the character has the skill, its mana and its key.</remarks>
     public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -133,8 +133,8 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
     }
 
     /// <summary>
-    /// A corpse beside <paramref name="target"/> (its blast catching it) for her corpse skill, taken: not offered again;
-    /// null when she cannot cast it now or no corpse is near enough. (The immunity's <see cref="ImmunityFallback.AtCorpse"/>.)
+    /// A corpse beside <paramref name="target"/> (its blast catching it) for their corpse skill, taken: not offered again;
+    /// null when the character cannot cast it now or no corpse is near enough. (The immunity's <see cref="ImmunityFallback.AtCorpse"/>.)
     /// </summary>
     public Monster? TakeCorpseNear(MainPlayer player, Monster target)
     {

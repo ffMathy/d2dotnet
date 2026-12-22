@@ -12,48 +12,48 @@ public static partial class Profiles
     /// Blade Warp at 16, 17 and 18, Miasma Chains again from 19 (Izual's two too), Enhanced Entropy at 24, Miasma Chains to
     /// 20, Abyss from 30; at 40 in Nightmare the Den of Evil's reset into Miasma Chains 20, Abyss 10, a point in each demon
     /// and sigil, then Abyss and Miasma Bolt maxed. Miasma Bolt thrown from afar, Miasma Chains from its first point, Abyss
-    /// from its; Blade Warp her blink from 18 (<see cref="Movement.BladeWarpMobility"/>); after the respec her best demon kept
-    /// up beside her (the Defiler, else the Tainted, else the Goatman); a magic immune left to the mercenary.
+    /// from its; Blade Warp their blink from 18 (<see cref="Movement.BladeWarpMobility"/>); after the respec their best demon kept
+    /// up beside them (the Defiler, else the Tainted, else the Goatman); a magic immune left to the mercenary.
     /// [Preview] until a live run proves it (stage 50's deferred check).
     /// </summary>
     /// <remarks>
     /// (Stage 50 of the architecture's migration. Departures from the guide, and why: the guide's Miasma Bolt "for bosses" has no
-    /// form (one table a phase, no boss skill), so the strongest she has the points for is cast at every monster, a boss's
+    /// form (one table a phase, no boss skill), so the strongest the character has the points for is cast at every monster, a boss's
     /// too, Abyss once it has 4 points (the table's rule), Miasma Chains before; Abyss has a cooldown (skills.txt's 30
     /// frames), so it is cast once, not in a burst, and Miasma Chains or Miasma Bolt meanwhile (SkillTableAttack's
     /// cooldowns); the respec is asked at 40 in Nightmare, not "after all Nightmare quests" (the trigger has no quest of its
     /// own; 40 is where the guide's Nightmare ends); the demons share one place (skills.txt's pettype "demon", petmax 1 with
-    /// Demonic Mastery's one point), so one is kept up, the best she has points in (SummonSpec.OrElse), not three; the
+    /// Demonic Mastery's one point), so one is kept up, the best the character has points in (SummonSpec.OrElse), not three; the
     /// guide's Consume of the Defiler before a boss, the sigils (Lethargy for control, Death under a pack at Baal) and Bind
     /// Demon are in the plan but not cast (no role consumes a summon, casts a sigil or binds a monster yet); Echoing Strike
     /// and Levitate are points on the way to Blade Warp, not cast; Blade Warp crosses no hidden wall here (unproven), so the
     /// moat and the hidden walls are Teleport's; the cast ranges are a Fire Ball's 20 (Miasma Bolt flies 50 frames at 20 as
     /// a Fire Ball does; the chains seek monsters round the target; Abyss is cast at a spot), unproven live; no Staff of
     /// Teleportation from Ormus at 20 to 23 (no role buys a weapon for a skill); the Strength after the respec is the guide's
-    /// 48 and her gear's, with no ramp to a Monarch's (her off-hand is a grimoire, not a shield); the life and mana a point of
-    /// Vitality and Energy gives stay GearEvaluator.NeedsOf's (the guides' 3 life and 2 mana would move her gear's scores,
-    /// as the Assassin kept hers).)
+    /// 48 and their gear's, with no ramp to a Monarch's (them off-hand is a grimoire, not a shield); the life and mana a point of
+    /// Vitality and Energy gives stay GearEvaluator.NeedsOf's (the guides' 3 life and 2 mana would move their gear's scores,
+    /// as the Assassin kept theirs).)
     /// </remarks>
     public static CharacterProfile AbyssWarlock { get; } = new()
     {
         Class = CharacterClass.Warlock,
         Build = "Abyss Warlock",
-        // Miasma Bolt thrown from afar, with a clear line (RangedPositioning); her dagger only without a castable skill.
+        // Miasma Bolt thrown from afar, with a clear line (RangedPositioning); their dagger only without a castable skill.
         Style = new CombatStyle(CombatKind.Ranged, CastRange: 20, MissileHalfWidth: 0.75, MeleeIsFallback: true),
         // Miasma Bolt (a bolt of magic that leaves a cloud where it hits).
         Skills = new SkillTable([SkillId.MiasmaBolt]),
         Phases =
         [
-            // From her first point in Miasma Chains (12): bolts that leap from monster to monster, Miasma Bolt behind them
+            // From them first point in Miasma Chains (12): bolts that leap from monster to monster, Miasma Bolt behind them
             // (the cheapest for a weak monster).
             new CombatPhase(SkillId.MiasmaChains, new CombatStyle(CombatKind.Ranged, CastRange: 20, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.MiasmaChains, SkillId.MiasmaBolt])),
-            // From her first point in Abyss (30): a rift at the target that pulls the pack in and bursts, once it has its
+            // From them first point in Abyss (30): a rift at the target that pulls the pack in and bursts, once it has its
             // points; Miasma Chains and Miasma Bolt while it cools down.
             new CombatPhase(SkillId.Abyss, new CombatStyle(CombatKind.Ranged, CastRange: 20, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.Abyss, SkillId.MiasmaChains, SkillId.MiasmaBolt])),
         ],
-        // Her best demon (the Defiler, else the Tainted, else the Goatman: they share one place) kept beside her, from the
+        // Their best demon (the Defiler, else the Tainted, else the Goatman: they share one place) kept beside them, from the
         // respec's points.
         Summons =
         [
@@ -105,14 +105,14 @@ public static partial class Profiles
                     new(SkillId.SigilDeath, 20), new(SkillId.EnhancedEntropy, 20),
                 ]),
         },
-        // A magic immune (every attack of hers is magic): left to the mercenary (the guide's "skip magic immunes").
+        // A magic immune (every attack of theirs is magic): left to the mercenary (the guide's "skip magic immunes").
         Immunity = new ImmunityFallback(Mercenary: true),
         // The Act 2 Might mercenary (offensive), as today's KindFor gave a Warlock and the guide's.
         Mercenary = new MercenaryPlan(MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, AreaId.LutGholein),
         // A caster: healing in the first two columns, mana in the last two.
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
-        // Her own runewords, from the guides (read 2026-12-16; no Maxroll Warlock levelling guide yet): MMOGAH's Abyss Warlock
+        // Their own runewords, from the guides (read 2026-12-16; no Maxroll Warlock levelling guide yet): MMOGAH's Abyss Warlock
         // levelling guide (Stealth early), Icy Veins' and MTMMO's Warlock levelling pages (Leaf, Spirit). Picked before what the
         // scoring alone likes (GearEvaluator.GuidePick).
         GuideRunewords = ["Leaf", "Stealth", "Spirit"],
@@ -121,7 +121,7 @@ public static partial class Profiles
         // (GearEvaluator.NeedsOf's numbers for a Warlock: 2 life a point of Vitality, 1.5 mana a point of Energy.)
         LifePerVitality = 2,
         ManaPerEnergy = 1.5,
-        // A Blade Warp leaves the mana for one Miasma Chains and one Miasma Bolt (those she has), as a Teleport leaves the
+        // A Blade Warp leaves the mana for one Miasma Chains and one Miasma Bolt (those the character has), as a Teleport leaves the
         // Sorceress's.
         MobilityManaReserve = [SkillId.MiasmaChains, SkillId.MiasmaBolt],
         Preview = true,

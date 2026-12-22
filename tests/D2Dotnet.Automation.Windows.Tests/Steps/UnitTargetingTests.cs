@@ -98,10 +98,10 @@ public sealed class UnitTargetingTests
     }
 
     // A slow computer: the portal takes none of the first clicks, then one does it. (Counted, not timed: the test machine is slow too.)
-    // (83 first clicks at the Forgotten Tower's door took her nowhere, made with her still in the Teleport's cast; before, the
+    // (83 first clicks at the Forgotten Tower's door took their nowhere, made with them still in the Teleport's cast; before, the
     // pick-up alone waited it out: 14 lost clicks on items in runs 2658 to 2665.)
     [Fact]
-    public async Task A_click_waits_until_her_cast_is_over_and_no_longer_than_it_lasts()
+    public async Task A_click_waits_until_their_cast_is_over_and_no_longer_than_it_lasts()
     {
         var input = new FakeInput();
         var clock = new GameClock();
@@ -113,7 +113,7 @@ public sealed class UnitTargetingTests
         await targeter.InteractAsync(new UnitRef(UnitType.Tile, new UnitId(3), new Point(52, 49)));
         Assert.True(clock.Time.GetUtcNow() >= over);
 
-        // A cast that never ends (a mode read wrongly): no longer than the cast lasts by her frames.
+        // A cast that never ends (a mode read wrongly): no longer than the cast lasts by their frames.
         var started = clock.Time.GetUtcNow();
         using var stuck = new MemoryUnitTargeter(input, new FakeHook(), 0, Window.Value, () => new Point(50, 50), clock)
         {
@@ -137,7 +137,7 @@ public sealed class UnitTargetingTests
 
         Assert.Equal(taken, clicks);
         Assert.Equal(clicks, input.Sent.Count(s => s == "LeftClick"));
-        // None that is never taken goes on for ever, and none is made when she leaves already.
+        // None that is never taken goes on for ever, and none is made when the character leaves already.
         Assert.True(await targeter.InteractUntilAsync(new UnitRef(UnitType.Object, new UnitId(3), new Point(52, 49)), () => false, TimeSpan.FromSeconds(2)) >= 1);
         Assert.Equal(0, await targeter.InteractUntilAsync(new UnitRef(UnitType.Object, new UnitId(3), new Point(52, 49)), () => true, TimeSpan.FromSeconds(1)));
     }
@@ -187,7 +187,7 @@ public sealed class UnitTargetingTests
 
     // Stage 69 (step 2): ClickTargets is the Windows project's UnitClicks. With the hook in, a unit is clicked through the
     // game's memory (no search on the screen, the recording input told of the unit first); the screen is searched only
-    // without the hook, or when a click asks for it (her corpse's fifth try).
+    // without the hook, or when a click asks for it (their corpse's fifth try).
     [Fact]
     public async Task UnitClicks_clicks_through_memory_with_the_hook_and_searches_nothing()
     {

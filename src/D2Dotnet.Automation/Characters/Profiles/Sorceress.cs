@@ -50,11 +50,11 @@ public static partial class Profiles
                 new(SkillId.FireMastery, 20), new(SkillId.FireBolt, 20),
             ])
         {
-            // The Strength a Sorceress's gear asks at her stage of the game. The guides' end is 156, a Spirit Monarch's
+            // The Strength a Sorceress's gear asks at their stage of the game. The guides' end is 156, a Spirit Monarch's
             // (Icy Veins' Sorceress pages: "enough for gear", the Monarch the most of it); before that what the shields
             // and armour of the difficulty ask: Normal's light ones (a Large Shield 34, Light Plate 41), Nightmare's
             // exceptional ones (a Grim Shield 58, a Mage Plate 55, a Spirit in a Kite Shield's 47 or a Crown Shield's 89
-            // at most), and Hell's elite, from the Monarch's level (54) on. Rising with her level inside each, so a few
+            // at most), and Hell's elite, from the Monarch's level (54) on. Rising with their level inside each, so a few
             // points go there every level.
             StrengthGoal =
             [
@@ -74,9 +74,9 @@ public static partial class Profiles
         // Healing in the first two columns, mana in the last two (a caster lives on it).
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
-        // Her own runewords, from the guides (read 2026-12-16): Maxroll's Sorceress leveling guide (Stealth, Lore, Spirit,
+        // Their own runewords, from the guides (read 2026-12-16): Maxroll's Sorceress leveling guide (Stealth, Lore, Spirit,
         // Ancients' Pledge; Ground and Temper against lightning or fire); GamerGuides' beginner Sorceress (Leaf, Lore, Stealth,
-        // Spirit). Not Peace: its +2 are the Amazon's, and it costs her Stealth's cast rate (she wore it from 17:35 on
+        // Spirit). Not Peace: its +2 are the Amazon's, and it costs their Stealth's cast rate (the character wore it from 17:35 on
         // 16 December). Picked before what the scoring alone likes (GearEvaluator.GuidePick).
         GuideRunewords = ["Stealth", "Lore", "Spirit", "Ancients' Pledge", "Leaf", "Ground", "Temper"],
         // (GearEvaluator.NeedsOf's numbers for a Sorceress: 2 life a point of Vitality, 2 mana a point of Energy.)
@@ -87,24 +87,24 @@ public static partial class Profiles
         // Sorceress guide (read 2026-12-16): "purchase a Lower Resist Charge Wand from Nightmare Drognan ... great for breaking
         // some Immune and highly Resistant monsters"; gamerguides' "How to deal with monster immunities" the same, at a fifth
         // of its strength on an immune one (CurseMarks.Cursed): it breaks those just over 100, such as Hell's fire immunes
-        // with 100 to 110, not the Countess (fire 108 with her fire enchantment, cold 130: monstats' corruptrogue3).
+        // with 100 to 110, not the Countess (fire 108 with their fire enchantment, cold 130: monstats' corruptrogue3).
         Immunity = new ImmunityFallback(Curses: [SkillId.LowerResist], Mercenary: true),
         LifeShare = SkillId.StaticField,
-        // A Teleport leaves the mana for one Fire Ball and one Meteor (those she has): hops spent her mana, and she met
+        // A Teleport leaves the mana for one Fire Ball and one Meteor (those the character has): hops spent their mana, and the character met
         // Diablo at 2%.
         MobilityManaReserve = [SkillId.FireBall, SkillId.Meteor],
-        // Her own fire on the ground, which does not hurt her (a sorceress's Fire Wall, Blaze, Meteor's flames).
+        // Their own fire on the ground, which does not hurt them (a sorceress's Fire Wall, Blaze, Meteor's flames).
         OwnGroundFire = SorceressGroundFire,
-        // (Stage 43's behaviour: commit.) Frozen Armor kept up: her plan puts a point in it early (the third step), and
+        // (Stage 43's behaviour: commit.) Frozen Armor kept up: their plan puts a point in it early (the third step), and
         // the guides keep it on every Sorceress (Maxroll's Sorceress leveling and Blizzard guides: Frozen Armor 1); a
-        // melee monster that hits her is frozen, and her defense is raised. Put on when she arrives in an area, before a
+        // melee monster that hits them is frozen, and their defense is raised. Put on when the character arrives in an area, before a
         // boss, and when it wears off on the way.
         Buffs = [new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)],
     };
 
     /// <summary>
-    /// The Fire Sorceress until Hell's Den of Evil, whose reset makes her an Orb and Fire Ball Sorceress: two elements, so
-    /// that nothing on Hell's way to Baal is immune to her. Never played unless it is registered (the SampleBot's
+    /// The Fire Sorceress until Hell's Den of Evil, whose reset makes them an Orb and Fire Ball Sorceress: two elements, so
+    /// that nothing on Hell's way to Baal is immune to them. Never played unless it is registered (the SampleBot's
     /// <c>--hell-respec</c>): a reset cannot be undone. Once used, it stays registered, for the points still to come.
     /// </summary>
     /// <remarks>
@@ -138,7 +138,7 @@ public static partial class Profiles
         },
         Phases =
         [
-            // (Ice Bolt last: the cold she has while the Orb cools down at one immune to fire; with the table of three she stood
+            // (Ice Bolt last: the cold the character has while the Orb cools down at one immune to fire; with the table of three the character stood
             // 0.6 to 1.2 s between Orbs at Travincal's fire immune Zealots, 17 December 2026.)
             new CombatPhase(SkillId.FrozenOrb, FireSorceress.Style, new SkillTable([SkillId.FrozenOrb, SkillId.FireBall, SkillId.FireBolt, SkillId.IceBolt])
             {

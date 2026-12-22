@@ -44,7 +44,7 @@ public sealed class HeldUpWatchTests
     [InlineData(AreaId.LutGholein, AreaId.TalRashasTomb1, true)]
     [InlineData(AreaId.LutGholein, AreaId.KurastDocks, false)]
     [InlineData(AreaId.TalRashasTomb1, AreaId.LutGholein, false)]
-    public async Task Held_up_she_waits_in_town_before_she_goes_out(AreaId here, AreaId to, bool waits)
+    public async Task Held_up_the_character_waits_in_town_before_the_character_goes_out(AreaId here, AreaId to, bool waits)
     {
         var clock = new FakeClock();
         var watch = new HeldUpWatch(clock.Time);

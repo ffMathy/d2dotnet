@@ -39,9 +39,9 @@ public enum StepKind
 }
 
 /// <summary>
-/// A safe point a step reaches: what she does next, in a player's words, and as facts (what kind of step, at whom, where).
+/// A safe point a step reaches: what the character does next, in a player's words, and as facts (what kind of step, at whom, where).
 /// </summary>
-/// <param name="Doing">What she does next, for the panel ("picking up the Ring"); empty for a safe point inside a step the panel already tells.</param>
+/// <param name="Doing">What the character does next, for the panel ("picking up the Ring"); empty for a safe point inside a step the panel already tells.</param>
 public readonly record struct Checkpoint(string Doing)
 {
     /// <summary>What kind of step comes next.</summary>
@@ -169,7 +169,7 @@ public sealed class StepScope(IActivityReporter? reporter = null)
     /// One action as a run of one step: <paramref name="doing"/> told on the panel (under <paramref name="because"/> when
     /// given) while it runs, the step before it put back after.
     /// </summary>
-    /// <param name="doing">What she does, in a player's words.</param>
+    /// <param name="doing">What the character does, in a player's words.</param>
     /// <param name="act">The action.</param>
     /// <param name="because">Why, as a task of the panel's tree; null: none of its own.</param>
     /// <param name="cancellationToken">The host's token.</param>
@@ -186,8 +186,8 @@ public sealed class StepScope(IActivityReporter? reporter = null)
         }, cancellationToken: cancellationToken);
     }
 
-    /// <summary>A checkpoint: what she does next, told on the panel, where the run may break off.</summary>
-    /// <param name="next">What she does next.</param>
+    /// <summary>A checkpoint: what the character does next, told on the panel, where the run may break off.</summary>
+    /// <param name="next">What the character does next.</param>
     /// <param name="cancellationToken">The host's token.</param>
     public async ValueTask MarkAsync(Checkpoint next, CancellationToken cancellationToken = default)
     {

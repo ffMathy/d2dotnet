@@ -103,7 +103,7 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
 
     /// <summary>
     /// True when one of its skills lays a curse (skills.txt's <c>auratargetstate</c> a state states.txt's <c>curse</c> marks): the
-    /// Oblivion Knights' Decrepify, the Succubus witches' Amplify Damage and Weaken. Killed first: what they leave of her
+    /// Oblivion Knights' Decrepify, the Succubus witches' Amplify Damage and Weaken. Killed first: what they leave of them
     /// defences is what all the others hit.
     /// </summary>
     public bool Curses { get; init; }
@@ -390,7 +390,7 @@ public sealed record SkillInfo(SkillId Id, string Name, string CharacterClass, s
     public IReadOnlyList<SkillId> RequiredSkills { get; init; } = Array.Empty<SkillId>();
 
     /// <summary>
-    /// The item types the weapon in her hand must be of to cast the skill: the <c>itypea1</c> to <c>itypea3</c> columns
+    /// The item types the weapon in their hand must be of to cast the skill: the <c>itypea1</c> to <c>itypea3</c> columns
     /// (<c>miss</c> for a bow's arrows, <c>jave</c> for a javelin's, <c>mele</c> for a swing); empty when any weapon, or
     /// none, will do (a spell). (Stage 47 of the architecture's migration: the Amazon's bows and javelins.)
     /// </summary>

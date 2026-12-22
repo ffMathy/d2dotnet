@@ -73,12 +73,12 @@ internal static class StepRoles
     #endregion
 
     #region ISkillSelection
-    // Her left button a plain attack, as the pick-up of a corpse wants it.
+    // Them left button a plain attack, as the pick-up of a corpse wants it.
     public static bool PlainLeftButton(ISkillSelection skills) => skills.MakeLeftAttack();
     #endregion
 
     #region IStallWatch
-    // What the game made of a step that did not move her: watched from before the click, told after it.
+    // What the game made of a step that did not move them: watched from before the click, told after it.
     public static string WhyStuck(IStallWatch watch, IGameState state, Action step)
     {
         var told = watch.Watch();
@@ -88,13 +88,13 @@ internal static class StepRoles
     #endregion
 
     #region IUnitClicks
-    // Opens a chest she stands by: the unit is targeted through the game's memory, not searched for on the screen.
+    // Opens a chest the character stands by: the unit is targeted through the game's memory, not searched for on the screen.
     public static Task<bool> OpenAsync(IUnitClicks clicks, GameObject chest, CancellationToken cancellationToken) =>
         clicks.ClickAsync(new UnitRef(UnitType.Object, chest.Id, chest.Position, "chest"), cancellationToken: cancellationToken);
     #endregion
 
     #region IRepeatedUnitClicks
-    // Into a portal as soon as the game lets her: clicked on from the first sight of it, until she is elsewhere.
+    // Into a portal as soon as the game lets them: clicked on from the first sight of it, until the character is elsewhere.
     public static Task<int> EnterAsync(IRepeatedUnitClicks clicks, IGameState state, GameObject portal, CancellationToken cancellationToken)
     {
         var from = state.Player.Area;
@@ -126,7 +126,7 @@ internal static class StepRoles
     #endregion
 
     #region IWaypointMenu
-    // With the waypoint's menu open: the destination picked, the menu closed when it did not take her.
+    // With the waypoint's menu open: the destination picked, the menu closed when it did not take them.
     public static async Task<bool> TakeAsync(IWaypointMenu menu, AreaId destination, CancellationToken cancellationToken)
     {
         if (await menu.ChooseAsync(destination, cancellationToken))
@@ -158,7 +158,7 @@ public sealed class ClickLog(TextWriter output) : ITargetObserver
     // A command that is a task of the panel's tree while it runs.
     public sealed record IdentifyAll : ITellsPanel
     {
-        public string Doing => "identifying her finds";
+        public string Doing => "identifying their finds";
     }
     #endregion
 
@@ -189,7 +189,7 @@ public sealed class ClickLog(TextWriter output) : ITargetObserver
     #endregion
 
     #region ILeavesTidy
-    // A command after which nothing is left on her cursor and no panel open, however it ended.
+    // A command after which nothing is left on their cursor and no panel open, however it ended.
     public sealed record SortTheBag : ILeavesTidy;
     #endregion
 

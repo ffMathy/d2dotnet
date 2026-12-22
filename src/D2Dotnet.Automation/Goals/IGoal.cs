@@ -23,7 +23,7 @@ namespace D2Dotnet.Automation.Goals;
 /// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IGoal"/></example>
 public interface IGoal
 {
-    /// <summary>What she is after, as a player says it ("every quest up to Hell").</summary>
+    /// <summary>What the character is after, as a player says it ("every quest up to Hell").</summary>
     string Name { get; }
 
     /// <summary>True when it is reached: asked when its run has ended.</summary>

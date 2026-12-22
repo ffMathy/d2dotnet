@@ -19,7 +19,7 @@ public sealed class Act2QuestsTests
     private static readonly ActivityContext Context = new(new ActivityReporter());
 
     [Fact]
-    public async Task Radament_is_found_where_the_sewers_place_him_and_Atma_told()
+    public async Task Radament_is_found_where_the_sewers_place_them_and_Atma_told()
     {
         var (bot, services, log) = World(AreaId.LutGholein);
         bot.MonsterPresets[MonsterId.Radament] = new Point(1300, 1200);
@@ -163,7 +163,7 @@ public sealed class Act2QuestsTests
         Assert.Equal([$"To Horazon's Journal at {new Point(1500, 1500)}.", "The Summoner found.", "The Summoner killed.", "Looted the Summoner: nothing lay there."], log.Lines);
         Assert.Equal(["Act2.ToCanyon"], bot.Clock.Waits);
 
-        // Done once the log moved on and the canyon's waypoint is hers.
+        // Done once the log moved on and the canyon's waypoint is theirs.
         bot.SetQuest(QuestId.Act2TheSummoner, QuestStatus.RewardPending);
         Assert.False(quest.IsDone(Context));
         bot.Have.Add(AreaId.CanyonOfTheMagi);
@@ -171,7 +171,7 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public async Task In_the_sanctuary_already_she_goes_on_to_the_journal_and_without_it_she_is_stuck()
+    public async Task In_the_sanctuary_already_the_character_goes_on_to_the_journal_and_without_it_the_character_is_stuck()
     {
         var (bot, services, _) = World(AreaId.ArcaneSanctuary);
         SanctuaryWorld(bot);
@@ -184,7 +184,7 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public async Task A_journal_portal_that_does_not_take_her_is_stuck()
+    public async Task A_journal_portal_that_does_not_take_them_is_stuck()
     {
         var (bot, services, _) = World(AreaId.ArcaneSanctuary);
         SanctuaryWorld(bot);
@@ -237,7 +237,7 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public async Task Without_the_canyon_s_waypoint_she_goes_through_the_sanctuary_first_leaving_the_Summoner()
+    public async Task Without_the_canyon_s_waypoint_the_character_goes_through_the_sanctuary_first_leaving_the_Summoner()
     {
         var (bot, services, _) = World(AreaId.LutGholein);
         TombWorld(bot);
@@ -251,7 +251,7 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public async Task The_staff_placed_before_she_walks_to_the_orifice_and_goes_down()
+    public async Task The_staff_placed_before_the_character_walks_to_the_orifice_and_goes_down()
     {
         var (bot, services, _) = World(AreaId.LutGholein);
         TombWorld(bot);
@@ -268,7 +268,7 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public async Task Back_through_her_portal_she_fights_Duriel_where_she_left_him()
+    public async Task Back_through_their_portal_the_character_fights_Duriel_where_the_character_left_them()
     {
         var (bot, services, _) = World(AreaId.LutGholein);
         TombWorld(bot);
@@ -282,7 +282,7 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public async Task From_another_act_she_goes_to_Lut_Gholein_first_and_with_no_tomb_placing_the_orifice_she_stops()
+    public async Task From_another_act_the_character_goes_to_Lut_Gholein_first_and_with_no_tomb_placing_the_orifice_the_character_stops()
     {
         var (bot, services, _) = World(AreaId.RogueEncampment);
         bot.Act = ActId.Act1;
@@ -326,7 +326,7 @@ public sealed class Act2QuestsTests
     // done; the Warlock's flags, 19 December 2026.)
     [InlineData(QuestStatus.QuestInitiated | QuestStatus.InProgress1, false)]
     [InlineData(QuestStatus.QuestInitiated | QuestStatus.EnterFirstArea | QuestStatus.InProgress1, true)]
-    public void The_Seven_Tombs_are_done_once_the_goal_is_met_or_Tyrael_sends_her_to_Meshif(QuestStatus status, bool done)
+    public void The_Seven_Tombs_are_done_once_the_goal_is_met_or_Tyrael_sends_them_to_Meshif(QuestStatus status, bool done)
     {
         var (bot, services, _) = World(AreaId.LutGholein);
         bot.SetQuest(QuestId.Act2TheSevenTombs, status);
@@ -380,8 +380,8 @@ public sealed class Act2QuestsTests
         bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Summoner, new Point(1510, 1500)) });
     }
 
-    // Tal Rasha's third tomb places the orifice; she carries the staff; its click opens the panel, the button takes the
-    // staff (the quest log moves on), the way down shows and takes her to Duriel, who waits there; Tyrael and Jerhyn move
+    // Tal Rasha's third tomb places the orifice; the character carries the staff; its click opens the panel, the button takes the
+    // staff (the quest log moves on), the way down shows and takes them to Duriel, who waits there; Tyrael and Jerhyn move
     // the Seven Tombs on.
     private static void TombWorld(FakeQuestBot bot)
     {

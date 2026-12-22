@@ -16,7 +16,7 @@ public sealed class GoldAtTheStashTests
     [InlineData(1_000, 40_000, 90_000, false)] // the personal tab pays
     [InlineData(1_000, 0, 90_000, true)]
     [InlineData(1_000, 2_000, 0, false)] // nothing to take out
-    public async Task She_goes_to_the_stash_for_a_purchase_only_when_its_shared_pages_hold_what_she_lacks(int carried, int personal, int shared, bool goes)
+    public async Task The_character_goes_to_the_stash_for_a_purchase_only_when_its_shared_pages_hold_what_the_character_lacks(int carried, int personal, int shared, bool goes)
     {
         var bank = new NoBank();
         var game = new FakeGame

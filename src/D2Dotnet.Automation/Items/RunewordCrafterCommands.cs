@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Steps.Commands;
 
 namespace D2Dotnet.Automation.Items;
 
-/// <summary>Every runeword her runes make in the bases she has made, worn when an upgrade: true when one was made.</summary>
+/// <summary>Every runeword their runes make in the bases the character has made, worn when an upgrade: true when one was made.</summary>
 public sealed record MakeRunewords : ITellsPanel
 {
     /// <inheritdoc/>

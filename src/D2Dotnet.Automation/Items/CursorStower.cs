@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Items;
 // Moved verbatim at stage 69 (step 14) of the architecture's migration from the SampleBot's TownChores (StowCursorItemAsync, and
 // its ClosePanelsAsync, which the town services asked through ILegacyTownServices.StowCursorAndClosePanelsAsync and the
 // mercenary through ILegacyMercenary.StowCursorItemAsync). What they asked of the bot is given to it: the reader, the
-// inventory panel, her (Bot.Player, which beats the heartbeat), the aim at her feet and the click that drops, the panels'
+// inventory panel, them (Bot.Player, which beats the heartbeat), the aim at their feet and the click that drops, the panels'
 // close and the failures pictured. The visit's panels' clicks are passed in (the GameUi the town chores clicked through).
 // The log line goes through ILogger in the same words; the wait is the town's (TownChores.Wait's loop, on the game's
 // clock, under the same name).

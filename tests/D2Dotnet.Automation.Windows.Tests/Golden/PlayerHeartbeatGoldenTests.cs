@@ -8,8 +8,8 @@ namespace D2Dotnet.Automation.Tests.Golden;
 /// <summary>
 /// Bot.Player() after stage 16 of the architecture's migration (the heartbeat and the cached state) against what it did before,
 /// over every recorded moment: it returns the moment's player from one read of the game per call (each call still
-/// reads afresh), notes the area she came into and publishes it, and a dead player throws <c>Died</c> (now the
-/// library's <see cref="CharacterDiedException"/>) with the same message, after a "died" key moment, unless she is
+/// reads afresh), notes the area the character came into and publishes it, and a dead player throws <c>Died</c> (now the
+/// library's <see cref="CharacterDiedException"/>) with the same message, after a "died" key moment, unless the character is
 /// being brought back to life. The old exception names are the library's types.
 /// </summary>
 public sealed class PlayerHeartbeatGoldenTests
@@ -31,7 +31,7 @@ public sealed class PlayerHeartbeatGoldenTests
             var test = GoldenServices.At(moment);
             var entered = new List<AreaEntered>();
             test.Get<AutomationEventBus>().Subscribe<AreaEntered>(entered.Add);
-            test.Get<D2Dotnet.Automation.Survival.SurvivalCheck>().ChecksAtBeats = false; // (its decision reads her once more)
+            test.Get<D2Dotnet.Automation.Survival.SurvivalCheck>().ChecksAtBeats = false; // (its decision reads them once more)
             var dead = (moment.Player.GetStat(StatId.Life) ?? 0) == 0;
             if (dead)
             {

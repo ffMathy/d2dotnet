@@ -71,7 +71,7 @@ public sealed class PersistentStoresTests : IDisposable
     }
 
     [Fact]
-    public void A_kind_strikes_its_high_share_never_under_a_fight_she_died_in_and_one_not_met_takes_its_way_of_fighting_s()
+    public void A_kind_strikes_its_high_share_never_under_a_fight_the_character_died_in_and_one_not_met_takes_its_way_of_fighting_s()
     {
         StrikeShares Shares() => new(_data, () => ("Testing", Difficulty.Nightmare), kind => kind == MonsterId.FallenShaman);
         var shares = Shares();
@@ -84,7 +84,7 @@ public sealed class PersistentStoresTests : IDisposable
         // A kind not met: that of its way of fighting; one that shoots, with nobody of its way met: all the time.
         Assert.Equal(0.8, shares.Of(MonsterId.Fallen), 3);
         Assert.Equal(1, shares.Of(MonsterId.FallenShaman));
-        // She died where it struck all the time.
+        // The character died where it struck all the time.
         shares.Note(MonsterId.Zombie, 10, 10, died: true);
         Assert.Equal(1, shares.Of(MonsterId.Zombie), 3);
     }

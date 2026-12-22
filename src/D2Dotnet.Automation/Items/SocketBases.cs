@@ -17,8 +17,8 @@ public enum SocketRoute
 
 /// <summary>The base that Larzuk's sockets are for.</summary>
 /// <remarks>
-/// Default <see cref="RunewordPlanner"/>: a plain base that gets exactly the sockets of the best runeword her runes make, or
-/// none (the reward keeps until she has one). Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// Default <see cref="RunewordPlanner"/>: a plain base that gets exactly the sockets of the best runeword their runes make, or
+/// none (the reward keeps until the character has one). Register one of your own before <c>AddD2Automation</c>, and every consumer
 /// takes it.
 /// </remarks>
 /// <example><code source="../../../docs/samples/Roles/ItemRoles.cs" region="ISocketBases"/></example>

@@ -213,7 +213,7 @@ internal static class TipWords
 
     private static List<TipLine> Of(WishGoal goal)
     {
-        var lines = new List<TipLine> { One(goal.What, ColourOf(goal.Tone)), One(goal.ForMercenary ? "for the mercenary" : "for her", Dim) };
+        var lines = new List<TipLine> { One(goal.What, ColourOf(goal.Tone)), One(goal.ForMercenary ? "for the mercenary" : "for them", Dim) };
         lines.AddRange(goal.Has.Select(p => One($"Has {Counted(p)}", Green)));
         lines.AddRange(goal.Missing.Select(p => One($"Needs {Counted(p)}", Red)));
         return lines;

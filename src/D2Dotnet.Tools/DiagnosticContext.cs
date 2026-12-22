@@ -47,7 +47,7 @@ public sealed class DiagnosticContext : IDisposable
     public GameInstall Install => _install ??= GameInstall.Open(InstallPath);
 
     /// <summary>
-    /// The running game, attached read only (on first use): its process and reader, her act's map and the walkable grid.
+    /// The running game, attached read only (on first use): its process and reader, their act's map and the walkable grid.
     /// Throws when the game is not running.
     /// </summary>
     public LiveGame Live => _live ??= LiveGame.Attach(Install, Folder, Error);

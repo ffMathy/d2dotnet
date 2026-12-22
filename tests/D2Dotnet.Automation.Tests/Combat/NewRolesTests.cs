@@ -14,12 +14,12 @@ namespace D2Dotnet.Automation.Tests.Combat;
 /// turn, in the open) and <see cref="RangedPositioning"/>'s place among them; <see cref="TrapPlacement"/> (the spot, the
 /// count, the skill); <see cref="ProfileBuffs"/> and <see cref="ProfileSummons"/> (what is due, when);
 /// <see cref="ProfileImmunityPolicy"/> (the section's order); <see cref="ForCombatKinds"/> (a ranged build's tactics off
-/// for a melee one); <see cref="SkillCast"/> (a cast at herself, a unit, none without a key); the bind list with buffs;
+/// for a melee one); <see cref="SkillCast"/> (a cast at themselves, a unit, none without a key); the bind list with buffs;
 /// and the Fire Sorceress unchanged by all of it until Frozen Armor.
 /// </summary>
 public sealed class NewRolesTests
 {
-    private static readonly Point Her = new(100, 100);
+    private static readonly Point Character = new(100, 100);
 
     // ---- GenericProfile ----
 
@@ -50,7 +50,7 @@ public sealed class NewRolesTests
         var provider = new CharacterProfileProvider();
         Assert.Equal(CombatKind.Melee, provider.For((CharacterClass)99).Style.Kind);
         Assert.Same(Profiles.FireSorceress, provider.For(CharacterClass.Sorceress));
-        // (Stage 44: and the Paladin his Hammerdin.)
+        // (Stage 44: and the Paladin their Hammerdin.)
         Assert.Same(Profiles.Hammerdin, provider.For(CharacterClass.Paladin));
         foreach (var known in Enum.GetValues<CharacterClass>().Where(c => !Profiles.Builtin.ContainsKey(c)))
             Assert.Equal(Profiles.Generic(known).Style, provider.For(known).Style);
@@ -62,7 +62,7 @@ public sealed class NewRolesTests
     public void A_swing_reaches_within_the_profile_s_reach_and_not_through_a_wall()
     {
         var melee = new MeleePositioning(new CharacterProfileProvider([Profiles.GenericProfile(CharacterClass.Paladin)]));
-        var paladin = Player(CharacterClass.Paladin, Her);
+        var paladin = Player(CharacterClass.Paladin, Character);
         Assert.Equal(3, melee.ReachOf(paladin));
         Assert.True(melee.HasShot(paladin, Foe(1, new Point(102, 100)), Open()));
         Assert.False(melee.HasShot(paladin, Foe(1, new Point(105, 100)), Open()));
@@ -74,13 +74,13 @@ public sealed class NewRolesTests
     public void Out_of_reach_the_spot_is_the_nearest_in_reach_by_the_walk_round_a_wall()
     {
         var melee = new MeleePositioning(new CharacterProfileProvider([Profiles.GenericProfile(CharacterClass.Paladin)]));
-        var paladin = Player(CharacterClass.Paladin, Her);
+        var paladin = Player(CharacterClass.Paladin, Character);
         var target = Foe(1, new Point(110, 100));
         var spot = melee.SpotToAttackFrom(paladin, target, Open());
         Assert.NotNull(spot);
         Assert.True(spot!.Value.DistanceTo(target.Position) <= 3);
-        Assert.Equal(Her, melee.SpotToAttackFrom(paladin, Foe(1, new Point(102, 100)), Open()));
-        // A wall between with a gap at its south end: the spot is still within reach and on her side of nothing.
+        Assert.Equal(Character, melee.SpotToAttackFrom(paladin, Foe(1, new Point(102, 100)), Open()));
+        // A wall between with a gap at its south end: the spot is still within reach and on their side of nothing.
         var grid = Walled(105, 106, 0, 104);
         var round = melee.SpotToAttackFrom(paladin, target, grid);
         Assert.NotNull(round);
@@ -94,18 +94,18 @@ public sealed class NewRolesTests
     [Fact]
     public void The_target_is_on_the_spiral_from_1_to_3_and_a_half_with_nothing_between()
     {
-        Assert.True(HammerPositioning.OnSpiral(Her, new Point(102, 100), Open()));
-        Assert.True(HammerPositioning.OnSpiral(Her, new Point(103, 100), Open()));
-        Assert.False(HammerPositioning.OnSpiral(Her, Her, Open()));
-        Assert.False(HammerPositioning.OnSpiral(Her, new Point(106, 100), Open()));
-        Assert.False(HammerPositioning.OnSpiral(Her, new Point(102, 100), Walled(101, 102, 90, 110, CollisionMap.BlockPlayer | CollisionMap.MissileBarrier)));
+        Assert.True(HammerPositioning.OnSpiral(Character, new Point(102, 100), Open()));
+        Assert.True(HammerPositioning.OnSpiral(Character, new Point(103, 100), Open()));
+        Assert.False(HammerPositioning.OnSpiral(Character, Character, Open()));
+        Assert.False(HammerPositioning.OnSpiral(Character, new Point(106, 100), Open()));
+        Assert.False(HammerPositioning.OnSpiral(Character, new Point(102, 100), Walled(101, 102, 90, 110, CollisionMap.BlockPlayer | CollisionMap.MissileBarrier)));
     }
 
     [Fact]
-    public void She_stands_in_the_open_for_the_hammers_and_by_a_wall_only_when_there_is_no_open_spot()
+    public void The_character_stands_in_the_open_for_the_hammers_and_by_a_wall_only_when_there_is_no_open_spot()
     {
         var hammers = new HammerPositioning();
-        var paladin = Player(CharacterClass.Paladin, Her);
+        var paladin = Player(CharacterClass.Paladin, Character);
         var target = Foe(1, new Point(110, 100));
         var spot = hammers.SpotToAttackFrom(paladin, target, Open());
         Assert.NotNull(spot);
@@ -113,7 +113,7 @@ public sealed class NewRolesTests
         Assert.True(HammerPositioning.IsOpen(spot.Value, Open()));
         // A corridor 3 wide (rows 99 to 101): no open spot, a spot in it all the same.
         var corridor = Corridor(99, 101);
-        Assert.False(HammerPositioning.IsOpen(Her, corridor));
+        Assert.False(HammerPositioning.IsOpen(Character, corridor));
         var inCorridor = hammers.SpotToAttackFrom(paladin, target, corridor);
         Assert.NotNull(inCorridor);
         Assert.True(HammerPositioning.OnSpiral(inCorridor!.Value, target.Position, corridor));
@@ -123,10 +123,10 @@ public sealed class NewRolesTests
     // ---- TrapPlacement ----
 
     [Fact]
-    public void Traps_go_by_the_target_on_the_line_to_her_five_at_most()
+    public void Traps_go_by_the_target_on_the_line_to_their_five_at_most()
     {
         var target = new Point(110, 100);
-        Assert.Equal(new Point(107, 100), TrapPlacement.Spot(Her, target, Open()));
+        Assert.Equal(new Point(107, 100), TrapPlacement.Spot(Character, target, Open()));
         Assert.Equal(target, TrapPlacement.Spot(new Point(108, 100), target, Open()));
         var spot = new Point(107, 100);
         Monster Sentry(uint id, Point at) => Foe(id, at) with { Class = MonsterId.LightningSentry };
@@ -134,10 +134,10 @@ public sealed class NewRolesTests
         Assert.Equal(3, TrapPlacement.Missing(SkillId.LightningSentry, spot, [Sentry(1, spot), Sentry(2, new Point(108, 101)), Sentry(3, new Point(130, 100))]));
         Assert.Equal(0, TrapPlacement.Missing(SkillId.LightningSentry, spot, Enumerable.Range(1, 6).Select(i => Sentry((uint)i, spot))));
         Assert.Equal(0, TrapPlacement.Missing(SkillId.FireBall, spot, []));
-        // The first trap of the table she can lay.
+        // The first trap of the table the character can lay.
         Assert.Equal(SkillId.DeathSentry, TrapPlacement.SkillFrom([SkillId.FireBlast, SkillId.LightningSentry, SkillId.DeathSentry], s => s != SkillId.LightningSentry));
         Assert.Null(TrapPlacement.SkillFrom([SkillId.FireBlast], _ => true));
-        // Her traps are never targets.
+        // Their traps are never targets.
         Assert.True(Sentry(1, spot).IsPet);
         Assert.False(Sentry(1, spot).IsEnemy);
     }
@@ -148,13 +148,13 @@ public sealed class NewRolesTests
     public void A_buff_is_due_when_its_state_is_missing_from_its_level_out_of_town_with_the_skill_and_the_mana()
     {
         var armored = Profiles.FireSorceress with { Buffs = [new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor, From: 5)] };
-        var her = Player(CharacterClass.Sorceress, Her, level: 10, skills: [SkillId.FrozenArmor]);
-        Assert.Equal([SkillId.FrozenArmor], ProfileBuffs.Due(armored, her, _ => true).Select(b => b.Skill));
-        Assert.Empty(ProfileBuffs.Due(armored, her with { States = [StateId.FrozenArmor] }, _ => true));
-        Assert.Empty(ProfileBuffs.Due(armored, her with { Area = AreaId.RogueEncampment }, _ => true));
-        Assert.Empty(ProfileBuffs.Due(armored, her, _ => false));
-        Assert.Empty(ProfileBuffs.Due(armored, Player(CharacterClass.Sorceress, Her, level: 4, skills: [SkillId.FrozenArmor]), _ => true));
-        Assert.Empty(ProfileBuffs.Due(armored, Player(CharacterClass.Sorceress, Her, level: 10), _ => true));
+        var character = Player(CharacterClass.Sorceress, Character, level: 10, skills: [SkillId.FrozenArmor]);
+        Assert.Equal([SkillId.FrozenArmor], ProfileBuffs.Due(armored, character, _ => true).Select(b => b.Skill));
+        Assert.Empty(ProfileBuffs.Due(armored, character with { States = [StateId.FrozenArmor] }, _ => true));
+        Assert.Empty(ProfileBuffs.Due(armored, character with { Area = AreaId.RogueEncampment }, _ => true));
+        Assert.Empty(ProfileBuffs.Due(armored, character, _ => false));
+        Assert.Empty(ProfileBuffs.Due(armored, Player(CharacterClass.Sorceress, Character, level: 4, skills: [SkillId.FrozenArmor]), _ => true));
+        Assert.Empty(ProfileBuffs.Due(armored, Player(CharacterClass.Sorceress, Character, level: 10), _ => true));
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class NewRolesTests
             Assert.Empty(CharacterProfileProvider.Default.For(characterClass).Buffs);
         Assert.Equal([new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24)], Profiles.Hammerdin.Buffs);
         Assert.Equal([new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)], Profiles.FireSorceress.Buffs);
-        // Bound after her attacks (and her wand's Lower Resist, since 2026-12-16, after it); Teleport and the tome first of all
+        // Bound after their attacks (and their wand's Lower Resist, since 2026-12-16, after it); Teleport and the tome first of all
         // since 17 December 2026.
         Assert.Equal([SkillId.FrozenArmor, SkillId.LowerResist, SkillId.StaticField], SkillTableAttack.SkillsToBind(CharacterClass.Sorceress, [SkillId.Teleport]).TakeLast(3));
     }
@@ -180,17 +180,17 @@ public sealed class NewRolesTests
         {
             Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem] }],
         };
-        var her = Player(CharacterClass.Necromancer, Her, level: 10, skills: [SkillId.ClayGolem]);
+        var character = Player(CharacterClass.Necromancer, Character, level: 10, skills: [SkillId.ClayGolem]);
         var golem = Foe(7, new Point(103, 100)) with { Class = MonsterId.ClayGolem };
-        Assert.Equal([(SkillId.ClayGolem, 1)], ProfileSummons.Due(necro, her, [], false, BuffMoment.Lapsed, _ => true).Select(d => (d.Spec.Skill, d.Missing)));
-        Assert.Empty(ProfileSummons.Due(necro, her, [golem], false, BuffMoment.Lapsed, _ => true));
+        Assert.Equal([(SkillId.ClayGolem, 1)], ProfileSummons.Due(necro, character, [], false, BuffMoment.Lapsed, _ => true).Select(d => (d.Spec.Skill, d.Missing)));
+        Assert.Empty(ProfileSummons.Due(necro, character, [golem], false, BuffMoment.Lapsed, _ => true));
         // One left far behind is not counted.
-        Assert.Single(ProfileSummons.Due(necro, her, [golem with { Position = new Point(160, 100) }], false, BuffMoment.Lapsed, _ => true));
-        Assert.Empty(ProfileSummons.Due(necro, her, [], true, BuffMoment.Lapsed, _ => true));
-        Assert.Single(ProfileSummons.Due(necro, her, [], true, BuffMoment.BeforeBoss, _ => true));
-        Assert.Empty(ProfileSummons.Due(necro, her with { Area = AreaId.RogueEncampment }, [], false, BuffMoment.Lapsed, _ => true));
-        Assert.Empty(ProfileSummons.Due(necro, her, [], false, BuffMoment.Lapsed, _ => false));
-        Assert.Empty(ProfileSummons.Due(Profiles.FireSorceress, Player(CharacterClass.Sorceress, Her, level: 10), [], false, BuffMoment.BeforeBoss, _ => true));
+        Assert.Single(ProfileSummons.Due(necro, character, [golem with { Position = new Point(160, 100) }], false, BuffMoment.Lapsed, _ => true));
+        Assert.Empty(ProfileSummons.Due(necro, character, [], true, BuffMoment.Lapsed, _ => true));
+        Assert.Single(ProfileSummons.Due(necro, character, [], true, BuffMoment.BeforeBoss, _ => true));
+        Assert.Empty(ProfileSummons.Due(necro, character with { Area = AreaId.RogueEncampment }, [], false, BuffMoment.Lapsed, _ => true));
+        Assert.Empty(ProfileSummons.Due(necro, character, [], false, BuffMoment.Lapsed, _ => false));
+        Assert.Empty(ProfileSummons.Due(Profiles.FireSorceress, Player(CharacterClass.Sorceress, Character, level: 10), [], false, BuffMoment.BeforeBoss, _ => true));
     }
 
     // ---- ProfileImmunityPolicy ----
@@ -203,9 +203,9 @@ public sealed class NewRolesTests
         foreach (var characterClass in Enum.GetValues<CharacterClass>().Where(c => !D2Dotnet.Automation.Tests.Characters.NewBuilds.Has(c)))
         {
             var policy = new ProfileImmunityPolicy();
-            // (The Sorceress's since 2026-12-14: the Grand Vizier of Chaos is immune to fire in every game of Nightmare. Her
+            // (The Sorceress's since 2026-12-14: the Grand Vizier of Chaos is immune to fire in every game of Nightmare. Them
             // Lower Resist since 2026-12-16 is a wand's on the swap, which this policy is not told of: the mercenary.)
-            Assert.Equal(characterClass == CharacterClass.Sorceress ? ImmunityPlan.Mercenary : ImmunityPlan.Skip, policy.Plan(Context(Player(characterClass, Her, level: 30)), Foe(1, new Point(105, 100))));
+            Assert.Equal(characterClass == CharacterClass.Sorceress ? ImmunityPlan.Mercenary : ImmunityPlan.Skip, policy.Plan(Context(Player(characterClass, Character, level: 30)), Foe(1, new Point(105, 100))));
         }
     }
 
@@ -218,32 +218,32 @@ public sealed class NewRolesTests
         };
         var provider = new CharacterProfileProvider([amazon]);
         var target = Foe(1, new Point(105, 100));
-        var her = Player(CharacterClass.Amazon, Her, level: 30, skills: [SkillId.FireArrow, SkillId.LowerResist]);
-        Assert.Equal(new ImmunityPlan(ImmunityAction.Cast, SkillId.FireArrow), new ProfileImmunityPolicy(null, provider).Plan(Context(her), target));
+        var character = Player(CharacterClass.Amazon, Character, level: 30, skills: [SkillId.FireArrow, SkillId.LowerResist]);
+        Assert.Equal(new ImmunityPlan(ImmunityAction.Cast, SkillId.FireArrow), new ProfileImmunityPolicy(null, provider).Plan(Context(character), target));
         // Out of mana for the arrow: the curse, once a fight; then the mercenary.
         var policy = new ProfileImmunityPolicy((_, s) => s != SkillId.FireArrow, provider);
-        var context = Context(her);
+        var context = Context(character);
         Assert.Equal(new ImmunityPlan(ImmunityAction.Cast, SkillId.LowerResist, IsCurse: true), policy.Plan(context, target));
         context.Session.ImmunityCurses.Add(SkillId.LowerResist);
         Assert.Equal(ImmunityPlan.Mercenary, policy.Plan(context, target));
         // Without the skills and without a mercenary to leave it to: left alone.
         var bare = new CharacterProfileProvider([amazon with { Immunity = amazon.Immunity with { Mercenary = false } }]);
-        Assert.Equal(ImmunityPlan.Skip, new ProfileImmunityPolicy(null, bare).Plan(Context(Player(CharacterClass.Amazon, Her, level: 30)), target));
+        Assert.Equal(ImmunityPlan.Skip, new ProfileImmunityPolicy(null, bare).Plan(Context(Player(CharacterClass.Amazon, Character, level: 30)), target));
     }
 
     [Fact]
-    public void A_curse_she_has_no_points_in_is_cast_from_the_weapon_swap_once_a_fight()
+    public void A_curse_the_character_has_no_points_in_is_cast_from_the_weapon_swap_once_a_fight()
     {
         // (Stage 47: the Javazon's Wand of Lower Resistance.)
         var target = Foe(1, new Point(105, 100));
-        var her = Player(CharacterClass.Amazon, Her, level: 30, skills: [SkillId.LightningFury]);
+        var character = Player(CharacterClass.Amazon, Character, level: 30, skills: [SkillId.LightningFury]);
         var policy = new ProfileImmunityPolicy((_, s) => s == SkillId.LightningFury, null, onSwap: (_, s) => s == SkillId.LowerResist);
-        var context = Context(her);
+        var context = Context(character);
         Assert.Equal(new ImmunityPlan(ImmunityAction.Cast, SkillId.LowerResist, IsCurse: true) { OnSwap = true }, policy.Plan(context, target));
         context.Session.ImmunityCurses.Add(SkillId.LowerResist);
         Assert.Equal(ImmunityPlan.Mercenary, policy.Plan(context, target));
         // No wand on the swap: the mercenary.
-        Assert.Equal(ImmunityPlan.Mercenary, new ProfileImmunityPolicy((_, s) => s == SkillId.LightningFury).Plan(Context(her), target));
+        Assert.Equal(ImmunityPlan.Mercenary, new ProfileImmunityPolicy((_, s) => s == SkillId.LightningFury).Plan(Context(character), target));
     }
 
     // ---- ForCombatKinds ----
@@ -256,9 +256,9 @@ public sealed class NewRolesTests
         var melee = new CharacterProfileProvider([Profiles.GenericProfile(CharacterClass.Paladin)]);
         var gated = new ForCombatKinds(inner, melee, ForCombatKinds.RangedKinds);
         Assert.Equal(inner.Order, gated.Order);
-        Assert.Equal(TacticResult.Pass, (await gated.TryAsync(Context(Player(CharacterClass.Paladin, Her)))));
+        Assert.Equal(TacticResult.Pass, (await gated.TryAsync(Context(Player(CharacterClass.Paladin, Character)))));
         Assert.Empty(asked);
-        Assert.Equal(TacticResult.Handled, (await gated.TryAsync(Context(Player(CharacterClass.Sorceress, Her)))));
+        Assert.Equal(TacticResult.Handled, (await gated.TryAsync(Context(Player(CharacterClass.Sorceress, Character)))));
         Assert.Equal(["asked"], asked);
         Assert.False(gated.AppliesTo(Profiles.FireSorceress with { Style = Profiles.FireSorceress.Style with { Kind = CombatKind.Stationary } }));
         Assert.True(gated.AppliesTo(Profiles.FireSorceress with { Style = Profiles.FireSorceress.Style with { Kind = CombatKind.Trapper } }));
@@ -276,17 +276,17 @@ public sealed class NewRolesTests
         var failures = new KeyFailures();
         var clock = new FakeClock();
         var cast = new SkillCast(keys, aim, held, AttackRoles.Keys(failures), input, clock);
-        var her = Player(CharacterClass.Sorceress, Her, level: 10);
-        Assert.True((await cast.AtSelfAsync(her, SkillId.FrozenArmor, "test")));
+        var character = Player(CharacterClass.Sorceress, Character, level: 10);
+        Assert.True((await cast.AtSelfAsync(character, SkillId.FrozenArmor, "test")));
         Assert.Equal((1, SkillId.FrozenArmor), (input.StandingStill, keys.Selected[^1]));
-        Assert.Equal([(Her, Her)], aim.Aimed);
-        Assert.True((await cast.AtUnitAsync(her, Foe(9, new Point(104, 100)), SkillId.LowerResist, "test")));
+        Assert.Equal([(Character, Character)], aim.Aimed);
+        Assert.True((await cast.AtUnitAsync(character, Foe(9, new Point(104, 100)), SkillId.LowerResist, "test")));
         Assert.Equal([new UnitId(9)], held.Held);
-        Assert.False((await cast.AtSelfAsync(her, SkillId.BoneArmor, "test")));
+        Assert.False((await cast.AtSelfAsync(character, SkillId.BoneArmor, "test")));
         Assert.Equal(2, input.StandingStill);
         // A key that selected something else: the keys bound again, nothing cast.
         keys.Answer = RightSkillSelection.NotSelected;
-        Assert.False((await cast.AtSelfAsync(her, SkillId.FrozenArmor, "test")));
+        Assert.False((await cast.AtSelfAsync(character, SkillId.FrozenArmor, "test")));
         Assert.Equal(1, failures.Binds);
         Assert.StartsWith("FrozenArmor's key did not select it", Assert.Single(failures.Lines), StringComparison.Ordinal);
     }

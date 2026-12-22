@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Characters;
 // the attack skills from SkillTableAttack's AttackSkills (was Combat.cs's), the build from the SampleBot's
 // CharacterBuild.ByClass[Sorceress] with SorceressStrength, the respec from RespecQuest.IsDone, the mercenary from
 // MercenaryService.KindFor, the belt from ProfileRestockPlan.BeltLayout, the caster flag from the three copies of the
-// caster predicate, the mana kept after a Teleport from Bot.CanCast, her own fire on the ground from HazardService's OwnFire (stage 41),
+// caster predicate, the mana kept after a Teleport from Bot.CanCast, their own fire on the ground from HazardService's OwnFire (stage 41),
 // the life and mana a point of Vitality and Energy gives from GearEvaluator.NeedsOf (stage 42). SorceressProfileTests hold them equal. The comments
 // moved with the tables.
 //
@@ -48,7 +48,7 @@ public static partial class Profiles
             ManaPerEnergy = characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Druid ? 2 : 1.5,
             // (Bot.CanCast keeps the Fire Ball and Meteor mana after a Teleport whatever the class.)
             MobilityManaReserve = [SkillId.FireBall, SkillId.Meteor],
-            // (HazardService left a sorceress's own fire out whatever her build.)
+            // (HazardService left a sorceress's own fire out whatever their build.)
             OwnGroundFire = characterClass == CharacterClass.Sorceress ? SorceressGroundFire : [],
         };
     }

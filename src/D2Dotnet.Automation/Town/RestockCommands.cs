@@ -9,7 +9,7 @@ public sealed record BuyPotions : ITellsPanel
     public string Doing => "buying potions and scrolls";
 }
 
-/// <summary>Keys bought at the town's key vendor when she wants them.</summary>
+/// <summary>Keys bought at the town's key vendor when the character wants them.</summary>
 public sealed record BuyKeys : ITellsPanel
 {
     /// <inheritdoc/>

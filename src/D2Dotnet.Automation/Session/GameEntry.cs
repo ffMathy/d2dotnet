@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Session;
 
 /// <summary>
 /// Getting into a game (.claude/rules/flow-and-interrupts.md): past the title screen, the offline character selected, Play
-/// and the difficulty chosen, and the waits until she stands in the game. Positions are from the HD layouts (a
+/// and the difficulty chosen, and the waits until the character stands in the game. Positions are from the HD layouts (a
 /// 2160-pixel reference); each step is checked through memory, and where a layout leaves the position open the points
 /// are tried until the step works. In a running game the first points tried worked: Play at x -730, Normal at (-32, -170).
 /// </summary>

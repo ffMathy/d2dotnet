@@ -104,7 +104,7 @@ public sealed partial class HeartbeatTests
         player = new HeartbeatPlayer(state, heartbeat);
         var outside = state.Player;
 
-        // (The wait's beat, as WaitHeartbeat begins it: her player read first.)
+        // (The wait's beat, as WaitHeartbeat begins it: their player read first.)
         heartbeat.Beat(heartbeat.NewContext(outside));
 
         Assert.Equal(["guard 1"], ran);
@@ -112,7 +112,7 @@ public sealed partial class HeartbeatTests
         Assert.Null(Heartbeat.CurrentOnThisThread);
     }
 
-    // (run3258 18:54:18, run3273 19:00:43: as she left a game, the survival guard read the act map and the belt's plan; the
+    // (run3258 18:54:18, run3273 19:00:43: as the character left a game, the survival guard read the act map and the belt's plan; the
     // game was gone, and the throw ended the leave and the bot.)
     [Fact]
     public void A_beat_whose_game_ends_under_it_ends_and_a_read_after_it_still_stops()
@@ -128,7 +128,7 @@ public sealed partial class HeartbeatTests
         Assert.Throws<NotInGameException>(() => state.Player);
     }
 
-    // (run2953, 08:15:16: the survival watch's safe-landing search read her through a HeartbeatPlayer on its own thread;
+    // (run2953, 08:15:16: the survival watch's safe-landing search read them through a HeartbeatPlayer on its own thread;
     // the survival guard threw a flight there, nothing caught it, and the bot exited.)
     [Fact]
     public void A_read_on_a_watchers_thread_runs_no_guard_and_leaves_the_flows_last_beat()
@@ -341,7 +341,7 @@ public sealed partial class HeartbeatTests
     {
         public static readonly TimeSpan StuckLimit = TimeSpan.FromMinutes(5);
 
-        private const int StuckBox = 25; // subtiles either way from where she settled: 10 tiles across
+        private const int StuckBox = 25; // subtiles either way from where the character settled: 10 tiles across
         private (AreaId Area, Point At) _settled;
         private DateTime _settledSince = start;
         private DateTime _lastSeen = start;
@@ -418,9 +418,9 @@ public sealed partial class HeartbeatTests
         Assert.True(stops > 0, "no case reached the five minutes");
     }
 
-    // What a death costs, for the log: her experience just before it and once back to life.
+    // What a death costs, for the log: their experience just before it and once back to life.
     [Fact]
-    public void The_death_guard_keeps_her_experience_from_before_the_death()
+    public void The_death_guard_keeps_their_experience_from_before_the_death()
     {
         var guard = new DeathGuard(new AutomationEventBus());
         var (state, _, _) = NewState(Alive());

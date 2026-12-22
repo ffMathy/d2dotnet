@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.World;
 // Stage 69 (step 9): the seam is retired. The act's difficulty is the IActMap's (the ActMapCache), the class's attack the
 // IHurtCheck (the SkillTableAttack, through Lazy: it takes these reads); the same reads in the same order.
 
-/// <summary>What the monsters near her are: enemies, worth their experience, immune, deadly, summoners, in the way.</summary>
+/// <summary>What the monsters near them are: enemies, worth their experience, immune, deadly, summoners, in the way.</summary>
 public sealed class MonsterQueries
 {
     private readonly GameReader _reader;
@@ -27,7 +27,7 @@ public sealed class MonsterQueries
     /// <param name="reader">The monsters in sight.</param>
     /// <param name="data">monstats.txt, superuniques.txt, levels.txt.</param>
     /// <param name="acts">The act's map (its difficulty).</param>
-    /// <param name="hurt">Whether one of her attacks can hurt a monster (the class's attack, which takes these reads).</param>
+    /// <param name="hurt">Whether one of their attacks can hurt a monster (the class's attack, which takes these reads).</param>
     public MonsterQueries(GameReader reader, GameDatabase data, IActMap acts, Lazy<IHurtCheck> hurt)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -73,18 +73,18 @@ public sealed class MonsterQueries
     {
         var read = _reader.ReadMonsters();
         Motion?.Read(read);
-        // (Not the barbarians freed from their cages in the Frigid Highlands, POW: she stepped back from one as from a monster.)
+        // (Not the barbarians freed from their cages in the Frigid Highlands, POW: the character stepped back from one as from a monster.)
         return read.Where(m => m.IsEnemy && m.Class != MonsterId.POW && from.DistanceTo(m.Position) <= range).OrderBy(m => from.DistanceTo(m.Position));
     }
 
     /// <summary>
-    /// The monsters that make <paramref name="at"/> a crowd she does not walk into (empty when it is none): two or more
+    /// The monsters that make <paramref name="at"/> a crowd the character does not walk into (empty when it is none): two or more
     /// within 8 of it, any within 4, or a unique or champion within 10, <paramref name="except"/> (the target) not counted.
-    /// The one rule of every walk towards monsters: closer for a shot, round a wall, up to what only her mercenary can hurt.
+    /// The one rule of every walk towards monsters: closer for a shot, round a wall, up to what only their mercenary can hurt.
     /// </summary>
-    // (Round a wall in the River of Flame she walked into a pack of World Killers, poisoned and stunned to 55%; a unique
-    // Guardian's plain neighbour was walked to, 68% to dead in three seconds, Claw Viper Temple; bringing her mercenary to the
-    // High Council's immune members she walked in among the others, 93% to 53% in two seconds, Travincal, 17 December 2026.)
+    // (Round a wall in the River of Flame the character walked into a pack of World Killers, poisoned and stunned to 55%; a unique
+    // Guardian's plain neighbour was walked to, 68% to dead in three seconds, Claw Viper Temple; bringing their mercenary to the
+    // High Council's immune members the character walked in among the others, 93% to 53% in two seconds, Travincal, 17 December 2026.)
     public IReadOnlyList<Monster> Crowding(Point at, UnitId? except = null)
     {
         var others = Enemies(at, 10).Where(m => m.Id != except).ToList();
@@ -121,13 +121,13 @@ public sealed class MonsterQueries
     }
 
     /// <summary>
-    /// The least a kill has to be worth beside one of her own level (<see cref="MonsterExperience.Worth"/>) to be fought for: an
-    /// ordinary monster eight levels below her gives 0.43 of that, one nine below 0.24 and one ten below 0.05.
+    /// The least a kill has to be worth beside one of their own level (<see cref="MonsterExperience.Worth"/>) to be fought for: an
+    /// ordinary monster eight levels below their gives 0.43 of that, one nine below 0.24 and one ten below 0.05.
     /// </summary>
     public const double WorthFightingFor = 0.4;
 
     /// <summary>
-    /// What a kill of <paramref name="monster"/> is worth to her in experience beside one of her own level: 1 for that; null where
+    /// What a kill of <paramref name="monster"/> is worth to them in experience beside one of their own level: 1 for that; null where
     /// the area's level is not known.
     /// </summary>
     public double? ExperienceWorth(MainPlayer player, Monster monster)
@@ -140,7 +140,7 @@ public sealed class MonsterQueries
         return MonsterExperience.Worth(monster.Type, _data.Monsters.Find(monster.Class) is null ? level : _experience.LevelOf(monster.Class, MonsterType.Normal, difficulty, level), player.Level);
     }
 
-    /// <summary>True when a kill of <paramref name="monster"/> still gives her experience worth fighting for (<see cref="WorthFightingFor"/>).</summary>
+    /// <summary>True when a kill of <paramref name="monster"/> still gives their experience worth fighting for (<see cref="WorthFightingFor"/>).</summary>
     public bool GivesExperience(MainPlayer player, Monster monster) => ExperienceWorth(player, monster) is not { } worth || worth >= WorthFightingFor;
 
     /// <summary>True when hitting the monster lets loose lightning: Lightning Enchanted, or a scarab beetle.</summary>
@@ -159,12 +159,12 @@ public sealed class MonsterQueries
     }
 
     /// <summary>
-    /// True when the monster is immune to her (<see cref="IsImmune"/>) by what it has in every game: its class's resistances and,
+    /// True when the monster is immune to them (<see cref="IsImmune"/>) by what it has in every game: its class's resistances and,
     /// for a super unique, the modifiers superuniques.txt gives it. False when only a modifier rolled for this game makes it so,
     /// which a new game may not roll again.
     /// </summary>
     // (The Grand Vizier of Chaos is fire enchanted in every game: a fire Assassin left for a new game at each try would only
-    // meet him so again; 21 December 2026.)
+    // meet them so again; 21 December 2026.)
     public bool IsImmuneEveryGame(MainPlayer player, Monster monster)
     {
         ArgumentNullException.ThrowIfNull(monster);
@@ -183,11 +183,11 @@ public sealed class MonsterQueries
         return IsImmune(player, asEveryGame);
     }
 
-    /// <summary>The percent it resists of the attack of hers it resists least (<see cref="IHurtShare"/>): 100 for an immune one, 0 when not known.</summary>
+    /// <summary>The percent it resists of the attack of theirs it resists least (<see cref="IHurtShare"/>): 100 for an immune one, 0 when not known.</summary>
     public int Resisted(MainPlayer player, Monster monster) =>
         IsImmune(player, monster) ? 100 : (_hurt.Value as IHurtShare)?.Resisted(player, monster) ?? 0;
 
-    /// <summary>The percent resisted from which her attacks hardly hurt one: four times the casts, where she only passes by.</summary>
+    /// <summary>The percent resisted from which their attacks hardly hurt one: four times the casts, where the character only passes by.</summary>
     public const int HardlyHurtFrom = 75;
 
     /// <summary>
@@ -203,11 +203,11 @@ public sealed class MonsterQueries
     }
 
     // monumod.txt: lightning enchanted (read on a unique Foul Crow; a unique Vile Hunter pack with it killed the
-    // sorceress as she stepped out of a portal).
+    // sorceress as the character stepped out of a portal).
     private const int LightningEnchanted = (int)MonsterMod.LightningEnchanted;
 
     /// <summary>The level below which deadly monsters are left alone.</summary>
-    public const int DeadlyBelowLevel = 13; // (no longer acted on: nothing foreseen makes her leave or wait, 17 December 2026)
+    public const int DeadlyBelowLevel = 13; // (no longer acted on: nothing foreseen makes their leave or wait, 17 December 2026)
 
     /// <summary>
     /// A monster's resistance: its class's for the difficulty (monstats.txt), with its unique modifiers (magic
@@ -245,7 +245,7 @@ public sealed class MonsterQueries
         }
 
         // The game's own stat, when the monster carries it, already holds the base (monstats) and its modifiers: not
-        // added to the table's (a Burning Dead's 50 fire read as 100, immune, and she hit them with her sword).
+        // added to the table's (a Burning Dead's 50 fire read as 100, immune, and the character hit them with their sword).
         return monster.GetStat(resistance) is { } inGame ? Math.Max(inGame, value) : value;
     }
 
@@ -258,7 +258,7 @@ public sealed class MonsterQueries
 
     /// <summary>
     /// What is left of a monster's resistance for <paramref name="player"/>: <see cref="Resistance(Monster, StatId)"/> less
-    /// what her items and masteries take off it (<see cref="Pierce"/>). What an attack of hers does goes by this one.
+    /// what their items and masteries take off it (<see cref="Pierce"/>). What an attack of theirs does goes by this one.
     /// </summary>
     public int Resistance(MainPlayer player, Monster monster, StatId resistance)
     {
@@ -266,11 +266,11 @@ public sealed class MonsterQueries
         return Pierce is { } pierce ? pierce.Left(player, resistance, OwnResistance(monster, resistance), CursedBy(monster, resistance)) : Resistance(monster, resistance);
     }
 
-    /// <summary>What her items and masteries take off a resistance; none: nothing is.</summary>
+    /// <summary>What their items and masteries take off a resistance; none: nothing is.</summary>
     public ResistancePierce? Pierce { get; set; }
 
     /// <summary>
-    /// The curses she cast lately (stage 47: Lower Resist from a wand), counted in <see cref="Resistance(Monster, StatId)"/>; none: no curse
+    /// The curses the character cast lately (stage 47: Lower Resist from a wand), counted in <see cref="Resistance(Monster, StatId)"/>; none: no curse
     /// is counted, as before.
     /// </summary>
     public CurseMarks? Curses { get; set; }
@@ -293,9 +293,9 @@ public sealed class MonsterQueries
         return _data.Monsters.Find(monster.Class)?.ExplodesOnDeath == true;
     }
 
-    // Those on the run to blow up at her, from as far off as they need a second and a half from.
-    // (Durance of Hate, 14 December 2026: at 23:54:39 she hopped clear of two undead Stygian Dolls, one was 19 off; nothing within
-    // 14 of her, so she picked up what lay there for 968 ms, and it took 300 of her 771. At 23:51:39 the same at a chest, 279.
+    // Those on the run to blow up at them, from as far off as they need a second and a half from.
+    // (Durance of Hate, 14 December 2026: at 23:54:39 the character hopped clear of two undead Stygian Dolls, one was 19 off; nothing within
+    // 14 of them, so the character picked up what lay there for 968 ms, and it took 300 of their 771. At 23:51:39 the same at a chest, 279.
     // They run 18 to 19.5 subtiles a second.)
     internal IEnumerable<Monster> ComingToBurst(Point spot) => Enemies(spot, BurstComesFrom).Where(m => m.Mode is 2 or 15 && ExplodesOnDeath(m));
 
@@ -309,7 +309,7 @@ public sealed class MonsterQueries
         return _data.Monsters.Find(monster.Class)?.MakerRank ?? 0;
     }
 
-    /// <summary>True when one of its skills lays a curse on her (<see cref="Data.MonsterInfo.Curses"/>: an Oblivion Knight, a Succubus witch).</summary>
+    /// <summary>True when one of its skills lays a curse on them (<see cref="Data.MonsterInfo.Curses"/>: an Oblivion Knight, a Succubus witch).</summary>
     /// <param name="monster">The monster.</param>
     public bool LaysCurses(Monster monster)
     {
@@ -318,17 +318,17 @@ public sealed class MonsterQueries
     }
 
     /// <summary>
-    /// How soon it is to be killed, before the rest, whatever is nearer: 0 for most; 1 for one that curses her or heals the others; above that a maker
+    /// How soon it is to be killed, before the rest, whatever is nearer: 0 for most; 1 for one that curses them or heals the others; above that a maker
     /// of monsters, the higher the more kinds come out of it (<see cref="MakerRank"/>).
     /// </summary>
     /// <param name="monster">The monster.</param>
     // (The guides on the Chaos Sanctuary: kill the Oblivion Knights first, their Amplify Damage, Decrepify and Lower Resist are what
     // make the others deadly: Maxroll's "Chaos Sanctuary Farming Guide", GamerGuides' "Chaos Sanctuary", d2emu's Terror Zone guide.
     // runs 2777 to 2782: 20 game leaves at 30-50 % cursed by them, 120-230 life a second lost against 23-40 healed.)
-    // (An aura enchanted boss as well: his aura is on her and his pack while they stand near him, Conviction 80 off each of her
-    // resistances, Fanaticism or Might on their blows. The Chaos Sanctuary's door, run3596 00:05:39: in a Conviction aura her fire
-    // was 12 and her cold -26 among Venom Lords, 77 % to 15 % in 2 s. The guides: kill Lord De Seis, the Sanctuary's aura
-    // enchanted boss, first, or draw his pack out of his aura: amazonbasin's Terror's End, GamerGuides' Chaos Sanctuary.)
+    // (An aura enchanted boss as well: their aura is on them and their pack while they stand near them, Conviction 80 off each of them
+    // resistances, Fanaticism or Might on their blows. The Chaos Sanctuary's door, run3596 00:05:39: in a Conviction aura their fire
+    // was 12 and their cold -26 among Venom Lords, 77 % to 15 % in 2 s. The guides: kill Lord De Seis, the Sanctuary's aura
+    // enchanted boss, first, or draw their pack out of their aura: amazonbasin's Terror's End, GamerGuides' Chaos Sanctuary.)
     public int KillFirstRank(Monster monster) =>
         MakerRank(monster) is > 0 and var rank ? rank + 1 : LaysCurses(monster) || HealsOthers(monster) || SpreadsAura(monster) ? 1 : 0;
 
@@ -342,7 +342,7 @@ public sealed class MonsterQueries
         return _data.Monsters.Find(monster.Class)?.HealsOthers == true;
     }
 
-    /// <summary>True when it is aura enchanted (a boss whose aura lies on her and on his pack round him).</summary>
+    /// <summary>True when it is aura enchanted (a boss whose aura lies on them and on their pack round them).</summary>
     /// <param name="monster">The monster.</param>
     public static bool SpreadsAura(Monster monster)
     {

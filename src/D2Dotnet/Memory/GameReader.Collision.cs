@@ -16,7 +16,7 @@ public sealed record RoomCollision(AreaId Area, Rect Bounds, ushort[] Cells)
 }
 
 /// <summary>
-/// One room of the player's level as the running game generated it (all the level's rooms exist while she is in it,
+/// One room of the player's level as the running game generated it (all the level's rooms exist while the character is in it,
 /// loaded or not).
 /// </summary>
 /// <param name="Bounds">The room, in world tiles.</param>
@@ -48,7 +48,7 @@ public sealed partial class GameReader
     internal const nuint LevelFirstRoomOffset = 0x10;
 
     /// <summary>
-    /// The collision of the rooms the game has loaded round the main player (the room she stands in and its
+    /// The collision of the rooms the game has loaded round the main player (the room the character stands in and its
     /// neighbours), as the game holds it: what is really in the way there, whatever the generated map says. Empty when
     /// not in a game.
     /// </summary>

@@ -10,8 +10,8 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Characters;
 
 /// <summary>
-/// Stage 44 of the architecture's migration: <see cref="Profiles.Hammerdin"/>, the Paladin's build. Its decisions: the phase she
-/// fights in (Zeal's swings before the respec, the hammers' standing after it), the aura she holds, the respec at 19 in
+/// Stage 44 of the architecture's migration: <see cref="Profiles.Hammerdin"/>, the Paladin's build. Its decisions: the phase the character
+/// fights in (Zeal's swings before the respec, the hammers' standing after it), the aura the character holds, the respec at 19 in
 /// Normal and the plan after it, the points as the plan spends them level by level (the game's skill table, the reset at
 /// 19), the stats, the bind list, the belt, the mercenary and the immunity. The live run is the stage's deferred check.
 /// </summary>
@@ -19,11 +19,11 @@ public sealed class HammerdinProfileTests
 {
     private static CharacterProfile Hammerdin => Profiles.Hammerdin;
 
-    private static MainPlayer Her(int level = 10, AreaId area = AreaId.BloodMoor, SkillId right = SkillId.AttackSkill, params (SkillId Skill, int Points)[] skills) => new()
+    private static MainPlayer Character(int level = 10, AreaId area = AreaId.BloodMoor, SkillId right = SkillId.AttackSkill, params (SkillId Skill, int Points)[] skills) => new()
     {
         Class = CharacterClass.Paladin,
         IsMainPlayer = true,
-        Name = "Her",
+        Name = "Them",
         Area = area,
         RightSkill = right,
         Stats = new StatList([new Stat(StatId.Level, level)]),
@@ -44,70 +44,70 @@ public sealed class HammerdinProfileTests
     }
 
     [Fact]
-    public void She_swings_zeal_in_melee_until_she_has_the_hammers_then_stands_where_they_spiral()
+    public void The_character_swings_zeal_in_melee_until_the_character_has_the_hammers_then_stands_where_they_spiral()
     {
         var provider = CharacterProfileProvider.Default;
-        var before = provider.For(Her(12, skills: [(SkillId.Zeal, 1), (SkillId.Sacrifice, 1)]));
+        var before = provider.For(Character(12, skills: [(SkillId.Zeal, 1), (SkillId.Sacrifice, 1)]));
         Assert.Equal(CombatKind.Melee, before.Style.Kind);
         Assert.Equal(3, before.Style.AttackRange);
         Assert.False(before.Style.MeleeIsFallback);
         Assert.Equal([SkillId.Zeal, SkillId.Sacrifice], before.Skills.Attacks);
         Assert.Same(Hammerdin, before);
 
-        var after = provider.For(Her(19, skills: [(SkillId.BlessedHammer, 2), (SkillId.Concentration, 2)]));
+        var after = provider.For(Character(19, skills: [(SkillId.BlessedHammer, 2), (SkillId.Concentration, 2)]));
         Assert.Equal(CombatKind.Stationary, after.Style.Kind);
         Assert.Equal([SkillId.BlessedHammer, SkillId.Zeal, SkillId.Sacrifice], after.Skills.Attacks);
         // The same profile otherwise (a record copy at each ask since stage 69: no static cache of the variants).
         Assert.Equal(Hammerdin with { Style = after.Style, Skills = after.Skills }, after);
-        Assert.Equal(after, provider.For(Her(30, skills: [(SkillId.BlessedHammer, 13)])));
-        // Asked by her class alone, the first stage.
+        Assert.Equal(after, provider.For(Character(30, skills: [(SkillId.BlessedHammer, 13)])));
+        // Asked by their class alone, the first stage.
         Assert.Equal(CombatKind.Melee, provider.For(CharacterClass.Paladin).Style.Kind);
-        // The Fire Sorceress has no phases: herself whatever her skills.
-        Assert.Same(Profiles.FireSorceress, Profiles.FireSorceress.AsPlayed(Her(30, skills: [(SkillId.BlessedHammer, 1)])));
+        // The Fire Sorceress has no phases: themselves whatever their skills.
+        Assert.Same(Profiles.FireSorceress, Profiles.FireSorceress.AsPlayed(Character(30, skills: [(SkillId.BlessedHammer, 1)])));
     }
 
     [Fact]
-    public void The_ranged_tactics_are_off_for_her_in_both_stages_and_her_positioning_is_melee_then_the_hammers()
+    public void The_ranged_tactics_are_off_for_them_in_both_stages_and_their_positioning_is_melee_then_the_hammers()
     {
         var provider = CharacterProfileProvider.Default;
         var never = new ForCombatKinds(new NoTactic(), provider, ForCombatKinds.RangedKinds);
-        Assert.False(never.AppliesTo(provider.For(Her(12, skills: [(SkillId.Zeal, 1)]))));
-        Assert.False(never.AppliesTo(provider.For(Her(19, skills: [(SkillId.BlessedHammer, 1)]))));
+        Assert.False(never.AppliesTo(provider.For(Character(12, skills: [(SkillId.Zeal, 1)]))));
+        Assert.False(never.AppliesTo(provider.For(Character(19, skills: [(SkillId.BlessedHammer, 1)]))));
         Assert.True(never.AppliesTo(Profiles.FireSorceress));
     }
 
     [Fact]
-    public void Her_aura_is_the_best_she_has_points_in()
+    public void Their_aura_is_the_best_the_character_has_points_in()
     {
-        Assert.Null(Hammerdin.AuraFor(Her(1)));
-        Assert.Equal(SkillId.Might, Hammerdin.AuraFor(Her(2, skills: [(SkillId.Might, 1)])));
-        Assert.Equal(SkillId.HolyFire, Hammerdin.AuraFor(Her(8, skills: [(SkillId.Might, 1), (SkillId.HolyFire, 3)])));
-        Assert.Equal(SkillId.Concentration, Hammerdin.AuraFor(Her(19, skills: [(SkillId.Might, 1), (SkillId.Concentration, 2)])));
-        Assert.Null(Profiles.FireSorceress.AuraFor(Her(19, skills: [(SkillId.Might, 1)])));
+        Assert.Null(Hammerdin.AuraFor(Character(1)));
+        Assert.Equal(SkillId.Might, Hammerdin.AuraFor(Character(2, skills: [(SkillId.Might, 1)])));
+        Assert.Equal(SkillId.HolyFire, Hammerdin.AuraFor(Character(8, skills: [(SkillId.Might, 1), (SkillId.HolyFire, 3)])));
+        Assert.Equal(SkillId.Concentration, Hammerdin.AuraFor(Character(19, skills: [(SkillId.Might, 1), (SkillId.Concentration, 2)])));
+        Assert.Null(Profiles.FireSorceress.AuraFor(Character(19, skills: [(SkillId.Might, 1)])));
     }
 
     [Fact]
-    public void The_aura_is_held_again_out_of_town_when_it_is_not_her_right_skill_and_she_can_select_it()
+    public void The_aura_is_held_again_out_of_town_when_it_is_not_them_right_skill_and_the_character_can_select_it()
     {
-        var her = Her(8, skills: [(SkillId.Might, 1), (SkillId.HolyFire, 3), (SkillId.Zeal, 1)]);
-        Assert.Equal(SkillId.HolyFire, ProfileBuffs.AuraDue(Hammerdin, her with { RightSkill = SkillId.Zeal }, _ => true));
-        Assert.Null(ProfileBuffs.AuraDue(Hammerdin, her with { RightSkill = SkillId.HolyFire }, _ => true));
-        Assert.Null(ProfileBuffs.AuraDue(Hammerdin, her with { Area = AreaId.RogueEncampment }, _ => true));
-        Assert.Null(ProfileBuffs.AuraDue(Hammerdin, her, _ => false));
-        Assert.Null(ProfileBuffs.AuraDue(Profiles.FireSorceress, her, _ => true));
+        var character = Character(8, skills: [(SkillId.Might, 1), (SkillId.HolyFire, 3), (SkillId.Zeal, 1)]);
+        Assert.Equal(SkillId.HolyFire, ProfileBuffs.AuraDue(Hammerdin, character with { RightSkill = SkillId.Zeal }, _ => true));
+        Assert.Null(ProfileBuffs.AuraDue(Hammerdin, character with { RightSkill = SkillId.HolyFire }, _ => true));
+        Assert.Null(ProfileBuffs.AuraDue(Hammerdin, character with { Area = AreaId.RogueEncampment }, _ => true));
+        Assert.Null(ProfileBuffs.AuraDue(Hammerdin, character, _ => false));
+        Assert.Null(ProfileBuffs.AuraDue(Profiles.FireSorceress, character, _ => true));
     }
 
     [Fact]
-    public void Holy_shield_is_due_from_24_once_she_has_it()
+    public void Holy_shield_is_due_from_24_once_the_character_has_it()
     {
         var shield = (SkillId.HolyShield, 1);
-        Assert.Empty(ProfileBuffs.Due(Hammerdin, Her(23, skills: [shield]), _ => true));
-        Assert.Equal([SkillId.HolyShield], ProfileBuffs.Due(Hammerdin, Her(24, skills: [shield]), _ => true).Select(b => b.Skill));
-        Assert.Empty(ProfileBuffs.Due(Hammerdin, Her(24), _ => true));
+        Assert.Empty(ProfileBuffs.Due(Hammerdin, Character(23, skills: [shield]), _ => true));
+        Assert.Equal([SkillId.HolyShield], ProfileBuffs.Due(Hammerdin, Character(24, skills: [shield]), _ => true).Select(b => b.Skill));
+        Assert.Empty(ProfileBuffs.Due(Hammerdin, Character(24), _ => true));
     }
 
     [Fact]
-    public void Every_skill_she_casts_is_bound_her_attacks_of_both_stages_the_shield_and_the_auras()
+    public void Every_skill_the_character_casts_is_bound_their_attacks_of_both_stages_the_shield_and_the_auras()
     {
         Assert.Equal(
             [SkillId.TomeOfTownPortal, SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might],
@@ -117,7 +117,7 @@ public sealed class HammerdinProfileTests
     }
 
     [Fact]
-    public void She_lives_on_mana_takes_the_might_mercenary_and_leaves_magic_immunes_to_him()
+    public void The_character_lives_on_mana_takes_the_might_mercenary_and_leaves_magic_immunes_to_them()
     {
         Assert.True(Hammerdin.UsesMana);
         Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], Hammerdin.Belt.Columns());
@@ -137,17 +137,17 @@ public sealed class HammerdinProfileTests
     {
         var respec = Hammerdin.Plan!.Respec!;
         Assert.Equal(QuestId.Act1DenOfEvil, respec.Reward);
-        Assert.False(respec.Holds(Her(18), Difficulty.Normal));
-        Assert.True(respec.Holds(Her(19), Difficulty.Normal));
-        Assert.True(respec.Holds(Her(40), Difficulty.Normal));
-        Assert.False(respec.Holds(Her(40), Difficulty.Nightmare));
-        Assert.False(respec.Holds(Her(70), Difficulty.Hell));
+        Assert.False(respec.Holds(Character(18), Difficulty.Normal));
+        Assert.True(respec.Holds(Character(19), Difficulty.Normal));
+        Assert.True(respec.Holds(Character(40), Difficulty.Normal));
+        Assert.False(respec.Holds(Character(40), Difficulty.Nightmare));
+        Assert.False(respec.Holds(Character(70), Difficulty.Hell));
 
         QuestId? asked = null;
-        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Hammerdin, Her(18), Difficulty.Normal, q => (asked = q) is not null));
+        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Hammerdin, Character(18), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Null(asked);
-        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Hammerdin, Her(19), Difficulty.Normal, _ => false));
-        Assert.True(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Hammerdin, Her(19), Difficulty.Normal, q => (asked = q) is not null));
+        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Hammerdin, Character(19), Difficulty.Normal, _ => false));
+        Assert.True(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Hammerdin, Character(19), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Equal(QuestId.Act1DenOfEvil, asked);
     }
 
@@ -161,14 +161,14 @@ public sealed class HammerdinProfileTests
         {
             for (var energy = 0; energy <= 100; energy += 5)
             {
-                var her = Her(30) with { BaseStats = new StatList([new Stat(StatId.Level, 30), new Stat(StatId.Energy, energy)]) };
-                Assert.Equal(energy > 45, respec.Holds(her, difficulty));
+                var character = Character(30) with { BaseStats = new StatList([new Stat(StatId.Level, 30), new Stat(StatId.Energy, energy)]) };
+                Assert.Equal(energy > 45, respec.Holds(character, difficulty));
             }
         }
     }
 
     [Fact]
-    public void Her_points_follow_the_plan_after_the_respec_once_it_was_used()
+    public void Their_points_follow_the_plan_after_the_respec_once_it_was_used()
     {
         var plan = Hammerdin.Plan!;
         var after = plan.AfterRespec!;
@@ -185,42 +185,42 @@ public sealed class HammerdinProfileTests
 
     /// <summary>
     /// A new Paladin's skill points, one a level and the Den of Evil's at 5, spent at each level as the plan asks (a point
-    /// the game refuses, a skill at the most her level allows, waits, as the panel's click does), then the reset at 19 and
+    /// the game refuses, a skill at the most their level allows, waits, as the panel's click does), then the reset at 19 and
     /// the plan after it. Read with the game's skill table (the skills each needs first, the level each asks).
     /// </summary>
     [GoldenFact]
-    public void The_skill_points_go_as_the_guides_level_her()
+    public void The_skill_points_go_as_the_guides_level_them()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         var data = bot.Get<GameDatabase>();
         var before = CharacterBuild.From(Hammerdin.Plan!);
         var after = CharacterBuild.From(Hammerdin.Plan!.AfterRespec!);
-        var her = Her(1);
+        var character = Character(1);
         var unspent = 0;
         var atLevel = new Dictionary<int, IReadOnlyDictionary<SkillId, SkillPoints>>();
         for (var level = 2; level <= 30; level++)
         {
-            her = her with { Stats = new StatList([new Stat(StatId.Level, level)]) };
+            character = character with { Stats = new StatList([new Stat(StatId.Level, level)]) };
             unspent += level == 5 ? 2 : 1;
             if (level == 19)
             {
                 // Akara's reset: every point back (18 levels and the Den of Evil's).
-                her = her with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
+                character = character with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
                 unspent = 19;
             }
 
             var build = level >= 19 ? after : before;
-            while (unspent > 0 && bot.Points.NextSkill(build, her) is { } skill)
+            while (unspent > 0 && bot.Points.NextSkill(build, character) is { } skill)
             {
-                var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
-                // The game's limit: a skill's level is at most her level less its own, plus one.
+                var points = character.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
+                // The game's limit: a skill's level is at most their level less its own, plus one.
                 // (The game takes a skill\'s points one a level from its required one: never a point it would refuse.)
                 Assert.True(points < level - data.Skills.Find(skill)!.RequiredLevel + 1, $"At level {level} the spender chose a point the game refuses: {skill} at {points}.");
-                her = her with { Skills = her.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
+                character = character with { Skills = character.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
                 unspent--;
             }
 
-            atLevel[level] = her.Skills;
+            atLevel[level] = character.Skills;
         }
 
         int At(int level, SkillId skill) => atLevel[level].ContainsKey(skill) ? atLevel[level][skill].Level : 0;
@@ -255,12 +255,12 @@ public sealed class HammerdinProfileTests
     }
 
     [GoldenFact]
-    public void Her_stats_go_to_the_gear_s_strength_energy_at_12_and_13_then_vitality()
+    public void Their_stats_go_to_the_gear_s_strength_energy_at_12_and_13_then_vitality()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         var before = CharacterBuild.From(Hammerdin.Plan!);
         // Strength past what any gear asks (the cap), so only the plan's own targets are read.
-        MainPlayer At(int level, int energy) => Her(level) with
+        MainPlayer At(int level, int energy) => Character(level) with
         {
             BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 160), new Stat(StatId.Energy, energy), new Stat(StatId.Vitality, 25)]),
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 160)]),
@@ -283,7 +283,7 @@ public sealed class HammerdinProfileTests
     // ---- The gear ----
 
     [GoldenFact]
-    public void Her_gear_is_weighed_by_the_hammers_not_by_the_leveling_skills()
+    public void Their_gear_is_weighed_by_the_hammers_not_by_the_leveling_skills()
     {
         var needs = GearEvaluator.FromProfiles(GoldenGame.Install!.Data, CharacterProfileProvider.Default).NeedsOf(CharacterClass.Paladin);
         Assert.True(needs.Caster);

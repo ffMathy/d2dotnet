@@ -25,12 +25,12 @@ public sealed record MonsterBlow(double Physical, double AttackRating, Immutable
 public sealed record MonsterMight(int Level, double Life, double Speed, int Reach, double BlowsPerSecond, ImmutableArray<MonsterBlow> Blows, double LevelDamage)
 {
     /// <summary>
-    /// What its strongest poison takes a second while it lasts, before her resistance: monstats' El poison or a skill's (or its
-    /// missile's) EType pois, a frame's 256ths times 25 frames a second. Monsters' poisons add up on her (Maxroll, "Poison Damage").
+    /// What its strongest poison takes a second while it lasts, before their resistance: monstats' El poison or a skill's (or its
+    /// missile's) EType pois, a frame's 256ths times 25 frames a second. Monsters' poisons add up on them (Maxroll, "Poison Damage").
     /// </summary>
     public double PoisonPerSecond { get; init; }
 
-    /// <summary>What its Lower Resist takes off her fire, cold, lightning and poison resistance, in points; 0 when it casts none.</summary>
+    /// <summary>What its Lower Resist takes off their fire, cold, lightning and poison resistance, in points; 0 when it casts none.</summary>
     public int LowersResistances { get; init; }
 
     /// <summary>The tables' velocity of its walk (<c>Velocity</c>; <see cref="Speed"/> is its run's where that is faster).</summary>
@@ -61,7 +61,7 @@ public sealed record MonsterMight(int Level, double Life, double Speed, int Reac
             : Speed * SubtilesPerVelocity * (UsualPercent + Hurries) / UsualPercent * fast;
     }
 
-    /// <summary>What its Amplify Damage or Decrepify takes off her physical resistance, in points; 0 when it casts neither.</summary>
+    /// <summary>What its Amplify Damage or Decrepify takes off their physical resistance, in points; 0 when it casts neither.</summary>
     public int LowersPhysical { get; init; }
 
     /// <summary>Its way of fighting (monstats.txt's <c>AI</c>), which says how often it does what (<see cref="BossHabits"/>).</summary>
@@ -74,12 +74,12 @@ public sealed record MonsterMight(int Level, double Life, double Speed, int Reac
     public ImmutableArray<MonsterMove> Moves { get; init; } = [];
 }
 
-/// <summary>One thing a monster can do: a swing or a skill, what each of its hits takes, how many meet her and how long it takes.</summary>
+/// <summary>One thing a monster can do: a swing or a skill, what each of its hits takes, how many meet them and how long it takes.</summary>
 /// <param name="Of">Its name: <c>A1</c>, <c>A2</c>, or the skill's in skills.txt.</param>
 /// <param name="Blow">What one hit of it does; null for one that does no harm by itself (a leap, a summoning).</param>
 /// <param name="Hits">How many of its hits meet one who stands in it: a stream's many (its frames), else one.</param>
 /// <param name="Frames">How long it takes, in frames of 25 a second.</param>
-/// <param name="Summons">What it raises (skills.txt's <c>summon</c>: Diablo's Bone Prison raises bone walls round her); null for none.</param>
+/// <param name="Summons">What it raises (skills.txt's <c>summon</c>: Diablo's Bone Prison raises bone walls round them); null for none.</param>
 public sealed record MonsterMove(string Of, MonsterBlow? Blow, int Hits, int Frames, MonsterId? Summons);
 
 /// <summary>A pack of a kind as the game places it (<see cref="MonsterStrength.PackOf"/>).</summary>
@@ -106,7 +106,7 @@ public sealed record CertainEncounter(MonsterId Kind, MonsterType Type, Immutabl
 /// </summary>
 /// <remarks>
 /// The level is the area's in Nightmare and Hell and the monster's own in Normal, 2 more for a champion and 3 for a unique
-/// or its minions; an act boss keeps its own everywhere. Held to what the logs say she lost in <c>ThreatAssessmentTests</c>.
+/// or its minions; an act boss keeps its own everywhere. Held to what the logs say the character lost in <c>ThreatAssessmentTests</c>.
 /// </remarks>
 public sealed class MonsterStrength
 {
@@ -120,7 +120,7 @@ public sealed class MonsterStrength
     public const double BlastReach = 5;
 
     /// <summary>The part of its life the blast of one that blows up takes off whoever stands within <see cref="BlastReach"/>.</summary>
-    // (Durance of Hate, 14 December 2026, her life and each doll read every 20 ms: 17 undead Stygian Dolls of 762 to 1,231 life
+    // (Durance of Hate, 14 December 2026, their life and each doll read every 20 ms: 17 undead Stygian Dolls of 762 to 1,231 life
     // took 137 to 196 each, 165 in the middle, all at 5 or nearer; 26 that died at 5.4 to 15.6 took nothing. It was taken for
     // all its life.)
     public const double BlastOfLife = 0.175;
@@ -165,7 +165,7 @@ public sealed class MonsterStrength
 
     /// <summary>
     /// A pack of a kind as the game places it (monstats.txt): so many of the kind together (<c>MaxGrp</c>), and those that
-    /// follow them (<c>minion1</c>, <c>PartyMax</c>: an Unraveler stands alone among his skeletons).
+    /// follow them (<c>minion1</c>, <c>PartyMax</c>: an Unraveler stands alone among their skeletons).
     /// </summary>
     /// <param name="monster">The kind.</param>
     public MonsterPack PackOf(MonsterId monster) => _tables.Value.PackOf(monster);
@@ -201,7 +201,7 @@ public sealed class MonsterStrength
             // The levels that are one preset the game places no monsters in (lvlprest.txt: Populate 0 for the preset of the
             // whole level, LevelId): Duriel's Lair, the Pandemonium Fortress, the Worldstone Chamber. Their own monsters
             // (Duriel, Baal) are placed by the map; the levels' monster lists are never used. (Duriel was said to wait behind
-            // eight Gorebellies taking 419% of her life, and she met none in all her tries: 17 December 2026.)
+            // eight Gorebellies taking 419% of their life, and the character met none in all their tries: 17 December 2026.)
             if (data.GetTable("lvlprest") is { } presets)
             {
                 for (var row = 0; row < presets.RowCount; row++)
@@ -267,7 +267,7 @@ public sealed class MonsterStrength
             {
                 MonsterType.Champion => (Constant(4 + d), _bonuses[d].Champion, Constant(10), (Constant(22 + d) + Constant(25 + d)) / 2),
                 MonsterType.Unique or MonsterType.SuperUnique => (Constant(7 + d), _bonuses[d].Unique, Constant(13), (Constant(28 + d) + Constant(31 + d)) / 2),
-                // (The tables give a minion more damage under Extra Strong alone; its blows are its leader's pack's, half his.)
+                // (The tables give a minion more damage under Extra Strong alone; its blows are its leader's pack's, half theirs.)
                 MonsterType.Minion => (Constant(1 + d), _bonuses[d].Unique / 2, Constant(12), (Constant(16 + d) + Constant(19 + d)) / 2),
                 _ => (0, 0, 0, 0),
             };
@@ -394,8 +394,8 @@ public sealed class MonsterStrength
             return physical <= 0 ? elemental : new MonsterBlow(physical, 0, elemental?.Elemental ?? []);
         }
 
-        // Lower Resist, an Oblivion Knight's among his curses: the game's diminishing step between the row's two numbers.
-        // (Level 3 and Nightmare's 3 more: 49. Run 2699, the Chaos Sanctuary: her fire 63 to 14, her cold -9 to -58.)
+        // Lower Resist, an Oblivion Knight's among their curses: the game's diminishing step between the row's two numbers.
+        // (Level 3 and Nightmare's 3 more: 49. Run 2699, the Chaos Sanctuary: their fire 63 to 14, their cold -9 to -58.)
         private int LowerResist(string name, int level)
         {
             if (name is not ("Lower Resist" or "MonCurseCast") || !_skillRows.TryGetValue(name, out var row))
@@ -425,7 +425,7 @@ public sealed class MonsterStrength
             {
                 if (_missileRows.TryGetValue(_skills.GetString(skill, column), out var missile)
                     && Damage(_missiles, missile, "EType", "EMin", "MinELev", "EMax", "MaxELev", level) is { } thrown)
-                    // (A stream, an Inferno, meets her again and again while it lasts.)
+                    // (A stream, an Inferno, meets them again and again while it lasts.)
                     return _missiles.GetInt32(missile, "DamageRate") > 0 ? thrown with { Elemental = [.. thrown.Elemental.Select(e => (e.Element, e.Damage * StreamHits))] } : thrown;
             }
 

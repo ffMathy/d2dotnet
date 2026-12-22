@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Town;
 // 18 December 2026: the interface, which only made the visit, is gone; the visit is this command, sent through
 // Wolverine's IMessageBus, its handler (VisitTownHandler) beside TownTasks.
 
-/// <summary>A town visit of <see cref="Profile"/>'s steps, in her act's town.</summary>
+/// <summary>A town visit of <see cref="Profile"/>'s steps, in their act's town.</summary>
 /// <param name="Profile">Which steps the visit runs.</param>
 /// <remarks>Sent through Wolverine's <c>IMessageBus</c>: <c>await bus.InvokeAsync(new VisitTown(TownVisitProfile.Selling), cancellationToken)</c>. No panel words of its own: the visit opens "the town chores" with its chores under it.</remarks>
 /// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="VisitTown"/></example>

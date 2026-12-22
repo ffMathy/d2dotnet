@@ -20,14 +20,14 @@ internal static class ArchitectureTour
 
         await agent.Travel.ToAsync(AreaId.BlackMarsh, ct);                 // waypoint, portal, warps or walking
         await agent.Travel.WalkToAsync(MonsterId.Akara, ct);               // an NPC, by who it is
-        await agent.Npcs.TalkToAsync(MonsterId.Akara, ct);                 // travels to her town if needed
+        await agent.Npcs.TalkToAsync(MonsterId.Akara, ct);                 // travels to their town if needed
         await agent.Combat.ClearAreaAsync(radius: 20, ct);
         await agent.Combat.KillAsync(MonsterId.BloodRaven, ct);            // the IBossTactic for this boss and build
         await agent.Items.PickUpNearbyAsync(range: 15, ct);
         await agent.Town.PortalHomeAsync(ct);
         await agent.Town.VisitAsync(TownVisitProfile.Full, ct);            // heal, identify, sell, stash, restock...
-        await agent.Town.PortalBackAsync(ct);                              // through the portal she came home by
-        RunewordPlan? plan = agent.Runewords.Best();                       // best makeable for what she owns
+        await agent.Town.PortalBackAsync(ct);                              // through the portal the character came home by
+        RunewordPlan? plan = agent.Runewords.Best();                       // best makeable for what the character owns
         await agent.Runewords.ObtainAsync("Insight", forMercenary: true, ct);
         await agent.Runewords.ObtainBestAsync(ct);
         await agent.Quests.CompleteAsync(QuestId.Act1SistersBurialGrounds, ct);
@@ -49,12 +49,12 @@ internal static class ArchitectureTour
         .AddCharacterProfile(ClassProfiles.BlizzardSorceress); // a build: the last one of a class is the one played
 }
 
-/// <summary>The library's survival, and out of a game at half her life whatever it says.</summary>
+/// <summary>The library's survival, and out of a game at half their life whatever it says.</summary>
 public sealed class CarefulSurvival(SurvivalOptions options, GameDatabase data) : ISurvivalPolicy
 {
     private readonly DefaultSurvivalPolicy _rules = new(options, data);
 
     public SurvivalDecision Evaluate(SurvivalContext context) => context.Life < 50 && context.Difficulty == Difficulty.Hell
-        ? new SurvivalDecision(SurvivalAction.LeaveGame, "half her life gone in Hell")
+        ? new SurvivalDecision(SurvivalAction.LeaveGame, "half their life gone in Hell")
         : _rules.Evaluate(context);
 }

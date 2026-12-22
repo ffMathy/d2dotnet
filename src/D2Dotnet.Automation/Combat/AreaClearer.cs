@@ -11,18 +11,18 @@ namespace D2Dotnet.Automation.Combat;
 // MonsterQueries', the monsters given up on the TargetBlacklist's; the fight of one monster was still the
 // bot's (ILegacyCombat.Fight, stage 35's FightEngine), whose FightNearby forwarded here.
 // Stage 62: FightNearbyAsync, each fight of one monster awaited, a token passed down.
-// Stage 69 (step 9): the ILegacyCombat seam retired: her read is the HeartbeatPlayer's, the grid the IPlayerGrid's, the
+// Stage 69 (step 9): the ILegacyCombat seam retired: their read is the HeartbeatPlayer's, the grid the IPlayerGrid's, the
 // retreat flag the IWalkState's, the fight of one monster the IMonsterFight's (the FightEngine), the fight's range
 // ThreatTracker.FightRange (Bot.FightRange, one constant); the same calls in the same order.
 
-/// <summary>Clears the enemies near her: summoners first, then those in a clear line, then those she can walk to.</summary>
+/// <summary>Clears the enemies near them: summoners first, then those in a clear line, then those the character can walk to.</summary>
 public sealed class AreaClearer : INearbyFight
 {
     private StepScope? _steps;
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
@@ -36,12 +36,12 @@ public sealed class AreaClearer : INearbyFight
     private readonly IActivityReporter _reporter;
 
     /// <summary>Clears by the fights sent on <paramref name="bus"/>, picking with <paramref name="selector"/>.</summary>
-    /// <param name="monsters">The enemies near her and what they are.</param>
+    /// <param name="monsters">The enemies near them and what they are.</param>
     /// <param name="blacklist">The monsters given up on.</param>
     /// <param name="selector">The next monster to fight.</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
-    /// <param name="grid">The walkable grid of the level she stands in.</param>
-    /// <param name="walk">Her travel and retreat flags, and the walk under way.</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="grid">The walkable grid of the level the character stands in.</param>
+    /// <param name="walk">Their travel and retreat flags, and the walk under way.</param>
     /// <param name="bus">The commands' bus: the fight of one monster (FightMonster).</param>
     /// <param name="reporter">The step on the panel.</param>
     public AreaClearer(MonsterQueries monsters, TargetBlacklist blacklist, ITargetSelector selector, HeartbeatPlayer player, IPlayerGrid grid,
@@ -59,45 +59,45 @@ public sealed class AreaClearer : INearbyFight
     }
 
     /// <summary>
-    /// What the monsters are to her and which she came for (null: every monster near is fought, and a lightning-enchanted
-    /// one is too much for her under a level).
+    /// What the monsters are to them and which the character came for (null: every monster near is fought, and a lightning-enchanted
+    /// one is too much for them under a level).
     /// </summary>
     public Engagement? Engagement { get; init; }
 
-    /// <summary>How far she casts with the skill she would use (<see cref="CastReach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
+    /// <summary>How far the character casts with the skill the character would use (<see cref="CastReach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
     public CastReach? Reach { get; init; }
 
     /// <summary>The hunt for gold its fights are told to (null: none).</summary>
     public D2Dotnet.Automation.Survival.GoldHunt? Hunt { get; init; }
 
-    /// <summary>Her mercenary's state, told when she has to leave a monster none of her skills hurt while he is dead; null: not told.</summary>
+    /// <summary>Their mercenary's state, told when the character has to leave a monster none of their skills hurt while they are dead; null: not told.</summary>
     public D2Dotnet.Automation.Town.MercenaryState? Mercenary { get; init; }
 
     /// <summary>
-    /// How she gets clear of monsters none of her skills hurt when nothing else is left to fight (null: she stays where she is).
+    /// How the character gets clear of monsters none of their skills hurt when nothing else is left to fight (null: the character stays where the character is).
     /// </summary>
-    // (Run2879, 08:58:14 to 08:58:32, the Throne of Destruction: Doom Knights immune to her stood on her, no fight was picked
-    // with them, and she stood among them 18 s with no input, 85% to 37% life, until she left the game.)
+    // (Run2879, 08:58:14 to 08:58:32, the Throne of Destruction: Doom Knights immune to their stood on them, no fight was picked
+    // with them, and the character stood among them 18 s with no input, 85% to 37% life, until the character left the game.)
     public D2Dotnet.Automation.Movement.IMovement? Movement { get; init; }
 
-    /// <summary>The clock she waits on while her mercenary kills what she cannot hurt (null: she does not wait for him).</summary>
+    /// <summary>The clock the character waits on while their mercenary kills what the character cannot hurt (null: the character does not wait for them).</summary>
     public IGameClock? Clock { get; init; }
 
 
-    // (Hell's Den of Evil, run2907 13:20-13:27: its fire immunes left alive at each pass, the level never cleared, she went
-    // back to Akara and in again eight times. Her mercenary kills them while she stands clear; given up on when none of them
+    // (Hell's Den of Evil, run2907 13:20-13:27: its fire immunes left alive at each pass, the level never cleared, the character went
+    // back to Akara and in again eight times. Their mercenary kills them while the character stands clear; given up on when none of them
     // loses life for this long, or at all after the longest.)
     private const int RaiserBeside = 5;
     private static readonly TimeSpan MercenaryStalls = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan MercenaryLongest = TimeSpan.FromSeconds(60);
 
-    private async Task LeaveImmunesToHerMercenary(int range, Func<Monster, bool>? worth, CancellationToken cancellationToken)
+    private async Task LeaveImmunesToOwnMercenary(int range, Func<Monster, bool>? worth, CancellationToken cancellationToken)
     {
         if (Clock is not { } clock || Mercenary is not { MercenaryDead: not true } || _player.Player().Area.IsTown())
             return;
-        // (Only those within reach as her own fights judge it (ThreatTracker.InReach): her mercenary keeps by her and goes no
-        // further round a wall than she would. Run2943 21:17:48-21:17:57, the Tower Cellar: the Countess, immune to both
-        // her elements in Hell, 38 off but round a wall; 8 s of "keeping clear" while he never came near her.)
+        // (Only those within reach as their own fights judge it (ThreatTracker.InReach): their mercenary keeps by them and goes no
+        // further round a wall than the character would. Run2943 21:17:48-21:17:57, the Tower Cellar: the Countess, immune to both
+        // their elements in Hell, 38 off but round a wall; 8 s of "keeping clear" while they never came near them.)
         List<Monster> Left() => _monsters.Enemies(_player.Player().Position, range + ImmuneClose)
             .Where(m => _monsters.IsImmune(_player.Player(), m) && !_blacklist.GivenUp(m.Id) && worth?.Invoke(m) != false
                 && ThreatTracker.InReach(_grid.GridHere(), _player.Player().Position, m.Position, RangedPositioning.MissileHalfWidth)).ToList();
@@ -107,41 +107,41 @@ public sealed class AreaClearer : INearbyFight
         var started = clock.Time.GetUtcNow();
         var progress = started;
         var life = left.Sum(m => m.LifePercent);
-        CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Left {left.Count} monsters immune to her skills ({string.Join(", ", left.Select(m => m.Class).Distinct())}) to her mercenary.");
+        CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Left {left.Count} monsters immune to their skills ({string.Join(", ", left.Select(m => m.Class).Distinct())}) to their mercenary.");
         while (left.Count > 0 && clock.Time.GetUtcNow() - progress < MercenaryStalls && clock.Time.GetUtcNow() - started < MercenaryLongest
                && Mercenary is { MercenaryDead: not true })
         {
-            // (A mark a round: the wait for him is ended between two looks, as any other step.)
-            await Steps.MarkAsync("keeping clear while her mercenary kills the monsters her skills cannot hurt", cancellationToken).ConfigureAwait(false);
-            // The one that raises or makes the others first, as in her own fights (KillFirstRank): her mercenary goes for what
-            // is by her, so she stands by it. (Hell's Den of Evil, run2911 13:41-13:43: fire-immune Fallen Shamans raised the
-            // Fallen her mercenary had killed, she kept clear of all alike, and the Den was never emptied.)
+            // (A mark a round: the wait for them is ended between two looks, as any other step.)
+            await Steps.MarkAsync("keeping clear while their mercenary kills the monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
+            // The one that raises or makes the others first, as in their own fights (KillFirstRank): their mercenary goes for what
+            // is by them, so the character stands by it. (Hell's Den of Evil, run2911 13:41-13:43: fire-immune Fallen Shamans raised the
+            // Fallen their mercenary had killed, the character kept clear of all alike, and the Den was never emptied.)
             if (left.Where(m => _monsters.KillFirstRank(m) > 0).OrderByDescending(_monsters.KillFirstRank)
                     .ThenBy(m => _player.Player().Position.DistanceTo(m.Position)).FirstOrDefault() is { } raiser
                 && Movement is { } movement && _player.Player().Position.DistanceTo(raiser.Position) > RaiserBeside
                 && _grid.GridHere().NearestWalkable(raiser.Position, RaiserBeside) is { } by && _monsters.Crowding(by, raiser.Id).Count == 0)
             {
-                await Steps.MarkAsync($"bringing her mercenary to the {raiser.Class}, which raises the others and her skills cannot hurt", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"bringing their mercenary to the {raiser.Class}, which raises the others and their skills cannot hurt", cancellationToken).ConfigureAwait(false);
                 await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(by) { CastTo = by, Quick = true }, cancellationToken).ConfigureAwait(false);
             }
-            // The others: she comes up to within the boss fight's band of the nearest (MercenaryBossFight.Far), out of its reach
-            // (Close), as her mercenary follows her and fights what is by her, not what she stands 20 off. (Runs 2941 to 2943:
-            // of eight such waits, her mercenary got the immune one once; the other seven were 8 s of "keeping clear" with
-            // him by her side, a Devilkin and the Countess 20 to 40 off.)
-            // Never in among others (MonsterQueries.Crowding): there she stands clear and lets him come to them.
+            // The others: the character comes up to within the boss fight's band of the nearest (MercenaryBossFight.Far), out of its reach
+            // (Close), as their mercenary follows them and fights what is by them, not what the character stands 20 off. (Runs 2941 to 2943:
+            // of eight such waits, their mercenary got the immune one once; the other seven were 8 s of "keeping clear" with
+            // them by their side, a Devilkin and the Countess 20 to 40 off.)
+            // Never in among others (MonsterQueries.Crowding): there the character stands clear and lets them come to them.
             else if (Movement is { } comeUp && left[0] is var nearest && _player.Player().Position is var at && at.DistanceTo(nearest.Position) > MercenaryBossFight.Far
                      && _grid.GridHere().NearestWalkable(Toward(nearest.Position, at, (MercenaryBossFight.Close + MercenaryBossFight.Far) / 2), RaiserBeside) is { } near
                      && _monsters.Crowding(near, nearest.Id).Count == 0)
             {
-                await Steps.MarkAsync($"bringing her mercenary to the {nearest.Class}, which her skills cannot hurt", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"bringing their mercenary to the {nearest.Class}, which their skills cannot hurt", cancellationToken).ConfigureAwait(false);
                 await comeUp.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(near) { CastTo = near, Quick = true }, cancellationToken).ConfigureAwait(false);
             }
             else
             {
-                await Steps.MarkAsync("getting clear of monsters her skills cannot hurt", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync("getting clear of monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
                 await GetClearOfImmunesAsync(_player.Player(), worth, cancellationToken).ConfigureAwait(false);
             }
-            // (Kept: the pace at which her mercenary's progress is looked at; his blows show in no flag of hers to wait on.)
+            // (Kept: the pace at which their mercenary's progress is looked at; their blows show in no flag of theirs to wait on.)
             await clock.DelayAsync(TimeSpan.FromMilliseconds(150), "AreaClearer.Mercenary", cancellationToken).ConfigureAwait(false);
             left = Left();
             var now = left.Sum(m => m.LifePercent);
@@ -151,13 +151,13 @@ public sealed class AreaClearer : INearbyFight
         }
 
         // Not got: given up on for a while, not waited for again at the next look. (run2941 18:55:58-18:56:31, the Tower
-        // Cellar: one Devilkin immune to her by the next landing, her mercenary far behind; four waits of 8 s for it in a row,
+        // Cellar: one Devilkin immune to them by the next landing, their mercenary far behind; four waits of 8 s for it in a row,
         // each from "fighting them from here first".)
         foreach (var stalled in left)
             _blacklist.GiveUp(stalled.Id, MercenaryLongest);
         CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, left.Count == 0
-            ? $"Her mercenary killed the monsters immune to her skills in {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s."
-            : $"Her mercenary did not get them: {left.Count} immune to her skills left after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s ({string.Join(", ", left.Select(m => $"{m.Class} {_player.Player().Position.DistanceTo(m.Position):0} from her, life {m.LifePercent}%"))}).");
+            ? $"Their mercenary killed the monsters immune to their skills in {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s."
+            : $"Their mercenary did not get them: {left.Count} immune to their skills left after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s ({string.Join(", ", left.Select(m => $"{m.Class} {_player.Player().Position.DistanceTo(m.Position):0} from them, life {m.LifePercent}%"))}).");
     }
 
     // The point <paramref name="off"/> from <paramref name="from"/> on the way to <paramref name="to"/>.
@@ -170,7 +170,7 @@ public sealed class AreaClearer : INearbyFight
     /// <summary>Where the line of getting clear goes.</summary>
     public Microsoft.Extensions.Logging.ILogger? Logger { get; init; }
 
-    // Close enough to hit her: a melee monster's reach and a step more (the pack's own measure).
+    // Close enough to hit them: a melee monster's reach and a step more (the pack's own measure).
     private const int ImmuneClose = OutOfThePack.Close;
 
     private async Task<bool> GetClearOfImmunesAsync(MainPlayer player, Func<Monster, bool>? worth, CancellationToken cancellationToken)
@@ -184,12 +184,12 @@ public sealed class AreaClearer : INearbyFight
              ?? OutOfThePack.LandingAhead(grid, player, near, _monsters, clear: ImmuneClose)) is not { } to)
             return false;
         await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true }, cancellationToken).ConfigureAwait(false);
-        CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Got clear of {near.Count} monsters, the near ones immune to her skills (life {player.LifePercent}%): to {to}, {near.Min(e => e.Position.DistanceTo(to)):0} from the nearest.");
+        CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Got clear of {near.Count} monsters, the near ones immune to their skills (life {player.LifePercent}%): to {to}, {near.Min(e => e.Position.DistanceTo(to)):0} from the nearest.");
         return true;
     }
 
 
-    // How many fights, with a hop between two, one that comes to blow up at her gets in one go.
+    // How many fights, with a hop between two, one that comes to blow up at their gets in one go.
     private const int MostBurstFights = 6;
 
     // The search for a fight over which its parts are logged: a diagnostic's threshold, not a timing of the game.
@@ -209,7 +209,7 @@ public sealed class AreaClearer : INearbyFight
         using var fighting = Hunt?.Doing(D2Dotnet.Automation.Survival.HuntWork.Fighting);
         var skipped = new HashSet<UnitId>();
         var raisers = new Dictionary<UnitId, int>(); // the fights with each that raises the others
-        var bursting = new Dictionary<UnitId, int>(); // and with each that is on the run to blow up at her
+        var bursting = new Dictionary<UnitId, int>(); // and with each that is on the run to blow up at them
         // (After champions and chests alone, a fight nobody chose the monsters of is with those.)
         if (worth is null && Engagement is { Purpose: FieldPurpose.Prizes } prizes)
             worth = prizes.Choosing(_player.Player, ThreatTracker.FightRange, TimeProvider.System);
@@ -217,8 +217,8 @@ public sealed class AreaClearer : INearbyFight
         {
             await Steps.MarkAsync("looking for a fight", cancellationToken).ConfigureAwait(false);
             // (No leaving on what a monster is foreseen to do: the user, 17 December 2026, "we should never chicken out just
-            // based on predictions". A lightning-enchanted Night Lord 14 away, foreseen at 60% of her life, ended six tries at
-            // the High Council. She leaves on what is taken from her, by the survival watch.)
+            // based on predictions". A lightning-enchanted Night Lord 14 away, foreseen at 60% of their life, ended six tries at
+            // the High Council. The character leaves on what is taken from them, by the survival watch.)
             // (Where the search's time goes, logged when over 150 ms: "looking for a fight" stood 400 to 800 ms in idles of
             // 1 to 3 s with no wait named, run3536.)
             var search = System.Diagnostics.Stopwatch.StartNew();
@@ -227,10 +227,10 @@ public sealed class AreaClearer : INearbyFight
             var player = _player.Player();
             var grid = _grid.GridHere();
             Lap("the grid");
-            // (One on the run to blow up at her is shot on its way, from as far as she sees it.)
+            // (One on the run to blow up at them is shot on its way, from as far as the character sees it.)
             var coming = _monsters.ComingToBurst(player.Position).Select(m => m.Id).ToHashSet();
             Lap("those coming to blow up");
-            // (One that goes first, a summoner or one that curses her, from as far as SummonerPriority leaves a fight for it, whatever
+            // (One that goes first, a summoner or one that curses them, from as far as SummonerPriority leaves a fight for it, whatever
             // the fight's range and whatever it is worth: else the fight was left for one the next pick could not see, again and
             // again, six Doom Knights in 2 s with not a shot, the Chaos Sanctuary, run3585 22:31:05-22:31:07.)
             var firstFrom = Math.Max(range, ThreatTracker.FightRange) + MonsterQueries.SummonerReach;
@@ -241,7 +241,7 @@ public sealed class AreaClearer : INearbyFight
                 || GoesFirst(m))).ToList();
             Lap($"{inRange.Count} in range");
             var hurt = inRange.Where(m => !_monsters.IsImmune(player, m)).ToList();
-            Lap($"{hurt.Count} she can hurt");
+            Lap($"{hurt.Count} the character can hurt");
             var enemies = hurt.Where(m => worth?.Invoke(m) != false || GoesFirst(m)).ToList();
             Lap($"{enemies.Count} worth it");
             var target = _selector.Next(player, grid, enemies);
@@ -250,16 +250,16 @@ public sealed class AreaClearer : INearbyFight
                 CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Slow: looking for a fight took {search.ElapsedMilliseconds} ms: {string.Join(", ", laps)} (from the start).");
             if (target is null)
             {
-                // Left alone, one none of her skills hurt, with nobody to kill it: her mercenary is needed back.
-                if (Mercenary is { MercenaryDead: true, NeededAgainstImmunes: false } his
+                // Left alone, one none of their skills hurt, with nobody to kill it: their mercenary is needed back.
+                if (Mercenary is { MercenaryDead: true, NeededAgainstImmunes: false } them
                     && _monsters.Enemies(player.Position, range).Any(m => _monsters.IsImmune(player, m) && worth?.Invoke(m) != false))
-                    his.NeededAgainstImmunes = true;
+                    them.NeededAgainstImmunes = true;
 
-                // And not stood among them: they hit her while nothing of hers hurts them.
-                await Steps.MarkAsync("getting clear of monsters her skills cannot hurt", cancellationToken).ConfigureAwait(false);
+                // And not stood among them: they hit them while nothing of theirs hurts them.
+                await Steps.MarkAsync("getting clear of monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
                 await GetClearOfImmunesAsync(player, worth, cancellationToken).ConfigureAwait(false);
-                // And left to her mercenary to kill, not walked away from (a level to clear is never cleared so).
-                await LeaveImmunesToHerMercenary(range, worth, cancellationToken).ConfigureAwait(false);
+                // And left to their mercenary to kill, not walked away from (a level to clear is never cleared so).
+                await LeaveImmunesToOwnMercenary(range, worth, cancellationToken).ConfigureAwait(false);
 
                 return;
             }
@@ -274,7 +274,7 @@ public sealed class AreaClearer : INearbyFight
             await _bus.InvokeAsync(new Combat.FightMonster(target.Id, Seconds: _monsters.IsSummoner(target) || target.Type is not (MonsterType.Normal or MonsterType.Minion) ? 30 : 12), cancellationToken).ConfigureAwait(false);
             if (Hunt is { On: true } hunt && !_monsters.Enemies(_player.Player().Position, 80).Any(m => m.Id == target.Id))
                 hunt.Killed(target);
-            // One that raises the others stays the first to fight: a hop out of the pack ended her fight with an Unraveler,
+            // One that raises the others stays the first to fight: a hop out of the pack ended their fight with an Unraveler,
             // it was not picked again, and every other fight was left for it at once, ten of them in a second. After three
             // it is let be for a while, by the fights with the others too.
             if (_monsters.IsSummoner(target) && !_blacklist.GivenUp(target.Id))

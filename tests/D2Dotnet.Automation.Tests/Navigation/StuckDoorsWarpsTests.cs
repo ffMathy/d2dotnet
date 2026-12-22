@@ -53,7 +53,7 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public async Task A_closed_door_beside_her_is_opened_and_said()
+    public async Task A_closed_door_beside_them_is_opened_and_said()
     {
         var f = new Fixture();
         f.World.Objects.Add(Door(5, new Point(104, 100)));
@@ -110,7 +110,7 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public async Task Her_mercenary_in_the_way_is_not_blocked_on_the_map()
+    public async Task Their_mercenary_in_the_way_is_not_blocked_on_the_map()
     {
         var f = new Fixture();
         f.Movement.Mana = false;
@@ -124,7 +124,7 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public void Backing_off_for_the_mercenary_is_straight_back_else_the_side_farthest_from_him()
+    public void Backing_off_for_the_mercenary_is_straight_back_else_the_side_farthest_from_them()
     {
         var open = Open();
         Assert.Equal(new Point(92, 100), MercenaryInWayStuckHandler.BackOff(open, new Point(100, 100), new Point(103, 100)));
@@ -177,7 +177,7 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public async Task A_door_between_her_and_a_monster_that_is_not_clicked_blocks_the_line()
+    public async Task A_door_between_them_and_a_monster_that_is_not_clicked_blocks_the_line()
     {
         var f = new Fixture();
         var door = Door(9, new Point(110, 100));
@@ -186,7 +186,7 @@ public sealed class StuckDoorsWarpsTests
         var grid = Open();
         Assert.True(f.Doors.CanTry(AreaId.BloodMoor, door));
         await f.Doors.OpenBetweenAsync(door, "Zombie", AreaId.BloodMoor, grid);
-        Assert.Equal([$"A closed DoorCathedralLeft at {door.Position} is between her and Zombie: opening it.",
+        Assert.Equal([$"A closed DoorCathedralLeft at {door.Position} is between them and Zombie: opening it.",
             $"The DoorCathedralLeft at {door.Position}: not clicked, mode now 0."], f.DoorLines.Lines);
         // (Not clicked: nothing opens, and nothing is waited for.)
         Assert.DoesNotContain("Fight", f.Clock.Waits);
@@ -243,7 +243,7 @@ public sealed class StuckDoorsWarpsTests
     [Fact]
     public void A_trap_door_opened_from_close_up_is_clicked_from_a_few_steps_off()
     {
-        // (The sewers' in Lut Gholein: from 3 away no click took her down, from 4 and more each did.)
+        // (The sewers' in Lut Gholein: from 3 away no click took them down, from 4 and more each did.)
         var me = new Point(100, 100);
         Assert.InRange(CoverWarpObstacle.StepsOff(Open(), me, new Point(97, 100))![^1].DistanceTo(new Point(97, 100)), 5, 7);
         Assert.Null(CoverWarpObstacle.StepsOff(Open(), me, new Point(104, 100)));
@@ -265,7 +265,7 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public void After_a_click_that_took_her_nowhere_five_from_the_warp_is_too_near()
+    public void After_a_click_that_took_their_nowhere_five_from_the_warp_is_too_near()
     {
         var f = new Fixture();
         var off = f.Obstacles().OfType<StandingOnWarpObstacle>().Single();
@@ -290,7 +290,7 @@ public sealed class StuckDoorsWarpsTests
     public void A_warp_is_clicked_from_where_a_straight_walk_leads_to_it()
     {
         // (The stairs down from the City of the Damned, as the game's own collision had them, the warp at W: from @, 8 off
-        // behind the pit's edge, no click of 35 moved her.)
+        // behind the pit's edge, no click of 35 moved them.)
         string[] rows =
         [
             "......................",
@@ -332,17 +332,17 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public async Task Her_life_is_looked_at_before_every_hop()
+    public async Task Their_life_is_looked_at_before_every_hop()
     {
         // (The hops went on from 100% life to none, not a potion drunk: the check was the walk on foot's alone.)
         var f = new Fixture(rest: new LowLife());
         var left = await Assert.ThrowsAsync<NavigationStuckException>(() => f.Walker.WalkToAsync(Open(), new Point(180, 100), arriveWithin: 5, fight: true));
-        Assert.Equal("out, her life low", left.Message);
+        Assert.Equal("out, their life low", left.Message);
     }
 
     private sealed class LowLife : D2Dotnet.Automation.Survival.IHopRest
     {
-        public Task CheckAsync(CancellationToken cancellationToken = default) => throw new NavigationStuckException("out, her life low");
+        public Task CheckAsync(CancellationToken cancellationToken = default) => throw new NavigationStuckException("out, their life low");
 
         public Task<bool> RestBeforeHopAsync(SkillId hop, CancellationToken cancellationToken = default) => Task.FromResult(false);
     }
@@ -396,7 +396,7 @@ public sealed class StuckDoorsWarpsTests
     // ---- The waits between areas ----
 
     [Fact]
-    public async Task Waiting_for_an_area_she_is_in_gives_its_units_a_moment()
+    public async Task Waiting_for_an_area_the_character_is_in_gives_its_units_a_moment()
     {
         var player = FakeGame.Alive(AreaId.ColdPlains);
         var world = new NavWorld(() => player);
@@ -407,7 +407,7 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public async Task Once_the_loading_screen_is_gone_and_the_levels_units_are_there_she_goes_on_at_once()
+    public async Task Once_the_loading_screen_is_gone_and_the_levels_units_are_there_the_character_goes_on_at_once()
     {
         var world = new NavWorld(() => FakeGame.Alive(AreaId.LutGholein)) { Menus = new OpenMenus { LoadingScreen = true } };
         world.Objects.Add(Door(1, new Point(105, 100)));
@@ -435,7 +435,7 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public async Task Waiting_for_an_area_she_never_reaches_ends_after_its_seconds_and_a_loading_screen_adds_three()
+    public async Task Waiting_for_an_area_the_character_never_reaches_ends_after_its_seconds_and_a_loading_screen_adds_three()
     {
         var player = FakeGame.Alive(AreaId.BloodMoor);
         var world = new NavWorld(() => player);
@@ -446,7 +446,7 @@ public sealed class StuckDoorsWarpsTests
         var plain = clock.Time.GetUtcNow() - Start;
         Assert.InRange(plain.TotalSeconds, 3, 3.2);
 
-        // (A loading screen for the first second: the deadline is three seconds after it, then she is there.)
+        // (A loading screen for the first second: the deadline is three seconds after it, then the character is there.)
         var loads = 0;
         world.Menus = new OpenMenus { LoadingScreen = true };
         clock.OnWait = () =>
@@ -459,7 +459,7 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public async Task Waiting_while_in_an_area_ends_when_she_leaves_or_has_stood_still_after_a_click_that_did_nothing()
+    public async Task Waiting_while_in_an_area_ends_when_the_character_leaves_or_has_stood_still_after_a_click_that_did_nothing()
     {
         var player = FakeGame.Alive(AreaId.BloodMoor);
         var world = new NavWorld(() => player);
@@ -468,7 +468,7 @@ public sealed class StuckDoorsWarpsTests
         await waiter.WaitWhileInAsync(AreaId.BloodMoor, seconds: 8, stillFor: 1.2);
         Assert.InRange((clock.Time.GetUtcNow() - Start).TotalSeconds, 1.2, 1.4);
 
-        // With monsters beside her, sooner: she sees to them.
+        // With monsters beside them, sooner: the character sees to them.
         var beside = FakeGame.NoCombatQueries(world.Reader);
         world.Monsters.Add(new Monster { Id = new UnitId(7), Class = MonsterId.Zombie, Position = player.Position, Stats = new StatList([new Stat(StatId.Life, 100)]) });
         var from = clock.Time.GetUtcNow();
@@ -508,7 +508,7 @@ public sealed class StuckDoorsWarpsTests
     private static GameObject Door(uint id, Point at) =>
         new() { Id = new UnitId(id), Class = ObjectId.DoorCathedralLeft, Position = at, IsSelectable = true };
 
-    // Along the row y = 100, from where she stands (100, 100) on.
+    // Along the row y = 100, from where the character stands (100, 100) on.
     private static List<Point> PathAhead() => Enumerable.Range(1, 40).Select(i => new Point(100 + i, 100)).ToList();
 
     // An open level of 200 by 200 subtiles at the world's origin.

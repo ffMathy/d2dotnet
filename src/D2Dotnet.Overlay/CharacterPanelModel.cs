@@ -6,27 +6,27 @@ namespace D2Dotnet.Overlay;
 // "N gold", "stats|...", "res|...", "skill|page|name|level|tree") that GoalHost.Run.cs made and Overlay.cs parsed again.
 
 /// <summary>
-/// Her character as the panel shows it: level, class and where she is, her gold, her four attributes (what gear adds),
-/// the points she has not spent, her resistances and her class's skills with points, by tree.
+/// Their character as the panel shows it: level, class and where the character is, their gold, their four attributes (what gear adds),
+/// the points the character has not spent, their resistances and their class's skills with points, by tree.
 /// </summary>
 public sealed record CharacterPanelModel
 {
-    /// <summary>Her level.</summary>
+    /// <summary>Their level.</summary>
     public int Level { get; init; }
 
-    /// <summary>Her class ("Sorceress").</summary>
+    /// <summary>Their class ("Sorceress").</summary>
     public CharacterClass Class { get; init; }
 
-    /// <summary>The area she is in.</summary>
+    /// <summary>The area the character is in.</summary>
     public AreaId Area { get; init; }
 
     /// <summary>The act of <see cref="Area"/>, by the game's levels table, when it has the area.</summary>
     public ActId? Act { get; init; }
 
-    /// <summary>The difficulty of the game she is in, when it was read.</summary>
+    /// <summary>The difficulty of the game the character is in, when it was read.</summary>
     public Difficulty? Difficulty { get; init; }
 
-    /// <summary>Her gold: what she carries and the stash's.</summary>
+    /// <summary>Their gold: what the character carries and the stash's.</summary>
     public long Gold { get; init; }
 
     /// <summary>Strength (gear counted, and without).</summary>
@@ -47,10 +47,10 @@ public sealed record CharacterPanelModel
     /// <summary>Skill points not spent yet.</summary>
     public int UnspentSkills { get; init; }
 
-    /// <summary>Her resistances.</summary>
+    /// <summary>Their resistances.</summary>
     public Resistances Resists { get; init; }
 
-    /// <summary>Her class's skills with points, by tree, the trees in page order and the highest first in each.</summary>
+    /// <summary>Their class's skills with points, by tree, the trees in page order and the highest first in each.</summary>
     public IReadOnlyList<SkillLine> Skills { get; init; } = [];
 
     /// <summary>
@@ -85,7 +85,7 @@ public sealed record CharacterPanelModel
         ArgumentNullException.ThrowIfNull(me);
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(skills);
-        // (The stat itself is before the penalty and the cap: "Fire 145" on Nightmare was the 75 of her character screen.)
+        // (The stat itself is before the penalty and the cap: "Fire 145" on Nightmare was the 75 of their character screen.)
         int Resist(StatId stat, StatId cap) => GearValue.ShownResist(me.GetStat(stat) ?? 0, me.GetStat(cap) ?? 0, difficulty ?? D2Dotnet.Difficulty.Normal);
         StatLine Line(StatId stat) => new(me.GetStat(stat) ?? 0, me.BaseStats.GetValue(stat) ?? 0);
         return new CharacterPanelModel
@@ -109,16 +109,16 @@ public sealed record CharacterPanelModel
     }
 }
 
-/// <summary>An attribute as the character screen has it: with gear counted, and her own points alone.</summary>
+/// <summary>An attribute as the character screen has it: with gear counted, and their own points alone.</summary>
 /// <param name="Total">With gear counted.</param>
-/// <param name="Base">Her own points.</param>
+/// <param name="Base">Their own points.</param>
 public readonly record struct StatLine(int Total, int Base)
 {
     /// <summary>What gear adds (0 when nothing).</summary>
     public int Added => Math.Max(0, Total - Base);
 }
 
-/// <summary>Her resistances as her character screen has them, in percent (below 0 on Nightmare and Hell when too low).</summary>
+/// <summary>Their resistances as their character screen has them, in percent (below 0 on Nightmare and Hell when too low).</summary>
 public readonly record struct Resistances(int Fire, int Cold, int Lightning, int Poison);
 
 /// <summary>A skill with points on the skill card.</summary>

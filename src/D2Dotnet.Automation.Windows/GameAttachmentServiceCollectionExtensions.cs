@@ -13,9 +13,9 @@ public static class GameAttachmentServiceCollectionExtensions
     /// <summary>
     /// Adds the attached game: its process and reader, its window, the input to it (<see cref="IGameInput"/>: window messages
     /// with the aim told through the hook, or every send refused without one; written down when a recording is made), its
-    /// window before she is in a game (<see cref="IGameEntryWindows"/>), and how units are clicked
+    /// window before the character is in a game (<see cref="IGameEntryWindows"/>), and how units are clicked
     /// (<see cref="WindowsGameInputServiceCollectionExtensions.AddWindowsGameInput"/>). The window and the input are made on
-    /// their first use, once she is in a game. The attachment stays the caller's to dispose, after the provider.
+    /// their first use, once the character is in a game. The attachment stays the caller's to dispose, after the provider.
     /// </summary>
     /// <param name="services">The services, with the automation's (<c>AddD2Automation</c>).</param>
     /// <param name="attached">The attached game.</param>
@@ -56,7 +56,7 @@ public static class GameAttachmentServiceCollectionExtensions
     }
 
     // (The title screen and the character selection have a window and an input of their own each; the provider's are made once
-    // she is in a game.)
+    // the character is in a game.)
     private sealed class EntryWindows(IServiceProvider services, GameAttachment attached) : IGameEntryWindows
     {
         public bool IsReadOnly => attached.IsReadOnly;

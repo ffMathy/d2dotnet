@@ -33,7 +33,7 @@ public sealed class PotionDrinker
     private int _healingDrunk, _manaDrunk;
 
     /// <summary>
-    /// The healing and mana potions drunk from the belt since the bot started: what she really drank, which the belt does not
+    /// The healing and mana potions drunk from the belt since the bot started: what the character really drank, which the belt does not
     /// tell once it has been refilled from the bag on the way.
     /// </summary>
     public (int Healing, int Mana) DrunkFromBelt
@@ -112,7 +112,7 @@ public sealed class PotionDrinker
     /// <summary>A potion was drunk at <paramref name="at"/> (the next waits a second).</summary>
     public void Drank(DateTime at) => LastPotion = at;
 
-    /// <summary>A healing potion was asked for at <paramref name="at"/>, her life then <paramref name="life"/>.</summary>
+    /// <summary>A healing potion was asked for at <paramref name="at"/>, their life then <paramref name="life"/>.</summary>
     public void HealingAsked(DateTime at, int life) => (LastHealing, LifeAtHealing) = (at, life);
 
     /// <summary>A mana potion was asked for at <paramref name="at"/> (another not in the next 3 s).</summary>
@@ -175,7 +175,7 @@ public sealed class PotionDrinker
 
     /// <summary>
     /// The rejuvenations drunk in the last <see cref="RejuvenationPaceWindow"/> (by the clock of the last one drunk): the pace of
-    /// the areas she has been fighting in, which sizes the reserve the town tops up (<see cref="Town.ProfileRestockPlan"/>).
+    /// the areas the character has been fighting in, which sizes the reserve the town tops up (<see cref="Town.ProfileRestockPlan"/>).
     /// </summary>
     public int RejuvenationsDrunkLately(DateTime now)
     {
@@ -183,7 +183,7 @@ public sealed class PotionDrinker
         return _rejuvenations.Count(t => now - t <= RejuvenationPaceWindow);
     }
 
-    /// <summary>She fled with no potion of <paramref name="kind"/> left in her belt, at <paramref name="at"/>.</summary>
+    /// <summary>The character fled with no potion of <paramref name="kind"/> left in their belt, at <paramref name="at"/>.</summary>
     public void RanDry(PotionType kind, DateTime at)
     {
         _dry.Enqueue((kind, at));
@@ -192,7 +192,7 @@ public sealed class PotionDrinker
     }
 
     /// <summary>
-    /// The times she fled with no potion of <paramref name="kind"/> left in the last <see cref="RanDryWindow"/>: what sizes the
+    /// The times the character fled with no potion of <paramref name="kind"/> left in the last <see cref="RanDryWindow"/>: what sizes the
     /// spares the town buys (<see cref="Town.ProfileRestockPlan"/>). Kept over games, in memory only.
     /// </summary>
     public int RanDryLately(PotionType kind, DateTime now) => _dry.Count(d => d.Kind == kind && now - d.At <= RanDryWindow);
@@ -208,7 +208,7 @@ public sealed class PotionDrinker
     /// <summary>A thawing potion was drunk at <paramref name="at"/>.</summary>
     public void ThawingDrunk(DateTime at) => (LastThawing, LastPotion) = (at, at);
 
-    /// <summary>She fled to town from a fast fall at <paramref name="at"/>.</summary>
+    /// <summary>The character fled to town from a fast fall at <paramref name="at"/>.</summary>
     public void FledToTown(DateTime at) => LastFleeToTown = at;
 
     /// <summary>Drinks <paramref name="potion"/> from the belt: the key of its column.</summary>
@@ -246,7 +246,7 @@ public sealed class PotionDrinker
             return false;
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _ui.ClickRightPanel(_inventory.CentreOf(potion), right: true);
-        // (Until it is drunk, gone from her items; 250 ms, the fixed wait it was, caps a click the game did not take.)
+        // (Until it is drunk, gone from their items; 250 ms, the fixed wait it was, caps a click the game did not take.)
         await _clock.UntilAsync(() => _reader.ReadInventory().Items.All(i => i.Id != potion.Id), TimeSpan.FromMilliseconds(250), "InventoryPanel.Drink",
             cancellationToken).ConfigureAwait(false);
         await _inventory.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);

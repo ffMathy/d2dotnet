@@ -27,9 +27,9 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
         new[] { MonsterId.Andariel, MonsterId.Duriel, MonsterId.Mephisto, MonsterId.Diablo, MonsterId.BaalCrab }.ToFrozenSet();
 
     /// <summary>
-    /// The curses that multiply the damage she takes: Lower Resist (resistances down, below zero), Amplify Damage
+    /// The curses that multiply the damage the character takes: Lower Resist (resistances down, below zero), Amplify Damage
     /// (physical damage doubled), Decrepify (half as fast, more damage taken). Act 4's Oblivion Knights cast them; seen on
-    /// her 24 times in the runs of 2026-12-01 (Weaken and Life Tap too, which do not hurt a caster).
+    /// their 24 times in the runs of 2026-12-01 (Weaken and Life Tap too, which do not hurt a caster).
     /// </summary>
     public static FrozenSet<StateId> DangerousCurses { get; } =
         new[] { StateId.LowerResist, StateId.AmplifyDamage, StateId.Decrepify }.ToFrozenSet();
@@ -57,19 +57,19 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
         // Close to dying with monsters about: out of the game (see GameSessionManager.ExitAndRetryAsync), which is at once, so only at a
         // quarter of the life.
         // On the way to town by portal (fleeing a pack): out of the game if it gets that close all the same.
-        // (On the way to her own portal standing in a boss's level, a few steps: on down to a tenth, since leaving the
-        // game gives the boss all his life back.)
+        // (On the way to their own portal standing in a boss's level, a few steps: on down to a tenth, since leaving the
+        // game gives the boss all their life back.)
         var leaveBelow = c.InHitAndRunLevel && c.OwnPortalDistance <= 40 ? options.LeaveBelowBesideOwnPortal : leaveBelowHere;
-        // Falling fast: 20 or more in the last 2 seconds (Infector of Souls took her from 51% to dead in 2 seconds while
-        // she opened a portal beside him, a healing potion drunk at 35%).
+        // Falling fast: 20 or more in the last 2 seconds (Infector of Souls took them from 51% to dead in 2 seconds while
+        // the character opened a portal beside them, a healing potion drunk at 35%).
         var fall = c.LifeSeen.Where(l => now - l.At < options.FallingFastWithin).Select(l => l.Life).DefaultIfEmpty(life).Max() - life;
         var fallingFast = fall >= options.FallingFastBy;
-        // Beset, nothing is drunk from the inventory: its panel holds her still for over a second, under their blows. (2665
-        // runs' logs: within 8 s she was dead or out of the game after 39% of the rejuvenations taken from it, 15% of the
+        // Beset, nothing is drunk from the inventory: its panel holds them still for over a second, under their blows. (2665
+        // runs' logs: within 8 s the character was dead or out of the game after 39% of the rejuvenations taken from it, 15% of the
         // healing and 8% of the mana potions.)
         var beset = fall >= ShotAtFallBy && c.EnemiesWithin(ShotFrom).Any()
             || c.EnemiesWithin(BesetWithin).ToList() is var close && (close.Count >= BesetBy || close.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion || ActBosses.Contains(m.Class)));
-        // A rejuvenation before any way out: it heals at once (she left the game at 24% before Diablo, one in her pack).
+        // A rejuvenation before any way out: it heals at once (the character left the game at 24% before Diablo, one in their pack).
         bool CanRejuvenate() => now - c.Timers.LastRejuvenation > TimeSpan.FromSeconds(3) && (belt.FindPotion(PotionType.Rejuvenation) is not null || Carries(c, PotionType.Rejuvenation) && !beset);
         SurvivalDecision Rejuvenate(string why) =>
             new(SurvivalAction.DrinkRejuvenation, why) { BeltPotion = belt.FindPotion(PotionType.Rejuvenation), Emergency = true };
@@ -78,9 +78,9 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
             return Rejuvenate(fallingFast ? "falling fast on the way to town" : "instead of leaving the game on the way to town");
         if (c.Retreating && life < leaveBelow && !isTown && c.EnemiesWithin(15).Any())
             return new SurvivalDecision(SurvivalAction.LeaveGame, $"Life is at {life}% on the way to town.");
-        // Her portal standing in a hit-and-run level with a boss close: out at 60% already (the High Council took
-        // her from 50% to dead in 3 seconds), at 70% with an act boss (Mephisto's lightning: 65% to dead in 4 seconds,
-        // short of a portal 9 steps off); it costs a walk, and the boss keeps what he lost.
+        // Their portal standing in a hit-and-run level with a boss close: out at 60% already (the High Council took
+        // them from 50% to dead in 3 seconds), at 70% with an act boss (Mephisto's lightning: 65% to dead in 4 seconds,
+        // short of a portal 9 steps off); it costs a walk, and the boss keeps what they lost.
         var nearBosses = !c.Retreating && life < options.ActBossRetreatBelow && CanHitAndRun(c)
             ? c.EnemiesWithin(30).Where(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)).ToList()
             : [];
@@ -88,9 +88,9 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
         if (bossNear && (life < 50 || fallingFast) && CanRejuvenate())
             return Rejuvenate("a boss near, instead of the way to town");
         if (bossNear)
-            return new SurvivalDecision(SurvivalAction.Retreat, $"Life is at {life}% with a boss near; to town through her standing portal.");
+            return new SurvivalDecision(SurvivalAction.Retreat, $"Life is at {life}% with a boss near; to town through their standing portal.");
         // (Hit from further off, life falling: the Burning Souls' lightning reaches from off the screen. In the Plains of
-        // Despair she was at 2% with none within 15, hopped on, and died 10 s later.)
+        // Despair the character was at 2% with none within 15, hopped on, and died 10 s later.)
         var around = c.EnemiesWithin(15).ToList();
         if (around.Count == 0 && fall >= ShotAtFallBy)
             around = c.EnemiesWithin(ShotFrom).ToList();
@@ -100,8 +100,8 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
             // Dry: no healing potion in the belt, and fewer than two in the inventory to drink from.
             var beltDry = belt.FindPotion(PotionType.Healing) is null && belt.FindPotion(PotionType.Rejuvenation) is null
                 && c.Carried.Count(i => i.Location == ItemLocation.Inventory && (i.IsHealingPotion || i.IsRejuvenationPotion)) < 2;
-            // Cursed with one that multiplies what she takes (Amplify Damage, Decrepify, Lower Resist) and a monster
-            // close: 20 more (a cursed unique Afflicted took her from 55% to 1% in a second in Nightmare's Catacombs), less
+            // Cursed with one that multiplies what the character takes (Amplify Damage, Decrepify, Lower Resist) and a monster
+            // close: 20 more (a cursed unique Afflicted took them from 55% to 1% in a second in Nightmare's Catacombs), less
             // with few plain ones about.
             var cursedClose = c.States.Any(DangerousCurses.Contains) && about.Any(m => c.Position.DistanceTo(m.Position) <= 10);
             var leaveAt = leaveBelowHere + (cursedClose ? CurseMarginFor(about) : 0);
@@ -109,22 +109,22 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
                 return Rejuvenate($"{about.Count} monsters about, instead of leaving");
             if (life < leaveAt)
             {
-                // Her portal standing in a boss's level: into it (the boss stays hurt), not out of the game (he heals).
-                // Only with her own portal a few steps off: a new one takes two seconds to open, too long this low (at
-                // 24% among nine in Andariel's level, she was at 3% before it stood).
+                // Their portal standing in a boss's level: into it (the boss stays hurt), not out of the game (they heal).
+                // Only with their own portal a few steps off: a new one takes two seconds to open, too long this low (at
+                // 24% among nine in Andariel's level, the character was at 3% before it stood).
                 if (c.InHitAndRunLevel && c.OwnPortalDistance <= 15)
                     return new SurvivalDecision(SurvivalAction.Retreat, $"Life is at {life}% with {about.Count} monsters about; to town through a portal (the boss stays hurt).");
                 return new SurvivalDecision(SurvivalAction.LeaveGame,
                     $"Life is at {life}% with {about.Count} monsters about{(cursedClose ? ", cursed" : "")}{(bossClose ? ", a boss close" : "")}{(beltDry ? ", the belt dry" : "")}.");
             }
 
-            // Hemmed in, six or more on her and her life going: the next two seconds take the rest, and their blows break
-            // off a cast that would get her out. (Nightmare's Plains of Despair: 69% with twelve on her, dead 3 s later.)
-            // A rejuvenation first: it heals at once. With her portal a few steps off in a boss's level, into it, as above.
+            // Hemmed in, six or more on them and their life going: the next two seconds take the rest, and their blows break
+            // off a cast that would get them out. (Nightmare's Plains of Despair: 69% with twelve on them, dead 3 s later.)
+            // A rejuvenation first: it heals at once. With their portal a few steps off in a boss's level, into it, as above.
             // For a build that fights from afar only: the others stand in the pack they fight.
             if (life < HemmedInBelow && c.Difficulty is (Difficulty.Nightmare or Difficulty.Hell) && FightsFromAfar(c) && c.EnemiesWithin(HemmedInWithin).Count() >= HemmedInBy)
                 return CanRejuvenate() ? Rejuvenate($"hemmed in by {about.Count} monsters")
-                    : c.InHitAndRunLevel && c.OwnPortalDistance <= 15 ? new SurvivalDecision(SurvivalAction.Retreat, $"Hemmed in: life is at {life}% with {about.Count} monsters about; to town through her portal (the boss stays hurt).")
+                    : c.InHitAndRunLevel && c.OwnPortalDistance <= 15 ? new SurvivalDecision(SurvivalAction.Retreat, $"Hemmed in: life is at {life}% with {about.Count} monsters about; to town through their portal (the boss stays hurt).")
                     : new SurvivalDecision(SurvivalAction.LeaveGame, $"Hemmed in: life is at {life}% with {about.Count} monsters about.");
 
             // Falling fast (a lightning enchanted monster's bolts, a pack's blows): the next second would be too late.
@@ -138,7 +138,7 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
                 // With a third of the life left: a town portal, healed in town and back through it, so what was killed
                 // stays dead (leaving the game brings the whole level back, and the next try meets the same pack). Not
                 // twice within a minute: then out of the game.
-                // (With her own portal standing in an act boss's level, any time: a walk into it, and back through it to
+                // (With their own portal standing in an act boss's level, any time: a walk into it, and back through it to
                 // wear the boss down.)
                 var standing = c.InHitAndRunLevel && c.OwnPortalDistance <= 40;
                 if (standing || life >= 30 && c.TownPortals > 0 && now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1))
@@ -154,11 +154,11 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
 
         // Poisoned and hurt (Andariel's breath, a spider's bite): an antidote from the inventory, which cures it and
         // resists poison for 30 seconds; one at a time.
-        // Also, whatever the states read, when a boss whose hits poison (Andariel) is near and she is hurt: the
+        // Also, whatever the states read, when a boss whose hits poison (Andariel) is near and the character is hurt: the
         // antidote's resistance takes most of the poison before it lands.
         var poisoned = c.States.Contains(StateId.Poison);
         var poisonBoss = life < 90 && c.EnemiesWithin(12).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && poisons(m.Class));
-        // (For poison alone, one in the inventory only with nothing near: the panel opened for it, she stands still for over a
+        // (For poison alone, one in the inventory only with nothing near: the panel opened for it, the character stands still for over a
         // second. Run 2636: 71% beside ten monsters in the Sewers, the panel opened, dead before it closed; in 742 runs' logs
         // 32 of 148 antidotes were followed by a death or a flight from the game within 8 s. The belt's healing goes on.)
         var antidoteAtHand = belt.FindPotion(PotionType.Antidote) is not null || !c.EnemiesWithin(AntidoteClearOf).Any();
@@ -166,7 +166,7 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
             return new SurvivalDecision(SurvivalAction.DrinkAntidote, poisoned ? "poisoned" : "a poisoning boss near") { BeltPotion = belt.FindPotion(PotionType.Antidote) };
 
         // Duriel (or another boss with a cold aura or cold blows) close: a thawing potion, which resists cold for a while
-        // (half his Holy Freeze's and his blows' cold), drunk again once its state is gone.
+        // (half their Holy Freeze's and their blows' cold), drunk again once its state is gone.
         if (!c.States.Contains(StateId.Thawing) && now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
             && c.EnemiesWithin(20).Any(m => m.Class is MonsterId.Duriel) && HasPotion(c, PotionType.Thawing))
             return new SurvivalDecision(SurvivalAction.DrinkThawing, "Duriel near") { BeltPotion = belt.FindPotion(PotionType.Thawing) };
@@ -182,8 +182,8 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
         var noHealing = belt.FindPotion(PotionType.Healing) is null
             && !c.Carried.Any(i => i.Location == ItemLocation.Inventory && i.IsHealingPotion);
         // A caster nearly out of mana cannot fight back at all: mana before healing while life holds (at 1% mana with
-        // life near 70% she drank healing, walked up to the High Council without a spell, and died).
-        // (Stage 42 of the architecture's migration: a build that lives on mana, her profile's UsesMana, the class's built-in
+        // life near 70% the character drank healing, walked up to the High Council without a spell, and died).
+        // (Stage 42 of the architecture's migration: a build that lives on mana, their profile's UsesMana, the class's built-in
         // profile when the context does not say; was a Sorceress, a Necromancer or a Warlock.)
         var caster = c.UsesMana ?? CharacterProfileProvider.Default.For(c.Class).UsesMana;
         // A mana potion fills over a few seconds too: not another in the first 3. (Not its ManaPotion state: that stays
@@ -202,9 +202,9 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
         // Out of mana with nothing to drink for it: a caster cannot fight. With no monster near, mana comes back on its
         // own (wait for it); with monsters within 10 subtiles, back to town (the healer restores mana).
         if (need == PotionType.Mana && belt.FindPotion(PotionType.Mana) is null && belt.FindPotion(PotionType.Rejuvenation) is null
-            // (Stage 41 of the architecture's migration: a build that lives on mana, her profile's UsesMana; was a Sorceress only.)
+            // (Stage 41 of the architecture's migration: a build that lives on mana, their profile's UsesMana; was a Sorceress only.)
             && mana < 5 && !c.Retreating && !isTown && caster
-            // (One in the inventory is drunk below instead, unless she is beset.)
+            // (One in the inventory is drunk below instead, unless the character is beset.)
             && !(!beset && c.Carried.Any(i => i.Location == ItemLocation.Inventory && (i.IsManaPotion || i.IsRejuvenationPotion))))
         {
             // Life still good: through a town portal (the level's progress kept, the portal back to it); else out.
@@ -213,7 +213,7 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
                 return life >= 60 && c.TownPortals > 0
                     ? new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {mana}% with monsters near, and {(carried ? "they leave no time for a potion from the inventory: to town" : "no mana potion is left: to town for more")}.") { Need = need }
                     : new SurvivalDecision(SurvivalAction.LeaveGame, $"Mana is at {mana}% with monsters near, and the belt has no mana potion left.") { Need = need };
-            // Not while she is being hit, nor with a monster within 20: Death Maulers reach further than 10, and she stood
+            // Not while the character is being hit, nor with a monster within 20: Death Maulers reach further than 10, and the character stood
             // in this wait 24 s among them, 55% to dead, no potion drunk.
             return new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {mana}% and no mana potion is left: waiting for it to come back.") { Need = need };
         }
@@ -249,7 +249,7 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
 
     // Gold farming with no healing potion left in the belt (Bot.FleeWithoutPotions): out to heal.
     // (Out of mana alone is no reason to leave: a mana potion carried is drunk, and with no monster near the mana comes
-    // back on its own in less time than a new game takes. Before, she left at 87% life with nothing in sight to flee, 600
+    // back on its own in less time than a new game takes. Before, the character left at 87% life with nothing in sight to flee, 600
     // games in two days of it.)
     private SurvivalDecision FleeWithoutPotions(SurvivalContext c)
     {
@@ -286,14 +286,14 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
         return SurvivalDecision.Continue;
     }
 
-    // How much higher she leaves while cursed: by how many there are to hit her through it, and whether one hits hard alone.
+    // How much higher the character leaves while cursed: by how many there are to hit them through it, and whether one hits hard alone.
     private int CurseMarginFor(IReadOnlyCollection<Monster> about) =>
         about.Count >= options.CurseCrowd || about.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion) ? options.CurseMargin
         : about.Count * 2 >= options.CurseCrowd ? options.CurseMargin / 2
         : 0;
 
-    // In a hit-and-run level with her portal standing (anywhere in it) or a scroll for a new one: out by portal, not
-    // out of the game (a new game gives the boss his life back: Mephisto had been down to 20%).
+    // In a hit-and-run level with their portal standing (anywhere in it) or a scroll for a new one: out by portal, not
+    // out of the game (a new game gives the boss their life back: Mephisto had been down to 20%).
     private static bool CanHitAndRun(SurvivalContext c) =>
         c.InHitAndRunLevel && (c.OwnPortalDistance <= 400 || c.TownPortals > 0);
 
@@ -301,7 +301,7 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
     private static bool FightsFromAfar(SurvivalContext c) =>
         ForCombatKinds.RangedKinds.Contains(c.Fights ?? CharacterProfileProvider.Default.For(c.Class).Style.Kind);
 
-    // How far off what shoots at her may be, and how much life (percent) lost in two seconds says that something does.
+    // How far off what shoots at them may be, and how much life (percent) lost in two seconds says that something does.
     // (The context's enemies are read that far out: the SurvivalContextReader.)
     internal const int ShotFrom = 45;
     private const int ShotAtFallBy = 10;
@@ -344,30 +344,30 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
 public sealed record ThresholdOptions
 {
     /// <summary>
-    /// The life below which she leaves with monsters about, by difficulty: a quarter in Normal; more beyond, where
-    /// the blows are harder (in Nightmare the Smith took her from 26% to dead before the next read, the Tower's archers
+    /// The life below which the character leaves with monsters about, by difficulty: a quarter in Normal; more beyond, where
+    /// the blows are harder (in Nightmare the Smith took them from 26% to dead before the next read, the Tower's archers
     /// from 48% to 2% in 5 s).
     /// </summary>
     public LifeByDifficulty LeaveBelow { get; init; } = new(Normal: 25, Nightmare: 40, Hell: 50);
 
     /// <summary>
-    /// On the way to her own portal standing in a boss's level, a few steps (within 40): on down to a tenth, since
-    /// leaving the game gives the boss all his life back.
+    /// On the way to their own portal standing in a boss's level, a few steps (within 40): on down to a tenth, since
+    /// leaving the game gives the boss all their life back.
     /// </summary>
     public int LeaveBelowBesideOwnPortal { get; init; } = 10;
 
     /// <summary>
-    /// Her portal standing in a hit-and-run level with an act boss within 30: out below 70% (Mephisto's lightning: 65%
-    /// to dead in 4 seconds, short of a portal 9 steps off); it costs a walk, and the boss keeps what he lost.
+    /// Their portal standing in a hit-and-run level with an act boss within 30: out below 70% (Mephisto's lightning: 65%
+    /// to dead in 4 seconds, short of a portal 9 steps off); it costs a walk, and the boss keeps what they lost.
     /// </summary>
     public int ActBossRetreatBelow { get; init; } = 70;
 
-    /// <summary>The same with a super unique within 30: out below 60% (the High Council took her from 50% to dead in 3 seconds).</summary>
+    /// <summary>The same with a super unique within 30: out below 60% (the High Council took them from 50% to dead in 3 seconds).</summary>
     public int SuperUniqueRetreatBelow { get; init; } = 60;
 
     /// <summary>
-    /// Falling fast: this much life or more lost within <see cref="FallingFastWithin"/> (Infector of Souls took her from
-    /// 51% to dead in 2 seconds while she opened a portal beside him, a healing potion drunk at 35%).
+    /// Falling fast: this much life or more lost within <see cref="FallingFastWithin"/> (Infector of Souls took them from
+    /// 51% to dead in 2 seconds while the character opened a portal beside them, a healing potion drunk at 35%).
     /// </summary>
     public int FallingFastBy { get; init; } = 20;
 
@@ -375,8 +375,8 @@ public sealed record ThresholdOptions
     public TimeSpan FallingFastWithin { get; init; } = TimeSpan.FromSeconds(2);
 
     /// <summary>
-    /// Cursed with one that multiplies what she takes (Amplify Damage, Decrepify, Lower Resist) and a monster within 10:
-    /// she leaves this much higher with a unique or a champion about (a cursed unique Afflicted took her from 55% to 1% in
+    /// Cursed with one that multiplies what the character takes (Amplify Damage, Decrepify, Lower Resist) and a monster within 10:
+    /// the character leaves this much higher with a unique or a champion about (a cursed unique Afflicted took them from 55% to 1% in
     /// a second in Nightmare's Catacombs) or <see cref="CurseCrowd"/> of them; half as much with half as many, and no
     /// higher for fewer.
     /// </summary>

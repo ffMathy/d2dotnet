@@ -8,13 +8,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Items;
 
-// Moved verbatim at stage 69 (step 19) of the architecture's migration from the SampleBot's TownChores: what she carries logged, the
+// Moved verbatim at stage 69 (step 19) of the architecture's migration from the SampleBot's TownChores: what the character carries logged, the
 // inventory packed, the key stacks merged, the free block for a big item made again. What they asked of the bot is given to
 // it: the reader, the inventory panel and the town's roles (the panels closed, the cursor's item put back or stowed, room
 // made, the failures pictured). The visit's panels' clicks are passed in (the GameUi the town chores clicked through). The
 // log lines go through ILogger in the same words; the wait is the town's (TownChores.Wait's loop, under the same name).
 
-/// <summary>Her inventory put in order in town: packed, the key stacks merged, a block kept free for a really big item.</summary>
+/// <summary>Their inventory put in order in town: packed, the key stacks merged, a block kept free for a really big item.</summary>
 public sealed partial class InventoryPacker
 {
     /// <summary>Moves the items; null: the inventory is left as it lies.</summary>
@@ -43,7 +43,7 @@ public sealed partial class InventoryPacker
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>What she carries, for seeing why a shop sells her nothing (no room, a full belt...).</summary>
+    /// <summary>What the character carries, for seeing why a shop sells their nothing (no room, a full belt...).</summary>
     public void LogCarried()
     {
         var carried = Carried();
@@ -54,7 +54,7 @@ public sealed partial class InventoryPacker
     }
 
     /// <summary>
-    /// The inventory laid out for the most of what she finds: the cube and the tomes in their place at the right edge, and
+    /// The inventory laid out for the most of what the character finds: the cube and the tomes in their place at the right edge, and
     /// what else is worth a move (<see cref="Packing.ItemPacking"/>). Nothing is moved when nothing is won.
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
@@ -148,7 +148,7 @@ public sealed partial class InventoryPacker
             return;
         Log(_logger, $"No free {InventoryRoom.ReserveWidth}x{InventoryRoom.ReserveHeight} block for a big item: making room.");
         _roles.Panels.ClosePanels();
-        // (Not the potions just bought: two greater mana potions were bought and dropped again at once, and she ran
+        // (Not the potions just bought: two greater mana potions were bought and dropped again at once, and the character ran
         // dry in the desert.)
         await _roles.Bus.InvokeAsync(new MakeRoom(InventoryRoom.ReserveWidth, InventoryRoom.ReserveHeight, KeepPotions: true), cancellationToken).ConfigureAwait(false);
         if (!InventoryRoom.HasReserve(Carried()))

@@ -9,7 +9,7 @@ into the same roles the rest of the bot uses.
 
 - `IsDone` is read from the quest log by default (the goal met, only a reward left). Override it when the log does not say.
 - The goal runner collects from `RewardGivers` on its next stop in their town.
-- Below `MinimumLevel` she levels first.
+- Below `MinimumLevel` the character levels first.
 - A step that fails throws, and the goal runner tries the quest again: do not catch it. A quest must therefore be able to
   begin anywhere, in town or half done. [Safe points and interrupts](../explanation/safe-points-and-interrupts.md) explains why.
 

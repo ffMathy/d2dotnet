@@ -16,7 +16,7 @@ public interface IRepairBudget
 {
     /// <summary>
     /// True when a trip for repairs can pay: more gold (carried and stashed) than when the smith last did not repair, and
-    /// not while gold farming once he has not.
+    /// not while gold farming once they have not.
     /// </summary>
     bool RepairsAffordable();
 }

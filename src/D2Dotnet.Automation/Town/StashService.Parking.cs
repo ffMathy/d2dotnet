@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.Town;
 
 // The stash lent as a buffer: what the bag carries (charms too, which work only carried) parked in it for a while, so
 // something wanted from the stash (an outfit's pieces at once) has its room; taken back once that is done.
-// (2026-12-16: the Stealth armour, the Magefist and Tearhaunch were her best outfit, the bag full of charms: the armour had
+// (2026-12-16: the Stealth armour, the Magefist and Tearhaunch were their best outfit, the bag full of charms: the armour had
 // no room, the gauntlets came out alone and went back in after a walk round the town.)
 
 public sealed partial class StashService
@@ -18,7 +18,7 @@ public sealed partial class StashService
 
     /// <summary>
     /// Room in the bag for all of <paramref name="incoming"/> at once: when it has too little, carried items other than
-    /// those of <paramref name="keep"/>, quest items and her tomes and cube are parked in the stash, the biggest first, until
+    /// those of <paramref name="keep"/>, quest items and their tomes and cube are parked in the stash, the biggest first, until
     /// it has room. <see cref="ReturnParkedAsync"/> carries them again. True when the bag has room for them all.
     /// </summary>
     /// <param name="incoming">What is to come into the bag, together.</param>
@@ -100,7 +100,7 @@ public sealed partial class StashService
     /// What of <paramref name="bag"/> to park, the biggest first, for all of <paramref name="incoming"/> to fit; null when
     /// even all that <paramref name="mayGo"/> allows is not enough.
     /// </summary>
-    /// <param name="bag">What she carries.</param>
+    /// <param name="bag">What the character carries.</param>
     /// <param name="incoming">What is to come in, together.</param>
     /// <param name="mayGo">What may be parked.</param>
     /// <param name="fits">Whether the incoming fit beside what is left (null: <see cref="InventoryRoom.FitsAll"/>).</param>
@@ -124,7 +124,7 @@ public sealed partial class StashService
         return fits(left, incoming) ? park : null;
     }
 
-    // Not her tomes, her cube or a quest item: she needs them out of town, and they are not hers to lose in the stash.
+    // Not their tomes, their cube or a quest item: the character needs them out of town, and they are not theirs to lose in the stash.
     private static bool MayPark(Item item) =>
         !item.IsQuestItem && item.Class is not (ItemId.TomeOfTownPortal or ItemId.TomeOfIdentify or ItemId.HoradricCube);
 

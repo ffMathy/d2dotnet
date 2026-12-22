@@ -11,7 +11,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Quests;
 
 /// <summary>
-/// Stage 56 of the architecture's migration: Act 3's quests in the library (Quests.Act3: Khalim's eye, brain, heart and flail, his
+/// Stage 56 of the architecture's migration: Act 3's quests in the library (Quests.Act3: Khalim's eye, brain, heart and flail, theirs
 /// will transmuted and the Compelling Orb, the Blackened Temple through the CouncilTactic, Lam Esen's Tome, the Blade of
 /// the Old Religion, the Golden Bird, the Guardian with the MephistoMoatTactic, the Hell Gate), each step the old quest's,
 /// over a <see cref="FakeGameState"/> the fake bot reads and answers each step in.
@@ -213,7 +213,7 @@ public sealed class Act3QuestsTests
     }
 
     [Fact]
-    public async Task The_Compelling_Orb_is_smashed_with_the_will_in_hand_and_her_weapon_worn_again()
+    public async Task The_Compelling_Orb_is_smashed_with_the_will_in_hand_and_their_weapon_worn_again()
     {
         var (bot, services, log) = World(AreaId.KurastDocks);
         bot.Presets[ObjectId.CompellingOrb] = new Point(1300, 1300);
@@ -253,7 +253,7 @@ public sealed class Act3QuestsTests
         Assert.Equal("The Compelling Orb is not smashed.", stuck.Message);
         Assert.Equal(ItemId.KhalimsWill, bot.Worn());
         // (Kept for the town's chore that wears it again.)
-        Assert.Equal(new UnitId(7), bot.Store.OldWeapon("Her"));
+        Assert.Equal(new UnitId(7), bot.Store.OldWeapon("Them"));
 
         var (none, noneServices, _) = World(AreaId.KurastDocks);
         Assert.Equal("Travincal has no Compelling Orb.",
@@ -264,8 +264,8 @@ public sealed class Act3QuestsTests
     public void The_moat_needs_a_blink_that_crosses_the_water()
     {
         var (bot, services, _) = World(AreaId.KurastDocks);
-        var her = bot.Player();
-        var mephisto = TheGuardian.Mephisto(her);
+        var character = bot.Player();
+        var mephisto = TheGuardian.Mephisto(character);
 
         Assert.True(Moat(services, bot, new Blink(MobilityKind.Blink, walls: true, has: true)).CanUse(mephisto));
         // (Blade Warp: not proven to cross it.)
@@ -300,7 +300,7 @@ public sealed class Act3QuestsTests
     public async Task With_a_blink_Mephisto_is_lured_round_the_moat_and_fought_from_the_far_side()
     {
         var (bot, services, log) = World(AreaId.KurastDocks);
-        // He waits by the water, within reach of the far side, out of reach of the near end.
+        // They wait by the water, within reach of the far side, out of reach of the near end.
         bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Mephisto, new Point(17600, 8100), id: 30) });
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act3TheGuardian, QuestStatus.RewardPending);
         var quest = new TheGuardian(services, Moat(services, bot, new Blink(MobilityKind.Blink, walls: true, has: true)));
@@ -325,7 +325,7 @@ public sealed class Act3QuestsTests
     }
 
     [Fact]
-    public async Task Back_at_the_moat_with_Mephisto_still_there_she_fights_at_once()
+    public async Task Back_at_the_moat_with_Mephisto_still_there_the_character_fights_at_once()
     {
         var (bot, services, log) = World(AreaId.DuranceOfHateLevel3);
         bot.StandAt(Stand);
@@ -342,7 +342,7 @@ public sealed class Act3QuestsTests
     public async Task Mephisto_not_lured_in_five_rounds_is_left_to_the_plain_fight()
     {
         var (bot, services, log) = World(AreaId.KurastDocks);
-        // (Far from the water: he never follows.)
+        // (Far from the water: they never follow.)
         bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Mephisto, new Point(17400, 7900), id: 30) });
         var quest = new TheGuardian(services, Moat(services, bot, new Blink(MobilityKind.Blink, walls: true, has: true)));
 
@@ -365,12 +365,12 @@ public sealed class Act3QuestsTests
 
         Assert.Equal("Mephisto is not in sight from the moat.", stuck.Message);
         Assert.Contains($"MoveTo ({Bait.X}, {Bait.Y})", bot.Calls);
-        // (Waited for in one wait on him, its cap the 5.35 s of the twenty looks a quarter of a second apart it was.)
+        // (Waited for in one wait on them, its cap the 5.35 s of the twenty looks a quarter of a second apart it was.)
         Assert.Equal(1, bot.Clock.Waits.Count(w => w == "MephistoQuest.Run"));
     }
 
     [Fact]
-    public async Task The_Hell_Gate_takes_her_to_the_Pandemonium_Fortress()
+    public async Task The_Hell_Gate_takes_them_to_the_Pandemonium_Fortress()
     {
         var (bot, services, log) = World(AreaId.KurastDocks);
         bot.Presets[ObjectId.HellGate] = new Point(1400, 1400);
@@ -388,7 +388,7 @@ public sealed class Act3QuestsTests
             "TravelTo DuranceOfHateLevel3", "WalkTo (1400, 1400) within 8", "UseObject HellGate", "WaitThroughCinematic PandemoniumFortress 300",
             "WaitForArea PandemoniumFortress 20", "Proof in the Pandemonium Fortress",
         ], bot.Calls);
-        // (What she saw by the gate's place and at it: the area read, the loading screen, the gates.)
+        // (What the character saw by the gate's place and at it: the area read, the loading screen, the gates.)
         Assert.Equal(
         [
             "To the Pandemonium Fortress through the Hell Gate.", "By the Hell Gate's place: area DuranceOfHateLevel3, loading screen False, gates .",
@@ -399,14 +399,14 @@ public sealed class Act3QuestsTests
     }
 
     [Fact]
-    public async Task A_Hell_Gate_that_does_not_take_her_is_stuck()
+    public async Task A_Hell_Gate_that_does_not_take_them_is_stuck()
     {
         var (bot, services, _) = World(AreaId.KurastDocks);
 
         var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellGate(services).RunAsync(Context));
 
-        Assert.Equal("The Hell Gate could not be taken: none open where she stands.", stuck.Message);
-        // (No gate placed: no walk, the click tried; no cinematic waited for when she did not go through.)
+        Assert.Equal("The Hell Gate could not be taken: none open where the character stands.", stuck.Message);
+        // (No gate placed: no walk, the click tried; no cinematic waited for when the character did not go through.)
         Assert.Equal(["TravelTo DuranceOfHateLevel3", "UseObject HellGate"], bot.Calls);
     }
 
@@ -580,8 +580,8 @@ public sealed class Act3QuestsTests
     private static MephistoMoatTactic Moat(QuestServices services, FakeQuestBot bot, params IMobility[] mobilities) =>
         new(services, new Mover(bot), mobilities);
 
-    // The Compelling Orb's temple; the High Council round it, near her once she is there; their fight kills them and one
-    // drops the flail at her feet.
+    // The Compelling Orb's temple; the High Council round it, near them once the character is there; their fight kills them and one
+    // drops the flail at their feet.
     private static void CouncilWorld(FakeQuestBot bot)
     {
         bot.Presets[ObjectId.CompellingOrb] = new Point(1300, 1300);
@@ -615,7 +615,7 @@ public sealed class Act3QuestsTests
         Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
     };
 
-    // Her moves: kept in the calls, and she stands there.
+    // Their moves: kept in the calls, and the character stands there.
     internal sealed class Mover(FakeQuestBot bot) : IMovement
     {
         public IReadOnlyList<SkillId> RequiredSkills => [];

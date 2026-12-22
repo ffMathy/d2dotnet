@@ -8,9 +8,9 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Items;
 
 /// <summary>
-/// The best outfit of all there is (<see cref="IOutfits"/>), her own by her build's needs and the mercenary's by his: what each
+/// The best outfit of all there is (<see cref="IOutfits"/>), their own by their build's needs and the mercenary's by theirs: what each
 /// piece is worth comes from <see cref="GearEvaluator"/>, the search from <see cref="OutfitSolver"/>. Answers are kept until the
-/// items, her level, her points or her skills change.
+/// items, their level, their points or their skills change.
 /// </summary>
 public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
 {
@@ -41,11 +41,11 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
     private readonly Dictionary<string, Outfit> _known = new(StringComparer.Ordinal);
 
     /// <summary>The outfits over what <paramref name="reader"/> reads.</summary>
-    /// <param name="reader">What she owns and wears, and the mercenary.</param>
+    /// <param name="reader">What the character owns and wears, and the mercenary.</param>
     /// <param name="data">The item kinds, the sets.</param>
-    /// <param name="gear">What a piece is worth to her and to the mercenary.</param>
+    /// <param name="gear">What a piece is worth to them and to the mercenary.</param>
     /// <param name="profiles">What each class holds in its hands.</param>
-    /// <param name="player">Her, read anew.</param>
+    /// <param name="player">Them, read anew.</param>
     /// <param name="time">The time (how long what was read last is used again).</param>
     public OutfitPlanner(GameReader reader, GameDatabase data, GearEvaluator gear, ICharacterProfileProvider profiles, Func<MainPlayer> player, TimeProvider time)
     {
@@ -103,36 +103,36 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         }
     }
 
-    /// <summary>The game would not let her wear it: left out of her outfits, in later games too, until she has gained a level.</summary>
+    /// <summary>The game would not let their wear it: left out of their outfits, in later games too, until the character has gained a level.</summary>
     /// <param name="piece">The piece, taken to its place and not let in.</param>
-    /// <param name="player">Her.</param>
+    /// <param name="player">Them.</param>
     public void RefuseAtLevel(Item piece, MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(piece);
         ArgumentNullException.ThrowIfNull(player);
-        Refusals.Add(player.Name ?? "", Her, player.Level, piece);
+        Refusals.Add(player.Name ?? "", CharacterKey, player.Level, piece);
         lock (_lock)
             _known.Clear();
     }
 
-    /// <summary>The mercenary would not wear it: left out of his outfits until he has gained a level.</summary>
+    /// <summary>The mercenary would not wear it: left out of their outfits until they have gained a level.</summary>
     /// <param name="piece">The piece.</param>
-    /// <param name="mercenary">Him.</param>
-    /// <param name="player">Whose mercenary he is.</param>
+    /// <param name="mercenary">Them.</param>
+    /// <param name="player">Whose mercenary they are.</param>
     public void RefuseAtLevel(Item piece, Monster mercenary, MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(piece);
         ArgumentNullException.ThrowIfNull(mercenary);
         ArgumentNullException.ThrowIfNull(player);
-        Refusals.Add(player.Name ?? "", Him(mercenary), mercenary.GetStat(StatId.Level) ?? int.MaxValue, piece);
+        Refusals.Add(player.Name ?? "", MercenaryKey(mercenary), mercenary.GetStat(StatId.Level) ?? int.MaxValue, piece);
         lock (_lock)
             _known.Clear();
     }
 
-    /// <summary>What the game would not let her or the mercenary wear (forgotten with the bot by default).</summary>
+    /// <summary>What the game would not let them or the mercenary wear (forgotten with the bot by default).</summary>
     public RefusedGear Refusals { get; init; } = new();
 
-    // She and her items, read again after a fifth of a second: the sale asks about every item carried, one after another.
+    // The character and their items, read again after a fifth of a second: the sale asks about every item carried, one after another.
     private (MainPlayer Player, IReadOnlyList<Item> Items) Now()
     {
         var now = _time.GetUtcNow();
@@ -170,10 +170,10 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         return default;
     }
 
-    /// <summary>The best outfit for her of <paramref name="items"/> (all she owns: worn, carried, stashed, charms among them).</summary>
-    /// <param name="player">Her.</param>
-    /// <param name="items">The items; those not hers to wear are passed over.</param>
-    /// <param name="levelsAhead">As she will be so many levels on, the points of those levels, and those she has not spent, in what the gear asks.</param>
+    /// <summary>The best outfit for their of <paramref name="items"/> (all the character owns: worn, carried, stashed, charms among them).</summary>
+    /// <param name="player">Them.</param>
+    /// <param name="items">The items; those not theirs to wear are passed over.</param>
+    /// <param name="levelsAhead">As the character will be so many levels on, the points of those levels, and those the character has not spent, in what the gear asks.</param>
     public Outfit Best(MainPlayer player, IReadOnlyList<Item> items, int levelsAhead = 0)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -185,7 +185,7 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
                 return before;
         }
 
-        var best = Solve(Hers(player, items, levelsAhead, levelsAhead == 0 ? 0 : GearEvaluator.PointsToCome(player, levelsAhead)));
+        var best = Solve(CharacterWearer(player, items, levelsAhead, levelsAhead == 0 ? 0 : GearEvaluator.PointsToCome(player, levelsAhead)));
         lock (_lock)
         {
             if (_asked.Count >= QuestionsKept)
@@ -215,7 +215,7 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         return Waiting(player, items);
     }
 
-    /// <summary>The outfit of <paramref name="items"/> a few of her points short of being worn, when those points are best spent on it (see <see cref="IOutfits.Waiting"/>).</summary>
+    /// <summary>The outfit of <paramref name="items"/> a few of their points short of being worn, when those points are best spent on it (see <see cref="IOutfits.Waiting"/>).</summary>
     public WaitingOutfit? Waiting(MainPlayer player, IReadOnlyList<Item> items)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -228,7 +228,7 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         {
             if (GearEvaluator.PointsToCome(player, levels) is not (> 0 and var points))
                 break;
-            var then = Solve(Hers(player, items, 0, points));
+            var then = Solve(CharacterWearer(player, items, 0, points));
             if (then.Worth - now.Worth < WorthWaiting)
                 break;
             if (then.Lacks.Count == 0)
@@ -250,12 +250,12 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
     // Points are not got back: an outfit is worth them when it adds this much beyond what they give in Vitality.
     private const double WorthWaiting = RunewordPlanner.WorthMaking;
 
-    /// <summary>What <paramref name="pieces"/> add for her to what can be made of <paramref name="items"/>.</summary>
+    /// <summary>What <paramref name="pieces"/> add for them to what can be made of <paramref name="items"/>.</summary>
     public OutfitGain Adds(IReadOnlyList<Item> pieces, MainPlayer player, IReadOnlyList<Item> items)
     {
         ArgumentNullException.ThrowIfNull(pieces);
         ArgumentNullException.ThrowIfNull(items);
-        // (Her own list itself when the pieces are none of hers, a shop's goods: its best outfit is then asked of the same
+        // (Their own list itself when the pieces are none of theirs, a shop's goods: its best outfit is then asked of the same
         // read for every piece, and found once (Best keeps it by the list). A new list each time searched it anew for each
         // of 53 goods, 0.2 to 0.6 s a shop with none worth it, 17 December 2026.)
         IReadOnlyList<Item> others = items.Any(i => pieces.Any(p => p.Id == i.Id)) ? [.. items.Where(i => pieces.All(p => p.Id != i.Id))] : items;
@@ -263,7 +263,7 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         return Compared(pieces, without, Best(player, [.. others, .. pieces.Select(Had)]));
     }
 
-    /// <summary>Whether <paramref name="item"/> is to be kept for her (see <see cref="IOutfits.Keeps"/>).</summary>
+    /// <summary>Whether <paramref name="item"/> is to be kept for them (see <see cref="IOutfits.Keeps"/>).</summary>
     public bool Keeps(Item item, MainPlayer player, IReadOnlyList<Item> items)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -277,7 +277,7 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         var soon = Best(player, all, LevelsAhead);
         if (soon.Holds(item.Id))
             return true;
-        // (The shield beside the sword she has not found yet.)
+        // (The shield beside the sword the character has not found yet.)
         return _gear.SlotOf(item) == GearSlot.Shield && soon.Pieces.All(p => _gear.SlotOf(p) != GearSlot.Shield) && soon.OffHandWeapon is null
             && Best(player, [.. all.Where(i => _gear.SlotOf(i) != GearSlot.Weapon)], LevelsAhead).Holds(item.Id);
     }
@@ -308,28 +308,28 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
             || (a.Id.Value < b.Id.Value && SetOf(a) is { } set && set == SetOf(b));
     }
 
-    /// <summary>What <paramref name="pieces"/> add for the mercenary to what can be made of what he wears and what she leaves of <paramref name="items"/>.</summary>
+    /// <summary>What <paramref name="pieces"/> add for the mercenary to what can be made of what they wear and what the character leaves of <paramref name="items"/>.</summary>
     public OutfitGain AddsForMercenary(IReadOnlyList<Item> pieces, Monster mercenary, MainPlayer player, IReadOnlyList<Item> items)
     {
         ArgumentNullException.ThrowIfNull(pieces);
         ArgumentNullException.ThrowIfNull(mercenary);
         ArgumentNullException.ThrowIfNull(items);
         var without = BestForMercenary(mercenary, player, [.. items.Where(i => pieces.All(p => p.Id != i.Id))]);
-        var hers = Best(player, items);
-        return Compared(pieces, without, Solve(His(mercenary, player,
-            [.. items.Where(i => pieces.All(p => p.Id != i.Id) && !hers.Holds(i.Id)), .. pieces.Select(Had)])));
+        var character = Best(player, items);
+        return Compared(pieces, without, Solve(MercenaryWearer(mercenary, player,
+            [.. items.Where(i => pieces.All(p => p.Id != i.Id) && !character.Holds(i.Id)), .. pieces.Select(Had)])));
     }
 
-    /// <summary>The best outfit for the mercenary of what he wears and what she leaves of <paramref name="items"/> (hers first).</summary>
+    /// <summary>The best outfit for the mercenary of what they wear and what the character leaves of <paramref name="items"/> (theirs first).</summary>
     public Outfit BestForMercenary(Monster mercenary, MainPlayer player, IReadOnlyList<Item> items)
     {
         ArgumentNullException.ThrowIfNull(mercenary);
         ArgumentNullException.ThrowIfNull(items);
-        var hers = Best(player, items);
-        return Solve(His(mercenary, player, [.. items.Where(i => !hers.Holds(i.Id))]));
+        var character = Best(player, items);
+        return Solve(MercenaryWearer(mercenary, player, [.. items.Where(i => !character.Holds(i.Id))]));
     }
 
-    // To be had: as though it lay in her bag, identified.
+    // To be had: as though it lay in their bag, identified.
     private static Item Had(Item piece) => piece with { Location = ItemLocation.Inventory };
 
     private OutfitGain Compared(IReadOnlyList<Item> pieces, Outfit without, Outfit with) =>

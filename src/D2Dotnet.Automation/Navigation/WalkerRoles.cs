@@ -20,9 +20,9 @@ public sealed class WalkerRoles
     /// <param name="cursor">The cursor emptied as a walk starts (was Bot.ClearCursorAsync).</param>
     /// <param name="explorer">The rooms passed while exploring a level, noted at each step (was ILegacyWalk.NotePassing).</param>
     /// <param name="walkState">Travelling and retreating (was Bot.Traveler.Travelling and Bot.Retreating).</param>
-    /// <param name="movement">Whether she can blink now, for the teleport's rule (was Bot.Movement).</param>
+    /// <param name="movement">Whether the character can blink now, for the teleport's rule (was Bot.Movement).</param>
     /// <param name="blacklist">The monsters given up on.</param>
-    /// <param name="threats">A monster she would fight now, which ends a step early.</param>
+    /// <param name="threats">A monster the character would fight now, which ends a step early.</param>
     /// <param name="bus">The commands' bus: the fight on the way (ClearAround).</param>
     /// <param name="packs">The Meteor where a hop lands.</param>
     /// <param name="fieldMode">Whether gold is being farmed, when the mana is kept for the fights (null: never).</param>
@@ -57,13 +57,13 @@ public sealed class WalkerRoles
     /// <summary>Travelling and retreating.</summary>
     public IWalkState WalkState { get; }
 
-    /// <summary>Whether she can blink now.</summary>
+    /// <summary>Whether the character can blink now.</summary>
     public Lazy<IMovement> Movement { get; }
 
     /// <summary>The monsters given up on.</summary>
     public TargetBlacklist Blacklist { get; }
 
-    /// <summary>A monster she would fight now.</summary>
+    /// <summary>A monster the character would fight now.</summary>
     public ThreatTracker Threats { get; }
 
     /// <summary>The commands' bus: the fight on the way.</summary>

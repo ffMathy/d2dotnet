@@ -5,9 +5,9 @@ namespace D2Dotnet.Automation.Steps;
 // Stage 69 of the architecture's migration (step 2): the SampleBot's ClickTargets behind one role. The Windows implementation is
 // D2Dotnet.Automation.Windows.UnitClicks: with the hook in the game every unit is clicked through its memory (written in
 // as the game's hovered unit while the click goes), and the screen is searched only without the hook, or when a click
-// asks for it (her corpse's last try).
+// asks for it (their corpse's last try).
 
-/// <summary>Clicks units: a monster, a warp, a door, a chest, an NPC, an item, her corpse.</summary>
+/// <summary>Clicks units: a monster, a warp, a door, a chest, an NPC, an item, their corpse.</summary>
 /// <remarks>
 /// The default is D2Dotnet.Automation.Windows' <c>UnitClicks</c>, over the <see cref="IUnitTargeter"/>, registered
 /// with the attached game.

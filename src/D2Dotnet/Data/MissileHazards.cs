@@ -87,10 +87,10 @@ public sealed class MissileHazards
     // Frames (25 a second) below which a missile is gone before anyone could step out of it: 0.8 s.
     private const int LastsAtLeast = 20;
 
-    // The fastest one that can be stepped out of the way of; a nova (24) or a bolt (30) is past her first.
+    // The fastest one that can be stepped out of the way of; a nova (24) or a bolt (30) is past them first.
     private const int SweepsAtMost = 20;
 
-    // She is hurt when the missile touches her: its size and hers, 2 subtiles, and one to spare.
+    // The character is hurt when the missile touches them: its size and theirs, 2 subtiles, and one to spare.
     private const int FlameReach = 3;
     private const int MostReach = 8;
 

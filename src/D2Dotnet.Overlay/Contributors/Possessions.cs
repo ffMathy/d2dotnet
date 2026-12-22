@@ -6,10 +6,10 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Overlay.Contributors;
 
 /// <summary>
-/// Her items as the game's inventory lays them out: what she wears, her mercenary wears and she carries, each with all it has
+/// Their items as the game's inventory lays them out: what the character wears, their mercenary wears and the character carries, each with all it has
 /// in the game's own words (<see cref="ItemDescriber"/>) for when the pointer is on it, read every two seconds. An item is
-/// described once and again only when it changed, or she did (her level, strength or dexterity: what it asks for and gives
-/// is told for her).
+/// described once and again only when it changed, or the character did (their level, strength or dexterity: what it asks for and gives
+/// is told for them).
 /// </summary>
 public sealed class Possessions : IOverlayContributor
 {
@@ -65,12 +65,12 @@ public sealed class Possessions : IOverlayContributor
         var sockets = inventory.Items.Where(i => i.SocketedIn is not null).ToLookup(i => i.SocketedIn!.Value);
         Wearer Who(ItemLocation on, ItemReader reader) => new(reader, [.. inventory.Items.Where(i => i.Location == on && i is { Quality: ItemQuality.Set, IsIdentified: true })
             .Select(i => _data.SetItems.Find(i.FileIndex)).OfType<SetItemInfo>().DistinctBy(p => p.Index).OrderBy(p => p.Index)]);
-        var her = Who(ItemLocation.Equipped, new ItemReader(me?.Level, me?.GetStat(StatId.Strength), me?.GetStat(StatId.Dexterity), me?.Class));
-        var him = Who(ItemLocation.Mercenary, new ItemReader(mercenary?.GetStat(StatId.Level), mercenary?.GetStat(StatId.Strength), mercenary?.GetStat(StatId.Dexterity)));
+        var character = Who(ItemLocation.Equipped, new ItemReader(me?.Level, me?.GetStat(StatId.Strength), me?.GetStat(StatId.Dexterity), me?.Class));
+        var them = Who(ItemLocation.Mercenary, new ItemReader(mercenary?.GetStat(StatId.Level), mercenary?.GetStat(StatId.Strength), mercenary?.GetStat(StatId.Dexterity)));
 
         ItemIcon Icon(Item item)
         {
-            var told = Tell(item, item.Location == ItemLocation.Mercenary ? him : her, [.. sockets[item.Id].OrderBy(i => i.Position.X)]);
+            var told = Tell(item, item.Location == ItemLocation.Mercenary ? them : character, [.. sockets[item.Id].OrderBy(i => i.Position.X)]);
             kept[item.Id] = told;
             var note = _notes.Select(n => n.NoteOf(item)).FirstOrDefault(n => n is { Length: > 0 }) ?? "";
             return new ItemIcon(told.About, told.Picture, item.Position.X, item.Position.Y, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, Count(item), note)
@@ -106,11 +106,11 @@ public sealed class Possessions : IOverlayContributor
     {
         var place = item.Location switch
         {
-            ItemLocation.Equipped => item.Position.X is 11 or 12 ? "her second weapons, not in use now" : "worn by her",
+            ItemLocation.Equipped => item.Position.X is 11 or 12 ? "their second weapons, not in use now" : "worn by them",
             ItemLocation.Mercenary => "worn by the mercenary",
-            ItemLocation.Inventory => "in her bag",
-            ItemLocation.Belt => "in her belt",
-            ItemLocation.Cursor => "in her hand, being moved",
+            ItemLocation.Inventory => "in their bag",
+            ItemLocation.Belt => "in their belt",
+            ItemLocation.Cursor => "in their hand, being moved",
             _ => "",
         };
         return isIdentified ? place : $"{place}, to be identified in town";

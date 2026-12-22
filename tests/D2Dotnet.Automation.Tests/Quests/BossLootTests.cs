@@ -7,12 +7,12 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Quests;
 
-/// <summary>A quest boss's drop: picked up where he fell before she goes anywhere, and gone back for when she had to leave (<see cref="BossLoot"/>).</summary>
+/// <summary>A quest boss's drop: picked up where they fell before the character goes anywhere, and gone back for when the character had to leave (<see cref="BossLoot"/>).</summary>
 public sealed class BossLootTests
 {
     private static readonly UnitId Boss = new(77);
 
-    // He falls 40 from her: out of the pick-up's reach from where she shot him.
+    // They fall 40 from them: out of the pick-up's reach from where the character shot them.
     private static readonly Point Fell = new(FakeQuestBot.Start.X + 40, FakeQuestBot.Start.Y);
 
     private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World()
@@ -31,7 +31,7 @@ public sealed class BossLootTests
     private static bool IsIzual(Monster m) => m.IsEnemy && m.Class == MonsterId.Izual;
 
     [Fact]
-    public async Task The_drop_is_picked_up_where_he_fell_before_she_goes_to_tell_of_it()
+    public async Task The_drop_is_picked_up_where_they_fell_before_the_character_goes_to_tell_of_it()
     {
         var (bot, services, log) = World();
         bot.MonsterPresets[MonsterId.Izual] = FakeQuestBot.Start;
@@ -46,12 +46,12 @@ public sealed class BossLootTests
     }
 
     [Fact]
-    public async Task Nothing_is_picked_up_until_his_body_is_down()
+    public async Task Nothing_is_picked_up_until_their_body_is_down()
     {
         var (bot, services, _) = World();
         bot.Clock.OnWait = () =>
         {
-            // (His drop lies there with the body down, 1 s after he fell.)
+            // (Their drop lies there with the body down, 1 s after they fell.)
             if (bot.Clock.Waits.Count != 20)
                 return;
             bot.Put("Monsters", new List<Monster> { Izual(12, 0) });
@@ -70,7 +70,7 @@ public sealed class BossLootTests
     }
 
     [Fact]
-    public async Task Off_to_town_before_the_pick_up_she_goes_back_for_the_drop_through_her_portal()
+    public async Task Off_to_town_before_the_pick_up_the_character_goes_back_for_the_drop_through_their_portal()
     {
         var (bot, services, log) = World();
         bot.DropOnGround(ItemId.Gold, Fell);
@@ -96,7 +96,7 @@ public sealed class BossLootTests
     }
 
     [Fact]
-    public async Task Off_at_the_moment_he_falls_the_drop_is_owed_while_he_lives_it_is_not()
+    public async Task Off_at_the_moment_they_fall_the_drop_is_owed_while_they_live_it_is_not()
     {
         var (bot, services, _) = World();
 
@@ -114,7 +114,7 @@ public sealed class BossLootTests
     }
 
     [Fact]
-    public async Task She_goes_back_twice_at_most()
+    public async Task The_character_goes_back_twice_at_most()
     {
         var (bot, services, log) = World();
         services.Acts.Owed.Owe(new OwedDrop("Izual", AreaId.PlainsOfDespair, Fell));
@@ -125,7 +125,7 @@ public sealed class BossLootTests
         await services.BossLoot.GoBackAsync();
 
         Assert.Null(services.Acts.Owed.Drop);
-        Assert.Equal("What Izual dropped is left lying: she went back for it 2 times.", log.Lines[^1]);
+        Assert.Equal("What Izual dropped is left lying: the character went back for it 2 times.", log.Lines[^1]);
     }
 
     [Fact]

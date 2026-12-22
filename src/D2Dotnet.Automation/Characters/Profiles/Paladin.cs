@@ -14,14 +14,14 @@ public static partial class Profiles
     /// <remarks>
     /// (Stage 44 of the architecture's migration. Departures from section 6.1's sketch, and why: the attack table is today's shape,
     /// a list strongest first (the hammers have no points before the respec, Zeal and Sacrifice none after it, so the list
-    /// picks the right one), with the hammers' standing in a <see cref="CombatPhase"/> from her first point in Blessed
+    /// picks the right one), with the hammers' standing in a <see cref="CombatPhase"/> from them first point in Blessed
     /// Hammer; the auras are a list held on the right button between attacks (the left skill cannot be set without the
-    /// screen yet, so Zeal and the hammers are cast with the right button and the aura is down while they are); she lives
+    /// screen yet, so Zeal and the hammers are cast with the right button and the aura is down while they are); the character lives
     /// on mana after the respec (a hammer costs 5 or more), so <see cref="CharacterProfile.UsesMana"/> is true and the belt
     /// keeps two mana columns, not the sketch's false and 3/1; the plan's skill numbers at the respec are what level 19
-    /// allows (a skill can have at most her level less its own, plus one), the rest into Blessed Aim, so the reset's points
+    /// allows (a skill can have at most their level less its own, plus one), the rest into Blessed Aim, so the reset's points
     /// are spent at once; Charge is in the plan (Holy
-    /// Shield needs it) but is not a way of moving yet, she walks.)
+    /// Shield needs it) but is not a way of moving yet, the character walks.)
     /// </remarks>
     public static CharacterProfile Hammerdin { get; } = new()
     {
@@ -30,7 +30,7 @@ public static partial class Profiles
         // Before the respec: in melee, swinging with Zeal (Sacrifice before it), at a reach of 3.
         Style = new CombatStyle(CombatKind.Melee, CastRange: 3, MissileHalfWidth: 0) { AttackRange = 3 },
         Skills = new SkillTable([SkillId.Zeal, SkillId.Sacrifice]),
-        // After it (her first point in Blessed Hammer): standing where the hammers spiral round her onto the target
+        // After it (them first point in Blessed Hammer): standing where the hammers spiral round them onto the target
         // (HammerPositioning), the hammers first; the ranged tactics are off for a stationary build.
         Phases =
         [
@@ -38,17 +38,17 @@ public static partial class Profiles
                 new CombatStyle(CombatKind.Stationary, CastRange: 3, MissileHalfWidth: 0) { AttackRange = 3 },
                 new SkillTable([SkillId.BlessedHammer, SkillId.Zeal, SkillId.Sacrifice])),
         ],
-        // The aura held between attacks, the best she has points in: Concentration after the respec, Holy Fire from 6,
+        // The aura held between attacks, the best the character has points in: Concentration after the respec, Holy Fire from 6,
         // Might before it.
         Auras = [SkillId.Concentration, SkillId.HolyFire, SkillId.Might],
         // Holy Shield from 24 (its level): defense, and a share of the hits blocked.
         Buffs = [new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24)],
         Plan = new BuildPlan(
-            // Strength as the gear asks (25 is her start), Energy to 25 with the points of levels 12 and 13 (Zeal's and
+            // Strength as the gear asks (25 is their start), Energy to 25 with the points of levels 12 and 13 (Zeal's and
             // Charge's mana), the rest Vitality.
             Stats: [new StatTarget(StatId.Strength, 25), new StatTarget(StatId.Energy, 25) { FromLevel = 12 }],
             RestOfTheStats: StatId.Vitality,
-            // Might at 2, Sacrifice from 3 (her attack until Zeal), Holy Fire from 6 to 9 (a skill takes one point a
+            // Might at 2, Sacrifice from 3 (their attack until Zeal), Holy Fire from 6 to 9 (a skill takes one point a
             // level past its own), the points of 10 and 11 saved for Zeal and Charge at 12, then Holy Fire.
             Skills:
             [
@@ -73,7 +73,7 @@ public static partial class Profiles
                     new(SkillId.BlessedHammer, 20), new(SkillId.Vigor, 20), new(SkillId.Concentration, 20), new(SkillId.BlessedAim, 20),
                 ])
             {
-                // The Strength her gear asks at her stage of the game: the Sorceress's ramps from 43 (the same shields
+                // The Strength their gear asks at their stage of the game: the Sorceress's ramps from 43 (the same shields
                 // and armour, a Spirit Monarch's 156 at the end, which the guides give the Hammerdin too).
                 StrengthGoal =
                 [
@@ -90,7 +90,7 @@ public static partial class Profiles
         Mercenary = new MercenaryPlan(MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, AreaId.LutGholein),
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
-        // His own runewords, from the guides (read 2026-12-16): Maxroll's Paladin leveling guide (Steel, Stealth, Lore, Spirit
+        // Their own runewords, from the guides (read 2026-12-16): Maxroll's Paladin leveling guide (Steel, Stealth, Lore, Spirit
         // on a shield or a sword; Ground or Temper); GamerGuides' beginner Paladin (Steel, Leaf, Stealth). Picked before what
         // the scoring alone likes (GearEvaluator.GuidePick).
         GuideRunewords = ["Steel", "Leaf", "Stealth", "Lore", "Spirit", "Ground", "Temper"],

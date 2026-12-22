@@ -37,20 +37,20 @@ public sealed class CastReachTests
     }
 
     [Fact]
-    // (Kessra, the Trap Assassin, her reach taken for a swing's 3 with traps only in her table, gave up 121 of 134 fights
+    // (Kessra, the Trap Assassin, their reach taken for a swing's 3 with traps only in their table, gave up 121 of 134 fights
     // "no shot", run3822, 21 December 2026.)
-    public void A_trapper_with_a_trap_to_lay_reaches_her_builds_range_and_a_swing_s_without_one()
+    public void A_trapper_with_a_trap_to_lay_reaches_their_builds_range_and_a_swing_s_without_one()
     {
         var reach = new CastReach(CharacterProfileProvider.Default, () => throw new InvalidOperationException("No table is read here."), () => null) { Difficulty = () => Difficulty.Normal };
-        MainPlayer Her(params (SkillId Id, ushort Level)[] skills) => new()
+        MainPlayer Character(params (SkillId Id, ushort Level)[] skills) => new()
         {
-            Class = CharacterClass.Assassin, IsMainPlayer = true, Name = "Her",
+            Class = CharacterClass.Assassin, IsMainPlayer = true, Name = "Them",
             BaseStats = new StatList([new Stat(StatId.Level, 24)]),
             Skills = skills.ToDictionary(s => s.Id, s => new SkillPoints(s.Level, 0, 0)),
         };
-        var trapper = Her((SkillId.LightningSentry, 1), (SkillId.ChargedBoltSentry, 13));
+        var trapper = Character((SkillId.LightningSentry, 1), (SkillId.ChargedBoltSentry, 13));
         Assert.Equal(CombatKind.Trapper, CharacterProfileProvider.Default.For(trapper).Style.Kind);
         Assert.Equal(CharacterProfileProvider.Default.For(trapper).Style.CastRange, reach.For(trapper));
-        Assert.Equal(CastReach.Least, reach.For(Her()));
+        Assert.Equal(CastReach.Least, reach.For(Character()));
     }
 }

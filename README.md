@@ -9,9 +9,9 @@ quest of the five acts, in the background, while you keep your mouse and keyboar
 
 ## See it play
 
-**A fight in Tal Rasha's Tomb:** Meteors on the pack, Teleports out of reach, and a word over her head for each decision.
+**A fight in Tal Rasha's Tomb:** Meteors on the pack, Teleports out of reach, and a word over their head for each decision.
 
-<a href="docs/videos/fight.webm"><img src="docs/images/fight.webp" width="100%" alt="She drops Meteors on the undead round her, teleports out of their reach, and fights on"></a>
+<a href="docs/videos/fight.webm"><img src="docs/images/fight.webp" width="100%" alt="The character drops Meteors on the undead round them, teleports out of their reach, and fights on"></a>
 
 **Two runewords made:** Hearth, then Lore, rune by rune. (Pictures a few seconds apart.)
 
@@ -20,41 +20,41 @@ quest of the five acts, in the background, while you keep your mouse and keyboar
 <sub>The [SampleBot](src/SampleBot/README.md) playing a level 65 Sorceress in Nightmare, with the game's window in the
 background. A click on a clip opens it as video.</sub>
 
-## What she does
+## What the character does
 
 - **Plays** every quest of the five acts in each difficulty, and levels where a minute gives the most experience of the
-  places safe for her (Baal's waves, once she reaches them; the Countess too, for her runes, where she levels in the
+  places safe for them (Baal's waves, once the character reaches them; the Countess too, for their runes, where the character levels in the
   Tower Cellar).
-- **Judges** every monster, pack and area against her own stats by the game's tables, learns from what packs really took,
-  and leaves the monsters immune to her to her mercenary (after a Lower Resist from her wand, where her build has one).
+- **Judges** every monster, pack and area against their own stats by the game's tables, learns from what packs really took,
+  and leaves the monsters immune to them to their mercenary (after a Lower Resist from their wand, where their build has one).
 - **Fights** with the skill that does most to each target, area skills where a pack will be, cooldowns and cast times read
   from the game.
-- **Stays alive**: her life looked at every 50 ms in every wait, potions by what she loses a second, and any pick-up or
-  chest broken off the moment her life falls fast or a danger comes near; a flight out of the game called off at the
-  menu only when her life really is higher than when she chose to leave.
-- **Gears up**: one outfit planner for her and her mercenary, outfits taken from the stash whole (the stash lent as a
+- **Stays alive**: their life looked at every 50 ms in every wait, potions by what the character loses a second, and any pick-up or
+  chest broken off the moment their life falls fast or a danger comes near; a flight out of the game called off at the
+  menu only when their life really is higher than when the character chose to leave.
+- **Gears up**: one outfit planner for them and their mercenary, outfits taken from the stash whole (the stash lent as a
   buffer for the room), charms only as many as leave a 4x4 block of the bag free, the runewords the guides pick for
-  her build first, cast speed weighed by the frames it saves, cube crafts, gambling, and stat points only where her
+  their build first, cast speed weighed by the frames it saves, cube crafts, gambling, and stat points only where them
   gear needs them.
 
-More in [How she plays](docs/explanation/how-she-plays.md).
+More in [How the character plays](docs/explanation/how-the-character-plays.md).
 
 ## The panel says why
 
-![In Lut Gholein: the map, her quest and step, her skills and her items over the game](docs/images/town.webp)
+![In Lut Gholein: the map, their quest and step, their skills and their items over the game](docs/images/town.webp)
 
-![The bot's panels: what she does and why, her skills, and what she carries](docs/images/panels.webp)
+![The bot's panels: what the character does and why, their skills, and what the character carries](docs/images/panels.webp)
 
-A card at the top of the screen's middle, under the name of the monster she aims at, shows what she is at as a tree of
+A card at the top of the screen's middle, under the name of the monster the character aims at, shows what the character is at as a tree of
 tasks, up to ten levels deep (it grows downwards only, so the cards on the sides never move with it): the quest at the top, each task inside it a
 step further in (a trip to level, a fight, a reason to turn back), joined by a line drawn down from each to the next,
-and at the tip the step she takes now. A task shows its headline only ("gold to spare", "levelling to 30"), wrapped rather
+and at the tip the step the character takes now. A task shows its headline only ("gold to spare", "levelling to 30"), wrapped rather
 than cut off; the whole reason is in the log. Every picture on
-it is the game's own, read from its files as it runs. Under a quest, the line of the game's own quest log for the step she is on (“Kill Duriel”, “Talk to
+it is the game's own, read from its files as it runs. Under a quest, the line of the game's own quest log for the step the character is on (“Kill Duriel”, “Talk to
 Jerhyn”), for every quest.
 
-Over the game itself: a line from her to each target she aims at, one for her bolts, one for her blows and one for her
-area skills, with the skill's own icon from the game at its end; her way and her teleports; and her last events, kills,
+Over the game itself: a line from them to each target the character aims at, one for their bolts, one for their blows and one for them
+area skills, with the skill's own icon from the game at its end; their way and their teleports; and their last events, kills,
 loot and potions, each told whole.
 
 ## The maps, from the seed alone
@@ -70,7 +70,7 @@ GeneratedAct act = game.Maps.Generate(seed: 0x3607656c, Difficulty.Hell, ActId.A
 Console.WriteLine($"Tal Rasha's true tomb is {act.StaffTomb}.");
 ```
 
-## Tell her what to do
+## Tell the bot what to do
 
 ```csharp
 /// <summary>Three runs at Andariel, a new game each, sold up between them.</summary>
@@ -101,11 +101,11 @@ dotnet run --project src/SampleBot -- --plan        # only lists the quests and 
 
 | To change | Write | Guide |
 | --- | --- | --- |
-| How she attacks | an `IAttackStrategy` | [Inject an attack strategy](docs/how-to/attack-strategy.md) |
-| Her class and build | a `CharacterProfile` | [Add a class profile](docs/how-to/class-profile.md) |
+| How the character attacks | an `IAttackStrategy` | [Inject an attack strategy](docs/how-to/attack-strategy.md) |
+| Their class and build | a `CharacterProfile` | [Add a class profile](docs/how-to/class-profile.md) |
 | How a boss is beaten | an `IBossTactic` | [Add a boss tactic](docs/how-to/boss-tactic.md) |
-| What she does in town | an `ITownTask` | [Add a town task](docs/how-to/town-task.md) |
-| What she is after | a `QuestActivity` | [Write a quest](docs/how-to/quest.md) |
+| What the character does in town | an `ITownTask` | [Add a town task](docs/how-to/town-task.md) |
+| What the character is after | a `QuestActivity` | [Write a quest](docs/how-to/quest.md) |
 
 There are over a hundred such [roles](docs/explanation/layers.md#roles), each with a default. All eight classes have a
 profile; two are proven in play: the Sorceress (Fire through Nightmare, Frozen Orb and Fire Ball in Hell, level 79) and
@@ -130,7 +130,7 @@ flowchart TB
 
     subgraph AUTO["D2Dotnet.Automation (HOW)"]
         AG["GameAgent: the library behind one object, for scripts"]
-        subgraph L5["L5 Goals: what she is after"]
+        subgraph L5["L5 Goals: what the character is after"]
             GR["QuestRunner, GoalRunner"]
             GR --> GL["IGoal,<br/>made by Goals"]
             GR --> SEL["IActivitySelector,<br/>IRequiredLevelPolicy"]
@@ -216,7 +216,7 @@ flowchart TB
 pages here:
 
 [Getting started](docs/getting-started.md) ·
-[How she plays](docs/explanation/how-she-plays.md) ·
+[How the character plays](docs/explanation/how-the-character-plays.md) ·
 [The layers](docs/explanation/layers.md) ·
 [Safe points](docs/explanation/safe-points-and-interrupts.md) ·
 [State](docs/explanation/scopes-and-state.md) ·

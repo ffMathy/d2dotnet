@@ -1,11 +1,11 @@
-# He or she, by the character's class
+# Neutral words for the character, everywhere
 
-The user, 19 December 2026: "The warlock is always a male character. Differentiate between he or she where it's mentioned
-in documentation or the ui."
+The user, 22 December 2026: "Use gender neutral language everywhere instead of he/she. Like they, or "the bot", or "the
+character"." (Before it, on 19 and 22 December, he or she by class was asked for; this replaces it.)
 
-- The Amazon, the Sorceress and the Assassin are "she"; the Barbarian, the Paladin, the Necromancer, the Druid and the
-  Warlock are "he" (`Pronouns.IsMale`, in `src/D2Dotnet/Game`).
-- The overlay writes its texts with "she" and "her", and every text it draws (cards, headings, tooltips) passes through
-  `Pronouns.Say` with the class of the character playing: a new piece of text drawn another way does the same.
-- The docs say "she" for the character in general (the bot's own is a Sorceress); where a page speaks of a male class,
-  it says "he". Flags and settings that apply to any class name "the character", not "her".
+- Never "he", "she", "him", "her", "his", "hers" for the character or the mercenary, in anything: the bot's log, the
+  overlay's texts, the code's strings, names of types, members, parameters, variables and tests, comments, doc comments,
+  the site's pages, the READMEs, the packages' descriptions, commit messages and chat with the user.
+- Say "the character", "the bot", "the mercenary", "they", "them", "their", "themselves" (with the verb in the plural:
+  "they cast"). A name ("Thornwyn") is fine.
+- Nothing converts texts by class: a new text is written neutral from the start.

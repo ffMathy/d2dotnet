@@ -22,7 +22,7 @@ without one publishes `FlowHung`, and the process ends with exit code 4 for the 
 
 ## The survival watch, the one thread beside the flow that acts
 
-The heartbeat beats only at the flow's waits and reads, and a stretch with neither (a path searched, a map made) left her
+The heartbeat beats only at the flow's waits and reads, and a stretch with neither (a path searched, a map made) left their
 life unseen for up to 924 ms (runs 2948-2950: full life to dead in 4.3 s at the Countess). So `SurvivalWatch` looks every
 50 ms, but only once the flow has not beaten for 100 ms. It drinks from the belt at once (`IKeysBeside`, beside the input
 lock, waiting at most 100 ms for a Shift-held click to end, so the potion never goes to the mercenary). For a flight out of
@@ -57,7 +57,7 @@ step. `StepScope.StepAsync` runs one step as a run of its own. The routines' com
 The class is known only once in a game, so `GoalHost` works in this order: the process's singletons (install, database,
 maps, offsets, the input hook, whose guard stays between runs, `ProcessTuning`); `GameEntry` past the title screen into a
 game (offline, the last played character); `CurrentGame.OpenGameScope` opens one DI scope holding only `CharacterContext`
-and her `CharacterProfile`. Every role is a singleton of the game's provider and asks `CurrentGame` for the profile each
+and their `CharacterProfile`. Every role is a singleton of the game's provider and asks `CurrentGame` for the profile each
 time, keeping nothing of it; `ValidateScopes` and `ValidateOnBuild` catch a singleton that captures the scoped context. On
 entering a new game the `IGameLifecycleHandler`s run in order: the scope is replaced, and everything that held for the old
 game (unit ids, spots of its map) is cleared (`OldGameForgotten` and the services' own handlers; `RoleRegistrationTests`

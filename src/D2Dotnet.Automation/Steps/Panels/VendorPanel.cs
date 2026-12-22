@@ -10,8 +10,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // Moved verbatim from the SampleBot's Shop (Shop.cs: Purse, OpenTrade, IsHireling, TradeOption, BuyThis, Buy, IsOpen,
 // AllGoods, OpenPotionShop) at stage 22 of the architecture's migration: the reader, the panels' clicks, the NPC menu and the clock
 // given to it; the tabs and the grid are HdLayout's; its log lines in the same words through [LoggerMessage]; the
-// deadlines read the clock's time. Two things the shop asked of the bot come in as arguments: whether her mercenary is
-// dead (TownChores' knowledge of him, for a hireling's menu) and the gold Buy keeps (ShopService.RepairReserve, but none for
+// deadlines read the clock's time. Two things the shop asked of the bot come in as arguments: whether their mercenary is
+// dead (TownChores' knowledge of them, for a hireling's menu) and the gold Buy keeps (ShopService.RepairReserve, but none for
 // the scrolls), so the rule stays with the town's services. What to buy and when is the Town's ShopService's and
 // RestockService's (stage 38; the SampleBot's Shop until then).
 // At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
@@ -60,13 +60,13 @@ public sealed partial class VendorPanel
     public GameUi Ui => _ui;
 
     /// <summary>
-    /// The gold she can spend: carried and on her own page of the stash (the game pays a vendor, the smith's repairs
-    /// included, from her page once what she carries runs out: no trip to the stash for it). Not the shared pages', which
+    /// The gold the character can spend: carried and on their own page of the stash (the game pays a vendor, the smith's repairs
+    /// included, from their page once what the character carries runs out: no trip to the stash for it). Not the shared pages', which
     /// the shops do not draw on (https://us.forums.blizzard.com/en/d2r/t/shared-stash-gold/15461).
     /// </summary>
     public int Purse() => Payable(_reader.ReadInventory());
 
-    /// <summary>The gold the game's shops take from <paramref name="inventory"/>: what she carries, then her own page of the stash.</summary>
+    /// <summary>The gold the game's shops take from <paramref name="inventory"/>: what the character carries, then their own page of the stash.</summary>
     public static int Payable(Inventory inventory)
     {
         ArgumentNullException.ThrowIfNull(inventory);
@@ -93,15 +93,15 @@ public sealed partial class VendorPanel
 
     /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
     /// <param name="npc">The vendor.</param>
-    /// <param name="mercenaryDead">Whether her mercenary is dead (asked only of a town's hireling, whose menu it changes).</param>
+    /// <param name="mercenaryDead">Whether their mercenary is dead (asked only of a town's hireling, whose menu it changes).</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    // (Her shop still open from the chore before is not opened again: one stop per person.)
+    // (Their shop still open from the chore before is not opened again: one stop per person.)
     public async Task<bool> OpenTradeAsync(MonsterId npc, Func<bool> mercenaryDead, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(mercenaryDead);
         if (Pace.OpenWith == npc && IsOpen() && _reader.ReadMenus().NpcShop)
             return true;
-        // (Another's shop still open is closed before she walks: a click on the way would land in its panel.)
+        // (Another's shop still open is closed before the character walks: a click on the way would land in its panel.)
         if (IsOpen() && _reader.ReadMenus().NpcShop && Pace.OpenWith != npc)
             await _dialog.CloseAsync(cancellationToken).ConfigureAwait(false);
         var open = await _dialog.ChooseOptionAsync(npc, IsOpen, settle: 1.5, option: TradeOption(npc, IsHireling(npc) && mercenaryDead()), cancellationToken).ConfigureAwait(false);
@@ -114,8 +114,8 @@ public sealed partial class VendorPanel
 
     /// <summary>
     /// The row of Trade in the NPC's menu: the second (under Talk), but lower for a town's hireling who trades
-    /// (Asheara), who hires out her mercenaries first (Talk, Hire, Trade: the second row opened her list of mercenaries,
-    /// and her shop was tried for 45 s at every visit to Kurast, never opened), and offers to resurrect a dead one above
+    /// (Asheara), who hires out their mercenaries first (Talk, Hire, Trade: the second row opened their list of mercenaries,
+    /// and their shop was tried for 45 s at every visit to Kurast, never opened), and offers to resurrect a dead one above
     /// that (Talk, Resurrect, Hire, Trade: run2611's base hunt in Kurast, its mercenary dead, picked Hire, then
     /// Resurrect, for 28 s). With none hired, or one alive, the menu has no Resurrect row.
     /// The Pandemonium Fortress's two (Jamella, Halbu) have no Talk row: Trade is their first. (The second opened Jamella's
@@ -189,7 +189,7 @@ public sealed partial class VendorPanel
     /// </summary>
     // (Measured in run2664: clicks 133 and 434 ms after the last were refused, those 620 ms and more after it sold. With
     // the game at its full frame rate a payment shows after 60 to 300 ms: the second potion was then refused, 1.5 s were
-    // waited for it, and she left with 1 of the 14 mana potions wanted.)
+    // waited for it, and the character left with 1 of the 14 mana potions wanted.)
     // The last tooltip read for a price, for the line of goods that showed none (gambles at Jamella, run2781).
     private string? _lastTooltip;
 
@@ -223,7 +223,7 @@ public sealed partial class VendorPanel
         int? price = null;
         if (atMost is { } budget)
         {
-            // (Never more than she has, and not looked at when its table cost, where a shop's price starts, is beyond that:
+            // (Never more than the character has, and not looked at when its table cost, where a shop's price starts, is beyond that:
             // a Warlock with 9 gold hovered twelve of Charsi's goods "with 5,000 to spend", a second each, run3608 19
             // December 2026.)
             var most = Math.Min(budget, Purse());
@@ -270,13 +270,13 @@ public sealed partial class VendorPanel
         var paid = new List<string>();
         for (var i = 0; i < count; i++)
         {
-            // Gold kept for repairs (potions bought at every visit of a long Act 4 struggle left her 17 gold, and a
+            // Gold kept for repairs (potions bought at every visit of a long Act 4 struggle left their 17 gold, and a
             // broken shield).
             if (Purse() < keepGold)
                 break;
             if (_reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is not { } goods)
                 break;
-            // Not clicked for when its price is more than she has: the shop takes nothing, and the click and the wait for it
+            // Not clicked for when its price is more than the character has: the shop takes nothing, and the click and the wait for it
             // are time lost. (Run3809, 16:58:35-42, 21 December 2026: Kessra, a new Assassin with 8 gold, clicked a Tome of
             // Identify, scrolls, a potion and a key, 1.7 s each, none taken.)
             if (MostItCosts(goods) is { } cost && cost > Purse())
@@ -294,8 +294,8 @@ public sealed partial class VendorPanel
             var clicked = Now();
             var since = Pace.LastClick is { } before ? $"{(clicked - before).TotalMilliseconds:0} ms after the click before" : "the first click";
             Pace.LastClick = clicked;
-            // (Taken when the gold goes down or the item is hers. A potion bought into the belt is paid for some 700 ms after
-            // its click, the item hers later still, against some 15 ms for one into the bag (run3644, 17:06): the game's own
+            // (Taken when the gold goes down or the item is theirs. A potion bought into the belt is paid for some 700 ms after
+            // its click, the item theirs later still, against some 15 ms for one into the bag (run3644, 17:06): the game's own
             // time, within a little of the half second it refuses a next purchase in anyway, so nothing to cut but by a fill.)
             bool Taken() => Purse() != gold || Carried(item) > had;
             await _clock.UntilAsync(Taken, TimeSpan.FromSeconds(1.5), "Shop.Buy", cancellationToken).ConfigureAwait(false);
@@ -339,7 +339,7 @@ public sealed partial class VendorPanel
 
     private bool _costTextsLooked;
 
-    // How many of it she carries: loose in the bag and the belt, and in its tome for a scroll.
+    // How many of it the character carries: loose in the bag and the belt, and in its tome for a scroll.
     private int Carried(ItemId item)
     {
         var tome = item == ItemId.ScrollOfTownPortal ? ItemId.TomeOfTownPortal : item == ItemId.ScrollOfIdentify ? ItemId.TomeOfIdentify : (ItemId?)null;
@@ -386,7 +386,7 @@ public sealed partial class VendorPanel
             // Goods the game prices by its table (potions, scrolls) cost at most their cost there (450 or 500 paid for a Super
             // Healing Potion of cost 500): that answers whether the fill is affordable, with no tooltip. (Run 3554, Jamella: the
             // tooltip of the Super Healing Potion at 9,9 read empty twice, a text of length 37 starting with a nul; no fill and
-            // no healing potion bought, and she went to the Hellforge with none in her belt.)
+            // no healing potion bought, and the character went to the Hellforge with none in their belt.)
             var price = MostItCosts(goods) is { } most ? ((long)most * fills <= Purse() - keepGold ? 0 : -1)
                 : (long)NoPriceMatters * fills <= Purse() - keepGold ? 0 : await PriceOfAsync(goods, cancellationToken).ConfigureAwait(false) ?? -1;
             if (price >= 0 && (long)price * fills <= Purse() - keepGold)
@@ -404,7 +404,7 @@ public sealed partial class VendorPanel
                     await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Shop.BuyFill", cancellationToken).ConfigureAwait(false);
                 }
 
-                // (No price read before: what she carries more, else the fill, which buys what the room holds: she was rich enough
+                // (No price read before: what the character carries more, else the fill, which buys what the room holds: the character was rich enough
                 // for it. Not the price read now: the goods a fill buys are not in the game's item list for seconds (16:00 and
                 // 16:33, 3,600 gold gone for 4 Super Mana and 8 Super Healing Potions, none seen for 2.3 s), and the price
                 // looked for then cost a second each, the tooltip empty.)
@@ -432,7 +432,7 @@ public sealed partial class VendorPanel
     // (Measured 17 December 2026, four shops: every tab's goods were read before any tab was shown, the same after each
     // tab; showing the four tabs one by one cost a second a shop, 21 times a run. The shop's goods come a moment after it
     // opens, and page by page: until the same goods are read on two frames in a row. 600 ms caps a shop that never fills.)
-    // (Taken at the first goods read, Akara's weapons came without her potions' page, and a new Barbarian went out with an
+    // (Taken at the first goods read, Akara's weapons came without their potions' page, and a new Barbarian went out with an
     // empty belt, run3651 18:42:51, 19 December 2026; the same three times before, run3593, run3601.)
     public async Task<List<Item>> AllGoodsAsync(CancellationToken cancellationToken = default)
     {
@@ -453,7 +453,7 @@ public sealed partial class VendorPanel
     /// not where <see cref="TradeOption"/> has them), closed, and the row beside it taken.
     /// </summary>
     /// <param name="vendor">The potion seller.</param>
-    /// <param name="mercenaryDead">Whether her mercenary is dead (for a hireling's menu).</param>
+    /// <param name="mercenaryDead">Whether their mercenary is dead (for a hireling's menu).</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task<bool> OpenPotionShopAsync(MonsterId vendor, Func<bool> mercenaryDead, CancellationToken cancellationToken = default)
     {
@@ -476,7 +476,7 @@ public sealed partial class VendorPanel
     [LoggerMessage(Level = LogLevel.Information, Message = "No price read for the {Item} on tab {Page} at {X},{Y} within a second: the tooltip read \"{Tooltip}\" (the one before it: {Same}); {Where}.")]
     private static partial void LogNoPrice(ILogger logger, string item, int page, int x, int y, string tooltip, bool same, string where);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Not buying the {Item}: it costs {Cost:N0} gold, and she has {Gold:N0} the shop takes.")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Not buying the {Item}: it costs {Cost:N0} gold, and the character has {Gold:N0} the shop takes.")]
     private static partial void LogTooDear(ILogger logger, ItemId item, int cost, int gold);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Quality} {Item} for {Gold} gold.")]

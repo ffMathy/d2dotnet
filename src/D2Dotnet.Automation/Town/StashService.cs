@@ -26,10 +26,10 @@ public sealed partial class StashService
     /// <summary>The gems kept for the cube's socket recipes; null: none is.</summary>
     public Items.ISocketBases? SocketBases { get; init; }
 
-    /// <summary>What she wore before and keeps for now: stashed as the treasures are, taken back when better again, taken out to be sold when its time is over.</summary>
+    /// <summary>What the character wore before and keeps for now: stashed as the treasures are, taken back when better again, taken out to be sold when its time is over.</summary>
     public FormerGear? Former { get; init; }
 
-    /// <summary>What she wants now: never taken out to be sold; gear for later is stashed, and taken back once she can wear it. Null: none is known.</summary>
+    /// <summary>What the character wants now: never taken out to be sold; gear for later is stashed, and taken back once the character can wear it. Null: none is known.</summary>
     public IWishList? Wishes { get; init; }
 
     /// <summary>Moves what lies in the bag and on the pages when that makes room; null: nothing is moved.</summary>
@@ -54,7 +54,7 @@ public sealed partial class StashService
     /// <param name="panel">The stash's panel: tabs, grid, slots.</param>
     /// <param name="inventory">The inventory panel.</param>
     /// <param name="ui">The panels' clicks (the bot's own).</param>
-    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="roles">The roles that were the SampleBot's (them, the town, what the character carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="items">What an item is worth and to whom (the stash policy over the gear rules).</param>
     /// <param name="logger">The log lines.</param>
     public StashService(GameReader reader, IGameClock clock, LibraryStashPanel panel, InventoryPanel inventory, GameUi ui,
@@ -82,7 +82,7 @@ public sealed partial class StashService
     }
 
     /// <summary>
-    /// The stashed unique and set items, and what she wore before, that are now of use (she or the mercenary would wear them; the best one for
+    /// The stashed unique and set items, and what the character wore before, that are now of use (the character or the mercenary would wear them; the best one for
     /// each slot), taken into the inventory for the wearing of upgrades and the mercenary's gear.
     /// </summary>
     internal async Task TakeUpgradesAsync(CancellationToken cancellationToken = default)
@@ -92,7 +92,7 @@ public sealed partial class StashService
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var mercenary = Mercenary();
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-        var stashed = inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && (IsHerKeep(i) || Wishes?.For(i) is { Kind: WishKind.Gear or WishKind.MercenaryGear })).ToList();
+        var stashed = inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && (IsOwnKeep(i) || Wishes?.For(i) is { Kind: WishKind.Gear or WishKind.MercenaryGear })).ToList();
         if (!_summarized)
         {
             _summarized = true;
@@ -102,25 +102,25 @@ public sealed partial class StashService
         }
         // (With the whole outfits weighed, what the best one has of it: a shield with its sword, a helm of a set.)
         var best = Outfits?.Best();
-        var forHer = stashed.Where(i => best?.Holds(i.Id) ?? _items.IsUpgrade(i, player, equipped))
+        var forCharacter = stashed.Where(i => best?.Holds(i.Id) ?? _items.IsUpgrade(i, player, equipped))
             .GroupBy(_items.SlotOf).Select(g => g.MaxBy(i => _items.Score(i, player.Class) ?? 0)!).ToList();
         // (An outfit's pieces are better together: taken all at once or none. 2026-12-16: the Stealth armour, the Magefist
         // and Tearhaunch were the best outfit; the bag had no room for the armour, the gauntlets came alone, were worth
         // nothing without it, and went back to the stash after a walk round the town.)
         // With too little room, what the bag carries is parked in the stash for a while (ParkForAsync).
-        if (best is not null && forHer.Count > 1 && !await ParkForAsync(forHer, new HashSet<UnitId>(), cancellationToken).ConfigureAwait(false))
+        if (best is not null && forCharacter.Count > 1 && !await ParkForAsync(forCharacter, new HashSet<UnitId>(), cancellationToken).ConfigureAwait(false))
         {
-            Log(_logger, $"No room in the bag for all of the outfit's {Named(forHer)} from the stash: none taken, as one alone is not the outfit.");
-            forHer = [];
+            Log(_logger, $"No room in the bag for all of the outfit's {Named(forCharacter)} from the stash: none taken, as one alone is not the outfit.");
+            forCharacter = [];
         }
         var forMercenary = mercenary is null
             ? []
             : stashed.Where(i => _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears))
                 .GroupBy(i => _items.MercenarySlotOf(i, mercenary.Class)).Select(g => g.MaxBy(i => _items.MercenaryScore(i) ?? 0)!);
-        var wanted = forHer.Concat(forMercenary).DistinctBy(i => i.Id).ToList();
+        var wanted = forCharacter.Concat(forMercenary).DistinctBy(i => i.Id).ToList();
         await TakeAsync(wanted, "of use now", cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        // What she wore before and has no more use for.
+        // What the character wore before and has no more use for.
         foreach (var over in Former?.LetGo(inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && !_items.IsUpgrade(i, player, equipped)
             && Outfits?.Keeps(i) != true)) ?? [])
         {
@@ -131,11 +131,11 @@ public sealed partial class StashService
         }
     }
 
-    /// <summary>The best outfit of all she has, now and a few levels on: what is part of it is kept; null: not asked.</summary>
+    /// <summary>The best outfit of all the character has, now and a few levels on: what is part of it is kept; null: not asked.</summary>
     public IOutfits? Outfits { get; init; }
 
-    // A unique or set item, what she wore before and keeps for now, what is for a few levels on, or a part of the best outfit, now or soon.
-    private bool IsHerKeep(Item item) => _items.IsTreasure(item) || Former?.Holds(item) == true || Wishes?.For(item) is { Kind: WishKind.LaterGear or WishKind.MercenaryGear or WishKind.Craft }
+    // A unique or set item, what the character wore before and keeps for now, what is for a few levels on, or a part of the best outfit, now or soon.
+    private bool IsOwnKeep(Item item) => _items.IsTreasure(item) || Former?.Holds(item) == true || Wishes?.For(item) is { Kind: WishKind.LaterGear or WishKind.MercenaryGear or WishKind.Craft }
                                          || (Outfits is { } outfits && item.IsIdentified && _items.SlotOf(item) != GearSlot.None && outfits.Keeps(item));
 
     /// <summary>Takes the stashed items into the inventory (runes for a runeword, gear to wear); true when all came.</summary>

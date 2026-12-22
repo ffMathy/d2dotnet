@@ -9,15 +9,15 @@ namespace D2Dotnet.Automation.Combat;
 // (AvoidRetaliation, LineOfSight, Kite, ClearLine) are turned off for a melee and a stationary build. Every built-in
 // profile is ranged today, so nothing changes for them.
 
-/// <summary>A tactic asked only for the combat kinds given (her profile's style); for the others it passes.</summary>
+/// <summary>A tactic asked only for the combat kinds given (their profile's style); for the others it passes.</summary>
 public sealed class ForCombatKinds : IFightTactic
 {
     private readonly ICharacterProfileProvider _profiles;
     private readonly HashSet<CombatKind> _kinds;
 
-    /// <summary><paramref name="inner"/>, asked only when her profile's kind is one of <paramref name="kinds"/>.</summary>
+    /// <summary><paramref name="inner"/>, asked only when their profile's kind is one of <paramref name="kinds"/>.</summary>
     /// <param name="inner">The tactic.</param>
-    /// <param name="profiles">Her profile (the built-in ones when none is given).</param>
+    /// <param name="profiles">Their profile (the built-in ones when none is given).</param>
     /// <param name="kinds">The kinds it applies to.</param>
     public ForCombatKinds(IFightTactic inner, ICharacterProfileProvider? profiles, params IEnumerable<CombatKind> kinds)
     {

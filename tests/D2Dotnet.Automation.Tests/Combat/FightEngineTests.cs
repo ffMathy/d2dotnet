@@ -122,7 +122,7 @@ public sealed partial class FightEngineTests
     // ---- LightningDodge, FireStep, ImmuneTarget ----
 
     [Fact]
-    public async Task Lightning_at_her_is_dodged_up_to_forty_times_a_fight()
+    public async Task Lightning_at_them_is_dodged_up_to_forty_times_a_fight()
     {
         var f = new Fixture();
         f.World.Missiles.Add(new Missile { Id = new UnitId(1), Name = "chargedbolt", Position = new Point(102, 100), Element = "ltng", Velocity = 20 });
@@ -138,7 +138,7 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
-    public async Task Fire_under_her_is_stepped_out_of_up_to_thirty_times_a_fight()
+    public async Task Fire_under_them_is_stepped_out_of_up_to_thirty_times_a_fight()
     {
         var f = new Fixture();
         var tactic = new FireStep(f.Hazards);
@@ -152,7 +152,7 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
-    public async Task A_target_she_cannot_hurt_ends_the_fight_as_immune()
+    public async Task A_target_the_character_cannot_hurt_ends_the_fight_as_immune()
     {
         var f = new Fixture();
         var tactic = new ImmuneTarget(f.Monsters);
@@ -163,12 +163,12 @@ public sealed partial class FightEngineTests
 
     // ---- CurseEvasion ----
 
-    // (Until 2026-12-14 she waited 12 s with none close, and hopped off a single one up to eight times a fight.)
+    // (Until 2026-12-14 the character waited 12 s with none close, and hopped off a single one up to eight times a fight.)
     [Fact]
-    public async Task Cursed_with_none_or_only_two_close_she_fights_on()
+    public async Task Cursed_with_none_or_only_two_close_the_character_fights_on()
     {
         var f = new Fixture();
-        f.Roles.Her = f.Roles.Her with { States = [StateId.AmplifyDamage] };
+        f.Roles.Character = f.Roles.Character with { States = [StateId.AmplifyDamage] };
         var tactic = f.Curse();
         var context = f.Context(Foe(1, new Point(130, 100)));
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
@@ -179,14 +179,14 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
-    public async Task Cursed_in_a_crowd_she_hops_clear_of_them_all_once_a_curse()
+    public async Task Cursed_in_a_crowd_the_character_hops_clear_of_them_all_once_a_curse()
     {
         var f = new Fixture();
-        f.Roles.Her = f.Roles.Her with { States = [StateId.LowerResist] };
+        f.Roles.Character = f.Roles.Character with { States = [StateId.LowerResist] };
         f.World.Monsters.AddRange([Foe(1, new Point(105, 100)), Foe(2, new Point(106, 102)), Foe(3, new Point(105, 98))]);
         var tactic = f.Curse();
         var context = f.Context(f.World.Monsters[0]);
-        // No mana for it: the fight goes on, and the hop is still hers.
+        // No mana for it: the fight goes on, and the hop is still theirs.
         f.Movement.Blink = false;
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
         f.Movement.Blink = true;
@@ -196,24 +196,24 @@ public sealed partial class FightEngineTests
         Assert.InRange(to.Point.DistanceTo(Here), 10, OutOfThePack.Reach);
         Assert.True(to.Quick && to.Fleeing);
         Assert.Contains(f.CurseLines.Lines, l => l.StartsWith("Cursed (LowerResist) with 3 monsters within 14: hopped out of them once", StringComparison.Ordinal));
-        // They come after her, in the next fight too: she shoots.
+        // They come after them, in the next fight too: the character shoots.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(10));
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[1])));
-        // Off her, and cursed again: another hop. So too when she was not seen free of it between two fights.
-        f.Roles.Her = f.Roles.Her with { States = [] };
+        // Off them, and cursed again: another hop. So too when the character was not seen free of it between two fights.
+        f.Roles.Character = f.Roles.Character with { States = [] };
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
-        f.Roles.Her = f.Roles.Her with { States = [StateId.AmplifyDamage] };
+        f.Roles.Character = f.Roles.Character with { States = [StateId.AmplifyDamage] };
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(60));
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
     }
 
     [Fact]
-    public async Task Cursed_with_no_landing_clear_of_the_crowd_she_fights_on()
+    public async Task Cursed_with_no_landing_clear_of_the_crowd_the_character_fights_on()
     {
         var f = new Fixture();
-        f.Roles.Her = f.Roles.Her with { States = [StateId.Decrepify] };
-        // (They stand all round her, 10 apart, as far as a hop goes.)
+        f.Roles.Character = f.Roles.Character with { States = [StateId.Decrepify] };
+        // (They stand all round them, 10 apart, as far as a hop goes.)
         for (var x = 70; x <= 130; x += 10)
         {
             for (var y = 70; y <= 130; y += 10)
@@ -229,7 +229,7 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture();
         f.Roles.KnownAct = new GeneratedAct { Levels = [new MapLevel { Id = AreaId.RogueEncampment }, new MapLevel { Id = AreaId.BloodMoor }] };
-        f.Roles.Her = f.Roles.Her with { States = [StateId.AmplifyDamage], Area = AreaId.RogueEncampment };
+        f.Roles.Character = f.Roles.Character with { States = [StateId.AmplifyDamage], Area = AreaId.RogueEncampment };
         Assert.Equal(TacticResult.Pass, (await f.Curse().TryAsync(f.Context(Foe(1, new Point(130, 100))))));
     }
 
@@ -282,7 +282,7 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
-    public async Task A_teleport_away_from_a_boss_goes_back_the_way_she_came()
+    public async Task A_teleport_away_from_a_boss_goes_back_the_way_the_character_came()
     {
         var f = new Fixture();
         var boss = Foe(1, new Point(105, 100), type: MonsterType.Unique);
@@ -312,7 +312,7 @@ public sealed partial class FightEngineTests
     // ---- OutOfThePack, and a boss's guards first ----
 
     [GoldenFact]
-    public async Task A_pack_round_her_with_a_boss_about_is_hopped_out_of_and_the_fight_ended()
+    public async Task A_pack_round_them_with_a_boss_about_is_hopped_out_of_and_the_fight_ended()
     {
         var f = new Fixture(Golden.GoldenGame.Install!.Data);
         var boss = Foe(1, new Point(106, 100), type: MonsterType.Unique);
@@ -335,7 +335,7 @@ public sealed partial class FightEngineTests
     [InlineData(true, 3, 1)]
     [InlineData(true, 2, 0)]
     [InlineData(false, 3, 0)]
-    public async Task Three_she_cannot_hurt_round_her_are_hopped_out_of_at_full_life(bool immune, int count, int hops)
+    public async Task Three_the_character_cannot_hurt_round_them_are_hopped_out_of_at_full_life(bool immune, int count, int hops)
     {
         var f = new Fixture(Golden.GoldenGame.Install!.Data);
         f.World.Monsters.AddRange(Enumerable.Range(1, count).Select(i => Foe((uint)i, new Point(102 + i, 100))));
@@ -347,21 +347,21 @@ public sealed partial class FightEngineTests
     }
 
     /// <summary>
-    /// The Chaos Sanctuary, run2739 06:37:38, replayed: Doom Knights and Venom Lords round her at 1 to 5, the forecast
-    /// 1080 a second against her 814 life; at 90% she rejuvenated, stayed, and was dead within the second. A crowd that takes
-    /// half her life in the time a hop takes is hopped out of at once, her life full, no boss about; a crowd that does not, is
-    /// not. Every class: the forecast is the game's tables against her own defence and resistances.
+    /// The Chaos Sanctuary, run2739 06:37:38, replayed: Doom Knights and Venom Lords round them at 1 to 5, the forecast
+    /// 1080 a second against their 814 life; at 90% the character rejuvenated, stayed, and was dead within the second. A crowd that takes
+    /// half their life in the time a hop takes is hopped out of at once, their life full, no boss about; a crowd that does not, is
+    /// not. Every class: the forecast is the game's tables against their own defence and resistances.
     /// </summary>
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress, 18, 1)]
     [InlineData(CharacterClass.Sorceress, 5, 0)]
     [InlineData(CharacterClass.Barbarian, 18, 0)]
-    public async Task A_crowd_that_kills_her_within_a_hop_is_left_before_it_is_at_work(CharacterClass characterClass, int count, int hops)
+    public async Task A_crowd_that_kills_them_within_a_hop_is_left_before_it_is_at_work(CharacterClass characterClass, int count, int hops)
     {
         var f = new Fixture(Golden.GoldenGame.Install!.Data);
-        var her = characterClass == CharacterClass.Sorceress ? ThreatAssessmentTests.Sorceress65(AreaId.ChaosSanctuary) : ThreatAssessmentTests.Barbarian65(AreaId.ChaosSanctuary);
-        f.Roles.Her = her with { Position = new Point(100, 100) };
-        // The log's "Pack made of" at her death: kind, type, mods, where from her.
+        var character = characterClass == CharacterClass.Sorceress ? ThreatAssessmentTests.Sorceress65(AreaId.ChaosSanctuary) : ThreatAssessmentTests.Barbarian65(AreaId.ChaosSanctuary);
+        f.Roles.Character = character with { Position = new Point(100, 100) };
+        // The log's "Pack made of" at their death: kind, type, mods, where from them.
         const string Pack = "DoomKnight/Normal//-2,1 DoomKnight/Normal//-1,4 VenomLord/Minion/6+27+5/-3,3 VenomLord/SuperUnique/6+27+5+22/-2,6 DoomKnight/Normal//5,5 "
             + "VenomLord/Minion/6+27+5/-5,5 VenomLord/Minion/6+27+5/1,7 DoomKnight/Normal//-7,2 DoomKnight/Normal//-7,4 DoomKnight/Normal//-8,3 DoomKnight/Normal//-7,6 "
             + "DoomKnight/Normal//9,7 VenomLord/Minion/6+27+5/-4,11 DoomKnight/Normal//12,1 DoomKnight/Normal//-10,7 VenomLord/Minion/6+27+5/13,6 DoomKnight/Normal//12,8 DoomKnight/Normal//-1,17";
@@ -378,9 +378,9 @@ public sealed partial class FightEngineTests
         f.World.Monsters.AddRange(crowd);
         f.Movement.Kind = MobilityKind.Blink;
         var tactic = new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines) { Threats = ThreatAssessmentTests.Threat(Difficulty.Nightmare) };
-        var said = ThreatAssessmentTests.Threat(Difficulty.Nightmare).Assess(f.Roles.Her, f.Roles.Her.Position, [.. f.World.Monsters.Where(m => m.Position.DistanceTo(f.Roles.Her.Position) <= OutOfThePack.Close)], ThreatStay.Fighting);
-        // A hop out a moment before (the boss and his guards about), and the crowd round her again half a second later, as at 06:37:35:
-        // the next only for a crowd that kills her within a hop.
+        var said = ThreatAssessmentTests.Threat(Difficulty.Nightmare).Assess(f.Roles.Character, f.Roles.Character.Position, [.. f.World.Monsters.Where(m => m.Position.DistanceTo(f.Roles.Character.Position) <= OutOfThePack.Close)], ThreatStay.Fighting);
+        // A hop out a moment before (the boss and their guards about), and the crowd round them again half a second later, as at 06:37:35:
+        // the next only for a crowd that kills them within a hop.
         await tactic.TryAsync(f.Context(f.World.Monsters[0]));
         f.Movement.Blinks.Clear();
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(0.5));
@@ -388,12 +388,12 @@ public sealed partial class FightEngineTests
         Assert.True(hops == f.Movement.Blinks.Count, $"{said.LifePerSecond:F0}/s {said.Reason}; {result}");
     }
 
-    /// <summary>The Chaos Sanctuary, 12:24:46: one monster near her, eleven Doom Knights round her mercenary, and he was left to them.</summary>
+    /// <summary>The Chaos Sanctuary, 12:24:46: one monster near them, eleven Doom Knights round their mercenary, and they were left to them.</summary>
     [GoldenTheory]
     [InlineData(40, 5, true)]
     [InlineData(80, 5, false)]
     [InlineData(40, 2, false)]
-    public async Task Her_mercenary_dying_in_a_pack_is_teleported_out_with_her(int life, int pack, bool hops)
+    public async Task Their_mercenary_dying_in_a_pack_is_teleported_out_with_them(int life, int pack, bool hops)
     {
         var f = new Fixture(Golden.GoldenGame.Install!.Data);
         f.World.Monsters.AddRange(Enumerable.Range(0, pack).Select(n => Foe((uint)n + 1, new Point(114, 98 + n), kind: MonsterId.DoomKnight)));
@@ -409,7 +409,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
     }
 
-    // One undead Stygian Doll near her is enough: it blows up as it dies. A living one is not.
+    // One undead Stygian Doll near them is enough: it blows up as it dies. A living one is not.
     [GoldenTheory]
     [InlineData(MonsterId.UndeadStygianDoll, true)]
     [InlineData(MonsterId.StygianDoll, false)]
@@ -423,7 +423,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(hops ? 1 : 0, f.Movement.Blinks.Count);
     }
 
-    // Others all about, so that nothing is 19 clear nor 13: she gets away from the blast all the same.
+    // Others all about, so that nothing is 19 clear nor 13: the character gets away from the blast all the same.
     [GoldenFact]
     public async Task One_that_blows_up_is_hopped_away_from_though_no_landing_is_clear_of_all()
     {
@@ -440,7 +440,7 @@ public sealed partial class FightEngineTests
     [Fact]
     public void A_hop_out_lands_where_a_cast_reaches()
     {
-        // (Hephasto: the farthest landing lay over the bottom panel, the cast went half as far, and he was on her again.)
+        // (Hephasto: the farthest landing lay over the bottom panel, the cast went half as far, and they were on them again.)
         var f = new Fixture();
         var me = new Point(100, 100);
         Point[] enemies = [new(98, 98), new(97, 99), new(99, 97)];
@@ -452,9 +452,9 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
-    public void A_hop_out_goes_back_the_way_she_came_before_the_ground_ahead()
+    public void A_hop_out_goes_back_the_way_the_character_came_before_the_ground_ahead()
     {
-        // (The Chaos Sanctuary: the spot farthest from the pack she saw was ahead, beside the next one.)
+        // (The Chaos Sanctuary: the spot farthest from the pack the character saw was ahead, beside the next one.)
         var me = new Point(100, 100);
         Point[] enemies = [new(96, 100), new(97, 98), new(97, 103)];
         var grid = new Fixture().Context(Foe(1, enemies[0])).Grid;
@@ -464,7 +464,7 @@ public sealed partial class FightEngineTests
         walked.Note(AreaId.ChaosSanctuary, me);
         int? Since(Point p) => walked.Since(AreaId.ChaosSanctuary, p);
         Assert.True(OutOfThePack.Landing(grid, me, enemies, known: Since) is { Y: > 110 } back && Since(back) is not null);
-        // What she was driven onto since is known too, but not the way back.
+        // What the character was driven onto since is known too, but not the way back.
         walked.Note(AreaId.ChaosSanctuary, new Point(124, 98));
         Assert.True(OutOfThePack.Landing(grid, me, enemies, known: Since) is { Y: > 110 });
         // None clear of them back there: the farthest, as before.
@@ -472,7 +472,7 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
-    public void Where_she_has_been_is_the_line_between_her_steps_not_a_portal_s_jump_and_a_new_game_forgets_it()
+    public void Where_the_character_has_been_is_the_line_between_their_steps_not_a_portal_s_jump_and_a_new_game_forgets_it()
     {
         var walked = new WalkedGround();
         walked.Note(AreaId.ChaosSanctuary, new Point(100, 100));
@@ -495,7 +495,7 @@ public sealed partial class FightEngineTests
         var guards = new[] { Foe(2, new Point(108, 100)), Foe(3, new Point(105, 100)), Foe(4, new Point(112, 100)), Foe(5, new Point(160, 100)) };
         Assert.Equal(guards[..3], PlainBossTactic.GuardsToFight(new Point(100, 100), boss, [boss, .. guards], _ => false));
         Assert.Empty(PlainBossTactic.GuardsToFight(new Point(100, 100), boss, [boss, .. guards], m => m.Id == guards[0].Id));
-        // (Still on their way to her: waited for, not gone back among.)
+        // (Still on their way to them: waited for, not gone back among.)
         Assert.Equal(3, PlainBossTactic.GuardsToFight(new Point(70, 100), boss, [boss, .. guards], _ => false, PlainBossTactic.Coming).Count);
         Assert.Empty(PlainBossTactic.GuardsToFight(new Point(70, 100), boss, [boss, .. guards], _ => false));
     }
@@ -503,15 +503,15 @@ public sealed partial class FightEngineTests
     // ---- DiabloBeamDodge ----
 
     [Fact]
-    public async Task Diablo_s_beam_is_dodged_off_his_line_when_her_life_falls_fast()
+    public async Task Diablo_s_beam_is_dodged_off_their_line_when_their_life_falls_fast()
     {
         var f = new Fixture();
         var diablo = Foe(1, new Point(115, 100), kind: MonsterId.Diablo, type: MonsterType.SuperUnique);
         var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight.Proof, f.Movement, f.Reporter, f.Clock, f.Lines);
         var context = f.Context(diablo);
-        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context))); // (her life steady)
+        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context))); // (their life steady)
         f.Vitals.Add(f.Now, 100);
-        f.Roles.Her = f.Roles.Her with { Stats = new StatList([new Stat(StatId.Life, 90), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8)]) };
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, 90), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8)]) };
         context = f.Context(diablo);
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         var hop = Assert.Single(f.Movement.Blinks);
@@ -532,7 +532,7 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture();
         f.Vitals.Add(f.Now, 100);
-        f.Roles.Her = f.Roles.Her with { Stats = new StatList([new Stat(StatId.Life, 80), new Stat(StatId.MaxLife, 100)]) };
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, 80), new Stat(StatId.MaxLife, 100)]) };
         var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight.Proof, f.Movement, f.Reporter, f.Clock, f.Lines);
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(1, new Point(115, 100), kind: MonsterId.Mephisto, type: MonsterType.SuperUnique)))));
     }
@@ -552,14 +552,14 @@ public sealed partial class FightEngineTests
         Assert.True(to.DistanceTo(beetle.Position) >= 10);
         Assert.Equal(Here, context.Session.ShockFrom);
         Assert.Contains("keeping off the line of the Dung Soldier's lightning", f.Reporter.Told);
-        // The step got her nowhere (she still stands where it started): she fights from here, no more steps this fight.
+        // The step got their nowhere (the character still stands where it started): the character fights from here, no more steps this fight.
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
         Assert.Equal(3, context.Session.ShockSteps);
-        Assert.Contains("DungSoldier throws lightning when hit, but she cannot get off it (the last step got her nowhere): fighting from here.", f.Lines.Lines);
+        Assert.Contains("DungSoldier throws lightning when hit, but the character cannot get off it (the last step got their nowhere): fighting from here.", f.Lines.Lines);
     }
 
     [Fact]
-    public async Task Pinned_by_others_she_fights_a_lightning_thrower_from_where_she_stands()
+    public async Task Pinned_by_others_the_character_fights_a_lightning_thrower_from_where_the_character_stands()
     {
         var f = new Fixture();
         var enchanted = Foe(1, new Point(105, 100), type: MonsterType.Champion, mods: [(int)MonsterMod.LightningEnchanted]);
@@ -612,7 +612,7 @@ public sealed partial class FightEngineTests
         public Fixture(GameDatabase? data = null, MapGrid? grid = null)
         {
             Roles = new Roles(grid ?? Open());
-            World = new CombatWorld(() => Roles.Her);
+            World = new CombatWorld(() => Roles.Character);
             Data = data ?? new GameDatabase(new NoFiles());
             // (Stage 69, step 10: the casts' mana is the real SkillMana's, over the game's skills when given, else free.)
             Mana = AttackRoles.Mana(data);
@@ -669,7 +669,7 @@ public sealed partial class FightEngineTests
 
         /// <summary>A first tick of a fight of <paramref name="target"/>.</summary>
         public FightContext Context(Monster target) =>
-            new(new FightSession(target.Id, target, target.Class.ToString(), Now, Now.AddSeconds(12)), Roles.Her, target, Roles.GridHere);
+            new(new FightSession(target.Id, target, target.Class.ToString(), Now, Now.AddSeconds(12)), Roles.Character, target, Roles.GridHere);
     }
 
     /// <summary>
@@ -812,7 +812,7 @@ public sealed partial class FightEngineTests
     }
 
     /// <summary>
-    /// What the combat asks of the roles round it: her (read through the library's heartbeat read), the grid, the act, the
+    /// What the combat asks of the roles round it: them (read through the library's heartbeat read), the grid, the act, the
     /// walk's state, the attack that cannot hurt, the boss fight's fight of one monster (stage 69, step 9: was the
     /// ILegacyCombat seam's fake).
     /// </summary>
@@ -823,13 +823,13 @@ public sealed partial class FightEngineTests
         public Roles(MapGrid grid)
         {
             _grid = grid;
-            Heart = FakeGame.Heart(() => Her);
+            Heart = FakeGame.Heart(() => Character);
         }
 
-        /// <summary>Her, read afresh as the library reads her (each read is <see cref="Her"/> now).</summary>
+        /// <summary>Them, read afresh as the library reads them (each read is <see cref="Character"/> now).</summary>
         public HeartbeatPlayer Heart { get; }
 
-        public MainPlayer Her { get; set; } = FakeGame.Alive(AreaId.BloodMoor) with
+        public MainPlayer Character { get; set; } = FakeGame.Alive(AreaId.BloodMoor) with
         {
             Position = Here, Class = CharacterClass.Sorceress,
             Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8)]),
@@ -876,7 +876,7 @@ public sealed partial class FightEngineTests
         }
     }
 
-    /// <summary>The monsters, corpses and missiles in sight, and her.</summary>
+    /// <summary>The monsters, corpses and missiles in sight, and them.</summary>
     private sealed class CombatWorld(Func<MainPlayer> player) : IGameReadSource
     {
         public List<Monster> Monsters { get; } = [];

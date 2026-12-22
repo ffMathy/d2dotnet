@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// Where the monsters about will be when a blast called down now comes down (a Meteor falls for 2.4 s), and the spot that
-/// will have the most of them: each goes on as it went the last moment, and one that comes at her or at her mercenary
+/// will have the most of them: each goes on as it went the last moment, and one that comes at them or at their mercenary
 /// stops there.
 /// </summary>
 /// <param name="motion">How each monster moved lately.</param>
@@ -14,7 +14,7 @@ public sealed class BlastForecast(MonsterMotionTracker motion)
     // How near one walks up to whom it comes at.
     private const double ArmsLength = 2;
 
-    // One whose way passes this near to her or her mercenary comes at them.
+    // One whose way passes this near to them or their mercenary comes at them.
     private const double ComesAt = 4;
 
     /// <summary>The spot for a blast, and who will stand in it.</summary>
@@ -25,7 +25,7 @@ public sealed class BlastForecast(MonsterMotionTracker motion)
     /// <summary>Where <paramref name="monster"/> will stand in <paramref name="ahead"/>; null when it was not watched long enough to tell.</summary>
     /// <param name="monster">As read now.</param>
     /// <param name="ahead">The time until the blast.</param>
-    /// <param name="fronts">Whom the monsters come at: her, and her mercenary.</param>
+    /// <param name="fronts">Whom the monsters come at: them, and their mercenary.</param>
     public Point? PositionIn(Monster monster, TimeSpan ahead, IReadOnlyCollection<Point> fronts)
     {
         ArgumentNullException.ThrowIfNull(monster);
@@ -53,7 +53,7 @@ public sealed class BlastForecast(MonsterMotionTracker motion)
     /// <param name="ahead">The time until the blast.</param>
     /// <param name="radius">How far the blast reaches.</param>
     /// <param name="fronts">Whom the monsters come at.</param>
-    /// <param name="allowed">The spots she may call it down on (all when null).</param>
+    /// <param name="allowed">The spots the character may call it down on (all when null).</param>
     public Spot? Best(IEnumerable<Monster> monsters, TimeSpan ahead, int radius, IReadOnlyCollection<Point> fronts, Func<Point, bool>? allowed = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);

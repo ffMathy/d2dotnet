@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Windows.Tests;
 public sealed class ProcessTuningTests
 {
     [Fact]
-    public void The_bot_comes_before_what_else_runs_while_she_plays_and_not_after()
+    public void The_bot_comes_before_what_else_runs_while_the_character_plays_and_not_after()
     {
         var before = Priority();
         using (new ProcessTuning())

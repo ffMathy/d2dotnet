@@ -17,8 +17,8 @@ internal sealed record PackingOptions
 
 /// <summary>
 /// Where an item goes in a grid, and which are moved for more room: of every place, the one that leaves room for the most of
-/// what she finds. A layout's room is how many more finds go in before one does not, over the same runs of finds in the
-/// sizes she really finds them.
+/// what the character finds. A layout's room is how many more finds go in before one does not, over the same runs of finds in the
+/// sizes the character really finds them.
 /// </summary>
 /// <remarks>Pure: no game, no clock, no chance. The same grid gives the same answer.</remarks>
 internal sealed class GridPacker(PackingGrid grid, FindSizes finds, PackingOptions? options = null)

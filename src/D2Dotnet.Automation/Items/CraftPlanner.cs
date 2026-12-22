@@ -25,8 +25,8 @@ public sealed record CraftPlan(CraftRecipe Recipe, IReadOnlyList<ItemInfo> Kinds
     /// <summary>The bases worth making it in, the best first: "a magic Great Hauberk or Cuirass".</summary>
     public string BaseWords => $"a magic {string.Join(" or ", Kinds.Take(3).Select(k => k.Name?.Trim()))}";
 
-    /// <summary>The craft as a player would say it: "a Caster Amulet for her".</summary>
-    public string Words => $"{(Recipe.Name is ['A' or 'E' or 'I' or 'O' or 'U', ..] ? "an" : "a")} {Recipe.Name} for {(ForMercenary ? "the mercenary" : "her")}";
+    /// <summary>The craft as a player would say it: "a Caster Amulet for them".</summary>
+    public string Words => $"{(Recipe.Name is ['A' or 'E' or 'I' or 'O' or 'U', ..] ? "an" : "a")} {Recipe.Name} for {(ForMercenary ? "the mercenary" : "them")}";
 
     /// <inheritdoc/>
     public override string ToString() => $"{Words} (better in {Chance:P0} of them, then by {Gain:F0})";
@@ -46,8 +46,8 @@ public sealed record CraftSet(CraftPlan Plan, Item Base, Item Jewel, Item Rune, 
 
 /// <summary>
 /// Which crafts of the Horadric Cube are worth making now, for whoever plays and the mercenary: each recipe rolled many times
-/// by the game's own tables at her level (<see cref="CraftRecipes"/>), each roll asked of the best outfits
-/// (<see cref="OutfitPlanner"/>). Only recipes whose rune she has to spare beside her runewords. The guides' advice is the
+/// by the game's own tables at their level (<see cref="CraftRecipes"/>), each roll asked of the best outfits
+/// (<see cref="OutfitPlanner"/>). Only recipes whose rune the character has to spare beside their runewords. The guides' advice is the
 /// measure's check, not its source: https://maxroll.gg/d2/items/crafted-items.
 /// </summary>
 public sealed partial class CraftPlanner
@@ -86,9 +86,9 @@ public sealed partial class CraftPlanner
     /// <param name="reader">What is worn and owned.</param>
     /// <param name="data">The recipes and the affixes.</param>
     /// <param name="gear">Who can wear what, and the difficulty.</param>
-    /// <param name="outfits">What a piece would add to her best outfit and to the mercenary's.</param>
+    /// <param name="outfits">What a piece would add to their best outfit and to the mercenary's.</param>
     /// <param name="runewords">The runes and gems the runewords and their bases' sockets take first.</param>
-    /// <param name="player">Her, read anew.</param>
+    /// <param name="player">Them, read anew.</param>
     /// <param name="logger">The log lines.</param>
     public CraftPlanner(GameReader reader, GameDatabase data, GearEvaluator gear, OutfitPlanner outfits, RunewordPlanner runewords, Func<MainPlayer> player,
         ILogger<CraftPlanner>? logger = null)
@@ -106,15 +106,15 @@ public sealed partial class CraftPlanner
     /// <summary>The crafts worth making as of the last <see cref="Refresh"/>, the best first: cheap to ask, also in a fight.</summary>
     public IReadOnlyList<CraftPlan> Plans => _plans;
 
-    /// <summary>Where the crafts are weighed: beside her play (some seconds of it), unless told otherwise.</summary>
+    /// <summary>Where the crafts are weighed: beside their play (some seconds of it), unless told otherwise.</summary>
     public TaskScheduler Scheduler { get; init; } = TaskScheduler.Default;
 
     /// <summary>
-    /// Has the crafts weighed for what she has now, beside her play; what was weighed last counts until then. What is weighed
-    /// stays until her level, her points, her best outfit, the mercenary's or what their gear is worth to them changes; a rune
-    /// she has not had before adds its own recipes.
+    /// Has the crafts weighed for what the character has now, beside their play; what was weighed last counts until then. What is weighed
+    /// stays until their level, their points, their best outfit, the mercenary's or what their gear is worth to them changes; a rune
+    /// the character has not had before adds its own recipes.
     /// </summary>
-    /// <returns>True when <see cref="Plans"/> are of what she has now; false while they are still worked out.</returns>
+    /// <returns>True when <see cref="Plans"/> are of what the character has now; false while they are still worked out.</returns>
     public bool Refresh()
     {
         var items = _reader.ReadInventory().Items;
@@ -160,7 +160,7 @@ public sealed partial class CraftPlanner
         {
             lock (_lock)
             {
-                // (What she wears changed meanwhile: that one's answer is the one waited for.)
+                // (What the character wears changed meanwhile: that one's answer is the one waited for.)
                 if (_asked != asked)
                     return;
                 if (_weighed.For == asked.For.Key && _weighed.Plans.ContainsKey(recipe.Name))
@@ -206,8 +206,8 @@ public sealed partial class CraftPlanner
     private sealed record Asked(Wearers For, IReadOnlyList<CraftRecipe> Recipes);
 
     /// <summary>
-    /// What one craft of <paramref name="recipe"/> in a base of <paramref name="kind"/> adds to what she or the mercenary can
-    /// wear now, beyond what the base itself would without it (a Great Hauberk is better than his old armour as it is); the base
+    /// What one craft of <paramref name="recipe"/> in a base of <paramref name="kind"/> adds to what the character or the mercenary can
+    /// wear now, beyond what the base itself would without it (a Great Hauberk is better than their old armour as it is); the base
     /// of the least item level it can have here. Null: not worth making, or nobody could wear it.
     /// </summary>
     public CraftPlan? Weigh(CraftRecipe recipe, ItemInfo kind)
@@ -224,9 +224,9 @@ public sealed partial class CraftPlanner
             Id = Made, Class = kind.Id, Info = kind, Quality = ItemQuality.Magic, IsIdentified = true,
             Stats = new StatList(kind.MaxDefense > 0 ? [new Stat(StatId.Defense, (kind.MinDefense + kind.MaxDefense) / 2)] : []),
         };
-        var hers = _gear.SlotOf(plain) != GearSlot.None && _gear.CanWear(worn.Player, plain, worn.Trial.Worn);
-        var his = worn.Mercenary is { } him && _gear.MercenarySlotOf(plain, him.Class) != GearSlot.None && GearEvaluator.MercenaryCanWear(him, plain) ? him : null;
-        if (!hers && his is null)
+        var character = _gear.SlotOf(plain) != GearSlot.None && _gear.CanWear(worn.Player, plain, worn.Trial.Worn);
+        var forMercenary = worn.Mercenary is { } merc && _gear.MercenarySlotOf(plain, merc.Class) != GearSlot.None && GearEvaluator.MercenaryCanWear(merc, plain) ? merc : null;
+        if (!character && forMercenary is null)
             return null;
         // (Its item level is not read from the game: the least of the difficulty's. The same rolls each time, so that two
         // looks at the same gear give the same answer.)
@@ -239,14 +239,14 @@ public sealed partial class CraftPlanner
         {
             var better = _data.CraftRecipes.Rolls(recipe, kind, worn.Player.Level, level, rolls, random)
                 .Select((r, n) => Adds(r.Item with { Id = new UnitId(Made.Value - (uint)n) }, r.RequiredLevel))
-                .Select(g => (Hers: g.Hers - itself.Hers, His: g.His - itself.His)).Where(g => Math.Max(g.Hers, g.His) >= Better).ToList();
+                .Select(g => (Character: g.Character - itself.Character, Mercenary: g.Mercenary - itself.Mercenary)).Where(g => Math.Max(g.Character, g.Mercenary) >= Better).ToList();
             return better.Count == 0 ? null
-                : new CraftPlan(recipe, [kind], (double)better.Count / rolls, better.Average(g => Math.Max(g.Hers, g.His)), better.Count(g => g.His > g.Hers) * 2 > better.Count);
+                : new CraftPlan(recipe, [kind], (double)better.Count / rolls, better.Average(g => Math.Max(g.Character, g.Mercenary)), better.Count(g => g.Mercenary > g.Character) * 2 > better.Count);
         }
 
-        (double Hers, double His) Adds(Item piece, int requiredLevel) =>
-            (hers && worn.Player.Level >= requiredLevel ? worn.Trial.Hers(piece) : 0,
-             his is not null && (his.GetStat(StatId.Level) ?? int.MaxValue) >= requiredLevel ? worn.Trial.His(piece) : 0);
+        (double Character, double Mercenary) Adds(Item piece, int requiredLevel) =>
+            (character && worn.Player.Level >= requiredLevel ? worn.Trial.Character(piece) : 0,
+             forMercenary is not null && (forMercenary.GetStat(StatId.Level) ?? int.MaxValue) >= requiredLevel ? worn.Trial.Mercenary(piece) : 0);
     }
 
     // A recipe's best kind of base, with the others worth nearly as much: the ring or the belt at hand is as good.
@@ -259,11 +259,11 @@ public sealed partial class CraftPlanner
     // ---- What a craft is made of ----
 
     /// <summary>
-    /// The craft an item she has, or could have, is wanted for: the best magic base for a craft worth making, a jewel, the
-    /// colour of its perfect gem, its rune. Null: none, or she has enough of its kind.
+    /// The craft an item the character has, or could have, is wanted for: the best magic base for a craft worth making, a jewel, the
+    /// colour of its perfect gem, its rune. Null: none, or the character has enough of its kind.
     /// </summary>
-    /// <param name="item">The item, hers, on the ground or in a shop.</param>
-    /// <param name="items">What she has.</param>
+    /// <param name="item">The item, theirs, on the ground or in a shop.</param>
+    /// <param name="items">What the character has.</param>
     public CraftPlan? For(Item item, IReadOnlyList<Item> items)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -286,7 +286,7 @@ public sealed partial class CraftPlanner
     public bool KeepsGem(ItemId gem) => _plans.Any(p => IsColourOf(gem, p.Recipe.Gem));
 
     /// <summary>What each craft still lacks of its base, jewel and perfect gem.</summary>
-    /// <param name="items">What she has.</param>
+    /// <param name="items">What the character has.</param>
     public IEnumerable<(CraftPlan Plan, bool Base, bool Jewel, bool Gem)> Missing(IReadOnlyList<Item> items)
     {
         ArgumentNullException.ThrowIfNull(items);
@@ -296,7 +296,7 @@ public sealed partial class CraftPlanner
 
     /// <summary>The magic item among a shop's <paramref name="goods"/> that is all the best craft still lacks; null: none is.</summary>
     /// <param name="goods">What the shop has.</param>
-    /// <param name="items">What she has.</param>
+    /// <param name="items">What the character has.</param>
     public (CraftPlan Plan, Item Base)? LastMissing(IReadOnlyList<Item> goods, IReadOnlyList<Item> items)
     {
         ArgumentNullException.ThrowIfNull(goods);
@@ -309,7 +309,7 @@ public sealed partial class CraftPlanner
         return null;
     }
 
-    /// <summary>The best craft whose ingredients she has, none of them wanted for anything better (<paramref name="isFree"/>); null: none.</summary>
+    /// <summary>The best craft whose ingredients the character has, none of them wanted for anything better (<paramref name="isFree"/>); null: none.</summary>
     /// <param name="isFree">Tells whether a base or a jewel may go into a craft.</param>
     public CraftSet? Ready(Func<Item, bool> isFree)
     {
@@ -338,7 +338,7 @@ public sealed partial class CraftPlanner
                || (SpareRunes(items, plan.Recipe.Rune) > 1 && PerfectGemsToCome([.. items.Where(IsOwned)], plan.Recipe.Gem) > 1);
     }
 
-    // The perfect gems of a colour she has and can combine (three of a grade make one of the next), beside the one a base's sockets wait for.
+    // The perfect gems of a colour the character has and can combine (three of a grade make one of the next), beside the one a base's sockets wait for.
     private int PerfectGemsToCome(IReadOnlyList<Item> owned, ItemId gem)
     {
         int Of(ItemId grade) => owned.Count(i => i.Class == grade);
@@ -395,7 +395,7 @@ public sealed partial class CraftPlanner
     }
 
     // (The kinds worth making it in, not the recipe's plain one: a Safety Body of a Breast Plate was told of where only its elite
-    // kind, the Great Hauberk, beats what he wears, and the Breast Plate she found was rightly sold.)
+    // kind, the Great Hauberk, beats what they wear, and the Breast Plate the character found was rightly sold.)
     private string Words(CraftPlan plan) => $"{plan.BaseWords}, a jewel, {NameOf(plan.Recipe.Rune)} and {NameOf(plan.Recipe.Gem)}";
 
     private string NameOf(ItemId item) => _data.Items.Find(item)?.Name ?? item.ToString();

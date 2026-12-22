@@ -27,7 +27,7 @@ profile for (right-skill attack, melee at 3, Strength for gear and the rest Vita
 
 ## Combat roles by style
 
-- **Ranged**: `RangedPositioning` (a clear line at the style's missile half-width, within her reach) and the tactics
+- **Ranged**: `RangedPositioning` (a clear line at the style's missile half-width, within their reach) and the tactics
   `AvoidRetaliation`, `LineOfSight`, `Kite`, `ClearLine`.
 - **Melee**: `MeleePositioning` (reach and reachability, not a line) and the swing, walking into reach with the hover held.
   The give-up of a caster's melee applies only when `Style.MeleeIsFallback`.
@@ -38,13 +38,13 @@ profile for (right-skill attack, melee at 3, Strength for gear and the rest Vita
 ## What is cast at whom: from the game's tables, never a check on a class
 
 - Elements, area, pierce, missiles, speed, flight and cooldown of every skill come from `SkillTraits` (skills.txt,
-  missiles.txt). "Her own missiles" are her profile's skills' missiles.
-- **Reach**: how far she casts is `CastReach`: the flight of the skill she would use (missiles.txt's `Vel` × `Range`), at most
-  her style's `CastRange`; each fight tick carries it (`FightContext.Reach`). Never a fixed range in a tactic.
+  missiles.txt). "Their own missiles" are their profile's skills' missiles.
+- **Reach**: how far the character casts is `CastReach`: the flight of the skill the character would use (missiles.txt's `Vel` × `Range`), at most
+  their style's `CastRange`; each fight tick carries it (`FightContext.Reach`). Never a fixed range in a tactic.
 - `SkillOnTarget`: what one cast takes off one monster (damage, masteries, synergies, weapon, chance to hit, the monster's
   resistances, defence, block): the one calculation, asked by the rest.
 - `ShotsInFlight`: how many more shots a target needs, counting those on their way.
-- `SkillEconomy`: of her skills of one family, the one that takes the most life for its time and mana against this target.
+- `SkillEconomy`: of their skills of one family, the one that takes the most life for its time and mana against this target.
 - `ShotLead`: where a missile meets a moving target. `BlastForecast`: where monsters will be when a blast lands.
 - `CrowdBlast`: when and where a blast is called down. `SummonersFirstSelector` passes over a target a blast is on its way to.
 
@@ -60,7 +60,7 @@ interjections fight what comes. `TeleportMobility` reads charges from memory, so
 
 `ProfileBuffs` casts each buff whose state is missing on arrival, before a boss and when it lapsed. `ProfileSummons` recasts
 missing summons with no monster within 15, and before a boss. `ProfileMercenary` hires by the plan, never swaps a geared
-mercenary, and strips his gear before a rehire; his resurrection's price is hireling.txt's (`Hirelings`).
+mercenary, and strips their gear before a rehire; their resurrection's price is hireling.txt's (`Hirelings`).
 
 ## Defaults per class
 
@@ -72,7 +72,7 @@ mercenary, and strips his gear before a rehire; his resurrection's price is hire
 | `IMobility` extra | Teleport | Charge | (charges) | none | Leap | none | Burst of Speed | Blade Warp |
 | `IBuffStrategy` | Frozen Armor | Holy Shield | Bone Armor | none | BO, BC, Shout | Cyclone Armor | Burst of Speed | none |
 | `ISummonStrategy` | none | none | Clay Golem | none | none | (Grizzly) | none | Goatman, Tainted or Defiler |
-| `IImmunityPolicy` | LR wand, mercenary, Static beside him; two elements after Hell's respec | mercenary, skip | Corpse Explosion, Amplify | LR wand, mercenary | Amplify by wand | Hurricane | Death Sentry, LR | Sigils, skip |
+| `IImmunityPolicy` | LR wand, mercenary, Static beside them; two elements after Hell's respec | mercenary, skip | Corpse Explosion, Amplify | LR wand, mercenary | Amplify by wand | Hurricane | Death Sentry, LR | Sigils, skip |
 
 Every class uses `ProfileBuffs`, `ProfileSummons`, `PlanBuild`, `ProfileMercenary`, `GearEvaluator` and `ProfileRestockPlan`;
 the profile's data makes them differ.

@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Tests.Items;
 
 /// <summary>
 /// The kind of base a runeword is for (2026-12-14, run 2697: wanted in a Broad Sword, +298, Spirit was made in the first
-/// 4-socket Claymore, +102, with her four Amns), and the runes a better one waits for.
+/// 4-socket Claymore, +102, with their four Amns), and the runes a better one waits for.
 /// </summary>
 public sealed class RunewordKindsTests
 {
@@ -24,15 +24,15 @@ public sealed class RunewordKindsTests
     {
         Item[] worn = [Plain("bwn", 1), Plain("tow", 2) with { Stats = new StatList([new Stat(StatId.FireResist, 20), new Stat(StatId.MaxLife, 30)]) }];
         var lines = new Lines();
-        var planner = Planner(Her(characterClass, 85), Spirit, worn, lines);
+        var planner = Planner(Character(characterClass, 85), Spirit, worn, lines);
         Assert.Null(planner.BestFor(Base("clm", 3)));
         Assert.Equal("Spirit", planner.BestFor(Base("bsd", 4))?.Runeword.Name);
         Assert.Contains(planner.Wanted(), p => p.Runeword.Name == "Spirit" && p.Base.Info!.IsTwoHanded == false && !p.ForMercenary);
         // On the ground it is left, and why is said as a player would.
         Assert.False(planner.IsWorthyBase(Base("clm", 5) with { Location = ItemLocation.Ground }));
         Assert.Contains(lines.Told, l => l.Contains("a Claymore takes both hands: waiting for a one-handed base for Spirit", StringComparison.Ordinal));
-        // No empty hand to fill it with a shield: still the sword, for the one her runes make beside it.
-        var staff = Planner(Her(characterClass, 85), [.. Spirit, .. Pledge], [Plain("sst", 1)], lines);
+        // No empty hand to fill it with a shield: still the sword, for the one their runes make beside it.
+        var staff = Planner(Character(characterClass, 85), [.. Spirit, .. Pledge], [Plain("sst", 1)], lines);
         Assert.Null(staff.BestFor(Base("clm", 3)));
         Assert.Contains(" beside a ", staff.BestFor(Base("bsd", 4))?.ToString() ?? "", StringComparison.Ordinal);
     }
@@ -41,7 +41,7 @@ public sealed class RunewordKindsTests
     public void With_the_Claymores_Spirit_in_hand_the_one_handed_one_stays_wanted()
     {
         var made = Data.RunewordCatalog.Simulate(Data.Runewords.First(r => r.Name == "Spirit"), RunewordPlanner.Planned(Data.FindItem("clm")!, 4), GemSlot.Weapon);
-        var planner = Planner(Her(CharacterClass.Sorceress, 85), [.. Spirit, .. Pledge], [made with { Id = new UnitId(1), Location = ItemLocation.Equipped }]);
+        var planner = Planner(Character(CharacterClass.Sorceress, 85), [.. Spirit, .. Pledge], [made with { Id = new UnitId(1), Location = ItemLocation.Equipped }]);
         var plan = planner.Wanted().FirstOrDefault(p => p.Runeword.Name == "Spirit");
         Assert.True(plan is { FreesHand: true, Base.Info.IsTwoHanded: false });
         Assert.Null(planner.BestFor(Base("clm", 3)));
@@ -51,17 +51,17 @@ public sealed class RunewordKindsTests
     public void A_Barbarian_holds_the_Claymore_in_one_hand_so_it_is_no_other_kind()
     {
         Item[] worn = [Plain("axe", 1), Plain("tow", 2)];
-        Assert.Equal("Spirit", Planner(Her(CharacterClass.Barbarian, 120), Spirit, worn).BestFor(Base("clm", 3))?.Runeword.Name);
+        Assert.Equal("Spirit", Planner(Character(CharacterClass.Barbarian, 120), Spirit, worn).BestFor(Base("clm", 3))?.Runeword.Name);
     }
 
     [GoldenFact]
     public void Runes_a_better_runeword_waits_for_are_not_used_up()
     {
-        // Her only Amn: Spirit's, not Strength's (Amn Tir) in an axe.
+        // Them only Amn: Spirit's, not Strength's (Amn Tir) in an axe.
         ItemId[] runes = [.. Spirit, ItemId.TirRune];
         Item[] worn = [Plain("axe", 1)];
-        var barbarian = Her(CharacterClass.Barbarian, 120);
-        // (Enough of them for Spirit and for Edge, Tir Tal Amn, worth more to him too: then Strength is made.)
+        var barbarian = Character(CharacterClass.Barbarian, 120);
+        // (Enough of them for Spirit and for Edge, Tir Tal Amn, worth more to them too: then Strength is made.)
         var lines = new Lines();
         var spare = Planner(barbarian, [.. runes, ItemId.AmnRune, ItemId.AmnRune, ItemId.TirRune, ItemId.TalRune], worn, lines);
         Assert.Contains(spare.Wanted(), p => p.Runeword.Name == "Spirit");
@@ -72,9 +72,9 @@ public sealed class RunewordKindsTests
 
     // ---- Fixture ----
 
-    private static MainPlayer Her(CharacterClass characterClass, int strength) => new()
+    private static MainPlayer Character(CharacterClass characterClass, int strength) => new()
     {
-        Class = characterClass, IsMainPlayer = true, Name = "Her",
+        Class = characterClass, IsMainPlayer = true, Name = "Them",
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 65)]),
         BaseStats = new StatList([new Stat(StatId.Level, 65), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, 60)]),
     };
@@ -90,11 +90,11 @@ public sealed class RunewordKindsTests
         Id = new UnitId(id), IsSocketed = true, Location = ItemLocation.Inventory,
     };
 
-    private static RunewordPlanner Planner(MainPlayer her, IReadOnlyList<ItemId> runes, IReadOnlyList<Item> worn, Lines? lines = null)
+    private static RunewordPlanner Planner(MainPlayer character, IReadOnlyList<ItemId> runes, IReadOnlyList<Item> worn, Lines? lines = null)
     {
         var game = new ItemsGame
         {
-            Player = her,
+            Player = character,
             Inventory = new Inventory
             {
                 Items = [.. runes.Select((r, n) => new Item { Id = new UnitId(1000 + (uint)n), Class = r, Info = Data.Items.Find(r), Quality = ItemQuality.Normal, Location = ItemLocation.Stash }), .. worn],

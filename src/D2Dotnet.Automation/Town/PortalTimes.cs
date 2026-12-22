@@ -3,7 +3,7 @@ namespace D2Dotnet.Automation.Town;
 /// <summary>How a town portal just opened is clicked on (measured against each other by <c>d2dotnet run portal-timing</c>).</summary>
 public enum PortalClicking
 {
-    /// <summary>Again and again from the first sight of it until she leaves: no wait to get wrong, on a slow computer too.</summary>
+    /// <summary>Again and again from the first sight of it until the character leaves: no wait to get wrong, on a slow computer too.</summary>
     Repeated,
 
     /// <summary>One click at the first sight of it, again when it did nothing.</summary>
@@ -13,7 +13,7 @@ public enum PortalClicking
     OnceOpen,
 }
 
-/// <summary>The times of one town portal, from the cast to the first sign that she leaves.</summary>
+/// <summary>The times of one town portal, from the cast to the first sign that the character leaves.</summary>
 public sealed record PortalTimes
 {
     /// <summary>The first key or click of the cast.</summary>

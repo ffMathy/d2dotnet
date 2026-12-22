@@ -4,12 +4,12 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Survival;
 
 /// <summary>
-/// Her life looked at by the heartbeat itself: every wait of the clock and every read of her beats, so whatever is waited for
-/// (a warp, a portal, a waypoint, a townsperson, a pick-up, a load) she drinks, and flees when the rules say so. Steps that look
+/// Their life looked at by the heartbeat itself: every wait of the clock and every read of their beats, so whatever is waited for
+/// (a warp, a portal, a waypoint, a townsperson, a pick-up, a load) the character drinks, and flees when the rules say so. Steps that look
 /// themselves (a walk's, a fight's) leave it nothing to do: it looks only when nobody did for
 /// <see cref="SurvivalCheck.AtLeastEvery"/>.
 /// </summary>
-/// <param name="check">The survival check, taken late: it reads her through the heartbeat this guard is in.</param>
+/// <param name="check">The survival check, taken late: it reads them through the heartbeat this guard is in.</param>
 /// <param name="busy">True while an input is being sent: nothing else is then (null: never).</param>
 /// <param name="release">Lets the flow send again after the watch held its sends back for a flight (null: nothing held).</param>
 public sealed class SurvivalGuard(Lazy<SurvivalCheck> check, Func<bool>? busy = null, Action? release = null) : IHeartbeatGuard
@@ -21,10 +21,10 @@ public sealed class SurvivalGuard(Lazy<SurvivalCheck> check, Func<bool>? busy = 
     public void Check(HeartbeatContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var her = context.Player;
+        var character = context.Player;
         // A flight the survival watch decided while the flow was busy: taken here, the first beat after (the game's menu it may
         // have opened stands still; the flow's sends, held back meanwhile, go again for the way out).
-        var outOfTheField = her.Area == AreaId.None || her.Area.IsTown() || DeathGuard.IsDead(her);
+        var outOfTheField = character.Area == AreaId.None || character.Area.IsTown() || DeathGuard.IsDead(character);
         if ((outOfTheField ? check.IsValueCreated && check.Value.FlightPending : check.Value.FlightPending))
         {
             release?.Invoke();
@@ -37,6 +37,6 @@ public sealed class SurvivalGuard(Lazy<SurvivalCheck> check, Func<bool>? busy = 
         if (outOfTheField || busy?.Invoke() == true
             || !check.Value.DueAtBeat || context.State.Menus.LoadingScreen)
             return;
-        check.Value.CheckAtBeat(her);
+        check.Value.CheckAtBeat(character);
     }
 }

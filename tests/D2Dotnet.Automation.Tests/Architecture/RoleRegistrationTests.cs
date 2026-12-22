@@ -59,7 +59,7 @@ public sealed class RoleRegistrationTests
         [typeof(IHeartbeatGuard)] = "the heartbeat's guards, a fixed list of the Heartbeat's registration",
         [typeof(IInterruptHandler)] = "the goal runner's handlers, GoalRunner.DefaultHandlers",
         [typeof(IGameLifecycleHandler)] = "what is done around a new game: registered as an IReadOnlyList",
-        [typeof(IMobility)] = "her ways of moving: registered as an IReadOnlyList",
+        [typeof(IMobility)] = "their ways of moving: registered as an IReadOnlyList",
         [typeof(ITownTask)] = "the tasks of a town visit, TownTasks' own list",
         // Markers and kinds of activity: many, each made by the catalogue or the host.
         [typeof(IActivity)] = "an activity joins the goal as a PlacedActivity",

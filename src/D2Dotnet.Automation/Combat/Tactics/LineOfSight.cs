@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Combat;
 // tick's (FightContext.ClosedDoor), the move the IMovement's (stage 29), the teleport's hop the planner's options.
 
 /// <summary>
-/// A wall (or a closed door) between her and the target: to the nearest spot with a clear shot, else round the wall
+/// A wall (or a closed door) between them and the target: to the nearest spot with a clear shot, else round the wall
 /// towards it, never into a crowd.
 /// </summary>
 public sealed class LineOfSight : IFightTactic
@@ -31,7 +31,7 @@ public sealed class LineOfSight : IFightTactic
     private readonly ILogger _logger;
 
     /// <summary>Moves for a shot past a wall through <paramref name="movement"/>.</summary>
-    /// <param name="monsters">The enemies near her and where the walk leads.</param>
+    /// <param name="monsters">The enemies near them and where the walk leads.</param>
     /// <param name="positioning">The way to a clear shot.</param>
     /// <param name="movement">The walk, else a quick teleport.</param>
     /// <param name="reporter">The step on the panel.</param>
@@ -55,18 +55,18 @@ public sealed class LineOfSight : IFightTactic
     public HeldGround? Ground { get; init; }
 
     /// <summary>
-    /// The clock she waits through for a crowd round the wall to come into her line, up to <see cref="WaitRound"/>; null:
+    /// The clock the character waits through for a crowd round the wall to come into their line, up to <see cref="WaitRound"/>; null:
     /// the target given up at once.
     /// </summary>
     public IGameClock? Clock { get; init; }
 
-    /// <summary>How long she holds her ground for a crowd round the wall to come to her, before the target is given up.</summary>
+    /// <summary>How long the character holds their ground for a crowd round the wall to come to them, before the target is given up.</summary>
     // (Given up at once, the fight came to nothing and the walk went on into the crowd: five Scarabs round the bend of the
     // Maggot Lair's tunnel, "no shot after 0,1 s" for each, the walk stalled on them three times and the game left, run3745
     // 23:27:36-57, 20 December 2026. Dung Soldiers walk two yards a second: four seconds bring them round a bend.)
     public static readonly TimeSpan WaitRound = TimeSpan.FromSeconds(4);
 
-    /// <summary>How often she looks again while she waits for them.</summary>
+    /// <summary>How often the character looks again while the character waits for them.</summary>
     public static readonly TimeSpan LookEvery = TimeSpan.FromMilliseconds(200);
 
     // The fight that waits, and since when: a new fight waits anew.
@@ -100,7 +100,7 @@ public sealed class LineOfSight : IFightTactic
         if (session.MovesWithoutAttack <= 4 && _positioning.WayToClearShot(grid, monster, _monsters.Enemies(player.Position, 40).ToList(), context.Reach - 1) is { Count: > 1 } shot)
         {
             await Steps.MarkAsync($"to a clear shot at {session.Said}", cancellationToken).ConfigureAwait(false);
-            // Walked, else (held behind a tomb pillar: moves that never moved her, 11 s standing) teleported
+            // Walked, else (held behind a tomb pillar: moves that never moved them, 11 s standing) teleported
             // straight to the spot with the shot.
             // (Stage 29 of the architecture's migration: IMovement.Move, the straight run first, then a quick teleport.)
             if ((await _movement.MoveAsync(new MoveRequest(shot[Math.Min(8, shot.Count - 1)]) { CastTo = shot[^1], OnFootFirst = true, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -115,11 +115,11 @@ public sealed class LineOfSight : IFightTactic
         }
 
         // Never round the wall into a crowd (MonsterQueries.Crowding): where the walk leads (8 steps on), the target is given
-        // up and the fight comes to her.
+        // up and the fight comes to them.
         var ahead = path[Math.Min(8, path.Count - 1)];
         if (_monsters.Crowding(ahead, id) is { Count: > 0 } crowd)
         {
-            // Held where she is, for them to come round into her line; given up only when they do not.
+            // Held where the character is, for them to come round into their line; given up only when they do not.
             if (Clock is { } clock && clock.Time.GetUtcNow().UtcDateTime is var now)
             {
                 if (!ReferenceEquals(_waiting.Fight, session))

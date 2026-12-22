@@ -10,14 +10,14 @@ public static partial class Profiles
     /// 2026-12-11): Firestorm from 2, Molten Boulder at 6 and 7, Firestorm to 11, Fissure a point a level from 12 to 26
     /// (the quests' points to Firestorm), then Firestorm, Fissure and Firestorm again and Volcano at 38, cast from afar; at
     /// 38 in Nightmare the Den of Evil's reset into Tornado, Hurricane and Cyclone Armor, then those and Twister maxed.
-    /// Cyclone Armor kept up, Hurricane cast round her as a fight begins; what her element does not hurt (a fire immune
+    /// Cyclone Armor kept up, Hurricane cast round them as a fight begins; what their element does not hurt (a fire immune
     /// before the respec, a physical one after it) left to the mercenary. [Preview] until a live run proves it (stage 48's
     /// deferred check).
     /// </summary>
     /// <remarks>
     /// (Stage 48 of the architecture's migration. Departures from the guide, and why: the attack table is today's list shape by
-    /// phase (the table takes the strongest she has 4 points in, or as many as the best has; in a pack the first that hits
-    /// an area), so Firestorm leads with Molten Boulder after it, then from her first point in Fissure, Fissure; Molten
+    /// phase (the table takes the strongest the character has 4 points in, or as many as the best has; in a pack the first that hits
+    /// an area), so Firestorm leads with Molten Boulder after it, then from them first point in Fissure, Fissure; Molten
     /// Boulder's fire is all that is counted of it (skills.txt's EType), so it is no answer to a fire immune, which is left
     /// to the mercenary as the guide's "skip"; Volcano's one point at 38 is in the plan, not cast (the reset comes at
     /// once); the cast range of each phase is a third
@@ -27,7 +27,7 @@ public static partial class Profiles
     /// mana; the reset's 42 points (37 levels, both Dens of Evil, Radament's and Izual's) go Tornado 15 and Hurricane 9
     /// (their most at 38), Cyclone Armor 14, and the rest into Twister (a synergy of both), where the guide leaves "5
     /// unspent"; the optional Grizzly is left out (a summon as a decoy is no role yet); the mercenary is today's Act 2 Might
-    /// from Greiz, without the guide's Pike from Halbu (no role buys him a weapon).)
+    /// from Greiz, without the guide's Pike from Halbu (no role buys them a weapon).)
     /// </remarks>
     public static CharacterProfile WindDruid { get; } = new()
     {
@@ -40,7 +40,7 @@ public static partial class Profiles
         Skills = new SkillTable([SkillId.Firestorm, SkillId.MoltenBoulder]),
         Phases =
         [
-            // From her first point in Fissure (12): the ground split under the target, eruptions all round it; Firestorm
+            // From them first point in Fissure (12): the ground split under the target, eruptions all round it; Firestorm
             // and Molten Boulder behind it (the cheapest for a weak monster).
             new CombatPhase(SkillId.Fissure, new CombatStyle(CombatKind.Ranged, CastRange: 12, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.Fissure, SkillId.Firestorm, SkillId.MoltenBoulder])),
@@ -48,12 +48,12 @@ public static partial class Profiles
             new CombatPhase(SkillId.Tornado, new CombatStyle(CombatKind.Ranged, CastRange: 12, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.Tornado])),
         ],
-        // Cyclone Armor (it soaks fire, cold and lightning damage) from her first point in it, after the respec.
+        // Cyclone Armor (it soaks fire, cold and lightning damage) from them first point in it, after the respec.
         Buffs = [new BuffSpec(SkillId.CycloneArmor, StateId.CycloneArmor)],
-        // Hurricane (a storm of cold round her, for seconds) as a fight begins.
+        // Hurricane (a storm of cold round them, for seconds) as a fight begins.
         FightBuffs = [new BuffSpec(SkillId.Hurricane, StateId.Hurricane)],
         Plan = new BuildPlan(
-            // Strength as the gear asks (15 is her start); to 25 with the points of 12 and 13, to 43 from 22 (the guide's 18
+            // Strength as the gear asks (15 is their start); to 25 with the points of 12 and 13, to 43 from 22 (the guide's 18
             // over 22 to 25, the other 2 Vitality) and 47 from 26 (its 4); the rest Vitality.
             Stats:
             [
@@ -73,7 +73,7 @@ public static partial class Profiles
             // At 38 in Nightmare (the guide's "about 38, before Mephisto"): the Den of Evil's reset.
             Respec = new RespecTrigger(QuestId.Act1DenOfEvil, Stat: null, Above: 0) { AtLevel = 38, OnlyOn = Difficulty.Nightmare },
             AfterRespec = new BuildPlan(
-                // Strength 47 at the respec (her gear of before), then as the gear asks; the rest Vitality.
+                // Strength 47 at the respec (their gear of before), then as the gear asks; the rest Vitality.
                 Stats: [new StatTarget(StatId.Strength, 47)],
                 RestOfTheStats: StatId.Vitality,
                 // At 38: Tornado 15 and Hurricane 9 (their most at 38; Arctic Blast, Cyclone Armor and Twister on the way),
@@ -85,7 +85,7 @@ public static partial class Profiles
                     new(SkillId.Tornado, 20), new(SkillId.Hurricane, 20), new(SkillId.CycloneArmor, 20), new(SkillId.Twister, 20),
                 ])
             {
-                // The Strength her gear asks at her stage of the game: the Sorceress's ramps from 50 (a Spirit Monarch's 156
+                // The Strength their gear asks at their stage of the game: the Sorceress's ramps from 50 (a Spirit Monarch's 156
                 // at the end).
                 StrengthGoal =
                 [
@@ -95,15 +95,15 @@ public static partial class Profiles
                 GearStrengthCap = 156,
             },
         },
-        // A monster her element does not hurt (a fire immune to her leveling skills, a physical immune to Tornado): left to
+        // A monster their element does not hurt (a fire immune to their leveling skills, a physical immune to Tornado): left to
         // the mercenary (the guide's "skip").
         Immunity = new ImmunityFallback(Mercenary: true),
         // The Act 2 Might mercenary (offensive), as today's KindFor gave a Druid.
         Mercenary = new MercenaryPlan(MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, AreaId.LutGholein),
-        // Every attack of hers costs mana: healing in the first two columns, mana in the last two.
+        // Every attack of theirs costs mana: healing in the first two columns, mana in the last two.
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
-        // His own runewords, from the guides (read 2026-12-16): Maxroll's Druid leveling guide (Leaf, Lore, Stealth, Spirit,
+        // Their own runewords, from the guides (read 2026-12-16): Maxroll's Druid leveling guide (Leaf, Lore, Stealth, Spirit,
         // Ancients' Pledge; Ground and Temper against lightning or fire). Picked before what the scoring alone likes
         // (GearEvaluator.GuidePick).
         GuideRunewords = ["Leaf", "Lore", "Stealth", "Spirit", "Ancients' Pledge", "Ground", "Temper"],
@@ -112,7 +112,7 @@ public static partial class Profiles
         ManaPerEnergy = 2,
         // No Teleport: no mana kept for one.
         MobilityManaReserve = [],
-        // Molten Boulder's trail of fire on the ground, which does not hurt her: not stepped out of.
+        // Molten Boulder's trail of fire on the ground, which does not hurt them: not stepped out of.
         OwnGroundFire = ["moltenboulderfirepath"],
         Preview = true,
     };

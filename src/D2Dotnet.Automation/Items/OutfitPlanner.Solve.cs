@@ -4,10 +4,10 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// An outfit's problem made of the items, for her or the mercenary, and its answer told in words.
+// An outfit's problem made of the items, for them or the mercenary, and its answer told in words.
 public sealed partial class OutfitPlanner
 {
-    // Who wears it: what he or she has without gear, what the gear is worth to them, where each piece goes.
+    // Who wears it: what the character or the mercenary has without gear, what the gear is worth to them, where each piece goes.
     private sealed record Wearer(string Key, string Character, int Level, int Strength, int Dexterity, GearNeeds Needs, IReadOnlyList<Item> Items)
     {
         public required Func<Item, GearSlot> SlotOf { get; init; }
@@ -28,7 +28,7 @@ public sealed partial class OutfitPlanner
         public int Points { get; init; }
     }
 
-    private Wearer Hers(MainPlayer player, IReadOnlyList<Item> items, int levelsAhead, int toSpend)
+    private Wearer CharacterWearer(MainPlayer player, IReadOnlyList<Item> items, int levelsAhead, int toSpend)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(items);
@@ -36,7 +36,7 @@ public sealed partial class OutfitPlanner
         var charms = items.Where(i => i.Location == ItemLocation.Inventory && i.IsIdentified && i.TypeCode is { } type && _data.IsItemType(type, "char")).ToList();
         int Own(StatId stat) => (player.BaseStats.GetValue(stat) ?? 0) + charms.Sum(c => c.GetStat(stat) ?? 0);
         var needs = _gear.Needs(player);
-        return new Wearer(Her, player.Name ?? "", player.Level + levelsAhead, Own(StatId.Strength), Own(StatId.Dexterity), needs,
+        return new Wearer(CharacterKey, player.Name ?? "", player.Level + levelsAhead, Own(StatId.Strength), Own(StatId.Dexterity), needs,
             [.. items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube
                 || (i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i)))])
         {
@@ -46,19 +46,19 @@ public sealed partial class OutfitPlanner
         };
     }
 
-    private Wearer His(Monster mercenary, MainPlayer player, IReadOnlyList<Item> items) => His(mercenary, player, items, _gear.MercenaryNeeds(mercenary));
+    private Wearer MercenaryWearer(Monster mercenary, MainPlayer player, IReadOnlyList<Item> items) => MercenaryWearer(mercenary, player, items, _gear.MercenaryNeeds(mercenary));
 
-    private Wearer His(Monster mercenary, MainPlayer player, IReadOnlyList<Item> items, GearNeeds needs) =>
-        new(Him(mercenary), player.Name ?? "", mercenary.GetStat(StatId.Level) ?? int.MaxValue, mercenary.GetStat(StatId.Strength) ?? int.MaxValue,
+    private Wearer MercenaryWearer(Monster mercenary, MainPlayer player, IReadOnlyList<Item> items, GearNeeds needs) =>
+        new(MercenaryKey(mercenary), player.Name ?? "", mercenary.GetStat(StatId.Level) ?? int.MaxValue, mercenary.GetStat(StatId.Strength) ?? int.MaxValue,
             mercenary.GetStat(StatId.Dexterity) ?? int.MaxValue, needs,
             [.. items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Mercenary)])
         {
             SlotOf = i => _gear.MercenarySlotOf(i, mercenary.Class), More = i => _gear.Extra(i, needs) + GearEvaluator.AurasWorth(i), Allowed = _ => true,
         };
 
-    private const string Her = "her";
+    private const string CharacterKey = "them";
 
-    private static string Him(Monster mercenary) => $"him-{mercenary.Class}";
+    private static string MercenaryKey(Monster mercenary) => $"them-{mercenary.Class}";
 
     private Outfit Solve(Wearer wearer)
     {
@@ -87,7 +87,7 @@ public sealed partial class OutfitPlanner
     private bool Wearable(Wearer wearer, Item item) => wearer.SlotOf(item) != GearSlot.None && !item.IsQuestItem && !KeepPolicy.IsBroken(item) && wearer.Allowed(item)
         && (item.IsIdentified || item.Quality is ItemQuality.Normal or ItemQuality.Superior or ItemQuality.LowQuality) && _gear.RequiredLevel(item) <= wearer.Level;
 
-    // (The needs are the same object while she has the same points, life and difficulty.)
+    // (The needs are the same object while the character has the same points, life and difficulty.)
     private static string KeyOf(Wearer wearer, List<Item> pieces) =>
         string.Create(CultureInfo.InvariantCulture, $"{wearer.Key} {wearer.Level} {wearer.Strength} {wearer.Dexterity} {wearer.Points} {wearer.TwoHandersInOneHand} "
             + $"{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(wearer.Needs)} ")
@@ -148,7 +148,7 @@ public sealed partial class OutfitPlanner
             return new Outfit(ordered, Worth(choices)) { OffHandWeapon = off, Lacks = put };
         }
 
-        // What the outfit is worth by itself, without what keeps her from swapping for nothing.
+        // What the outfit is worth by itself, without what keeps them from swapping for nothing.
         private double Worth(IReadOnlyList<OutfitChoice> choices)
         {
             var items = choices.SelectMany(c => c.Items).ToList();
@@ -201,7 +201,7 @@ public sealed partial class OutfitPlanner
         private List<OutfitChoice> Hands()
         {
             var weapons = Of(GearSlot.Weapon);
-            // (A weapon her attack cannot be cast with does not take the place of one it can.)
+            // (A weapon their attack cannot be cast with does not take the place of one it can.)
             var wanted = _wearer.WeaponsWanted;
             bool Fits(Item weapon) => wanted.Count > 0 && weapon.TypeCode is { } type && wanted.Any(t => _planner._data.IsItemType(type, t));
             var only = weapons.Exists(w => IsWorn(w) && Fits(w));
@@ -249,7 +249,7 @@ public sealed partial class OutfitPlanner
 
         // The pieces in an order each can be put on in, with what those before it give; null when there is none. What an item
         // gives does not help itself; the weapon goes before what is beside it (a two-handed one must be out of the hands).
-        // Where none can be put on, the points she may still spend go to the one that lacks the fewest.
+        // Where none can be put on, the points the character may still spend go to the one that lacks the fewest.
         private (List<Item> On, List<(Item For, PointsShort Short)> Put)? InOrder(IEnumerable<Item> items)
         {
             var left = items.OrderBy(i => _wearer.SlotOf(i) switch { GearSlot.Weapon => 1, GearSlot.Shield => 2, _ => 0 }).ToList();

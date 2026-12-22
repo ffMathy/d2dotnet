@@ -8,7 +8,7 @@ public sealed class KeysBesideTests
     [Fact]
     public async Task A_belt_key_goes_beside_a_send_that_holds_the_gate()
     {
-        // (09:51, 17 December 2026: the survival watch's potions waited behind a cast's send that never ended, and she died.)
+        // (09:51, 17 December 2026: the survival watch's potions waited behind a cast's send that never ended, and the character died.)
         var inner = new Input();
         var input = new InstrumentedGameInput(inner, new GameStateGeneration());
         var cast = Task.Factory.StartNew(() => input.LeftClick(), TaskCreationOptions.LongRunning);

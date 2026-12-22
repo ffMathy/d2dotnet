@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 35 of the architecture's migration: the boss's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its
 // comments; the move is the IMovement's (stage 29).
 
-/// <summary>A boss within 7, or one that comes that near within two of her casts: away from it before anything else, up to 40 times a fight.</summary>
+/// <summary>A boss within 7, or one that comes that near within two of their casts: away from it before anything else, up to 40 times a fight.</summary>
 public sealed class BossKite : IFightTactic
 {
     private StepScope? _steps;
@@ -27,9 +27,9 @@ public sealed class BossKite : IFightTactic
     private readonly ILogger _logger;
 
     /// <summary>Moves away from a boss through <paramref name="movement"/>.</summary>
-    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="monsters">The enemies near them.</param>
     /// <param name="movement">The move away: a teleport far off, else a walk.</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="casts">Where a cast reaches in the window, if known: only landings it does reach.</param>
@@ -49,7 +49,7 @@ public sealed class BossKite : IFightTactic
     // How near a boss may stand: the 7 of the first rule (Andariel), what a melee boss swings from and a little.
     private const int NearestStand = 7;
 
-    /// <summary>Where she has been, if noted: a landing back there before one on new ground.</summary>
+    /// <summary>Where the character has been, if noted: a landing back there before one on new ground.</summary>
     public WalkedGround? Walked { get; init; }
 
     /// <inheritdoc/>
@@ -64,12 +64,12 @@ public sealed class BossKite : IFightTactic
         var session = context.Session;
         var player = context.Player;
         var (id, name) = (session.Id, session.Name);
-        // A boss within 7 (Andariel), or one that comes that near before she is away: the cast she is in and the teleport
-        // after it, two casts (Hephasto in Hell: 86 % to 41 % of her life in 2 s beside the Hellforge; asked one cast ahead,
-        // he walked from 17 to 3 while her teleport waited for her cast to end, run3513, 11:17:48). Away from it before
+        // A boss within 7 (Andariel), or one that comes that near before the character is away: the cast the character is in and the teleport
+        // after it, two casts (Hephasto in Hell: 86 % to 41 % of their life in 2 s beside the Hellforge; asked one cast ahead,
+        // they walked from 17 to 3 while their teleport waited for their cast to end, run3513, 11:17:48). Away from it before
         // anything else (the rules below would stand and trade blows beside it), to a few steps past that reach with a clear
-        // line back at it (at least 11), else anywhere that far; never further than she shoots from. A boss that reaches
-        // further than that in two casts is not run from early: she could only flee it, never shoot (a fast Jungle Hunter
+        // line back at it (at least 11), else anywhere that far; never further than the character shoots from. A boss that reaches
+        // further than that in two casts is not run from early: the character could only flee it, never shoot (a fast Jungle Hunter
         // fled from at 20 every half second, run3511, 11:03), so it counts within 7 only, as before.
         var casts = 2 * player.CastingFrames / 25.0;
         const int keepBeyond = 3;
@@ -87,10 +87,10 @@ public sealed class BossKite : IFightTactic
                 ?? grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= Keep(b)), maxLength: 30)) is { Count: > 1 } escape)
         {
             session.BossKites++;
-            // With Teleport (Duriel outruns her, his aura slowing her): far off in one cast, 16 or more from the
+            // With Teleport (Duriel outruns them, their aura slowing them): far off in one cast, 16 or more from the
             // boss with a clear line back at it, else where the walk would have gone.
-            // Back where she came from first, clear of the others too: what lies ahead is not seen yet. (2026-12-14, 09:06:39:
-            // from the Chaos Sanctuary's entrance she hopped 70 steps into it, away from its first unique.)
+            // Back where the character came from first, clear of the others too: what lies ahead is not seen yet. (2026-12-14, 09:06:39:
+            // from the Chaos Sanctuary's entrance the character hopped 70 steps into it, away from its first unique.)
             bool Far(Point p) => bosses.All(b => p.DistanceTo(b.Position) >= Math.Clamp(Keep(b) + 5, Math.Min(16, context.Reach), context.Reach))
                 && p.DistanceTo(player.Position) <= 24 && (_casts?.Reaches(player.Position, p) ?? true) && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth);
             var here = Walked?.Since(player.Area, player.Position) ?? int.MaxValue;

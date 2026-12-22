@@ -10,15 +10,15 @@ namespace D2Dotnet.Extensions.DependencyInjection;
 // Moved verbatim from the SampleBot's Bot.Character.cs at stage 69 of the architecture's migration (step 2), with its comments:
 // _gameScope, OpenGameScope with its "Playing X as a Y" line, GameScope, Profile with the provider fallback, and the
 // GameScopeOnEntry handler. It lives here because GameScopeFactory does. The reader, the factory, the provider and how
-// she is read are given to it; the line goes through ILogger in the same words.
+// the character is read are given to it; the line goes through ILogger in the same words.
 //
-// Stage 40: the profile she plays with, and the game scope. The class is known only in a game: after each entry (the
+// Stage 40: the profile the character plays with, and the game scope. The class is known only in a game: after each entry (the
 // first one in the host, then each new game through the GameScopeOnEntry handler) the scope of the game is opened
-// through the GameScopeFactory, the old one disposed, and its CharacterContext holds her class and profile. The roles
-// the bot builds (the attack's table, the gear's weights) ask the profile provider by her class, the same profile; the
+// through the GameScopeFactory, the old one disposed, and its CharacterContext holds their class and profile. The roles
+// the bot builds (the attack's table, the gear's weights) ask the profile provider by their class, the same profile; the
 // build's points are spent by the scope's.
 
-/// <summary>The game she is in: its scope, and the profile she plays with.</summary>
+/// <summary>The game the character is in: its scope, and the profile the character plays with.</summary>
 public sealed partial class CurrentGame
 {
     private readonly GameScopeFactory? _scopes;
@@ -30,10 +30,10 @@ public sealed partial class CurrentGame
 
     /// <summary>The game read by <paramref name="reader"/>, its scopes opened by <paramref name="scopes"/>.</summary>
     /// <param name="scopes">Opens a game's scope; null without a container (and then none is opened).</param>
-    /// <param name="reader">Reads the game she is in.</param>
+    /// <param name="reader">Reads the game the character is in.</param>
     /// <param name="profiles">The profile of each class.</param>
-    /// <param name="player">Reads her (for her class's profile, before a scope is opened).</param>
-    /// <param name="logger">Where who she plays as is logged.</param>
+    /// <param name="player">Reads them (for their class's profile, before a scope is opened).</param>
+    /// <param name="logger">Where who the character plays as is logged.</param>
     public CurrentGame(GameScopeFactory? scopes, GameReader reader, ICharacterProfileProvider profiles, Func<MainPlayer> player,
         ILogger<CurrentGame>? logger = null)
     {
@@ -44,18 +44,18 @@ public sealed partial class CurrentGame
         _logger = (ILogger?)logger ?? NullLogger.Instance;
     }
 
-    /// <summary>The scope of the game she is in, or null before one is opened (or without a container).</summary>
+    /// <summary>The scope of the game the character is in, or null before one is opened (or without a container).</summary>
     public GameScope? GameScope => _gameScope;
 
-    /// <summary>The profile she plays with: the game scope's, else her class's.</summary>
+    /// <summary>The profile the character plays with: the game scope's, else their class's.</summary>
     public CharacterProfile Profile => _gameScope?.Profile ?? _profiles.For(_player());
 
-    /// <summary>The profile <paramref name="player"/> plays with: the game scope's, else her class's.</summary>
-    /// <param name="player">Her, as read by the caller.</param>
+    /// <summary>The profile <paramref name="player"/> plays with: the game scope's, else their class's.</summary>
+    /// <param name="player">Them, as read by the caller.</param>
     public CharacterProfile ProfileOf(MainPlayer player) => _gameScope?.Profile ?? _profiles.For(player);
 
     /// <summary>
-    /// Opens the scope of the game she is in (the old one disposed) and logs who she plays as. Nothing without a
+    /// Opens the scope of the game the character is in (the old one disposed) and logs who the character plays as. Nothing without a
     /// container, or out of a game.
     /// </summary>
     public void OpenGameScope()
@@ -81,7 +81,7 @@ public sealed class GameScopeOnEntry : IGameLifecycleHandler
     private readonly CurrentGame _game;
 
     /// <summary>Opens <paramref name="game"/>'s scope after each entry.</summary>
-    /// <param name="game">The game she is in.</param>
+    /// <param name="game">The game the character is in.</param>
     public GameScopeOnEntry(CurrentGame game)
     {
         ArgumentNullException.ThrowIfNull(game);

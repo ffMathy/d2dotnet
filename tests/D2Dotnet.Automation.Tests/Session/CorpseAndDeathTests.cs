@@ -24,7 +24,7 @@ public sealed class CorpseAndDeathTests
     }
 
     [Fact]
-    public void A_death_marks_the_corpse_once_with_the_gear_she_wore()
+    public void A_death_marks_the_corpse_once_with_the_gear_the_character_wore()
     {
         var (game, store, _, _, corpses) = Make();
         game.Player = FakeGame.Alive(AreaId.BlackMarsh);
@@ -76,12 +76,12 @@ public sealed class CorpseAndDeathTests
         game.Inventory = new Inventory { Items = [FakeGame.Worn(ItemQuality.Normal, ItemId.ShortSword)] };
         await corpses.PickedUpAsync();
         // (A failure is the trail's: logged, and pictured with no trail running.)
-        Assert.Equal(["screenshot: The corpse is picked up, but she does not wear Magic Cap again (worn now: Normal ShortSword)."], legacy.Calls);
+        Assert.Equal(["screenshot: The corpse is picked up, but the character does not wear Magic Cap again (worn now: Normal ShortSword)."], legacy.Calls);
         Assert.False(corpses.Pending);
     }
 
     [Fact]
-    public async Task A_new_game_picks_up_her_corpse_before_leaving_and_after_entering()
+    public async Task A_new_game_picks_up_their_corpse_before_leaving_and_after_entering()
     {
         var (game, store, legacy, _, corpses) = Make();
         var handler = new CorpsePickupHandler(corpses, game.Reader, new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(legacy));

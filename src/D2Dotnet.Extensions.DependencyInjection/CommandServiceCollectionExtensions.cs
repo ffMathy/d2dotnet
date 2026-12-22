@@ -57,7 +57,7 @@ public static class CommandServiceCollectionExtensions
                 options.Discovery.IncludeAssembly(assembly);
             options.Durability.Mode = DurabilityMode.MediatorOnly;
             options.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
-            // The outermost first: where she must be (refused before anything shows), the task of the panel's tree, the
+            // The outermost first: where the character must be (refused before anything shows), the task of the panel's tree, the
             // proof's moments, the time, then what is left tidy, and the stash opened next to the handler.
             options.Policies.ForMessagesOfType<IInTown>().AddMiddleware(typeof(CommandMiddleware.InTownOnly));
             options.Policies.ForMessagesOfType<IOutOfTown>().AddMiddleware(typeof(CommandMiddleware.OutOfTownOnly));

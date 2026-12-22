@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 43 of the architecture's migration (.claude/rules/class-profiles.md): a melee build's swing. Today's melee is a bare left click and 250 ms
 // (SkillTableAttack.Attack's staff, a caster's fallback), kept as it is for the builds whose melee is a fallback; a melee
 // build swings through this instead: the target held as the game's hovered unit for the swing (.claude/rules: never aimed by
-// screen position), the click not standing still so the game walks her into reach of it, the skill on the right button
+// screen position), the click not standing still so the game walks them into reach of it, the skill on the right button
 // when the table chose one (Zeal, Bash), else the left one. Proven live on the Paladin first (stage 44).
 // (Stage 62: the swings are asynchronous, SwingAsync, the select and the click's wait awaited, a token passed down.)
 // (Stage 69, step 6: the ILegacyAttack seam retired: the aim and the height are the IScreenAim's, the hover the
@@ -29,7 +29,7 @@ public sealed class MeleeSwing
 
     /// <summary>Swings through <paramref name="input"/>, the target held by <paramref name="targeter"/>.</summary>
     /// <param name="reader">The target's life between swings.</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="aim">The aim, and the height above a monster's feet.</param>
     /// <param name="targeter">Holds the target as the game's hovered unit for the round.</param>
     /// <param name="keys">Binds the keys again when one did not select its skill.</param>
@@ -54,30 +54,30 @@ public sealed class MeleeSwing
     /// <summary>How long a round of swings lasts at most (the attack's burst's 0.9 s): the fight's checks between rounds.</summary>
     public static readonly TimeSpan Round = TimeSpan.FromMilliseconds(900);
 
-    /// <summary>How often a swing is clicked again while she stands (a click during a swing is ignored).</summary>
+    /// <summary>How often a swing is clicked again while the character stands (a click during a swing is ignored).</summary>
     public static readonly TimeSpan ClickEvery = TimeSpan.FromMilliseconds(120);
 
     /// <summary>The swings made in the last round.</summary>
     public int Swings { get; private set; }
 
     /// <summary>
-    /// The attacks the game made in the last round: each time her mode turned to an attack (Attack1, Attack2, Throw or
+    /// The attacks the game made in the last round: each time their mode turned to an attack (Attack1, Attack2, Throw or
     /// Kick). A slow weapon makes one or two in a round of six clicks.
     /// </summary>
-    // (Clicks were counted as blows: "Swung at BurningDead for nothing: 6 clicks", her modes 7 1 7, two bolts of a Light
+    // (Clicks were counted as blows: "Swung at BurningDead for nothing: 6 clicks", their modes 7 1 7, two bolts of a Light
     // Crossbow at a 50% chance, both missed a quarter of the time; 496 such lines at Fallen, run3732-3742.)
     public int Attacks { get; private set; }
 
     /// <summary>
-    /// What the last round saw, in words: her modes in it, how far off the target was at its start and end, and its life
+    /// What the last round saw, in words: their modes in it, how far off the target was at its start and end, and its life
     /// then and now. Read when a round took nothing off it.
     /// </summary>
     public string LastRound { get; private set; } = "";
 
     /// <summary>
     /// Swings at <paramref name="target"/> for a round: with <paramref name="skill"/> on the right button (made so by its
-    /// key) or, without one, the left button; each click walks her into reach first. Ends when it dies or leaves, or the
-    /// round is over. With the left button, <paramref name="aura"/> is made the right skill first, so it is up while she
+    /// key) or, without one, the left button; each click walks them into reach first. Ends when it dies or leaves, or the
+    /// round is over. With the left button, <paramref name="aura"/> is made the right skill first, so it is up while the character
     /// swings (stage 44: a Paladin's Might or Holy Fire).
     /// </summary>
     public async Task SwingAsync(MainPlayer player, Monster target, SkillId? skill, SkillId? aura = null, CancellationToken cancellationToken = default)
@@ -96,7 +96,7 @@ public sealed class MeleeSwing
         var aim = target;
         var me = player;
         // (Diagnostics: twelve swings at an Apparition with mana for Bash took nothing off it, run3691 01:36:23-35; whether
-        // she swung at all, or stood out of reach while the game would not walk her there, was not known.)
+        // the character swung at all, or stood out of reach while the game would not walk them there, was not known.)
         var modes = new List<int>();
         var startOff = player.Position.DistanceTo(target.Position);
         while (true)
@@ -108,7 +108,7 @@ public sealed class MeleeSwing
                     Attacks++;
             }
 
-            LastRound = $"{Swings} clicks, {Attacks} attacks, {startOff:F1} off at first and {me.Position.DistanceTo(aim.Position):F1} last, her modes {string.Join(" ", modes)}, its life {target.LifePercent}% -> {aim.LifePercent}%";
+            LastRound = $"{Swings} clicks, {Attacks} attacks, {startOff:F1} off at first and {me.Position.DistanceTo(aim.Position):F1} last, their modes {string.Join(" ", modes)}, its life {target.LifePercent}% -> {aim.LifePercent}%";
             _aim.Aim(me.Position, aim.Position, height);
             if (right)
                 _input.RightClick();

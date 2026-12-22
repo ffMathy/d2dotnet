@@ -50,7 +50,7 @@ public sealed class ActivityContext
         Reporter = reporter;
     }
 
-    /// <summary>What she is doing and why, for the panel and the log.</summary>
+    /// <summary>What the character is doing and why, for the panel and the log.</summary>
     public IActivityReporter Reporter { get; }
 }
 
@@ -77,7 +77,7 @@ public interface IActivity
     /// <summary>Whether it can run now.</summary>
     Readiness Readiness(ActivityContext context);
 
-    /// <summary>The character level wanted before it is tried; below it, she levels first.</summary>
+    /// <summary>The character level wanted before it is tried; below it, the character levels first.</summary>
     int MinimumLevel(ActivityContext context);
 
     /// <summary>Who gives the reward once its goal is met (talked to while the quest log says it is pending).</summary>

@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
 /// Stage 35 of the architecture's migration: which rule of the fight loop fires on a tick. At each recorded fight, for the
-/// monsters nearest her (as recorded, and with her cursed by Amplify Damage, the curse's rule), the first tick of a
+/// monsters nearest them (as recorded, and with their cursed by Amplify Damage, the curse's rule), the first tick of a
 /// fight of each runs the <see cref="FightEngine"/>'s tactics as the bot builds them (Bot.Combat.cs), over the replayed
 /// game, with the moves and teleports kept rather than made; the rest of the old loop (the SampleBot's LegacyFightTail)
 /// stands in as "the rest". The golden file <c>FightTactics.txt</c> holds the tactic that handled the tick, what it made
@@ -194,7 +194,7 @@ public sealed class FightTacticsGoldenTests
                 new SummonerPriority(monsters, blacklist),
                 new BossKite(monsters, this, of.Get<HeartbeatPlayer>(), Reporter),
                 new DiabloBeamDodge(hazards, new VitalsHistory(), Proof, this, Reporter, Clock),
-                // (Stage 43: a ranged build's tactics gated by her style, MoveIntoReach and LayTraps beside them, as Bot.Fights
+                // (Stage 43: a ranged build's tactics gated by their style, MoveIntoReach and LayTraps beside them, as Bot.Fights
                 // has them; for the Fire Sorceress each gate lets its tactic through and the new ones pass.)
                 new ForCombatKinds(new AvoidRetaliation(monsters, this, Reporter), null, ForCombatKinds.RangedKinds),
                 new PressingAttacker(monsters, this, Clock),
@@ -288,7 +288,7 @@ public sealed class FightTacticsGoldenTests
 
         public bool Can(MobilityKind kind) => true;
 
-        // (Stage 41: a blink as the gates asked Teleport of the bot before, her as the caller read her.)
+        // (Stage 41: a blink as the gates asked Teleport of the bot before, them as the caller read them.)
         public bool Can(MobilityKind kind, MoveContext context) =>
             kind != MobilityKind.Blink || bot.Get<SkillMana>().CanCast(context.Player, SkillId.Teleport, context.Fleeing);
 

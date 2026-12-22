@@ -17,7 +17,7 @@ internal static class SurvivalRoles
     #endregion
 
     #region ICorpsePickup
-    public static Task GetHerGearBackAsync(ICorpsePickup corpses, CancellationToken cancellationToken) =>
+    public static Task GetOwnGearBackAsync(ICorpsePickup corpses, CancellationToken cancellationToken) =>
         corpses.PickUpCorpseAsync(cancellationToken);
     #endregion
 
@@ -31,7 +31,7 @@ internal static class SurvivalRoles
     #endregion
 
     #region IManaTopUp
-    // Four fifths of her mana before a fight that needs the teleports.
+    // Four fifths of their mana before a fight that needs the teleports.
     public static Task<bool> ReadyForTheMoatAsync(IManaTopUp mana, CancellationToken cancellationToken) =>
         mana.TopUpManaAsync(80, cancellationToken);
     #endregion
@@ -43,7 +43,7 @@ public sealed class HardcoreSurvival(DefaultSurvivalPolicy rules) : ISurvivalPol
 {
     public SurvivalDecision Evaluate(SurvivalContext context) =>
         context.Life < 50 && context.Difficulty == Difficulty.Hell
-            ? new SurvivalDecision(SurvivalAction.LeaveGame, "half her life gone in Hell")
+            ? new SurvivalDecision(SurvivalAction.LeaveGame, "half their life gone in Hell")
             : rules.Evaluate(context);
 
     public static void Register(IServiceCollection services) => services.AddSingleton<ISurvivalPolicy>(sp =>

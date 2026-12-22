@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Docs.Samples.HowTo;
 
 #region Tactic
-/// <summary>The Countess fought with her mana full: the fight is short, and her Firewall makes a second one cost.</summary>
+/// <summary>The Countess fought with their mana full: the fight is short, and their Firewall makes a second one cost.</summary>
 public sealed class FullManaForTheCountess(IManaTopUp mana, IBossTactic plain) : IBossTactic
 {
     public int Priority => 30;      // asked before the library's two (10 and 0)

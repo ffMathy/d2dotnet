@@ -45,8 +45,8 @@ public sealed class DecisionGoldenTests
     // ---- ClassCombat ----
 
     /// <summary>
-    /// <c>ClassCombat.Choose</c> (the skill at each monster near her, and with no target), <c>StopsAtFirstHit</c>,
-    /// <c>ResistanceAgainst</c>, <c>CanHurt</c> and <c>Melees</c> at each fight, as recorded and with her mana gone. (Stage
+    /// <c>ClassCombat.Choose</c> (the skill at each monster near them, and with no target), <c>StopsAtFirstHit</c>,
+    /// <c>ResistanceAgainst</c>, <c>CanHurt</c> and <c>Melees</c> at each fight, as recorded and with their mana gone. (Stage
     /// 36: ClassCombat is the library's SkillTableAttack with its SorceressMeteorTactics, the bot's Combat, a new one for
     /// each replayed bot as before; the answers stay as pinned.)
     /// </summary>
@@ -146,8 +146,8 @@ public sealed class DecisionGoldenTests
     // ---- Teleport ----
 
     /// <summary>
-    /// <c>CanTeleportBy</c> over the subtiles round her (a 1280 by 720 window, and a 4:3 one), and <c>NextTeleport</c>
-    /// with the path it finds from each recorded moment in the field to the level warps and far points round her. (Stage
+    /// <c>CanTeleportBy</c> over the subtiles round them (a 1280 by 720 window, and a 4:3 one), and <c>NextTeleport</c>
+    /// with the path it finds from each recorded moment in the field to the level warps and far points round them. (Stage
     /// 28: both are the library's TeleportPlanner now, reached through the bot's TeleportPaths; the answers stay as pinned.)
     /// </summary>
     [GoldenFact]
@@ -250,8 +250,8 @@ public sealed class DecisionGoldenTests
     // ---- IsWanted ----
 
     /// <summary>
-    /// <c>IsWanted</c>: whether each item on the ground near her at a recorded moment is picked up. (A valuable item with
-    /// no room sends her to town to sell, a trip the test does not make: that answer is left out, as within five minutes
+    /// <c>IsWanted</c>: whether each item on the ground near them at a recorded moment is picked up. (A valuable item with
+    /// no room sends them to town to sell, a trip the test does not make: that answer is left out, as within five minutes
     /// of the last trip.)
     /// </summary>
     [GoldenFact]
@@ -270,8 +270,8 @@ public sealed class DecisionGoldenTests
                 lines.Add($"  {Describe(item)}: {(await IsWantedAsync(bot, item, moment.Player, moment.Snapshot.Inventory) ? "picked up" : "left")}");
         }
 
-        // A potion of each kind she carries at her feet, with fewer of the potions carried in the inventory (the belt as
-        // recorded): how many she carries besides the belt decides.
+        // A potion of each kind the character carries at their feet, with fewer of the potions carried in the inventory (the belt as
+        // recorded): how many the character carries besides the belt decides.
         foreach (var moment in Field.DistinctBy(m => string.Join(",", m.Snapshot.Inventory.Items.Where(i => i.IsPotion).Select(i => $"{i.Class}{i.Location}").Order())).Take(6))
         {
             var bot = GoldenServices.At(moment);
@@ -288,7 +288,7 @@ public sealed class DecisionGoldenTests
                     var fewer = inventory with { Items = inventory.Items.Where(i => !carried.Contains(i) || carried.IndexOf(i) < keep).ToList() };
                     answers.Add($"{Math.Min(keep, carried.Count)} carried {(await IsWantedAsync(bot, potion, moment.Player, fewer) ? "picked up" : "left")}");
                 }
-                lines.Add($"  a {potion.Class} at her feet: {string.Join(", ", answers.Distinct())}");
+                lines.Add($"  a {potion.Class} at their feet: {string.Join(", ", answers.Distinct())}");
             }
         }
 
@@ -303,7 +303,7 @@ public sealed class DecisionGoldenTests
 
     /// <summary>
     /// <c>ItemRules.Score</c>, <c>IsUpgrade</c> and <c>IsToSell</c> of every item seen in the recorded moments (worn,
-    /// carried, stashed, on the ground, at a vendor), each weighed against what she wore when it was first seen.
+    /// carried, stashed, on the ground, at a vendor), each weighed against what the character wore when it was first seen.
     /// </summary>
     [GoldenFact]
     public void ItemRules_decisions()
@@ -324,7 +324,7 @@ public sealed class DecisionGoldenTests
             }
         }
 
-        // What she wears with a few points of Vitality more, then of Fire Resistance: from how much more an item is an
+        // What the character wears with a few points of Vitality more, then of Fire Resistance: from how much more an item is an
         // upgrade (and so is kept, not sold).
         var first = GoldenMoments.All[0];
         var firstBot = GoldenServices.At(first);
@@ -350,7 +350,7 @@ public sealed class DecisionGoldenTests
 
     /// <summary>
     /// <c>Runewords.BestFor</c> of every base seen (a normal or superior item with sockets), and <c>Wanted</c> (the best
-    /// base kind per runeword her runes make) at each moment whose runes or level differ.
+    /// base kind per runeword their runes make) at each moment whose runes or level differ.
     /// </summary>
     [GoldenFact]
     public void Runewords_decisions()

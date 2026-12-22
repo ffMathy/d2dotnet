@@ -29,7 +29,7 @@
       keywords: how to guides change customise
     - name: Inject an attack strategy
       href: how-to/attack-strategy.md
-      description: What she attacks with.
+      description: What the character attacks with.
       related: how-to/class-profile.md, how-to/boss-tactic.md, explanation/layers.md
       types: IAttackStrategy, SkillTableAttack, SkillCast, FightEngine, ITargetSelector, IImmunityPolicy
       keywords: fight combat skill spell cast damage
@@ -67,9 +67,9 @@
   description: Why the automation is built as it is.
   part: How it works
   items:
-    - name: How she plays
-      href: explanation/how-she-plays.md
-      description: Where she goes, how she judges danger, fights, stays alive and chooses her gear.
+    - name: How the character plays
+      href: explanation/how-the-character-plays.md
+      description: Where the character goes, how the character judges danger, fights, stays alive and chooses their gear.
       related: explanation/layers.md, explanation/safe-points-and-interrupts.md, ../src/SampleBot/README.md
       types: PerilWatch, SkillCooldowns, PointSpender
       keywords: behaviour levelling baal waves gold threat danger immune cooldown potion peril gear outfit runeword cube gamble strength
@@ -102,13 +102,13 @@
       keywords: tal rasha tomb act 2
     - name: Mephisto's moat
       href: explanation/encounters/mephisto.md
-      description: He does not cross water.
+      description: They do not cross water.
       related: how-to/boss-tactic.md
       types: MephistoMoatTactic, TheGuardian
       keywords: durance of hate act 3
     - name: Diablo's seals
       href: explanation/encounters/diablo-seals.md
-      description: Five seals, three bosses, then him.
+      description: Five seals, three bosses, then them.
       related: how-to/boss-tactic.md
       types: DiabloSealsTactic, TerrorsEnd, DiabloBeamDodge
       keywords: chaos sanctuary act 4

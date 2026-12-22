@@ -41,7 +41,7 @@ public sealed class TravelerTests
     }
 
     [Fact]
-    public async Task GoTo_walks_with_the_fight_in_her_level_s_grid_as_a_traveller()
+    public async Task GoTo_walks_with_the_fight_in_their_level_s_grid_as_a_traveller()
     {
         // (Stage 69, step 15: the SampleBot's Bot.GoToAsync, moved onto the Traveler: the walk under the travel flag.)
         var world = new MoveWorld();
@@ -56,7 +56,7 @@ public sealed class TravelerTests
     }
 
     [Fact]
-    public async Task Each_hop_tries_the_legs_in_order_until_one_takes_her_on()
+    public async Task Each_hop_tries_the_legs_in_order_until_one_takes_them_on()
     {
         var movement = new MoveWorld { Area = AreaId.BloodMoor };
         var calls = new List<string>();
@@ -72,7 +72,7 @@ public sealed class TravelerTests
     [Fact]
     public async Task A_leg_that_awaits_ends_the_hop_before_the_next_leg_is_tried_and_gets_the_journeys_token()
     {
-        // (Stage 61: each leg awaited in turn; the first that takes her on ends the hop, as Any did.)
+        // (Stage 61: each leg awaited in turn; the first that takes them on ends the hop, as Any did.)
         var movement = new MoveWorld { Area = AreaId.BloodMoor };
         var calls = new List<string>();
         var tokens = new List<CancellationToken>();
@@ -95,7 +95,7 @@ public sealed class TravelerTests
     }
 
     [Fact]
-    public async Task A_journey_where_she_stands_takes_no_hop()
+    public async Task A_journey_where_the_character_stands_takes_no_hop()
     {
         var traveler = new Traveler((new MoveWorld { Area = AreaId.BloodMoor }).Heart, new FakeNavigation { Act = Act() },
             [new Leg(10, _ => throw new InvalidOperationException("A hop."))]);
@@ -123,7 +123,7 @@ public sealed class TravelerTests
     }
 
     [Fact]
-    public async Task Each_hop_knows_where_she_came_into_the_level_and_the_act_s_town()
+    public async Task Each_hop_knows_where_the_character_came_into_the_level_and_the_act_s_town()
     {
         var movement = new MoveWorld { Area = AreaId.BloodMoor, At = new Point(120, 130) };
         TravelState? seen = null;
@@ -188,7 +188,7 @@ public sealed class TravelerTests
     }
 
     [Fact]
-    public async Task She_is_a_traveller_while_travelling_and_as_before_after()
+    public async Task The_character_is_a_traveller_while_travelling_and_as_before_after()
     {
         var movement = new MoveWorld { Area = AreaId.BloodMoor };
         Traveler? traveler = null;
@@ -213,7 +213,7 @@ public sealed class TravelerTests
 
         Assert.False(traveler.Travelling);
 
-        // (A journey that fails leaves her as she was.)
+        // (A journey that fails leaves them as the character was.)
         movement.Area = AreaId.BloodMoor;
         var failing = new Traveler(movement.Heart, new FakeNavigation { Act = Act() }, [new Leg(10, _ => false)]);
         await Assert.ThrowsAsync<AutomationStoppedException>(() => failing.TravelToAsync(AreaId.StonyField));
@@ -420,10 +420,10 @@ public sealed class TravelerTests
     {
         var f = new Fixture();
         f.Registry.Areas.UnionWith([AreaId.ColdPlains, AreaId.DarkWood, AreaId.RogueEncampment]);
-        // Here the Black Marsh has no waypoint; the Dark Wood's, one level back, takes her to town at once.
+        // Here the Black Marsh has no waypoint; the Dark Wood's, one level back, takes them to town at once.
         f.Movement.Area = AreaId.BlackMarsh;
         Assert.Equal(AreaId.DarkWood, f.Waypoints.WaypointLevelTowards(AreaId.RogueEncampment));
-        // Next door to where she goes: walked.
+        // Next door to where the character goes: walked.
         f.Movement.Area = AreaId.BloodMoor;
         Assert.Null(f.Waypoints.WaypointLevelTowards(AreaId.RogueEncampment));
     }
@@ -443,7 +443,7 @@ public sealed class TravelerTests
     }
 
     [Fact]
-    public async Task A_waypoint_that_does_not_take_her_is_forgotten_and_not_tried_again()
+    public async Task A_waypoint_that_does_not_take_them_is_forgotten_and_not_tried_again()
     {
         var f = new Fixture();
         var lines = new ListLogger<WaypointTraveler>();
@@ -500,10 +500,10 @@ public sealed class TravelerTests
         Assert.Empty(f.Navigation.Calls);
     }
 
-    // ---- The waypoints she has ----
+    // ---- The waypoints the character has ----
 
     [Fact]
-    public void She_has_a_town_s_waypoint_memory_s_and_the_record_s()
+    public void The_character_has_a_town_s_waypoint_memory_s_and_the_record_s()
     {
         var (registry, store, _) = Registry(AreaId.DarkWood);
         var player = FakeGame.Alive(AreaId.BloodMoor) with { AvailableWaypoints = [AreaId.ColdPlains] };
@@ -511,7 +511,7 @@ public sealed class TravelerTests
         Assert.True(registry.Has(player, AreaId.ColdPlains));
         Assert.True(registry.Has(player, AreaId.DarkWood));
         Assert.False(registry.Has(player, AreaId.BlackMarsh));
-        Assert.Equal(["load Her Normal"], store.Calls);
+        Assert.Equal(["load Their Normal"], store.Calls);
     }
 
     [Fact]
@@ -520,7 +520,7 @@ public sealed class TravelerTests
         var (registry, store, _) = Registry();
         registry.Remember(AreaId.DarkWood);
         registry.Remember(AreaId.DarkWood);
-        Assert.Equal(["load Her Normal", "save Her Normal DarkWood"], store.Calls);
+        Assert.Equal(["load Their Normal", "save Their Normal DarkWood"], store.Calls);
         Assert.Contains(AreaId.DarkWood, registry.Known(FakeGame.Alive(AreaId.BloodMoor)));
     }
 
@@ -533,7 +533,7 @@ public sealed class TravelerTests
         Assert.True(registry.Has(FakeGame.Alive(AreaId.BloodMoor), AreaId.DarkWood));
         Assert.True(registry.Forget(AreaId.DarkWood));
         Assert.False(registry.Forget(AreaId.BlackMarsh));
-        Assert.Equal(["load Her Normal", "save Her Normal "], store.Calls);
+        Assert.Equal(["load Their Normal", "save Their Normal "], store.Calls);
     }
 
     [Fact]
@@ -545,7 +545,7 @@ public sealed class TravelerTests
         world.Map = new MapContext(1, Difficulty.Nightmare, AreaId.BloodMoor);
         store.Kept = [];
         Assert.False(registry.Has(player, AreaId.DarkWood));
-        Assert.Equal(["load Her Normal", "load Her Nightmare"], store.Calls);
+        Assert.Equal(["load Their Normal", "load Their Nightmare"], store.Calls);
     }
 
     // ---- Fakes ----
@@ -685,7 +685,7 @@ public sealed class TravelerTests
         public WaypointTraveler MakeWaypoints(ListLogger<WaypointTraveler>? lines = null) =>
             new(Movement.Heart, Movement, Movement.Panels, Navigation, Navigation, RecordingBus.Over(Navigation.Objects, Walker), Navigation.Dialogs, Navigation.Proof, World.Reader, Clock, Menu, Transitions, Registry, Memory, lines);
 
-        // A hop towards <paramref name="area"/> from where she stands.
+        // A hop towards <paramref name="area"/> from where the character stands.
         public TravelState State(AreaId area) =>
             new(new Traveler(Movement.Heart, Navigation, []), area, true, Movement.Area, Movement.At, 1);
     }
@@ -847,7 +847,7 @@ public sealed class TravelerTests
         public IEnumerable<string> EnumerateFiles(string directory) => [];
     }
 
-    // The walk, each noted with the grid, the spot, the reach, the fight and whether she travelled as it went.
+    // The walk, each noted with the grid, the spot, the reach, the fight and whether the character travelled as it went.
     private sealed class RecordingWalk(Func<bool> travelling) : IWalker
     {
         public List<(MapGrid Grid, Point Target, int Within, bool Fight, bool Travelling)> Walks { get; } = [];

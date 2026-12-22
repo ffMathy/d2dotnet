@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Tests.Characters;
 /// Stage 47 of the architecture's migration: <see cref="Profiles.Javazon"/>, the Amazon's build. Its decisions: ranged, Poison
 /// Javelin and Fire Arrow, then Exploding Arrow from its first point, then Lightning Fury after the respec at 38 in
 /// Nightmare; the weapon each attack is cast with (a bow and its quiver, javelins and their throws); the Lower Resist wand
-/// rule (wanted from Nightmare and 30 on the weapon swap, bought, worn, kept, cast at a monster her element does not hurt
+/// rule (wanted from Nightmare and 30 on the weapon swap, bought, worn, kept, cast at a monster their element does not hurt
 /// and counted in its resistance); the points and stats level by level. The live run is the stage's deferred check.
 /// </summary>
 public sealed class JavazonProfileTests
@@ -24,11 +24,11 @@ public sealed class JavazonProfileTests
 
     private static GameDatabase Data => GoldenGame.Install!.Data;
 
-    private static MainPlayer Her(int level = 10, params (SkillId Skill, int Points)[] skills) => new()
+    private static MainPlayer Character(int level = 10, params (SkillId Skill, int Points)[] skills) => new()
     {
         Class = CharacterClass.Amazon,
         IsMainPlayer = true,
-        Name = "Her",
+        Name = "Them",
         Area = AreaId.BloodMoor,
         Stats = new StatList([new Stat(StatId.Level, level)]),
         BaseStats = new StatList([new Stat(StatId.Level, level)]),
@@ -52,26 +52,26 @@ public sealed class JavazonProfileTests
     }
 
     [Fact]
-    public void She_fights_from_afar_with_javelins_and_arrows_then_exploding_arrow_then_lightning_fury()
+    public void The_character_fights_from_afar_with_javelins_and_arrows_then_exploding_arrow_then_lightning_fury()
     {
         Assert.Equal(CombatKind.Ranged, Zon.Style.Kind);
         Assert.True(Zon.Style.MeleeIsFallback);
         Assert.Equal([SkillId.PoisonJavelin, SkillId.FireArrow, SkillId.MagicArrow], Zon.Skills.Attacks);
         // Before Exploding Arrow: the base table.
-        Assert.Same(Zon, Zon.AsPlayed(Her(8, (SkillId.FireArrow, 4), (SkillId.PoisonJavelin, 2))));
+        Assert.Same(Zon, Zon.AsPlayed(Character(8, (SkillId.FireArrow, 4), (SkillId.PoisonJavelin, 2))));
         // From its first point: Exploding Arrow, Fire Arrow and Magic Arrow.
-        var arrows = Zon.AsPlayed(Her(12, (SkillId.FireArrow, 4), (SkillId.ExplodingArrow, 1)));
+        var arrows = Zon.AsPlayed(Character(12, (SkillId.FireArrow, 4), (SkillId.ExplodingArrow, 1)));
         Assert.Equal([SkillId.ExplodingArrow, SkillId.FireArrow, SkillId.MagicArrow], arrows.Skills.Attacks);
         Assert.Equal(CombatKind.Ranged, arrows.Style.Kind);
-        // After the respec: Lightning Fury (the last phase she has points in).
-        var fury = Zon.AsPlayed(Her(38, (SkillId.LightningFury, 9), (SkillId.ChargedStrike, 18)));
+        // After the respec: Lightning Fury (the last phase the character has points in).
+        var fury = Zon.AsPlayed(Character(38, (SkillId.LightningFury, 9), (SkillId.ChargedStrike, 18)));
         Assert.Equal([SkillId.LightningFury], fury.Skills.Attacks);
-        // The ranged tactics are hers.
+        // The ranged tactics are theirs.
         Assert.True(new ForCombatKinds(new NoTactic(), CharacterProfileProvider.Default, ForCombatKinds.RangedKinds).AppliesTo(Zon));
     }
 
     [Fact]
-    public void Every_skill_she_casts_is_bound_the_attacks_of_every_phase_and_lower_resist()
+    public void Every_skill_the_character_casts_is_bound_the_attacks_of_every_phase_and_lower_resist()
     {
         Assert.Equal(
             [SkillId.TomeOfTownPortal, SkillId.PoisonJavelin, SkillId.FireArrow, SkillId.MagicArrow, SkillId.ExplodingArrow, SkillId.LightningFury, SkillId.LowerResist],
@@ -79,7 +79,7 @@ public sealed class JavazonProfileTests
     }
 
     [Fact]
-    public void She_takes_the_act_2_might_mercenary_drinks_mana_and_leaves_what_the_wand_cannot_break_to_him()
+    public void The_character_takes_the_act_2_might_mercenary_drinks_mana_and_leaves_what_the_wand_cannot_break_to_them()
     {
         Assert.True(Zon.UsesMana);
         Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], Zon.Belt.Columns());
@@ -101,10 +101,10 @@ public sealed class JavazonProfileTests
     {
         var respec = Zon.Plan!.Respec!;
         Assert.Equal(QuestId.Act1DenOfEvil, respec.Reward);
-        Assert.False(respec.Holds(Her(37), Difficulty.Nightmare));
-        Assert.True(respec.Holds(Her(38), Difficulty.Nightmare));
-        Assert.False(respec.Holds(Her(40), Difficulty.Normal));
-        Assert.False(respec.Holds(Her(70), Difficulty.Hell));
+        Assert.False(respec.Holds(Character(37), Difficulty.Nightmare));
+        Assert.True(respec.Holds(Character(38), Difficulty.Nightmare));
+        Assert.False(respec.Holds(Character(40), Difficulty.Normal));
+        Assert.False(respec.Holds(Character(70), Difficulty.Hell));
         var plan = Zon.Plan!;
         Assert.Same(plan, plan.Current(Difficulty.Nightmare, _ => false));
         Assert.Same(plan.AfterRespec, plan.Current(Difficulty.Nightmare, d => d == Difficulty.Nightmare));
@@ -134,17 +134,17 @@ public sealed class JavazonProfileTests
     }
 
     [Fact]
-    public void The_wand_is_wanted_from_nightmare_and_30_while_she_has_no_lower_resist_of_her_own()
+    public void The_wand_is_wanted_from_nightmare_and_30_while_the_character_has_no_lower_resist_of_their_own()
     {
-        Assert.Empty(SwapCurses.Wanted(Zon, Her(29), Difficulty.Nightmare));
-        Assert.Empty(SwapCurses.Wanted(Zon, Her(35), Difficulty.Normal));
-        Assert.Equal([SkillId.LowerResist], SwapCurses.Wanted(Zon, Her(30), Difficulty.Nightmare));
-        Assert.Equal([SkillId.LowerResist], SwapCurses.Wanted(Zon, Her(60), Difficulty.Hell));
-        // The wand's charges in her skills (the swap worn) are not hers: still wanted.
-        var charged = Her(30) with { Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.LowerResist] = new(3, 0, 12) }.ToFrozenDictionary() };
+        Assert.Empty(SwapCurses.Wanted(Zon, Character(29), Difficulty.Nightmare));
+        Assert.Empty(SwapCurses.Wanted(Zon, Character(35), Difficulty.Normal));
+        Assert.Equal([SkillId.LowerResist], SwapCurses.Wanted(Zon, Character(30), Difficulty.Nightmare));
+        Assert.Equal([SkillId.LowerResist], SwapCurses.Wanted(Zon, Character(60), Difficulty.Hell));
+        // The wand's charges in their skills (the swap worn) are not theirs: still wanted.
+        var charged = Character(30) with { Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.LowerResist] = new(3, 0, 12) }.ToFrozenDictionary() };
         Assert.Equal([SkillId.LowerResist], SwapCurses.Wanted(Zon, charged, Difficulty.Nightmare));
         // A build that casts its curse itself wants none (the Bone Necromancer's Amplify Damage).
-        Assert.Empty(SwapCurses.Wanted(Profiles.BoneNecro, Her(30) with { Class = CharacterClass.Necromancer, Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.AmplifyDamage] = new(1, 0, 0) }.ToFrozenDictionary() }, Difficulty.Nightmare));
+        Assert.Empty(SwapCurses.Wanted(Profiles.BoneNecro, Character(30) with { Class = CharacterClass.Necromancer, Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.AmplifyDamage] = new(1, 0, 0) }.ToFrozenDictionary() }, Difficulty.Nightmare));
     }
 
     [GoldenFact]
@@ -168,12 +168,12 @@ public sealed class JavazonProfileTests
         Assert.True(WeaponSwapCast.OnSwap([onSwap], SkillId.LowerResist));
         Assert.False(WeaponSwapCast.OnSwap([most], SkillId.LowerResist));
 
-        // Kept from the sale while she has no Lower Resist of her own.
-        Assert.True(SwapCurses.Keeps(Zon, Her(20), most));
-        Assert.False(SwapCurses.Keeps(Zon, Her(20), other));
-        Assert.False(SwapCurses.Keeps(Profiles.WarCryBarb, Her(20), most));
-        // (The Sorceress too since 2026-12-16: a Lower Resist wand is her first answer to a fire immune.)
-        Assert.True(SwapCurses.Keeps(Profiles.FireSorceress, Her(20), most));
+        // Kept from the sale while the character has no Lower Resist of their own.
+        Assert.True(SwapCurses.Keeps(Zon, Character(20), most));
+        Assert.False(SwapCurses.Keeps(Zon, Character(20), other));
+        Assert.False(SwapCurses.Keeps(Profiles.WarCryBarb, Character(20), most));
+        // (The Sorceress too since 2026-12-16: a Lower Resist wand is them first answer to a fire immune.)
+        Assert.True(SwapCurses.Keeps(Profiles.FireSorceress, Character(20), most));
     }
 
     [Fact]
@@ -226,7 +226,7 @@ public sealed class JavazonProfileTests
         Assert.False(WeaponSkills.CanCast(Data, SkillId.LightningFury, [javelins with { Stats = new StatList([new Stat(StatId.Quantity, 0)]) }]));
         Assert.False(WeaponSkills.CanCast(Data, SkillId.PoisonJavelin, [bow, quiver]));
         Assert.True(WeaponSkills.CanCast(Data, SkillId.LowerResist, []));
-        // A wand on the swap is not in her hands.
+        // A wand on the swap is not in their hands.
         Assert.False(WeaponSkills.CanCast(Data, SkillId.PoisonJavelin, [InHand(Weapon(ItemId.Javelin, quantity: 40), WeaponSkills.SwapWeaponHand)]));
 
         // The javelins' throws, which the repair fills: their share left counts as durability.
@@ -255,65 +255,65 @@ public sealed class JavazonProfileTests
         Assert.Same(spare, WeaponSkills.AmmunitionToWear(Data, [bow, worn, spare]));
         Assert.Same(spare, WeaponSkills.AmmunitionToWear(Data, [bow, spare]));
         Assert.Null(WeaponSkills.AmmunitionToWear(Data, [bow, worn with { Stats = new StatList([new Stat(StatId.Quantity, 300)]) }, spare]));
-        // The spare is kept from the sale while she has a bow; not with javelins.
+        // The spare is kept from the sale while the character has a bow; not with javelins.
         Assert.True(WeaponSkills.Keeps(Data, [bow, spare], spare));
         Assert.False(WeaponSkills.Keeps(Data, [InHand(Weapon(ItemId.Javelin, quantity: 40)), spare], spare));
     }
 
     [GoldenFact]
-    public void The_weapon_she_wants_is_the_one_her_first_attack_with_points_is_cast_with()
+    public void The_weapon_the_character_wants_is_the_one_them_first_attack_with_points_is_cast_with()
     {
         var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
-        Assert.Contains("miss", gear.WeaponsWanted(Her(3, (SkillId.FireArrow, 3))));
+        Assert.Contains("miss", gear.WeaponsWanted(Character(3, (SkillId.FireArrow, 3))));
         // (A point on the way to Poison Javelin is no attack yet: Fire Arrow's bow still, SkillTable.Played, b35e6272.)
-        Assert.Contains("miss", gear.WeaponsWanted(Her(6, (SkillId.FireArrow, 4), (SkillId.PoisonJavelin, 1))));
-        Assert.Contains("jave", gear.WeaponsWanted(Her(9, (SkillId.FireArrow, 4), (SkillId.PoisonJavelin, 4))));
-        Assert.Contains("miss", gear.WeaponsWanted(Her(12, (SkillId.PoisonJavelin, 5), (SkillId.ExplodingArrow, 1))));
-        Assert.Contains("jave", gear.WeaponsWanted(Her(38, (SkillId.LightningFury, 9))));
+        Assert.Contains("miss", gear.WeaponsWanted(Character(6, (SkillId.FireArrow, 4), (SkillId.PoisonJavelin, 1))));
+        Assert.Contains("jave", gear.WeaponsWanted(Character(9, (SkillId.FireArrow, 4), (SkillId.PoisonJavelin, 4))));
+        Assert.Contains("miss", gear.WeaponsWanted(Character(12, (SkillId.PoisonJavelin, 5), (SkillId.ExplodingArrow, 1))));
+        Assert.Contains("jave", gear.WeaponsWanted(Character(38, (SkillId.LightningFury, 9))));
         // A build whose attacks name no weapon wants none.
-        Assert.Empty(gear.WeaponsWanted(Her(10) with { Class = CharacterClass.Sorceress, Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.FireBolt] = new(5, 0, 0) }.ToFrozenDictionary() }));
+        Assert.Empty(gear.WeaponsWanted(Character(10) with { Class = CharacterClass.Sorceress, Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.FireBolt] = new(5, 0, 0) }.ToFrozenDictionary() }));
     }
 
     // ---- The points, spent level by level ----
 
     /// <summary>
     /// A new Amazon's skill points, one a level, the Den of Evil's at 3, Radament's at 15, Izual's two at 21 and Nightmare's
-    /// Den of Evil at 33, spent as the plan asks (a point the game refuses, a skill at the most her level allows, waits, as
+    /// Den of Evil at 33, spent as the plan asks (a point the game refuses, a skill at the most their level allows, waits, as
     /// the panel's click does), then the reset at 38 and the plan after it. Read with the game's skill table.
     /// </summary>
     [GoldenFact]
-    public void The_skill_points_go_as_the_guide_levels_her_with_arrows_then_javelins()
+    public void The_skill_points_go_as_the_guide_levels_them_with_arrows_then_javelins()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         var data = bot.Get<GameDatabase>();
         var before = CharacterBuild.From(Zon.Plan!);
         var after = CharacterBuild.From(Zon.Plan!.AfterRespec!);
-        var her = Her(1);
+        var character = Character(1);
         var unspent = 0;
         var atLevel = new Dictionary<int, IReadOnlyDictionary<SkillId, SkillPoints>>();
         var left = new Dictionary<int, int>();
         for (var level = 2; level <= 40; level++)
         {
-            her = her with { Stats = new StatList([new Stat(StatId.Level, level)]) };
+            character = character with { Stats = new StatList([new Stat(StatId.Level, level)]) };
             unspent += level switch { 3 or 15 or 33 => 2, 21 => 3, _ => 1 };
             if (level == 38)
             {
                 // Akara's reset in Nightmare: every point back (37 levels, the two Dens of Evil, Radament's and Izual's two).
-                her = her with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
+                character = character with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
                 unspent = 42;
             }
 
             var build = level >= 38 ? after : before;
-            while (unspent > 0 && bot.Points.NextSkill(build, her) is { } skill)
+            while (unspent > 0 && bot.Points.NextSkill(build, character) is { } skill)
             {
-                var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
+                var points = character.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
                 // (The game takes a skill\'s points one a level from its required one: never a point it would refuse.)
                 Assert.True(points < level - data.Skills.Find(skill)!.RequiredLevel + 1, $"At level {level} the spender chose a point the game refuses: {skill} at {points}.");
-                her = her with { Skills = her.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
+                character = character with { Skills = character.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
                 unspent--;
             }
 
-            atLevel[level] = her.Skills;
+            atLevel[level] = character.Skills;
             left[level] = unspent;
         }
 
@@ -326,7 +326,7 @@ public sealed class JavazonProfileTests
         Assert.Equal(1, At(6, SkillId.PoisonJavelin));
         Assert.Equal(5, At(10, SkillId.PoisonJavelin));
         Assert.Equal(1, At(11, SkillId.MultipleShot));
-        // Exploding Arrow a point a level from 12 (as many as her level allows), to 20 at 31.
+        // Exploding Arrow a point a level from 12 (as many as their level allows), to 20 at 31.
         Assert.Equal(1, At(12, SkillId.ExplodingArrow));
         Assert.Equal(9, At(20, SkillId.ExplodingArrow));
         Assert.Equal(20, At(31, SkillId.ExplodingArrow));
@@ -353,11 +353,11 @@ public sealed class JavazonProfileTests
     }
 
     [GoldenFact]
-    public void Her_stats_go_to_dexterity_and_strength_at_12_energy_at_14_then_strength_dexterity_and_vitality_after_the_respec()
+    public void Their_stats_go_to_dexterity_and_strength_at_12_energy_at_14_then_strength_dexterity_and_vitality_after_the_respec()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         var before = CharacterBuild.From(Zon.Plan!);
-        MainPlayer With(int level, int strength, int dexterity, int energy = 15) => Her(level) with
+        MainPlayer With(int level, int strength, int dexterity, int energy = 15) => Character(level) with
         {
             BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, dexterity),
                 new Stat(StatId.Vitality, 20), new Stat(StatId.Energy, energy)]),

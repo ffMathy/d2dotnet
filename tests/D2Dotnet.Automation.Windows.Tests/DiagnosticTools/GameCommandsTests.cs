@@ -41,7 +41,7 @@ public sealed class GameCommandsTests
         }
     }
 
-    // The game as the session's reader sees it: her, the monsters and what she carries, from the fake bot.
+    // The game as the session's reader sees it: them, the monsters and what the character carries, from the fake bot.
     private sealed class FakeReads(Quests.FakeQuestBot bot) : IGameReadSource
     {
         public T Read<T>(string read) => (T)(read switch
@@ -189,7 +189,7 @@ public sealed class GameCommandsTests
     }
 
     [Fact]
-    public async Task Run_home_is_her_own_retreat()
+    public async Task Run_home_is_their_own_retreat()
     {
         var session = new Session(AreaId.BloodMoor);
 
@@ -216,7 +216,7 @@ public sealed class GameCommandsTests
         var session = new Session(AreaId.ColdPlains);
         session.Rig.Bot.MonsterPresets[MonsterId.Akara] = new Point(1100, 1050);
 
-        // Akara is placed, not in sight: she walks up to where the level places her, and says Akara is not in sight.
+        // Akara is placed, not in sight: the character walks up to where the level places them, and says Akara is not in sight.
         Assert.Equal(1, await session.RunAsync("visit Akara"));
 
         Assert.Equal(["TravelTo RogueEncampment", "WalkTo (1100, 1050) within 5"], session.Rig.Bot.Calls);

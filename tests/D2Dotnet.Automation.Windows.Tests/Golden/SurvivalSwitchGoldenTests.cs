@@ -8,8 +8,8 @@ using Xunit.Abstractions;
 namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
-/// Stage 25 of the architecture's migration: the survival switch. Over every recorded moment, with her life and mana set to
-/// levels round each threshold and her life steady, falling fast (seen at 90% a moment before) or under a poison and a
+/// Stage 25 of the architecture's migration: the survival switch. Over every recorded moment, with their life and mana set to
+/// levels round each threshold and their life steady, falling fast (seen at 90% a moment before) or under a poison and a
 /// dangerous curse, the policy's decisions are the ones pinned in <c>Golden/Survival.txt</c> (pinned anew on 2026-12-14 for the
 /// potion controllers; the points lost and needed a second are left out of it, as they go with the milliseconds from one check
 /// to the next), and the bot's DrinkIfNeeded acts on exactly that decision: the potion's belt key or, for an antidote or a
@@ -76,7 +76,7 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
 
                 run++;
                 var acted = bot.Get<SurvivalCheck>().LastDecision;
-                // (A hop away that could not go, as in a replay where no blink moves her, is decided again without it, and acted
+                // (A hop away that could not go, as in a replay where no blink moves them, is decided again without it, and acted
                 // on so, or leaves the game when the hop is all there is: SurvivalCheck.ActAsync, since 58443868.)
                 if (predicted.Action == SurvivalAction.HopAway && acted is { } instead
                     && (instead.Reason?.EndsWith("(the hop did not go)", StringComparison.Ordinal) == true
@@ -156,7 +156,7 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
         }
     }
 
-    // The player with her life and mana at these percents (of her max), and poisoned and cursed when afflicted.
+    // The player with their life and mana at these percents (of their max), and poisoned and cursed when afflicted.
     private static MainPlayer With(MainPlayer player, int life, int mana, Mode mode)
     {
         var maxLife = player.GetStat(StatId.MaxLife) ?? 100;

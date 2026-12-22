@@ -17,7 +17,7 @@ public static partial class Profiles
     /// shape, Bone Spear then Teeth (the table takes the strongest with 4 points, so Teeth until Bone Spear has them),
     /// with no boss skill of its own; Bone Prison and Bone Wall are in the plan (Bone Prison is the guide's, and needs Bone
     /// Wall) but are not cast: a wall round a boss is a placement no role makes yet; Iron Maiden and Amplify Damage are in
-    /// the plan as the guide's, Amplify cast only at a monster her attacks do not hurt (the immunity's curse), Iron Maiden
+    /// the plan as the guide's, Amplify cast only at a monster their attacks do not hurt (the immunity's curse), Iron Maiden
     /// not at all (a curse before a boss is no role yet); the respec's skill numbers are what level 26 allows (Bone Spear 9
     /// is its most at 26, Bone Prison 3 its most), so the reset's points are spent at once.)
     /// </remarks>
@@ -31,12 +31,12 @@ public static partial class Profiles
         Skills = new SkillTable([SkillId.BoneSpear, SkillId.Teeth]),
         // A corpse among the monsters blown up before an attack: Bone Spear kills one or two, the blast clears the rest.
         CorpseFollowUp = SkillId.CorpseExplosion,
-        // Bone Armor (it soaks melee damage) from her point at 14; the Clay Golem (he slows what he hits and holds them
-        // off her) from 6.
+        // Bone Armor (it soaks melee damage) from their point at 14; the Clay Golem (they slow what they hit and hold them
+        // off them) from 6.
         Buffs = [new BuffSpec(SkillId.BoneArmor, StateId.BoneArmor)],
         Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem] }],
         Plan = new BuildPlan(
-            // Strength as the gear asks (15 is her start); Energy to 35 with the points of levels 2 and 3 (Teeth's mana);
+            // Strength as the gear asks (15 is their start); Energy to 35 with the points of levels 2 and 3 (Teeth's mana);
             // Strength to 25 at 12 and 13 and to 47 from 17 (the guide's bursts for Stealth's and Ancient's Pledge's
             // shields and armour); the rest Vitality.
             Stats:
@@ -59,7 +59,7 @@ public static partial class Profiles
             // At 26, on reaching Nightmare: the Den of Evil's reset (Nightmare's Akara).
             Respec = new RespecTrigger(QuestId.Act1DenOfEvil, Stat: null, Above: 0) { AtLevel = 26, OnlyOn = Difficulty.Nightmare },
             AfterRespec = new BuildPlan(
-                // Strength as the gear asks (her start of 15, then what the worn gear and a clear upgrade ask); the rest
+                // Strength as the gear asks (their start of 15, then what the worn gear and a clear upgrade ask); the rest
                 // Vitality.
                 Stats: [new StatTarget(StatId.Strength, 15)],
                 RestOfTheStats: StatId.Vitality,
@@ -73,7 +73,7 @@ public static partial class Profiles
                     new(SkillId.BoneSpear, 20), new(SkillId.BonePrison, 20), new(SkillId.BoneWall, 20), new(SkillId.Teeth, 20),
                 ]),
         },
-        // A magic immune (her Teeth and Bone Spear are magic): a corpse beside it blown up, Amplify Damage on it once a
+        // A magic immune (their Teeth and Bone Spear are magic): a corpse beside it blown up, Amplify Damage on it once a
         // fight (the blast's physical half), else left to the mercenary.
         Immunity = new ImmunityFallback(Curses: [SkillId.AmplifyDamage], Mercenary: true) { AtCorpse = SkillId.CorpseExplosion },
         // The Act 2 Defensive mercenary (Holy Freeze in Nightmare), as today's KindFor gave a Necromancer.
@@ -81,7 +81,7 @@ public static partial class Profiles
         // A caster: healing in the first two columns, mana in the last two.
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
-        // His own runewords, from the guides (read 2026-12-16): Maxroll's Necromancer leveling guide (Stealth, Lore, White,
+        // Their own runewords, from the guides (read 2026-12-16): Maxroll's Necromancer leveling guide (Stealth, Lore, White,
         // Ancients' Pledge, then Rhyme; Ground, Temper and Splendor as options). Picked before what the scoring alone likes
         // (GearEvaluator.GuidePick).
         GuideRunewords = ["Stealth", "Lore", "White", "Ancients' Pledge", "Rhyme", "Ground", "Temper", "Splendor"],

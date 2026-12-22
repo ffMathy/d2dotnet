@@ -102,7 +102,7 @@ public sealed class PurchaseTests
     }
 
     [Fact]
-    public async Task The_shop_she_stands_in_is_not_opened_again_and_another_s_is_closed_before_she_walks_on()
+    public async Task The_shop_the_character_stands_in_is_not_opened_again_and_another_s_is_closed_before_the_character_walks_on()
     {
         var opener = new Opener(() => _scene.Game.Inventory = new Inventory());
         _scene.Game.Inventory = new Inventory { Items = [Good(1, Healing, 0)] };

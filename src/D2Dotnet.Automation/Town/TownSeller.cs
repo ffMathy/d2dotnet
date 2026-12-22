@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Town;
 // rules and the sell policy, the wish list (what is kept), the stash (the treasures a better one replaced), the shops, the sale in the open shop (the LootSale's), the identify and the town's roles. The
 // visit's panels' clicks are passed in. The log lines go through ILogger in the same words.
 
-/// <summary>The town visit's sale: what she carries that is not kept, worn, a supply or an upgrade, sold at the town's vendor.</summary>
+/// <summary>The town visit's sale: what the character carries that is not kept, worn, a supply or an upgrade, sold at the town's vendor.</summary>
 public sealed partial class TownSeller
 {
     private readonly GameReader _reader;
@@ -34,12 +34,12 @@ public sealed partial class TownSeller
     /// <param name="clock">The waits.</param>
     /// <param name="rules">The gear rules: upgrades, slots, scores, what the mercenary would wear.</param>
     /// <param name="selling">What is sold, and why not.</param>
-    /// <param name="wishes">What she wants now: kept.</param>
+    /// <param name="wishes">What the character wants now: kept.</param>
     /// <param name="stash">The treasures a better one replaced, to sell.</param>
     /// <param name="shops">The vendor's shop opened.</param>
     /// <param name="sale">Each item sold in the open shop.</param>
     /// <param name="identifier">The leftovers identified.</param>
-    /// <param name="roles">Her, the act's town, the field's mode, the dialog closed, the failures pictured.</param>
+    /// <param name="roles">Them, the act's town, the field's mode, the dialog closed, the failures pictured.</param>
     /// <param name="logger">The log lines.</param>
     public TownSeller(GameReader reader, IGameClock clock, GearEvaluator rules, SellPolicy selling, IWishList wishes,
         StashService stash, ShopService shops, LootSale sale, IdentifyService identifier,
@@ -60,18 +60,18 @@ public sealed partial class TownSeller
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>Who she sells to in the town (Larzuk out of town).</summary>
+    /// <summary>Who the character sells to in the town (Larzuk out of town).</summary>
     /// <param name="town">The town.</param>
     // (TownNpcs' buyer; Larzuk out of town, the old switch's default.)
     public static MonsterId BuyerIn(AreaId town) => TownNpcs.Of(town)?.Buyer ?? MonsterId.Larzuk;
 
     /// <summary>
-    /// Whether a carried runeword is of no use: not to the mercenary, and she cannot wear it, or wears better (then only
+    /// Whether a carried runeword is of no use: not to the mercenary, and the character cannot wear it, or wears better (then only
     /// with the mercenary there to ask about). (A Helm's and a Hard Leather's, worn once and replaced, were carried for ever.)
     /// </summary>
-    /// <param name="canWear">Whether she can wear it.</param>
-    /// <param name="upgrade">Whether it is better than what she wears.</param>
-    /// <param name="mercenaryUpgrade">Whether it is better than what the mercenary wears; null when he is not there.</param>
+    /// <param name="canWear">Whether the character can wear it.</param>
+    /// <param name="upgrade">Whether it is better than what the character wears.</param>
+    /// <param name="mercenaryUpgrade">Whether it is better than what the mercenary wears; null when they are not there.</param>
     public static bool RunewordOfNoUse(bool canWear, bool upgrade, bool? mercenaryUpgrade) =>
         mercenaryUpgrade != true && (!canWear || (!upgrade && mercenaryUpgrade == false));
 
@@ -86,7 +86,7 @@ public sealed partial class TownSeller
     {
         ArgumentNullException.ThrowIfNull(ui);
         // (What is kept, and how much of it, is the wish list's: the spare potions and thawing potions of the plan, a stack of
-        // keys, the gems for the cube, the best base for each runeword, gear for her and the mercenary. All else is sold: the
+        // keys, the gems for the cube, the best base for each runeword, gear for them and the mercenary. All else is sold: the
         // loot, the loose scrolls beside their tome, a runeword neither can use, a treasure a better one replaced in the stash.)
         var toSell = Carried().Where(i => i.Class != ItemId.Gold && _wishes.For(i) is null
                 && (i.IsIdentified || i.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted) || _stash.ToSell.Contains(i.Id))).ToList();
@@ -94,9 +94,9 @@ public sealed partial class TownSeller
         foreach (var kept in Carried().Where(i => toSell.All(t => t.Id != i.Id) && _rules.SlotOf(i) != GearSlot.None && !i.IsQuestItem && _selling.ExplainOnce(i.Id)))
             Log(_logger, $"Carried, not sold: the {kept.Quality} {kept.Class}: {(_wishes.For(kept) is { } wish ? wish.Reason : "not identified yet")}.");
         foreach (var item in toSell.Where(i => i.IsRuneword))
-            Log(_logger, $"The runeword {item.Class} is wanted by none of the wish list's rules (not better than what she or the mercenary wears): sold.");
-        // (Whatever gold she has: her bag holds nothing but what she needs when she leaves the town. A normal Plate Mail was
-        // carried for hours, and her armour could not come off for Charsi's imbue, nor a big item be picked up.)
+            Log(_logger, $"The runeword {item.Class} is wanted by none of the wish list's rules (not better than what the character or the mercenary wears): sold.");
+        // (Whatever gold the character has: their bag holds nothing but what the character needs when the character leaves the town. A normal Plate Mail was
+        // carried for hours, and their armour could not come off for Charsi's imbue, nor a big item be picked up.)
         if (toSell.Count == 0)
             return;
 
@@ -115,7 +115,7 @@ public sealed partial class TownSeller
     /// What is given up for the free 2 by 4 block sold rather than dropped (before
     /// <see cref="InventoryPacker.KeepReserveAsync"/> drops what is left): the gear the shops' new one replaced since the
     /// sale first. (Run 2626: the Light Plated Boots and Chain Boots just replaced, and a magic Grand Charm, dropped in town
-    /// while she farmed for gold, and the charm picked up again on the way out, to be dropped at the next visit.)
+    /// while the character farmed for gold, and the charm picked up again on the way out, to be dropped at the next visit.)
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>

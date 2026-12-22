@@ -6,8 +6,8 @@ namespace D2Dotnet.Automation.Movement;
 /// <summary>
 /// A cast at the ground (a Teleport, a Leap) goes at the ground only with no monster hovered: the game takes its hovered unit
 /// from the cursor on its next frame, and a cast while the monster aimed at a moment ago is still hovered goes at that monster
-/// and does not move her. (Travincal, Hell, run3378 02:27:42: the hop out of five Zealots at 58 % was cast with a Zealot
-/// hovered, did not move her, and she left the game.)
+/// and does not move them. (Travincal, Hell, run3378 02:27:42: the hop out of five Zealots at 58 % was cast with a Zealot
+/// hovered, did not move them, and the character left the game.)
 /// </summary>
 internal static class GroundCasts
 {

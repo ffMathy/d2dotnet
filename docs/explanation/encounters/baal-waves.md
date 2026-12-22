@@ -4,16 +4,16 @@
 
 ## The problem
 
-Baal sits on his throne and laughs while five waves of minions come out before it. Only when the last is dead does he leave,
+Baal sits on their throne and laughs while five waves of minions come out before it. Only when the last is dead does they leave,
 through a portal to the Worldstone Chamber. Most of the work is knowing *where* to stand and *what state* the waves are in:
 nothing in the game says it.
 
-## Where she stands
+## Where the character stands
 
 Beside the throne, 26 subtiles east and 15 south of it, or the nearest open ground to that. The waves appear in front of it:
-waiting there, the fourth came out on top of her and killed her.
+waiting there, the fourth came out on top of them and killed them.
 
-Between the waves she does not pick anything up, for the same reason: the loot lies where the next wave comes out. It is
+Between the waves the character does not pick anything up, for the same reason: the loot lies where the next wave comes out. It is
 collected when the portal is open.
 
 ## Knowing the state
@@ -21,20 +21,20 @@ collected when the portal is open.
 | Question | How it is answered |
 | --- | --- |
 | Have the waves begun? | A wave's leader (a superunique) was seen, alive or dead. Kept for a quarter of an hour, so over a trip to town. |
-| No wave yet? | After 8 quiet seconds she clears the throne room: a monster left there holds the first wave back. |
-| A wave not over? | After 20 quiet seconds she seeks out the nearest straggler, however far it went. |
-| Monsters near, but nothing happens? | No input for 8 seconds means they are out of reach: she walks up to them. |
-| Is his portal open? | The portal is there from the start, closed. It counts as open when Baal is not on his throne, seen from close by. |
+| No wave yet? | After 8 quiet seconds the character clears the throne room: a monster left there holds the first wave back. |
+| A wave not over? | After 20 quiet seconds the character seeks out the nearest straggler, however far it went. |
+| Monsters near, but nothing happens? | No input for 8 seconds means they are out of reach: the character walks up to them. |
+| Is their portal open? | The portal is there from the start, closed. It counts as open when Baal is not on their throne, seen from close by. |
 
-The third answer comes from minions that followed her to her town portal and stayed there; the fourth from a leader behind a
-pillar, beside whom she stood for 90 seconds. Their life is no sign of a fight, as it comes back; her own input is.
+The third answer comes from minions that followed them to their town portal and stayed there; the fourth from a leader behind a
+pillar, beside whom the character stood for 90 seconds. Their life is no sign of a fight, as it comes back; their own input is.
 
 The waves get twelve minutes. Then the try is given up as stuck.
 
-## Baal himself
+## Baal themselves
 
-Through the portal, the Worldstone Chamber is explored until he is in sight, and the [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter) fights him. Both levels are
-hit-and-run levels, so a town portal stands first, and a retreat keeps what he lost. If she comes back to the chamber, the
+Through the portal, the Worldstone Chamber is explored until they are in sight, and the [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter) fights them. Both levels are
+hit-and-run levels, so a town portal stands first, and a retreat keeps what they lost. If the character comes back to the chamber, the
 waves are skipped.
 
 ## State

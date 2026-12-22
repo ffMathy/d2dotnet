@@ -10,7 +10,7 @@ public sealed class ShopPricesTests
     private static GameDatabase Data => GoldenGame.Install!.Data;
 
     // (Fara's shop, 19 December 2026: "Light Healing Potion | Cost: 67" and "Light Mana Potion | Cost: 135", Radament's
-    // reward had; npc.txt lowers her prices to 922/1024 for it.)
+    // reward had; npc.txt lowers their prices to 922/1024 for it.)
     [GoldenTheory]
     [InlineData("hp2", true, 67)]
     [InlineData("mp2", true, 135)]

@@ -5,14 +5,14 @@ namespace D2Dotnet.Automation.Items;
 
 // A runeword is for good: the cube's recipe that empties sockets (Hel, a Scroll of Town Portal and the item) gives the base
 // back but destroys the runes in it (maxroll.gg, "Horadric Cube Recipes"; Blizzard's forum, "How do I remove the runes from a
-// socketed runeword?"; PC Gamer's recipe list). So a runeword her runes make only once is not put in a poor base when a far
+// socketed runeword?"; PC Gamer's recipe list). So a runeword their runes make only once is not put in a poor base when a far
 // better one can be bought here; with runes for another, it is made now and made again in the better base when one comes.
 public sealed partial class RunewordPlanner
 {
     /// <summary>How much more the best base a shop sells here must add before a runeword waits for it.</summary>
     public const double WaitWhenBetterBy = 1.5;
 
-    /// <summary>The longest a runeword waits for a better base (in this run of the bot) before it is made in what she has.</summary>
+    /// <summary>The longest a runeword waits for a better base (in this run of the bot) before it is made in what the character has.</summary>
     public static readonly TimeSpan LongestWait = TimeSpan.FromHours(1);
 
     private readonly Dictionary<string, DateTime> _waitingSince = new(StringComparer.Ordinal);
@@ -61,7 +61,7 @@ public sealed partial class RunewordPlanner
 
     // True while a wait named by key has lasted less than LongestWait; its first ask starts it. (Runes kept for a better
     // runeword whose base never came kept Malice out of a Barbarian's hands for good: Steel waited for a Bastard Sword with
-    // two sockets through all of Act 2 and into Act 3, while he swung a Grand Scepter of 8 to 18 and missed, run3700.)
+    // two sockets through all of Act 2 and into Act 3, while they swung a Grand Scepter of 8 to 18 and missed, run3700.)
     private bool KeepsWaiting(string key)
     {
         _waitingSince.TryAdd(key, UtcNow);

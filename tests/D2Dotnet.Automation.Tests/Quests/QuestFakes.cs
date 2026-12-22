@@ -27,8 +27,8 @@ namespace D2Dotnet.Automation.Tests.Quests;
 // evaluator out of Act1QuestsTests, for Act 2's, with what Act 2 borrows besides. Stage 56: what Act 3 borrows besides.
 // Stage 69, step 15: the ILegacyQuestSteps and ILegacyEquipment seams are retired; the fake of them became fakes of the
 // roles the real QuestServices takes (the travel, the walk, the grid, the explore, the fights, the objects, the presets,
-// the pick-up, what she carries, the NPCs, the area waits, the waypoint, the cube and the quest weapons' clicks), the
-// game's reads a GameReader over the fake game, her read through a heartbeat, and the trail a real ProofTrail whose
+// the pick-up, what the character carries, the NPCs, the area waits, the waypoint, the cube and the quest weapons' clicks), the
+// game's reads a GameReader over the fake game, their read through a heartbeat, and the trail a real ProofTrail whose
 // moments are noted as before ("Proof ..."). Services makes the real QuestServices over them. Step 16: the ILegacyActQuests
 // seam is retired too; the act quests' fake, FakeActBot, is this one, with fakes of the ActQuestRoles' roles.)
 
@@ -47,14 +47,14 @@ internal sealed class ListLogger : ILogger
 /// <summary>
 /// The SampleBot's steps over a <see cref="FakeGameState"/>: each read is the state's last snapshot; each step is kept
 /// in <see cref="Calls"/> and answered in the state as the game would (a container clicked drops its item, a pick-up
-/// carries what lies within reach, a portal takes her, the cube makes its output).
+/// carries what lies within reach, a portal takes them, the cube makes its output).
 /// </summary>
 internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlayerGrid, ILevelExplorer, INearbyFight, IBossFight, IObjectUse,
     ILevelPresets, IQuestLoot, ICarriedItems, INpcTalk, IAreaTransitionWaiter, IWaypointActivation, ITransmuter, IWeaponSwap, IScreenshots,
     IActMap, IWalkableGround, IWaypointRegistry, INewGames, ICinematics, INpcMenu, INpcDialogOpener, IGameInput, IQuestLogProof, IRewardAnvil, IMonsterFight,
     ITownPortalHere, IQuestPanels, ICursorClearer, IManaTopUp, IHurtCheck
 {
-    /// <summary>Where she stands at first.</summary>
+    /// <summary>Where the character stands at first.</summary>
     public static readonly Point Start = new(1000, 1000);
 
     private readonly MapGrid _grid =
@@ -66,7 +66,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     public FakeQuestBot(AreaId area)
     {
         Reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
-        Heart = FakeGame.Heart(() => Her);
+        Heart = FakeGame.Heart(() => Character);
         var events = new AutomationEventBus();
         Trail = new ProofTrail(this, events, new AreaArrivalGuard(events));
         // (The moments the trail is asked to picture, noted as the seam's Proof was.)
@@ -75,7 +75,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         {
             Class = CharacterClass.Sorceress,
             IsMainPlayer = true,
-            Name = "Her",
+            Name = "Them",
             Area = area,
             Position = Start,
             Stats = new StatList([new Stat(StatId.Level, 30)]),
@@ -89,7 +89,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     /// <summary>The game's reads, from <see cref="Game"/>.</summary>
     public GameReader Reader { get; }
 
-    /// <summary>Her, read through a heartbeat with no guards.</summary>
+    /// <summary>Them, read through a heartbeat with no guards.</summary>
     public HeartbeatPlayer Heart { get; }
 
     /// <summary>The trail, its moments noted in <see cref="Calls"/>.</summary>
@@ -124,13 +124,13 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     /// <summary>What the field is played for.</summary>
     public FieldMode Field { get; } = new();
 
-    /// <summary>The profile she plays with.</summary>
+    /// <summary>The profile the character plays with.</summary>
     public CharacterProfile Profile { get; set; } = Profiles.FireSorceress;
 
     /// <summary>Bosses no fight kills.</summary>
     public HashSet<UnitId> Undying { get; } = [];
 
-    /// <summary>The highest fire resistance her fire hurts a monster through; null: not asked.</summary>
+    /// <summary>The highest fire resistance their fire hurts a monster through; null: not asked.</summary>
     public int? FireHurtsUpTo { get; set; }
 
     bool IHurtCheck.CanHurt(MainPlayer player, Monster target)
@@ -143,9 +143,9 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     }
 
     // (Each act's areas are numbered from its town on.)
-    public AreaId Town => TownNpcs.All.Last(t => t.Town <= Her.Area).Town;
+    public AreaId Town => TownNpcs.All.Last(t => t.Town <= Character.Area).Town;
 
-    private MainPlayer Her => Game.Snapshot.Player!;
+    private MainPlayer Character => Game.Snapshot.Player!;
 
     private List<Item> Items => Game.Snapshot.Inventory.Items.ToList();
 
@@ -157,7 +157,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
                 this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Folder = Folder, KilledHere = (area, kind) => Killed.Contains((area, kind)) },
             equipment ? new EquipmentService(Heart, this, Store) : null, logger);
 
-    /// <summary>The kinds her fights killed in an area this game.</summary>
+    /// <summary>The kinds their fights killed in an area this game.</summary>
     public HashSet<(AreaId, MonsterId)> Killed { get; } = [];
 
     public T Read<T>(string read) => (T)(read switch
@@ -187,11 +187,11 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     public void DropOnGround(ItemId item, Point at) =>
         SetItems([.. Items, new Item { Id = new UnitId(_nextItem++), Class = item, Location = ItemLocation.Ground, Position = at }]);
 
-    public void StandAt(Point at) => Put("MainPlayer", Her with { Position = at });
+    public void StandAt(Point at) => Put("MainPlayer", Character with { Position = at });
 
     public ItemId? Worn() => Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped)?.Class;
 
-    public MainPlayer Player() => Her;
+    public MainPlayer Player() => Character;
 
     public MainPlayer? ReadPlayer() => Game.Snapshot.Player;
 
@@ -206,7 +206,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     public void TravelTo(AreaId area)
     {
         Calls.Add($"TravelTo {area}");
-        Put("MainPlayer", Her with { Area = area });
+        Put("MainPlayer", Character with { Area = area });
     }
 
     /// <summary>Walks that end where they began (held at a ledge, a pillar).</summary>
@@ -216,13 +216,13 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     {
         Calls.Add($"WalkTo ({target.X}, {target.Y}) within {arriveWithin}");
         if (!WalksGoNowhere)
-            Put("MainPlayer", Her with { Position = target });
+            Put("MainPlayer", Character with { Position = target });
     }
 
     public void GoTo(Point target, int arriveWithin, Func<bool>? until = null)
     {
         Calls.Add($"GoTo ({target.X}, {target.Y}) within {arriveWithin}");
-        Put("MainPlayer", Her with { Position = target });
+        Put("MainPlayer", Character with { Position = target });
         OnGoTo?.Invoke();
     }
 
@@ -251,9 +251,9 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     {
         Calls.Add($"UseObject {objectClass}");
         if (Drops.TryGetValue(objectClass, out var drop))
-            DropOnGround(drop, Her.Position);
+            DropOnGround(drop, Character.Position);
         if (PortalsTo.TryGetValue(objectClass, out var to))
-            Put("MainPlayer", Her with { Area = to });
+            Put("MainPlayer", Character with { Area = to });
         Put("Objects", ReadObjects().Select(o => o.Class == objectClass ? o with { Mode = 2 } : o).ToList());
         OnUse?.Invoke(objectClass);
         return until?.Invoke() ?? true;
@@ -262,7 +262,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     public void PickUpNearby(int range)
     {
         Calls.Add($"PickUpNearby {range}");
-        SetItems(Items.Select(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(Her.Position) <= range
+        SetItems(Items.Select(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(Character.Position) <= range
             ? i with { Location = ItemLocation.Inventory } : i).ToList());
     }
 
@@ -281,7 +281,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     public bool WaitForArea(AreaId area, int seconds)
     {
         Calls.Add($"WaitForArea {area} {seconds}");
-        return Her.Area == area;
+        return Character.Area == area;
     }
 
     public void ActivateWaypointHere() => Calls.Add("ActivateWaypointHere");
@@ -476,13 +476,13 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     public void SetQuest(QuestId quest, QuestStatus status) =>
         Put("Quests", new Dictionary<QuestId, QuestStatus>(Game.Snapshot.Quests) { [quest] = status });
 
-    public void SetStats(int energy, int statPoints) => Put("MainPlayer", Her with
+    public void SetStats(int energy, int statPoints) => Put("MainPlayer", Character with
     {
         Stats = new StatList([new Stat(StatId.Level, 30), new Stat(StatId.StatPoints, statPoints), new Stat(StatId.Energy, energy)]),
         BaseStats = new StatList([new Stat(StatId.Level, 30), new Stat(StatId.Energy, energy)]),
     });
 
-    public void MoveTo(AreaId to) => Put("MainPlayer", Her with { Area = to });
+    public void MoveTo(AreaId to) => Put("MainPlayer", Character with { Area = to });
 
     public void CarryItem(Item item) => SetItems([.. Items, item]);
 
@@ -618,7 +618,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
 
     // ---- Act 2 (stage 55) ----
 
-    /// <summary>The act whose map she is in (Act 2 unless set).</summary>
+    /// <summary>The act whose map the character is in (Act 2 unless set).</summary>
     public ActId Act { get; set; } = ActId.Act2;
 
     /// <summary>The levels whose map places an object, and which.</summary>
@@ -631,7 +631,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
 
     public Item? OnCursor { get; private set; }
 
-    /// <summary>Where her town portal takes her back to from town (none when she has no portal).</summary>
+    /// <summary>Where their town portal takes them back to from town (none when the character has no portal).</summary>
     public AreaId? PortalBackTo { get; set; }
 
     GeneratedAct IActMap.Act => new() { Act = Act, Difficulty = On };
@@ -719,7 +719,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     public void ImbueDrop(string why)
     {
         Calls.Add($"ImbueDrop {why}");
-        // (Into the orifice's slot: no longer hers.)
+        // (Into the orifice's slot: no longer theirs.)
         if (OnCursor is { } held)
             SetItems(Items.Where(i => i.Id != held.Id).ToList());
     }
@@ -738,7 +738,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
 
     // ---- Act 3 (stage 56) ----
 
-    /// <summary>What a mana top-up does (the potions drunk, her mana up).</summary>
+    /// <summary>What a mana top-up does (the potions drunk, their mana up).</summary>
     public Action<int>? OnTopUpMana { get; set; }
 
     /// <summary>What a right click on an item of the inventory does (the Potion of Life drunk: gone).</summary>

@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Combat;
 // melee the IAttackStrategy's. Stage 43: only for a build whose melee is a fallback (CombatStyle.MeleeIsFallback, section
 // 6.3), so it can no longer gut a melee build; every built-in profile's is, so nothing changes for them.
 
-/// <summary>Past Normal, no skill of hers hurts the target and others are about: not with the staff among them.</summary>
+/// <summary>Past Normal, no skill of theirs hurts the target and others are about: not with the staff among them.</summary>
 public sealed class CasterMeleeGiveUp : IFightTactic
 {
     private readonly MonsterQueries _monsters;
@@ -26,7 +26,7 @@ public sealed class CasterMeleeGiveUp : IFightTactic
     /// <param name="attack">Whether the attack would be the staff.</param>
     /// <param name="acts">The act's generated map.</param>
     /// <param name="logger">The log lines.</param>
-    /// <param name="profiles">Whether her melee is a fallback (the built-in profiles when none is given).</param>
+    /// <param name="profiles">Whether their melee is a fallback (the built-in profiles when none is given).</param>
     public CasterMeleeGiveUp(MonsterQueries monsters, IAttackStrategy attack, IActMap acts, ILogger? logger = null,
         ICharacterProfileProvider? profiles = null)
     {
@@ -60,7 +60,7 @@ public sealed class CasterMeleeGiveUp : IFightTactic
         if (!style.SwingsWithoutSkills(_acts.KnownAct?.Difficulty) && _attack.Melees(player, monster)
             && _monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id) >= 2)
         {
-            CombatLog.Line(_logger, $"{name} {id.Value}: no skill of hers hurts it (mana {player.GetStat(StatId.Mana)}), and {_monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id)} others about: not with the staff, left alone.");
+            CombatLog.Line(_logger, $"{name} {id.Value}: no skill of theirs hurts it (mana {player.GetStat(StatId.Mana)}), and {_monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id)} others about: not with the staff, left alone.");
             return TacticResult.End("gave up");
         }
 

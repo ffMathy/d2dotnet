@@ -4,13 +4,13 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// What she buys for herself: what the best whole outfit gains by it, two pieces together included, against the price.
+// What the character buys for themselves: what the best whole outfit gains by it, two pieces together included, against the price.
 public sealed partial class BaseHunter
 {
     // Purchases at one vendor: one for each place of the body at most.
     private const int MostAtOneVendor = 4;
 
-    /// <summary>The best outfit of all she has and what is on offer; null: each item against what she wears in its place.</summary>
+    /// <summary>The best outfit of all the character has and what is on offer; null: each item against what the character wears in its place.</summary>
     public OutfitPlanner? Outfits { get; init; }
 
     private async Task<bool> BuyOutfitAsync(GameUi ui, MonsterId vendor, IReadOnlyList<Item> goods, Func<int> mayCost, CancellationToken cancellationToken)
@@ -56,13 +56,13 @@ public sealed partial class BaseHunter
                 bought = true;
             }
 
-            Log(_logger, $"From {vendor}'s shop for {best.Price:N0} gold: {string.Join(" and ", best.Items.Select(outfits.NameOf))} for her: {best.Gain.Why} (the outfit {best.Gain.Gain:+0;-0}).");
+            Log(_logger, $"From {vendor}'s shop for {best.Price:N0} gold: {string.Join(" and ", best.Items.Select(outfits.NameOf))} for them: {best.Gain.Why} (the outfit {best.Gain.Gain:+0;-0}).");
         }
 
         return bought;
     }
 
-    // The goods that alone, or the two that together in her hands, make her best outfit clearly better: the best few of each place.
+    // The goods that alone, or the two that together in their hands, make their best outfit clearly better: the best few of each place.
     private List<Item> Worthwhile(OutfitPlanner outfits, MainPlayer player, List<Item> items, List<Item> goods)
     {
         var wearable = goods.Where(g => _rules.SlotOf(g) != GearSlot.None).ToList();

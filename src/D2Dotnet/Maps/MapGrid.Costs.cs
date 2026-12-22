@@ -25,7 +25,7 @@ public sealed partial class MapGrid
     // The most hops a landing on dear ground is worth avoiding by: so many more are as long as a fight's cast or two.
     private const float MostHopsRound = 4;
 
-    // What landing there costs, in hops. She stands at a landing about as long as a hop takes: three steps' time, both, so the
+    // What landing there costs, in hops. The character stands at a landing about as long as a hop takes: three steps' time, both, so the
     // steps a step there is worth are the hops a landing is.
     private float LandingCost(Point landing) => _costs is null ? 0 : Math.Min(MostHopsRound, _costs[landing]);
 

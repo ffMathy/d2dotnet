@@ -5,7 +5,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 4 of the commands (.claude/rules/actions-as-commands.md): her ways through the world as commands. The roles that
+// Stage 4 of the commands (.claude/rules/actions-as-commands.md): their ways through the world as commands. The roles that
 // go them (IWalker, ITraveler, IWaypointActivation, ILevelExplorer) are what the handlers take, so a role a user registers
 // still goes the way; the panel's task is the role's own ("walking to Akara", "the way into the Tower Cellar"). Each
 // handler awaits the role's method in the sender's run, so its marks nest there.
@@ -35,7 +35,7 @@ public sealed record GoTo(Point Target, int ArriveWithin, string What = "", Func
 /// <param name="Force">Clicked again even when it is on record.</param>
 public sealed record ActivateWaypoint(bool Force = false);
 
-/// <summary>The waypoint she stands by clicked, to put it on record.</summary>
+/// <summary>The waypoint the character stands by clicked, to put it on record.</summary>
 public sealed record ActivateWaypointHere;
 
 /// <summary>The level explored, room by room, until <paramref name="Until"/> holds or all of it is seen.</summary>

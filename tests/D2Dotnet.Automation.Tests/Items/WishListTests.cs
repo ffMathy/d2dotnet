@@ -12,7 +12,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Items;
 
 /// <summary>
-/// The wish list: what each thing she has is wanted for, how many of a kind, and that what is wanted is neither sold nor
+/// The wish list: what each thing the character has is wanted for, how many of a kind, and that what is wanted is neither sold nor
 /// dropped, whoever asks. ("Clearing out the inventory should not mean selling or removing stuff the bot needs.")
 /// </summary>
 public sealed class WishListTests
@@ -23,14 +23,14 @@ public sealed class WishListTests
     public void Of_the_bases_for_one_runeword_the_best_is_kept_and_a_second_is_sold()
     {
         var (runes, first, second) = (Runes(ItemId.TirRune, ItemId.RalRune), Base("sst", 2, 20, 0), Base("sst", 2, 21, 1));
-        // (She holds more than a plain staff: as it is, neither is worn.)
+        // (The character holds more than a plain staff: as it is, neither is worn.)
         var held = Of("dir", 9, new Stat(StatId.AllSkills, 1)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Equipped };
         var bank = new Bank([.. runes, first, second, held]);
         var wishes = bank.Get<IWishList>();
         bank.Get<GearEvaluator>().IsRunewordBase ??= bank.Get<WishList>().IsWantedBase;
-        Assert.Equal(new Wish(WishKind.Base, "a base for her Leaf"), wishes.For(first));
+        Assert.Equal(new Wish(WishKind.Base, "a base for their Leaf"), wishes.For(first));
         Assert.Null(wishes.For(second));
-        // One more on the ground is none of hers either; without the runes none is wanted.
+        // One more on the ground is none of theirs either; without the runes none is wanted.
         Assert.False(bank.Get<WishList>().IsWantedBase(second with { Id = new UnitId(30), Location = ItemLocation.Ground }));
         Assert.False(new Bank(first).Get<WishList>().IsWantedBase(first));
     }
@@ -39,35 +39,35 @@ public sealed class WishListTests
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Amazon)]
     [InlineData(CharacterClass.Barbarian)]
-    public void Armour_she_can_wear_a_few_levels_on_is_kept_the_best_one_and_far_off_none(CharacterClass characterClass)
+    public void Armour_the_character_can_wear_a_few_levels_on_is_kept_the_best_one_and_far_off_none(CharacterClass characterClass)
     {
         Item Crown(uint id, int levels, int resist) => Of("crn", id, new Stat(StatId.Defense, 45), new Stat(StatId.LevelRequire, levels), new Stat(StatId.LightningResist, resist),
             new Stat(StatId.FireResist, resist), new Stat(StatId.MaxLife, resist)) with { Quality = ItemQuality.Rare, Location = ItemLocation.Inventory };
         var worn = Of("cap", 8, new Stat(StatId.Defense, 3)) with { Location = ItemLocation.Equipped };
-        // (She is level 58; a crown asks for 29 or so of itself.)
+        // (The character is level 58; a crown asks for 29 or so of itself.)
         var itself = Data.FindItem("crn")!.RequiredLevel;
         var (soon, lesser, far) = (Crown(20, 62 - itself, 40), Crown(21, 62 - itself, 20), Crown(22, 80 - itself, 60));
         var wishes = new Bank(characterClass, [worn, soon, lesser, far]).Get<IWishList>();
-        Assert.Equal(new Wish(WishKind.LaterGear, "better than what she wears, in a few levels"), wishes.For(soon));
+        Assert.Equal(new Wish(WishKind.LaterGear, "better than what the character wears, in a few levels"), wishes.For(soon));
         Assert.Null(wishes.For(lesser));
         Assert.Null(wishes.For(far));
     }
 
-    // (15 December 2026: two resistance rings kept for hours as "better than what she wears" and never put on: by the worn set
-    // alone they were, with her charms her fire resistance was at its cap and the outfit was worse.)
+    // (15 December 2026: two resistance rings kept for hours as "better than what the character wears" and never put on: by the worn set
+    // alone they were, with their charms their fire resistance was at its cap and the outfit was worse.)
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Barbarian)]
-    public void A_ring_better_only_without_her_charms_is_not_kept_as_better_than_what_she_wears(CharacterClass characterClass)
+    public void A_ring_better_only_without_their_charms_is_not_kept_as_better_than_what_the_character_wears(CharacterClass characterClass)
     {
         var worn = Of("rin", 8, new Stat(StatId.MaxLife, 10)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Equipped };
         var other = Of("rin", 9, new Stat(StatId.MaxLife, 10)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Equipped, Position = new Point(7, 0) };
         var ring = Of("rin", 20, new Stat(StatId.FireResist, 30)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory };
         var charm = Of("cm3", 21, new Stat(StatId.FireResist, 200)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory };
         var without = new Bank(characterClass, [worn, other, ring]);
-        Assert.Equal(new Wish(WishKind.Gear, "better than what she wears"), without.Get<IWishList>().For(ring));
+        Assert.Equal(new Wish(WishKind.Gear, "better than what the character wears"), without.Get<IWishList>().For(ring));
         var with = new Bank(characterClass, [worn, other, ring, charm]);
-        Assert.NotEqual(new Wish(WishKind.Gear, "better than what she wears"), with.Get<IWishList>().For(ring));
+        Assert.NotEqual(new Wish(WishKind.Gear, "better than what the character wears"), with.Get<IWishList>().For(ring));
     }
 
     [GoldenFact]
@@ -134,17 +134,17 @@ public sealed class WishListTests
     }
 
     [GoldenFact]
-    public void What_she_looks_for_is_open_until_she_has_it()
+    public void What_the_character_looks_for_is_open_until_the_character_has_it()
     {
         var bank = new Bank(Runes(ItemId.TirRune, ItemId.RalRune));
         var wishes = bank.Get<IWishList>();
         wishes.Refresh();
-        Assert.Contains(wishes.Open, o => o.Kind == WishKind.Base && o.Reason == "for her Leaf");
+        Assert.Contains(wishes.Open, o => o.Kind == WishKind.Base && o.Reason == "for their Leaf");
         Assert.Contains(wishes.Open, o => o.Kind == WishKind.Key);
         bank.Game.Inventory = new Inventory { Items = [.. bank.Game.Inventory.Items, Base("sst", 2, 20, 0)] };
         wishes.Refresh();
-        Assert.DoesNotContain(wishes.Open, o => o.Kind == WishKind.Base && o.Reason == "for her Leaf");
-        Assert.Equal("for her Leaf", wishes.Reasons[new UnitId(300)].Reason);
+        Assert.DoesNotContain(wishes.Open, o => o.Kind == WishKind.Base && o.Reason == "for their Leaf");
+        Assert.Equal("for their Leaf", wishes.Reasons[new UnitId(300)].Reason);
     }
 
     // ---- No way round the guard ----

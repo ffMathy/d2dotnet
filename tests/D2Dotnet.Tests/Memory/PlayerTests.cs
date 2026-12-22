@@ -60,7 +60,7 @@ public sealed class PlayerTests
     public void MainPlayerFlag_IsThePointerAt0x70_EvenAtA64KiBBoundary()
     {
         // A live game had 0x2BCADD40000 there (a new game after a death): its low 16 bits are 0, and a 16-bit read found
-        // no main player, so "not in a game" while she stood in town.
+        // no main player, so "not in a game" while the character stood in town.
         var image = new GameImage();
         var unit = image.AddPlayer(new PlayerSpec { UnitId = 1, Name = "P" });
         var inventory = image.Memory.ReadU64(unit + 0x90);
@@ -369,7 +369,7 @@ public sealed class PlayerTests
     public void IsPlayerInWorld_WithoutAMainPlayer_IsFalse() => Assert.False(new GameImage().Reader().IsPlayerInWorld());
 
     [Fact]
-    // (An item's Cloak of Shadows at 13 in charges read as her points, over her 1: run3827, 22 December 2026.)
+    // (An item's Cloak of Shadows at 13 in charges read as their points, over their 1: run3827, 22 December 2026.)
     public void A_skill_s_points_come_from_its_entry_without_charges()
     {
         var points = new SkillPoints(1, 0, 0);

@@ -9,9 +9,9 @@ namespace D2Dotnet.Automation.Survival;
 public sealed class RetreatOptions
 {
     /// <summary>
-    /// The levels fought hit and run from her own standing portal (out through it when life runs low, back with the foes
+    /// The levels fought hit and run from their own standing portal (out through it when life runs low, back with the foes
     /// still hurt, since a level with no player in it stands still): the act bosses' lairs, and Travincal, where the High
-    /// Council's fire killed her three times in a row at level 28. A retreat from one never avoids it, and the town visit
+    /// Council's fire killed them three times in a row at level 28. A retreat from one never avoids it, and the town visit
     /// after it is a quick one.
     /// </summary>
     public ISet<AreaId> HitAndRunAreas { get; init; } = new HashSet<AreaId>

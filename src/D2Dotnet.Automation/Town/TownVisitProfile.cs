@@ -10,16 +10,16 @@ namespace D2Dotnet.Automation.Town;
 /// <summary>The names of the town tasks the default profiles run, in the words of TownChores' methods.</summary>
 public static class TownTaskNames
 {
-    /// <summary>Her corpse lying in town picked up (a run stopped while she was dead).</summary>
+    /// <summary>Their corpse lying in town picked up (a run stopped while the character was dead).</summary>
     public const string PickUpCorpse = nameof(PickUpCorpse);
 
-    /// <summary>What she carries logged (for seeing why a shop sells her nothing).</summary>
+    /// <summary>What the character carries logged (for seeing why a shop sells their nothing).</summary>
     public const string LogCarried = nameof(LogCarried);
 
     /// <summary>Quest items left in the stash or cube taken out.</summary>
     public const string RecoverQuestItems = nameof(RecoverQuestItems);
 
-    /// <summary>The runewords her runes make logged.</summary>
+    /// <summary>The runewords their runes make logged.</summary>
     public const string LogMakeableRunewords = nameof(LogMakeableRunewords);
 
     /// <summary>Unidentified items identified.</summary>
@@ -28,19 +28,19 @@ public static class TownTaskNames
     /// <summary>Unique and set items in the stash that are of use now taken out to be worn.</summary>
     public const string TakeStashedUpgrades = nameof(TakeStashedUpgrades);
 
-    /// <summary>Her own weapon back once Khalim's Will smashed the orb.</summary>
+    /// <summary>Their own weapon back once Khalim's Will smashed the orb.</summary>
     public const string WearOldWeapon = nameof(WearOldWeapon);
 
     /// <summary>Worn items repaired at the smith.</summary>
     public const string Repair = nameof(Repair);
 
-    /// <summary>Carried items that beat what she wears worn.</summary>
+    /// <summary>Carried items that beat what the character wears worn.</summary>
     public const string WearUpgrades = nameof(WearUpgrades);
 
     /// <summary>Set items that pay only together worn as a group.</summary>
     public const string WearSetGroup = nameof(WearSetGroup);
 
-    /// <summary>Items that beat what the mercenary wears given to him.</summary>
+    /// <summary>Items that beat what the mercenary wears given to them.</summary>
     public const string GearMercenary = nameof(GearMercenary);
 
     /// <summary>Surplus low runes put three into the next in the cube.</summary>
@@ -49,13 +49,13 @@ public static class TownTaskNames
     /// <summary>Unique and set items of no use now kept in the stash.</summary>
     public const string StoreTreasures = nameof(StoreTreasures);
 
-    /// <summary>What she has no use for now put in the stash once the runewords are made, so that she leaves with a clean bag (StashService.ClearBag).</summary>
+    /// <summary>What the character has no use for now put in the stash once the runewords are made, so that the character leaves with a clean bag (StashService.ClearBag).</summary>
     public const string ClearBag = nameof(ClearBag);
 
     /// <summary>Belt rows freed for healing potions.</summary>
     public const string FreeBeltForHealing = nameof(FreeBeltForHealing);
 
-    /// <summary>The mercenary hired, or brought back, when he is gone.</summary>
+    /// <summary>The mercenary hired, or brought back, when they are gone.</summary>
     public const string HireMercenary = nameof(HireMercenary);
 
     /// <summary>The belt refilled from the potions carried.</summary>
@@ -70,7 +70,7 @@ public static class TownTaskNames
     /// <summary>The NPC's dialog closed.</summary>
     public const string CloseDialog = nameof(CloseDialog);
 
-    /// <summary>The mercenary brought back with the sale's gold, when the gold was what he lacked.</summary>
+    /// <summary>The mercenary brought back with the sale's gold, when the gold was what they lacked.</summary>
     public const string HireWithSaleGold = nameof(HireWithSaleGold);
 
     /// <summary>Empty gear slots filled from the smith's goods.</summary>
@@ -79,16 +79,16 @@ public static class TownTaskNames
     /// <summary>The shops looked over for something better to wear.</summary>
     public const string InspectShops = nameof(InspectShops);
 
-    /// <summary>The ammunition her bow shoots bought and worn (stage 47).</summary>
+    /// <summary>The ammunition their bow shoots bought and worn (stage 47).</summary>
     public const string Ammunition = nameof(Ammunition);
 
-    /// <summary>A weapon with a curse's charges put on her weapon swap (stage 47: the Amazon's Wand of Lower Resistance).</summary>
+    /// <summary>A weapon with a curse's charges put on their weapon swap (stage 47: the Amazon's Wand of Lower Resistance).</summary>
     public const string WearOnSwap = nameof(WearOnSwap);
 
     /// <summary>Every reached town's shops looked over for a runeword's base.</summary>
     public const string HuntBases = nameof(HuntBases);
 
-    /// <summary>The runewords her runes make put in the bases carried.</summary>
+    /// <summary>The runewords their runes make put in the bases carried.</summary>
     public const string MakeRunewords = nameof(MakeRunewords);
 
     /// <summary>Crafted items made in the Horadric Cube, where the ingredients are there and the odds are worth them.</summary>
@@ -115,7 +115,7 @@ public static class TownTaskNames
     /// <summary>A block of the inventory kept free for loot.</summary>
     public const string KeepReserve = nameof(KeepReserve);
 
-    /// <summary>What she wears remembered, for a corpse to be known by.</summary>
+    /// <summary>What the character wears remembered, for a corpse to be known by.</summary>
     public const string RememberGear = nameof(RememberGear);
 
     /// <summary>The gold left over put in the stash.</summary>
@@ -140,7 +140,7 @@ public static class TownTaskNames
 public sealed record TownStep(string Task, string? Because = null)
 {
     /// <summary>
-    /// What she does meanwhile, as a player would say it, for the panel; null when nothing is seen of it (a line logged).
+    /// What the character does meanwhile, as a player would say it, for the panel; null when nothing is seen of it (a line logged).
     /// The default is the task's own (<see cref="TownTaskWords.Doing"/>).
     /// </summary>
     public string? Doing { get; init; } = TownTaskWords.Doing(Task);
@@ -166,10 +166,10 @@ public sealed class TownVisitProfile
     /// <summary>The steps, in order.</summary>
     public IReadOnlyList<TownStep> Steps { get; }
 
-    /// <summary>True when the visit happens only with her in her act's town (nothing is done elsewhere).</summary>
+    /// <summary>True when the visit happens only with them in their act's town (nothing is done elsewhere).</summary>
     public bool InTownOnly { get; init; } = true;
 
-    /// <summary>The visit made instead when her corpse lies in town (null: this one regardless).</summary>
+    /// <summary>The visit made instead when their corpse lies in town (null: this one regardless).</summary>
     public TownVisitProfile? WithCorpseInTown { get; init; }
 
     private const string Repairs = "worn items lose durability: repairs before gold goes elsewhere";
@@ -178,7 +178,7 @@ public sealed class TownVisitProfile
     private static readonly TownStep GearMercenaryStep = new(TownTaskNames.GearMercenary);
 
     /// <summary>
-    /// Everything, in TownChores.Run's order: her corpse, the quest items, identify, the stash's upgrades, repairs, the
+    /// Everything, in TownChores.Run's order: their corpse, the quest items, identify, the stash's upgrades, repairs, the
     /// upgrades worn, the mercenary geared, the cube's runes, the treasures stashed, the belt, the mercenary hired,
     /// keys merged, the loot sold, gear bought, the shops and every town's looked over, runewords made, potions and keys
     /// bought, the leftovers identified and sold, rejuvenations cubed, the inventory packed, and the gold stashed last
@@ -190,47 +190,47 @@ public sealed class TownVisitProfile
         new(TownTaskNames.RecoverQuestItems, "quest items left in the stash or cube, wanted carried"),
         new(TownTaskNames.LogMakeableRunewords),
         new(TownTaskNames.Identify, "unidentified items: to see whether they are worth keeping"),
-        // (A Spirit was made and not worn: no room in her bag for the staff it took off.)
-        new(TownTaskNames.StoreTreasures, "the bag cleared first: room for what she changes out of"),
-        new(TownTaskNames.TakeStashedUpgrades, "stashed items that beat what she wears"),
+        // (A Spirit was made and not worn: no room in their bag for the staff it took off.)
+        new(TownTaskNames.StoreTreasures, "the bag cleared first: room for what the character changes out of"),
+        new(TownTaskNames.TakeStashedUpgrades, "stashed items that beat what the character wears"),
         new(TownTaskNames.WearOldWeapon),
         new(TownTaskNames.Repair, Repairs),
-        new(TownTaskNames.WearUpgrades, "carried items that beat what she wears"),
+        new(TownTaskNames.WearUpgrades, "carried items that beat what the character wears"),
         new(TownTaskNames.WearSetGroup) { IfChanged = [WearUpgradesStep] },
         new(TownTaskNames.GearMercenary, "items that beat what the mercenary wears"),
         new(TownTaskNames.CubeUpgrades, "surplus low runes: three into the next in the cube"),
         new(TownTaskNames.StoreTreasures, "unique and set items of no use now: kept in the stash"),
         new(TownTaskNames.FreeBeltForHealing, "belt rows wanted for healing potions"),
         new(TownTaskNames.Repair, Repairs),
-        new(TownTaskNames.HireMercenary, "a mercenary wanted at her side: hired again if he is gone"),
+        new(TownTaskNames.HireMercenary, "a mercenary wanted at their side: hired again if they are gone"),
         new(TownTaskNames.RefillBelt, "the belt refilled with potions"),
         new(TownTaskNames.MergeKeys, "key stacks put together before selling"),
-        new(TownTaskNames.Sell, "loot of no use to her: sold for gold, room made"),
-        // (While she stands there: what she lacks is bought in the shop she sold in, not on a second walk back to it after the
+        new(TownTaskNames.Sell, "loot of no use to them: sold for gold, room made"),
+        // (While the character stands there: what the character lacks is bought in the shop the character sold in, not on a second walk back to it after the
         // round of the others. What the rest of the visit uses up is bought after it.)
         // (And that shop left open for the look over the shops, which begins there: closed first, it was opened again for 3 s.)
         new(TownTaskNames.BuyPotions),
-        new(TownTaskNames.HireWithSaleGold, "a mercenary wanted at her side: brought back with the sale's gold"),
+        new(TownTaskNames.HireWithSaleGold, "a mercenary wanted at their side: brought back with the sale's gold"),
         new(TownTaskNames.BuyMissingGear, "empty gear slots: filled from the smith's goods") { IfChanged = [new(TownTaskNames.CloseDialog), WearUpgradesStep] },
         // (Stage 47: a bow shoots from a quiver in the other hand.)
-        new(TownTaskNames.Ammunition, "her bow's arrows: a spare quiver carried, a full one in her other hand"),
+        new(TownTaskNames.Ammunition, "their bow's arrows: a spare quiver carried, a full one in their other hand"),
         new(TownTaskNames.InspectShops, "gold to spare: the shops looked over for something better to wear")
         {
             IfChanged = [new(TownTaskNames.CloseDialog), WearUpgradesStep, GearMercenaryStep],
         },
         new(TownTaskNames.CloseDialog),
-        new(TownTaskNames.HuntBases, "a runeword whose runes she has wants a base: every town's shops looked over")
+        new(TownTaskNames.HuntBases, "a runeword whose runes the character has wants a base: every town's shops looked over")
         {
             IfChanged = [WearUpgradesStep, GearMercenaryStep],
         },
-        // (Stage 47: the wand the look over the shops bought for her weapon swap.)
-        new(TownTaskNames.WearOnSwap, "a wand whose curse breaks immunities: put on her weapon swap"),
+        // (Stage 47: the wand the look over the shops bought for their weapon swap.)
+        new(TownTaskNames.WearOnSwap, "a wand whose curse breaks immunities: put on their weapon swap"),
         new(TownTaskNames.MakeRunewords) { IfChanged = [WearUpgradesStep, GearMercenaryStep] },
         // (After the runewords: their runes and gems go first.)
         new(TownTaskNames.CraftItems) { IfChanged = [WearUpgradesStep, GearMercenaryStep] },
-        // (Her old staff, off for the runeword just made or the find of the shops, not carried until the next visit.)
+        // (Their old staff, off for the runeword just made or the find of the shops, not carried until the next visit.)
         // (And a better find put where a worse one lay: that one sold in this visit, not carried to the next.)
-        new(TownTaskNames.ClearBag, "what she has just replaced, and all but charms and tools: kept in the stash")
+        new(TownTaskNames.ClearBag, "what the character has just replaced, and all but charms and tools: kept in the stash")
         {
             IfChanged = [new(TownTaskNames.Sell), new(TownTaskNames.CloseDialog)],
         },
@@ -250,22 +250,22 @@ public sealed class TownVisitProfile
 
     /// <summary>
     /// Back from a hit-and-run fight (healed already): something worn broken repaired (or replaced), the belt refilled,
-    /// her mercenary brought back if he is dead, potions bought only when it runs short (TownChores.Run with quick). With her corpse in town, the full visit.
+    /// their mercenary brought back if they are dead, potions bought only when it runs short (TownChores.Run with quick). With their corpse in town, the full visit.
     /// </summary>
     public static TownVisitProfile Quick { get; } = new("quick", [
         new(TownTaskNames.AnnounceQuickVisit),
         new(TownTaskNames.RepairBroken),
         new(TownTaskNames.ReplaceBroken),
-        // (Her mercenary brought back when he is dead: before a boss the trip home is made for him (MercenaryService.
-        // BringBackBeforeBoss), and a quick visit without him sent her back for him every 12 s, five tries of Andariel in a
-        // minute, run3669 22:08:28-22:08:52, 19 December 2026. Nothing done while he lives.)
-        // (Before the potions, as in the full visit: the trip for him was weighed with the upkeep kept, the potions then took
-        // 1,900 of it, and his resurrection waited for it again: off gold farming from the Chaos Sanctuary with three seals
+        // (Their mercenary brought back when they are dead: before a boss the trip home is made for them (MercenaryService.
+        // BringBackBeforeBoss), and a quick visit without them sent them back for them every 12 s, five tries of Andariel in a
+        // minute, run3669 22:08:28-22:08:52, 19 December 2026. Nothing done while they live.)
+        // (Before the potions, as in the full visit: the trip for them was weighed with the upkeep kept, the potions then took
+        // 1,900 of it, and their resurrection waited for it again: off gold farming from the Chaos Sanctuary with three seals
         // open, run3775 11:12:35-11:12:47, 21 December 2026.)
-        new(TownTaskNames.HireMercenary, "a mercenary wanted at her side: hired again if he is gone"),
+        new(TownTaskNames.HireMercenary, "a mercenary wanted at their side: hired again if they are gone"),
         new(TownTaskNames.RefillBelt),
         new(TownTaskNames.TopUpPotions),
-        // (Every try at a hard boss starts with a quick visit: run2778 made 12 and no whole one, and with 2.5 million she
+        // (Every try at a hard boss starts with a quick visit: run2778 made 12 and no whole one, and with 2.5 million the character
         // never gambled. What a gamble gave is identified, and sold when of no use, in the same visit.)
         new(TownTaskNames.Gamble, "over a million gold: rings, amulets and circlets gambled at the act's gambler")
         {
@@ -278,15 +278,15 @@ public sealed class TownVisitProfile
 
     /// <summary>
     /// A selling trip (no room left for loot): identified, what is better worn, the rest sold, keys merged, packed, the gold stashed; then back through
-    /// the portal to the loot (TownChores.SellingVisit; made wherever she is, as it was).
+    /// the portal to the loot (TownChores.SellingVisit; made wherever the character is, as it was).
     /// </summary>
     public static TownVisitProfile Selling { get; } = new("selling", [
         new(TownTaskNames.Identify),
-        // (What is better than what she or the mercenary wears is put on now: left for the next whole visit, rare Sharkskin
+        // (What is better than what the character or the mercenary wears is put on now: left for the next whole visit, rare Sharkskin
         // Boots were carried through two selling trips, 2026-12-14, neither worn nor sold.)
-        new(TownTaskNames.WearUpgrades, "carried items that beat what she wears"),
+        new(TownTaskNames.WearUpgrades, "carried items that beat what the character wears"),
         new(TownTaskNames.GearMercenary, "items that beat what the mercenary wears"),
-        // (The treasures she keeps make room in the stash, not at the vendor; what it has no room for is sold next.)
+        // (The treasures the character keeps make room in the stash, not at the vendor; what it has no room for is sold next.)
         new(TownTaskNames.StoreTreasures, "unique and set items of no use now: kept in the stash"),
         new(TownTaskNames.Sell),
         new(TownTaskNames.CloseDialog),

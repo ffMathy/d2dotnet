@@ -7,10 +7,10 @@ namespace D2Dotnet.Automation.Combat;
 // explorer asked of the SampleBot's bot through ILegacyWalk.FightNearbyAsync (the AreaClearer's). A role, so their tests
 // note the fight rather than run it.
 
-/// <summary>Fights the enemies near her.</summary>
+/// <summary>Fights the enemies near them.</summary>
 /// <remarks>
 /// Default <see cref="AreaClearer"/>, which asks the <see cref="ITargetSelector"/> whom to fight and the
-/// <see cref="IMonsterFight"/> to fight him. Register one of your own before <c>AddD2Automation</c>, and every
+/// <see cref="IMonsterFight"/> to fight them. Register one of your own before <c>AddD2Automation</c>, and every
 /// consumer takes it.
 /// </remarks>
 /// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="INearbyFight"/></example>

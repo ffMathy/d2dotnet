@@ -42,9 +42,9 @@ public sealed class GameAgent
     /// <param name="bus">The commands' bus: the healing, the town visit and the town portals (<see cref="HealInTown"/>,
     /// <see cref="VisitTown"/>, <see cref="TakePortalHome"/>, <see cref="TakePortalBack"/>) and the runewords made (<see cref="MakeRunewords"/>,
     /// <see cref="MakeRuneword"/>); null leaves <see cref="Town"/> without them and <see cref="Runewords"/> unable to make one.</param>
-    /// <param name="retreat">Her retreat to town; null leaves <see cref="Town"/> without it.</param>
+    /// <param name="retreat">Their retreat to town; null leaves <see cref="Town"/> without it.</param>
     /// <param name="runewords">The runeword planner; null leaves <see cref="Runewords"/> without plans.</param>
-    /// <param name="portal">Where her town portal leads back to; null leaves <see cref="Town"/> without the way back.</param>
+    /// <param name="portal">Where their town portal leads back to; null leaves <see cref="Town"/> without the way back.</param>
     public GameAgent(QuestServices services, QuestCatalog catalog, GoalRunner runner, ActivityContext context,
         IMessageBus? bus = null, Retreat? retreat = null,
         RunewordPlanner? runewords = null, PortalTracker? portal = null)
@@ -145,19 +145,19 @@ public sealed class AgentState
 
     internal AgentState(QuestServices bot) => _bot = bot;
 
-    /// <summary>Her, read now.</summary>
+    /// <summary>Them, read now.</summary>
     public MainPlayer Player => _bot.Player();
 
-    /// <summary>The town of the act she is in.</summary>
+    /// <summary>The town of the act the character is in.</summary>
     public AreaId Town => _bot.Town;
 
-    /// <summary>The act she is in.</summary>
+    /// <summary>The act the character is in.</summary>
     public ActId Act => _bot.CurrentAct;
 
-    /// <summary>The difficulty she plays.</summary>
+    /// <summary>The difficulty the character plays.</summary>
     public Difficulty Difficulty => _bot.Difficulty;
 
-    /// <summary>Everything she owns: carried, worn, stashed, in the cube, and what the mercenary wears.</summary>
+    /// <summary>Everything the character owns: carried, worn, stashed, in the cube, and what the mercenary wears.</summary>
     public IReadOnlyList<Item> Items => _bot.ReadItems();
 
     /// <summary>What the quest log says of <paramref name="quest"/>.</summary>
@@ -191,7 +191,7 @@ public sealed class AgentTravel
     }
 
     /// <summary>
-    /// Up to <paramref name="target"/> in the level she is in, within <paramref name="arriveWithin"/>, fighting what is in
+    /// Up to <paramref name="target"/> in the level the character is in, within <paramref name="arriveWithin"/>, fighting what is in
     /// the way.
     /// </summary>
     // (Stage 67: `d2dotnet run goto`'s walk, the bot's walk with the fight on the way, as D2_GOTO's.)
@@ -213,7 +213,7 @@ public sealed class AgentNpcs
     internal AgentNpcs(QuestServices bot) => _bot = bot;
 
     /// <summary>
-    /// A talk with <paramref name="npc"/>: to their town first when she is elsewhere, then up to them, their dialog opened
+    /// A talk with <paramref name="npc"/>: to their town first when the character is elsewhere, then up to them, their dialog opened
     /// and closed. True when the dialog opened.
     /// </summary>
     public async Task<bool> TalkToAsync(MonsterId npc, CancellationToken cancellationToken = default)
@@ -240,7 +240,7 @@ public sealed class AgentCombat
     }
 
     /// <summary>
-    /// <paramref name="monster"/> (in sight) fought until dead, by the boss tactic for it and her build; true when it is
+    /// <paramref name="monster"/> (in sight) fought until dead, by the boss tactic for it and their build; true when it is
     /// dead, false when it is still alive or never seen.
     /// </summary>
     public async Task<bool> KillAsync(MonsterId monster, CancellationToken cancellationToken = default)
@@ -276,7 +276,7 @@ public sealed class AgentTown
     internal AgentTown(QuestServices bot, IMessageBus? bus, Retreat? retreat, PortalTracker? portal) =>
         (_bot, _bus, _retreat, _portal) = (bot, bus, retreat, portal);
 
-    /// <summary>To town when she is out, healed, then the visit of <paramref name="profile"/> (identify, sell, stash, restock...).</summary>
+    /// <summary>To town when the character is out, healed, then the visit of <paramref name="profile"/> (identify, sell, stash, restock...).</summary>
     public Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -303,7 +303,7 @@ public sealed class AgentTown
     }
 
     /// <summary>
-    /// From town back through the town portal she came home by, to where she cast it; true once there, false when there is
+    /// From town back through the town portal the character came home by, to where the character cast it; true once there, false when there is
     /// no portal to go back through (none taken in this game, or it no longer stands).
     /// </summary>
     public Task<bool> PortalBackAsync(CancellationToken cancellationToken = default)
@@ -313,7 +313,7 @@ public sealed class AgentTown
         return portal.Area is { } there ? bus.InvokeAsync<bool>(new TakePortalBack(there), cancellationToken) : Task.FromResult(false);
     }
 
-    /// <summary>To town by her retreat (a town portal, or the way back) and healed there, for <paramref name="reason"/>.</summary>
+    /// <summary>To town by their retreat (a town portal, or the way back) and healed there, for <paramref name="reason"/>.</summary>
     // (Stage 67: `d2dotnet run home` and the way back from `run visit`, the bot's own retreat, as D2_HOME's.)
     public Task RetreatAsync(string reason, CancellationToken cancellationToken = default)
     {
@@ -325,7 +325,7 @@ public sealed class AgentTown
     private static T Given<T>(T? role) where T : class => role ?? throw new InvalidOperationException("This agent was made without the town visit.");
 }
 
-/// <summary>Runewords: the best one her runes make, one by name.</summary>
+/// <summary>Runewords: the best one their runes make, one by name.</summary>
 public sealed class AgentRunewords
 {
     private readonly GameAgent _agent;
@@ -337,14 +337,14 @@ public sealed class AgentRunewords
         (_agent, _bot, _planner, _bus) = (agent, bot, planner, bus);
 
     /// <summary>
-    /// The runeword worth most that her runes make, in the best base kind she can use (for her or the mercenary), or null
+    /// The runeword worth most that their runes make, in the best base kind the character can use (for them or the mercenary), or null
     /// when none is worth making.
     /// </summary>
     public RunewordPlan? Best() => Planner.Wanted().FirstOrDefault();
 
     /// <summary>
-    /// The runeword called <paramref name="name"/> (as runes.txt has it: "Insight") made in town in a base she carries,
-    /// for her or, with <paramref name="forMercenary"/>, the mercenary; true when it is made. False while a rune or a base
+    /// The runeword called <paramref name="name"/> (as runes.txt has it: "Insight") made in town in a base the character carries,
+    /// for them or, with <paramref name="forMercenary"/>, the mercenary; true when it is made. False while a rune or a base
     /// is missing (the <see cref="Goals.Goals.ObtainRuneword"/> goal puts what finds them behind it).
     /// </summary>
     public Task<bool> ObtainAsync(string name, bool forMercenary = false, CancellationToken cancellationToken = default)
@@ -353,7 +353,7 @@ public sealed class AgentRunewords
         return _agent.RunAsync(Activity(name, forMercenary), cancellationToken);
     }
 
-    /// <summary>The best runeword her runes and carried bases make, made in town; true when one is made.</summary>
+    /// <summary>The best runeword their runes and carried bases make, made in town; true when one is made.</summary>
     public Task<bool> ObtainBestAsync(CancellationToken cancellationToken = default) =>
         _agent.RunAsync(Activity(null, forMercenary: false), cancellationToken);
 

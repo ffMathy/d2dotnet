@@ -42,7 +42,7 @@ public sealed class ItemDescriberTests
     }
 
     [GoldenFact]
-    public void What_she_lacks_is_not_met_and_the_rest_is()
+    public void What_the_character_lacks_is_not_met_and_the_rest_is()
     {
         Assert.Equal([false, false], Describer.Describe(Magefist, Sorceress(level: 22, strength: 44)).Requirements.Select(r => r.Met));
         Assert.Equal([true, true], Describer.Describe(Magefist, Sorceress(level: 23, strength: 45)).Requirements.Select(r => r.Met));
@@ -139,7 +139,7 @@ public sealed class ItemDescriberTests
     }
 
     [GoldenFact]
-    public void A_per_level_stat_is_worked_out_at_her_level_from_the_number_the_game_stores()
+    public void A_per_level_stat_is_worked_out_at_their_level_from_the_number_the_game_stores()
     {
         // 1.25 life a level (10 eighths, 2560 as stored): the reader's own number has the fraction cut off.
         var charm = Of(ItemId.GrandCharm, ItemQuality.Magic, (StatId.LifePerLevel, 1, 0)) with { RawStats = Stats((StatId.LifePerLevel, 2560, 0)) };

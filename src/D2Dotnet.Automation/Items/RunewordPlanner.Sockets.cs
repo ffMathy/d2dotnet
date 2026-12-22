@@ -39,7 +39,7 @@ public sealed partial class RunewordPlanner : ISocketBases
         var best = BestFor(_reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory && IsPlain(i)))
             .Where(p => p.Route == SocketRoute.Larzuk).MaxBy(p => p.Gain);
         if (best is null && !_larzukLogged)
-            Log(_logger, "Larzuk's sockets wait: she carries no plain base that gets exactly the sockets of the best runeword her runes make"
+            Log(_logger, "Larzuk's sockets wait: the character carries no plain base that gets exactly the sockets of the best runeword their runes make"
                          + (LarzukBest() is { } wanted ? $" ({wanted.Runeword.Name} in a {wanted.Base.Info?.Name ?? wanted.Base.Class.ToString()} would)." : "."));
         _larzukLogged = best is null;
         return best?.Base;
@@ -97,7 +97,7 @@ public sealed partial class RunewordPlanner : ISocketBases
         || (Without(left, plan.Runeword.Runes) is { } rest && Without(rest, best.Runeword.Runes) is not null);
 
     /// <inheritdoc/>
-    // (Of the colour of a recipe whose runes she has beside those of a runeword wanted, for a kind that gets its sockets at
+    // (Of the colour of a recipe whose runes the character has beside those of a runeword wanted, for a kind that gets its sockets at
     // even chances or better: in Nightmare the amethysts, for the four of a Spirit's sword or an Insight's polearm.)
     public bool KeepsGem(ItemId gem)
     {

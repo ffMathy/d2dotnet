@@ -19,7 +19,7 @@ namespace D2Dotnet.Automation.Tests.Items;
 /// RunewordCrafter; TownChores' look over the shops and hunt for bases as BaseHunter, its mercenary as
 /// MercenaryService). The golden <c>DecisionGoldenTests.ItemRules_decisions</c> and <c>Runewords_decisions</c> pin the
 /// moved decisions over the recorded moments; these pin each piece on its own: what is kept and a supply, what gear is
-/// for which slot (hers and the mercenary's), what the build weighs, the Strength a clear upgrade asks, a charm, a
+/// for which slot (theirs and the mercenary's), what the build weighs, the Strength a clear upgrade asks, a charm, a
 /// runeword planned, the bases refused this game only (the behaviour commit), the sockets remembered, the mercenary's
 /// kind and price, the shops' budget and vendors, and the seams.
 /// </summary>
@@ -37,7 +37,7 @@ public sealed class ItemsTests
     {
         var gear = new GearEvaluator(Data, _ => null);
         Assert.True(KeepPolicy.IsKept(Plain(gem)));
-        Assert.True(gear.IsWorthPickingUp(Plain(gem), Her(CharacterClass.Sorceress, level: 59, strength: 55), [], 200_000));
+        Assert.True(gear.IsWorthPickingUp(Plain(gem), Character(CharacterClass.Sorceress, level: 59, strength: 55), [], 200_000));
     }
 
     // ---- KeepPolicy ----
@@ -99,7 +99,7 @@ public sealed class ItemsTests
     public void Each_kind_of_gear_has_its_slot(string code, GearSlot slot) => Assert.Equal(slot, Gear().SlotOf(Of(code)));
 
     [GoldenFact]
-    public void The_mercenary_s_weapon_is_his_act_s_and_class_items_are_hers()
+    public void The_mercenary_s_weapon_is_their_act_s_and_class_items_are_theirs()
     {
         var gear = Gear();
         Assert.Equal(GearSlot.Weapon, gear.MercenarySlotOf(Of("pax"), MonsterId.Guard));
@@ -111,14 +111,14 @@ public sealed class ItemsTests
     }
 
     [GoldenFact]
-    public void She_wears_what_her_level_strength_and_dexterity_meet()
+    public void The_character_wears_what_their_level_strength_and_dexterity_meet()
     {
         var gear = Gear();
         var shield = Of("lrg");
         var needs = shield.Info!.RequiredStrength;
         Assert.True(needs > 10);
-        Assert.False(gear.CanWear(Her(CharacterClass.Sorceress, level: 30, strength: needs - 1), shield));
-        Assert.True(gear.CanWear(Her(CharacterClass.Sorceress, level: 30, strength: needs), shield));
+        Assert.False(gear.CanWear(Character(CharacterClass.Sorceress, level: 30, strength: needs - 1), shield));
+        Assert.True(gear.CanWear(Character(CharacterClass.Sorceress, level: 30, strength: needs), shield));
     }
 
     // (run3651 18:42:33, 19 December 2026: a Stealth armour put on a Barbarian of level 2, refused by the game.)
@@ -133,13 +133,13 @@ public sealed class ItemsTests
                 new Stat(StatId.SingleSkill, 3, 36), new Stat(StatId.SingleSkill, 3, 37), new Stat(StatId.SingleSkill, 3, 41),
                 new Stat(StatId.ColdResist, 33), new Stat(StatId.ManaAfterKill, 2), new Stat(StatId.NumSockets, 2), new Stat(StatId.DefensePerLevel, 2)]),
         };
-        Assert.False(gear.CanWear(Her(CharacterClass.Sorceress, level: 18, strength: 60), leaf));
-        Assert.True(gear.CanWear(Her(CharacterClass.Sorceress, level: 19, strength: 60), leaf));
+        Assert.False(gear.CanWear(Character(CharacterClass.Sorceress, level: 18, strength: 60), leaf));
+        Assert.True(gear.CanWear(Character(CharacterClass.Sorceress, level: 19, strength: 60), leaf));
     }
 
-    // (run3661 21:04:56-21:05:01, 19 December 2026: a second Wirt's Leg clicked nine times at Wirt's body, one in his bag.)
+    // (run3661 21:04:56-21:05:01, 19 December 2026: a second Wirt's Leg clicked nine times at Wirt's body, one in their bag.)
     [GoldenFact]
-    public void A_quest_item_she_holds_one_of_is_not_one_she_can_take_from_the_ground()
+    public void A_quest_item_the_character_holds_one_of_is_not_one_the_character_can_take_from_the_ground()
     {
         var held = Of("leg") with { Id = new UnitId(1), Location = ItemLocation.Inventory };
         var lying = Of("leg") with { Id = new UnitId(2), Location = ItemLocation.Ground };
@@ -173,7 +173,7 @@ public sealed class ItemsTests
         Assert.Equal(Element.Fire, needs.SpellElement);
         var barbarian = gear.NeedsOf(CharacterClass.Barbarian);
         Assert.Empty(barbarian.Skills);
-        // (The War Cry Barbarian spends mana on each cry, ed41cec0: his gear weighs mana as a caster's.)
+        // (The War Cry Barbarian spends mana on each cry, ed41cec0: their gear weighs mana as a caster's.)
         Assert.True(barbarian.Caster);
         Assert.Equal(3, barbarian.LifePerVitality);
     }
@@ -182,18 +182,18 @@ public sealed class ItemsTests
     public void A_broken_item_is_worth_repairing_when_it_would_be_worn_repaired_and_the_smith_can()
     {
         var gear = Gear();
-        var her = Her(CharacterClass.Sorceress, level: 58, strength: 50);
+        var character = Character(CharacterClass.Sorceress, level: 58, strength: 50);
         Stat[] stats = [new(StatId.MaxDurability, 24), new(StatId.Defense, 16), new(StatId.LightningResist, 30), new(StatId.AllSkills, 1)];
         var lore = Of("hlm") with { Id = new UnitId(1), IsIdentified = true, Stats = new StatList(stats) };
         var worn = Of("skp") with { Id = new UnitId(2), IsIdentified = true, Stats = new StatList([new(StatId.Durability, 11), new(StatId.MaxDurability, 18), new(StatId.Defense, 8)]) };
         Assert.True(KeepPolicy.IsBroken(lore));
-        Assert.False(gear.IsUpgrade(lore, her, [worn]));
-        Assert.True(gear.IsWorthRepairing(lore, her, [worn]));
-        Assert.True(gear.IsUpgrade(GearEvaluator.Repaired(lore), her, [worn]));
-        Assert.False(gear.IsWorthRepairing(lore with { IsEthereal = true }, her, [worn]));
+        Assert.False(gear.IsUpgrade(lore, character, [worn]));
+        Assert.True(gear.IsWorthRepairing(lore, character, [worn]));
+        Assert.True(gear.IsUpgrade(GearEvaluator.Repaired(lore), character, [worn]));
+        Assert.False(gear.IsWorthRepairing(lore with { IsEthereal = true }, character, [worn]));
         // Whole already, or no better than what is worn.
-        Assert.False(gear.IsWorthRepairing(GearEvaluator.Repaired(lore), her, [worn]));
-        Assert.False(gear.IsWorthRepairing(worn with { Id = new UnitId(3), Stats = new StatList([new(StatId.MaxDurability, 18), new(StatId.Defense, 8)]) }, her, [worn]));
+        Assert.False(gear.IsWorthRepairing(GearEvaluator.Repaired(lore), character, [worn]));
+        Assert.False(gear.IsWorthRepairing(worn with { Id = new UnitId(3), Stats = new StatList([new(StatId.MaxDurability, 18), new(StatId.Defense, 8)]) }, character, [worn]));
     }
 
     [GoldenFact]
@@ -208,12 +208,12 @@ public sealed class ItemsTests
     }
 
     [GoldenFact]
-    public void Anything_she_can_wear_beats_an_empty_slot()
+    public void Anything_the_character_can_wear_beats_an_empty_slot()
     {
         var gear = Gear();
-        var her = Her(CharacterClass.Sorceress, level: 30, strength: 200);
-        Assert.True(gear.IsUpgrade(Of("cap"), her, []));
-        Assert.False(gear.IsUpgrade(Of("hp1"), her, []));
+        var character = Character(CharacterClass.Sorceress, level: 30, strength: 200);
+        Assert.True(gear.IsUpgrade(Of("cap"), character, []));
+        Assert.False(gear.IsUpgrade(Of("hp1"), character, []));
     }
 
     [GoldenFact]
@@ -222,30 +222,30 @@ public sealed class ItemsTests
         var gear = Gear();
         var plate = Of("plt");
         var needs = plate.Info!.RequiredStrength;
-        var her = Her(CharacterClass.Sorceress, level: 40, strength: needs - 3);
-        Assert.False(gear.CanWear(her, plate));
-        Assert.True(gear.Gain(plate, her, []) >= 8, $"a {plate.Class} gains {gear.Gain(plate, her, [])} over no armour");
-        Assert.False(gear.IsUpgrade(plate, her, []));
+        var character = Character(CharacterClass.Sorceress, level: 40, strength: needs - 3);
+        Assert.False(gear.CanWear(character, plate));
+        Assert.True(gear.Gain(plate, character, []) >= 8, $"a {plate.Class} gains {gear.Gain(plate, character, [])} over no armour");
+        Assert.False(gear.IsUpgrade(plate, character, []));
         Assert.Equal(needs, gear.StrengthWanted);
         Assert.Equal(needs, gear.Strength.StrengthWanted);
 
         var far = Gear();
-        far.IsUpgrade(plate, Her(CharacterClass.Sorceress, level: 40, strength: needs - 11), []);
+        far.IsUpgrade(plate, Character(CharacterClass.Sorceress, level: 40, strength: needs - 11), []);
         Assert.Equal(0, far.StrengthWanted);
     }
 
     // ---- SellPolicy ----
 
     [GoldenFact]
-    public void Keys_tomes_unidentified_magic_and_what_she_would_wear_are_not_sold()
+    public void Keys_tomes_unidentified_magic_and_what_the_character_would_wear_are_not_sold()
     {
         var gear = Gear();
         var sell = new SellPolicy(Data, gear);
-        var her = Her(CharacterClass.Sorceress, level: 30, strength: 200);
-        Assert.False(sell.IsToSell(Carried(ItemId.Key), her, []));
-        Assert.False(sell.IsToSell(Carried(ItemId.TomeOfIdentify), her, []));
-        Assert.False(sell.IsToSell(Of("cap") with { Location = ItemLocation.Inventory, Quality = ItemQuality.Magic, IsIdentified = false }, her, []));
-        // (Nothing worn on her head: a cap is worn, not sold. Whether she would wear it is the wish list's, the outfit planner's.)
+        var character = Character(CharacterClass.Sorceress, level: 30, strength: 200);
+        Assert.False(sell.IsToSell(Carried(ItemId.Key), character, []));
+        Assert.False(sell.IsToSell(Carried(ItemId.TomeOfIdentify), character, []));
+        Assert.False(sell.IsToSell(Of("cap") with { Location = ItemLocation.Inventory, Quality = ItemQuality.Magic, IsIdentified = false }, character, []));
+        // (Nothing worn on their head: a cap is worn, not sold. Whether the character would wear it is the wish list's, the outfit planner's.)
         var cap = Of("cap") with { Id = new UnitId(40), Location = ItemLocation.Inventory, IsIdentified = true };
         var bank = new D2Dotnet.Automation.Tests.Town.Bank(cap);
         Assert.False(bank.Get<SellPolicy>().IsToSell(cap, bank.Game.Player!, []));
@@ -259,7 +259,7 @@ public sealed class ItemsTests
     public void Charms_leave_a_4x4_block_of_the_bag_free_the_weakest_going(CharacterClass characterClass)
     {
         var sell = new SellPolicy(Data, Gear());
-        var her = Her(characterClass, level: 60, strength: 100);
+        var character = Character(characterClass, level: 60, strength: 100);
         Item Charm(string code, int id, int resist) => Of(code) with
         {
             Id = new UnitId((uint)id), Location = ItemLocation.Inventory, Quality = ItemQuality.Magic, IsIdentified = true,
@@ -268,11 +268,11 @@ public sealed class ItemsTests
         // Seven grand charms, one cell wide and three high: six fill six columns and leave four free, the seventh would not.
         var grand = Enumerable.Range(1, 7).Select(n => Charm("cm3", 100 + n, 5 + n)).ToList();
         var carried = grand.Select((c, n) => c with { Position = new Point(n, 0) }).ToList();
-        Assert.False(sell.IsKeptCharm(carried[0], her, carried));
-        Assert.All(carried.Skip(1), c => Assert.True(sell.IsKeptCharm(c, her, carried)));
+        Assert.False(sell.IsKeptCharm(carried[0], character, carried));
+        Assert.All(carried.Skip(1), c => Assert.True(sell.IsKeptCharm(c, character, carried)));
         // A small one fits under a grand one: still kept, whatever its rank.
         var small = Charm("cm1", 200, 5);
-        Assert.True(sell.IsKeptCharm(small, her, carried));
+        Assert.True(sell.IsKeptCharm(small, character, carried));
         Assert.True(CharmRules.LeavesFree(carried.Skip(1)));
         Assert.False(CharmRules.LeavesFree(carried));
     }
@@ -291,13 +291,13 @@ public sealed class ItemsTests
     public void The_loot_carried_is_worth_the_middle_price_of_its_quality_and_nothing_where_it_is_kept()
     {
         var sell = new SellPolicy(Data, Gear());
-        var her = Her(CharacterClass.Sorceress, level: 30, strength: 200);
+        var character = Character(CharacterClass.Sorceress, level: 30, strength: 200);
         Item[] worn = [Of("crn") with { Location = ItemLocation.Equipped, Quality = ItemQuality.Unique, IsIdentified = true }];
-        Assert.Equal(0, sell.WorthSelling([Carried(ItemId.Key), Carried(ItemId.TomeOfIdentify)], her, worn));
+        Assert.Equal(0, sell.WorthSelling([Carried(ItemId.Key), Carried(ItemId.TomeOfIdentify)], character, worn));
         // A plain club, and a magic one not identified yet (it is sold once it is).
         var club = Of("clb") with { Location = ItemLocation.Inventory, Quality = ItemQuality.Normal, IsIdentified = true };
-        Assert.Equal(125, sell.WorthSelling([club], her, [.. worn, Of("crs") with { Location = ItemLocation.Equipped }]));
-        Assert.Equal(1_625, sell.WorthSelling([club, club with { Quality = ItemQuality.Magic, IsIdentified = false }], her, [.. worn, Of("crs") with { Location = ItemLocation.Equipped }]));
+        Assert.Equal(125, sell.WorthSelling([club], character, [.. worn, Of("crs") with { Location = ItemLocation.Equipped }]));
+        Assert.Equal(1_625, sell.WorthSelling([club, club with { Quality = ItemQuality.Magic, IsIdentified = false }], character, [.. worn, Of("crs") with { Location = ItemLocation.Equipped }]));
     }
 
     // ---- The stash's policy ----
@@ -324,12 +324,12 @@ public sealed class ItemsTests
         var leech = plain with { Stats = new StatList([new Stat(StatId.LifeSteal, 8)]) };
         var life = plain with { Stats = new StatList([new Stat(StatId.MaxLife, 30)]) };
 
-        var forHim = gear.MercenaryScore(leech)!.Value - gear.MercenaryScore(plain)!.Value;
+        var forThem = gear.MercenaryScore(leech)!.Value - gear.MercenaryScore(plain)!.Value;
         var forABarbarian = gear.Score(leech, CharacterClass.Barbarian)!.Value - gear.Score(plain, CharacterClass.Barbarian)!.Value;
 
         // (The score smooths a little: about 10 life points a percent.)
-        Assert.InRange(forHim, 0.9 * 8 * GearEvaluator.MercenaryLifeStealWorth, 8 * GearEvaluator.MercenaryLifeStealWorth);
-        Assert.True(forHim > 4 * forABarbarian);
+        Assert.InRange(forThem, 0.9 * 8 * GearEvaluator.MercenaryLifeStealWorth, 8 * GearEvaluator.MercenaryLifeStealWorth);
+        Assert.True(forThem > 4 * forABarbarian);
         Assert.True(gear.MercenaryScore(leech) > gear.MercenaryScore(life));
     }
 
@@ -386,10 +386,10 @@ public sealed class ItemsTests
     }
 
     [GoldenFact]
-    public void His_runewords_are_planned_while_the_mercenary_is_dead_as_he_was_last_seen()
+    public void Their_runewords_are_planned_while_the_mercenary_is_dead_as_they_were_last_seen()
     {
         var (planner, _, game) = Planner(InsightRunes);
-        game.Player = Her(CharacterClass.Sorceress, level: 59, strength: 30); // (too weak for a polearm of her own)
+        game.Player = Character(CharacterClass.Sorceress, level: 59, strength: 30); // (too weak for a polearm of their own)
         var voulge = Base("vou", 4) with { Location = ItemLocation.Ground };
         Assert.Null(planner.BestFor(voulge)); // (never seen: nobody to plan for)
         game.Monsters = [Guard];
@@ -400,16 +400,16 @@ public sealed class ItemsTests
         Assert.Equal("Insight", planner.BestFor(voulge)?.Runeword.Name);
         Assert.Contains(planner.Wanted(), p => p is { ForMercenary: true, Runeword.Name: "Insight" });
         Assert.True(planner.IsWorthyBase(voulge));
-        // (Another character's is not hers.)
-        game.Player = game.Player! with { Name = "Him" };
+        // (Another character's is not theirs.)
+        game.Player = game.Player! with { Name = "Them" };
         Assert.Null(planner.BestFor(voulge));
     }
 
     [GoldenFact]
-    public void A_base_for_his_Insight_is_worth_the_last_room_and_a_trip_to_town()
+    public void A_base_for_their_Insight_is_worth_the_last_room_and_a_trip_to_town()
     {
         var (planner, _, game) = Planner(InsightRunes);
-        game.Player = Her(CharacterClass.Sorceress, level: 59, strength: 30);
+        game.Player = Character(CharacterClass.Sorceress, level: 59, strength: 30);
         game.Monsters = [Guard];
         var gear = Gear();
         gear.IsRunewordBase = planner.IsWorthyBase;
@@ -440,10 +440,10 @@ public sealed class ItemsTests
         var hunt = new D2Dotnet.Automation.Survival.GoldHunt(clock);
         var said = new ListLogger<DefaultPickupPolicy>();
         var policy = new DefaultPickupPolicy(Gear(), TestHost.Stand<IRestockPlan>(), new D2Dotnet.Automation.Survival.FieldMode()) { Hunt = hunt, Logger = said };
-        var her = Her(characterClass, level: 60, strength: 60);
+        var character = Character(characterClass, level: 60, strength: 60);
         Item Found(string code, ItemQuality quality) => Of(code) with { Quality = quality, IsIdentified = false, Location = ItemLocation.Ground };
         var worn = new[] { "cap", "lea" }.Select((c, i) => Of(c) with { Id = new UnitId(70 + (uint)i), Location = ItemLocation.Equipped });
-        PickupVerdict Asked(Item item, int full = 0) => policy.Decide(item, new PickupContext(her, new Inventory
+        PickupVerdict Asked(Item item, int full = 0) => policy.Decide(item, new PickupContext(character, new Inventory
         {
             Items = [.. worn, .. Enumerable.Range(0, full).SelectMany(x => Enumerable.Range(0, 4).Select(y => Carried(ItemId.ScrollOfIdentify) with { Id = new UnitId(1000 + (uint)(x * 4 + y)), Position = new Point(x, y) }))],
         }, null)).Verdict;
@@ -458,22 +458,22 @@ public sealed class ItemsTests
         Assert.Equal(PickupVerdict.Leave, Asked(Found("cap", ItemQuality.Magic)));
         Assert.Equal(PickupVerdict.Leave, Asked(Found("lea", ItemQuality.Magic)));
         Assert.All(new[] { ItemQuality.Rare, ItemQuality.Set, ItemQuality.Unique }, quality => Assert.Equal(PickupVerdict.Take, Asked(Found("cap", quality))));
-        Assert.Equal(PickupVerdict.Take, Asked(Found("lgl", ItemQuality.Magic))); // (her hands are bare)
+        Assert.Equal(PickupVerdict.Take, Asked(Found("lgl", ItemQuality.Magic))); // (their hands are bare)
         Assert.Equal(PickupVerdict.Take, Asked(Found("cm1", ItemQuality.Magic))); // (a charm)
-        Assert.Equal("Magic items are left lying now, the bag is nearly full: only gold, rare, set and unique items, and what she needs.", Assert.Single(said.Lines));
+        Assert.Equal("Magic items are left lying now, the bag is nearly full: only gold, rare, set and unique items, and what the character needs.", Assert.Single(said.Lines));
     }
 
     [GoldenFact]
-    public void His_Insight_goes_in_the_first_polearm_with_four_sockets_and_in_another_only_when_clearly_better()
+    public void Their_Insight_goes_in_the_first_polearm_with_four_sockets_and_in_another_only_when_clearly_better()
     {
         var (planner, _, game) = Planner(InsightRunes);
-        game.Player = Her(CharacterClass.Sorceress, level: 59, strength: 30);
+        game.Player = Character(CharacterClass.Sorceress, level: 59, strength: 30);
         game.Monsters = [Guard];
         // (The best kind wanted is another; a Voulge at hand is taken for all that.)
         Assert.NotEqual(ItemId.Voulge, planner.Wanted().First(p => p.Runeword.Name == "Insight").Base.Class);
         var plan = planner.BestFor(Base("vou", 4));
         Assert.Equal(("Insight", true), (plan?.Runeword.Name, plan?.ForMercenary));
-        // A staff takes Insight, but he does not; a spear he does, but it takes none.
+        // A staff takes Insight, but they do not; a spear they do, but it takes none.
         Assert.DoesNotContain(new[] { planner.BestFor(Base("cst", 4)), planner.BestFor(Base("bst", 4)), planner.BestFor(Base("spr", 4)) }, p => p is { ForMercenary: true, Runeword.Name: "Insight" });
         // With one in hand, the same again is nothing.
         var worn = planner.Made(plan!.Runeword, Base("vou", 4)) with { Id = new UnitId(31), Location = ItemLocation.Mercenary };
@@ -489,7 +489,7 @@ public sealed class ItemsTests
         var (planner, _, game) = Planner(spirit);
         var sword = Base("crs", 4);
         Assert.Equal("Spirit", planner.BestFor(sword)?.Runeword.Name);
-        game.Player = Her(CharacterClass.Sorceress, level: 20, strength: 100);
+        game.Player = Character(CharacterClass.Sorceress, level: 20, strength: 100);
         Assert.Null(planner.BestFor(sword));
         Assert.Equal(27, Data.RunewordCatalog.RequiredLevel(Data.Runewords.First(r => r.Name == "Insight"), Base("vou", 4)));
     }
@@ -514,13 +514,13 @@ public sealed class ItemsTests
             difficulty => Assert.Equal(kind, D2Dotnet.Automation.Characters.CharacterProfileProvider.Default.For(characterClass).Mercenary.For(difficulty)));
 
     [Fact]
-    public void The_guard_s_kind_is_read_from_the_auras_on_her()
+    public void The_guard_s_kind_is_read_from_the_auras_on_them()
     {
         var defiance = new MainPlayer { States = [StateId.Defiance] };
         var might = new MainPlayer { States = [StateId.Might] };
         Assert.True(MercenaryService.IsKind(defiance, MercenaryKind.Act2Defensive, Difficulty.Normal));
         Assert.False(MercenaryService.IsKind(might, MercenaryKind.Act2Defensive, Difficulty.Normal));
-        // (Holy Freeze puts none on her: in Nightmare the defensive one is neither Might nor Thorns.)
+        // (Holy Freeze puts none on them: in Nightmare the defensive one is neither Might nor Thorns.)
         Assert.True(MercenaryService.IsKind(new MainPlayer(), MercenaryKind.Act2Defensive, Difficulty.Nightmare));
         Assert.False(MercenaryService.IsKind(might, MercenaryKind.Act2Defensive, Difficulty.Nightmare));
         Assert.True(MercenaryService.IsKind(might, MercenaryKind.Act2Offensive, Difficulty.Nightmare));
@@ -533,7 +533,7 @@ public sealed class ItemsTests
     [InlineData(38, 10_830)]
     [InlineData(55, 22_680)]
     [InlineData(90, 50_000)]
-    public void The_resurrection_costs_at_most_the_game_s_price_at_her_level(int level, int gold) =>
+    public void The_resurrection_costs_at_most_the_game_s_price_at_their_level(int level, int gold) =>
         Assert.Equal(gold, MercenaryService.ResurrectionCostAtMost(level));
 
     [GoldenTheory]
@@ -560,7 +560,7 @@ public sealed class ItemsTests
     [InlineData(29_000, 10_150)]
     [InlineData(100_000, 25_000)]
     [InlineData(1_000_000, 25_000)]
-    public void A_look_over_the_shops_spends_35_percent_of_her_gold_at_most_25000(int gold, int budget)
+    public void A_look_over_the_shops_spends_35_percent_of_their_gold_at_most_25000(int gold, int budget)
     {
         Assert.Equal(budget, BaseHunter.ShopBudget(gold));
     }
@@ -620,15 +620,15 @@ public sealed class ItemsTests
     private static Item Owned(ItemId rune) =>
         new() { Id = new UnitId(100 + (uint)rune), Class = rune, Info = Data.Items.Find(rune), Quality = ItemQuality.Normal, Location = ItemLocation.Stash };
 
-    private static MainPlayer Her(CharacterClass characterClass, int level, int strength) => new()
+    private static MainPlayer Character(CharacterClass characterClass, int level, int strength) => new()
     {
-        Class = characterClass, IsMainPlayer = true, Name = "Her",
+        Class = characterClass, IsMainPlayer = true, Name = "Them",
         BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, 100)]),
     };
 
     private static (RunewordPlanner Planner, MemorySockets Store, ItemsGame Game) Planner(IReadOnlyList<Item> owned)
     {
-        var game = new ItemsGame { Player = Her(CharacterClass.Sorceress, level: 30, strength: 100), Inventory = new Inventory { Items = owned } };
+        var game = new ItemsGame { Player = Character(CharacterClass.Sorceress, level: 30, strength: 100), Inventory = new Inventory { Items = owned } };
         var store = new MemorySockets();
         var gear = new GearEvaluator(Data, c => c == CharacterClass.Sorceress ? [(SkillId.FireBall, 20), (SkillId.FireBolt, 20)] : null);
         return (new RunewordPlanner(game.Reader, Data, gear, store, () => game.Player!, new EverLater()), store, game);

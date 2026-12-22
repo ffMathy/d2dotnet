@@ -21,7 +21,7 @@ internal static class SessionRoles
     #endregion
 
     #region IAutomationEvents
-    // A line for each area she enters; disposing the subscription ends it.
+    // A line for each area the character enters; disposing the subscription ends it.
     public static IDisposable LogAreas(IAutomationEvents events, TextWriter output) =>
         events.Subscribe<AreaEntered>(e => output.WriteLine($"now in {e.Area}"));
     #endregion
@@ -64,7 +64,7 @@ internal static class SessionRoles
     #endregion
 
     #region ICharacterDifficultyStore
-    public static Difficulty WhereSheLeftOff(ICharacterDifficultyStore store, string character) => store.Load(character);
+    public static Difficulty WhereTheCharacterLeftOff(ICharacterDifficultyStore store, string character) => store.Load(character);
     #endregion
 
     #region ICorpseStore

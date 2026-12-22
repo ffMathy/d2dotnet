@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Combat;
 // comments: the fight ends, and the clear of the area (AreaClearer, its SummonersFirstSelector) picks the summoner next.
 
 /// <summary>
-/// A summoner, or one that curses her, come into reach with a clear shot at it, goes first (<see cref="MonsterQueries.KillFirstRank"/>):
+/// A summoner, or one that curses them, come into reach with a clear shot at it, goes first (<see cref="MonsterQueries.KillFirstRank"/>):
 /// the fight of another ends ("left for a summoner").
 /// </summary>
 public sealed class SummonerPriority : IFightTactic
@@ -17,8 +17,8 @@ public sealed class SummonerPriority : IFightTactic
 
     private UnitId? _leftFor;
 
-    /// <summary>Asks <paramref name="monsters"/> for the summoners near her.</summary>
-    /// <param name="monsters">The enemies near her, the summoners, the immune and the monster in the way.</param>
+    /// <summary>Asks <paramref name="monsters"/> for the summoners near them.</summary>
+    /// <param name="monsters">The enemies near them, the summoners, the immune and the monster in the way.</param>
     /// <param name="blacklist">The summoners given up on.</param>
     public SummonerPriority(MonsterQueries monsters, TargetBlacklist blacklist)
     {
@@ -27,18 +27,18 @@ public sealed class SummonerPriority : IFightTactic
         (_monsters, _blacklist) = (monsters, blacklist);
     }
 
-    /// <summary>Which summoners she can shoot, from here or from a hop away (null: those with a free line).</summary>
+    /// <summary>Which summoners the character can shoot, from here or from a hop away (null: those with a free line).</summary>
     public RaiserReach? Reach { get; init; }
 
     /// <summary>
-    /// The selector that picks the next target: a fight is left only for one it would not pass over for now (her shots on their
+    /// The selector that picks the next target: a fight is left only for one it would not pass over for now (their shots on their
     /// way kill it). Null: only the blasts are asked.
     /// </summary>
-    // (Without it she left six Doom Knights in 2 s, 0.2 s each with not a shot, for a curser the next pick passed over, and
+    // (Without it the character left six Doom Knights in 2 s, 0.2 s each with not a shot, for a curser the next pick passed over, and
     // stood among ten of them: 100 % to 55 %, out of the game, the Chaos Sanctuary, run3585 22:31:05-22:31:07.)
     public SummonersFirstSelector? Selector { get; init; }
 
-    /// <summary>Where a blast of hers is on its way down (null: nothing is known of any).</summary>
+    /// <summary>Where a blast of theirs is on its way down (null: nothing is known of any).</summary>
     public SkillCooldowns? Blasts { get; init; }
 
     /// <inheritdoc/>
@@ -55,9 +55,9 @@ public sealed class SummonerPriority : IFightTactic
         var monster = context.Target;
         // A summoner come into reach goes first (FightNearby picks it next).
         // (Not a boss: a quest fights it again at once, and the two took turns, 0.1 s each, Izual at 15%.)
-        // Only a summoner she can shoot: none of the others in the line to him (her bolts burst on them, and the fight
-        // with him ends at once as no shot). Else she left each Flayer for a Flayer Shaman behind five of them, and
-        // fought nothing at all while they hit her: three times driven out of the Flayer Jungle.
+        // Only a summoner the character can shoot: none of the others in the line to them (their bolts burst on them, and the fight
+        // with them ends at once as no shot). Else the character left each Flayer for a Flayer Shaman behind five of them, and
+        // fought nothing at all while they hit them: three times driven out of the Flayer Jungle.
         // And one that makes the makers before what it made: an egg's fight is left for the sand maggot that lays them.
         var rank = _monsters.KillFirstRank(monster);
         var blows = _monsters.ExplodesOnDeath(monster);
@@ -68,19 +68,19 @@ public sealed class SummonerPriority : IFightTactic
                                       && (Reach?.Reaches(player, m, context.Grid)
                                           ?? (context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)
                                               && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))))
-            return TacticResult.End(rank == 0 && nearSummoners.All(m => _monsters.MakerRank(m) == 0) ? "left for one that curses her or whose aura is on her" : "left for a summoner");
+            return TacticResult.End(rank == 0 && nearSummoners.All(m => _monsters.MakerRank(m) == 0) ? "left for one that curses them or whose aura is on them" : "left for a summoner");
 
-        // One that blows up as it dies is shot while it is still on its way: before anything that only shoots or strikes her.
+        // One that blows up as it dies is shot while it is still on its way: before anything that only shoots or strikes them.
         if (monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique) && !blows
             && _monsters.Enemies(player.Position, SummonersFirstSelector.BlastComing).Where(m => _monsters.ExplodesOnDeath(m) && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m) && context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth))
                 .MinBy(m => m.Position.DistanceTo(player.Position)) is { } doll && doll.Id != _leftFor)
         {
             _leftFor = doll.Id; // (once for each: what the fight is for may pass it by)
-            return TacticResult.End("left for one that blows up as it dies, before it is at her");
+            return TacticResult.End("left for one that blows up as it dies, before it is at them");
         }
 
-        // One a blast of hers falls on is left for the others until it is down, when one of them has none on its way and can be shot.
-        // (Not a boss, as above: his fight ended so five times in a row in 0.0 s each, and Lord De Seis was left at 100 % for the
+        // One a blast of theirs falls on is left for the others until it is down, when one of them has none on its way and can be shot.
+        // (Not a boss, as above: their fight ended so five times in a row in 0.0 s each, and Lord De Seis was left at 100 % for the
         // next seal, run2739 06:32:25.)
         if (!blows && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique) && Blasts?.SeenTo(monster.Position) == true && monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy
             && AnotherTarget.Find(_monsters, _blacklist, player, monster, context.Grid, ThreatTracker.FightRange, m => !Blasts.SeenTo(m.Position)) is not null)

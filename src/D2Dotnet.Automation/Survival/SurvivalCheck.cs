@@ -19,7 +19,7 @@ namespace D2Dotnet.Automation.Survival;
 // 2026-12-14: the life seen is kept in points through a rejuvenation too, with the potions drunk (the policy's controllers
 // follow both), and only antidotes and thawing potions are taken from the inventory.
 // Stage 69 (step 7): ILegacySurvival retired. What the check read through the bot is given to it: the read of a check (the
-// SurvivalContextReader, was ReadSurvival), her (the heartbeat's read, Bot.Player), the enemies (MonsterQueries, as
+// SurvivalContextReader, was ReadSurvival), them (the heartbeat's read, Bot.Player), the enemies (MonsterQueries, as
 // Bot.Enemies forwarded), a big blow's surroundings (the SceneDescriber) and its picture (the ProofTrail, Bot.Proof).
 
 /// <summary>
@@ -40,11 +40,11 @@ public sealed partial class SurvivalCheck
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
 
-    // When the big blow and her states were last logged (a line every 5 s and every 10 s at most).
+    // When the big blow and their states were last logged (a line every 5 s and every 10 s at most).
     private DateTime _bigBlowLogged = DateTime.MinValue;
     private DateTime _lastStatesLog = DateTime.MinValue;
 
-    /// <summary>What the monsters near are to her (null: any near ends a wait for mana).</summary>
+    /// <summary>What the monsters near are to them (null: any near ends a wait for mana).</summary>
     public IThreatAssessment? Threats { get; init; }
 
     /// <summary>The blink of a hop away (null: none, and a hop away is a way out of the game instead).</summary>
@@ -53,11 +53,11 @@ public sealed partial class SurvivalCheck
     /// <summary>A check deciding through <paramref name="policy"/> and drinking through <paramref name="drinker"/>.</summary>
     /// <param name="policy">The decision.</param>
     /// <param name="drinker">The potions, and when each kind was last drunk.</param>
-    /// <param name="vitals">Her life seen at the last checks.</param>
-    /// <param name="reader">The read of a check: the enemies within 30, her own portal, the belt and the inventory.</param>
-    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
-    /// <param name="monsters">The living enemies near her (the wait for mana is not made with one near).</param>
-    /// <param name="scenes">What is round her at a big blow, in words.</param>
+    /// <param name="vitals">Their life seen at the last checks.</param>
+    /// <param name="reader">The read of a check: the enemies within 30, their own portal, the belt and the inventory.</param>
+    /// <param name="player">Them, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="monsters">The living enemies near them (the wait for mana is not made with one near).</param>
+    /// <param name="scenes">What is round them at a big blow, in words.</param>
     /// <param name="proof">A big blow's picture in the trail.</param>
     /// <param name="clock">The waits.</param>
     /// <param name="logger">The log lines (a drink, a big blow, a wait for mana).</param>
@@ -87,7 +87,7 @@ public sealed partial class SurvivalCheck
     public int Checks { get; private set; }
 
     /// <summary>
-    /// The context the policy would decide on at a check now, without acting or keeping anything: the read, her life
+    /// The context the policy would decide on at a check now, without acting or keeping anything: the read, their life
     /// seen in the last seconds with this reading added (what a check adds before it decides), the potions' times.
     /// </summary>
     public SurvivalContext ContextOf(MainPlayer player)
@@ -125,12 +125,12 @@ public sealed partial class SurvivalCheck
 
     /// <summary>
     /// The check made at a heartbeat, by the <see cref="SurvivalGuard"/>: for whatever waits without asking (a warp's click, a
-    /// portal, a townsperson, a load, a pick-up), so no wait leaves her without her potions and the flight rules. Nothing when a
+    /// portal, a townsperson, a load, a pick-up), so no wait leaves them without their potions and the flight rules. Nothing when a
     /// check was made within <see cref="AtLeastEvery"/>. Only what needs no wait of its own is done: a potion from the belt, or the
     /// flight (thrown, which ends the wait).
     /// </summary>
-    /// <param name="player">Her, as the beat read her.</param>
-    // (Travincal, Nightmare, 2026-12-14, 19:22:39: the click on the stairs to the Durance, the council between her and them, then
+    /// <param name="player">Them, as the beat read them.</param>
+    // (Travincal, Nightmare, 2026-12-14, 19:22:39: the click on the stairs to the Durance, the council between them and them, then
     // 5.6 s in WaitWhileIn, 80% to dead in their hydras' fire, a rejuvenation in the belt all the while: potions were only
     // looked at between two steps.)
     public void CheckAtBeat(MainPlayer player)
@@ -156,19 +156,19 @@ public sealed partial class SurvivalCheck
             var decision = _policy.Evaluate(full);
             // A hop is a move, and a beat cannot make one (it would wait within a wait): decided again without it, so the potion
             // or the way out it stood for is taken here. (run2948 01:31:57-59: 2 s in a step out of the Countess's fire, the
-            // beats' checks every 107 ms at most, no potion drunk and the game not left, full life to dead among her Dark
+            // beats' checks every 107 ms at most, no potion drunk and the game not left, full life to dead among their Dark
             // Stalkers: each check chose the hop and the beat did nothing with it.)
             // The way out a hop stood for waits for the bot's own check, which makes the hop, while that takes no longer than the
-            // hop would: the policy offers a hop only where she outlives it and the way out after it. (Out of potions and hemmed in
+            // hop would: the policy offers a hop only where the character outlives it and the way out after it. (Out of potions and hemmed in
             // at the Hellforge, run3534 12:37:23, a beat in a wait turned the hop into leaving the game at 76 %.) Past that, out
-            // as before: a step without a check of its own (run2948's) does not hold her there.
+            // as before: a step without a check of its own (run2948's) does not hold them there.
             var hopWanted = decision.Action == SurvivalAction.HopAway;
             _hopWantedSince = hopWanted ? _hopWantedSince ?? now : null;
             if (hopWanted)
                 decision = _policy.Evaluate(full with { SafeLanding = static () => null });
             if (decision.BeltPotion is { } potion)
                 Drink(decision with { Reason = $"{decision.Reason}; seen in a wait" }, full, potion);
-            // (Not again while she is on her way out already: the waits of the way to town and of leaving the game beat too.)
+            // (Not again while the character is on their way out already: the waits of the way to town and of leaving the game beat too.)
             else if (decision.Action is SurvivalAction.Retreat or SurvivalAction.LeaveGame && Now() >= _underWayUntil
                      && !(hopWanted && now - _hopWantedSince < HopLeftToTheBot))
                 Flee(decision, full);
@@ -183,19 +183,19 @@ public sealed partial class SurvivalCheck
     private DateTime? _hopWantedSince;
 
     // How long a beat leaves a hop to the bot's own check before it takes the way out instead: a cap, the time of the hop
-    // itself (SurvivalOptions.HopAwayTakes' default), which the policy counts her as outliving.
+    // itself (SurvivalOptions.HopAwayTakes' default), which the policy counts them as outliving.
     private static readonly TimeSpan HopLeftToTheBot = TimeSpan.FromSeconds(0.5);
 
-    /// <summary>Whether her life is looked at by the heartbeat too (the default). False: only where a step asks, as a test of one check does.</summary>
+    /// <summary>Whether their life is looked at by the heartbeat too (the default). False: only where a step asks, as a test of one check does.</summary>
     public bool ChecksAtBeats { get; set; } = true;
 
-    /// <summary>True when nobody looks at her life now or did within <see cref="AtLeastEvery"/>.</summary>
+    /// <summary>True when nobody looks at their life now or did within <see cref="AtLeastEvery"/>.</summary>
     public bool DueAtBeat => ChecksAtBeats && !_checking && Now() - _lastCheck >= AtLeastEvery;
 
-    /// <summary>How long at most between two looks at her life, whatever is waited for.</summary>
+    /// <summary>How long at most between two looks at their life, whatever is waited for.</summary>
     // (50 ms: at 200 the looks during a wait came every 200 ms at best: the pack ledgers of runs 2735 to 2740 showed a longest
     // gap over 100 ms in 1331 of 1461 packs, median 124 ms, and at 1080 lost a second, run2739 06:37:38, 200 ms is 216 life.
-    // A look reads her, the monsters near and the belt: about 2 ms, "Timings" in the log.)
+    // A look reads them, the monsters near and the belt: about 2 ms, "Timings" in the log.)
     public static readonly TimeSpan AtLeastEvery = TimeSpan.FromMilliseconds(50);
 
     // A check is under way (its own reads and waits beat the heart too), when the last one ended, and until when a flight just
@@ -216,7 +216,7 @@ public sealed partial class SurvivalCheck
         // (Three tries at most: a potion read and gone before the drink, then the next one.)
         for (var attempt = 0; attempt < 3; attempt++)
         {
-            // (Her life seen with this reading in it: added above.)
+            // (Their life seen with this reading in it: added above.)
             var now = context.Now;
             SurvivalContext full;
             SurvivalDecision decision;
@@ -265,7 +265,7 @@ public sealed partial class SurvivalCheck
                     return true;
                 }
 
-                // The hop did not go: decided again without it (a potion, her portal, or out of the game as the rest of the rules say),
+                // The hop did not go: decided again without it (a potion, their portal, or out of the game as the rest of the rules say),
                 // not out of the game at once. (Travincal, Hell, run3378 02:27:42: one hop lost at 58 % with healing potions in the
                 // belt, and the game left.)
                 var instead = _policy.Evaluate(c with { SafeLanding = static () => null });
@@ -302,18 +302,18 @@ public sealed partial class SurvivalCheck
     }
 
     /// <summary>
-    /// Asked with the game's menu open, before Save and Exit for her life (the menu stops a single-player game, so her life
-    /// stands still): true while the policy still says out of the game. False when the potions have brought her life back
+    /// Asked with the game's menu open, before Save and Exit for their life (the menu stops a single-player game, so their life
+    /// stands still): true while the policy still says out of the game. False when the potions have brought their life back
     /// since: the flight is called off, and the next beat may decide again at once.
     /// </summary>
-    /// <param name="player">Her, read with the menu open.</param>
+    /// <param name="player">Them, read with the menu open.</param>
     public bool StillLeaving(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
         var context = ContextOf(player);
-        // Called off only when her life really came back since the leaving was decided: the game stands still behind the menu,
+        // Called off only when their life really came back since the leaving was decided: the game stands still behind the menu,
         // and the policy asked again there may judge otherwise from the same life (17 December 2026: at 51%, losing 229 a
-        // second among ten monsters, the leaving was called off with her life unchanged, the menu closed, and she died).
+        // second among ten monsters, the leaving was called off with their life unchanged, the menu closed, and the character died).
         if (_leavingAtLife is { } decided && context.Life <= decided)
             return true;
         var decision = _policy.Evaluate(context);
@@ -324,7 +324,7 @@ public sealed partial class SurvivalCheck
         return false;
     }
 
-    // Her life when the game was last left for it; null when no leaving is under way.
+    // Their life when the game was last left for it; null when no leaving is under way.
     private int? _leavingAtLife;
 
     // To town or out of the game: thrown, whatever is under way.
@@ -346,7 +346,7 @@ public sealed partial class SurvivalCheck
         }
         if (decision.FleeToTown)
             _drinker.FledToTown(c.Now);
-        throw new NeedTownException(reason) { ForHerLife = true };
+        throw new NeedTownException(reason) { ForOwnLife = true };
     }
 
     // The belt's key, and what is remembered of it.
@@ -380,20 +380,20 @@ public sealed partial class SurvivalCheck
             _drinker.ManaAsked(c.Now);
     }
 
-    // Out of mana with nothing to drink for it and no monster near: mana comes back on its own; she waits for it.
+    // Out of mana with nothing to drink for it and no monster near: mana comes back on its own; the character waits for it.
     private async Task WaitForManaAsync(SurvivalDecision decision, SurvivalContext c, CancellationToken cancellationToken)
     {
-        // Not while she is being hit, nor with a monster within 20: Death Maulers reach further than 10, and she stood
+        // Not while the character is being hit, nor with a monster within 20: Death Maulers reach further than 10, and the character stood
         // in this wait 24 s among them, 55% to dead, no potion drunk.
         LogWaitForMana(_logger, decision.Reason ?? $"Mana is at {c.Mana}% and no mana potion is left: waiting for it to come back.");
-        // (Until her mana is back, or she is hurt or disturbed; 25 s caps it.)
+        // (Until their mana is back, or the character is hurt or disturbed; 25 s caps it.)
         await _clock.UntilAsync(() => _player() is var now && ((now.ManaPercent ?? 100) >= 50 || (now.LifePercent ?? 100) < c.Life || Threats.Disturbed(_monsters, now, 20)),
             TimeSpan.FromSeconds(25), "DrinkIfNeeded", cancellationToken).ConfigureAwait(false);
         _drinker.Drank(Now());
     }
 
     // A big blow (40 or more in 2 s: 99% to 17% in a second in the Flayer Dungeon, beside an Undead Flayer, what did
-    // it not known): what is round her, for finding out.
+    // it not known): what is round them, for finding out.
     private void LogBigBlow(MainPlayer player, SurvivalContext c)
     {
         var now = c.Now;
@@ -405,7 +405,7 @@ public sealed partial class SurvivalCheck
         }
     }
 
-    // Her states while hurt in a fight, every 10 s at most (for finding out what poisons and curses her).
+    // Their states while hurt in a fight, every 10 s at most (for finding out what poisons and curses them).
     private void LogStates(MainPlayer player, SurvivalContext c)
     {
         if (c.Life < 60 && c.Now - _lastStatesLog > TimeSpan.FromSeconds(10) && c.EnemiesWithin(12).Any())

@@ -50,16 +50,16 @@ public sealed class ClassChecksItemsTownTests
         Assert.Equal(OldCaster(characterClass), needs.Caster);
         Assert.Equal(OldLifePerVitality(characterClass), needs.LifePerVitality);
         Assert.Equal(OldManaPerEnergy(characterClass), needs.ManaPerEnergy);
-        // Old: Fire for a Sorceress, her first page's weight for "+N to Fire Skills"; nothing for the others.
+        // Old: Fire for a Sorceress, them first page's weight for "+N to Fire Skills"; nothing for the others.
         Assert.Equal(characterClass == CharacterClass.Sorceress ? Element.Fire : null, needs.SpellElement);
         Assert.Equal(characterClass == CharacterClass.Sorceress ? needs.SkillTabs.GetValueOrDefault((int)characterClass * 3) : 0, needs.ElementSkills);
     }
 
     [GoldenFact]
-    public void The_fire_sorceress_s_element_skills_count_her_whole_fire_page()
+    public void The_fire_sorceress_s_element_skills_count_them_whole_fire_page()
     {
         var needs = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default).NeedsOf(CharacterClass.Sorceress);
-        // Fire Ball and Meteor maxed and Fire Mastery, all on her fire page (tab 3), each by the damage its level adds.
+        // Fire Ball and Meteor maxed and Fire Mastery, all on their fire page (tab 3), each by the damage its level adds.
         // (Fire Bolt, maxed last for its synergy, is not among them: the game counts its points only.)
         Assert.Equal(needs.Skills[SkillId.FireBall] + needs.Skills[SkillId.Meteor] + needs.Skills[SkillId.FireMastery], needs.ElementSkills, 6);
         Assert.InRange(needs.ElementSkills, 55, 70);
@@ -85,7 +85,7 @@ public sealed class ClassChecksItemsTownTests
     [GoldenFact]
     public void A_build_without_a_plan_has_no_element()
     {
-        // (The departure of stage 42: a Sorceress with no build of her own is no longer taken for a fire one.)
+        // (The departure of stage 42: a Sorceress with no build of their own is no longer taken for a fire one.)
         var generic = Profiles.Generic(CharacterClass.Sorceress);
         var needs = GearEvaluator.FromProfiles(Data, new CharacterProfileProvider([generic])).NeedsOf(CharacterClass.Sorceress);
         Assert.Null(needs.SpellElement);
@@ -156,7 +156,7 @@ public sealed class ClassChecksItemsTownTests
 
     private static MainPlayer With(CharacterClass characterClass, int energy) => new()
     {
-        Class = characterClass, IsMainPlayer = true, Name = "Her",
+        Class = characterClass, IsMainPlayer = true, Name = "Them",
         BaseStats = new StatList([new Stat(StatId.Level, 30), new Stat(StatId.Energy, energy)]),
     };
 
@@ -172,8 +172,8 @@ public sealed class ClassChecksItemsTownTests
                 // RespecQuest.IsDone before stage 42: done for any class but a Sorceress, at Energy <= 45, or with the Den of
                 // Evil not completed (the respec's use on disk aside).
                 var oldWanted = characterClass == CharacterClass.Sorceress && energy > 45 && completed;
-                // (Stage 44: the Hammerdin asks at 19 in Normal whatever her Energy; she is 30 here.)
-                // (The Trap Assassin asks from 24 in Normal whatever her Energy, for Lightning Sentry: she is 30 here.)
+                // (Stage 44: the Hammerdin asks at 19 in Normal whatever their Energy; the character is 30 here.)
+                // (The Trap Assassin asks from 24 in Normal whatever their Energy, for Lightning Sentry: the character is 30 here.)
                 var expected = characterClass is CharacterClass.Paladin or CharacterClass.Assassin ? completed : oldWanted;
                 Assert.Equal(expected, D2Dotnet.Automation.Activities.RespecActivity.Wanted(profile, With(characterClass, energy), Difficulty.Normal, _ => completed));
             }

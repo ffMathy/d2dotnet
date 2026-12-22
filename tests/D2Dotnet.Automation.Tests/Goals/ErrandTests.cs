@@ -19,7 +19,7 @@ namespace D2Dotnet.Automation.Tests.Goals;
 /// <summary>
 /// The errands that go with a quest (an act's rewards, its waypoints, the way on) under their own name and their own count
 /// of tries: --plan listed "Act4TerrorsEnd" four times, a failed trip for a waypoint counted as a beating by Diablo, and
-/// the waypoints of Act 4 waited for the level he is fought at.
+/// the waypoints of Act 4 waited for the level they are fought at.
 /// </summary>
 public sealed class ErrandTests
 {
@@ -55,10 +55,10 @@ public sealed class ErrandTests
     {
         var rig = new Rig();
         var terror = rig.Act4.OfType<TerrorsEnd>().Single();
-        // (Tried as she is first: the level is asked once more than five tries failed.)
+        // (Tried as the character is first: the level is asked once more than five tries failed.)
         for (var i = 0; i < EscalatingLevelPolicy.TriesFirst + 1; i++)
             rig.DrivenOut(terror);
-        // (A level above where she was driven out, not the guides' level for Diablo.)
+        // (A level above where the character was driven out, not the guides' level for Diablo.)
         Assert.Equal(11, rig.Policy.RequiredLevel(terror, Context));
         Assert.All(rig.Act4.Where(a => a.IsErrand), errand => Assert.Equal(1, rig.Policy.RequiredLevel(errand, Context)));
         Assert.Equal(3, rig.Act4.Count(a => a.IsErrand));

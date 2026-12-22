@@ -13,10 +13,10 @@ namespace D2Dotnet.Automation.Town;
 // it, are gone (.claude/rules/actions-as-commands.md); what it asked of the bot is the handler's parameters.
 
 /// <summary>
-/// Being healed in town: talked to the town's healer when her life or mana is below <see cref="Below"/> percent. Sent
+/// Being healed in town: talked to the town's healer when their life or mana is below <see cref="Below"/> percent. Sent
 /// through Wolverine's <c>IMessageBus</c>: <c>await bus.InvokeAsync(new HealInTown(90), cancellationToken)</c>.
 /// </summary>
-/// <param name="Below">The life or mana (percent) below which she is healed.</param>
+/// <param name="Below">The life or mana (percent) below which the character is healed.</param>
 /// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="HealInTown"/></example>
 public sealed record HealInTown(int Below = 90) : ITellsPanel, ITimed
 {
@@ -31,28 +31,28 @@ public sealed record HealInTown(int Below = 90) : ITellsPanel, ITimed
 /// <summary>Runs <see cref="HealInTown"/>: talking to the town's healer heals.</summary>
 public static partial class HealInTownHandler
 {
-    /// <summary>Talks to her town's healer when her life or mana is below the command's mark.</summary>
+    /// <summary>Talks to their town's healer when their life or mana is below the command's mark.</summary>
     /// <param name="command">The command.</param>
-    /// <param name="her">Her, read anew.</param>
+    /// <param name="character">Them, read anew.</param>
     /// <param name="npcs">The walk up to the healer and the talk.</param>
     /// <param name="proof">Where a failure is logged with a picture.</param>
     /// <param name="logger">Where its lines go.</param>
     /// <param name="cancellationToken">Ends the walk and the talk early.</param>
-    public static async Task Handle(HealInTown command, HeartbeatPlayer her, INpcTalk npcs, ProofTrail proof, ILogger<HealInTown> logger,
+    public static async Task Handle(HealInTown command, HeartbeatPlayer character, INpcTalk npcs, ProofTrail proof, ILogger<HealInTown> logger,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(her);
+        ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(npcs);
         ArgumentNullException.ThrowIfNull(proof);
-        var player = her.Player();
+        var player = character.Player();
         // (The healer of each act's town: talking to them heals; Bot.Healers.)
         if (TownNpcs.Of(player.Area) is not { Healer: var healer } || (player.LifePercent >= command.Below && player.ManaPercent >= command.Below))
             return;
         if (await npcs.TalkToAsync(healer, speech: 0, cancellationToken).ConfigureAwait(false))
-            Log(logger, $"Talked to {healer}: life {her.Player().LifePercent}%, mana {her.Player().ManaPercent}%.");
+            Log(logger, $"Talked to {healer}: life {character.Player().LifePercent}%, mana {character.Player().ManaPercent}%.");
         else
-            proof.Failure($"Could not talk to {healer}; going on with life {her.Player().LifePercent}%.");
+            proof.Failure($"Could not talk to {healer}; going on with life {character.Player().LifePercent}%.");
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

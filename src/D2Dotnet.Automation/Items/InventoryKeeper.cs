@@ -14,14 +14,14 @@ namespace D2Dotnet.Automation.Items;
 
 // Moved verbatim at stage 69 (step 4) of the architecture's migration from the SampleBot's Bot.Loot (ClearCursorAsync, SwapPlace,
 // MakeRoomForAsync with its cost table, LowestDurability and HasItem) and Bot.Portals (KeysCarried, TownPortals). What
-// they asked of the bot is given to it: the reader, the clock, the inventory panel and the panels' clicks, her
-// (the bot's Player, which beats the heartbeat), the guard of what is wanted (the drop at her feet), the pick-up (to leave a dropped item lying) and the
+// they asked of the bot is given to it: the reader, the clock, the inventory panel and the panels' clicks, them
+// (the bot's Player, which beats the heartbeat), the guard of what is wanted (the drop at their feet), the pick-up (to leave a dropped item lying) and the
 // sell policy (what may be dropped). The bot's log lines go through ILogger in the same words; the deadline reads the
 // clock's time (the system's in the bot, as DateTime.UtcNow was). The bot kept forwarders while the seams called them.
 
 /// <summary>
-/// What she carries and the room for more: an item held on the cursor put back (or swapped in, or dropped), room made
-/// for an item by dropping what costs least to give up, and the counts and checks over her inventory.
+/// What the character carries and the room for more: an item held on the cursor put back (or swapped in, or dropped), room made
+/// for an item by dropping what costs least to give up, and the counts and checks over their inventory.
 /// </summary>
 public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
 {
@@ -29,7 +29,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(Reporter); init => _steps = value; }
 
@@ -46,14 +46,14 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
 
     /// <summary>An inventory keeper clicking through <paramref name="ui"/> in <paramref name="panel"/>.</summary>
     /// <param name="reader">Reads the inventory.</param>
-    /// <param name="data">The game's tables (the throws left in her javelins).</param>
+    /// <param name="data">The game's tables (the throws left in their javelins).</param>
     /// <param name="clock">The waits.</param>
     /// <param name="panel">The inventory panel, opened and closed, and where its cells are.</param>
     /// <param name="ui">The panels' clicks.</param>
-    /// <param name="player">Her, read anew (where an item is dropped, whose charms are good).</param>
+    /// <param name="player">Them, read anew (where an item is dropped, whose charms are good).</param>
     /// <param name="loot">The pick-up: an item dropped is left lying (made late: the pick-up makes room through this keeper).</param>
     /// <param name="selling">What is sold, and what a good charm is (what may be dropped first, or never).</param>
-    /// <param name="guard">What she wants now (never given up for room), and the drop of what is not wanted.</param>
+    /// <param name="guard">What the character wants now (never given up for room), and the drop of what is not wanted.</param>
     /// <param name="logger">Where its lines go.</param>
     public InventoryKeeper(GameReader reader, GameDatabase data, IGameClock clock, InventoryPanel panel, GameUi ui,
         Func<MainPlayer> player, Lazy<LootCollector> loot, SellPolicy selling, WantedGuard guard, ILogger<InventoryKeeper>? logger = null)
@@ -162,7 +162,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
             await MakingRoom(width, height, dropKept, keepPotions, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>What the panel says she is doing (the tree's task "making room"); null, nothing is said.</summary>
+    /// <summary>What the panel says the character is doing (the tree's task "making room"); null, nothing is said.</summary>
     public IActivityReporter? Reporter { get; init; }
 
     // The task "making room for a find", a step for each item dropped.
@@ -218,7 +218,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
             _guard.Wishes.For(i) is not null && !(dropKept && WantedGuard.YieldsToQuestItem(i)) && !WantedGuard.IsSparePotion(i) ? null
             : i.IsQuestItem || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
             // (A unique or set item gives way to a quest item alone, dearer than anything else that may go, a charm worn in the bag
-            // dearest: with the cube, the tomes, Mephisto's Soulstone, her charms and a Set Kite Shield the full stash would not
+            // dearest: with the cube, the tomes, Mephisto's Soulstone, their charms and a Set Kite Shield the full stash would not
             // take, no 2x3 place was free of what never went, and the Hellforge Hammer was left by Hephasto, the kill lost,
             // run3542 13:18:38.)
             : KeepPolicy.IsTreasure(i) ? (dropKept && !i.IsRuneword ? (_selling.IsKeptCharm(i, player, carried) ? 200 : 50) : null)
@@ -254,7 +254,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
     /// <returns>The lowest share, from 0 to 1.</returns>
     // (Measured by D2Dotnet.Game.InventoryExtensions.LowestDurability over one read of the inventory, stage 11; it was
     // read twice, once for a broken item and once for the rest.)
-    // (Stage 47: or the share of throws left in the javelins in her hands, which the smith's repair fills again.)
+    // (Stage 47: or the share of throws left in the javelins in their hands, which the smith's repair fills again.)
     public double LowestDurability()
     {
         var inventory = _reader.ReadInventory();

@@ -14,7 +14,7 @@ namespace D2Dotnet.Docs.Samples.Roles;
 internal static class MovementRoles
 {
     #region IMovement
-    // Out of the fire: a blink when she has one and the mana for it, else a straight run.
+    // Out of the fire: a blink when the character has one and the mana for it, else a straight run.
     public static Task<bool> DodgeAsync(IMovement movement, MainPlayer player, CancellationToken cancellationToken) =>
         movement.EscapeAsync(new Point(player.Position.X + 8, player.Position.Y + 8), cancellationToken);
     #endregion
@@ -53,7 +53,7 @@ internal static class MovementRoles
 }
 
 #region IMobility
-// Never teleports on less than half her mana. The list replaces the library's, so the other ways are named again.
+// Never teleports on less than half their mana. The list replaces the library's, so the other ways are named again.
 public sealed class ThriftyTeleport(TeleportMobility teleport) : IMobility
 {
     public MobilityKind Kind => teleport.Kind;
@@ -72,13 +72,13 @@ public sealed class ThriftyTeleport(TeleportMobility teleport) : IMobility
 #endregion
 
 #region IInterjection
-// Waits for the mercenary when he has fallen behind (one of the Walker's list: register a Walker to add it).
+// Waits for the mercenary when they have fallen behind (one of the Walker's list: register a Walker to add it).
 public sealed class WaitForMercenary(IGameState state, IGameClock clock) : IInterjection
 {
     public int Priority => 10;
 
     public bool Wants(InterjectionContext context) =>
-        state.Monsters.FirstOrDefault(m => m.IsMercenary) is { } him && him.Position.DistanceTo(state.Player.Position) > 30;
+        state.Monsters.FirstOrDefault(m => m.IsMercenary) is { } them && them.Position.DistanceTo(state.Player.Position) > 30;
 
     public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
         await clock.UntilAsync(() => !Wants(context), TimeSpan.FromSeconds(3), "the mercenary to catch up", cancellationToken);
@@ -86,7 +86,7 @@ public sealed class WaitForMercenary(IGameState state, IGameClock clock) : IInte
 #endregion
 
 #region IStuckHandler
-// A hop out of the stall, when she can.
+// A hop out of the stall, when the character can.
 public sealed class BlinkStuckHandler(IMovement movement) : IStuckHandler
 {
     public int Order => 50;

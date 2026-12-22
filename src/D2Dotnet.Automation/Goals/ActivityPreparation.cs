@@ -33,19 +33,19 @@ namespace D2Dotnet.Automation.Goals;
 // which clicks through a GameUi of its own (as the town trips' visit does since step 18), not through this one's: the
 // calibration of the window's size, all a GameUi keeps, is read from the same store.
 
-/// <summary>The roles the <see cref="ActivityPreparation"/> asks: her and the game's reads, the town's people and visit, the ways out, the proofs.</summary>
+/// <summary>The roles the <see cref="ActivityPreparation"/> asks: them and the game's reads, the town's people and visit, the ways out, the proofs.</summary>
 public sealed class ActivityPreparationRoles
 {
-    /// <summary>The game's reads (her level without a safe point, the quest log, the inventory, the monsters).</summary>
+    /// <summary>The game's reads (their level without a safe point, the quest log, the inventory, the monsters).</summary>
     public required GameReader Reader { get; init; }
 
-    /// <summary>Her, read anew (a safe point: the heartbeat's guards run).</summary>
+    /// <summary>Them, read anew (a safe point: the heartbeat's guards run).</summary>
     public required HeartbeatPlayer Player { get; init; }
 
-    /// <summary>The act she is in.</summary>
+    /// <summary>The act the character is in.</summary>
     public required IActMap Act { get; init; }
 
-    /// <summary>The grid of her level, its blocked spots forgotten when she was stuck.</summary>
+    /// <summary>The grid of their level, its blocked spots forgotten when the character was stuck.</summary>
     public required IPlayerGrid Grid { get; init; }
 
     /// <summary>The wait after a book read.</summary>
@@ -66,22 +66,22 @@ public sealed class ActivityPreparationRoles
     /// </summary>
     public required IMessageBus Bus { get; init; }
 
-    /// <summary>Her corpse, picked up in town.</summary>
+    /// <summary>Their corpse, picked up in town.</summary>
     public required ICorpsePickup Corpse { get; init; }
 
-    /// <summary>The waypoints she has, and the towns she has been in.</summary>
+    /// <summary>The waypoints the character has, and the towns the character has been in.</summary>
     public required IWaypointRegistry Waypoints { get; init; }
 
-    /// <summary>Her stat and skill points spent.</summary>
+    /// <summary>Their stat and skill points spent.</summary>
     public required IPointSpender Points { get; init; }
 
-    /// <summary>The skills she casts bound to the game's hotkeys.</summary>
+    /// <summary>The skills the character casts bound to the game's hotkeys.</summary>
     public required ISkillHotkeys Hotkeys { get; init; }
 
-    /// <summary>The profile she plays with, read at each ask.</summary>
+    /// <summary>The profile the character plays with, read at each ask.</summary>
     public required Func<CharacterProfile> Profile { get; init; }
 
-    /// <summary>Her movement: the skills her ways of moving cast.</summary>
+    /// <summary>Their movement: the skills their ways of moving cast.</summary>
     public required IMovement Movement { get; init; }
 
     /// <summary>The quest items the pick-up takes too.</summary>
@@ -93,10 +93,10 @@ public sealed class ActivityPreparationRoles
     /// <summary>The panels' clicks, the preparation's own.</summary>
     public required GameUi Ui { get; init; }
 
-    /// <summary>Her own weapon, taken off for a quest's: worn again before anything else is begun.</summary>
+    /// <summary>Their own weapon, taken off for a quest's: worn again before anything else is begun.</summary>
     public required EquipmentService Equipment { get; init; }
 
-    /// <summary>The drop of a boss she had to leave behind, gone back for; null: none is.</summary>
+    /// <summary>The drop of a boss the character had to leave behind, gone back for; null: none is.</summary>
     public BossLoot? BossLoot { get; init; }
 
     /// <summary>The rewards' talks, and which still wait.</summary>
@@ -159,7 +159,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
 
     private AreaId Town => _roles.Traveler.Town;
 
-    // The town of a later act the quest is in, whose waypoint she has (every town's is hers once she has been in its act).
+    // The town of a later act the quest is in, whose waypoint the character has (every town's is theirs once the character has been in its act).
     private AreaId? TownAhead(IActivity activity)
     {
         if (activity is not IQuestActivity quest || quest.Quest.Act() is var act && act <= _roles.Act.Act.Act
@@ -270,8 +270,8 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
         // later quest. Run2592, started again in the Pit mid gold farming, went from there straight to Khalim's
         // Will with no mercenary (the chores' "Gold farming first: a mercenary" went with the old process) and
         // died at the High Council 8 s into Travincal.
-        // With no tome or scroll, or a portal that does not take her, the way the act gives (a waypoint, the walk,
-        // else a new game, which starts in town); checked done only once she is there, so a retreat or a death on
+        // With no tome or scroll, or a portal that does not take them, the way the act gives (a waypoint, the walk,
+        // else a new game, which starts in town); checked done only once the character is there, so a retreat or a death on
         // the way checks again.
         if (!_startChecked)
         {
@@ -284,7 +284,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
 
             if (startArea != Town && !home)
             {
-                Log($"Started out of town in {startArea}, and no town portal took her: to {Town} by waypoint or on foot for the town chores first.");
+                Log($"Started out of town in {startArea}, and no town portal took them: to {Town} by waypoint or on foot for the town chores first.");
                 await _roles.Bus.InvokeAsync(new Navigation.TravelTo(Town), cancellationToken).ConfigureAwait(false);
             }
             if (Player().Area != startArea)
@@ -336,7 +336,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
             Log("Waypoints missing: " + string.Join(", ", Enum.GetValues<ActId>().Where(a => _roles.Waypoints.HasBeenInAct(a, _roles.Act.Act.Act))
                 .SelectMany(a => _roles.Waypoints.WaypointsOf(a)).Where(w => !_roles.Waypoints.Has(Player(), w))) + ".");
         }
-        // Her own weapon first: whatever comes next is walked and fought with it (a quest that wants Khalim's Will or the
+        // Their own weapon first: whatever comes next is walked and fought with it (a quest that wants Khalim's Will or the
         // hammer takes it up again at the orb or the forge).
         if (_roles.Equipment.HasOldWeapon)
             await _roles.Equipment.PutBackAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -355,10 +355,10 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
         _roles.Events.Publish(new RewardsWaiting([.. _roles.Rewards.Waiting().Select(QuestRewards.NameOf)]));
         if (Player().Area == Town && !choresDone && TownAhead(activity) is { } ahead)
         {
-            // The visit in the town of the act the quest is in, when she has been there: its shops sell what that act
-            // needs. (A new game put Sereth in the Rogue Encampment on her way to Diablo: Akara sells Minor potions only
-            // (misc.txt: Greater ones from Jamella and Malah), her six mana potions were gone two minutes into the River
-            // of Flame, and she fought on at 0 mana; run3766, 21 December 2026.)
+            // The visit in the town of the act the quest is in, when the character has been there: its shops sell what that act
+            // needs. (A new game put Sereth in the Rogue Encampment on their way to Diablo: Akara sells Minor potions only
+            // (misc.txt: Greater ones from Jamella and Malah), their six mana potions were gone two minutes into the River
+            // of Flame, and the character fought on at 0 mana; run3766, 21 December 2026.)
             Log($"The town chores in {ahead}, where the quest is, not in {Town}: its shops have what that act needs.");
             await _roles.Bus.InvokeAsync(new Navigation.TravelTo(ahead), cancellationToken).ConfigureAwait(false);
         }
@@ -372,15 +372,15 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
         {
             await _roles.Bus.InvokeAsync(new HealInTown(), cancellationToken).ConfigureAwait(false);
         }
-        // A boss dead, his drop not yet picked up when she had to go: back for it, healed, before anything else (and before
-        // another portal or another game takes it from her).
+        // A boss dead, their drop not yet picked up when the character had to go: back for it, healed, before anything else (and before
+        // another portal or another game takes it from them).
         if (_roles.BossLoot is { } loot)
         {
             await loot.GoBackAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 
-    // Records the town she stands in (a town's waypoint is always active): she has been in its act. (Bot.RememberTown.)
+    // Records the town the character stands in (a town's waypoint is always active): the character has been in its act. (Bot.RememberTown.)
     private void RememberTown()
     {
         if (Player().Area is var area && area.IsTown())

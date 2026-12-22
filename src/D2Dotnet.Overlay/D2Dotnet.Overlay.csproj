@@ -10,7 +10,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>D2Dotnet.Overlay</AssemblyName>
     <RootNamespace>D2Dotnet.Overlay</RootNamespace>
-    <Description>An overlay over Diablo II: Resurrected for D2Dotnet.Automation: what the bot does and why, her path, the monsters near her, the act's quests and her character, drawn in a click-through window that never takes the focus.</Description>
+    <Description>An overlay over Diablo II: Resurrected for D2Dotnet.Automation: what the bot does and why, their path, the monsters near them, the act's quests and their character, drawn in a click-through window that never takes the focus.</Description>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
 

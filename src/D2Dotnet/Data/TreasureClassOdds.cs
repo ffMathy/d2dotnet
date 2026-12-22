@@ -16,7 +16,7 @@ public sealed class TreasureClassOdds(GameDatabase data)
         difficulty switch { Difficulty.Normal => "Countess Rune", Difficulty.Nightmare => "Countess Rune (N)", _ => "Countess Rune (H)" };
 
     /// <summary>
-    /// The chance that one Countess run drops the rune, at the difficulty: her "Countess Rune" treasure class (three
+    /// The chance that one Countess run drops the rune, at the difficulty: them "Countess Rune" treasure class (three
     /// picks of "Runes 4", "Runes 8" or "Runes 12": up to Ral, Io or Ist), each "Runes n" a choice of its two runes or
     /// the class below, weighed as treasureclassex.txt has it. Most of them come from the bottom: in Nightmare an Io is
     /// one pick in about 40, an El one in 5.

@@ -28,7 +28,7 @@ namespace D2Dotnet.Automation.Quests;
 // QuestServices holds the library's roles in the seam's place.
 
 /// <summary>
-/// What a quest's steps are taken with (section 4.3's one parameter object): her and the game's reads, the travel, the
+/// What a quest's steps are taken with (section 4.3's one parameter object): them and the game's reads, the travel, the
 /// walk, the level explored, the fights, the objects and the NPCs, the pick-up, the waypoint taken, the cube, the trail,
 /// the clock and the quest weapons. Each step is also a member here, the call the old quests made, over its role.
 /// </summary>
@@ -40,7 +40,7 @@ public sealed partial class QuestServices
     private readonly GameReader _reader;
 
     /// <summary>
-    /// The quests taken up again although the quest log counts their goal met: the next act's guide would not take her on
+    /// The quests taken up again although the quest log counts their goal met: the next act's guide would not take them on
     /// after it (Duriel killed, the goal's bit set, Tyrael and Jerhyn not talked to: Meshif would not sail, 17 December
     /// 2026). Not done until a try of theirs ends; then out of this set.
     /// </summary>
@@ -67,21 +67,21 @@ public sealed partial class QuestServices
     }
 
     /// <summary>The quests' services.</summary>
-    /// <param name="reader">The game's reads without a safe point (her, the items, the objects, the monsters, the quest log).</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards run).</param>
+    /// <param name="reader">The game's reads without a safe point (them, the items, the objects, the monsters, the quest log).</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards run).</param>
     /// <param name="traveler">The travel to a level and to a spot as a traveller, and the act's town.</param>
     /// <param name="walker">The walk with the fight on the way.</param>
-    /// <param name="grid">The walkable grid of her level.</param>
+    /// <param name="grid">The walkable grid of their level.</param>
     /// <param name="explorer">The level explored.</param>
-    /// <param name="fight">The monsters about her fought (the AreaClearer's).</param>
+    /// <param name="fight">The monsters about their fought (the AreaClearer's).</param>
     /// <param name="bosses">A boss fought until dead.</param>
     /// <param name="objects">An object clicked (the ObjectInteractor's).</param>
     /// <param name="presets">Where the levels place objects and monsters (the act's map).</param>
     /// <param name="loot">The pick-up and the quest items kept (the LootCollector's).</param>
-    /// <param name="carried">What she carries (the InventoryKeeper's).</param>
+    /// <param name="carried">What the character carries (the InventoryKeeper's).</param>
     /// <param name="npcs">An NPC talked to.</param>
-    /// <param name="transitions">The wait for her to be in a level.</param>
-    /// <param name="waypoints">The waypoint where she stands taken.</param>
+    /// <param name="transitions">The wait for them to be in a level.</param>
+    /// <param name="waypoints">The waypoint where the character stands taken.</param>
     /// <param name="cube">The Horadric Cube's transmute.</param>
     /// <param name="proof">The trail's screenshots.</param>
     /// <param name="clock">The one wait.</param>
@@ -119,7 +119,7 @@ public sealed partial class QuestServices
         Logger = logger ?? NullLogger.Instance;
     }
 
-    /// <summary>Her, read afresh at a safe point.</summary>
+    /// <summary>Them, read afresh at a safe point.</summary>
     public HeartbeatPlayer PlayerRead { get; }
 
     /// <summary>The travel (to a level, to a spot as a traveller) and the act's town.</summary>
@@ -128,13 +128,13 @@ public sealed partial class QuestServices
     /// <summary>The walk with the fight on the way.</summary>
     public IWalker Walker { get; }
 
-    /// <summary>The walkable grid of her level.</summary>
+    /// <summary>The walkable grid of their level.</summary>
     public IPlayerGrid Grid { get; }
 
     /// <summary>The level explored.</summary>
     public ILevelExplorer Explorer { get; }
 
-    /// <summary>The monsters about her fought.</summary>
+    /// <summary>The monsters about their fought.</summary>
     public INearbyFight Fight { get; }
 
     /// <summary>A boss fought until dead.</summary>
@@ -149,16 +149,16 @@ public sealed partial class QuestServices
     /// <summary>The pick-up and the quest items kept.</summary>
     public IQuestLoot Loot { get; }
 
-    /// <summary>What she carries.</summary>
+    /// <summary>What the character carries.</summary>
     public ICarriedItems Carried { get; }
 
     /// <summary>An NPC talked to.</summary>
     public INpcTalk Npcs { get; }
 
-    /// <summary>The wait for her to be in a level.</summary>
+    /// <summary>The wait for them to be in a level.</summary>
     public IAreaTransitionWaiter Transitions { get; }
 
-    /// <summary>The waypoint where she stands taken.</summary>
+    /// <summary>The waypoint where the character stands taken.</summary>
     public IWaypointActivation Waypoints { get; }
 
     /// <summary>The Horadric Cube's transmute.</summary>
@@ -181,7 +181,7 @@ public sealed partial class QuestServices
 
     // ---- The steps, each the call the old quests made (were the seam's members, as the bot answered them) ----
 
-    /// <summary>The town of the act she is in.</summary>
+    /// <summary>The town of the act the character is in.</summary>
     public AreaId Town => Traveler.Town;
 
     /// <summary>
@@ -190,10 +190,10 @@ public sealed partial class QuestServices
     /// </summary>
     public Wolverine.IMessageBus Bus => Acts.Bus ?? throw new InvalidOperationException("The quests were made without the commands' bus.");
 
-    /// <summary>Her, read anew (a safe point: the heartbeat's guards run).</summary>
+    /// <summary>Them, read anew (a safe point: the heartbeat's guards run).</summary>
     public MainPlayer Player() => PlayerRead.Player();
 
-    /// <summary>Her as the memory has it (no safe point), or null when she is not read.</summary>
+    /// <summary>Them as the memory has it (no safe point), or null when the character is not read.</summary>
     public MainPlayer? ReadPlayer() => _reader.ReadMainPlayer();
 
     /// <summary>Every item the game knows of (carried, worn, on the cursor and on the ground; no safe point).</summary>
@@ -209,22 +209,22 @@ public sealed partial class QuestServices
     public async Task UntilLandedAsync(CancellationToken cancellationToken = default) =>
         await Clock.UntilAsync(() => !ReadItems().Any(i => i.IsDropping), TimeSpan.FromSeconds(1), "Quest.UntilLanded", cancellationToken).ConfigureAwait(false);
 
-    /// <summary>The objects about her (no safe point).</summary>
+    /// <summary>The objects about them (no safe point).</summary>
     public IReadOnlyList<GameObject> ReadObjects() => _reader.ReadObjects();
 
-    /// <summary>The monsters about her (no safe point).</summary>
+    /// <summary>The monsters about them (no safe point).</summary>
     public IReadOnlyList<Monster> ReadMonsters() => _reader.ReadMonsters();
 
-    /// <summary>The dead monsters about her (no safe point).</summary>
+    /// <summary>The dead monsters about them (no safe point).</summary>
     public IReadOnlyList<Monster> ReadCorpses() => _reader.ReadCorpses();
 
     /// <summary>
     /// Where the nearest unit of <paramref name="monster"/> stands, read from every unit of the game's monster table, also
-    /// those <see cref="ReadMonsters"/> leaves out as never fought (Baal on his throne gives no experience); null when none is
+    /// those <see cref="ReadMonsters"/> leaves out as never fought (Baal on their throne gives no experience); null when none is
     /// in sight (no safe point).
     /// </summary>
-    // (Baal on his throne was looked for in ReadMonsters, which never holds him: his portal was taken for open at once, and
-    // she clicked it for minutes before his waves were over, run3648 17:59-18:00, 19 December 2026.)
+    // (Baal on their throne was looked for in ReadMonsters, which never holds them: their portal was taken for open at once, and
+    // the character clicked it for minutes before their waves were over, run3648 17:59-18:00, 19 December 2026.)
     public Point? UnitOf(MonsterId monster)
     {
         var me = Player().Position;
@@ -234,10 +234,10 @@ public sealed partial class QuestServices
     /// <summary>What the quest log says of <paramref name="quest"/> (none when it says nothing).</summary>
     public QuestStatus QuestState(QuestId quest) => _reader.ReadQuests().GetValueOrDefault(quest);
 
-    /// <summary>Where the level she is in (or <paramref name="area"/>) places an object of <paramref name="objectClass"/>, or null.</summary>
+    /// <summary>Where the level the character is in (or <paramref name="area"/>) places an object of <paramref name="objectClass"/>, or null.</summary>
     public Point? PresetPosition(ObjectId objectClass, AreaId? area = null) => Presets.PresetPosition(area ?? Player().Area, objectClass);
 
-    /// <summary>Where the level she is in places <paramref name="monster"/>, or null.</summary>
+    /// <summary>Where the level the character is in places <paramref name="monster"/>, or null.</summary>
     public Point? PresetMonster(MonsterId monster) => Presets.PresetMonster(Player().Area, monster);
 
     /// <summary>True when an item of <paramref name="item"/>'s class is carried, worn or on the cursor.</summary>
@@ -257,7 +257,7 @@ public sealed partial class QuestServices
             throw new NavigationStuckException($"Could not talk to {npc}.");
     }
 
-    /// <summary>Waits up to <paramref name="seconds"/> for her to be in <paramref name="area"/>; false when she is not.</summary>
+    /// <summary>Waits up to <paramref name="seconds"/> for them to be in <paramref name="area"/>; false when the character is not.</summary>
     public Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default) =>
         Transitions.WaitForAreaAsync(area, seconds, cancellationToken);
 
@@ -273,13 +273,13 @@ public sealed partial class QuestServices
     /// <summary>The game's data (levels, monsters, super uniques).</summary>
     public GameDatabase Data => Acts.Data;
 
-    /// <summary>The difficulty of the game she is in.</summary>
+    /// <summary>The difficulty of the game the character is in.</summary>
     public Difficulty Difficulty => Acts.Act.Act.Difficulty;
 
-    /// <summary>The act whose map she is in.</summary>
+    /// <summary>The act whose map the character is in.</summary>
     public ActId CurrentAct => Acts.Act.Act.Act;
 
-    /// <summary>Her profile (her build, its respec rule).</summary>
+    /// <summary>Their profile (their build, its respec rule).</summary>
     public CharacterProfile Profile => Acts.Profile();
 
     /// <summary>The inputs sent to the game so far (one more each click or key).</summary>
@@ -288,38 +288,38 @@ public sealed partial class QuestServices
     /// <summary>The menus and panels open (no safe point).</summary>
     public OpenMenus ReadMenus() => _reader.ReadMenus();
 
-    /// <summary>True while she is in a game.</summary>
+    /// <summary>True while the character is in a game.</summary>
     public bool IsInGame() => _reader.IsInGame();
 
     /// <summary>True while the character selection is shown.</summary>
     public bool IsInCharacterSelection() => _reader.IsInCharacterSelection();
 
-    /// <summary>The NPC presets of the level she is in: monstats.txt's row (or its row count plus a super unique's) and where, in the world.</summary>
+    /// <summary>The NPC presets of the level the character is in: monstats.txt's row (or its row count plus a super unique's) and where, in the world.</summary>
     public IReadOnlyList<(int ClassId, Point Position)> NpcPresets() => Presets.NpcPresets(Player().Area);
 
-    /// <summary>True when <paramref name="area"/>, a level of the act she is in, places an object of <paramref name="objectClass"/>.</summary>
+    /// <summary>True when <paramref name="area"/>, a level of the act the character is in, places an object of <paramref name="objectClass"/>.</summary>
     public bool LevelPlaces(AreaId area, ObjectId objectClass) => Presets.LevelPlaces(area, objectClass);
 
-    /// <summary>Every place <paramref name="area"/> (a level of the act she is in) puts an object of <paramref name="objectClass"/>, in the world.</summary>
+    /// <summary>Every place <paramref name="area"/> (a level of the act the character is in) puts an object of <paramref name="objectClass"/>, in the world.</summary>
     public IReadOnlyList<Point> PresetPositions(AreaId area, ObjectId objectClass) => Presets.PresetPositions(area, objectClass);
 
-    /// <summary>The open ground of the level she is in nearest <paramref name="target"/>, within <paramref name="within"/>; null when none.</summary>
+    /// <summary>The open ground of the level the character is in nearest <paramref name="target"/>, within <paramref name="within"/>; null when none.</summary>
     public Point? NearestWalkable(Point target, int within) => Acts.Ground.NearestWalkable(Player().Area, target, within);
 
     /// <summary>The enemies within <paramref name="range"/> of <paramref name="from"/>, the nearest first (no safe point).</summary>
     public IReadOnlyList<Monster> Enemies(Point from, int range) => Acts.Monsters.Enemies(from, range).ToList();
 
     // An object that calls a boss (Diablo's seals, the Ancients' altar) is opened only once every monster about it is
-    // dead: whatever is still there when the boss and his group come out joins the fight. (2026-12-15, run2782: Lord De
-    // Seis's seal opened with Doom and Oblivion Knights standing by it, fought past and left; she met his group with them.)
-    // "About" is within OncomingRange of the object and of where what it calls comes out: those come at her as soon as a
+    // dead: whatever is still there when the boss and their group come out joins the fight. (2026-12-15, run2782: Lord De
+    // Seis's seal opened with Doom and Oblivion Knights standing by it, fought past and left; the character met their group with them.)
+    // "About" is within OncomingRange of the object and of where what it calls comes out: those come at them as soon as a
     // fight starts there. A few rounds at most, as each round walks to what is left.
     private const int MostCallClearRounds = 3;
 
     /// <summary>
     /// Before an object that calls a boss is opened: fights every enemy within <see cref="ThreatTracker.OncomingRange"/> of
     /// <paramref name="spots"/> (the object, and where what it calls comes out) until none is left, apart from what
-    /// <paramref name="called"/> says the object calls itself; true when none is left that she could fight.
+    /// <paramref name="called"/> says the object calls itself; true when none is left that the character could fight.
     /// </summary>
     public async Task<bool> ClearBeforeCallingAsync(IReadOnlyList<Point> spots, Func<Monster, bool>? called = null, CancellationToken cancellationToken = default)
     {
@@ -330,15 +330,15 @@ public sealed partial class QuestServices
             var me = Player();
             var left = LeftAbout(spots.SelectMany(s => Enemies(s, ThreatTracker.OncomingRange)), spots, called);
             var fightable = left.Where(m => !Acts.Monsters.IsImmune(me, m)).ToList();
-            // Those none of her skills hurt, left to her mercenary one by one while he lives (Doom Knights by a Lord De Seis's seal,
-            // run 2794: opened beside them, and they joined his fight).
-            if (fightable.Count == 0 && left.Count > 0 && Acts.ByMercenary is { } his && his.CanFight(me))
+            // Those none of their skills hurt, left to their mercenary one by one while they live (Doom Knights by a Lord De Seis's seal,
+            // run 2794: opened beside them, and they joined their fight).
+            if (fightable.Count == 0 && left.Count > 0 && Acts.ByMercenary is { } them && them.CanFight(me))
             {
                 foreach (var immune in left.OrderBy(m => me.Position.DistanceTo(m.Position)).Take(MostCallClearRounds))
                 {
-                    // (Her mercenary's fight: she only stands by, so one step.)
-                    await Steps.MarkAsync($"her mercenary at the {NameOf(immune.Class)} by the seal", cancellationToken).ConfigureAwait(false);
-                    if (!await his.FightAsync(m => m.Id == immune.Id, $"{immune.Class} by the seal", cancellationToken).ConfigureAwait(false))
+                    // (Their mercenary's fight: the character only stands by, so one step.)
+                    await Steps.MarkAsync($"their mercenary at the {NameOf(immune.Class)} by the seal", cancellationToken).ConfigureAwait(false);
+                    if (!await them.FightAsync(m => m.Id == immune.Id, $"{immune.Class} by the seal", cancellationToken).ConfigureAwait(false))
                         break;
                 }
 
@@ -349,14 +349,14 @@ public sealed partial class QuestServices
             {
                 if (left.Count > 0)
                     QuestSteps.Log(Logger, $"Still about it before it is opened: {string.Join(", ", left.Select(m => m.Class))}"
-                                           + (fightable.Count == 0 ? " (none she can hurt)." : $" after {round} rounds."));
+                                           + (fightable.Count == 0 ? " (none the character can hurt)." : $" after {round} rounds."));
                 return fightable.Count == 0;
             }
 
             QuestSteps.Log(Logger, $"{fightable.Count} monsters about it before it is opened: clearing them first.");
             var reach = (int)Math.Ceiling(fightable.Max(m => me.Position.DistanceTo(m.Position))) + 1;
             await FightNearbyAsync(reach, About, cancellationToken).ConfigureAwait(false);
-            // One the fight passed over (given up on a moment ago, no clear shot from where she stood): at it by itself, the
+            // One the fight passed over (given up on a moment ago, no clear shot from where the character stood): at it by itself, the
             // nearest first. (Run 2794: three rounds within a second, a Storm Caster just given up on, the seal opened by it.)
             var me2 = Player();
             if (fightable.Where(m => ReadMonsters().Any(n => n.Id == m.Id && n.LifePercent > 0)).MinBy(m => me2.Position.DistanceTo(m.Position)) is { } passed)
@@ -372,17 +372,17 @@ public sealed partial class QuestServices
                             && spots.Any(s => s.DistanceTo(m.Position) <= ThreatTracker.OncomingRange))
             .DistinctBy(m => m.Id).ToList();
 
-    /// <summary>The drops of the quests' bosses: picked up where they fell, gone back for when she had to leave.</summary>
+    /// <summary>The drops of the quests' bosses: picked up where they fell, gone back for when the character had to leave.</summary>
     public BossLoot BossLoot => new(this);
 
     /// <summary>The quests' rewards: the talks they are given in, and which still wait.</summary>
     public QuestRewards Rewards => new(this, Acts.Folder);
 
-    /// <summary>The boss fought (<see cref="Combat.FightBoss"/>), and once he is dead his drop picked up where he fell.</summary>
+    /// <summary>The boss fought (<see cref="Combat.FightBoss"/>), and once they are dead their drop picked up where they fell.</summary>
     public Task<bool> KillBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default) =>
         BossLoot.KillAsync(isBoss, name, watched => Bus.InvokeAsync<bool>(new Combat.FightBoss(watched, name), cancellationToken), cancellationToken);
 
-    /// <summary>Fights <paramref name="boss"/> for up to <paramref name="seconds"/>, and once he is dead picks up his drop where he fell; false while he lives.</summary>
+    /// <summary>Fights <paramref name="boss"/> for up to <paramref name="seconds"/>, and once they are dead picks up their drop where they fell; false while they live.</summary>
     public async Task<bool> KillUnitAsync(Monster boss, string name, int seconds, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(boss);
@@ -403,7 +403,7 @@ public sealed partial class QuestServices
     public Task<bool> StartFromCharacterSelectionAsync(Difficulty difficulty, CancellationToken cancellationToken = default) =>
         Acts.NewGames.StartFromCharacterSelectionAsync(difficulty, cancellationToken);
 
-    /// <summary>True when she has been in <paramref name="act"/> (a waypoint of it on record, or she stands in it).</summary>
+    /// <summary>True when the character has been in <paramref name="act"/> (a waypoint of it on record, or the character stands in it).</summary>
     public bool HasBeenInAct(ActId act) => Acts.Waypoints.HasBeenInAct(act, CurrentAct);
 
     /// <summary>The waypoints of <paramref name="act"/>, in its order.</summary>
@@ -412,7 +412,7 @@ public sealed partial class QuestServices
     /// <summary>True when <paramref name="player"/> has the waypoint of <paramref name="area"/>.</summary>
     public bool HasWaypoint(MainPlayer player, AreaId area) => Acts.Waypoints.Has(player, area);
 
-    /// <summary>Waits up to <paramref name="seconds"/> through a cinematic until she stands in <paramref name="area"/>, skipping it; true when she does.</summary>
+    /// <summary>Waits up to <paramref name="seconds"/> through a cinematic until the character stands in <paramref name="area"/>, skipping it; true when the character does.</summary>
     public Task<bool> WaitThroughCinematicAsync(AreaId area, int seconds, CancellationToken cancellationToken = default) =>
         Acts.Cinematics.WaitThroughCinematicAsync(area, seconds, cancellationToken: cancellationToken);
 
@@ -443,17 +443,17 @@ public sealed partial class QuestServices
     public void ProofQuestLog(string moment) => Acts.QuestLog.Take(moment);
 
     /// <summary>
-    /// An item she can wear that <paramref name="fits"/> handed to <paramref name="giver"/>'s anvil and accepted for the
+    /// An item the character can wear that <paramref name="fits"/> handed to <paramref name="giver"/>'s anvil and accepted for the
     /// reward of <paramref name="quest"/> (<paramref name="what"/>: Charsi's imbue, Larzuk's sockets, Anya's
     /// personalizing); false when it could not be.
     /// </summary>
     public Task<bool> AnvilAsync(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits, CancellationToken cancellationToken = default) =>
         Acts.Anvil.AnvilAsync(quest, giver, what, fits, cancellationToken);
 
-    /// <summary>Opens a town portal where she stands; false when none opened.</summary>
+    /// <summary>Opens a town portal where the character stands; false when none opened.</summary>
     public Task<bool> OpenPortalHereAsync(CancellationToken cancellationToken = default) => Acts.Portal.OpenPortalHereAsync(cancellationToken);
 
-    /// <summary>From town, back through her portal to <paramref name="area"/> when it leads there; false when she did not go.</summary>
+    /// <summary>From town, back through their portal to <paramref name="area"/> when it leads there; false when the character did not go.</summary>
     public Task<bool> ReturnThroughPortalAsync(AreaId area, CancellationToken cancellationToken = default) => Acts.Portal.ReturnThroughPortalAsync(area, cancellationToken);
 
     /// <summary>Opens the inventory panel.</summary>
@@ -465,7 +465,7 @@ public sealed partial class QuestServices
     /// <summary>Closes every panel open.</summary>
     public void ClosePanels() => Acts.Panels.ClosePanels();
 
-    /// <summary>Puts down what is on the cursor (into the inventory, else at her feet).</summary>
+    /// <summary>Puts down what is on the cursor (into the inventory, else at their feet).</summary>
     public Task ClearCursorAsync(CancellationToken cancellationToken = default) => Acts.Cursor.ClearCursorAsync(cancellationToken);
 
     /// <summary>True while the panel an object opens to take an item (the Horadric Orifice's) is shown.</summary>
@@ -550,10 +550,10 @@ public abstract class QuestActivity : IQuestActivity
     public virtual bool WaitsForGuideLevel => !IsErrand;
 
     /// <summary>
-    /// True when the quest's fight is itself the best levelling there is (Baal's waves): a try that drives her out still
-    /// levels her, so it never sends her to level elsewhere first.
+    /// True when the quest's fight is itself the best levelling there is (Baal's waves): a try that drives them out still
+    /// levels them, so it never sends them to level elsewhere first.
     /// </summary>
-    public virtual bool TriesLevelHer => false;
+    public virtual bool TriesLevelCharacter => false;
 
     /// <inheritdoc/>
     public virtual IReadOnlyList<MonsterId> RewardGivers => [];
@@ -578,7 +578,7 @@ public abstract class QuestActivity : IQuestActivity
 
     /// <summary>
     /// The quest log's line this part of the quest is about, shown under it on the panel for its whole try (Khalim's Eye:
-    /// line 1, "Search for his Eye in the Spider Cavern"); 0, none. Its steps may show a further line of their own.
+    /// line 1, "Search for their Eye in the Spider Cavern"); 0, none. Its steps may show a further line of their own.
     /// </summary>
     protected virtual int LogLineShown => 0;
 

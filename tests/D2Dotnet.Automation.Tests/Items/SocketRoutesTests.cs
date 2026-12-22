@@ -79,7 +79,7 @@ public sealed class SocketRoutesTests
         var mask = Plain("msk", 40) with { Quality = ItemQuality.Rare };
         Carry(game, mask);
         Assert.Null(planner.ForLarzuk()); // (the reward keeps)
-        // A Crystal Sword may get six: not for him, its item level unknown.
+        // A Crystal Sword may get six: not for them, its item level unknown.
         Carry(game, mask, Plain("crs", 41));
         Assert.Null(planner.ForLarzuk());
         Carry(game, mask, Plain("crs", 41), Plain("bsd", 42));
@@ -128,7 +128,7 @@ public sealed class SocketRoutesTests
     [GoldenFact]
     public void The_cube_takes_no_rune_the_better_runeword_needs()
     {
-        // His Insight, worth more than her Spirit, needs the only Ral.
+        // Their Insight, worth more than their Spirit, needs the only Ral.
         ItemId[] runes = [.. Insight, ItemId.TalRune, ItemId.ThulRune, ItemId.OrtRune, ItemId.AmnRune, ItemId.AmnRune];
         Assert.Null(WithGuard(Planner(runes, ItemId.PerfectAmethyst, ItemId.HoradricCube)).BestFor(Plain("bsd", 42)));
         Assert.Equal(SocketRoute.Cube, WithGuard(Planner([.. runes, ItemId.RalRune], ItemId.PerfectAmethyst, ItemId.HoradricCube)).BestFor(Plain("bsd", 42))?.Route);
@@ -155,7 +155,7 @@ public sealed class SocketRoutesTests
     [GoldenFact]
     public async Task The_base_goes_into_the_cube_with_its_recipe_and_comes_back_with_sockets()
     {
-        var game = new FakeGame { Player = Her() };
+        var game = new FakeGame { Player = Character() };
         var cube = new Cube(game);
         await using var provider = Host(game, s => s.AddSingleton<ITransmuter>(cube));
         var gear = provider.GetRequiredService<GearEvaluator>();
@@ -185,9 +185,9 @@ public sealed class SocketRoutesTests
     }
 
     [GoldenFact]
-    public async Task No_shop_is_asked_for_what_it_cannot_have_and_Larzuk_s_reward_sends_her_for_a_Broad_Sword()
+    public async Task No_shop_is_asked_for_what_it_cannot_have_and_Larzuk_s_reward_sends_them_for_a_Broad_Sword()
     {
-        var game = new FakeGame { Player = Her(), Inventory = new Inventory { Items = Owned(Spirit) } };
+        var game = new FakeGame { Player = Character(), Inventory = new Inventory { Items = Owned(Spirit) } };
         await using var provider = Host(game, _ => { });
         provider.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
         var hunter = provider.GetRequiredService<BaseHunter>();
@@ -200,7 +200,7 @@ public sealed class SocketRoutesTests
         Assert.Contains(chance.All, p => p.Runeword.Name == "Spirit");
         Assert.All(chance.Asked.Keys, v => Assert.Contains(Data.ShopSupply.SoldBy(v, Difficulty.Nightmare), k => k.MaxSockets >= 4));
 
-        var waiting = new FakeGame { Player = Her(), Inventory = game.Inventory };
+        var waiting = new FakeGame { Player = Character(), Inventory = game.Inventory };
         waiting.Quests[QuestId.Act5SiegeOnHarrogath] = QuestStatus.RewardPending;
         await using var after = Host(waiting, _ => { });
         after.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
@@ -231,7 +231,7 @@ public sealed class SocketRoutesTests
         }
     }
 
-    // Nightmare's shops had nothing but magic gear for her at level 65 (217 of 217), and were gone round for a Broad Sword again and again.
+    // Nightmare's shops had nothing but magic gear for them at level 65 (217 of 217), and were gone round for a Broad Sword again and again.
     [Fact]
     public void A_vendor_whose_gear_is_all_magic_is_asked_for_no_base()
     {
@@ -295,9 +295,9 @@ public sealed class SocketRoutesTests
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.Level, 58), new Stat(StatId.Strength, 150), new Stat(StatId.Dexterity, 120)]),
     };
 
-    private static MainPlayer Her() => new()
+    private static MainPlayer Character() => new()
     {
-        Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Her", Area = AreaId.Harrogath,
+        Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Them", Area = AreaId.Harrogath,
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 59)]),
         BaseStats = new StatList([new Stat(StatId.Level, 59), new Stat(StatId.Strength, 55), new Stat(StatId.Dexterity, 50)]),
     };
@@ -319,7 +319,7 @@ public sealed class SocketRoutesTests
 
     private static (RunewordPlanner Planner, ItemsGame Game) Planner(IReadOnlyList<ItemId> runes, params ItemId[] more)
     {
-        var game = new ItemsGame { Player = Her(), Inventory = new Inventory { Items = Owned([.. runes, .. more]) } };
+        var game = new ItemsGame { Player = Character(), Inventory = new Inventory { Items = Owned([.. runes, .. more]) } };
         var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
         gear.Difficulty = Difficulty.Nightmare;
         // (The time moves on at every look, so that what the test changes is read.)

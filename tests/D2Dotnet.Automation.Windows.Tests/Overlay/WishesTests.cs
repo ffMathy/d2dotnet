@@ -19,24 +19,24 @@ public sealed class WishesTests
     };
 
     [GoldenFact]
-    public void Wishes_for_the_same_thing_are_one_goal_with_what_is_had_and_what_is_missing_hers_first()
+    public void Wishes_for_the_same_thing_are_one_goal_with_what_is_had_and_what_is_missing_theirs_first()
     {
         Item[] items = [Of(1, ItemId.TalRune), Of(2, ItemId.ThulRune, ItemLocation.StackedStash, 3), Of(3, ItemId.Bardiche), Of(4, ItemId.OrtRune, ItemLocation.Vendor), Of(5, ItemId.RalRune)];
         var reasons = new Dictionary<UnitId, Wish>
         {
-            [items[0].Id] = new(WishKind.Rune, "for her Spirit"), [items[1].Id] = new(WishKind.Rune, "for her Spirit"), [items[2].Id] = new(WishKind.Base, "a base for the mercenary's Insight"),
-            [items[4].Id] = new(WishKind.Rune, "for crafting a Caster Amulet for her"),
+            [items[0].Id] = new(WishKind.Rune, "for their Spirit"), [items[1].Id] = new(WishKind.Rune, "for their Spirit"), [items[2].Id] = new(WishKind.Base, "a base for the mercenary's Insight"),
+            [items[4].Id] = new(WishKind.Rune, "for crafting a Caster Amulet for them"),
         };
         OpenWish[] open =
         [
-            new(WishKind.Base, "a Crystal Sword with 4 sockets, or the like", "for her Spirit"), new(WishKind.Rune, "Amn rune", "for her Spirit"),
-            new(WishKind.Gem, "a Perfect Amethyst", "for crafting a Caster Amulet for her"), new(WishKind.Key, "keys", "for the locked chests", 8),
+            new(WishKind.Base, "a Crystal Sword with 4 sockets, or the like", "for their Spirit"), new(WishKind.Rune, "Amn rune", "for their Spirit"),
+            new(WishKind.Gem, "a Perfect Amethyst", "for crafting a Caster Amulet for them"), new(WishKind.Key, "keys", "for the locked chests", 8),
         ];
         var goals = new Wishes(null, Data).Of(open, reasons, items);
         Assert.Equal(["Spirit", "Crafting a Caster Amulet", "For the locked chests", "Insight"], goals.Select(g => g.What));
         Assert.Equal([false, false, false, true], goals.Select(g => g.ForMercenary));
         Assert.Equal((ItemTone.Unique, ItemTone.Crafted), (goals[0].Tone, goals[1].Tone));
-        // (Three Thul runes, one wanted; the Ort rune in a shop is not hers.)
+        // (Three Thul runes, one wanted; the Ort rune in a shop is not theirs.)
         Assert.Equal(["1 Tal Rune", "1 Thul Rune"], goals[0].Has.Select(p => $"{p.Count} {p.Name}"));
         Assert.Equal(["a Crystal Sword with 4 sockets, or the like", "Ort Rune", "Amn Rune"], goals[0].Missing.Select(p => p.Name));
         Assert.Equal("Ral Rune", Assert.Single(goals[1].Has).Name);
@@ -64,10 +64,10 @@ public sealed class WishesTests
         Item[] items = [Of(1, ItemId.TalRune), Of(2, ItemId.Bardiche, ItemLocation.Mercenary), Of(3, ItemId.HoradricCube), Of(4, ItemId.ThulRune)];
         var list = new Told(new Dictionary<UnitId, Wish>
         {
-            [items[0].Id] = new(WishKind.Rune, "for her Spirit"), [items[1].Id] = new(WishKind.MercenaryGear, "the mercenary wears it"), [items[2].Id] = new(WishKind.Tool, "always carried"),
+            [items[0].Id] = new(WishKind.Rune, "for their Spirit"), [items[1].Id] = new(WishKind.MercenaryGear, "the mercenary wears it"), [items[2].Id] = new(WishKind.Tool, "always carried"),
         });
         var wishes = new Wishes(list, Data);
-        Assert.Equal(["Kept: for her Spirit", null, null, null], items.Select(wishes.NoteOf));
+        Assert.Equal(["Kept: for their Spirit", null, null, null], items.Select(wishes.NoteOf));
         Assert.Null(new Wishes(null, Data).NoteOf(items[0]));
     }
 

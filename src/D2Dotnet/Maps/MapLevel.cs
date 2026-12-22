@@ -196,7 +196,7 @@ public sealed class GeneratedAct
     /// </summary>
     /// <param name="from">The level to start in.</param>
     /// <param name="to">The level to reach.</param>
-    /// <param name="avoid">Crossings (from one level into the next) not to take: ones that would not take her.</param>
+    /// <param name="avoid">Crossings (from one level into the next) not to take: ones that would not take them.</param>
     public IReadOnlyList<RouteStep>? FindRoute(AreaId from, AreaId to, IReadOnlySet<(AreaId From, AreaId To)>? avoid = null)
     {
         if (Find(from) is null || Find(to) is null)

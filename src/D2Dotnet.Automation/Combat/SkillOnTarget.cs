@@ -22,10 +22,10 @@ public enum SkillFamily
 }
 
 /// <summary>
-/// What a skill of hers takes off a monster: the one calculation of it, for the choice of a skill (<see cref="SkillEconomy"/>),
+/// What a skill of theirs takes off a monster: the one calculation of it, for the choice of a skill (<see cref="SkillEconomy"/>),
 /// the shots still needed (<see cref="ShotsInFlight"/>) and how long a fight takes (<see cref="ThreatAssessment"/>). The
-/// skill's damage at her level with its synergies and masteries, the monster's resistance, defence and block, and the life it
-/// has left, all from the game's own tables and her own stats, so it holds for every class and build.
+/// skill's damage at their level with its synergies and masteries, the monster's resistance, defence and block, and the life it
+/// has left, all from the game's own tables and their own stats, so it holds for every class and build.
 /// </summary>
 public sealed class SkillOnTarget
 {
@@ -59,7 +59,7 @@ public sealed class SkillOnTarget
         _cells = new(ReadCells);
     }
 
-    /// <summary>The family of <paramref name="skill"/>; null for one that is not weighed (many missiles a cast, round her, no damage known).</summary>
+    /// <summary>The family of <paramref name="skill"/>; null for one that is not weighed (many missiles a cast, round them, no damage known).</summary>
     public SkillFamily? FamilyOf(SkillId skill)
     {
         if (_data.SkillTraits.Find(skill) is not { } trait || !_cells.Value.TryGetValue(skill, out var cells))
@@ -95,7 +95,7 @@ public sealed class SkillOnTarget
     }
 
     /// <summary>What one hit of <paramref name="skill"/> takes off <paramref name="monster"/> on average, in points: one bolt of a Frozen Orb, one shard of a Blizzard.</summary>
-    /// <param name="player">Her.</param>
+    /// <param name="player">Them.</param>
     /// <param name="skill">The skill.</param>
     /// <param name="monster">The monster.</param>
     public double DamageOfAHit(MainPlayer player, SkillId skill, Monster monster)
@@ -150,8 +150,8 @@ public sealed class SkillOnTarget
 
     /// <summary>
     /// What a cast of <paramref name="skill"/> at <paramref name="target"/> takes each second from it and those of
-    /// <paramref name="about"/> its blast reaches (for a skill round her, every one of them), in points; the cast's time is
-    /// her casting frames, or the skill's own wait when that is longer.
+    /// <paramref name="about"/> its blast reaches (for a skill round them, every one of them), in points; the cast's time is
+    /// their casting frames, or the skill's own wait when that is longer.
     /// </summary>
     public double PerSecond(MainPlayer player, SkillId skill, Monster target, IReadOnlyCollection<Monster> about)
     {
@@ -167,7 +167,7 @@ public sealed class SkillOnTarget
     }
 
     /// <summary>How far one hit of <paramref name="skill"/> strays from its middle damage either way, as a share of it.</summary>
-    /// <param name="player">Her.</param>
+    /// <param name="player">Them.</param>
     /// <param name="skill">The skill.</param>
     public double SwingOf(MainPlayer player, SkillId skill)
     {
@@ -180,8 +180,8 @@ public sealed class SkillOnTarget
     }
 
     /// <summary>
-    /// Her whole attack rating, as the character screen has it: dexterity times 5 less 35, her class's bonus (charstats.txt's
-    /// ToHitFactor), her items' rating, raised by her items' and the skill's percent.
+    /// Them whole attack rating, as the character screen has it: dexterity times 5 less 35, their class's bonus (charstats.txt's
+    /// ToHitFactor), their items' rating, raised by their items' and the skill's percent.
     /// </summary>
     public double AttackRating(MainPlayer player, int skillPercent = 0)
     {
@@ -190,8 +190,8 @@ public sealed class SkillOnTarget
                * (1 + (skillPercent + (player.GetStat(StatId.AttackRatingPercent) ?? 0)) / 100.0);
     }
 
-    /// <summary>How often an attack of hers hits the monster (0 to 1): her attack rating against its defence, the levels of both, and its block.</summary>
-    // (Her rating: Dexterity times 5, less 35, and her class's ToHitFactor of charstats.txt (the Arreat Summit's class bonus).)
+    /// <summary>How often an attack of theirs hits the monster (0 to 1): their attack rating against its defence, the levels of both, and its block.</summary>
+    // (Their rating: Dexterity times 5, less 35, and their class's ToHitFactor of charstats.txt (the Arreat Summit's class bonus).)
     // (The Arreat Summit's: 100 * AR / (AR + DR) * 2 * attacker's level / (attacker's + defender's level), from 5 to 95 percent.)
     public double ChanceToHit(MainPlayer player, Monster monster, int skillPercent = 0)
     {

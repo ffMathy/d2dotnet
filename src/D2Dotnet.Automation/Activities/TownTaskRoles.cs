@@ -10,12 +10,12 @@ namespace D2Dotnet.Automation.Activities;
 // Stage 69 (step 18) of the architecture's migration: the services the town visit's tasks call, which they reached through the
 // SampleBot's Bot, handed to them together (as TownServiceRoles are to the town's services).
 
-/// <summary>The services the tasks of a town visit call: the town's, the items', the belt, her corpse's gear, the quests' weapons.</summary>
+/// <summary>The services the tasks of a town visit call: the town's, the items', the belt, their corpse's gear, the quests' weapons.</summary>
 public sealed class TownTaskRoles
 {
     /// <summary>The services the tasks of a town visit call.</summary>
     /// <param name="repairs">The repairs at the smith, and what the last failed one left.</param>
-    /// <param name="mercenaries">The mercenary: the hire, the resurrection, his gear.</param>
+    /// <param name="mercenaries">The mercenary: the hire, the resurrection, their gear.</param>
     /// <param name="baseHunter">The look over the shops and the hunt for runeword bases.</param>
     /// <param name="identifier">Identifying at Cain or with the tome.</param>
     /// <param name="bus">The commands' bus: treasures, runes and gems into the stash, upgrades out.</param>
@@ -23,18 +23,18 @@ public sealed class TownTaskRoles
     /// <param name="runewordCrafter">The runewords made in the bases carried.</param>
     /// <param name="restock">The town's purchases: potions, scrolls, keys, the cube's rejuvenations.</param>
     /// <param name="gold">Gold at the stash.</param>
-    /// <param name="corpses">Her corpse, and the gear remembered for it.</param>
-    /// <param name="runewords">The runewords her runes make.</param>
+    /// <param name="corpses">Their corpse, and the gear remembered for it.</param>
+    /// <param name="runewords">The runewords their runes make.</param>
     /// <param name="loot">The quest items lying about picked up again.</param>
     /// <param name="belt">Potions moved from the inventory into the belt.</param>
     /// <param name="dialogs">An NPC's dialog or shop closed.</param>
-    /// <param name="quests">The quests' services, for her own weapon after a quest (and whether the Compelling Orb is smashed).</param>
+    /// <param name="quests">The quests' services, for their own weapon after a quest (and whether the Compelling Orb is smashed).</param>
     /// <param name="wearer">Carried upgrades worn, a set's items, the wand on the weapon swap.</param>
-    /// <param name="gearShopper">An empty slot filled from the smith's goods, her bow's arrows.</param>
-    /// <param name="packer">What she carries logged, packed, its keys merged, a block kept free.</param>
+    /// <param name="gearShopper">An empty slot filled from the smith's goods, their bow's arrows.</param>
+    /// <param name="packer">What the character carries logged, packed, its keys merged, a block kept free.</param>
     /// <param name="beltStocker">The belt's potions bought when it runs short, its mana columns drunk empty.</param>
     /// <param name="seller">The visit's sale, and what is still unidentified identified and sold.</param>
-    /// <param name="ends">Where she is, her corpse in town, the close of a visit.</param>
+    /// <param name="ends">Where the character is, their corpse in town, the close of a visit.</param>
     public TownTaskRoles(RepairService repairs, MercenaryService mercenaries, BaseHunter baseHunter, IdentifyService identifier, Wolverine.IMessageBus bus,
         CubeUpgrades cubeUpgrades, RunewordCrafter runewordCrafter, RestockService restock, GoldService gold, CorpseRecovery corpses,
         RunewordPlanner runewords, LootCollector loot, BeltRefiller belt, INpcDialogOpener dialogs, QuestServices quests,
@@ -76,7 +76,7 @@ public sealed class TownTaskRoles
     /// <summary>The crafts made in the Horadric Cube; null: none is.</summary>
     public ItemCrafter? Crafter { get; init; }
 
-    /// <summary>The gambles made with gold to spare; null: she never gambles.</summary>
+    /// <summary>The gambles made with gold to spare; null: the character never gambles.</summary>
     public GambleService? Gambler { get; init; }
 
     internal RepairService Repairs { get; }

@@ -26,7 +26,7 @@ public sealed partial class FightEngineTests
     private static (Fixture F, SkillEconomy Economy) Economic(Difficulty difficulty, CharacterClass who, int level, int mana, int most, params (SkillId Skill, int Points)[] skills)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Roles.Her = f.Roles.Her with
+        f.Roles.Character = f.Roles.Character with
         {
             Class = who,
             Stats = new StatList([new Stat(StatId.Life, 500), new Stat(StatId.MaxLife, 500), new Stat(StatId.Level, level), new Stat(StatId.Mana, mana), new Stat(StatId.MaxMana, most),
@@ -47,14 +47,14 @@ public sealed partial class FightEngineTests
         var foe = Foe(1, new Point(112, 100), MonsterId.Skeleton);
         f.World.Monsters.Add(foe);
         SkillId[] both = [SkillId.FireBall, SkillId.FireBolt];
-        Assert.Equal(SkillId.FireBall, economy.Best(f.Roles.Her, SkillId.FireBolt, Left(foe, 100), both));
+        Assert.Equal(SkillId.FireBall, economy.Best(f.Roles.Character, SkillId.FireBolt, Left(foe, 100), both));
         // A bolt does for it too: the one that costs less.
-        Assert.Equal(SkillId.FireBolt, economy.Best(f.Roles.Her, SkillId.FireBall, Left(foe, 1), both));
+        Assert.Equal(SkillId.FireBolt, economy.Best(f.Roles.Character, SkillId.FireBall, Left(foe, 1), both));
         // With two others in its blast the ball is worth it all the same.
         f.World.Monsters.AddRange([Foe(2, new Point(113, 101)), Foe(3, new Point(112, 102))]);
         f.World.Monsters[1] = Left(f.World.Monsters[1], 100);
         f.World.Monsters[2] = Left(f.World.Monsters[2], 100);
-        Assert.Equal(SkillId.FireBall, economy.Best(f.Roles.Her, SkillId.FireBolt, Left(foe, 1), both));
+        Assert.Equal(SkillId.FireBall, economy.Best(f.Roles.Character, SkillId.FireBolt, Left(foe, 1), both));
     }
 
     [GoldenFact]
@@ -64,9 +64,9 @@ public sealed partial class FightEngineTests
         var foe = Left(Foe(1, new Point(112, 100), MonsterId.Skeleton), 100);
         var fireproof = foe with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife), new Stat(StatId.FireResist, 90)]) };
         SkillId[] all = [SkillId.FireBall, SkillId.GlacialSpike, SkillId.Meteor, SkillId.Blizzard];
-        Assert.Equal(SkillId.FireBall, economy.Best(f.Roles.Her, SkillId.FireBall, foe, all));
-        Assert.Equal(SkillId.GlacialSpike, economy.Best(f.Roles.Her, SkillId.FireBall, fireproof, all));
-        Assert.Equal(SkillId.Blizzard, economy.Best(f.Roles.Her, SkillId.Meteor, fireproof, all));
+        Assert.Equal(SkillId.FireBall, economy.Best(f.Roles.Character, SkillId.FireBall, foe, all));
+        Assert.Equal(SkillId.GlacialSpike, economy.Best(f.Roles.Character, SkillId.FireBall, fireproof, all));
+        Assert.Equal(SkillId.Blizzard, economy.Best(f.Roles.Character, SkillId.Meteor, fireproof, all));
         Assert.Equal(SkillFamily.AtItsSpot, OnTarget(f).FamilyOf(SkillId.Meteor));
         Assert.Equal(SkillFamily.Spraying, OnTarget(f).FamilyOf(SkillId.FrozenOrb));
         Assert.Null(OnTarget(f).FamilyOf(SkillId.ChargedBolt)); // its many bolts are not in the table's damage
@@ -77,13 +77,13 @@ public sealed partial class FightEngineTests
     {
         var (f, economy) = Economic(Difficulty.Nightmare, CharacterClass.Amazon, 40, 200, 200, (SkillId.FireArrow, 10), (SkillId.ExplodingArrow, 10));
         var foe = Left(Foe(1, new Point(112, 100), MonsterId.Skeleton), 100);
-        var power = OnTarget(f).PowerOf(f.Roles.Her, foe)!;
-        Assert.InRange(OnTarget(f).ChanceToHit(f.Roles.Her, foe), 0.05, 0.95);
+        var power = OnTarget(f).PowerOf(f.Roles.Character, foe)!;
+        Assert.InRange(OnTarget(f).ChanceToHit(f.Roles.Character, foe), 0.05, 0.95);
         Assert.True(power.Defense > 0);
-        Assert.True(OnTarget(f).DamageTo(f.Roles.Her, SkillId.FireArrow, foe) > 0);
+        Assert.True(OnTarget(f).DamageTo(f.Roles.Character, SkillId.FireArrow, foe) > 0);
         // One ten levels on hits more often.
-        var later = f.Roles.Her with { Stats = new StatList([.. f.Roles.Her.Stats.Where(s => s.Id != StatId.Level), new Stat(StatId.Level, 50)]) };
-        Assert.True(OnTarget(f).ChanceToHit(later, foe) > OnTarget(f).ChanceToHit(f.Roles.Her, foe));
+        var later = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Level), new Stat(StatId.Level, 50)]) };
+        Assert.True(OnTarget(f).ChanceToHit(later, foe) > OnTarget(f).ChanceToHit(f.Roles.Character, foe));
         Assert.Equal(SkillFamily.Flying, OnTarget(f).FamilyOf(SkillId.FireArrow));
         Assert.Equal(SkillFamily.Blow, OnTarget(f).FamilyOf(SkillId.Bash));
     }
@@ -91,7 +91,7 @@ public sealed partial class FightEngineTests
     [Fact]
     public void Mana_costs_nothing_with_a_full_orb_and_more_the_emptier_it_is()
     {
-        MainPlayer With(int mana) => new Fixture().Roles.Her with { Stats = new StatList([new Stat(StatId.Mana, mana), new Stat(StatId.MaxMana, 300)]) };
+        MainPlayer With(int mana) => new Fixture().Roles.Character with { Stats = new StatList([new Stat(StatId.Mana, mana), new Stat(StatId.MaxMana, 300)]) };
         Assert.Equal(0, SkillEconomy.SecondsPerMana(With(300)));
         Assert.True(SkillEconomy.SecondsPerMana(With(50)) > 5 * SkillEconomy.SecondsPerMana(With(200)));
     }

@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Tests.Activities;
 /// <summary>
 /// Stage 37 of the architecture's migration: the town visit's pipeline (<see cref="TownRoutine"/>, TownChores.Run and SellingVisit
 /// moved): the steps of a profile in order, each within its reason, the follow-ups of one that changed something, the
-/// quick visit made full with her corpse in town, nothing out of town (but the selling visit), the close of the visit
+/// quick visit made full with their corpse in town, nothing out of town (but the selling visit), the close of the visit
 /// whatever happened, and the three default profiles in exactly the old order.
 /// </summary>
 public sealed class TownRoutineTests
@@ -133,7 +133,7 @@ public sealed class TownRoutineTests
     }
 
     [Fact]
-    public async Task The_panel_says_what_she_does_at_each_step_and_then_what_she_did_before()
+    public async Task The_panel_says_what_the_character_does_at_each_step_and_then_what_the_character_did_before()
     {
         var h = Harness.ForDefaults();
         h.Reporter.Step = "back in town";
@@ -143,8 +143,8 @@ public sealed class TownRoutineTests
 
         await h.Routine().RunAsync(TownVisitProfile.Selling);
 
-        Assert.Equal(["having her finds identified", "putting on better gear", "giving her mercenary better gear", "putting rare finds in the stash", "selling what she has no use for", "ending the talk", "putting her keys together",
-            "packing her bag", "putting her gold in the stash"], steps);
+        Assert.Equal(["having their finds identified", "putting on better gear", "giving their mercenary better gear", "putting rare finds in the stash", "selling what the character has no use for", "ending the talk", "putting their keys together",
+            "packing their bag", "putting their gold in the stash"], steps);
         Assert.Equal("back in town", h.Reporter.Step);
     }
 
@@ -205,19 +205,19 @@ public sealed class TownRoutineTests
     }
 
     [Fact]
-    public async Task The_selling_visit_is_made_wherever_she_is()
+    public async Task The_selling_visit_is_made_wherever_the_character_is()
     {
         var h = Harness.ForDefaults();
         h.Town.InTown = false;
 
         await h.Routine().RunAsync(TownVisitProfile.Selling);
 
-        Assert.Equal(["Identify", "WearUpgrades [carried items that beat what she wears]", "GearMercenary [items that beat what the mercenary wears]", "StoreTreasures [unique and set items of no use now: kept in the stash]", "Sell", "CloseDialog", "MergeKeys", "PackInventory", "StashGold"], h.Log);
+        Assert.Equal(["Identify", "WearUpgrades [carried items that beat what the character wears]", "GearMercenary [items that beat what the mercenary wears]", "StoreTreasures [unique and set items of no use now: kept in the stash]", "Sell", "CloseDialog", "MergeKeys", "PackInventory", "StashGold"], h.Log);
         Assert.Equal(1, h.Town.Ended);
     }
 
     [Fact]
-    public async Task The_quick_visit_with_her_corpse_in_town_is_the_full_one()
+    public async Task The_quick_visit_with_their_corpse_in_town_is_the_full_one()
     {
         var h = Harness.ForDefaults();
         h.Town.CorpseInTown = true;
@@ -287,23 +287,23 @@ public sealed class TownRoutineTests
         Assert.Equal(
         [
             "PickUpCorpse", "LogCarried", "RecoverQuestItems [quest items left in the stash or cube, wanted carried]", "LogMakeableRunewords",
-            "Identify [unidentified items: to see whether they are worth keeping]", "StoreTreasures [the bag cleared first: room for what she changes out of]",
-            "TakeStashedUpgrades [stashed items that beat what she wears]",
+            "Identify [unidentified items: to see whether they are worth keeping]", "StoreTreasures [the bag cleared first: room for what the character changes out of]",
+            "TakeStashedUpgrades [stashed items that beat what the character wears]",
             "WearOldWeapon", "Repair [worn items lose durability: repairs before gold goes elsewhere]",
-            "WearUpgrades [carried items that beat what she wears]", "WearSetGroup", "GearMercenary [items that beat what the mercenary wears]",
+            "WearUpgrades [carried items that beat what the character wears]", "WearSetGroup", "GearMercenary [items that beat what the mercenary wears]",
             "CubeUpgrades [surplus low runes: three into the next in the cube]",
             "StoreTreasures [unique and set items of no use now: kept in the stash]", "FreeBeltForHealing [belt rows wanted for healing potions]",
             "Repair [worn items lose durability: repairs before gold goes elsewhere]",
-            "HireMercenary [a mercenary wanted at her side: hired again if he is gone]", "RefillBelt [the belt refilled with potions]",
-            "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to her: sold for gold, room made]", "BuyPotions",
-            "HireWithSaleGold [a mercenary wanted at her side: brought back with the sale's gold]",
+            "HireMercenary [a mercenary wanted at their side: hired again if they are gone]", "RefillBelt [the belt refilled with potions]",
+            "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to them: sold for gold, room made]", "BuyPotions",
+            "HireWithSaleGold [a mercenary wanted at their side: brought back with the sale's gold]",
             "BuyMissingGear [empty gear slots: filled from the smith's goods]",
             // (Stage 47.)
-            "Ammunition [her bow's arrows: a spare quiver carried, a full one in her other hand]",
+            "Ammunition [their bow's arrows: a spare quiver carried, a full one in their other hand]",
             "InspectShops [gold to spare: the shops looked over for something better to wear]", "CloseDialog",
-            "HuntBases [a runeword whose runes she has wants a base: every town's shops looked over]",
-            "WearOnSwap [a wand whose curse breaks immunities: put on her weapon swap]", "MakeRunewords", "CraftItems",
-            "ClearBag [what she has just replaced, and all but charms and tools: kept in the stash]", "BuyPotions", "BuyKeys", "Gamble [over a million gold: rings, amulets and circlets gambled at the act's gambler]",
+            "HuntBases [a runeword whose runes the character has wants a base: every town's shops looked over]",
+            "WearOnSwap [a wand whose curse breaks immunities: put on their weapon swap]", "MakeRunewords", "CraftItems",
+            "ClearBag [what the character has just replaced, and all but charms and tools: kept in the stash]", "BuyPotions", "BuyKeys", "Gamble [over a million gold: rings, amulets and circlets gambled at the act's gambler]",
             "IdentifyLeftovers", "CubeRejuvenations", "RefillBelt", "MergeKeys", "PackInventory", "KeepReserve", "RememberGear", "StashGold",
         ], h.Log);
     }
@@ -336,7 +336,7 @@ public sealed class TownRoutineTests
     {
         var h = Harness.ForDefaults();
         await h.Routine().RunAsync(TownVisitProfile.Quick);
-        Assert.Equal(["AnnounceQuickVisit", "RepairBroken", "ReplaceBroken", "HireMercenary [a mercenary wanted at her side: hired again if he is gone]", "RefillBelt", "TopUpPotions", "Gamble [over a million gold: rings, amulets and circlets gambled at the act's gambler]", "CubeRejuvenations", "RefillBelt"], h.Log);
+        Assert.Equal(["AnnounceQuickVisit", "RepairBroken", "ReplaceBroken", "HireMercenary [a mercenary wanted at their side: hired again if they are gone]", "RefillBelt", "TopUpPotions", "Gamble [over a million gold: rings, amulets and circlets gambled at the act's gambler]", "CubeRejuvenations", "RefillBelt"], h.Log);
     }
 
     // Stage 69 (step 18): the state was the bot's routine's own, and the services read it there.

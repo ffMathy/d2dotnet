@@ -69,13 +69,13 @@ if (!write)
     return 0;
 var backups = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "save-backups");
 Directory.CreateDirectory(backups);
-// The game writes the save every few seconds while she is in a game, and would overwrite an edit made then. A write
-// in the last 30 s that is not this tool's own (its time kept in a marker beside the backups) means she is in one.
+// The game writes the save every few seconds while the character is in a game, and would overwrite an edit made then. A write
+// in the last 30 s that is not this tool's own (its time kept in a marker beside the backups) means the character is in one.
 var marker = Path.Combine(backups, name + ".last-edit");
 var lastWrite = File.GetLastWriteTimeUtc(file);
 var ownWrite = File.Exists(marker) && File.ReadAllText(marker) == lastWrite.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
 if (!ownWrite && Process.GetProcessesByName("D2R").Length > 0 && lastWrite > DateTime.UtcNow.AddSeconds(-30))
-    return Fail("The game wrote this save in the last 30 s: she is likely in a game, which would overwrite the edit. Leave the game first.");
+    return Fail("The game wrote this save in the last 30 s: the character is likely in a game, which would overwrite the edit. Leave the game first.");
 var backup = Path.Combine(backups, $"{name}-{DateTime.Now:yyyyMMdd-HHmmss}.d2s");
 File.Copy(file, backup);
 var edited = save.ToBytes();
@@ -121,7 +121,7 @@ static int Usage()
     Console.Error.WriteLine("""
         edit-save <command> <character> [args]
           info                                  what the save holds (gold, stats, skills, quests by difficulty)
-          gold <inventory|stash> <amount>       set her gold (caps: 10,000 a level carried, 2,500,000 stashed)
+          gold <inventory|stash> <amount>       set their gold (caps: 10,000 a level carried, 2,500,000 stashed)
           stat <StatId> <value>                 set any player stat (Strength, StatPoints, SkillPoints, Experience...)
           reset-skills                          every skill point back to unspent
           respec [normal|nightmare|hell|all]    Akara's free respec offered again

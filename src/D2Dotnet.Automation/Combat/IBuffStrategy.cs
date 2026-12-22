@@ -9,19 +9,19 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 // Stage 43 of the architecture's migration (.claude/rules/roles-and-registration.md): the buffs kept up. New: nothing cast a buff before. ProfileBuffs
-// casts each of the profile's BuffSpecs on herself (SkillCast.AtSelf) when its state is missing, at her arrival in an
+// casts each of the profile's BuffSpecs on themselves (SkillCast.AtSelf) when its state is missing, at their arrival in an
 // area, before a boss, and when one lapsed (the Buffs interjection asks at each step of a walk). Departures, and why:
 // synchronous like every step round it (stage 28's departure), so KeepUp, not KeepUpAsync; Wants beside it, for the
 // interjection's question at each step without a cast. A cast whose state does not show is not tried again for 10
-// seconds (a skill the game refuses where she stands is not clicked at every step).
+// seconds (a skill the game refuses where the character stands is not clicked at every step).
 // (Stage 62: KeepUpAsync, as section 5.3 has it: the casts and the wait for the state awaited, a token passed down.)
-// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether she has a skill's mana is the
+// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether the character has a skill's mana is the
 // SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>When the buffs are looked at.</summary>
 public enum BuffMoment
 {
-    /// <summary>She arrived in an area.</summary>
+    /// <summary>The character arrived in an area.</summary>
     Arrival,
 
     /// <summary>A boss is next.</summary>
@@ -39,14 +39,14 @@ public enum BuffMoment
 /// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IBuffStrategy"/></example>
 public interface IBuffStrategy
 {
-    /// <summary>True when a buff is missing that she can cast now.</summary>
+    /// <summary>True when a buff is missing that the character can cast now.</summary>
     bool Wants(MainPlayer player);
 
     /// <summary>Casts each buff that is missing and can be cast now.</summary>
     Task KeepUpAsync(BuffMoment moment, CancellationToken cancellationToken = default);
 }
 
-/// <summary>The profile's buffs, each cast on herself when its state is missing.</summary>
+/// <summary>The profile's buffs, each cast on themselves when its state is missing.</summary>
 public sealed class ProfileBuffs : IBuffStrategy
 {
     private StepScope? _steps;
@@ -64,14 +64,14 @@ public sealed class ProfileBuffs : IBuffStrategy
     private readonly ILogger _logger;
     private readonly Dictionary<SkillId, DateTimeOffset> _notBefore = [];
 
-    /// <summary>Casts the buffs of her profile through <paramref name="cast"/>.</summary>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
-    /// <param name="mana">Whether she has a skill's mana.</param>
-    /// <param name="cast">The casts on herself.</param>
+    /// <summary>Casts the buffs of their profile through <paramref name="cast"/>.</summary>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="mana">Whether the character has a skill's mana.</param>
+    /// <param name="cast">The casts on themselves.</param>
     /// <param name="clock">The wait for the state to show.</param>
     /// <param name="reporter">The step on the panel (none: not shown).</param>
     /// <param name="logger">The log lines.</param>
-    /// <param name="profiles">Her buffs (the built-in profiles when none is given).</param>
+    /// <param name="profiles">Their buffs (the built-in profiles when none is given).</param>
     public ProfileBuffs(HeartbeatPlayer player, SkillMana mana, SkillCast cast, IGameClock clock, IActivityReporter? reporter = null,
         ILogger? logger = null, ICharacterProfileProvider? profiles = null)
     {
@@ -91,8 +91,8 @@ public sealed class ProfileBuffs : IBuffStrategy
     public static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// The buffs of <paramref name="profile"/> that are due on <paramref name="player"/>: from their level, a skill she has,
-    /// their state missing, out of town, and one she can cast now (<paramref name="canCast"/>: its mana and its key).
+    /// The buffs of <paramref name="profile"/> that are due on <paramref name="player"/>: from their level, a skill the character has,
+    /// their state missing, out of town, and one the character can cast now (<paramref name="canCast"/>: its mana and its key).
     /// </summary>
     public static IReadOnlyList<BuffSpec> Due(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canCast)
     {
@@ -108,8 +108,8 @@ public sealed class ProfileBuffs : IBuffStrategy
     }
 
     /// <summary>
-    /// The aura <paramref name="profile"/> holds that is not held on <paramref name="player"/>: the best she has points in
-    /// (<see cref="CharacterProfile.AuraFor"/>), out of town, not her right skill now, and one she can select now
+    /// The aura <paramref name="profile"/> holds that is not held on <paramref name="player"/>: the best the character has points in
+    /// (<see cref="CharacterProfile.AuraFor"/>), out of town, not them right skill now, and one the character can select now
     /// (<paramref name="canSelect"/>: its key). Null when there is none to hold. (Stage 44 of the architecture's migration: a
     /// Paladin's aura is up only while it is the right skill, so it is held again after an attack took the button.)
     /// </summary>
@@ -149,8 +149,8 @@ public sealed class ProfileBuffs : IBuffStrategy
             var name = SkillWords.Of(buff.Skill);
             var why = moment switch
             {
-                BuffMoment.Arrival => $"{name} is not on her, here in a new area",
-                BuffMoment.BeforeBoss => $"{name} is not on her, and a boss is next",
+                BuffMoment.Arrival => $"{name} is not on them, here in a new area",
+                BuffMoment.BeforeBoss => $"{name} is not on them, and a boss is next",
                 _ => $"{name} wore off",
             };
             var cast = false;
@@ -169,7 +169,7 @@ public sealed class ProfileBuffs : IBuffStrategy
             else
             {
                 _notBefore[buff.Skill] = _time.GetUtcNow() + RetryAfter;
-                CombatLog.Line(_logger, $"{name} cast ({Words(moment)}) but it did not show on her within {TakeHold.TotalMilliseconds:0} ms: not tried again for {RetryAfter.TotalSeconds:0} s.");
+                CombatLog.Line(_logger, $"{name} cast ({Words(moment)}) but it did not show on them within {TakeHold.TotalMilliseconds:0} ms: not tried again for {RetryAfter.TotalSeconds:0} s.");
             }
         }
 
@@ -188,17 +188,17 @@ public sealed class ProfileBuffs : IBuffStrategy
         var name = SkillWords.Of(aura);
         var held = false;
         await Steps.StepAsync($"holding {name}", async ct => held = await _cast.HoldAsync(me, aura, ct).ConfigureAwait(false),
-            $"{name} is her aura, up only while it is her right skill", cancellationToken).ConfigureAwait(false);
+            $"{name} is their aura, up only while it is them right skill", cancellationToken).ConfigureAwait(false);
         if (held)
         {
             if (_auraHeld != aura)
-                CombatLog.Line(_logger, $"{name} held as her aura ({(moment == BuffMoment.Lapsed ? "it was off her right button" : Words(moment))}).");
+                CombatLog.Line(_logger, $"{name} held as their aura ({(moment == BuffMoment.Lapsed ? "it was off them right button" : Words(moment))}).");
             _auraHeld = aura;
         }
         else
         {
             _notBefore[aura] = _time.GetUtcNow() + RetryAfter;
-            CombatLog.Line(_logger, $"{name} could not be made her right skill: not tried again for {RetryAfter.TotalSeconds:0} s.");
+            CombatLog.Line(_logger, $"{name} could not be made them right skill: not tried again for {RetryAfter.TotalSeconds:0} s.");
         }
     }
 

@@ -559,8 +559,8 @@ public sealed partial class MapGrid
     /// <paramref name="canHop"/> allows (by its offset: what the cursor can reach). Of the ways with the fewest hops, the
     /// shortest. Null when the goal cannot be reached that way.
     /// </summary>
-    /// <param name="from">Where she stands.</param>
-    /// <param name="to">Where she is going.</param>
+    /// <param name="from">Where the character stands.</param>
+    /// <param name="to">Where the character is going.</param>
     /// <param name="maxHop">The longest hop, in subtiles.</param>
     /// <param name="canHop">Whether a hop by this offset (x, y) can be cast; every one up to <paramref name="maxHop"/> when null.</param>
     /// <param name="canLand">Whether a landing may be used (one that failed left out); every one when null.</param>
@@ -573,11 +573,11 @@ public sealed partial class MapGrid
     /// the way (not the goal) costing <paramref name="landingCost"/> more, in hops: what stands there (a pack of monsters) is
     /// gone round when the way round is worth it.
     /// </summary>
-    /// <param name="from">Where she stands.</param>
-    /// <param name="to">Where she goes.</param>
+    /// <param name="from">Where the character stands.</param>
+    /// <param name="to">Where the character goes.</param>
     /// <param name="maxHop">How far one hop reaches.</param>
     /// <param name="canHop">Whether a hop by that offset can be cast (all, when null).</param>
-    /// <param name="canLand">Whether she may land there (all walkable, when null).</param>
+    /// <param name="canLand">Whether the character may land there (all walkable, when null).</param>
     /// <param name="landingCost">What landing there costs besides the hop, in hops (none, when null).</param>
     /// <param name="spacing">The lattice the landings are on.</param>
     public IReadOnlyList<Point>? FindTeleportPath(Point from, Point to, float maxHop, Func<int, int, bool>? canHop,
@@ -589,8 +589,8 @@ public sealed partial class MapGrid
     /// finds teleports, but each over nothing that stops a leap (<see cref="CollisionMap.LeapFlight"/>): over water, the
     /// void, a crate or a barrel, never through a wall. The landings in order, the goal last; null when there is none.
     /// </summary>
-    /// <param name="from">Where he stands.</param>
-    /// <param name="to">Where he goes.</param>
+    /// <param name="from">Where they stand.</param>
+    /// <param name="to">Where they go.</param>
     /// <param name="maxHop">How far one leap reaches.</param>
     /// <param name="spacing">The lattice the landings are on.</param>
     public IReadOnlyList<Point>? FindLeapPath(Point from, Point to, float maxHop, int spacing = 1) =>
@@ -718,7 +718,7 @@ public sealed partial class MapGrid
     /// The path with its zigzags pulled straight: from each point, a straight line to the furthest point within
     /// <see cref="StraightenAhead"/> steps on that is clear to walk (every subtile on it walkable, no corner cut), drawn
     /// out a subtile a step. A grid search makes a diagonal then a straight run (or the other way about, at random among
-    /// equal ways) where she would walk straight at the target. The ends stay where they were.
+    /// equal ways) where the character would walk straight at the target. The ends stay where they were.
     /// </summary>
     public IReadOnlyList<Point> Straighten(IReadOnlyList<Point> path)
     {

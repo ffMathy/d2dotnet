@@ -8,6 +8,6 @@ namespace D2Dotnet.Overlay;
 /// </summary>
 public interface IItemNotes
 {
-    /// <summary>The word on <paramref name="item"/>, or null for none. Asked every two seconds for every item she has: answer at once.</summary>
+    /// <summary>The word on <paramref name="item"/>, or null for none. Asked every two seconds for every item the character has: answer at once.</summary>
     string? NoteOf(Item item);
 }

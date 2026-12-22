@@ -82,9 +82,9 @@ public sealed class TownServicesTests
     [Theory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Paladin)]
-    public void A_mercenary_with_her_has_a_belt_column_of_healing_potions_carried_for_him(CharacterClass characterClass)
+    public void A_mercenary_with_them_has_a_belt_column_of_healing_potions_carried_for_them(CharacterClass characterClass)
     {
-        // (run2783: the belt alone fed them both, and in the Chaos Sanctuary it was empty with his life at 46%.)
+        // (run2783: the belt alone fed them both, and in the Chaos Sanctuary it was empty with their life at 46%.)
         var (plan, game, _) = Plan(characterClass, AreaId.PandemoniumFortress);
         game.Inventory = new Inventory { Belt = new Belt { Equipped = ItemId.Belt } };
         // (A melee build carries a column of its own besides: ProfileRestockPlan.MeleeSpareHealing.)
@@ -99,7 +99,7 @@ public sealed class TownServicesTests
     }
 
     /// <summary>
-    /// The belt's mana columns follow what she drinks: back full while the healing ran out, one turns to healing (one always
+    /// The belt's mana columns follow what the character drinks: back full while the healing ran out, one turns to healing (one always
     /// stays); back nearly empty of mana, it turns back. (run3536 12:54:20: 8 Super Mana Potions untouched, no healing left.)
     /// </summary>
     [Theory]
@@ -127,14 +127,14 @@ public sealed class TownServicesTests
     }
 
     /// <summary>
-    /// What she drank, not how full the belt comes back, says which kind gives a column to rejuvenations: a belt refilled
+    /// What the character drank, not how full the belt comes back, says which kind gives a column to rejuvenations: a belt refilled
     /// from the bag on the way comes back full of mana after a trip of drinking it (run3644, 17:09 to 17:13: a Warlock with one
     /// column of mana at 1 to 7 % mana through the Ancients' Way).
     /// </summary>
     [Theory]
     [InlineData(CharacterClass.Warlock)]
     [InlineData(CharacterClass.Sorceress)]
-    public void The_rejuvenation_column_is_taken_from_what_she_drank_less_of_not_what_came_back_fuller(CharacterClass characterClass)
+    public void The_rejuvenation_column_is_taken_from_what_the_character_drank_less_of_not_what_came_back_fuller(CharacterClass characterClass)
     {
         var scene = new Steps.PanelScene();
         scene.Game.Player = scene.Game.Player! with { Class = characterClass };
@@ -160,7 +160,7 @@ public sealed class TownServicesTests
         Assert.Equal(2, plan.BeltLayout().Count(t => t == PotionType.Mana));
         Assert.Null(plain.LessDrunk);
 
-        // A restart: a new plan over the same folder knows it from her first visit on, nothing drunk yet.
+        // A restart: a new plan over the same folder knows it from them first visit on, nothing drunk yet.
         var restarted = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { Folder = folder };
         restarted.Observe(full);
         Assert.Equal(PotionType.Healing, restarted.LessDrunk);
@@ -316,7 +316,7 @@ public sealed class TownServicesTests
             ProfileRestockPlan.WithRejuvenations([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Antidote]));
         Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Rejuvenation, PotionType.Mana],
             ProfileRestockPlan.WithRejuvenations([PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana]));
-        // The kind she drank less of gives its column: a caster whose mana ran dry keeps both mana columns.
+        // The kind the character drank less of gives its column: a caster whose mana ran dry keeps both mana columns.
         Assert.Equal([PotionType.Healing, PotionType.Rejuvenation, PotionType.Mana, PotionType.Mana],
             ProfileRestockPlan.WithRejuvenations([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], PotionType.Healing));
         Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Rejuvenation],
@@ -346,18 +346,18 @@ public sealed class TownServicesTests
 
     // (A fixed 3,000 kept a new Barbarian of 2,823 gold from buying any potion, run3653 19:06:28, 19 December 2026.)
     [Fact]
-    public void The_gold_kept_for_repairs_is_the_most_her_repairs_have_cost_kept_with_her()
+    public void The_gold_kept_for_repairs_is_the_most_their_repairs_have_cost_kept_with_them()
     {
         var folder = new DataFolder(Path.Combine(Path.GetTempPath(), $"repair-cost-{Guid.NewGuid():N}"));
-        var her = new MainPlayer { Name = "Brakka" };
-        var costs = new RepairCosts(FakeGame.Heart(() => her), folder);
+        var character = new MainPlayer { Name = "Brakka" };
+        var costs = new RepairCosts(FakeGame.Heart(() => character), folder);
         Assert.Equal(0, costs.Reserve());
         costs.Paid(240);
         costs.Paid(90);
         Assert.Equal(240, costs.Reserve());
-        // Another character keeps his own; a restart reads hers again.
-        Assert.Equal(0, new RepairCosts(FakeGame.Heart(() => her with { Name = "Velmora" }), folder).Reserve());
-        Assert.Equal(240, new RepairCosts(FakeGame.Heart(() => her), folder).Reserve());
+        // Another character keeps their own; a restart reads theirs again.
+        Assert.Equal(0, new RepairCosts(FakeGame.Heart(() => character with { Name = "Velmora" }), folder).Reserve());
+        Assert.Equal(240, new RepairCosts(FakeGame.Heart(() => character), folder).Reserve());
     }
 
     // ---- IdentifyService ----
@@ -365,9 +365,9 @@ public sealed class TownServicesTests
     [Theory]
     [InlineData(2, 20, null, true)]
     [InlineData(2, 20, 25.0, true)]
-    [InlineData(2, 20, 5.0, false)] // Cain beside her: for nothing
+    [InlineData(2, 20, 5.0, false)] // Cain beside them: for nothing
     [InlineData(2, 1, 25.0, false)]
-    [InlineData(9, 20, 25.0, false)] // many: he does them all at once
+    [InlineData(9, 20, 25.0, false)] // many: they do them all at once
     public void A_few_finds_are_read_with_the_tome_when_Cain_is_some_way_off(int unknown, int scrolls, double? toCain, bool byTome) =>
         Assert.Equal(byTome, IdentifyService.ByTome(unknown, scrolls, toCain));
 
@@ -387,7 +387,7 @@ public sealed class TownServicesTests
         Assert.Equal(movement, GoldService.Movement(carried, personal, shared));
 
     [Fact]
-    public void Gold_goes_to_her_own_page_then_to_the_first_shared_page_with_room()
+    public void Gold_goes_to_their_own_page_then_to_the_first_shared_page_with_room()
     {
         Assert.Equal(0, GoldService.DepositTab([0, 0, 0, 0]));
         Assert.Equal(1, GoldService.DepositTab([GoldService.PersonalMost, 0, 0, 0]));
@@ -405,7 +405,7 @@ public sealed class TownServicesTests
     [Fact]
     public void Gold_comes_out_of_every_tab_that_holds_some_the_personal_one_first()
     {
-        // The 1,809 gold of a shared page, counted as hers and never taken out: all of it, from that page.
+        // The 1,809 gold of a shared page, counted as theirs and never taken out: all of it, from that page.
         Assert.Equal([(1, 1_809)], GoldService.Sources([0, 1_809, 0, 0], 12_000));
         Assert.Equal([(0, 500), (2, 700)], GoldService.Sources([500, 0, 900, 40], 1_200));
         Assert.Equal([(0, 500), (2, 900), (3, 40)], GoldService.Sources([500, 0, 900, 40], null));
@@ -424,7 +424,7 @@ public sealed class TownServicesTests
     // (A character whose repairs cost little keeps little back: a new Barbarian of 2,823 gold bought no potion, the fixed
     // 3,000 kept for repairs, run3653 19:06:28, 19 December 2026.)
     [Fact]
-    public void A_purchase_keeps_back_what_her_repairs_have_cost() =>
+    public void A_purchase_keeps_back_what_their_repairs_have_cost() =>
         Assert.Equal(10 * 100 + 40, GoldService.NeededForPurchases(10, false, false, 1.0, spareMana: 14, repairs: 40));
 
     [Theory]
@@ -432,14 +432,14 @@ public sealed class TownServicesTests
     [InlineData(false, true, 25_230, false)]
     [InlineData(false, false, 3_813, false)]
     [InlineData(true, true, 3_813, false)]
-    public void A_dead_mercenary_is_not_asked_about_before_the_gold_for_him_is_there(bool hired, bool dead, int gold, bool waits) =>
+    public void A_dead_mercenary_is_not_asked_about_before_the_gold_for_them_is_there(bool hired, bool dead, int gold, bool waits) =>
         Assert.Equal(waits, MercenaryService.WaitsForGold(hired, dead, gold, 25_230));
 
     [Theory]
     [InlineData(11_021, true, false)]
     [InlineData(11_021, false, true)]
     [InlineData(9_999, false, false)]
-    public void The_shops_are_not_looked_over_while_she_saves_up(int gold, bool savingUp, bool looks) =>
+    public void The_shops_are_not_looked_over_while_the_character_saves_up(int gold, bool savingUp, bool looks) =>
         Assert.Equal(looks, BaseHunter.WorthALook(gold, savingUp));
 
     [Fact]
@@ -452,15 +452,15 @@ public sealed class TownServicesTests
 
     [Theory]
     [InlineData(false, false, null, true)]   // cannot wear it, no mercenary
-    [InlineData(true, true, false, false)]   // just made, better than what she wears (a Leaf was once sold so)
+    [InlineData(true, true, false, false)]   // just made, better than what the character wears (a Leaf was once sold so)
     [InlineData(true, false, false, true)]   // worn once, replaced by a better one
-    [InlineData(true, false, null, false)]   // perhaps the mercenary's: he is dead now
+    [InlineData(true, false, null, false)]   // perhaps the mercenary's: they are dead now
     [InlineData(false, false, true, false)]  // the mercenary's
     public void A_runeword_is_sold_when_neither_has_a_use_for_it(bool canWear, bool upgrade, bool? mercenaryUpgrade, bool sold) =>
         Assert.Equal(sold, TownSeller.RunewordOfNoUse(canWear, upgrade, mercenaryUpgrade));
 
     [Theory]
-    // (Under 5,000 to spend, 35% of her gold: run 2649 went round five towns with 2,665 to spend, and bought nothing.)
+    // (Under 5,000 to spend, 35% of their gold: run 2649 went round five towns with 2,665 to spend, and bought nothing.)
     [InlineData(14_000, false, false)]
     [InlineData(17_770, false, true)]
     [InlineData(40_000, false, true)]
@@ -625,7 +625,7 @@ public sealed class TownServicesTests
 
     private static (ProfileRestockPlan Plan, TownGame Game, TownLegacy Legacy) Plan(CharacterClass characterClass, AreaId town)
     {
-        var game = new TownGame { Player = new MainPlayer { Class = characterClass, Area = town, IsMainPlayer = true, Name = "Her", Stats = new StatList([new Stat(StatId.MaxMana, 300)]) } };
+        var game = new TownGame { Player = new MainPlayer { Class = characterClass, Area = town, IsMainPlayer = true, Name = "Them", Stats = new StatList([new Stat(StatId.MaxMana, 300)]) } };
         var legacy = new TownLegacy { Town = town };
         return (new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy), game, legacy);
     }
@@ -694,7 +694,7 @@ public sealed class TownServicesTests
 
     /// <summary>
     /// What the restock plan asks besides the game (stage 69, step 14: was the ILegacyTownServices seam over the fake game):
-    /// the act's town, the field's mode and what she carries.
+    /// the act's town, the field's mode and what the character carries.
     /// </summary>
     private sealed class TownLegacy : IActMap, ICarriedItems
     {

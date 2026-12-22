@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Items;
 public interface IRewardAnvil
 {
     /// <summary>
-    /// An item she can wear that <paramref name="fits"/> handed to <paramref name="giver"/>'s anvil and accepted for the
+    /// An item the character can wear that <paramref name="fits"/> handed to <paramref name="giver"/>'s anvil and accepted for the
     /// reward of <paramref name="quest"/> (<paramref name="what"/>: Charsi's imbue, Larzuk's sockets, Anya's
     /// personalizing); false when it could not be.
     /// </summary>

@@ -8,11 +8,11 @@ namespace D2Dotnet.Automation.World;
 // the seam's then (ILegacyCombat: the Traveler and the Walker are L3), the grid the one the bot last made (Bot._grid, not a
 // new one), the missile's half width given by the composition (RangedPositioning.MissileHalfWidth, L3). The times are
 // the clock's (the system's in the bot, so the same as DateTime.UtcNow). The bot's members forwarded here until stage 69.
-// Stage 69 (step 9): the seam is retired. Her read is the HeartbeatPlayer's, the grid last made the IPlayerGrid's
+// Stage 69 (step 9): the seam is retired. Their read is the HeartbeatPlayer's, the grid last made the IPlayerGrid's
 // KnownGrid, the travel flag and the walk under way the IWalkState's (the only way this L1 read knows about the walk), and
 // the fight's range the constant FightRange below (Bot.FightRange, moved; the clear's refers to it).
 
-/// <summary>The monsters that threaten her walk: a monster to fight now, and those coming at her along the way ahead.</summary>
+/// <summary>The monsters that threaten them walk: a monster to fight now, and those coming at them along the way ahead.</summary>
 public sealed class ThreatTracker
 {
     private readonly MonsterQueries _monsters;
@@ -23,15 +23,15 @@ public sealed class ThreatTracker
     private readonly TimeProvider _time;
     private readonly float _missileHalfWidth;
 
-    // Where each monster near her was seen last, for telling which come at her.
+    // Where each monster near them was seen last, for telling which come at them.
     private readonly Dictionary<UnitId, (Point At, DateTime When)> _lastSeenAt = [];
 
     /// <summary>Threats read through <paramref name="monsters"/>.</summary>
     /// <param name="monsters">The enemies, their immunities and experience.</param>
     /// <param name="blacklist">The monsters given up on.</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
-    /// <param name="grid">The walkable grid of the level she stands in.</param>
-    /// <param name="walk">Her travel and retreat flags, and the walk under way.</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="grid">The walkable grid of the level the character stands in.</param>
+    /// <param name="walk">Their travel and retreat flags, and the walk under way.</param>
     /// <param name="clock">When each monster was seen.</param>
     /// <param name="missileHalfWidth">Half a missile's width, for a clear line (RangedPositioning.MissileHalfWidth).</param>
     public ThreatTracker(MonsterQueries monsters, TargetBlacklist blacklist, HeartbeatPlayer player, IPlayerGrid grid, IWalkState walk, IGameClock clock, float missileHalfWidth)
@@ -55,7 +55,7 @@ public sealed class ThreatTracker
     /// <summary>How near a monster is fought, in subtiles: monsters nearer than this are fought (Bot.FightRange, moved).</summary>
     public const int FightRange = 18;
 
-    /// <summary>How far a monster coming at her along the way is fought from, in subtiles (further than FightRange).</summary>
+    /// <summary>How far a monster coming at them along the way is fought from, in subtiles (further than FightRange).</summary>
     public const int OncomingRange = 25;
 
     /// <summary>Which monsters are worth stopping for now, made anew at each look (null: those worth their experience).</summary>
@@ -65,15 +65,15 @@ public sealed class ThreatTracker
     private readonly Dictionary<UnitId, (Point From, Point To, bool Reached, DateTime When)> _reached = [];
 
     /// <summary>
-    /// True when a fight with <paramref name="monster"/> can begin from where she stands: a clear line to it, or a way there not
+    /// True when a fight with <paramref name="monster"/> can begin from where the character stands: a clear line to it, or a way there not
     /// over twice <see cref="FightRange"/>. One behind a wall and far round is left by the fight, so nothing is to wait for it.
     /// </summary>
     /// <remarks>
-    /// (The Ruined Fane, 2026-12-14, 21:13 to 21:18: 225 hops to and fro in five minutes. At one end something she came for was
-    /// within 18 behind a wall: she did not hop on, and the fight left it; ten steps on foot round the wall it was out of reach,
-    /// and she hopped back.)
+    /// (The Ruined Fane, 2026-12-14, 21:13 to 21:18: 225 hops to and fro in five minutes. At one end something the character came for was
+    /// within 18 behind a wall: the character did not hop on, and the fight left it; ten steps on foot round the wall it was out of reach,
+    /// and the character hopped back.)
     /// </remarks>
-    /// <param name="me">Her, as just read.</param>
+    /// <param name="me">Them, as just read.</param>
     /// <param name="monster">The monster.</param>
     public bool CanReach(MainPlayer me, Monster monster)
     {
@@ -100,9 +100,9 @@ public sealed class ThreatTracker
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
     /// <summary>
-    /// The monsters within <see cref="OncomingRange"/> ahead of her on the way to <paramref name="target"/> (within 45°
-    /// of where the path leads 10 steps on, or within 5 of the path's next 40 points) that are coming at her (moved a
-    /// subtile or more towards her since last seen, in the last 3 s), or ahead and already within 12.
+    /// The monsters within <see cref="OncomingRange"/> ahead of them on the way to <paramref name="target"/> (within 45°
+    /// of where the path leads 10 steps on, or within 5 of the path's next 40 points) that are coming at them (moved a
+    /// subtile or more towards them since last seen, in the last 3 s), or ahead and already within 12.
     /// </summary>
     public List<Monster> Oncoming(Point me, Point target, IReadOnlyList<Point>? path)
     {
@@ -137,7 +137,7 @@ public sealed class ThreatTracker
     }
 
     /// <summary>
-    /// A monster she would fight now in range with a clear line (what ends a walk step early); or one coming at her
+    /// A monster the character would fight now in range with a clear line (what ends a walk step early); or one coming at them
     /// along the way ahead, from further.
     /// </summary>
     public bool MonsterToFight()

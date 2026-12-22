@@ -11,11 +11,11 @@ namespace D2Dotnet.Automation.Survival;
 // Moved verbatim from the SampleBot's Bot.Survival (Bot.Survival.cs) at stage 69 (step 5) of the architecture's migration, with
 // its comments: TendMercenary and its five fields, the FieldUpkeep's part at each step. What it asked of the bot is given
 // to it: the reader, the input and the key bindings (the belt's keys), the clock, the mercenary's state (the town
-// routine's, MercenaryDead), the monsters near her, the trail's key moments (Proof) and the belt's surplus (the restock
+// routine's, MercenaryDead), the monsters near them, the trail's key moments (Proof) and the belt's surplus (the restock
 // plan, Shop.Surplus's target). Its lines go through ILogger in the same words. Departure, and why: its times read the
 // clock's time (the system's in the bot, as DateTime.UtcNow was), so a test can move it on.
 
-/// <summary>The mercenary kept alive with her belt's potions, and his death noticed.</summary>
+/// <summary>The mercenary kept alive with their belt's potions, and their death noticed.</summary>
 public sealed partial class MercenaryTender
 {
     private readonly GameReader _reader;
@@ -31,7 +31,7 @@ public sealed partial class MercenaryTender
     private DateTime _mercenaryFedAt = DateTime.MinValue;
     private (UnitId Id, int Life)? _mercenarySeen;
 
-    // His life as read when a potion was given (to see that it took), the units whose life read 50% or more (a reading
+    // Their life as read when a potion was given (to see that it took), the units whose life read 50% or more (a reading
     // that moves: a new one read 24% in town, never changing, and was given four rejuvenations), and a pause.
     private (UnitId Id, int Life, DateTime At)? _mercenaryFed;
     private readonly HashSet<UnitId> _mercenaryReadsLife = [];
@@ -41,9 +41,9 @@ public sealed partial class MercenaryTender
     /// <param name="reader">The mercenary, the corpses and the belt.</param>
     /// <param name="input">The belt key given to the mercenary (Shift held).</param>
     /// <param name="keys">The game's key bindings (the belt's keys).</param>
-    /// <param name="clock">The times of his potions.</param>
+    /// <param name="clock">The times of their potions.</param>
     /// <param name="mercenaryState">Whether the mercenary is dead (the town visits' state).</param>
-    /// <param name="monsters">The monsters near her (counted at his death).</param>
+    /// <param name="monsters">The monsters near them (counted at their death).</param>
     /// <param name="proof">Pictures a key moment in the trail (the mercenary's death).</param>
     /// <param name="plan">The belt's surplus healing potion.</param>
     /// <param name="logger">Where its lines go.</param>
@@ -62,7 +62,7 @@ public sealed partial class MercenaryTender
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>A new game: his unit id is another one.</summary>
+    /// <summary>A new game: their unit id is another one.</summary>
     public void ForgetGame()
     {
         _mercenarySeen = null;
@@ -71,7 +71,7 @@ public sealed partial class MercenaryTender
         _lives.Clear();
     }
 
-    // His life as it changed, the last six readings, and where he was: for what is told of his death.
+    // Their life as it changed, the last six readings, and where they were: for what is told of their death.
     private readonly Queue<(int Life, DateTime At)> _lives = [];
     private Point _wasAt;
 
@@ -85,26 +85,26 @@ public sealed partial class MercenaryTender
             _lives.Dequeue();
     }
 
-    // "his life 92% 4.1 s, 40% 1.2 s before; round him 5 Balrog, 2 OblivionKnight; last potion 3.0 s before".
+    // "their life 92% 4.1 s, 40% 1.2 s before; round them 5 Balrog, 2 OblivionKnight; last potion 3.0 s before".
     private string LastMoments()
     {
         var round = _monsters.Enemies(_wasAt, 12).GroupBy(m => m.Class).OrderByDescending(g => g.Count()).Take(4).Select(g => $"{g.Count()} {g.Key}").ToList();
-        return FormattableString.Invariant($"his life {string.Join(", ", _lives.Where(l => l.Life > 0).Select(l => FormattableString.Invariant($"{l.Life}% {(Now() - l.At).TotalSeconds:F1} s")))} before; ")
-            + $"round him {(round.Count == 0 ? "no monster" : string.Join(", ", round))}; "
-            + (Now() - _mercenaryFedAt < TimeSpan.FromMinutes(1) ? FormattableString.Invariant($"his last potion {(Now() - _mercenaryFedAt).TotalSeconds:F1} s before") : "no potion in the last minute");
+        return FormattableString.Invariant($"their life {string.Join(", ", _lives.Where(l => l.Life > 0).Select(l => FormattableString.Invariant($"{l.Life}% {(Now() - l.At).TotalSeconds:F1} s")))} before; ")
+            + $"round them {(round.Count == 0 ? "no monster" : string.Join(", ", round))}; "
+            + (Now() - _mercenaryFedAt < TimeSpan.FromMinutes(1) ? FormattableString.Invariant($"their last potion {(Now() - _mercenaryFedAt).TotalSeconds:F1} s before") : "no potion in the last minute");
     }
 
-    /// <summary>When he was last looked at (the clock's time): the heartbeat's <see cref="MercenaryGuard"/> looks only when nobody did lately.</summary>
+    /// <summary>When they were last looked at (the clock's time): the heartbeat's <see cref="MercenaryGuard"/> looks only when nobody did lately.</summary>
     public DateTime LastTended { get; private set; } = DateTime.MinValue;
 
     /// <summary>
-    /// The mercenary kept alive: below three quarters of his life, a healing potion from her belt (Shift and the belt key
-    /// give it to him), one after another as each has worked; below half one every 2.5 s, and a rejuvenation when a pack is
-    /// round him or he is below a quarter, unless it is her last and her own life is in question; not her last two of either unless he is below a
-    /// quarter and her own life is not in question (then one of each stays hers). His death is logged with a screenshot. (Nothing healed him before: he died again and again in
+    /// The mercenary kept alive: below three quarters of their life, a healing potion from their belt (Shift and the belt key
+    /// give it to them), one after another as each has worked; below half one every 2.5 s, and a rejuvenation when a pack is
+    /// round them or they are below a quarter, unless it is their last and their own life is in question; not their last two of either unless they are below a
+    /// quarter and their own life is not in question (then one of each stays theirs). Their death is logged with a screenshot. (Nothing healed them before: they died again and again in
     /// the Chaos Sanctuary under Amplify Damage and Decrepify, and every new one cost gold.)
     /// </summary>
-    /// <param name="player">Her, as just read.</param>
+    /// <param name="player">Them, as just read.</param>
     public void TendMercenary(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -116,7 +116,7 @@ public sealed partial class MercenaryTender
         if (_mercenarySeen is { } seen && (mercenary is null || mercenary.Id == seen.Id) && life == 0 && seen.Life > 0
             && !player.Area.IsTown() && (mercenary is not null || _reader.ReadCorpses().Any(c => c.Id == seen.Id)))
         {
-            Log(_logger, $"The mercenary died in {player.Area} (his life was {seen.Life}% a moment before; {_monsters.Enemies(player.Position, 15).Count()} monsters near her). {LastMoments()}.");
+            Log(_logger, $"The mercenary died in {player.Area} (their life was {seen.Life}% a moment before; {_monsters.Enemies(player.Position, 15).Count()} monsters near them). {LastMoments()}.");
             _lives.Clear();
             (_mercenaryState.MercenaryDead, _mercenaryState.MercenaryDiedAt) = (true, Now());
             _proof("the mercenary died");
@@ -128,20 +128,20 @@ public sealed partial class MercenaryTender
         if (mercenary is not null && life >= 50)
             _mercenaryReadsLife.Add(mercenary.Id);
 
-        // His life reads exactly as it did when he got the last potion: a reading that stands still is not to be trusted;
+        // Their life reads exactly as it did when they got the last potion: a reading that stands still is not to be trusted;
         // none for two minutes. (Lower, it moves: the blows took more than the potion gave. Read as a potion that did not
-        // take, he was left without for two minutes in the middle of a pack: 13 of 33 potions, and 7 of his 9 deaths in
+        // take, they were left without for two minutes in the middle of a pack: 13 of 33 potions, and 7 of their 9 deaths in
         // runs 2640 to 2665 fell within those two minutes; not one of the 13 readings had stood still.)
-        // (Judged only when no monster is near him and the potion has had time to show: run2777 and run2778 (2026-12-15)
-        // paused his potions five times in the Chaos Sanctuary, at 72%, 61%, 68%, 71% and 67% 1.5 s after a potion, his
-        // life held by the potion against the Doom Knights' blows; he died 17 to 77 s later each time, unhealed.)
+        // (Judged only when no monster is near them and the potion has had time to show: run2777 and run2778 (2026-12-15)
+        // paused their potions five times in the Chaos Sanctuary, at 72%, 61%, 68%, 71% and 67% 1.5 s after a potion, theirs
+        // life held by the potion against the Doom Knights' blows; they died 17 to 77 s later each time, unhealed.)
         if (_mercenaryFed is { } fed && Now() - fed.At > StillAfter)
         {
             if (mercenary?.Id == fed.Id && life == fed.Life && !_lives.Any(l => l.At > fed.At)
                 && !_monsters.Enemies(mercenary.Position, PackWithin).Any())
             {
                 _mercenaryFeedingPausedUntil = Now().AddMinutes(2);
-                Log(_logger, $"The mercenary's life still reads {life}% after a potion: no more potions for him for two minutes.");
+                Log(_logger, $"The mercenary's life still reads {life}% after a potion: no more potions for them for two minutes.");
             }
 
             _mercenaryFed = null;
@@ -153,20 +153,20 @@ public sealed partial class MercenaryTender
         var belt = _reader.ReadInventory().Belt;
         var healing = belt.Items.Count(i => i.IsHealingPotion);
         var pack = life < 50 ? _monsters.Enemies(mercenary.Position, PackWithin).Count() : 0;
-        // (Her own come first: two healing and two rejuvenations stay in the belt for her whatever his life. In the first try of
-        // the Chaos Sanctuary he was given 2 healing and 3 rejuvenations in under three minutes, and her healing ran out.)
-        // (None for him at all where she herself has needed them lately, her reserve grown above its base by her own drinks: in
-        // the Chaos Sanctuary, run2735, he was given 3 rejuvenations and 14 healing potions while she drank 15 and left the game
-        // six times with none or too little left; her healing potions gave 23 to 41 a second against 77 to 335 lost, his
-        // healing potions cost her little there, his rejuvenations a way out each.)
-        // (Weighed against hers: below a quarter of his life, with hers out of question, one of each stays hers instead of two,
-        // and her grown reserve does not hold his rejuvenation back. In run2777 he lay at 14% to 6% for 3.3 s among Doom Knights
-        // and Venom Lords, her life at 73%, and got nothing: her last two were kept. He is the one who hurts what resists her.)
-        var hisNeedFirst = life < 25 && (player.LifePercent ?? 0) >= HerLifeSafe;
-        var kept = hisNeedFirst ? 1 : KeptForHer;
-        var sheNeedsThem = !hisNeedFirst && _plan.Rejuvenations > Town.ProfileRestockPlan.Rejuvenations;
+        // (Their own come first: two healing and two rejuvenations stay in the belt for their whatever their life. In the first try of
+        // the Chaos Sanctuary they were given 2 healing and 3 rejuvenations in under three minutes, and their healing ran out.)
+        // (None for them at all where the character themselves has needed them lately, their reserve grown above its base by their own drinks: in
+        // the Chaos Sanctuary, run2735, they were given 3 rejuvenations and 14 healing potions while the character drank 15 and left the game
+        // six times with none or too little left; their healing potions gave 23 to 41 a second against 77 to 335 lost, theirs
+        // healing potions cost their little there, their rejuvenations a way out each.)
+        // (Weighed against theirs: below a quarter of their life, with theirs out of question, one of each stays theirs instead of two,
+        // and their grown reserve does not hold their rejuvenation back. In run2777 they lay at 14% to 6% for 3.3 s among Doom Knights
+        // and Venom Lords, their life at 73%, and got nothing: their last two were kept. They are the one who hurts what resists them.)
+        var theirNeedFirst = life < 25 && (player.LifePercent ?? 0) >= OwnLifeSafe;
+        var kept = theirNeedFirst ? 1 : KeptForCharacter;
+        var theCharacterNeedsThem = !theirNeedFirst && _plan.Rejuvenations > Town.ProfileRestockPlan.Rejuvenations;
         var rejuvenations = belt.Items.Count(i => i.IsRejuvenationPotion);
-        var rejuvenation = (life < 25 || pack >= Pack) && !sheNeedsThem && rejuvenations > kept
+        var rejuvenation = (life < 25 || pack >= Pack) && !theCharacterNeedsThem && rejuvenations > kept
             ? belt.FindPotion(PotionType.Rejuvenation, largest: false) : null;
         var potion = rejuvenation ?? (healing > kept ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null);
         if (potion is null || _keys().UseBelt[potion.Position.X].VirtualKey() is not { } key)
@@ -174,7 +174,7 @@ public sealed partial class MercenaryTender
             if (life < 50 && Now() - _toldNoneAt > TimeSpan.FromSeconds(5))
             {
                 _toldNoneAt = Now();
-                Log(_logger, $"The mercenary's life is {life}%, and no potion for him: {healing} healing and {rejuvenations} rejuvenations in her belt, her life {player.LifePercent}%{(sheNeedsThem ? ", she has needed rejuvenations lately" : "")}.");
+                Log(_logger, $"The mercenary's life is {life}%, and no potion for them: {healing} healing and {rejuvenations} rejuvenations in their belt, their life {player.LifePercent}%{(theCharacterNeedsThem ? ", the character has needed rejuvenations lately" : "")}.");
             }
 
             return;
@@ -183,14 +183,14 @@ public sealed partial class MercenaryTender
         _input.ShiftPressKey(key);
         _mercenaryFedAt = Now();
         _mercenaryFed = (mercenary.Id, life, Now());
-        Log(_logger, $"The mercenary's life is {life}%: gave him a {potion.Class} from belt column {potion.Position.X + 1}.");
+        Log(_logger, $"The mercenary's life is {life}%: gave them a {potion.Class} from belt column {potion.Position.X + 1}.");
     }
 
-    // A healing potion works slowly (misc.txt: a Greater one 180 life over 7.7 s, some 2% of his a second), a rejuvenation at
-    // once. Among 11 to 15 Doom Knights he lost 7 to 20% a second: in runs 2691 to 2695 (2026-12-14) he died three times
-    // with healing potions given at 26%, 25%, 18%, 19%, 45% and 18%, none of which he lived to drink up. So they are given
-    // early, when they can still tell, and from half his life down, in a pack, only what heals at once.
-    private const int HealBelow = 75, Pack = 4, PackWithin = 8, KeptForHer = 2, HerLifeSafe = 60;
+    // A healing potion works slowly (misc.txt: a Greater one 180 life over 7.7 s, some 2% of theirs a second), a rejuvenation at
+    // once. Among 11 to 15 Doom Knights they lost 7 to 20% a second: in runs 2691 to 2695 (2026-12-14) they died three times
+    // with healing potions given at 26%, 25%, 18%, 19%, 45% and 18%, none of which they lived to drink up. So they are given
+    // early, when they can still tell, and from half their life down, in a pack, only what heals at once.
+    private const int HealBelow = 75, Pack = 4, PackWithin = 8, KeptForCharacter = 2, OwnLifeSafe = 60;
     private static readonly TimeSpan StillAfter = TimeSpan.FromSeconds(4);
     private DateTime _toldNoneAt = DateTime.MinValue;
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(2.5), Works = TimeSpan.FromSeconds(7);

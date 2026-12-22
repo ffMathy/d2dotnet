@@ -21,10 +21,10 @@ public sealed class HopRestTests
 
     public HopRestTests()
     {
-        Her(life: 50, mana: 100);
+        Character(life: 50, mana: 100);
         var provider = TestHost.Over(_game, s => s.AddSingleton<IGameClock>(_clock).AddSingleton<IActMap>(new NightmareAct()).AddSingleton<IFieldUpkeep>(new NoUpkeep()).AddSingleton<IBeltRefill>(_belt)
             .AddSingleton(FakeGame.NoCombatQueries(_game.Reader))
-            // (What stands near is a nuisance: she rests beside what is harmless alone.)
+            // (What stands near is a nuisance: the character rests beside what is harmless alone.)
             .AddSingleton<IThreatAssessment>(new Combat.EngagementTests.Says(() => _game.Monsters.Count == 0 ? ThreatGrade.Harmless : _near)));
         _rest = provider.GetRequiredService<IHopRest>();
     }
@@ -32,11 +32,11 @@ public sealed class HopRestTests
     private ThreatGrade _near = ThreatGrade.Nuisance;
 
     [Fact]
-    public async Task Beside_what_is_harmless_she_rests()
+    public async Task Beside_what_is_harmless_the_character_rests()
     {
         _near = ThreatGrade.Harmless;
         _game.Monsters.Add(new Monster { Id = new UnitId(5), Class = MonsterId.Zombie, Position = new Point(110, 100), Stats = new StatList([new Stat(StatId.Life, 100)]) });
-        _clock.OnWait = () => Her(_game.Player!.GetStat(StatId.Life)!.Value + 1, mana: 100);
+        _clock.OnWait = () => Character(_game.Player!.GetStat(StatId.Life)!.Value + 1, mana: 100);
         Assert.True(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Assert.True(Waited > 1);
     }
@@ -45,7 +45,7 @@ public sealed class HopRestTests
     [Fact]
     public async Task The_belt_is_refilled_before_a_hop_with_nothing_near_even_when_there_is_nothing_to_wait_for()
     {
-        Her(life: 100, mana: 100);
+        Character(life: 100, mana: 100);
         Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Assert.Equal(1, _belt.Refills);
         _game.Monsters.Add(new Monster { Id = new UnitId(5), Class = MonsterId.Zombie, Position = new Point(110, 100), Stats = new StatList([new Stat(StatId.Life, 100)]) });
@@ -58,15 +58,15 @@ public sealed class HopRestTests
     private static DateTimeOffset Start => new FakeClock().Time.GetUtcNow();
 
     [Fact]
-    public async Task Filled_up_she_looks_round_again_before_the_hop()
+    public async Task Filled_up_the_character_looks_round_again_before_the_hop()
     {
-        _clock.OnWait = () => Her(_game.Player!.GetStat(StatId.Life)!.Value + 1, mana: 100);
+        _clock.OnWait = () => Character(_game.Player!.GetStat(StatId.Life)!.Value + 1, mana: 100);
         Assert.True(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Assert.Equal(1.5, Waited, 0.2);
     }
 
     [Fact]
-    public async Task A_monster_come_near_or_another_area_ends_the_rest_and_she_looks_round_again()
+    public async Task A_monster_come_near_or_another_area_ends_the_rest_and_the_character_looks_round_again()
     {
         _clock.OnWait = () =>
         {
@@ -84,10 +84,10 @@ public sealed class HopRestTests
     }
 
     [Fact]
-    public async Task Still_short_after_twenty_seconds_she_looks_round_again_and_hops_on()
+    public async Task Still_short_after_twenty_seconds_the_character_looks_round_again_and_hops_on()
     {
         var beats = 0;
-        _clock.OnWait = () => Her(50 + ++beats / 14, mana: 100);
+        _clock.OnWait = () => Character(50 + ++beats / 14, mana: 100);
         Assert.True(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Assert.Equal(20, Waited, 0.2);
         // Looked round: the hop now, no other rest first.
@@ -98,36 +98,36 @@ public sealed class HopRestTests
     [Fact]
     public async Task What_does_not_rise_with_no_potion_for_it_is_not_waited_for_again_until_something_changes()
     {
-        // No potion, and nothing that gives life back: given up on in a moment (what is round her looked at again), and
+        // No potion, and nothing that gives life back: given up on in a moment (what is round their looked at again), and
         // before the next hops not waited for.
         Assert.True(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Assert.InRange(Waited, 1, 2.5);
         var after = Waited;
         Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
-        Her(life: 45, mana: 100);
+        Character(life: 45, mana: 100);
         Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         // A point or two between the hops, a ring's: not worth standing for before each.
-        Her(life: 52, mana: 100);
+        Character(life: 52, mana: 100);
         Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Assert.Equal(after, Waited);
 
-        // Her life up again and down: worth a look again.
-        Her(life: 60, mana: 100);
+        // Their life up again and down: worth a look again.
+        Character(life: 60, mana: 100);
         Assert.True(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Assert.True(Waited > after);
     }
 
     [Theory]
-    [InlineData(99, 100, 24, 40, true)] // three hops and the reserve are 112, more than she has: full is enough
+    [InlineData(99, 100, 24, 40, true)] // three hops and the reserve are 112, more than the character has: full is enough
     [InlineData(100, 100, 24, 40, false)]
     [InlineData(111, 200, 24, 40, true)]
-    public void No_more_mana_is_waited_for_than_she_can_have(double mana, double most, double cost, double reserve, bool wanted) =>
+    public void No_more_mana_is_waited_for_than_the_character_can_have(double mana, double most, double cost, double reserve, bool wanted) =>
         Assert.Equal(wanted, HopRest.Wanted(100, mana, cost, reserve, most));
 
-    private void Her(int life, int mana) => _game.Player = new MainPlayer
+    private void Character(int life, int mana) => _game.Player = new MainPlayer
     {
-        Class = CharacterClass.Sorceress, Area = AreaId.BloodMoor, IsMainPlayer = true, Name = "Her", Position = new Point(100, 100),
+        Class = CharacterClass.Sorceress, Area = AreaId.BloodMoor, IsMainPlayer = true, Name = "Them", Position = new Point(100, 100),
         Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100), new Stat(StatId.Mana, mana), new Stat(StatId.MaxMana, 100)]),
     };
 

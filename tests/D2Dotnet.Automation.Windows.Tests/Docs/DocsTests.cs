@@ -248,7 +248,7 @@ public sealed partial class DocsTests
         Assert.True(options.Count > 5);
         Assert.Empty(options.Except(known));
 
-        var events = Backticked.Matches(Between(Read(Path.Combine(rules, "architecture.md")), "Typed events", "what she does and why")).Select(m => m.Groups[1].Value).ToList();
+        var events = Backticked.Matches(Between(Read(Path.Combine(rules, "architecture.md")), "Typed events", "what the character does and why")).Select(m => m.Groups[1].Value).ToList();
         Assert.True(events.Count > 3);
         Assert.Empty(events.Except(known));
     }
@@ -335,7 +335,7 @@ public sealed partial class DocsTests
     private static T Stand<T>()
         where T : class => DispatchProxy.Create<T, Nothing>();
 
-    // The game read: only her level.
+    // The game read: only their level.
     public class AtLevel : DispatchProxy
     {
         public int Level { get; set; }

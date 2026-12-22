@@ -2,8 +2,8 @@ namespace D2Dotnet.Automation.World;
 
 /// <summary>
 /// Whether something holds the bot up: the machine busy, a stall, the system. Told of every wait of the clock, it reckons how
-/// much of the last seconds its threads were kept from running, whatever the cause. She cannot be defended by a bot that is
-/// not running, so held up she leaves a fight and stays in town until it is over
+/// much of the last seconds its threads were kept from running, whatever the cause. The character cannot be defended by a bot that is
+/// not running, so held up the character leaves a fight and stays in town until it is over
 /// (<see cref="Survival.DefaultSurvivalPolicy"/>, <see cref="Navigation.HeldUpLeg"/>).
 /// </summary>
 /// <remarks>
@@ -48,7 +48,7 @@ public sealed class HeldUpWatch
         }
     }
 
-    /// <summary>How long she was held up within the last seconds (the same moment on two threads counted once).</summary>
+    /// <summary>How long the character was held up within the last seconds (the same moment on two threads counted once).</summary>
     public TimeSpan Lately
     {
         get
@@ -71,6 +71,6 @@ public sealed class HeldUpWatch
         }
     }
 
-    /// <summary>True while she is held up too much to fight.</summary>
+    /// <summary>True while the character is held up too much to fight.</summary>
     public bool IsHeldUp => Lately >= TooLong;
 }

@@ -45,7 +45,7 @@ public sealed partial class GameReader
                 var name = Process.ReadString(Process.ReadPointer(unit + 0x10));
                 // The whole 8 bytes: in an expansion game the field at +0x70 is a pointer, and one at a 64 KiB boundary
                 // (0x2BCADD40000, seen in a new game after a death) has its low 16 bits 0, which d2go's 16-bit read took
-                // for "not the main player": no main player, so not in a game, while she stood in the Rogue Encampment.
+                // for "not the main player": no main player, so not in a game, while the character stood in the Rogue Encampment.
                 var isMain = Process.ReadUInt64(inventory + (isExpansion ? (nuint)0x70 : 0x30)) > 0;
                 // The corpse flag: +0x1A5 since Reign of the Warlock (d2go +0x1A6), observed on a corpse in town.
                 var corpseFlag = Process.ReadByte(unit + 0x1A5);
@@ -118,9 +118,9 @@ public sealed partial class GameReader
         }
     }
 
-    // The skill list linked at +0x08 from the list's first skill. A skill she has points in and an item's charges of it are two
-    // entries: hers is the one without charges. (An item with Cloak of Shadows at level 13 in
-    // charges read as 13 points, over her 1: the panel showed "Cloak of Shadows 13, 39 points spent" at 27, run3827 00:42,
+    // The skill list linked at +0x08 from the list's first skill. A skill the character has points in and an item's charges of it are two
+    // entries: theirs is the one without charges. (An item with Cloak of Shadows at level 13 in
+    // charges read as 13 points, over their 1: the panel showed "Cloak of Shadows 13, 39 points spent" at 27, run3827 00:42,
     // 22 December 2026.) Otherwise a later entry replaces an earlier one.
     internal IReadOnlyDictionary<SkillId, SkillPoints> ReadSkills(nuint skillList)
     {
@@ -143,8 +143,8 @@ public sealed partial class GameReader
         return Freeze(skills);
     }
 
-    // Two entries of one skill: hers, the one without charges, whole. (Its charges are left out: a skill with charges is one
-    // she has from an item only, SwapCurses' test of her own curse.)
+    // Two entries of one skill: theirs, the one without charges, whole. (Its charges are left out: a skill with charges is one
+    // the character has from an item only, SwapCurses' test of their own curse.)
     internal static SkillPoints Merged(SkillPoints before, SkillPoints read) =>
         (before.Charges, read.Charges) switch
         {

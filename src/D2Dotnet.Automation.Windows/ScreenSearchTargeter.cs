@@ -33,7 +33,7 @@ public sealed partial class ScreenSearchTargeter : IUnitTargeter
     /// <param name="input">The input the peeks and clicks go through.</param>
     /// <param name="readHover">Reads the game's hovered unit (<c>GameReader.ReadHover</c>).</param>
     /// <param name="window">The game's window, which projects a unit's spot on the screen.</param>
-    /// <param name="playerPosition">Where she stands now (read afresh at each call).</param>
+    /// <param name="playerPosition">Where the character stands now (read afresh at each call).</param>
     /// <param name="learned">The points learned for each kind of unit.</param>
     /// <param name="logger">Where the search's lines go.</param>
     public ScreenSearchTargeter(IGameInput input, Func<HoveredUnit?> readHover, GameWindow window, Func<Point> playerPosition,

@@ -6,12 +6,12 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Quests.Act5;
 
 // Stage 58 of the architecture's migration, .claude/rules/projects-and-layers.md's CompleteGameGoal: the difficulty's end of the SampleBot's QuestRunner.Run
-// (Quests.cs) moved verbatim into an activity: Hell is the last; else Tyrael and his red portal (TheEnd.Enter), then a game
-// on the next difficulty, from the character selection when the portal left her there, else by a new game. The bot's calls
+// (Quests.cs) moved verbatim into an activity: Hell is the last; else Tyrael and their red portal (TheEnd.Enter), then a game
+// on the next difficulty, from the character selection when the portal left them there, else by a new game. The bot's calls
 // became the seams' (Session.StartFromCharacterSelection and NewGameOn ILegacyActQuests', bot.Act.Difficulty its
 // Difficulty), Bot.Log the quests' logger, BotStopped the AutomationStoppedException it names. Departures, and why: its
 // Readiness is Ready only once every quest it is given is done (section 9: being last is not its guard, a blocked quest
-// must never let her move on with that quest undone), which QuestRunner.Run had by running it only after its goal was
+// must never let their move on with that quest undone), which QuestRunner.Run had by running it only after its goal was
 // achieved (and runs the next difficulty's quests by calling Advance and itself again; stage 59's CompleteGame goal has it
 // among its candidates).
 
@@ -63,7 +63,7 @@ public sealed class NextDifficulty : IActivity
     public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => AdvanceAsync(cancellationToken);
 
     /// <summary>
-    /// The difficulty's end: Tyrael and his red portal, then a game on the next difficulty (Normal, Nightmare, Hell), from
+    /// The difficulty's end: Tyrael and their red portal, then a game on the next difficulty (Normal, Nightmare, Hell), from
     /// its first quest. False in Hell, where there is none beyond; throws when no game on the next one could be started.
     /// </summary>
     public async Task<bool> AdvanceAsync(CancellationToken cancellationToken = default)

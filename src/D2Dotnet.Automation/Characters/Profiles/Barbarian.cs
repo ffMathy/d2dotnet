@@ -10,7 +10,7 @@ public static partial class Profiles
     /// 2026-12-11) with one weapon and a shield: Bash, Leap at 6, the shouts (Howl, Taunt, Battle Cry, Shout, Battle Orders
     /// from 24, Battle Command and War Cry at 30), in melee; at 31 in Normal the Den of Evil's reset into War Cry and its
     /// synergies (Battle Cry, Battle Orders, Battle Command), then War Cry maxed. Battle Command, Battle Orders and Shout
-    /// kept up; Leap the way out of a danger; an Act 1 Fire Rogue, whose fire hurts what her physical blows do not.
+    /// kept up; Leap the way out of a danger; an Act 1 Fire Rogue, whose fire hurts what their physical blows do not.
     /// [Preview] until a live run proves it (stage 46's deferred check).
     /// </summary>
     /// <remarks>
@@ -28,20 +28,20 @@ public static partial class Profiles
     {
         Class = CharacterClass.Barbarian,
         Build = "War Cry Barbarian",
-        // In melee, at a reach of 3: Bash swung at the target, War Cry (round her, stunning) once it has its points.
+        // In melee, at a reach of 3: Bash swung at the target, War Cry (round them, stunning) once it has its points.
         Style = new CombatStyle(CombatKind.Melee, CastRange: 3, MissileHalfWidth: 0) { AttackRange = 3 },
         // War Cry once it has 4 points (from the respec, when Bash keeps none), Bash before (the table takes the strongest
         // with 4 points, or as many as the best has).
         Skills = new SkillTable([SkillId.WarCry, SkillId.Bash]),
         // The shouts kept up: Battle Command first (a skill more for Battle Orders), Battle Orders (life, mana and stamina,
-        // hers and her mercenary's), Shout (defense); each from her first point in it.
+        // theirs and their mercenary's), Shout (defense); each from them first point in it.
         Buffs =
         [
             new BuffSpec(SkillId.BattleCommand, StateId.BattleCommand), new BuffSpec(SkillId.BattleOrders, StateId.BattleOrders),
             new BuffSpec(SkillId.Shout, StateId.Shout),
         ],
         Plan = new BuildPlan(
-            // Strength as the gear asks (30 is her start); Dexterity to 35 with the points of 8 to 10, Strength to 41 with
+            // Strength as the gear asks (30 is their start); Dexterity to 35 with the points of 8 to 10, Strength to 41 with
             // those of 11 to 13 (the guide's; it puts 4 of 13's into Vitality, here into the next level's), the rest
             // Vitality.
             Stats:
@@ -69,7 +69,7 @@ public static partial class Profiles
             // At 31 in Normal (the guide's, after the Cow Level): the Den of Evil's reset.
             Respec = new RespecTrigger(QuestId.Act1DenOfEvil, Stat: null, Above: 0) { AtLevel = 31, OnlyOn = Difficulty.Normal },
             AfterRespec = new BuildPlan(
-                // Strength 43 and Dexterity 60 at the respec (the guide's 13 and 40 points over her start), Dexterity to
+                // Strength 43 and Dexterity 60 at the respec (the guide's 13 and 40 points over their start), Dexterity to
                 // 65 from 34 and to 70 from 38 (the guide's 10 over 32 to 40), then as the gear asks; the rest Vitality.
                 Stats:
                 [
@@ -88,7 +88,7 @@ public static partial class Profiles
                     new(SkillId.WarCry, 20), new(SkillId.BattleCry, 20), new(SkillId.Taunt, 20), new(SkillId.Howl, 20),
                 ])
             {
-                // The Strength her gear asks at her stage of the game: the Sorceress's ramps from 43 (a Spirit Monarch's
+                // The Strength their gear asks at their stage of the game: the Sorceress's ramps from 43 (a Spirit Monarch's
                 // 156 at the end, as for the Hammerdin).
                 StrengthGoal =
                 [
@@ -104,14 +104,14 @@ public static partial class Profiles
         // The Act 1 Fire Rogue (Maxroll's Barbarian guide), from Kashya, on every difficulty.
         Mercenary = new MercenaryPlan(MercenaryKind.Act1Fire, MercenaryKind.Act1Fire, MercenaryKind.Act1Fire, AreaId.RogueEncampment),
         // Two columns of healing, two of mana: War Cry costs mana (skills.txt: 40 and 3 a level, shift 6, so 10 and more a cast)
-        // and his pool is small. (A War Cry Barbarian of level 32 with one mana column and UsesMana false swung at Catapult
+        // and their pool is small. (A War Cry Barbarian of level 32 with one mana column and UsesMana false swung at Catapult
         // Spotters with Bash at 3 to 11 mana, 10 and 11 swings for nothing, run3711 18:01 and 18:08, 20 December 2026; the
         // guides: War Cry's spam costs much mana, met with potions, Battle Orders, an Insight mercenary and mana
         // regeneration: diablobytes.com's War Cry Barb, icy-veins.com's War Cry Barbarian, maxroll.gg's War Cry Barbarian.
-        // The Hammerdin's case after his respec, the same.)
+        // The Hammerdin's case after their respec, the same.)
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
-        // His own runewords, from the guides (read 2026-12-16): Maxroll's Barbarian leveling guide (Nadir, Malice, Stealth,
+        // Their own runewords, from the guides (read 2026-12-16): Maxroll's Barbarian leveling guide (Nadir, Malice, Stealth,
         // Spirit, Lore, Black, Rhyme). Picked before what the scoring alone likes (GearEvaluator.GuidePick).
         GuideRunewords = ["Nadir", "Malice", "Stealth", "Spirit", "Lore", "Black", "Rhyme"],
         // (Two weapons of melee, a two-handed sword in either hand.)

@@ -21,16 +21,16 @@ using Microsoft.Extensions.Logging;
 namespace D2Dotnet.Automation.Tests.Movement;
 
 /// <summary>
-/// Her and what the movement, the navigation and the interaction ask of the world round her, in a test. Stage 69 of
+/// Them and what the movement, the navigation and the interaction ask of the world round them, in a test. Stage 69 of
 /// .claude/rules/design.md (step 8): the ILegacyMovement seam is retired, and its fake (MovementTests' Legacy) became this:
-/// the library's own roles over her where they need no game (the <see cref="HeartbeatPlayer"/>, the
+/// the library's own roles over them where they need no game (the <see cref="HeartbeatPlayer"/>, the
 /// <see cref="SkillMana"/> over a few skills' costs, the <see cref="SkillKeyBinder"/>, the <see cref="AreaArrivalGuard"/>,
-/// the <see cref="MonsterQueries"/> and the <see cref="PanelCloser"/>), and fakes of the aim, her level's grid, the
+/// the <see cref="MonsterQueries"/> and the <see cref="PanelCloser"/>), and fakes of the aim, their level's grid, the
 /// survival check and the stall's watch, each noting its call in <see cref="Calls"/> as the seam's fake did.
 /// </summary>
 internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallWatch
 {
-    // The skills' mana costs (manashift 8: the mana column is the cost): Teleport's is above each of the reserve's, and her
+    // The skills' mana costs (manashift 8: the mana column is the cost): Teleport's is above each of the reserve's, and them
     // mana without the fight's reserve (MobilityManaReserve: Fire Ball and Meteor, the Sorceress's) is between a cast's
     // cost and the cost with the reserve.
     private static readonly (SkillId Skill, int Cost)[] Costs =
@@ -80,22 +80,22 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
 
     public Point Aimed { get; private set; }
 
-    /// <summary>Her mode (1: standing still); none: the fake game's.</summary>
+    /// <summary>Their mode (1: standing still); none: the fake game's.</summary>
     public uint? Mode { get; set; }
 
-    /// <summary>Her mode at each read, when it changes over time; before <see cref="Mode"/>.</summary>
+    /// <summary>Their mode at each read, when it changes over time; before <see cref="Mode"/>.</summary>
     public Func<uint>? ModeNow { get; set; }
 
-    /// <summary>The grid of her level (an open one by default).</summary>
+    /// <summary>The grid of their level (an open one by default).</summary>
     public MapGrid Grid { get; set; } = OpenGrid();
 
-    // (Stage 46: her skills beyond the casts', for Leap's points; none: Teleport, Blade Warp, Fire Ball and Meteor alone.)
+    // (Stage 46: their skills beyond the casts', for Leap's points; none: Teleport, Blade Warp, Fire Ball and Meteor alone.)
     public FrozenDictionary<SkillId, SkillPoints>? Skills { get; set; }
 
-    /// <summary>Her, read afresh: the library's read through a heartbeat with no guard, over this.</summary>
+    /// <summary>Them, read afresh: the library's read through a heartbeat with no guard, over this.</summary>
     public HeartbeatPlayer Heart => _heart.Value;
 
-    /// <summary>The mana rule over the skills' costs above (her mana set by <see cref="Mana"/> and <see cref="ManaFleeing"/>).</summary>
+    /// <summary>The mana rule over the skills' costs above (their mana set by <see cref="Mana"/> and <see cref="ManaFleeing"/>).</summary>
     public SkillMana ManaRule { get; }
 
     /// <summary>The skill keys bound anew when a key did not select its skill (<see cref="KeyFailures"/> counts the binds).</summary>
@@ -106,17 +106,17 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
     /// <summary>The first move after an arrival, logged once (noted as "first move ..." in <see cref="Calls"/>).</summary>
     public AreaArrivalGuard Arrival => _arrival.Value;
 
-    /// <summary>The enemies near her: one Zombie beside her while <see cref="Enemy"/>.</summary>
+    /// <summary>The enemies near them: one Zombie beside them while <see cref="Enemy"/>.</summary>
     public MonsterQueries Monsters => _monsters.Value;
 
     /// <summary>
-    /// The enemies near her as <see cref="Monsters"/> reads them, with a hurt check that answers <paramref name="hurts"/> for
+    /// The enemies near them as <see cref="Monsters"/> reads them, with a hurt check that answers <paramref name="hurts"/> for
     /// every monster (stage 69, step 11: the walk's threats and its oncoming errand read immune through the monster reads).
     /// </summary>
     public MonsterQueries Queries(bool hurts) => Queries(new Hurts(hurts));
 
     /// <summary>
-    /// The enemies near her as <see cref="Monsters"/> reads them, with <paramref name="hurt"/> as the hurt check (stage 69,
+    /// The enemies near them as <see cref="Monsters"/> reads them, with <paramref name="hurt"/> as the hurt check (stage 69,
     /// step 13: the pick-up reads immune through the monster reads, the test setting what it answers).
     /// </summary>
     public MonsterQueries Queries(IHurtCheck hurt) =>
@@ -231,7 +231,7 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
     public static MapGrid OpenGrid() =>
         new(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
 
-    // The reads of the monster queries and the panels: the enemy beside her, no panel open.
+    // The reads of the monster queries and the panels: the enemy beside them, no panel open.
     private GameReader Reader() =>
         new(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = new Reads(this) };
 
@@ -251,7 +251,7 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
         });
     }
 
-    // The game state the heartbeat reads her from: her, as this world makes her.
+    // The game state the heartbeat reads them from: them, as this world makes them.
     private sealed class State(MoveWorld world) : IGameState
     {
         public long Generation => 0;

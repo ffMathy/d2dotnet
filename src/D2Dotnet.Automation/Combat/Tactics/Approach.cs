@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 69 (step 10): the ILegacyFight seam retired; the walk is the IStraightWalk's (Bot.Walking.MoveToAsync, the
 // WalkMobility's, which the seam forwarded to), the same call.
 
-/// <summary>Too far for a bolt to reach: closer, to casting range, never into a crowd; given up after two walks that did not move her.</summary>
+/// <summary>Too far for a bolt to reach: closer, to casting range, never into a crowd; given up after two walks that did not move them.</summary>
 public sealed class Approach : IFightTactic
 {
     private StepScope? _steps;
@@ -35,9 +35,9 @@ public sealed class Approach : IFightTactic
 
     /// <summary>Walks closer through <paramref name="walk"/>.</summary>
     /// <param name="monsters">The enemies where the walk leads.</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="walk">The walk.</param>
-    /// <param name="movement">The blink towards it (a teleport) when two walks did not move her.</param>
+    /// <param name="movement">The blink towards it (a teleport) when two walks did not move them.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="teleportHop">How far one teleport goes along a path, in steps (the planner's <c>TeleportOptions.Hop</c>).</param>
     /// <param name="logger">The log lines.</param>
@@ -56,7 +56,7 @@ public sealed class Approach : IFightTactic
     /// <inheritdoc/>
     public int Order => 1200;
 
-    /// <summary>Which come at her by themselves: those are let come (null: each is walked to).</summary>
+    /// <summary>Which come at them by themselves: those are let come (null: each is walked to).</summary>
     public MonsterMotionTracker? Motion { get; init; }
 
     /// <summary>The targets the fight has given up, never left for (null: none known).</summary>
@@ -66,19 +66,19 @@ public sealed class Approach : IFightTactic
     public IGameClock? Clock { get; init; }
 
     /// <summary>
-    /// Where she shoots from when the way closer leads into a crowd: a spot in range, clear of the others, gone to (by
-    /// teleport where she can) instead of giving the target up. Null: the target is given up.
+    /// Where the character shoots from when the way closer leads into a crowd: a spot in range, clear of the others, gone to (by
+    /// teleport where the character can) instead of giving the target up. Null: the target is given up.
     /// </summary>
     public IPositioning? Positioning { get; init; }
 
     /// <summary>
-    /// The ground a fight holds (the moat's far side): while held, she is not walked closer, and casts from where she
+    /// The ground a fight holds (the moat's far side): while held, the character is not walked closer, and casts from where the character
     /// stands. Null: never held.
     /// </summary>
     public HeldGround? Ground { get; init; }
 
     /// <summary>
-    /// Her build, whose style says whether a crowd on the way is to be kept out of (one who fights from range) or is the
+    /// Their build, whose style says whether a crowd on the way is to be kept out of (one who fights from range) or is the
     /// fight itself (one who fights at arm's length): null, kept out of always.
     /// </summary>
     public ICharacterProfileProvider? Profiles { get; init; }
@@ -99,13 +99,13 @@ public sealed class Approach : IFightTactic
             && grid.FindPath(player.Position, monster.Position) is { Count: > 1 } nearer)
         {
             // The ground held (HeldGround): no step towards it, the cast goes from here (a Fire Ball flies further than the
-            // range a walk closer is measured by). (Mephisto across the moat, 23 off: walked round to him, into the Blood
+            // range a walk closer is measured by). (Mephisto across the moat, 23 off: walked round to them, into the Blood
             // Lords, dead; Durance of Hate, 18 December 2026.)
             if (Ground is not null && !Ground.Allows(nearer[Math.Min(nearer.Count - 1, 6)]))
                 return TacticResult.Pass;
 
-            // One on its way to her is in range in a moment: every step towards it is taken off the time she has to shoot it.
-            // (Dolls running at 19.5 a second were walked to, and blew up beside her: Durance of Hate, 2026-12-14.)
+            // One on its way to them is in range in a moment: every step towards it is taken off the time the character has to shoot it.
+            // (Dolls running at 19.5 a second were walked to, and blew up beside them: Durance of Hate, 2026-12-14.)
             if (Clock is not null && Motion?.ComesCloser(monster, player.Position) == true)
             {
                 await Steps.MarkAsync($"letting {session.Said} come into range", cancellationToken).ConfigureAwait(false);
@@ -114,12 +114,12 @@ public sealed class Approach : IFightTactic
                 return TacticResult.Handled;
             }
 
-            // Not a step towards one out of range while another she can hurt is in range with a line to it: that one is fought
+            // Not a step towards one out of range while another the character can hurt is in range with a line to it: that one is fought
             // first, the fight picks again. (Travincal, 17 December 2026, 19:45:42-47: four seconds walking at a Council
             // member out of range, not a cast, while the Zealots came up, 96% to 51%.)
-            // (For one who swings, "in range" is what a step or two reaches: his weapon's own reach found none of a pack 4 to 6
-            // off, and he walked after a Dark Shaman that kept away, 12 s and one kill, while the pack about him killed his
-            // mercenary and drove him out of the Catacombs at 59%, run3667 21:48:48-21:49:00, 19 December 2026.)
+            // (For one who swings, "in range" is what a step or two reaches: their weapon's own reach found none of a pack 4 to 6
+            // off, and they walked after a Dark Shaman that kept away, 12 s and one kill, while the pack about them killed theirs
+            // mercenary and drove them out of the Catacombs at 59%, run3667 21:48:48-21:49:00, 19 December 2026.)
             if (AnotherTarget.Instead(_monsters, Blacklist, player, monster, grid, castRange, context.Session.KillFirst) is { } inRange)
             {
                 Log($"Not closer to {name} ({player.Position.DistanceTo(monster.Position):F0} away): {inRange.Class} is in range, {player.Position.DistanceTo(inRange.Position):F0} off; that one first.");
@@ -132,10 +132,10 @@ public sealed class Approach : IFightTactic
             await Steps.MarkAsync($"closer to {session.Said}, still out of range", cancellationToken).ConfigureAwait(false);
             var before = player.Position;
             var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
-            // Never closer into a crowd either (MonsterQueries.Crowding): the target is given up for the fight to come to her.
-            // (Not for one who fights at arm's length: a crowd is where her blows land. A War Cry Barbarian gave up twenty
+            // Never closer into a crowd either (MonsterQueries.Crowding): the target is given up for the fight to come to them.
+            // (Not for one who fights at arm's length: a crowd is where their blows land. A War Cry Barbarian gave up twenty
             // Devilkins and Bone Mages in the Barracks in a quarter of a minute, "not walking into them", while they stood
-            // round him, cursed him and killed his mercenary, and he left the game at 52%, run3665 21:32:15-21:32:33.)
+            // round them, cursed them and killed their mercenary, and they left the game at 52%, run3665 21:32:15-21:32:33.)
             if (Profiles?.For(player).Style.Kind != CombatKind.Melee && _monsters.Crowding(closer, id) is { Count: > 0 } others)
             {
                 // A spot in range and clear of them instead, once a target: the High Council stood together behind the
@@ -153,7 +153,7 @@ public sealed class Approach : IFightTactic
                 return TacticResult.End("no shot");
             }
 
-            // (A step MoveTo counts as there already would not move her, and two of them gave the target up: the way is
+            // (A step MoveTo counts as there already would not move them, and two of them gave the target up: the way is
             // shorter than the 4 steps above, the target 3 off. Four Specters in a row given up "3 away" and "4 away" by a
             // Barbarian among them, run3683 00:18:31. Then the attack's own step into reach takes it, the swing walking in with
             // the target hovered.)
@@ -161,8 +161,8 @@ public sealed class Approach : IFightTactic
                 return TacticResult.Pass;
 
             await _walk.MoveToAsync(closer, cancellationToken: cancellationToken).ConfigureAwait(false);
-            // Not a step nearer (twice): a teleport towards it, then the target given up. (Each try sent nothing: she
-            // stood 19 s by Baal Subject 1 with no input, and his Fallen killed her from 69%.)
+            // Not a step nearer (twice): a teleport towards it, then the target given up. (Each try sent nothing: the character
+            // stood 19 s by Baal Subject 1 with no input, and their Fallen killed them from 69%.)
             if (_player.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
             {
                 // One who swings: once, the swing walks in itself, the target hovered, and the game finds its own way round what

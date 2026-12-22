@@ -14,8 +14,8 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 34 of the architecture's migration: the fire on the ground and the lightning (Bot.Fight.cs: OwnFire, _fireSeen,
 // GroundFire, FromRay, InFire, StepOutOfFire, _lastLightningDodge, DodgeLightning), moved verbatim with their comments.
 // The way out is the movement's Escape (stage 29), the step the reporter's, the times the clock's (the system's in the
-// bot, so the same as DateTime.UtcNow). The bot's members forwarded here until stage 69. Stage 41: her own fire (OwnFire, and the class
-// check that it is a sorceress's) is her profile's OwnGroundFire, the same names, matched ignoring case as before.
+// bot, so the same as DateTime.UtcNow). The bot's members forwarded here until stage 69. Stage 41: their own fire (OwnFire, and the class
+// check that it is a sorceress's) is their profile's OwnGroundFire, the same names, matched ignoring case as before.
 // Stage 62: StepOutOfFireAsync and DodgeLightningAsync, the escape awaited, a token passed down.
 
 /// <summary>The combat's log lines, as the SampleBot logged them.</summary>
@@ -25,7 +25,7 @@ internal static partial class CombatLog
     public static partial void Line(ILogger logger, string line);
 }
 
-/// <summary>The hazards near her: fire on the ground stepped out of, lightning dodged, beams (rays) kept off.</summary>
+/// <summary>The hazards near them: fire on the ground stepped out of, lightning dodged, beams (rays) kept off.</summary>
 public sealed partial class HazardService
 {
     private StepScope? _steps;
@@ -47,19 +47,19 @@ public sealed partial class HazardService
 
     private DateTime _lastLightningDodge = DateTime.MinValue;
 
-    // Within this of the last dodge, another only with her life below AgainBelowLife percent.
+    // Within this of the last dodge, another only with their life below AgainBelowLife percent.
     private static readonly TimeSpan AgainWithin = TimeSpan.FromSeconds(2.5);
     private const int AgainBelowLife = 60;
 
     /// <summary>Hazards read through <paramref name="reader"/>, stepped out of through <paramref name="movement"/>.</summary>
-    /// <param name="reader">The missiles near her.</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
-    /// <param name="grid">The walkable grid of the level she stands in.</param>
-    /// <param name="movement">The way out (Escape: teleported when she can, else walked).</param>
+    /// <param name="reader">The missiles near them.</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="grid">The walkable grid of the level the character stands in.</param>
+    /// <param name="movement">The way out (Escape: teleported when the character can, else walked).</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The lightning dodge's pace.</param>
     /// <param name="logger">The log lines.</param>
-    /// <param name="profiles">Her profile, whose own fire on the ground does not hurt her (the built-in ones without).</param>
+    /// <param name="profiles">Their profile, whose own fire on the ground does not hurt them (the built-in ones without).</param>
     public HazardService(GameReader reader, HeartbeatPlayer player, IPlayerGrid grid, IMovement movement, IActivityReporter reporter, IGameClock clock,
         ILogger<HazardService>? logger = null, ICharacterProfileProvider? profiles = null)
     {
@@ -75,10 +75,10 @@ public sealed partial class HazardService
         _hazards = new HazardReader(reader, profiles ?? CharacterProfileProvider.Default, () => Monsters, _price);
     }
 
-    /// <summary>The monsters near her: not stepped towards, and whose a fire may be; null: not looked at.</summary>
+    /// <summary>The monsters near them: not stepped towards, and whose a fire may be; null: not looked at.</summary>
     public MonsterQueries? Monsters { get; init; }
 
-    /// <summary>The game's difficulty, whose penalty is off her resistances; null: Normal's, none.</summary>
+    /// <summary>The game's difficulty, whose penalty is off their resistances; null: Normal's, none.</summary>
     public Func<Difficulty>? Difficulty { get; init; }
 
     private void Log(string line) => CombatLog.Line(_logger, line);
@@ -86,7 +86,7 @@ public sealed partial class HazardService
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
     /// <summary>
-    /// The dangerous ground within <see cref="SeenWithin"/> of her that is not her own doing: enemy fire, poison, a storm,
+    /// The dangerous ground within <see cref="SeenWithin"/> of them that is not their own doing: enemy fire, poison, a storm,
     /// the spot a meteor comes down on (see <see cref="HazardReader"/>). A wide one is given as several points that cover it,
     /// so that <see cref="InFire"/>'s reach holds for each. Each kind is logged the first time it is seen.
     /// </summary>
@@ -94,7 +94,7 @@ public sealed partial class HazardService
 
     private static List<Point> Cover(IReadOnlyList<Hazard> hazards) => hazards.SelectMany(h => h.Cover()).ToList();
 
-    // (45: what a hop of hers reaches, and the ground round where it ends. At 20 a landing beyond was chosen blind.)
+    // (45: what a hop of theirs reaches, and the ground round where it ends. At 20 a landing beyond was chosen blind.)
     private const int SeenWithin = 45;
 
     private IReadOnlyList<Hazard> Hazards(MainPlayer player)
@@ -108,11 +108,11 @@ public sealed partial class HazardService
             var name = missile.Name ?? $"missile {missile.Class}";
             // (Every kind seen once in the log: proof the missiles are read, and what is about.)
             if (_fireSeen.Add("any " + name))
-                Log($"Missile seen: {name} at {missile.Position} ({off:F0} from her{(missile.IsGroundFire ? ", ground fire" : "")}).");
+                Log($"Missile seen: {name} at {missile.Position} ({off:F0} from them{(missile.IsGroundFire ? ", ground fire" : "")}).");
             if (_hazards.Read(missile, player) is not { } hazard)
                 continue;
             if (_fireSeen.Add(name))
-                Log($"{hazard.Words.Sentence} on the ground: {name} at {missile.Position} ({off:F0} from her).");
+                Log($"{hazard.Words.Sentence} on the ground: {name} at {missile.Position} ({off:F0} from them).");
             hazards.Add(hazard);
         }
 
@@ -123,7 +123,7 @@ public sealed partial class HazardService
                 break; // (nearest first)
             var hazard = _hazards.Sentry(sentry, player);
             if (_fireSeen.Add(hazard.Name))
-                Log($"{hazard.Words.Sentence} where it stands: {sentry.Class} at {sentry.Position} ({off:F0} from her), kept off.");
+                Log($"{hazard.Words.Sentence} where it stands: {sentry.Class} at {sentry.Position} ({off:F0} from them), kept off.");
             hazards.Add(hazard);
         }
 
@@ -151,12 +151,12 @@ public sealed partial class HazardService
     }
 
     /// <summary>
-    /// Out of fire, poison or a storm when she stands in it: at once, to the nearest spot clear of all of it (see
-    /// <see cref="WayOut"/>), by Teleport when she can. How long she stood in each and the life it took are logged when she is
-    /// out. True when she moved.
+    /// Out of fire, poison or a storm when the character stands in it: at once, to the nearest spot clear of all of it (see
+    /// <see cref="WayOut"/>), by Teleport when the character can. How long the character stood in each and the life it took are logged when the character is
+    /// out. True when the character moved.
     /// </summary>
     /// <remarks>
-    /// Asked at each step of everything she does in the field (<see cref="Survival.FieldUpkeep"/>: a cast of a burst, a walk's
+    /// Asked at each step of everything the character does in the field (<see cref="Survival.FieldUpkeep"/>: a cast of a burst, a walk's
     /// step, a pick-up, a wait), not only between a fight's rounds. Never within its own move out.
     /// </remarks>
     public async Task<bool> StepOutOfFireAsync(MainPlayer player, CancellationToken cancellationToken = default)
@@ -169,7 +169,7 @@ public sealed partial class HazardService
         NoteStanding(player, under);
         if (under is null || Now() < _through)
             return false;
-        // Back in the same patch the third time in a few seconds: what she is after lies through it (the only way on, an item in
+        // Back in the same patch the third time in a few seconds: what the character is after lies through it (the only way on, an item in
         // the flames). On through it then: in and out of it burns longer.
         _stepsOut.RemoveAll(s => Now() - s.At > BackAndForth);
         if (_stepsOut.Count(s => s.From.DistanceTo(player.Position) <= 8) >= 2)
@@ -190,8 +190,8 @@ public sealed partial class HazardService
         _stepping = true;
         try
         {
-            // Teleported out when she can (at once; a walk through burning ground burns on), else walked. (A step of its
-            // own on the runner: the step she was at comes back when she is out; in town the panel still told "stepping
+            // Teleported out when the character can (at once; a walk through burning ground burns on), else walked. (A step of its
+            // own on the runner: the step the character was at comes back when the character is out; in town the panel still told "stepping
             // out of the fire".)
             // (Stage 29 of the architecture's migration: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
             await Steps.RunAsync(async ct =>
@@ -217,7 +217,7 @@ public sealed partial class HazardService
     private bool _stepping;
     private (DateTime Since, int? Life, Hazard Hazard)? _standing;
 
-    // How long she stood in it and the life it cost (with whatever else hit her meanwhile), logged once she is out: to be
+    // How long the character stood in it and the life it cost (with whatever else hit their meanwhile), logged once the character is out: to be
     // compared from run to run.
     private void NoteStanding(MainPlayer player, Hazard? under)
     {
@@ -231,12 +231,12 @@ public sealed partial class HazardService
     }
 
     /// <summary>
-    /// The nearest spot she can get to that is clear of <paramref name="fire"/>, 5 or more from any of it: one not beside a
-    /// monster and with a line to the nearest of them (she fights on from there) first, then one not beside a monster, then
+    /// The nearest spot the character can get to that is clear of <paramref name="fire"/>, 5 or more from any of it: one not beside a
+    /// monster and with a line to the nearest of them (the character fights on from there) first, then one not beside a monster, then
     /// any; null when there is none within 24 steps.
     /// </summary>
     /// <param name="grid">The level's grid.</param>
-    /// <param name="at">Where she stands.</param>
+    /// <param name="at">Where the character stands.</param>
     /// <param name="fire">The dangerous ground, as <see cref="GroundFire"/> gives it.</param>
     /// <param name="enemies">Where the monsters stand.</param>
     public static Point? WayOut(MapGrid grid, Point at, IReadOnlyList<Point> fire, IReadOnlyList<Point> enemies)
@@ -247,7 +247,7 @@ public sealed partial class HazardService
         Point? target = enemies.Count == 0 ? null : enemies.MinBy(e => e.DistanceTo(at));
         bool Free(Point p) => fire.All(f => p.DistanceTo(f) >= 5);
         Point? To(Func<Point, bool> good) => grid.FindPathTo(at, good, maxLength: 24) is { Count: > 1 } way ? way[^1] : null;
-        // 7 from every monster first; only when no such spot is within reach, no nearer a monster than she is now. (The
+        // 7 from every monster first; only when no such spot is within reach, no nearer a monster than the character is now. (The
         // nearer distance alone, with a Zealot 2 off, let a step out of a hydra lead in among the Zealots: 98% to 57% in two
         // seconds, the High Council, 17 December 2026.)
         foreach (var keep in new[] { 7, Math.Min(7, target is { } near ? near.DistanceTo(at) : 7) }.Distinct())
@@ -278,7 +278,7 @@ public sealed partial class HazardService
     /// 8 of it that is clear, no nearer a monster; <paramref name="to"/> itself when it is clear, or nothing better is there.
     /// </summary>
     /// <param name="to">The landing meant.</param>
-    /// <param name="reached">Whether a cast from where she stands reaches a spot (any, when null).</param>
+    /// <param name="reached">Whether a cast from where the character stands reaches a spot (any, when null).</param>
     public Point ClearLanding(Point to, Func<Point, bool>? reached = null)
     {
         var fire = GroundFire();
@@ -299,19 +299,19 @@ public sealed partial class HazardService
     }
 
     /// <summary>
-    /// Enemy lightning within 6 of her (Diablo's red lightning, a Storm Caster's bolts, a lightning enchanted
+    /// Enemy lightning within 6 of them (Diablo's red lightning, a Storm Caster's bolts, a lightning enchanted
     /// monster's charged bolts): out of its way at once, to a spot 7 or more from every bolt and, with a boss
-    /// <paramref name="from"/>, off the line from it to her (a beam goes on along it); by Teleport when she can. At
-    /// most once every 0.6 s. True when she moved.
+    /// <paramref name="from"/>, off the line from it to them (a beam goes on along it); by Teleport when the character can. At
+    /// most once every 0.6 s. True when the character moved.
     /// </summary>
     public async Task<bool> DodgeLightningAsync(MainPlayer player, Monster? from = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         if (Now() - _lastLightningDodge < TimeSpan.FromMilliseconds(600))
             return false;
-        // Dodged a moment ago with her life still good: a shot first. (Tal Rasha's Tomb, run2879 07:48:58-07:49:00: the Steel
-        // Weevils' lightning dodged every 0.6 s, five teleports and no attack, the champion she fought left at 42 %.)
-        // (Not off a boss's line: his beam hits too hard to stand in for a shot.)
+        // Dodged a moment ago with their life still good: a shot first. (Tal Rasha's Tomb, run2879 07:48:58-07:49:00: the Steel
+        // Weevils' lightning dodged every 0.6 s, five teleports and no attack, the champion the character fought left at 42 %.)
+        // (Not off a boss's line: their beam hits too hard to stand in for a shot.)
         if (from is null && Now() - _lastLightningDodge < AgainWithin && player.LifePercent >= AgainBelowLife)
             return false;
         var bolts = new List<Missile>();
@@ -333,7 +333,7 @@ public sealed partial class HazardService
         if (way is not { Count: > 1 })
             return false;
         _lastLightningDodge = Now();
-        Log($"Lightning at her ({string.Join(", ", bolts.Select(b => b.Name).Distinct())}, the nearest {bolts[0].Position.DistanceTo(player.Position):F0} off): out of its way to {way[^1]}.");
+        Log($"Lightning at them ({string.Join(", ", bolts.Select(b => b.Name).Distinct())}, the nearest {bolts[0].Position.DistanceTo(player.Position):F0} off): out of its way to {way[^1]}.");
         // (Stage 29 of the architecture's migration: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
         await Steps.RunAsync(async ct =>
         {

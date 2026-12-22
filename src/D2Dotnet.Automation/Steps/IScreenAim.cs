@@ -19,13 +19,13 @@ public interface IScreenAim
     /// Aims the next click or key at <paramref name="target"/>, <paramref name="aimHeight"/> pixels above its feet, and
     /// returns where that is on screen; off screen or over the bottom panel, at the same direction, closer.
     /// </summary>
-    /// <param name="player">Where she stands (world subtiles).</param>
+    /// <param name="player">Where the character stands (world subtiles).</param>
     /// <param name="target">The point aimed at (world subtiles).</param>
     /// <param name="aimHeight">How far above the point, in pixels.</param>
     (int X, int Y) Aim(Point player, Point target, int aimHeight);
 
     /// <summary>Where <paramref name="target"/> is on screen, <paramref name="aimHeight"/> pixels above it; nothing is aimed.</summary>
-    /// <param name="player">Where she stands (world subtiles).</param>
+    /// <param name="player">Where the character stands (world subtiles).</param>
     /// <param name="target">The point (world subtiles).</param>
     /// <param name="aimHeight">How far above the point, in pixels.</param>
     (int X, int Y) ToScreen(Point player, Point target, int aimHeight = 0);

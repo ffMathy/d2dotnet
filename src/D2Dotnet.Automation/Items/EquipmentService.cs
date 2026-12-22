@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Items;
 // themselves (Act3.WearInHand, WearOldWeapon) stayed the SampleBot's behind ILegacyEquipment until stage 69.
 // Stage 64: asynchronous (the clicks open the inventory, an awaited panel): WieldAsync, PutBackAsync, and the scope
 // an IAsyncDisposable (an `await using` puts the old weapon back on every way out). Stage 69 (step 15): the ILegacyEquipment
-// seam is retired: her name is her read through the heartbeat (the bot's Player().Name), the clicks the QuestWeapons'
+// seam is retired: their name is their read through the heartbeat (the bot's Player().Name), the clicks the QuestWeapons'
 // (IWeaponSwap: the SampleBot's QuestEquipment, moved).
 
 /// <summary>Quest weapons worn for a moment (Khalim's Will at the Compelling Orb, the Hellforge Hammer at the forge).</summary>
@@ -36,7 +36,7 @@ public sealed partial class EquipmentService
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    // Her name (the old weapon is remembered per character), as the heartbeat reads her.
+    // Their name (the old weapon is remembered per character), as the heartbeat reads them.
     private string CharacterName => _player.Player().Name;
 
     /// <summary>
@@ -56,20 +56,20 @@ public sealed partial class EquipmentService
         return new WieldScope(this, item, Remembered(character));
     }
 
-    /// <summary>True while a weapon taken off for a quest is remembered: not seen in her hand again yet.</summary>
+    /// <summary>True while a weapon taken off for a quest is remembered: not seen in their hand again yet.</summary>
     public bool HasOldWeapon => Remembered(CharacterName) is not null;
 
     /// <summary>
-    /// A new game: the unit id remembered is another item's there, but a weapon of hers is still owed. The best one she
+    /// A new game: the unit id remembered is another item's there, but a weapon of theirs is still owed. The best one the character
     /// carries is worn instead of the quest's.
     /// </summary>
     public void ForgetGame() => _otherGame = true;
 
-    // (Forgotten at the next ask, not on entering the game, where nothing is read of her yet.)
+    // (Forgotten at the next ask, not on entering the game, where nothing is read of them yet.)
     private bool _otherGame;
 
-    // No item's id: a weapon of hers was taken off, in another game. (Forgotten with the id, nothing asked for her weapon
-    // any more: a quest left by leaving the game was followed by fights with Khalim's Will or the hammer in her hand.)
+    // No item's id: a weapon of theirs was taken off, in another game. (Forgotten with the id, nothing asked for their weapon
+    // any more: a quest left by leaving the game was followed by fights with Khalim's Will or the hammer in their hand.)
     private static readonly UnitId OfAnotherGame = new(uint.MaxValue);
 
     private UnitId? Remembered(string character)
@@ -81,11 +81,11 @@ public sealed partial class EquipmentService
     }
 
     /// <summary>
-    /// The weapon remembered (or her best one) worn again instead of <paramref name="instead"/>, or of another quest's weapon:
+    /// The weapon remembered (or their best one) worn again instead of <paramref name="instead"/>, or of another quest's weapon:
     /// what a <see cref="WieldScope"/> does when disposed, what the goal runner's preparation does before anything else is
-    /// begun, and what a town chore does. The weapon is forgotten only once one of hers is in hand.
+    /// begun, and what a town chore does. The weapon is forgotten only once one of theirs is in hand.
     /// </summary>
-    /// <returns>True when a weapon of hers is in hand.</returns>
+    /// <returns>True when a weapon of theirs is in hand.</returns>
     // (Forgotten whether worn or not: the clicks failed at the Compelling Orb, and no later try knew which weapon it was.)
     public async Task<bool> PutBackAsync(ItemId instead = ItemId.KhalimsWill, CancellationToken cancellationToken = default)
     {
@@ -93,14 +93,14 @@ public sealed partial class EquipmentService
         var old = Remembered(character);
         if (!await _weapons.WearOldWeaponAsync(instead, old, cancellationToken).ConfigureAwait(false))
         {
-            Log(_logger, $"Her weapon {(old is { } kept && kept != OfAnotherGame ? $"{kept} " : "")}is not in hand again yet: kept in mind.");
+            Log(_logger, $"Their weapon {(old is { } kept && kept != OfAnotherGame ? $"{kept} " : "")}is not in hand again yet: kept in mind.");
             return false;
         }
 
         if (old is { } id)
         {
             _store.ForgetOldWeapon(character);
-            Log(_logger, id == OfAnotherGame ? "A weapon of hers is in her hand again." : $"The weapon {id} is in her hand again.");
+            Log(_logger, id == OfAnotherGame ? "A weapon of theirs is in their hand again." : $"The weapon {id} is in their hand again.");
         }
 
         return true;

@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Goals;
 // asynchronous, as the plan has it, with the runner); the
 // handler is given the activity and the run's state beside the context (the level policy counts the activity's tries,
 // the stuck handler counts the stucks in a row); a death met while a handler works (on the way out of the game, on the
-// way to town) is the resolution's, so the runner brings her back as QuestRunner.Run did. Every resolution but Stop goes
+// way to town) is the resolution's, so the runner brings them back as QuestRunner.Run did. Every resolution but Stop goes
 // back to the selector, which picks the same activity while it is still the first not done (QuestRunner.Run's way: the
 // errand's "back to the quest" is that pick).
 

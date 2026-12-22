@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Quests.Act4;
 /// </summary>
 public sealed class ChaosSanctuaryProgress
 {
-    /// <summary>The seals she opened.</summary>
+    /// <summary>The seals the character opened.</summary>
     public ISet<ObjectId> Open { get; } = new HashSet<ObjectId>();
 
     /// <summary>The seal bosses killed (superuniques.txt's rows).</summary>
@@ -15,10 +15,10 @@ public sealed class ChaosSanctuaryProgress
     /// <summary>The seal bosses a fight ended with still alive.</summary>
     public ISet<int> Alive { get; } = new HashSet<int>();
 
-    /// <summary>How many times she went to town for her mercenary.</summary>
+    /// <summary>How many times the character went to town for their mercenary.</summary>
     public int MercenaryTrips { get; set; }
 
-    /// <summary>How many times she went to town to be healed before a seal.</summary>
+    /// <summary>How many times the character went to town to be healed before a seal.</summary>
     public int HealingTrips { get; set; }
 
     /// <summary>A new game: the Sanctuary is shut again.</summary>

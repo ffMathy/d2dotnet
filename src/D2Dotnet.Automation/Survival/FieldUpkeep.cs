@@ -10,12 +10,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Survival;
 
 // Moved verbatim from the SampleBot's Bot.Survival (Bot.Survival.cs) at stage 69 (step 5) of the architecture's migration, with
-// its comments: DrinkIfNeededAsync (with its Where labels: the repair, the mercenary, her potions), TopUpManaAsync,
+// its comments: DrinkIfNeededAsync (with its Where labels: the repair, the mercenary, their potions), TopUpManaAsync,
 // LeaveBelowLife and LeaveBelow (both gone since 2026-12-14: the survival policy decides alone); TendMercenary with its five fields is its part MercenaryTender (departure, and why: so
 // the mercenary's potions are tested without the survival check's and the repairs' dependencies). What they asked of the
 // bot is given to it: the reader, the clock, the reporter (Where), the repairs trip (TownTripCheck), the mercenary, the
-// monsters near her, the survival check and the potion drinker, the fight near her (the AreaClearer, through a Func: it
-// reaches back here through the fight), and her (Player). Its lines go through ILogger in
+// monsters near them, the survival check and the potion drinker, the fight near them (the AreaClearer, through a Func: it
+// reaches back here through the fight), and them (Player). Its lines go through ILogger in
 // the same words. TopUpManaAsync keeps DateTime.UtcNow, as it compares with the drinker's times, which the survival check
 // stamps with it.
 
@@ -40,14 +40,14 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
     /// <summary>The field's upkeep, reading the game through <paramref name="reader"/>.</summary>
     /// <param name="reader">The belt (a mana potion of a top-up).</param>
     /// <param name="clock">The waits.</param>
-    /// <param name="reporter">Where in the checks she is (for the hang probe).</param>
+    /// <param name="reporter">Where in the checks the character is (for the hang probe).</param>
     /// <param name="townTrips">The repairs trip when something worn breaks.</param>
     /// <param name="mercenary">The mercenary kept alive.</param>
-    /// <param name="monsters">The monsters near her.</param>
+    /// <param name="monsters">The monsters near them.</param>
     /// <param name="check">The survival check.</param>
     /// <param name="drinker">The mana potions of a top-up.</param>
-    /// <param name="bus">The commands' bus: the fight with the monsters near her.</param>
-    /// <param name="player">Her, read anew.</param>
+    /// <param name="bus">The commands' bus: the fight with the monsters near them.</param>
+    /// <param name="player">Them, read anew.</param>
     /// <param name="logger">Where its lines go.</param>
     public FieldUpkeep(GameReader reader, IGameClock clock, IActivityReporter reporter, TownTripCheck townTrips, MercenaryTender mercenary,
         MonsterQueries monsters, SurvivalCheck check, PotionDrinker drinker, Wolverine.IMessageBus bus, Func<MainPlayer> player,
@@ -69,7 +69,7 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
     }
 
     /// <summary>The repairs, the mercenary and the survival check, the check awaited.</summary>
-    /// <param name="player">Her, as just read.</param>
+    /// <param name="player">Them, as just read.</param>
     /// <param name="cancellationToken">Ends the check's waits early.</param>
     public async Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
@@ -79,22 +79,22 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
         _townTrips.RepairWhenBroken(player);
         _reporter.Where = $"{outer} / the mercenary";
         _mercenary.TendMercenary(player);
-        _reporter.Where = $"{outer} / her potions";
+        _reporter.Where = $"{outer} / their potions";
         // Stage 25: the library's survival check decides (the policy, DrinkIfNeeded's old tree) and acts: a potion through
         // the PotionDrinker, a wait for mana, LowLife or NeedTown thrown (Bot.SurvivalCheck).
         await _check.CheckAsync(player, cancellationToken).ConfigureAwait(false);
-        // Out of fire, poison or a storm she stands in, whatever she is doing: every step in the field comes by here (a cast of
+        // Out of fire, poison or a storm the character stands in, whatever the character is doing: every step in the field comes by here (a cast of
         // a burst, a walk's step, a pick-up, a wait at a portal). Until 2026-12-14 only a fight's round asked.
-        _reporter.Where = $"{outer} / the ground she stands on";
+        _reporter.Where = $"{outer} / the ground the character stands on";
         if (Hazards is { } hazards)
             await hazards().StepOutOfFireAsync(player, cancellationToken).ConfigureAwait(false);
         _reporter.Where = outer;
     }
 
-    /// <summary>What the monsters near are to her (null: any near is fought before mana is waited for).</summary>
+    /// <summary>What the monsters near are to them (null: any near is fought before mana is waited for).</summary>
     public IThreatAssessment? Threats { get; init; }
 
-    /// <summary>The dangerous ground stepped out of at each step (made on first use: it moves her, and a move comes back here); null: not looked at.</summary>
+    /// <summary>The dangerous ground stepped out of at each step (made on first use: it moves them, and a move comes back here); null: not looked at.</summary>
     public Func<HazardService>? Hazards { get; init; }
 
     /// <summary>
@@ -112,9 +112,9 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
             var player = _player();
             await DrinkIfNeededAsync(player, cancellationToken: cancellationToken).ConfigureAwait(false);
             var near = _monsters.Enemies(player.Position, 15).ToList();
-            // (Monsters none of her attacks hurts do not go away: no waiting beside them. The Chaos Sanctuary's door, 2026-12-14
+            // (Monsters none of their attacks hurts do not go away: no waiting beside them. The Chaos Sanctuary's door, 2026-12-14
             // 12:05:37: 4 s stood for mana five steps from fifteen Doom Knights, immune to fire in Nightmare, not a shot fired;
-            // the mercenary dead, then she at 33%.)
+            // the mercenary dead, then the character at 33%.)
             var stays = StaysForMana(near, m => _monsters.IsImmune(player, m));
             if (stays && Threats.Disturbed(_monsters, player, 15))
                 await _bus.InvokeAsync(new Combat.ClearAround(15, Threats is null ? null : static _ => true), cancellationToken).ConfigureAwait(false);
@@ -130,11 +130,11 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
 
             if (!stays)
             {
-                Log(_logger, $"Mana {player.ManaPercent}%, not waited for: {near.Count} monsters near that she cannot hurt ({string.Join(", ", near.Select(m => m.Class).Distinct())}).");
+                Log(_logger, $"Mana {player.ManaPercent}%, not waited for: {near.Count} monsters near that the character cannot hurt ({string.Join(", ", near.Select(m => m.Class).Distinct())}).");
                 return false;
             }
 
-            // (Until her mana is up, a monster comes within 15 or a potion may be drunk again: the game's own signals, not slices
+            // (Until their mana is up, a monster comes within 15 or a potion may be drunk again: the game's own signals, not slices
             // of 300 ms, each logged as "Slow: waiting for TopUpMana gave up", 21 in 7 s at the Chaos Sanctuary's door, run3830
             // 02:22:10-02:22:17, 22 December 2026.)
             var count = near.Count;
@@ -150,9 +150,9 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
         return (_player().ManaPercent ?? 100) >= percent;
     }
 
-    /// <summary>Whether she stays where she is for her mana: not beside monsters that none of her attacks hurts.</summary>
-    /// <param name="near">The monsters near her.</param>
-    /// <param name="immune">Whether none of her attacks hurts one.</param>
+    /// <summary>Whether the character stays where the character is for their mana: not beside monsters that none of their attacks hurts.</summary>
+    /// <param name="near">The monsters near them.</param>
+    /// <param name="immune">Whether none of their attacks hurts one.</param>
     public static bool StaysForMana(IReadOnlyList<Monster> near, Func<Monster, bool> immune) => !near.Any(immune);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

@@ -48,7 +48,7 @@ public sealed partial class GameUi
     /// <param name="data">The skills' places in the skill tree (skilldesc.txt).</param>
     /// <param name="input">The clicks and keys.</param>
     /// <param name="window">Where the game's client area is.</param>
-    /// <param name="player">Reads the player afresh (her stats, points and skills).</param>
+    /// <param name="player">Reads the player afresh (their stats, points and skills).</param>
     /// <param name="keys">The game's key bindings (the character screen, the skill tree).</param>
     /// <param name="clock">The waits.</param>
     /// <param name="calibrations">The calibration of each window size, kept between runs.</param>
@@ -162,7 +162,7 @@ public sealed partial class GameUi
 
         await OpenPanelAsync(() => _reader.ReadMenus().SkillTree, _keys().SkillTree, cancellationToken).ConfigureAwait(false);
         // The tab of the skill's page: the tabs run from page 3 to page 1 (the Sorceress's first tab is Cold Spells,
-        // page 3 in skilldesc.txt; her last is Fire Spells, page 1). Clicking the open tab changes nothing.
+        // page 3 in skilldesc.txt; their last is Fire Spells, page 1). Clicking the open tab changes nothing.
         var tab = 3 - description.Page;
         ClickAt(_layout.RightAnchor, _layout.RightPanel,
             (_layout.SkillTabX[tab] + _layout.SkillTabWidth / 2, _layout.SkillTabY + _layout.SkillTabHeight / 2), inside: (0, 0));
@@ -199,7 +199,7 @@ public sealed partial class GameUi
 
     /// <summary>
     /// A right click with Shift held on a point of a left panel (as <see cref="ClickLeftPanel"/> has the point): on a vendor's
-    /// potions it fills the belt, on his scrolls the tome.
+    /// potions it fills the belt, on their scrolls the tome.
     /// </summary>
     public void ShiftRightClickLeftPanel((int X, int Y) point)
     {
@@ -268,7 +268,7 @@ public sealed partial class GameUi
         // (Until the panel's flag is up; the 2 s cap a game that missed the key.)
         if (!await NpcMenu.PressAsync(_reader, _input, _clock, () => _input.Press(key), isOpen, TimeSpan.FromSeconds(2), "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false))
         {
-            // (What else was open and what she was doing, for its cause: run 2835 stopped so at 19:41 after the Ancients,
+            // (What else was open and what the character was doing, for its cause: run 2835 stopped so at 19:41 after the Ancients,
             // with nothing to tell why.)
             var me = _player();
             PanelNotOpen(_logger, key.ToString(), _reader.ReadMenus().ToString(), me.Mode.ToString(), me.Area.ToString());
@@ -324,7 +324,7 @@ public sealed partial class GameUi
         () => Math.Min(_window.ClientArea().Width / _layout.ReferenceWidth, _window.ClientArea().Height / _layout.ReferenceHeight),
     ];
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "A panel did not open with {Key}: open {Menus}; her mode {Mode}, in {Area}.")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "A panel did not open with {Key}: open {Menus}; their mode {Mode}, in {Area}.")]
     private static partial void PanelNotOpen(ILogger logger, string key, string menus, string mode, string area);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Spent a stat point on {Stat} ({Value}).")]

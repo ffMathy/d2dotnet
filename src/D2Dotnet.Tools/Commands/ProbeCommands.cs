@@ -19,18 +19,18 @@ public sealed class StatsProbe : LiveProbeCommand
     public override string Name => "probe stats";
 
     /// <inheritdoc />
-    public override string Usage => ": her stat lists as read (base and full), her states, the collision round her, what she wears";
+    public override string Usage => ": their stat lists as read (base and full), their states, the collision round them, what the character wears";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)
     {
         var (reader, process, output) = (game.Reader, game.Process, context.Output);
-        // The main player's stat lists as read (base and full), and her states, to check the reading against the game.
+        // The main player's stat lists as read (base and full), and their states, to check the reading against the game.
         var me = reader.ReadMainPlayer()!;
         output.WriteLine("base: " + string.Join(", ", me.BaseStats.Select(s => $"{s.Id}{(s.Layer > 0 ? $"[{s.Layer}]" : "")}={s.Value}")));
         output.WriteLine("full: " + string.Join(", ", me.Stats.Select(s => $"{s.Id}{(s.Layer > 0 ? $"[{s.Layer}]" : "")}={s.Value}")));
         output.WriteLine("states: " + string.Join(", ", me.States));
-        // The game's collision round her: how often each flag bit is set in the loaded rooms, and the flags 12 round her.
+        // The game's collision round them: how often each flag bit is set in the loaded rooms, and the flags 12 round them.
         var collisions = reader.ReadRoomCollisions();
         output.WriteLine("collision bits: " + string.Join(", ", Enumerable.Range(0, 16)
             .Select(b => (Bit: 1 << b, Count: collisions.Sum(r => r.Cells.Count(c => c != 0xFFFF && (c & (1 << b)) != 0))))
@@ -101,7 +101,7 @@ public sealed class GearProbe : LiveProbeCommand
     public override string Name => "probe gear";
 
     /// <inheritdoc />
-    public override string Usage => "[--stats]: every item she wears, carries or stashes, with its quality and score; her sets; her needs";
+    public override string Usage => "[--stats]: every item the character wears, carries or stashes, with its quality and score; their sets; their needs";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)
@@ -122,29 +122,29 @@ public sealed class GearProbe : LiveProbeCommand
                 _ => "",
             };
             output.WriteLine($"{item.Location} {item.Position}: {item.Quality} {(item.IsEthereal ? "ethereal " : "")}{item.Class}{named}{(item.IsIdentified ? "" : " (unidentified)")}, score {gear.Score(item, gearPlayer.Class):F0}"
-                             + (gain is { } g ? $", the set {g:+0;-0} with it{(game.Outfits.Best().Holds(item.Id) ? " (in her best outfit)" : "")}" : "")
+                             + (gain is { } g ? $", the set {g:+0;-0} with it{(game.Outfits.Best().Holds(item.Id) ? " (in their best outfit)" : "")}" : "")
                              + (arguments.Flag("stats")
                                  ? $" | {string.Join(", ", item.Stats.Where(st => st.Id is not (StatId.Durability or StatId.MaxDurability or StatId.Quantity)).Select(st => st.Layer == 0 ? $"{st.Id}={st.Value}" : $"{st.Id}[{st.Layer}]={st.Value}"))}"
                                  : ""));
         }
 
         {
-            // Her own points, the best of it all together, and one that waits for points.
-            var her = game.Player();
-            output.WriteLine($"Level {her.Level}, {her.BaseStats.GetValue(StatId.Strength)} strength and {her.BaseStats.GetValue(StatId.Dexterity)} dexterity of her own.");
+            // Their own points, the best of it all together, and one that waits for points.
+            var character = game.Player();
+            output.WriteLine($"Level {character.Level}, {character.BaseStats.GetValue(StatId.Strength)} strength and {character.BaseStats.GetValue(StatId.Dexterity)} dexterity of their own.");
             var best = game.Outfits.Best();
             output.WriteLine($"Best together: {string.Join(", ", best.Pieces.Select(p => $"{p.Class} ({p.Location})"))} (worth {best.Worth:F1}).");
             // What each worn piece is worth to the outfit: the best of all without it, and what takes its place.
             var all = reader.ReadInventory().Items;
             foreach (var piece in best.Pieces.Where(p => p.Location == ItemLocation.Equipped))
             {
-                var without = game.Outfits.Best(her, [.. all.Where(i => i.Id != piece.Id)]);
+                var without = game.Outfits.Best(character, [.. all.Where(i => i.Id != piece.Id)]);
                 output.WriteLine($"  without the worn {piece.Class}: worth {without.Worth - best.Worth:+0.0;-0.0}, in its place {string.Join(", ", without.Pieces.Where(p => !best.Holds(p.Id)).Select(p => $"{p.Class} ({p.Location})").DefaultIfEmpty("nothing"))}.");
             }
 
             if (game.Outfits.Waiting() is { } waiting)
                 output.WriteLine($"{waiting.Lacks} short of {waiting.For} (the outfit {waiting.Gain:+0;-0}: {waiting.Why}).");
-            // The set items she owns, set by set: what each set's pieces together would add with their bonuses.
+            // The set items the character owns, set by set: what each set's pieces together would add with their bonuses.
             var gearPlayer = game.Player();
             var worn = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
             var owned = reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash).ToList();
@@ -176,14 +176,14 @@ public sealed class RunewordsProbe : LiveProbeCommand
     public override string Name => "probe runewords";
 
     /// <inheritdoc />
-    public override string Usage => ": the runes owned, the runewords they make, and each one's best base for her or the mercenary";
+    public override string Usage => ": the runes owned, the runewords they make, and each one's best base for them or the mercenary";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)
     {
         var (reader, output, data, gear) = (game.Reader, context.Output, game.Data, game.Gear);
         // Read only: the runes owned, the runewords they make, and each one's best base among the game's normal items
-        // (with as many sockets as it has runes) for her or the mercenary, with what it would add.
+        // (with as many sockets as it has runes) for them or the mercenary, with what it would add.
         var difficulty = game.Act.Difficulty;
         var runewords = game.Runewords;
         var owned = runewords.OwnedRunes();
@@ -203,14 +203,14 @@ public sealed class RunewordsProbe : LiveProbeCommand
                 .Select(i => RunewordPlanner.Planned(i, runeword.Runes.Count))
                 .Where(b => runewords.Fits(runeword, b)).ToList();
             var plans = bases.Select(b => runewords.BestFor(b, owned)).OfType<RunewordPlan>().OrderByDescending(p => p.Gain).ToList();
-            if (hireling is not null && bases.FirstOrDefault(b => gear.MercenarySlotOf(b, hireling.Class) != GearSlot.None) is { } forHim)
+            if (hireling is not null && bases.FirstOrDefault(b => gear.MercenarySlotOf(b, hireling.Class) != GearSlot.None) is { } forThem)
             {
-                var made = runewords.Made(runeword, forHim);
-                output.WriteLine($"    for him in a {forHim.Class}: score {gear.MercenaryScore(made):F0}, can wear {GearEvaluator.MercenaryCanWear(hireling, made)} (needs level {forHim.Info?.RequiredLevel}, strength {forHim.Info?.RequiredStrength}, dexterity {forHim.Info?.RequiredDexterity}), upgrade {gear.IsMercenaryUpgrade(made, hireling, reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList())}");
+                var made = runewords.Made(runeword, forThem);
+                output.WriteLine($"    for them in a {forThem.Class}: score {gear.MercenaryScore(made):F0}, can wear {GearEvaluator.MercenaryCanWear(hireling, made)} (needs level {forThem.Info?.RequiredLevel}, strength {forThem.Info?.RequiredStrength}, dexterity {forThem.Info?.RequiredDexterity}), upgrade {gear.IsMercenaryUpgrade(made, hireling, reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList())}");
             }
             var stats = data.StatsOf(runeword.Properties);
             output.WriteLine($"{runeword.Name} ({string.Join(" ", runeword.Runes)}) in {string.Join("/", runeword.Types)}: {string.Join(", ", stats.Select(st => st.Layer == 0 ? $"{st.Id}={st.Value}" : $"{st.Id}[{st.Layer}]={st.Value}"))}"
-                             + Environment.NewLine + $"    {(plans.Count == 0 ? $"not worth making ({bases.Count} bases she or he could wear)" : $"best: {plans[0]}{(plans.Count > 1 ? $"; then {string.Join("; ", plans.Skip(1).Take(2))}" : "")}")}");
+                             + Environment.NewLine + $"    {(plans.Count == 0 ? $"not worth making ({bases.Count} bases the character or they could wear)" : $"best: {plans[0]}{(plans.Count > 1 ? $"; then {string.Join("; ", plans.Skip(1).Take(2))}" : "")}")}");
         }
 
         return 0;
@@ -224,7 +224,7 @@ public sealed class PathProbe : LiveProbeCommand
     public override string Name => "probe path";
 
     /// <inheritdoc />
-    public override string Usage => "<x,y> [--block-row x1,x2,y]: times a path search from her to the world subtile on her level";
+    public override string Usage => "<x,y> [--block-row x1,x2,y]: times a path search from them to the world subtile on their level";
 
     /// <inheritdoc />
     protected override int RequiredArguments => 1;
@@ -274,13 +274,13 @@ public sealed class NearProbe : LiveProbeCommand
     public override string Name => "probe near";
 
     /// <inheritdoc />
-    public override string Usage => "[--scan tables] [--scan-next hex]: the monsters and objects within 30 of her, and the walkable map round her";
+    public override string Usage => "[--scan tables] [--scan-next hex]: the monsters and objects within 30 of them, and the walkable map round them";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)
     {
         var (reader, output) = (game.Reader, context.Output);
-        // The monsters and objects within 30 of the player (class, place, mode, selectable), and the walkable map round her (# wall).
+        // The monsters and objects within 30 of the player (class, place, mode, selectable), and the walkable map round them (# wall).
         var me = reader.ReadMainPlayer()!;
         output.WriteLine($"{me.Area} at {me.Position}");
         foreach (var m in reader.ReadMonsters().OrderBy(m => me.Position.DistanceTo(m.Position)))
@@ -319,13 +319,13 @@ public sealed class FlagsProbe : LiveProbeCommand
     public override string Name => "probe flags";
 
     /// <inheritdoc />
-    public override string Usage => ": the game's raw collision words in the loaded rooms of her area, how many cells hold each, one example of each";
+    public override string Usage => ": the game's raw collision words in the loaded rooms of their area, how many cells hold each, one example of each";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)
     {
         var (reader, output) = (game.Reader, context.Output);
-        // The game's raw collision words in the loaded rooms of her area: how many cells hold each, and one example of
+        // The game's raw collision words in the loaded rooms of their area: how many cells hold each, and one example of
         // each (lava and water against walls: which flags stop missiles).
         var me = reader.ReadMainPlayer()!;
         output.WriteLine($"{me.Area} at {me.Position}");
@@ -350,12 +350,12 @@ public sealed class SocketsProbe : LiveProbeCommand
     public override string Name => "probe sockets";
 
     /// <inheritdoc />
-    public override string Usage => ": the socket count of every normal or superior weapon and armour near her, as read and as the bot takes it";
+    public override string Usage => ": the socket count of every normal or superior weapon and armour near them, as read and as the bot takes it";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)
     {
-        // Read only: the socket count of every normal or superior weapon and armour near her (carried, stashed, on the
+        // Read only: the socket count of every normal or superior weapon and armour near them (carried, stashed, on the
         // ground): the NumSockets stat as read, what the bot takes it for, and the fingerprint it is remembered by.
         foreach (var i in game.Reader.ReadInventory().Items.Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && i.TypeCode is not null
                      && i.Info?.InventoryHeight >= 2 && i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.Ground or ItemLocation.Mercenary or ItemLocation.Equipped))

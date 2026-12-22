@@ -33,7 +33,7 @@ public sealed class FightEngine : IMonsterFight
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
@@ -59,8 +59,8 @@ public sealed class FightEngine : IMonsterFight
     /// <param name="data">The super uniques' codes, for the log.</param>
     /// <param name="monsters">The summoners (a notable fight).</param>
     /// <param name="blacklist">The monsters given up on, and the kinds left alone in an area.</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
-    /// <param name="grid">The walkable grid of the level she stands in.</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="grid">The walkable grid of the level the character stands in.</param>
     /// <param name="proof">The pictures of a notable fight in the trail.</param>
     /// <param name="screenshots">The picture of a fight given up.</param>
     /// <param name="upkeep">The survival check at each tick (taken late: its trips to town fight their way there).</param>
@@ -145,7 +145,7 @@ public sealed class FightEngine : IMonsterFight
     /// <summary>The game's names of the monsters, for the panel's "fighting the Flayer"; null: their ids.</summary>
     public Localization? Names { get; init; }
 
-    /// <summary>How far she casts at the target with the skill she would use (each tick's <see cref="FightContext.Reach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
+    /// <summary>How far the character casts at the target with the skill the character would use (each tick's <see cref="FightContext.Reach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
     public CastReach? Reach { get; init; }
 
     /// <summary>Attacks one monster with the class's combat until it dies, leaves, or <paramref name="seconds"/> pass.</summary>
@@ -176,7 +176,7 @@ public sealed class FightEngine : IMonsterFight
         };
         using var reason = _reporter.Because(first is null ? "an enemy near"
             : $"{(first.Type is MonsterType.SuperUnique ? "a boss" : first.Type is MonsterType.Unique or MonsterType.Champion ? $"a {first.Type.ToString().ToLowerInvariant()}" : "an enemy")} "
-              + $"{first.Position.DistanceTo(_player.Player().Position):F0} away{(first.Position.DistanceTo(_player.Player().Position) <= 12 ? ", in reach of her" : ", in the way")}");
+              + $"{first.Position.DistanceTo(_player.Player().Position):F0} away{(first.Position.DistanceTo(_player.Player().Position) <= 12 ? ", in reach of them" : ", in the way")}");
         if (session.Notable)
         {
             _proof.Proof($"fighting {name}", log: true);
@@ -194,7 +194,7 @@ public sealed class FightEngine : IMonsterFight
         if (outcome is "gave up" or "no shot")
         {
             // (Stage 34: the monsters given up on are the library's TargetBlacklist.)
-            // (One that raises the others, not shot at: a few seconds only, she may reach it from the next place.)
+            // (One that raises the others, not shot at: a few seconds only, the character may reach it from the next place.)
             var unreached = session.Attacks == 0 && first is not null && _monsters.IsSummoner(first);
             _blacklist.GiveUp(id, unreached ? TimeSpan.FromSeconds(5) : TimeSpan.FromMinutes(1));
             _screenshots.ScreenshotLater($"gave up on {name}");
@@ -272,7 +272,7 @@ public sealed class FightEngine : IMonsterFight
 
                 var player = _player.Player();
                 await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
-                // (Read again: the upkeep steps her out of fire, and the round's casts and moves go from where she is.)
+                // (Read again: the upkeep steps them out of fire, and the round's casts and moves go from where the character is.)
                 player = _player.Player();
                 if (first is { CanSubmerge: true }
                     && _reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is { } now && (session.ModesSeen.Count == 0 || now.Mode != session.ModesSeen[^1]))

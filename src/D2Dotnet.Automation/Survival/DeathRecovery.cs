@@ -22,15 +22,15 @@ namespace D2Dotnet.Automation.Survival;
 // Stage 62: ComeBackAsync, RespawnAsync and RecoverAtStartAsync, the Esc's waits, the wait for the area and the loading
 // screen's awaited, a token passed down; the new game, the pickup and the healer were still the bot's then,
 // synchronous until stage 63 (the new game) and stage 64 (the pickup and the healer).
-// Stage 69 (step 7): ILegacyDeath retired. What the recovery did through the bot is given to it: her (the heartbeat's read,
+// Stage 69 (step 7): ILegacyDeath retired. What the recovery did through the bot is given to it: them (the heartbeat's read,
 // Bot.Player), the town (the Traveler's, Bot.Town), the healing (the HealInTown command, since 18 December 2026), a death's surroundings (the
 // SceneDescriber), its picture (the screenshots, Bot.Screenshot) and a lost corpse's failure (the ProofTrail's, Bot.Failure).
 // The town and the healer are taken late (Lazy): the travel and the healer's talk end in the new game, which comes back here.
 
 /// <summary>
-/// After a death (.claude/rules/roles-and-registration.md): Esc until she is alive again in town, then a new game, which brings
-/// her corpse with all its gear to town (only the gold dropped is lost), and the corpse picked up: quicker and safer than
-/// going back through what killed her. At the start of a run, a corpse left by an earlier one is got back first.
+/// After a death (.claude/rules/roles-and-registration.md): Esc until the character is alive again in town, then a new game, which brings
+/// their corpse with all its gear to town (only the gold dropped is lost), and the corpse picked up: quicker and safer than
+/// going back through what killed them. At the start of a run, a corpse left by an earlier one is got back first.
 /// </summary>
 public sealed partial class DeathRecovery
 {
@@ -59,13 +59,13 @@ public sealed partial class DeathRecovery
     /// <param name="input">The Esc key.</param>
     /// <param name="clock">The waits.</param>
     /// <param name="transitions">The waits for the loading screen and for an area.</param>
-    /// <param name="deathGuard">The heartbeat's death guard, suspended while she is brought back.</param>
+    /// <param name="deathGuard">The heartbeat's death guard, suspended while the character is brought back.</param>
     /// <param name="corpses">The corpse's marker and pickup.</param>
-    /// <param name="session">The new-game path (late: it brings her back to life itself when she dies as she leaves).</param>
-    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
-    /// <param name="traveler">The town of the act she is in (late: the travel's last leg is a new game).</param>
+    /// <param name="session">The new-game path (late: it brings them back to life itself when the character dies as the character leaves).</param>
+    /// <param name="player">Them, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="traveler">The town of the act the character is in (late: the travel's last leg is a new game).</param>
     /// <param name="bus">The commands' bus: the healing in town after a death (<see cref="HealInTown"/>).</param>
-    /// <param name="scenes">What was round her at her death, in words.</param>
+    /// <param name="scenes">What was round them at their death, in words.</param>
     /// <param name="screenshots">A death's picture.</param>
     /// <param name="proof">A corpse's gear lost logged as a failure, with its picture.</param>
     /// <param name="logger">The log lines.</param>
@@ -96,8 +96,8 @@ public sealed partial class DeathRecovery
     public CorpseRecovery Corpses => _corpses;
 
     /// <summary>
-    /// Dead: Esc pressed every 1.5 seconds (the death screen takes it only once the fall is over) until she is alive
-    /// again in town, up to 30 seconds. True when she is alive.
+    /// Dead: Esc pressed every 1.5 seconds (the death screen takes it only once the fall is over) until the character is alive
+    /// again in town, up to 30 seconds. True when the character is alive.
     /// </summary>
     public async Task<bool> ComeBackAsync(CancellationToken cancellationToken = default)
     {
@@ -109,7 +109,7 @@ public sealed partial class DeathRecovery
             while (Now() < deadline && _reader.ReadMainPlayer() is { } p && (p.GetStat(StatId.Life) ?? 0) == 0)
             {
                 _input.PressKey(VirtualKeys.Escape);
-                // (Until she is alive; 1.5 s caps an Escape the game did not take, and the next one goes.)
+                // (Until the character is alive; 1.5 s caps an Escape the game did not take, and the next one goes.)
                 await _clock.UntilAsync(() => _reader.ReadMainPlayer() is not { } q || (q.GetStat(StatId.Life) ?? 0) > 0, TimeSpan.FromMilliseconds(1500),
                     "ComeBackFromDeath", cancellationToken).ConfigureAwait(false);
             }
@@ -140,10 +140,10 @@ public sealed partial class DeathRecovery
     {
         _screenshots.Screenshot($"died in {death.Area}");
         Log(_logger, $"Died in {death.Area}. Pressing Esc to come back in town.");
-        // What was round her (a death from 68% in two seconds in the Flayer Jungle, beside big beasts, said nothing).
+        // What was round them (a death from 68% in two seconds in the Flayer Jungle, beside big beasts, said nothing).
         try
         {
-            Log(_logger, $"Round her at her death: {_scenes.Surroundings(death.Position)}");
+            Log(_logger, $"Round them at their death: {_scenes.Surroundings(death.Position)}");
         }
         catch (Exception e) when (e is not AutomationInterruptedException)
         {
@@ -157,18 +157,18 @@ public sealed partial class DeathRecovery
         // In a single player game a new game brings the corpse, with all its gear, to town (only the gold dropped is
         // lost): quicker and safer than going back through what killed the character.
         Log(_logger, "A new game, for the corpse to come to town.");
-        // (A new game, for her corpse to come to town.)
+        // (A new game, for their corpse to come to town.)
         await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        await Steps.MarkAsync("picking up her corpse", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("picking up their corpse", cancellationToken).ConfigureAwait(false);
         await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
         await Steps.MarkAsync("healed in town", cancellationToken).ConfigureAwait(false);
         await _bus.InvokeAsync(new HealInTown(Below: 100), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// The wait before a run starts, which nothing she meets ends (a death, low life): it beats no heartbeat, and the goal
-    /// runner, or <see cref="RecoverAtStartAsync"/> for a death, answers what it finds after it. (Runs 2632 to 2635: she had died while no bot ran, the wait's heartbeat threw for it, and each
-    /// run ended before it could bring her back, the next one the same.)
+    /// The wait before a run starts, which nothing the character meets ends (a death, low life): it beats no heartbeat, and the goal
+    /// runner, or <see cref="RecoverAtStartAsync"/> for a death, answers what it finds after it. (Runs 2632 to 2635: the character had died while no bot ran, the wait's heartbeat threw for it, and each
+    /// run ended before it could bring them back, the next one the same.)
     /// </summary>
     /// <param name="duration">How long.</param>
     /// <param name="cancellationToken">Ends the wait early.</param>
@@ -178,8 +178,8 @@ public sealed partial class DeathRecovery
         try
         {
             // Off the flow, so the wait beats no heartbeat: no guard of it may throw before the goal runner is there to
-            // answer it, which reads her again at its start. (Runs 3514 to 3517: low on life in the Catacombs as the run
-            // began, the survival guard sent her to town from this wait, and each run ended there, the next the same. The
+            // answer it, which reads them again at its start. (Runs 3514 to 3517: low on life in the Catacombs as the run
+            // began, the survival guard sent them to town from this wait, and each run ended there, the next the same. The
             // death guard alone was held before, for runs 2632 to 2635.)
             await DetachedStart.Run(() => Task.Run(() => _clock.DelayAsync(duration, "Main", cancellationToken).AsTask(), cancellationToken)).ConfigureAwait(false);
         }
@@ -208,7 +208,7 @@ public sealed partial class DeathRecovery
     {
         // A game still loading first (started during a new game's load, the old game's corpse still read: "could
         // not be picked up", and the bot stopped).
-        // (The death guard held meanwhile: a death found here is this recovery's to answer, not the waits' heartbeat's. She had
+        // (The death guard held meanwhile: a death found here is this recovery's to answer, not the waits' heartbeat's. The character had
         // died on a flight to town and the run ended; each restart threw for the death from this wait and ended again, run3565
         // to run3568, 21:55-21:56.)
         _deathGuard.Suspended = true;
@@ -229,14 +229,14 @@ public sealed partial class DeathRecovery
             await Steps.MarkAsync("back to life in town", cancellationToken).ConfigureAwait(false);
             _corpses.Died(dead.Area);
             if (!await ComeBackAsync(cancellationToken).ConfigureAwait(false))
-                throw new AutomationStoppedException("Dead at the start, and Esc did not bring her back.");
+                throw new AutomationStoppedException("Dead at the start, and Esc did not bring them back.");
         }
 
         var corpse = _corpses.CorpseHere;
         if (!corpse && !_corpses.Pending)
             return;
-        Log(_logger, corpse ? "Her corpse lies here: picking it up before anything else." : $"A corpse is marked ({_corpses.PendingDescription}): a new game, to bring it to town.");
-        await Steps.MarkAsync(corpse ? "picking up her corpse" : "a new game, for her corpse to come to town", cancellationToken).ConfigureAwait(false);
+        Log(_logger, corpse ? "Their corpse lies here: picking it up before anything else." : $"A corpse is marked ({_corpses.PendingDescription}): a new game, to bring it to town.");
+        await Steps.MarkAsync(corpse ? "picking up their corpse" : "a new game, for their corpse to come to town", cancellationToken).ConfigureAwait(false);
         if (!corpse || _player().Area != _traveler.Value.Town)
             await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         else
@@ -246,14 +246,14 @@ public sealed partial class DeathRecovery
         for (var game = 0; game < 2 && _corpses.CorpseHere; game++)
         {
             Log(_logger, $"The corpse was not taken in this game: a new game for it ({game + 1} of 2).");
-            await Steps.MarkAsync("a new game, for her corpse to come to town again", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync("a new game, for their corpse to come to town again", cancellationToken).ConfigureAwait(false);
             await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_corpses.CorpseHere)
                 await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
         }
 
         if (_corpses.CorpseHere)
-            throw new AutomationStoppedException("Her corpse lies in town and could not be picked up: stopping rather than playing on without her gear.");
+            throw new AutomationStoppedException("Their corpse lies in town and could not be picked up: stopping rather than playing on without their gear.");
         if (_corpses.Pending)
         {
             _proof.Failure($"The marked corpse ({_corpses.PendingDescription}) is not in town after a new game: its gear is lost.");

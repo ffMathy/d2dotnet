@@ -10,13 +10,13 @@ namespace D2Dotnet.Automation.Items;
 /// <summary>What one place of the body holds: a ring pair, a weapon and a shield, a helm; or nothing.</summary>
 internal sealed record OutfitChoice(IReadOnlyList<Item> Items, double Own, GearTotals Totals)
 {
-    /// <summary>The strength and dexterity each of its pieces asks beyond her own; 0 for one she can wear as she is.</summary>
+    /// <summary>The strength and dexterity each of its pieces asks beyond their own; 0 for one the character can wear as the character is.</summary>
     public int NeedsStrength { get; init; }
 
     /// <inheritdoc cref="NeedsStrength"/>
     public int NeedsDexterity { get; init; }
 
-    /// <summary>The strength and dexterity it gives her.</summary>
+    /// <summary>The strength and dexterity it gives them.</summary>
     public int GivesStrength { get; init; }
 
     /// <inheritdoc cref="GivesStrength"/>
@@ -38,7 +38,7 @@ internal sealed record OutfitProblem
     /// <summary>The choices of each place, an empty one among them.</summary>
     public required IReadOnlyList<IReadOnlyList<OutfitChoice>> Places { get; init; }
 
-    /// <summary>What is on her whatever she wears (charms).</summary>
+    /// <summary>What is on their whatever the character wears (charms).</summary>
     public GearTotals Always { get; init; }
 
     /// <summary>The worth of what counts over the whole outfit.</summary>
@@ -109,8 +109,8 @@ internal sealed class OutfitSolver
     public static (IReadOnlyList<OutfitChoice> Choices, double Worth, int LookedAt) Solve(OutfitProblem problem)
     {
         var solver = new OutfitSolver(problem);
-        // (First of what she can wear as she is: an outfit there always is, and the mark for those whose pieces hold each other up.
-        // Without it a Barbarian's heavy armour, tried in every way none of which he could put on, left him none at all.)
+        // (First of what the character can wear as the character is: an outfit there always is, and the mark for those whose pieces hold each other up.
+        // Without it a Barbarian's heavy armour, tried in every way none of which they could put on, left them none at all.)
         if (problem.Places.Any(p => p.Any(Asks)) && problem.Places.All(p => p.Any(c => !Asks(c))))
         {
             var plain = new OutfitSolver(problem with { Places = [.. problem.Places.Select(p => (IReadOnlyList<OutfitChoice>)[.. p.Where(c => !Asks(c))])] });

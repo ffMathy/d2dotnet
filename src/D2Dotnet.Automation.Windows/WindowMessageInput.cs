@@ -59,15 +59,15 @@ public sealed partial class WindowMessageInput(
     /// down and its up (killed by a swap or the supervisor mid-click) leaves the game holding the button, and while the
     /// left one is held the game keeps the hovered unit it had, so no click on a unit takes. (Run2600, started again in
     /// the Tower Cellar after one stopped mid-fight: the cursor hovered no unit, 7 to 8 clicks into each town portal and
-    /// 15 on the warp up did nothing for two minutes; one left button up sent beside the bot and she was through the
+    /// 15 on the warp up did nothing for two minutes; one left button up sent beside the bot and the character was through the
     /// portal at once.)
     /// </summary>
     /// <remarks>
     /// The ups go at the middle of the game's client area, the cursor told there too: sent at the screen's corner (no
     /// aim yet at the start, so far outside the client) the game ignored them, and the button stayed held. (Run2609,
-    /// started by a swap that stopped one walking to the Bank: she stood in the Rogue Encampment, mode 5, every move key
+    /// started by a swap that stopped one walking to the Bank: the character stood in the Rogue Encampment, mode 5, every move key
     /// ignored and no unit hovered, though the game read the cursor all along; one left button up sent at 600,400 in the
-    /// client and she walked at once. Runs 2602, 2603 and 2607 stood the same way for 40 s, until a new game.)
+    /// client and the character walked at once. Runs 2602, 2603 and 2607 stood the same way for 40 s, until a new game.)
     /// </remarks>
     public void LetGoOfHeld()
     {
@@ -302,7 +302,7 @@ public sealed partial class WindowMessageInput(
     private DateTime _lastClickTime;
 
     // Rests for the hover unless the cursor stayed where the last input was, a moment ago (a burst of casts at one
-    // spot, a skill key at her feet).
+    // spot, a skill key at their feet).
     private void Settle(nint at)
     {
         if (at != _lastClickAt || (DateTime.UtcNow - _lastClickTime > TimeSpan.FromMilliseconds(300) && _burst is null))

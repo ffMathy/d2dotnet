@@ -27,7 +27,7 @@ public sealed class TaskTreeTests
 
     [Theory]
     [InlineData("gold to spare: the shops looked over for something better", "gold to spare")]
-    [InlineData("Duriel waits: the monsters there would take more than she has", "Duriel waits")]
+    [InlineData("Duriel waits: the monsters there would take more than the character has", "Duriel waits")]
     [InlineData("levelling to 87 in StonyTombLevel1", "levelling to 87 in Stony Tomb Level 1")]
     public void A_task_shows_its_headline_the_whole_reason_stays_in_the_log(string reason, string shown)
     {

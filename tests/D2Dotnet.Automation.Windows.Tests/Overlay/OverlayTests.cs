@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Tests.Overlays;
 
 /// <summary>
 /// The overlay of stage 68 (.claude/rules/design.md): the contributors fill the scene as the SampleBot's Overlay and the
-/// Funcs GoalHost.Run.cs gave it did (the events from the log, the act's quests, her halo and the monsters near her, the
+/// Funcs GoalHost.Run.cs gave it did (the events from the log, the act's quests, their halo and the monsters near them, the
 /// paths, the panel), each frame reads the game afresh, a contributor that throws leaves only its part out, and a frame
 /// is drawn again only when the scene changed.
 /// </summary>
@@ -92,11 +92,11 @@ public sealed class OverlayTests
     [InlineData(true, false, -1)]
     [InlineData(false, true, 1)]
     [InlineData(true, true, 0)]
-    public void An_open_side_panel_moves_her_view(bool inventory, bool stash, int shift) =>
+    public void An_open_side_panel_moves_their_view(bool inventory, bool stash, int shift) =>
         Assert.Equal(shift, WorldMarkers.PanelShift(new OpenMenus { Inventory = inventory, Stash = stash }));
 
     [Fact]
-    public void Her_halo_and_the_monsters_within_30_are_marked_the_freed_barbarians_and_the_dead_left_out()
+    public void Their_halo_and_the_monsters_within_30_are_marked_the_freed_barbarians_and_the_dead_left_out()
     {
         var me = new MainPlayer { Area = AreaId.BloodMoor, Position = new Point(100, 100) };
         var state = new OverlayFakeState
@@ -116,7 +116,7 @@ public sealed class OverlayTests
         };
         var markers = new WorldMarkers(new FlatProjection());
         var scene = Compose(markers, state);
-        // (The inventory open: her view a third of the height (600) to the left, as the old InClient shifted it.)
+        // (The inventory open: their view a third of the height (600) to the left, as the old InClient shifted it.)
         Assert.Equal((500 - 192, 300), scene.Me);
         Assert.Equal([(600 - 192, 300)], scene.Enemies);
     }
@@ -143,7 +143,7 @@ public sealed class OverlayTests
     // ---- MovementTrace ----
 
     [Fact]
-    public void The_walk_is_shown_from_the_step_nearest_her_for_3_seconds_or_while_she_walks()
+    public void The_walk_is_shown_from_the_step_nearest_them_for_3_seconds_or_while_the_character_walks()
     {
         IReadOnlyList<Point> path = [new(0, 0), new(5, 0), new(10, 0), new(15, 0)];
         var routes = new RouteSnapshot(path, T0, null, [], default);
@@ -154,7 +154,7 @@ public sealed class OverlayTests
     }
 
     [Fact]
-    public void The_teleports_are_shown_from_her_for_3_seconds_or_while_the_walk_goes_where_they_end()
+    public void The_teleports_are_shown_from_them_for_3_seconds_or_while_the_walk_goes_where_they_end()
     {
         IReadOnlyList<Point> hops = [new(0, 0), new(20, 0), new(40, 0)];
         var routes = new RouteSnapshot([], default, null, hops, T0);
@@ -165,7 +165,7 @@ public sealed class OverlayTests
     }
 
     [Fact]
-    public void The_paths_are_placed_in_the_overlays_pixels_and_none_without_her()
+    public void The_paths_are_placed_in_the_overlays_pixels_and_none_without_them()
     {
         var routes = new FixedRoutes(new RouteSnapshot([new(100, 100), new(101, 100), new(102, 100)], T0, null, [], default));
         var trace = new MovementTrace(routes, new FlatProjection());
@@ -177,7 +177,7 @@ public sealed class OverlayTests
     // ---- CharacterPanel ----
 
     [Fact]
-    public void The_panel_names_the_activity_the_step_and_why_and_her_life_and_mana()
+    public void The_panel_names_the_activity_the_step_and_why_and_their_life_and_mana()
     {
         var bus = new AutomationEventBus();
         var reporter = new ActivityReporter();
@@ -210,7 +210,7 @@ public sealed class OverlayTests
         for (var hop = 0; hop < 8; hop++)
             Assert.Equal("DuranceOfHateLevel2", Where(true, 100 + 20 * hop, 300 * hop));
         Assert.Equal("DuranceOfHateLevel2", Where(false, 240, 2400));
-        // A warp: the flag up and she where she was.
+        // A warp: the flag up and the character where the character was.
         Assert.Equal("DuranceOfHateLevel2", Where(true, 240, 2500));
         Assert.Equal("loading", Where(true, 240, 3000));
         Assert.Equal("loading", Where(true, 240, 4500));
@@ -235,7 +235,7 @@ public sealed class OverlayTests
     }
 
     [Fact]
-    public void The_character_is_read_once_a_second_and_kept_while_she_is_not_read()
+    public void The_character_is_read_once_a_second_and_kept_while_the_character_is_not_read()
     {
         using var panel = new CharacterPanel(new ActivityReporter(), new AutomationEventBus());
         var state = new OverlayFakeState { Snapshot = new GameSnapshot { Player = new MainPlayer { Stats = new StatList([new Stat(StatId.Level, 3)]) } } };
@@ -262,7 +262,7 @@ public sealed class OverlayTests
         Assert.Equal("Nightmare · Act3 · KurastDocks", (model with { Difficulty = Difficulty.Nightmare }).Facts[1]);
         Assert.NotEqual(model, model with { Difficulty = Difficulty.Hell });
         Assert.Equal("loading", (model with { Area = AreaId.None, Act = null }).Facts[1]);
-        // (What her character screen shows: the penalty off, then the cap of 75 and what items raise it by.)
+        // (What their character screen shows: the penalty off, then the cap of 75 and what items raise it by.)
         Assert.Equal((75, 41, -20, 80), (GearValue.ShownResist(145, 0, Difficulty.Nightmare), GearValue.ShownResist(81, 0, Difficulty.Nightmare),
             GearValue.ShownResist(80, 0, Difficulty.Hell), GearValue.ShownResist(200, 5, Difficulty.Hell)));
         Assert.Equal(new StatLine(75, 60), model.Strength);

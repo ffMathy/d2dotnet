@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Items;
 
-/// <summary>In town: the crafts worth making whose ingredients she has, made in the Horadric Cube; worn, kept or sold by the usual rules.</summary>
+/// <summary>In town: the crafts worth making whose ingredients the character has, made in the Horadric Cube; worn, kept or sold by the usual rules.</summary>
 public sealed partial class ItemCrafter
 {
     // The most crafts in a town visit (each about 8 s).
@@ -30,7 +30,7 @@ public sealed partial class ItemCrafter
     /// <param name="cube">The Horadric Cube.</param>
     /// <param name="bus">The commands' bus: the ingredients taken from the stash.</param>
     /// <param name="reader">The inventory.</param>
-    /// <param name="roles">What she carries, the pictures.</param>
+    /// <param name="roles">What the character carries, the pictures.</param>
     /// <param name="logger">The log lines.</param>
     public ItemCrafter(CraftPlanner planner, IWishList wishes, IItemTransmuter cube, Wolverine.IMessageBus bus, GameReader reader, TownServiceRoles roles,
         ILogger<ItemCrafter>? logger = null)
@@ -49,7 +49,7 @@ public sealed partial class ItemCrafter
     public void ForgetGame() => _refused.Clear();
 
     /// <summary>
-    /// The best craft whose ingredients she has, made; then, unless it is something to put on first, the next. True when one
+    /// The best craft whose ingredients the character has, made; then, unless it is something to put on first, the next. True when one
     /// was made (the visit then wears what is better and sells the rest).
     /// </summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
@@ -60,7 +60,7 @@ public sealed partial class ItemCrafter
         var made = false;
         for (var n = 0; n < MaxCrafts; n++)
         {
-            // (Nothing made by what was worn before: with the crafts still weighed beside her play, the next visit makes them.)
+            // (Nothing made by what was worn before: with the crafts still weighed beside their play, the next visit makes them.)
             if (!_planner.Refresh())
                 return made;
             if (_planner.Ready(i => !_refused.Contains(i.Id) && _wishes.For(i)?.Kind == WishKind.Craft) is not { } set)
@@ -107,7 +107,7 @@ public sealed partial class ItemCrafter
         }
     }
 
-    // The four items in her inventory; null when one could not be taken from the stash. (One of a stack comes out as an item of
+    // The four items in their inventory; null when one could not be taken from the stash. (One of a stack comes out as an item of
     // its own: what is carried of its kind then.)
     private async Task<IReadOnlyList<Item>?> CarriedAsync(CraftSet set, CancellationToken cancellationToken)
     {

@@ -1,8 +1,8 @@
 namespace D2Dotnet.Automation.Persistence;
 
 /// <summary>
-/// The areas she was driven out of while levelling, with the level she had (left out until she gains one). Kept across
-/// restarts: a restart of the bot sent her back through Act 4's four areas, an hour of flights, before the levelling
+/// The areas the character was driven out of while levelling, with the level the character had (left out until the character gains one). Kept across
+/// restarts: a restart of the bot sent them back through Act 4's four areas, an hour of flights, before the levelling
 /// went to Act 3 again.
 /// </summary>
 /// <remarks>

@@ -3,13 +3,13 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.World;
 
-/// <summary>How <see cref="StuckWatchdog"/> tells she is stuck (.claude/rules/roles-and-registration.md).</summary>
+/// <summary>How <see cref="StuckWatchdog"/> tells the character is stuck (.claude/rules/roles-and-registration.md).</summary>
 public sealed record StuckWatchdogOptions
 {
-    /// <summary>Subtiles either way from where she settled: 25, 10 tiles across.</summary>
+    /// <summary>Subtiles either way from where the character settled: 25, 10 tiles across.</summary>
     public int Box { get; init; } = 25;
 
-    /// <summary>How long she may stay within the box before the automation stops: five minutes.</summary>
+    /// <summary>How long the character may stay within the box before the automation stops: five minutes.</summary>
     public TimeSpan Limit { get; init; } = TimeSpan.FromMinutes(5);
 
     /// <summary>A gap between two beats longer than this (time out of a game, a new game being made) starts afresh: 30 s.</summary>
@@ -18,7 +18,7 @@ public sealed record StuckWatchdogOptions
 
 /// <summary>
 /// The last guard (Bot.cs's <c>WatchForStuck</c>): within the same 10 by 10 tiles of one level for more than five
-/// minutes (a door that will not open, a warp that does not take her, a fight that goes nowhere), it publishes
+/// minutes (a door that will not open, a warp that does not take them, a fight that goes nowhere), it publishes
 /// <see cref="CharacterStuck"/> (the SampleBot logs it with a screenshot) and stops with an
 /// <see cref="AutomationStoppedException"/>, so the cause is fixed rather than retried for hours. Time out of a game (a
 /// new game being made) does not count.

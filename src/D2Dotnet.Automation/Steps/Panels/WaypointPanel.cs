@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // passed to them); nothing else changed.
 
 /// <summary>
-/// The waypoint menu once a waypoint is open: the destination chosen, and the menu closed when it did not take her
+/// The waypoint menu once a waypoint is open: the destination chosen, and the menu closed when it did not take them
 /// (stage 32: what the waypoint traveller of the navigation clicks through).
 /// </summary>
 /// <remarks>
@@ -76,7 +76,7 @@ public sealed class WaypointPanel : IWaypointMenu
 
     /// <summary>
     /// Just after the waypoint opened its panel: waits for it, shows the destination's act and clicks its row; false (no
-    /// click) for an area with no waypoint. Whether it took her there is the caller's to see.
+    /// click) for an area with no waypoint. Whether it took them there is the caller's to see.
     /// </summary>
     /// <param name="destination">The waypoint's area.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
@@ -93,7 +93,7 @@ public sealed class WaypointPanel : IWaypointMenu
         return true;
     }
 
-    /// <summary>Closes the panel with Esc when it is still open (a waypoint that did not take her).</summary>
+    /// <summary>Closes the panel with Esc when it is still open (a waypoint that did not take them).</summary>
     public async Task CloseIfOpenAsync(CancellationToken cancellationToken = default)
     {
         if (_reader.ReadMenus().Waypoint)

@@ -21,51 +21,51 @@ public sealed class BaseHuntPatience(DataFolder? folder = null)
     private sealed record Rounds(int Empty, DateTime Last, IReadOnlyList<string> Asked);
 
     /// <summary>Whether a round that asks for <paramref name="asks"/> is worth making now.</summary>
-    /// <param name="her">Her character and difficulty.</param>
+    /// <param name="character">Their character and difficulty.</param>
     /// <param name="asks">What each vendor would be asked for.</param>
     /// <param name="now">The time.</param>
-    public bool Worth(StoreKey her, IEnumerable<string> asks, DateTime now) =>
-        Of(her) is not { } rounds || asks.Except(rounds.Asked, StringComparer.Ordinal).Any() || now >= rounds.Last + First * Math.Pow(2, Math.Min(rounds.Empty - 1, MostDoublings));
+    public bool Worth(StoreKey character, IEnumerable<string> asks, DateTime now) =>
+        Of(character) is not { } rounds || asks.Except(rounds.Asked, StringComparer.Ordinal).Any() || now >= rounds.Last + First * Math.Pow(2, Math.Min(rounds.Empty - 1, MostDoublings));
 
     /// <summary>Whether <paramref name="asks"/> holds something none of the rounds on record asked for (false with none on record).</summary>
-    /// <param name="her">Her character and difficulty.</param>
+    /// <param name="character">Their character and difficulty.</param>
     /// <param name="asks">What each vendor would be asked for.</param>
-    public bool AsksNew(StoreKey her, IEnumerable<string> asks) => Of(her) is { } rounds && asks.Except(rounds.Asked, StringComparer.Ordinal).Any();
+    public bool AsksNew(StoreKey character, IEnumerable<string> asks) => Of(character) is { } rounds && asks.Except(rounds.Asked, StringComparer.Ordinal).Any();
 
     /// <summary>A round made: forgotten when it bought something, else one more for nothing.</summary>
-    /// <param name="her">Her character and difficulty.</param>
+    /// <param name="character">Their character and difficulty.</param>
     /// <param name="asks">What each vendor was asked for.</param>
     /// <param name="bought">Whether something was bought.</param>
     /// <param name="now">The time.</param>
-    public void Made(StoreKey her, IReadOnlyList<string> asks, bool bought, DateTime now)
+    public void Made(StoreKey character, IReadOnlyList<string> asks, bool bought, DateTime now)
     {
-        var before = Of(her);
-        // (All that was asked for since the last purchase: what a round asks for goes with her gold and the runes left, and with
+        var before = Of(character);
+        // (All that was asked for since the last purchase: what a round asks for goes with their gold and the runes left, and with
         // only the last round's kept, two lists taking turns were each new again, every half an hour.)
         var same = before is not null && !asks.Except(before.Asked, StringComparer.Ordinal).Any();
-        var rounds = _kept[her] = bought ? null : new Rounds(same ? before!.Empty + 1 : 1, now, [.. (before?.Asked ?? []).Union(asks, StringComparer.Ordinal)]);
+        var rounds = _kept[character] = bought ? null : new Rounds(same ? before!.Empty + 1 : 1, now, [.. (before?.Asked ?? []).Union(asks, StringComparer.Ordinal)]);
         try
         {
             if (folder is not null)
-                DataFolder.WriteAllLines(folder.PathOf(her, ".txt"), rounds is null ? [] : [$"{rounds.Empty}", rounds.Last.ToString("O", CultureInfo.InvariantCulture), .. rounds.Asked]);
+                DataFolder.WriteAllLines(folder.PathOf(character, ".txt"), rounds is null ? [] : [$"{rounds.Empty}", rounds.Last.ToString("O", CultureInfo.InvariantCulture), .. rounds.Asked]);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
         }
     }
 
-    private Rounds? Of(StoreKey her)
+    private Rounds? Of(StoreKey character)
     {
-        if (!_kept.TryGetValue(her, out var rounds))
-            _kept[her] = rounds = Read(her);
+        if (!_kept.TryGetValue(character, out var rounds))
+            _kept[character] = rounds = Read(character);
         return rounds;
     }
 
-    private Rounds? Read(StoreKey her)
+    private Rounds? Read(StoreKey character)
     {
         try
         {
-            return folder is not null && DataFolder.ReadAllLines(folder.PathOf(her, ".txt")) is [var empty, var last, .. var asked]
+            return folder is not null && DataFolder.ReadAllLines(folder.PathOf(character, ".txt")) is [var empty, var last, .. var asked]
                 && int.TryParse(empty, CultureInfo.InvariantCulture, out var count) && count > 0
                 && DateTime.TryParse(last, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at) ? new Rounds(count, at, asked) : null;
         }

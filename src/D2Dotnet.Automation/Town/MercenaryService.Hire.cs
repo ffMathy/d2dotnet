@@ -21,11 +21,11 @@ namespace D2Dotnet.Automation.Town;
 public sealed partial class MercenaryService
 {
     /// <summary>
-    /// A mercenary the gold did not reach, seen to again after the sale once she has the most it can cost: the mercenary
-    /// is seen to before the sale, which is where her gold comes from (run2612: "Could not resurrect the mercenary at
+    /// A mercenary the gold did not reach, seen to again after the sale once the character has the most it can cost: the mercenary
+    /// is seen to before the sale, which is where their gold comes from (run2612: "Could not resurrect the mercenary at
     /// Kashya (gold 9513)", then 35,846 gold from the sale at Charsi 14 s later, and the ten minutes of no hiring after
-    /// the failure ahead of her). Measured against the resurrection's top price (<see cref="ResurrectionCostAtMost()"/>,
-    /// above any hire's), not against the gold at the failure: any gain over that sent her back for a try that failed
+    /// the failure ahead of them). Measured against the resurrection's top price (<see cref="ResurrectionCostAtMost()"/>,
+    /// above any hire's), not against the gold at the failure: any gain over that sent them back for a try that failed
     /// the same way. Asked only when this visit's hire went without for want of gold (the town visit, Activities.TownVisit, keeps that).
     /// </summary>
     /// <returns>Whether the hire went without for want of gold again (the visit's flag).</returns>
@@ -36,25 +36,25 @@ public sealed partial class MercenaryService
 
     private async Task<bool> HireWithSaleGoldCore(GameUi ui, CancellationToken cancellationToken)
     {
-        if (_shops.Purse() < GoldForHim() || Hired())
+        if (_shops.Purse() < GoldForThem() || Hired())
         {
             return false;
         }
 
         NoHireUntil = DateTime.MinValue;
-        // (The shop she sold in may still be open.)
+        // (The shop the character sold in may still be open.)
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         return await HireMercenaryCore(ui, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// A mercenary when none follows her, of one kind all game long (see <see cref="KindFor"/>; hired in every act's
+    /// A mercenary when none follows them, of one kind all game long (see <see cref="KindFor"/>; hired in every act's
     /// town before, a new kind each act). A dead one is first resurrected, at any town's hireling NPC, so its gear is
     /// kept; with too little gold for that, gold farming is asked for, and no new one hired over it (that loses the
-    /// gear). A new one only at the Act 2 town (Greiz), checked by its aura, up to four from his list.
+    /// gear). A new one only at the Act 2 town (Greiz), checked by its aura, up to four from their list.
     /// </summary>
     /// <returns>
-    /// True when it left her without a mercenary for want of gold (too little for any, or the resurrection not paid for):
+    /// True when it left them without a mercenary for want of gold (too little for any, or the resurrection not paid for):
     /// the visit's sale may bring it (<see cref="HireWithSaleGoldAsync"/>).
     /// </returns>
     internal async Task<bool> HireMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
@@ -67,20 +67,20 @@ public sealed partial class MercenaryService
 
     private StepScope? _steps;
 
-    // The quest her hireling waits for before hiring any out (TownNpcs.HiresAfter), once his menu has shown none to hire.
+    // The quest their hireling waits for before hiring any out (TownNpcs.HiresAfter), once their menu has shown none to hire.
     private QuestId? _hiresAfter;
 
     private bool Done(QuestId quest) => (_reader.ReadQuests().GetValueOrDefault(quest) & QuestStatus.RewardGranted) != 0;
 
     private async Task<bool> HireMercenaryCore(GameUi ui, CancellationToken cancellationToken)
     {
-        var (her, difficulty) = (_roles.Player.Player().Name, _roles.Act.Act.Difficulty);
+        var (character, difficulty) = (_roles.Player.Player().Name, _roles.Act.Act.Difficulty);
         // (Only a death is taken from the record: it is kept in town, so one who died in the field before the bot was started
-        // anew still reads alive there, and he was looked for as one to hire, the gold his resurrection costs not asked after.)
-        if (State.MercenaryDead is null && Deaths?.WasDead(her, difficulty) == true)
+        // anew still reads alive there, and they were looked for as one to hire, the gold their resurrection costs not asked after.)
+        if (State.MercenaryDead is null && Deaths?.WasDead(character, difficulty) == true)
             State.MercenaryDead = true;
         if (State.MercenaryDead == true)
-            Deaths?.Died(her, difficulty, State.MercenaryDiedAt ?? UtcNow);
+            Deaths?.Died(character, difficulty, State.MercenaryDiedAt ?? UtcNow);
         try
         {
             return await SeeToMercenary(ui, cancellationToken).ConfigureAwait(false);
@@ -88,7 +88,7 @@ public sealed partial class MercenaryService
         finally
         {
             if (State.MercenaryDead is { } dead)
-                Deaths?.Keep(her, difficulty, dead);
+                Deaths?.Keep(character, difficulty, dead);
         }
     }
 
@@ -97,29 +97,29 @@ public sealed partial class MercenaryService
         var inventory = _reader.ReadInventory();
         var kind = KindFor(_roles.Player.Player().Class, _roles.Act.Act.Difficulty);
         var total = inventory.Gold + inventory.StashGold.Sum();
-        // Whether one follows her, looked for up to 5 s: just in a game (or in town), a living one is not read at once
-        // (one was "resurrected" at Tyrael beside her, who resurrects none; taken for gone, he would have been replaced).
+        // Whether one follows them, looked for up to 5 s: just in a game (or in town), a living one is not read at once
+        // (one was "resurrected" at Tyrael beside them, who resurrects none; taken for gone, they would have been replaced).
         var hired = await HiredSettledAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        // (Her hireling's menu showed neither Resurrect nor Hire before his quest was done: none to bring back, none to hire.)
+        // (Their hireling's menu showed neither Resurrect nor Hire before their quest was done: none to bring back, none to hire.)
         if (!hired && _hiresAfter is { } quest && !Done(quest))
             return false;
         _hiresAfter = null;
         var mercenaryWantsGold = false;
         // One the field showed of another kind: swapped for the next of Greiz's list (one a visit, judged again in the
         // field), up to four tries, with 10,000 gold or more.
-        // Never one who wears gear without taking it off first: a new one came bare, and his armour, helm and polearm were bought
+        // Never one who wears gear without taking it off first: a new one came bare, and their armour, helm and polearm were bought
         // again each time (a 106,496 Gothic Plate among them; 284,603 gold on mercenary gear in one day).
         var geared = inventory.Items.Any(i => i.Location == ItemLocation.Mercenary);
-        // (Stage 46: the hirer of her plan's town: Greiz in Lut Gholein for every build before, Kashya for an Act 1 Rogue.)
+        // (Stage 46: the hirer of their plan's town: Greiz in Lut Gholein for every build before, Kashya for an Act 1 Rogue.)
         var hireIn = _profiles.For(_roles.Player.Player().Class).Mercenary.HireIn;
         var hirer = Hireling(hireIn) ?? MonsterId.Greiz;
         var hirerAct = hireIn.GetAct();
-        // (Except one of another act's hirelings: his helm and armour come off first, and the new one wears them again; kept
-        // for his gear, Sereth's Act 1 Rogue followed her through Act 2 and died at every try for Radament, 20 December 2026.)
+        // (Except one of another act's hirelings: their helm and armour come off first, and the new one wears them again; kept
+        // for their gear, Sereth's Act 1 Rogue followed them through Act 2 and died at every try for Radament, 20 December 2026.)
         var otherAct = hired && HirelingOf(kind) is { } wanted
                        && _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is { } follows && follows.Class != wanted;
-        // (A geared one of the wrong kind of her plan's own hirelings too, his gear taken off first and worn again by the next:
-        // Sereth's Act 2 Guard was a Defiance one, never swapped for her plan's Blessed Aim as he wore gear, while her attack
+        // (A geared one of the wrong kind of their plan's own hirelings too, their gear taken off first and worn again by the next:
+        // Sereth's Act 2 Guard was a Defiance one, never swapped for their plan's Blessed Aim as they wore gear, while their attack
         // rating of 81 at level 26 missed the Chaos Sanctuary's monsters; "not Act2Offensive (states Defiance ...)" four times,
         // run3763-3765, 21 December 2026. The guides' Act 2 mercenary for a bow or javelin Amazon: Icy Veins' Bowazon,
         // Blessed Aim or Might; maxroll.gg's Amazon levelling guide.)
@@ -128,26 +128,26 @@ public sealed partial class MercenaryService
         if (!hired && (State.MercenaryDead ?? geared) && !WorthBringingBack(total))
         {
             State.MercenaryDead = true;
-            Log(_logger, $"The mercenary stays dead for now: he lived less than {WorthALife.TotalMinutes:0} minutes the last time, and bringing him back costs up to {ResurrectionCostAtMost():N0} of her {total:N0} gold.");
+            Log(_logger, $"The mercenary stays dead for now: they lived less than {WorthALife.TotalMinutes:0} minutes the last time, and bringing them back costs up to {ResurrectionCostAtMost():N0} of them {total:N0} gold.");
             return false;
         }
 
         if (!hired && total < 3_000)
         {
-            // Too little gold for any mercenary: gold farmed for one (she fought Act 4 alone for hours at 2,835).
+            // Too little gold for any mercenary: gold farmed for one (the character fought Act 4 alone for hours at 2,835).
             mercenaryWantsGold = true;
             _funds.Request(Math.Max(3_000, ResurrectionCostAtMost()), ForHire);
             return mercenaryWantsGold;
         }
-        // Known dead (or, before anything was seen of him, his gear is still there), and less than his resurrection can
-        // cost: not asked again before the gold is there (a walk to the hireling and his menu, 30 s of each farming
+        // Known dead (or, before anything was seen of them, their gear is still there), and less than their resurrection can
+        // cost: not asked again before the gold is there (a walk to the hireling and their menu, 30 s of each farming
         // round, for "you do not have enough gold").
-        if (WaitsForGold(hired, State.MercenaryDead ?? geared, total, GoldForHim()))
+        if (WaitsForGold(hired, State.MercenaryDead ?? geared, total, GoldForThem()))
         {
             State.MercenaryDead = true;
-            if (GoldForHim() is var both && total >= ResurrectionCostAtMost())
-                Log(_logger, $"The mercenary waits: of her {total:N0} gold {both - ResurrectionCostAtMost():N0} are kept for her own weapon or armour first.");
-            _funds.Request(GoldForHim(), ForResurrection);
+            if (GoldForThem() is var both && total >= ResurrectionCostAtMost())
+                Log(_logger, $"The mercenary waits: of their {total:N0} gold {both - ResurrectionCostAtMost():N0} are kept for their own weapon or armour first.");
+            _funds.Request(GoldForThem(), ForResurrection);
             return true;
         }
 
@@ -157,12 +157,12 @@ public sealed partial class MercenaryService
         }
         if (swap)
             Log(_logger, $"The mercenary is not {kind}: {hirer}'s entry {State.NextHireEntry + 1} instead.");
-        // His gear kept for the next one: room made for it in her bag first, what she carries parked in the stash meanwhile
+        // Their gear kept for the next one: room made for it in their bag first, what the character carries parked in the stash meanwhile
         // (carried again once the new one wears it), never dropped. (The swap at 00:03:21, run3757, 21 December 2026, had no
-        // room for his Studded Leather and Helm: "put down, to be picked up again" on the town's ground.)
+        // room for their Studded Leather and Helm: "put down, to be picked up again" on the town's ground.)
         if (swap && geared && !await _roles.Bus.InvokeAsync<bool>(new ParkInStash([.. inventory.Items.Where(i => i.Location == ItemLocation.Mercenary)], new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false))
         {
-            Log(_logger, $"The mercenary is not {kind}, but her bag has no room for his gear even with the stash's help: kept as he is.");
+            Log(_logger, $"The mercenary is not {kind}, but their bag has no room for their gear even with the stash's help: kept as they are.");
             return mercenaryWantsGold;
         }
 
@@ -189,11 +189,11 @@ public sealed partial class MercenaryService
             }
 
             // A town with no hireling: Lut Gholein's
-            // Greiz, for the resurrection first (a dead one was replaced there at once, his gear lost).
+            // Greiz, for the resurrection first (a dead one was replaced there at once, their gear lost).
             // (Stage 46: the plan's town, Lut Gholein for every build before.)
             if (Hireling(home) is null || (swap && home != hireIn))
             {
-                Log(_logger, swap ? $"To {TownWords(hireIn)} for another {kind} one." : $"No mercenary: to {TownWords(hireIn)}, to bring him back or hire one.");
+                Log(_logger, swap ? $"To {TownWords(hireIn)} for another {kind} one." : $"No mercenary: to {TownWords(hireIn)}, to bring them back or hire one.");
                 await _roles.Bus.InvokeAsync(new Navigation.TravelTo(hireIn), cancellationToken).ConfigureAwait(false);
             }
 
@@ -213,7 +213,7 @@ public sealed partial class MercenaryService
                 else if (TownNpcs.HiresAfter(here) is { } first && !Done(first))
                 {
                     // Neither Resurrect nor Hire in the menu before the quest that opens it: none was ever hired here, so
-                    // none is dead. (Taken for dead, a new Barbarian's never-hired mercenary sent him out of the Burial
+                    // none is dead. (Taken for dead, a new Barbarian's never-hired mercenary sent them out of the Burial
                     // Grounds for Kashya at every try, 28 tries in an hour, run3657 20:23:08, 19 December 2026.)
                     (State.MercenaryDead, _hiresAfter) = (false, first);
                     Log(_logger, $"{here} hires out no mercenary before {first} is done: none for now.");
@@ -224,7 +224,7 @@ public sealed partial class MercenaryService
                     var purse = _reader.ReadInventory();
                     (State.MercenaryDead, mercenaryWantsGold) = (true, true);
                     _roles.Proof.Failure($"Could not resurrect the mercenary at {here} (gold {purse.Gold}): not hiring a new one over it.");
-                    _funds.Request(GoldForHim(), ForResurrection);
+                    _funds.Request(GoldForThem(), ForResurrection);
                     NoHireUntil = UtcNow.AddMinutes(10);
                     return mercenaryWantsGold;
                 }
@@ -244,7 +244,7 @@ public sealed partial class MercenaryService
                 await _roles.Bus.InvokeAsync(new Navigation.TravelTo(hireIn), cancellationToken).ConfigureAwait(false);
             }
 
-            // All the gold on her for a new one (what is left over 25,000 goes back at the visit's end).
+            // All the gold on them for a new one (what is left over 25,000 goes back at the visit's end).
             await _roles.Bus.InvokeAsync(new WithdrawGold(), cancellationToken).ConfigureAwait(false);
 
             // One hire: the list's next entry (the first for one that died unbought); its kind judged in the field.
@@ -268,7 +268,7 @@ public sealed partial class MercenaryService
                 State.MercenaryDead = false;
                 (State.RightMercenaryKind, State.MercenaryBesideSince) = (null, DateTime.MaxValue);
                 RememberKind(null);
-                Log(_logger, $"Hired a mercenary at {hirer} (the list's entry {entry + 1}); whether he is {kind} shows out of town.");
+                Log(_logger, $"Hired a mercenary at {hirer} (the list's entry {entry + 1}); whether they are {kind} shows out of town.");
                 _roles.Proof.Proof("hired a mercenary");
                 MercenaryBought();
             }

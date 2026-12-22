@@ -5,10 +5,10 @@ namespace D2Dotnet.Automation.Tests.Quests;
 // What the rewards' tests ask of the quests' bot besides (the main file is at its length).
 internal sealed partial class FakeQuestBot
 {
-    /// <summary>The clicks that put her own weapon back do nothing.</summary>
+    /// <summary>The clicks that put their own weapon back do nothing.</summary>
     public bool WeaponClicksFail { get; set; }
 
-    /// <summary>What comes once a quest's weapon is in her hand.</summary>
+    /// <summary>What comes once a quest's weapon is in their hand.</summary>
     public Action? OnWield { get; set; }
 
     /// <summary>The item Charsi's imbue is for; null: any plain one.</summary>

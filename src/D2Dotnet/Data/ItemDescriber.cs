@@ -33,7 +33,7 @@ public sealed class ItemDescriber
 
     /// <summary>The item told whole.</summary>
     /// <param name="item">The item.</param>
-    /// <param name="reader">Who it is told to: its requirements are held against her and its per-level stats worked out at her level.</param>
+    /// <param name="reader">Who it is told to: its requirements are held against them and its per-level stats worked out at their level.</param>
     /// <param name="socketed">What sits in its sockets (<see cref="Item.SocketedIn"/>), in their order; a runeword's runes are known without.</param>
     public ItemDescription Describe(Item item, ItemReader? reader = null, IReadOnlyList<Item>? socketed = null)
     {
@@ -169,10 +169,10 @@ public sealed class ItemDescriber
         var level = fillings.Select(f => _data.Items.Find(f.Item)?.RequiredLevel ?? 0).Concat([info.RequiredLevel, item.GetStat(StatId.LevelRequire) ?? 0, ofItself, OfSkills(item)]).Max();
         // (An affix that is not known can ask for more than the base: said so, not passed for the whole.)
         var sure = known && (item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Crafted) || Names.AffixLevel(item, reader.Class) is not null);
-        void Ask(string key, string fallback, int wanted, int? hers, string more = "")
+        void Ask(string key, string fallback, int wanted, int? character, string more = "")
         {
             if (wanted > 0)
-                asks.Add(new ItemRequirement(_words.Text(key, fallback, wanted) + more, hers is null || hers >= wanted));
+                asks.Add(new ItemRequirement(_words.Text(key, fallback, wanted) + more, character is null || character >= wanted));
         }
 
         var percent = 100 + (item.GetStat(StatId.Requirements) ?? 0);

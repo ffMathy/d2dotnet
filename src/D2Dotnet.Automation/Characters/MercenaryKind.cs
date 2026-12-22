@@ -15,7 +15,7 @@ public enum MercenaryKind
     // (Stage 46 of the architecture's migration: the War Cry Barbarian's mercenary, as Maxroll's Barbarian leveling guide has it.)
 
     /// <summary>
-    /// Act 1 Fire: a Rogue from Kashya's list who shoots Fire Arrow (not Cold Arrow), whose fire hurts what her physical
+    /// Act 1 Fire: a Rogue from Kashya's list who shoots Fire Arrow (not Cold Arrow), whose fire hurts what their physical
     /// attacks do not.
     /// </summary>
     Act1Fire,

@@ -334,8 +334,8 @@ public sealed partial class GameReader
         };
     }
 
-    // (An emptied stack keeps its unit and reads 0: read as one, a chipped skull taken from the stash was still there for her,
-    // and every visit to town she bought six potions for the cube, clicked the empty slot and sold them again.)
+    // (An emptied stack keeps its unit and reads 0: read as one, a chipped skull taken from the stash was still there for them,
+    // and every visit to town the character bought six potions for the cube, clicked the empty slot and sold them again.)
     internal static int StackCount(ReadOnlySpan<byte> unitData) => Math.Clamp(BinaryPrimitives.ReadInt32LittleEndian(unitData[0x9C..]), 0, 999);
 
     /// <summary>

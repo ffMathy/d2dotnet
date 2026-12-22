@@ -13,9 +13,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Navigation;
 
 // Stage 31 of the architecture's migration (.claude/rules/roles-and-registration.md): the way out of a stall, WalkToCore's chain of else-ifs after a step
-// that did not get her on (stage 30's Walker kept it inline), as handlers tried in Order, each moved verbatim with its
+// that did not get them on (stage 30's Walker kept it inline), as handlers tried in Order, each moved verbatim with its
 // comments and lines: a closed door (DoorStuckHandler), a wall the map does not show (HiddenWallStuckHandler, by
-// teleport), her own mercenary in a doorway (MercenaryInWayStuckHandler, keeping its 800 ms), something else in the way
+// teleport), their own mercenary in a doorway (MercenaryInWayStuckHandler, keeping its 800 ms), something else in the way
 // (SidestepStuckHandler) and, at the tenth failed step, giving up (GiveUpStuckHandler: the Stuck). Departures: the
 // steps stay synchronous (Try, not TryAsync: stage 28's reason); GiveUp is tried last, as the plan has it, where the
 // else-if tried it first: the same, as the others act only every third failure and the tenth is not one, and nothing
@@ -36,7 +36,7 @@ public enum StuckResolution
     Handled,
 }
 
-/// <summary>A stall of a walk: a step along <see cref="Path"/> that did not get her on.</summary>
+/// <summary>A stall of a walk: a step along <see cref="Path"/> that did not get them on.</summary>
 public sealed class StuckContext
 {
     /// <summary>A stall of <paramref name="session"/> on <paramref name="grid"/>, walking along <paramref name="path"/>.</summary>
@@ -115,7 +115,7 @@ public sealed class StuckChain
     }
 }
 
-/// <summary>A closed door near her (within 6) is what is in the way: opened (every third failed step).</summary>
+/// <summary>A closed door near them (within 6) is what is in the way: opened (every third failed step).</summary>
 public sealed class DoorStuckHandler : IStuckHandler
 {
     private readonly StepScope _steps = new();
@@ -206,7 +206,7 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
         await _steps.MarkAsync("over a wall the map does not show", cancellationToken).ConfigureAwait(false);
         if (!await over.MoveToAsync(move, beyond, cancellationToken).ConfigureAwait(false))
             return StuckResolution.NotMine;
-        // A wall the map does not show (the Durance of Hate's first level: a row the map has open, which she
+        // A wall the map does not show (the Durance of Hate's first level: a row the map has open, which the character
         // walked into for five minutes): teleported over it, along the path.
         session.Failures = 0;
         var from = _player.Player().Position;
@@ -216,7 +216,7 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
         if (before >= 2)
         {
             _screenshots.ScreenshotLater("stuck");
-            throw new NavigationStuckException($"Blocked at {from} on the way to {context.Target} for the third time, though she teleported over it each time.");
+            throw new NavigationStuckException($"Blocked at {from} on the way to {context.Target} for the third time, though the character teleported over it each time.");
         }
         if (before == 1)
         {
@@ -231,8 +231,8 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
 }
 
 /// <summary>
-/// Her own mercenary in the way (in a doorway: he does not step aside): back the way she came (every third failed step),
-/// so he follows her out of it into the open, where she goes round him; 800 ms for him to follow, on purpose.
+/// Their own mercenary in the way (in a doorway: they do not step aside): back the way the character came (every third failed step),
+/// so they follow them out of it into the open, where the character goes round them; 800 ms for them to follow, on purpose.
 /// </summary>
 public sealed class MercenaryInWayStuckHandler : IStuckHandler
 {
@@ -270,8 +270,8 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
         var (grid, path) = (context.Grid, context.Path);
         var here = _player.Player().Position;
         var ahead = path[Math.Min(3, path.Count - 1)];
-        // Her own mercenary in the way (in a doorway: he does not step aside): back the way she came, so he
-        // follows her out of it into the open, where she goes round him. Anything else: blocked on the map.
+        // Their own mercenary in the way (in a doorway: they do not step aside): back the way the character came, so they
+        // follows them out of it into the open, where the character goes round them. Anything else: blocked on the map.
         bool MercenaryInWay(Point at) => _reader.ReadMonsters().Any(m => m.IsMercenary && m.Position.DistanceTo(at) <= 4
             && m.Position.DistanceTo(ahead) < at.DistanceTo(ahead));
         if (!MercenaryInWay(here))
@@ -279,10 +279,10 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
         var back = BackOff(grid, here, ahead);
         if (back != default)
         {
-            await _steps.MarkAsync("backing off for her mercenary to follow", cancellationToken).ConfigureAwait(false);
+            await _steps.MarkAsync("backing off for their mercenary to follow", cancellationToken).ConfigureAwait(false);
             await _walk.MoveToAsync(back, cancellationToken).ConfigureAwait(false);
-            NavigationLog.Line(_logger, "Her mercenary is in the way: backing off for him to follow.");
-            // (Until he is out of her way; 800 ms, the fixed wait it was, caps a mercenary who stays.)
+            NavigationLog.Line(_logger, "Their mercenary is in the way: backing off for them to follow.");
+            // (Until they are out of their way; 800 ms, the fixed wait it was, caps a mercenary who stays.)
             await _clock.UntilAsync(() => !MercenaryInWay(_player.Player().Position), TimeSpan.FromMilliseconds(800), "WalkToCore", cancellationToken).ConfigureAwait(false);
         }
 
@@ -291,9 +291,9 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
     }
 
     /// <summary>
-    /// Where she backs off to from <paramref name="here"/>, the mercenary between her and <paramref name="ahead"/>:
+    /// Where the character backs off to from <paramref name="here"/>, the mercenary between them and <paramref name="ahead"/>:
     /// straight back 8 when that is walkable, else the free side step farthest from <paramref name="ahead"/>; none
-    /// (default) when nothing round her is walkable.
+    /// (default) when nothing round them is walkable.
     /// </summary>
     public static Point BackOff(MapGrid grid, Point here, Point ahead)
     {
@@ -333,7 +333,7 @@ public sealed class SidestepStuckHandler : IStuckHandler
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>The steps aside tried, from where she stands.</summary>
+    /// <summary>The steps aside tried, from where the character stands.</summary>
     internal static readonly ImmutableArray<(int X, int Y)> Steps = [(6, 0), (-6, 0), (0, 6), (0, -6), (5, 5), (-5, -5), (5, -5), (-5, 5)];
 
     /// <inheritdoc />
@@ -360,7 +360,7 @@ public sealed class SidestepStuckHandler : IStuckHandler
             .FirstOrDefault();
         if (back != default)
         {
-            await _steps.MarkAsync("stepping round what is in her way", cancellationToken).ConfigureAwait(false);
+            await _steps.MarkAsync("stepping round what is in their way", cancellationToken).ConfigureAwait(false);
             await _walk.MoveToAsync(back, cancellationToken).ConfigureAwait(false);
         }
 

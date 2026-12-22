@@ -6,10 +6,10 @@ namespace D2Dotnet.Automation.Combat;
 // Bot parameter and without MeteorAt (the IPackOpener's). Departures from the plan's shape, and why: synchronous like every
 // step round it (stage 28's departure), so Attack, not AttackAsync; the choice is the skill itself (null for the left
 // skill, as ClassCombat.Choose gave it), not an AttackChoice record, as nothing else is chosen yet; and the members take
-// her as read, not a FightContext, because the clear of an area (CanHurt through the monster reads) and the walk (the
+// them as read, not a FightContext, because the clear of an area (CanHurt through the monster reads) and the walk (the
 // pack opener) ask them outside a fight. ResistanceAgainst, Melees and Selected stay, as ICombat had them.
 
-/// <summary>How she damages one target, once per call.</summary>
+/// <summary>How the character damages one target, once per call.</summary>
 /// <remarks>
 /// Default <see cref="SkillTableAttack"/>: the class's attack skills, strongest first, the one that can be paid for and is
 /// not resisted, cast in a burst at the target held as the hovered unit; the staff without one. The Sorceress's Meteor
@@ -56,7 +56,7 @@ public interface IAttackStrategy
 public interface IAttackByTarget
 {
     /// <summary><see cref="IAttackStrategy.StopsAtFirstHit"/> of the attack it would make at <paramref name="target"/> now.</summary>
-    /// <param name="player">Her.</param>
+    /// <param name="player">Them.</param>
     /// <param name="target">The monster.</param>
     bool StopsAtFirstHit(MainPlayer player, Monster target);
 }
@@ -66,7 +66,7 @@ public static class AttackStrategyExtensions
 {
     /// <summary>Whether the attack at <paramref name="target"/> now stops at the first monster it meets.</summary>
     /// <param name="attack">The attack.</param>
-    /// <param name="player">Her.</param>
+    /// <param name="player">Them.</param>
     /// <param name="target">The monster.</param>
     public static bool StopsAtFirstHit(this IAttackStrategy attack, MainPlayer player, Monster target)
     {
@@ -75,7 +75,7 @@ public static class AttackStrategyExtensions
     }
 }
 
-/// <summary>Opens on a pack at a spot before she lands there (a Meteor where a teleport lands).</summary>
+/// <summary>Opens on a pack at a spot before the character lands there (a Meteor where a teleport lands).</summary>
 /// <remarks>
 /// Default <see cref="SorceressMeteorTactics"/>: a Meteor at the spot, for who has it. <see cref="NoPackOpener"/>
 /// opens on none. One of your own, registered before <c>AddD2Automation</c>, reaches what asks for the interface;
@@ -97,7 +97,7 @@ public sealed class NoPackOpener : IPackOpener
 
 /// <summary>
 /// A class's own rules round the skill table's attack: a skill held back at a target it does not fit, and a cast before
-/// the aim (the Sorceress's Meteor at a pack standing still, at her own feet, at her mercenary's pack).
+/// the aim (the Sorceress's Meteor at a pack standing still, at their own feet, at their mercenary's pack).
 /// </summary>
 /// <remarks>
 /// A hook of <see cref="SkillTableAttack"/>, not a decorator round it as the plan drew it: the Meteor's rule acts inside the
@@ -120,7 +120,7 @@ public interface IAttackTactics
 public interface IAttackPreference
 {
     /// <summary>The skill wanted at <paramref name="target"/> before all others, when it can be cast now; null: none.</summary>
-    /// <param name="player">Her.</param>
+    /// <param name="player">Them.</param>
     /// <param name="target">The monster.</param>
     SkillId? Prefers(MainPlayer player, Monster target);
 }

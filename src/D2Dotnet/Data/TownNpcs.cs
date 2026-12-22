@@ -13,7 +13,7 @@ namespace D2Dotnet.Data;
 /// <param name="Scrolls">Who sells the tomes and scrolls (in Lut Gholein Drognan, not the potion seller).</param>
 /// <param name="Keys">Who sells keys (in Kurast Docks Hratli, not the potion seller).</param>
 /// <param name="Hireling">Who hires out mercenaries; none in the Pandemonium Fortress.</param>
-/// <param name="Cain">Deckard Cain in this town (in the Rogue Encampment only once he is freed from Tristram).</param>
+/// <param name="Cain">Deckard Cain in this town (in the Rogue Encampment only once they are freed from Tristram).</param>
 /// <param name="Gambler">Who gambles: Gheed, Elzix, Alkor, Jamella, Anya (<see cref="MonsterId.Drehya"/>).</param>
 /// <param name="GearShops">
 /// The vendors of weapons and armour: the smith, the potion seller (staves, wands and orbs: Akara, Ormus, Jamella),
@@ -104,7 +104,7 @@ public static class TownNpcs
     /// <summary>The town <paramref name="npc"/> stands in; null for Cain and Tyrael, who stand in several, and for anyone else.</summary>
     public static AreaId? NpcTown(MonsterId npc) => TownByNpc.TryGetValue(npc, out var town) ? town : null;
 
-    /// <summary>Deckard Cain, one in each act's town once he is freed (and <see cref="MonsterId.DeckardCain"/> in Tristram).</summary>
+    /// <summary>Deckard Cain, one in each act's town once they are freed (and <see cref="MonsterId.DeckardCain"/> in Tristram).</summary>
     public static IReadOnlySet<MonsterId> DeckardCains { get; } = new[]
     {
         MonsterId.DeckardCain, MonsterId.DeckardCain2, MonsterId.DeckardCain3, MonsterId.DeckardCain4, MonsterId.DeckardCain5,
@@ -130,7 +130,7 @@ public static class TownNpcs
 
     /// <summary>
     /// Who gambles in <paramref name="town"/> now: its <see cref="TownNpcSet.Gambler"/>, but in Harrogath Nihlathak until Anya is
-    /// freed (<paramref name="prisonOfIceDone"/>), when she takes over his trade and he is gone (the Diablo wiki's Prison of Ice;
+    /// freed (<paramref name="prisonOfIceDone"/>), when the character takes over their trade and they are gone (the Diablo wiki's Prison of Ice;
     /// Fextralife's Anya; wikiwiki.jp's Gamble: "Anya takes over Nihlathak's gamble at the end of A5Q3"). Null when it is no town.
     /// </summary>
     public static MonsterId? GamblerIn(AreaId town, bool prisonOfIceDone) =>

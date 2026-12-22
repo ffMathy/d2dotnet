@@ -89,7 +89,7 @@ public sealed class LifeProbe : LiveProbeCommand
     public override string Name => "probe life";
 
     /// <inheritdoc />
-    public override string Usage => "[--seconds n]: the life of the monsters within 25 of her as read (LifePercent) and in each unit table's copy (base and full list), as it changes";
+    public override string Usage => "[--seconds n]: the life of the monsters within 25 of them as read (LifePercent) and in each unit table's copy (base and full list), as it changes";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)

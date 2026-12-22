@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.Session;
 // Stage 26 of the architecture's migration: what the six direct exits did around a new game, each on its own (the corpse picked
 // up before leaving and after entering, the skill keys bound again), is now a handler the one new-game path runs.
 
-/// <summary>How she came into the game a handler is told about.</summary>
+/// <summary>How the character came into the game a handler is told about.</summary>
 public enum GameEntryKind
 {
     /// <summary>Out of a game and into a new one (<see cref="GameSessionManager.NewGameAsync"/>).</summary>
@@ -16,7 +16,7 @@ public enum GameEntryKind
 }
 
 /// <summary>A game left or entered: how, and on which difficulty.</summary>
-/// <param name="Kind">How she came (or is about to come) into the game.</param>
+/// <param name="Kind">How the character came (or is about to come) into the game.</param>
 /// <param name="Difficulty">The difficulty played on.</param>
 public sealed record GameLifecycleContext(GameEntryKind Kind, Difficulty Difficulty);
 
@@ -27,8 +27,8 @@ public sealed record GameLifecycleContext(GameEntryKind Kind, Difficulty Difficu
 /// <see cref="AfterEnteringAsync"/>.
 /// </summary>
 /// <remarks>
-/// The defaults open the new game's scope, forget what held for the old game only (her portal, the mercenary's and
-/// the runewords' notes), bind the skills to keys and pick up her corpse. They are registered as an
+/// The defaults open the new game's scope, forget what held for the old game only (their portal, the mercenary's and
+/// the runewords' notes), bind the skills to keys and pick up their corpse. They are registered as an
 /// <c>IReadOnlyList&lt;IGameLifecycleHandler&gt;</c>: a list of your own, registered before <c>AddD2Automation</c>,
 /// takes their place whole.
 /// </remarks>

@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Diagnostics;
 // Stage 69 (step 3) of the architecture's migration: the SampleBot's Bot.Surroundings (Bot.Fight.cs) moved here verbatim,
 // reading the enemies through the World's MonsterQueries and the missiles through the game's reader, as the bot did.
 
-/// <summary>What is round a spot: the monsters and missiles near it, for finding out what hurt her.</summary>
+/// <summary>What is round a spot: the monsters and missiles near it, for finding out what hurt them.</summary>
 public sealed class SceneDescriber
 {
     private readonly GameReader _reader;
@@ -23,7 +23,7 @@ public sealed class SceneDescriber
     }
 
     /// <summary>
-    /// The monsters (kind, rank, mods, mode, distance) and missiles within 12 of a spot, for finding out what hurt her.
+    /// The monsters (kind, rank, mods, mode, distance) and missiles within 12 of a spot, for finding out what hurt them.
     /// </summary>
     /// <param name="at">The spot, in subtiles.</param>
     public string Surroundings(Point at) =>

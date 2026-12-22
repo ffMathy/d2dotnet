@@ -18,12 +18,12 @@ namespace D2Dotnet.Automation.Goals;
 // level). The levelling's flights go to the AreaDifficultyMemory, as CountHardTry sent them to _tooHardToLevel.
 // DateTime.UtcNow is the TimeProvider's. Departure, and why: the state is the policy's own for the run (it was the
 // QuestRunner's fields), not yet in a CharacterMemory store: kept for the run, as it was.
-// Stage 69 (step 17): the ILegacyLevelling seam is retired: the difficulty is the act map's, her and the monsters the
+// Stage 69 (step 17): the ILegacyLevelling seam is retired: the difficulty is the act map's, them and the monsters the
 // reader's.
 
 /// <summary>
 /// The level an activity needs now: its own minimum (1 for every quest), past five beatings by an act boss a level more than
-/// she was first beaten at for every second one, and a level more for every third try of any other quest that ended in flight.
+/// the character was first beaten at for every second one, and a level more for every third try of any other quest that ended in flight.
 /// </summary>
 public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
 {
@@ -38,12 +38,12 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     private readonly IHardTriesStore? _store;
     private (string Name, Difficulty Difficulty)? _loaded;
 
-    /// <summary>A policy reading her through <paramref name="reader"/>, over <paramref name="plan"/>.</summary>
+    /// <summary>A policy reading them through <paramref name="reader"/>, over <paramref name="plan"/>.</summary>
     /// <param name="act">The act's map: the difficulty played.</param>
-    /// <param name="reader">Her and the monsters about her as the memory has them (no safe point).</param>
+    /// <param name="reader">Them and the monsters about them as the memory has them (no safe point).</param>
     /// <param name="data">The levels' acts.</param>
     /// <param name="plan">The guide's level before each act boss.</param>
-    /// <param name="levelling">Whether she is levelling, and where.</param>
+    /// <param name="levelling">Whether the character is levelling, and where.</param>
     /// <param name="memory">The areas too hard to level in.</param>
     /// <param name="time">The time (the system's when null).</param>
     /// <param name="logger">The log lines.</param>
@@ -70,8 +70,8 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     // it levels once more before the next try (the guides' levels assume better gear than a bot finds).
     private readonly Dictionary<string, int> _beatenByBoss = [];
 
-    // Any other quest whose tries end in flight (low life or mana, a death): every third one levels her once more first
-    // (Izual's Plains of Despair drove her out 28 times at level 30, and no level was gained in hours).
+    // Any other quest whose tries end in flight (low life or mana, a death): every third one levels them once more first
+    // (Izual's Plains of Despair drove them out 28 times at level 30, and no level was gained in hours).
     private readonly Dictionary<string, int> _hardTries = [];
     private readonly Dictionary<string, int> _hardTriedAt = [];
     private readonly Dictionary<string, int> _bossTriedAt = [];
@@ -82,12 +82,12 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     private readonly Dictionary<string, int> _bossLifeSeen = [];
 
     // The key the counts are kept by: the quest and its quest log's line as the game would show it now, read from memory.
-    // The game makes that line, when it draws the log, of the quest's flags and of the quest's items she carries (Khalim's
+    // The game makes that line, when it draws the log, of the quest's flags and of the quest's items the character carries (Khalim's
     // Will's flags read None at the Eye, the Brain and the Heart: its line follows the relics carried); the line itself is
     // kept nowhere in the interface (the quest log panel read whole, 14:59). So the key is those: one count for each line
     // of each quest (the user, 17 December 2026: "tracking tries for each phase of a quest ... based on the current text
     // of the quest in the quest log, read from the memory"). An errand's is its own title. (By the quest alone, Khalim's
-    // Eye, Brain, Heart and Flail shared one count: the Eye's five tries sent her levelling before the Brain was tried.)
+    // Eye, Brain, Heart and Flail shared one count: the Eye's five tries sent their levelling before the Brain was tried.)
     private string KeyOf(IActivity activity)
     {
         if (activity is not Quests.QuestActivity { IsErrand: false } quest)
@@ -102,8 +102,8 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     private static string NameOf(IActivity activity) => activity.Title;
 
     /// <summary>
-    /// The tries of a quest that end in flight (driven out, or a death) before any level is asked of her for it: until then
-    /// she tries it at the level she has. (The user, 17 December 2026: "before determining that leveling is needed, it
+    /// The tries of a quest that end in flight (driven out, or a death) before any level is asked of them for it: until then
+    /// the character tries it at the level the character has. (The user, 17 December 2026: "before determining that leveling is needed, it
     /// should try doing a quest or action more than 5 times"; at level 86 Tainted Sun waited for the guides' 87 untried.)
     /// </summary>
     public const int TriesFirst = 5;
@@ -112,8 +112,8 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     private int Failed(string key) => _beatenByBoss.GetValueOrDefault(key) + _hardTries.GetValueOrDefault(key);
 
     /// <summary>
-    /// Whether <paramref name="activity"/> is still within its first <see cref="TriesFirst"/> tries, tried at the level she
-    /// has whatever is foreseen of it (the user, 17 December 2026: a quest is tried five times before she levels for it).
+    /// Whether <paramref name="activity"/> is still within its first <see cref="TriesFirst"/> tries, tried at the level the character
+    /// has whatever is foreseen of it (the user, 17 December 2026: a quest is tried five times before the character levels for it).
     /// </summary>
     public bool StillTrying(IActivity activity)
     {
@@ -135,16 +135,16 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         ArgumentNullException.ThrowIfNull(activity);
         var key = KeyOf(activity);
         LoadHardTries(_reader.ReadMainPlayer());
-        // Tried first at the level she has: only once more than TriesFirst tries failed is any level asked for it.
+        // Tried first at the level the character has: only once more than TriesFirst tries failed is any level asked for it.
         if (Failed(key) <= TriesFirst)
             return activity.MinimumLevel(context);
-        // An act boss then a level more than she was first beaten at, every second beating past TriesFirst. No level of the
+        // An act boss then a level more than the character was first beaten at, every second beating past TriesFirst. No level of the
         // guides' is asked for any quest (the user, 20 December 2026: "Don't make it so that certain quests or certain
-        // levels have level requirements"): only her own failures ask for one.
+        // levels have level requirements"): only their own failures ask for one.
         var guide = activity is IQuestActivity { WaitsForGuideLevel: true } && BossLevel(activity) > 0 && _bossTriedAt.TryGetValue(key, out var triedAt)
             ? triedAt + BeatingLevels(key)
             : 0;
-        return Math.Max(Math.Max(activity.MinimumLevel(context), guide), activity is Quests.QuestActivity { TriesLevelHer: true } ? 0 : HardTryLevel(key));
+        return Math.Max(Math.Max(activity.MinimumLevel(context), guide), activity is Quests.QuestActivity { TriesLevelCharacter: true } ? 0 : HardTryLevel(key));
     }
 
     // Driven out (low life or mana, too dangerous, a death): CountBossBeating, as the ladder's catches called it.
@@ -152,19 +152,19 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     public void Record(IActivity activity, TryOutcome outcome)
     {
         ArgumentNullException.ThrowIfNull(activity);
-        // Levelling, the mana goes into what she kills: a trip for potions says nothing against the area. (Every area of
+        // Levelling, the mana goes into what the character kills: a trip for potions says nothing against the area. (Every area of
         // Act 4 and the Durance of Hate came off the list at 58 in half an hour, several at full life with the mana gone.)
         if (outcome == TryOutcome.OutOfMana && _levelling.Levelling)
             return;
-        // Tries that level her are what she would be sent away to do: no sign that she is too weak. Only a death counts
-        // whatever she gained, as for a levelling area.
+        // Tries that level them are what the character would be sent away to do: no sign that the character is too weak. Only a death counts
+        // whatever the character gained, as for a levelling area.
         // (Terror's End in Nightmare asked for five levels more after 17 tries: three were deaths, the rest trips to town to
-        // heal and games left early, and she had gained four levels by them.)
+        // heal and games left early, and the character had gained four levels by them.)
         var worthIt = GaveEnough(activity) && outcome != TryOutcome.Died;
         CountBossBeating(activity, outcome == TryOutcome.Died, worthIt);
     }
 
-    // Her as she was when the tries of each activity last gave enough (at first: at the end of its first try).
+    // Them as the character was when the tries of each activity last gave enough (at first: at the end of its first try).
     private readonly Dictionary<string, MainPlayer> _gainsFrom = [];
 
     // Whether the tries of it gave a twentieth of a level since they last did (several short ones add up).
@@ -189,7 +189,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         return tries > TriesFirst ? _hardTriedAt[key] + (tries - TriesFirst + 2) / 3 : 0;
     }
 
-    // Her hard tries on this difficulty as kept, once for each character and difficulty.
+    // Their hard tries on this difficulty as kept, once for each character and difficulty.
     private void LoadHardTries(MainPlayer? me)
     {
         if (_store is null || me is not { Name.Length: > 0 } || _loaded == (me.Name, _act.Act.Difficulty))
@@ -204,14 +204,14 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     private void CountHardTry(IActivity quest, bool died, bool worthIt)
     {
         // Driven out while levelling: that area is too hard for now (the Chaos Sanctuary, the hardest of Act 4's, drove
-        // her out at once); the next easier one is levelled in until she gains a level.
-        // (The area she was going to level in, not the one she stood in: the River of Flame on the way to the Chaos
+        // them out at once); the next easier one is levelled in until the character gains a level.
+        // (The area the character was going to level in, not the one the character stood in: the River of Flame on the way to the Chaos
         // Sanctuary.)
         if (_levelling.Levelling && _reader.ReadMainPlayer() is { } leveller && !leveller.Area.IsTown())
         {
-            // (Only when she stands in that area's act: in the Flayer Jungle on another errand, a levelling area left
+            // (Only when the character stands in that area's act: in the Flayer Jungle on another errand, a levelling area left
             // behind in Act 2 was blamed, and the Dry Hills, the Far Oasis, the Halls of the Dead and the Palace Cellar
-            // went off the list at level 36, until she levelled in the Catacombs for next to nothing.)
+            // went off the list at level 36, until the character levelled in the Catacombs for next to nothing.)
             var area = _levelling.LevellingIn is { } levellingIn && _data.Levels.Find(levellingIn)?.Act == _data.Levels.Find(leveller.Area)?.Act
                 ? levellingIn
                 : leveller.Area;
@@ -234,15 +234,15 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
             }
         }
 
-        // (Gold farming's trips to town to heal are its way of working without potions, not a sign she is too weak.)
+        // (Gold farming's trips to town to heal are its way of working without potions, not a sign the character is too weak.)
         var key = KeyOf(quest);
         if (_levelling.Levelling || quest is IFundsActivity || _reader.ReadMainPlayer() is not { } player
             || (_lastBeating.TryGetValue(key, out var last) && Now - last < TimeSpan.FromSeconds(60)))
             return;
         LoadHardTries(player);
-        if (worthIt || quest is Quests.QuestActivity { TriesLevelHer: true })
+        if (worthIt || quest is Quests.QuestActivity { TriesLevelCharacter: true })
         {
-            Log(_logger, $"{NameOf(quest)}: driven out, but the tries level her: not counted as too hard.");
+            Log(_logger, $"{NameOf(quest)}: driven out, but the tries level them: not counted as too hard.");
             return;
         }
 
@@ -253,7 +253,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
             _store!.Save(whose.Name, whose.Difficulty, _hardTries.Select(t => new HardTries(t.Key, t.Value, _hardTriedAt[t.Key])));
         Log(_logger, tries > TriesFirst
             ? $"{NameOf(quest)}: driven out {tries} times; levelling to {HardTryLevel(key)} first."
-            : $"{NameOf(quest)}: driven out {tries} times; tried again as she is, up to {TriesFirst} times.");
+            : $"{NameOf(quest)}: driven out {tries} times; tried again as the character is, up to {TriesFirst} times.");
     }
 
     private void CountBossBeating(IActivity quest, bool died, bool worthIt)
@@ -275,8 +275,8 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
                 CountHardTry(quest, died, worthIt);
             return;
         }
-        // Worn down since the last flight (back through her portal, the boss as hurt as she left him): progress, not a
-        // beating; the levelling waits while each round takes some of his life.
+        // Worn down since the last flight (back through their portal, the boss as hurt as the character left them): progress, not a
+        // beating; the levelling waits while each round takes some of their life.
         var bossLife = boss.LifePercent ?? 100;
         var before = _bossLifeSeen.GetValueOrDefault(key, 100);
         _bossLifeSeen[key] = bossLife;
@@ -292,7 +292,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         _lastBeating[key] = Now;
         _bossTriedAt.TryAdd(key, player.Level);
         var beaten = _beatenByBoss[key] = _beatenByBoss.GetValueOrDefault(key) + 1;
-        Log(_logger, $"{NameOf(quest)}: beaten by the boss {beaten} times{(beaten > TriesFirst ? $"; levelling to {_bossTriedAt[key] + BeatingLevels(key)} first" : $"; tried again as she is, up to {TriesFirst} times")}.");
+        Log(_logger, $"{NameOf(quest)}: beaten by the boss {beaten} times{(beaten > TriesFirst ? $"; levelling to {_bossTriedAt[key] + BeatingLevels(key)} first" : $"; tried again as the character is, up to {TriesFirst} times")}.");
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// What defence is worth, in the needs of her, of each class and of the mercenary (DefenseNeeds); the mercenary's needs; and the
+// What defence is worth, in the needs of them, of each class and of the mercenary (DefenseNeeds); the mercenary's needs; and the
 // level an item's affixes ask.
 public sealed partial class GearEvaluator
 {
@@ -15,15 +15,15 @@ public sealed partial class GearEvaluator
 
     private DefenseNeeds? _defenses;
 
-    // Where she was when asked for last, whose monsters he meets too; and the mercenary asked for last.
+    // Where the character was when asked for last, whose monsters they meet too; and the mercenary asked for last.
     private ActId? _act;
     private (MonsterId Kind, int Level) _mercenary = (UsualMercenary, 0);
     private GearNeeds? _mercenaryNeeds;
 
     private (MonsterId, int, ActId?, Difficulty, ResistWorth)? _mercenaryAsked;
 
-    // What a percent of life stolen is worth to the mercenary, in life points: he drinks no potion and heals only by his
-    // hits, so the guides put leech first on his gear ("the most important option for mercenaries on their helms is life
+    // What a percent of life stolen is worth to the mercenary, in life points: they drink no potion and heals only by theirs
+    // hits, so the guides put leech first on their gear ("the most important option for mercenaries on their helms is life
     // steal": invenglobal.com/articles/15240; maxroll.gg/d2/resources/mercenary dresses every hireling in a leech helm,
     // Andariel's Visage or Vampire Gaze). 10 a percent makes Andariel's 10% worth about a polearm's damage.
     internal const double MercenaryLifeStealWorth = 10;
@@ -34,12 +34,12 @@ public sealed partial class GearEvaluator
         return MercenaryNeeds();
     }
 
-    // A fighter with no build: the Barbarian's needs before he had a build (no skills, no pages, no element, not a caster).
+    // A fighter with no build: the Barbarian's needs before they had a build (no skills, no pages, no element, not a caster).
     internal GearNeeds MercenaryNeeds()
     {
-        // (Asked again for every item weighed for him: the hirelings' table looked through each time took 55 ms of the wishes.)
-        // (He goes where she goes: the resistances the monsters ahead hurt with weigh for him as for her.)
-        var resist = _hers?.Needs.Resist ?? ResistWorth.Usual;
+        // (Asked again for every item weighed for them: the hirelings' table looked through each time took 55 ms of the wishes.)
+        // (They go where the character goes: the resistances the monsters ahead hurt with weigh for them as for them.)
+        var resist = _theirs?.Needs.Resist ?? ResistWorth.Usual;
         var asked = (_mercenary.Kind, _mercenary.Level, _act, Difficulty, resist);
         if (_mercenaryNeeds is { } known && _mercenaryAsked == asked)
             return known;

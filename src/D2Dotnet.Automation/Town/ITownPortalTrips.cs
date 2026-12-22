@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Town;
 // role keeps the reads (the scrolls carried) and forgetting the portal.
 
 /// <summary>
-/// What a journey reads of her town portals: the scrolls carried, and the way back forgotten. The trips themselves are the
+/// What a journey reads of their town portals: the scrolls carried, and the way back forgotten. The trips themselves are the
 /// commands <see cref="TakePortalHome"/> and <see cref="TakePortalBack"/>.
 /// </summary>
 /// <remarks>

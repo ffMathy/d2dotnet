@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// One to kill first (one that raises the others, or curses her), with its pack or a wall between or too far off: a hop to where it can be shot, clear of the
+/// One to kill first (one that raises the others, or curses them), with its pack or a wall between or too far off: a hop to where it can be shot, clear of the
 /// pack. Only a walk was thought of before, and a walk into a pack is not taken: in Tal Rasha's Tomb six fights with an
 /// Unraveler ended with no shot at it, and it raised its Burning Dead meanwhile.
 /// </summary>
@@ -33,7 +33,7 @@ public sealed class ToTheRaiser : IFightTactic
     /// <summary>Hops through <paramref name="movement"/> to the landings of <paramref name="reach"/>.</summary>
     /// <param name="monsters">Which monsters raise others.</param>
     /// <param name="reach">Where it can be shot from.</param>
-    /// <param name="attack">Whether her attack stops at the first it meets (a Meteor needs no free line).</param>
+    /// <param name="attack">Whether their attack stops at the first it meets (a Meteor needs no free line).</param>
     /// <param name="movement">The hop.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="logger">The log lines.</param>
@@ -57,7 +57,7 @@ public sealed class ToTheRaiser : IFightTactic
         ArgumentNullException.ThrowIfNull(context);
         var (player, raiser, grid, session) = (context.Player, context.Target, context.Grid, context.Session);
         // (Every one the target's choice puts first through this reach (MonsterQueries.KillFirstRank: makers, and those that curse
-        // her), not only summoners: an Oblivion Knight 27 off was picked again and again, Approach would not walk to it with a
+        // them), not only summoners: an Oblivion Knight 27 off was picked again and again, Approach would not walk to it with a
         // Doom Knight in range, and no hop was taken; cursed, 100 % to 57 %, the Chaos Sanctuary, run3588 22:46:40-22:46:43.)
         if (session.RaiserHops >= MostHops || _monsters.KillFirstRank(raiser) == 0 || _reach.ShotFrom(player, raiser, grid))
             return TacticResult.Pass;
@@ -65,8 +65,8 @@ public sealed class ToTheRaiser : IFightTactic
         if (inRange && !_attack.StopsAtFirstHit(player, raiser) || _reach.Landing(player, raiser, grid) is not { } to)
             return TacticResult.Pass;
         session.RaiserHops++;
-        var why = _monsters.MakerRank(raiser) > 0 || _monsters.IsSummoner(raiser) ? "which raises the others" : MonsterQueries.SpreadsAura(raiser) && !_monsters.LaysCurses(raiser) ? "whose aura is on her" : "which curses her";
-        await Steps.MarkAsync($"hopping to where she can shoot {session.Said}, {why}", cancellationToken).ConfigureAwait(false);
+        var why = _monsters.MakerRank(raiser) > 0 || _monsters.IsSummoner(raiser) ? "which raises the others" : MonsterQueries.SpreadsAura(raiser) && !_monsters.LaysCurses(raiser) ? "whose aura is on them" : "which curses them";
+        await Steps.MarkAsync($"hopping to where the character can shoot {session.Said}, {why}", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
         CombatLog.Line(_logger, $"Hopped to {to} for a shot at {session.Name} {session.Id.Value}, {why} ({(inRange ? "one of them stood between" : "it was out of reach")}, {player.Position.DistanceTo(raiser.Position):0} away): {to.DistanceTo(raiser.Position):0} from it now.");

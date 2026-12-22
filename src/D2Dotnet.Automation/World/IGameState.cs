@@ -24,13 +24,13 @@ public interface IGameState
     /// <exception cref="AutomationStoppedException">No game is running ("Not in a game any more."): there is no player to read.</exception>
     MainPlayer Player { get; }
 
-    /// <summary>The living monsters round her.</summary>
+    /// <summary>The living monsters round them.</summary>
     IReadOnlyList<Monster> Monsters { get; }
 
-    /// <summary>Her items, and the ground's, the belt's, the stash's, the cube's.</summary>
+    /// <summary>Their items, and the ground's, the belt's, the stash's, the cube's.</summary>
     Inventory Inventory { get; }
 
-    /// <summary>The objects round her (chests, shrines, doors, waypoints...).</summary>
+    /// <summary>The objects round them (chests, shrines, doors, waypoints...).</summary>
     IReadOnlyList<GameObject> Objects { get; }
 
     /// <summary>The status of every quest.</summary>

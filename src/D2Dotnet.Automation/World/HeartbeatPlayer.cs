@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.World;
 // player. (AddWindowsGameInput's HeartbeatPlayer does the same for the Windows roles.)
 
 /// <summary>
-/// Her, read afresh at a safe point: the game state invalidated, a heartbeat (its guards run: End, the death, the arrival,
+/// Them, read afresh at a safe point: the game state invalidated, a heartbeat (its guards run: End, the death, the arrival,
 /// the stuck watchdog), and the player that beat read.
 /// </summary>
 /// <remarks>
@@ -21,7 +21,7 @@ public sealed class HeartbeatPlayer
     private readonly IGameState _state;
     private readonly Heartbeat _heartbeat;
 
-    /// <summary>Her read through <paramref name="heartbeat"/>, over <paramref name="state"/>.</summary>
+    /// <summary>Their read through <paramref name="heartbeat"/>, over <paramref name="state"/>.</summary>
     /// <param name="state">The game state the heartbeat reads (invalidated before each read).</param>
     /// <param name="heartbeat">The heartbeat whose guards check each read.</param>
     public HeartbeatPlayer(IGameState state, Heartbeat heartbeat)
@@ -31,11 +31,11 @@ public sealed class HeartbeatPlayer
         (_state, _heartbeat) = (state, heartbeat);
     }
 
-    /// <summary>The main player read anew, after the heartbeat's guards checked her.</summary>
-    /// <exception cref="AutomationInterruptedException">A guard interrupted (End pressed, she died, she is stuck), or no game runs.</exception>
+    /// <summary>The main player read anew, after the heartbeat's guards checked them.</summary>
+    /// <exception cref="AutomationInterruptedException">A guard interrupted (End pressed, the character died, the character is stuck), or no game runs.</exception>
     public MainPlayer Player()
     {
-        // Inside a beat (a guard reading her): that beat's player, not a beat inside the beat.
+        // Inside a beat (a guard reading them): that beat's player, not a beat inside the beat.
         if (Heartbeat.CurrentOnThisThread is { } current)
             return current.Player;
         _state.Invalidate();

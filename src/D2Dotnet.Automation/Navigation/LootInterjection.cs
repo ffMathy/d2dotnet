@@ -19,7 +19,7 @@ public sealed class LootInterjection : IInterjection
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
@@ -43,7 +43,7 @@ public sealed class LootInterjection : IInterjection
 
     /// <summary>Unless a door is being opened: the pick-up looks for itself.</summary>
     // (Not while a door is being opened: the walk up to it is on its way somewhere, and the detour may need that door. The
-    // walk to a door between her and a Banished went to a chest behind it, stood 15 s at it, "Blocked: going round", as the
+    // walk to a door between them and a Banished went to a chest behind it, stood 15 s at it, "Blocked: going round", as the
     // door being opened is skipped by the stuck handler and the path's doors; 34 s in all, run3821 22:29:39-22:30:25,
     // 21 December 2026.)
     public bool Wants(InterjectionContext context) => Doors is not { Opening: true };

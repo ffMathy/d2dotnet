@@ -14,7 +14,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Tests.Navigation;
 
 /// <summary>
-/// The game as the doors, warps, seams and waits of stage 31 read it: her (the movement fake's, or set here), the
+/// The game as the doors, warps, seams and waits of stage 31 read it: them (the movement fake's, or set here), the
 /// objects, monsters and warps in sight, and the menus (the loading screen). <see cref="OnRead"/> runs before each read.
 /// </summary>
 internal sealed class NavWorld : IGameReadSource

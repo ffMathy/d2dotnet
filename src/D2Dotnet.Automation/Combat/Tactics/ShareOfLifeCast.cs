@@ -3,8 +3,8 @@ using D2Dotnet.Automation.World;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// The profile's skill that takes a share of the life round her (Static Field), after every step back from a danger and
-/// before her attack: a boss in its reach, or a pack that resists her. She never walks up to one for it.
+/// The profile's skill that takes a share of the life round them (Static Field), after every step back from a danger and
+/// before their attack: a boss in its reach, or a pack that resists them. The character never walks up to one for it.
 /// </summary>
 public sealed class ShareOfLifeCast : IFightTactic
 {

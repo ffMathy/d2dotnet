@@ -18,12 +18,12 @@ namespace D2Dotnet.Automation.Farming;
 // verbatim. Its statics (the request, the target, the farming) are the IFundsRequests blackboard's; its constants and
 // spots GoldFarmOptions'; bot.NoPotions, ObjectReach and PickupReach are set and put back through the FarmingMode.
 // Stage 69 (step 17): the ILegacyFarming seam is retired; the roles it forwarded to are the FarmRoles (the reads, the act's
-// map, the travel, the explore, the pick-up, the new game), her read, the waypoints on record and the town visit.
+// map, the travel, the explore, the pick-up, the new game), their read, the waypoints on record and the town visit.
 
 /// <summary>When and where gold is farmed.</summary>
 public sealed class GoldFarmOptions
 {
-    /// <summary>What repairs and potions take of her when she is broke.</summary>
+    /// <summary>What repairs and potions take of them when the character is broke.</summary>
     public const int DefaultStopAt = 5_000;
 
     // Everything waits for gold below 1,000 past level 10 (quests, rewards, waypoints): no repair, no potion.
@@ -31,18 +31,18 @@ public sealed class GoldFarmOptions
     /// <summary>Farming starts below this much gold (carried and stashed).</summary>
     public int StartBelow { get; set; } = 1_000;
 
-    /// <summary>What she is to have for repairs and potions when broke (how far it is farmed: <see cref="FundsGoal"/>).</summary>
+    /// <summary>What the character is to have for repairs and potions when broke (how far it is farmed: <see cref="FundsGoal"/>).</summary>
     public int StopAt { get; set; } = DefaultStopAt;
 
     /// <summary>Not below this level.</summary>
     public int FromLevel { get; set; } = 11;
 
     /// <summary>
-    /// How far a spot's monsters are under her level at the least: far enough to be easy, as no potions are bought for the
+    /// How far a spot's monsters are under their level at the least: far enough to be easy, as no potions are bought for the
     /// farming. (It was 2, the guides' margin for players drinking them. Sorceress, Nightmare: level 58 against the tombs'
     /// 49, some 1,200 rounds in a row cut short and several deaths; against the Sewers' 43 and the Pit's 39, paid.)
     /// </summary>
-    public int BelowHer { get; set; } = 12;
+    public int BelowCharacter { get; set; } = 12;
 
     /// <summary>Rounds in a row that earned too little (<see cref="EarnsAtLeast"/>) after which a spot is passed over for an easier one.</summary>
     public int PoorRounds { get; set; } = 2;
@@ -91,12 +91,12 @@ public sealed class GoldFarmOptions
 /// <summary>
 /// Gold farming: with less than <see cref="GoldFarmOptions.StartBelow"/> gold (carried and stashed) from
 /// <see cref="GoldFarmOptions.FromLevel"/>, or a purchase asked for through <see cref="IFundsRequests"/>, the guide's
-/// farming spots of her difficulty are cleared (their loot picked up and sold) until she has the target. Nothing else goes
-/// on meanwhile: broke, she cannot repair or buy potions (a broken shield, an empty belt, 17 gold). The spot is the
-/// guides' one with the highest monster level she can clear (her level less <see cref="GoldFarmOptions.BelowHer"/>), the lowest when none is: items and gold
+/// farming spots of their difficulty are cleared (their loot picked up and sold) until the character has the target. Nothing else goes
+/// on meanwhile: broke, the character cannot repair or buy potions (a broken shield, an empty belt, 17 gold). The spot is the
+/// guides' one with the highest monster level the character can clear (their level less <see cref="GoldFarmOptions.BelowCharacter"/>), the lowest when none is: items and gold
 /// drops grow with the monster level, and selling items is the guides' main source of gold (Touch, Tap, Play, "How to
 /// Farm Gold"). A spot that does not pay (rounds in a row cut short that earned nothing) is passed over for the next
-/// easier one until she levels: what she can clear depends on her gear, her mercenary and her potions, not on the
+/// easier one until the character levels: what the character can clear depends on their gear, their mercenary and their potions, not on the
 /// level alone. A new game between rounds brings the monsters back.
 /// </summary>
 public sealed partial class GoldFarmRun : IFundsActivity
@@ -106,7 +106,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
     /// <summary>The hunt, its time and its tally (null: none told).</summary>
     public GoldHunt? Hunt { get; init; }
 
-    /// <summary>What a town visit needs of her gold: under it she is broke whatever <see cref="GoldFarmOptions.StartBelow"/> says, and is farmed for twice it.</summary>
+    /// <summary>What a town visit needs of their gold: under it the character is broke whatever <see cref="GoldFarmOptions.StartBelow"/> says, and is farmed for twice it.</summary>
     public Upkeep? Upkeep { get; init; }
 
     private readonly FarmRoles _roles;
@@ -119,22 +119,22 @@ public sealed partial class GoldFarmRun : IFundsActivity
     private readonly GoldFarmOptions _options;
     private readonly ILogger _logger;
 
-    // The poor rounds in a row by spot (its first area), counted at this level of hers on this difficulty.
+    // The poor rounds in a row by spot (its first area), counted at this level of theirs on this difficulty.
     private readonly Dictionary<AreaId, int> _poorRounds = [];
     private (Difficulty Difficulty, int Level) _countedAt;
 
-    // Her gold when last read, for the title.
+    // Their gold when last read, for the title.
     private int _held;
 
-    // The round before: its spot, the gold she had at its start, and whether it was cleared to the end.
+    // The round before: its spot, the gold the character had at its start, and whether it was cleared to the end.
     private (AreaId Spot, int Gold, bool Cleared)? _lastRound;
 
     /// <summary>A gold farm run through <paramref name="roles"/>, answering <paramref name="funds"/>.</summary>
     /// <param name="roles">The reads, the travel, the explore, the pick-up and the new game.</param>
-    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
-    /// <param name="waypoints">The acts she has been in.</param>
+    /// <param name="player">Them, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="waypoints">The acts the character has been in.</param>
     /// <param name="bus">The commands' bus: the town visit after a round (the loot sold).</param>
-    /// <param name="mode">The field's settings while she farms.</param>
+    /// <param name="mode">The field's settings while the character farms.</param>
     /// <param name="data">The levels' acts and monster levels.</param>
     /// <param name="funds">The purchases waiting for gold.</param>
     /// <param name="options">When and where gold is farmed.</param>
@@ -175,8 +175,8 @@ public sealed partial class GoldFarmRun : IFundsActivity
         if (_roles.Reader.ReadMainPlayer() is not { } player || player.Level < _options.FromLevel)
             return true;
         var gold = Gold();
-        // Broke: what she pays for then is the repairs and potions.
-        // (Under her upkeep the shops sell her no potions: run 3552, 2,752 gold in Hell, farming only under 1,000, and an empty belt.)
+        // Broke: what the character pays for then is the repairs and potions.
+        // (Under their upkeep the shops sell them no potions: run 3552, 2,752 gold in Hell, farming only under 1,000, and an empty belt.)
         var upkeep = Upkeep?.Gold() ?? 0;
         if (!_funds.Farming && _funds.Open is null && gold < Math.Max(_options.StartBelow, upkeep))
             _funds.Request(Math.Max(_options.StopAt, 2 * upkeep), "repairs and potions");
@@ -220,7 +220,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
                 await _bus.InvokeAsync(new Navigation.ExploreLevel(Enough), cancellationToken).ConfigureAwait(false);
                 await _steps.MarkAsync("picking up what lies about", cancellationToken).ConfigureAwait(false);
                 await _bus.InvokeAsync(new Interaction.PickUpNearby(30), cancellationToken).ConfigureAwait(false);
-                // (What she farms for is paid for: no further. Looked at after the round only, she cleared two more levels of
+                // (What the character farms for is paid for: no further. Looked at after the round only, the character cleared two more levels of
                 // the Sewers with 43,000 of the 26,230 wanted, and left the game on low life there.)
                 if (Enough())
                     break;
@@ -248,10 +248,10 @@ public sealed partial class GoldFarmRun : IFundsActivity
         }
     }
 
-    // True once her gold is what is farmed for.
+    // True once their gold is what is farmed for.
     private bool Enough() => Gold() >= _funds.Target;
 
-    // Her gold, carried and stashed.
+    // Their gold, carried and stashed.
     private int Gold()
     {
         var inventory = _roles.Reader.ReadInventory();
@@ -268,7 +268,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
     private double Pays(AreaId[] spot) =>
         spot.Sum(a => (_data.Levels.Find(a)?.LeaderPacksIn(_roles.Act.Act.Difficulty) ?? 0) * MonsterLevel(a)) / (spot.Length + 1);
 
-    // The guide's spot that pays the most among those she can clear, at least two acts below the latest she has reached
+    // The guide's spot that pays the most among those the character can clear, at least two acts below the latest the character has reached
     // (easy there: no potions needed); the lowest when none is.
     private AreaId[] Spot()
     {
@@ -279,7 +279,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
             .OrderBy(s => MonsterLevel(s[0])).ToList();
         if (spots.Count == 0)
             spots = _options.Spots[_roles.Act.Act.Difficulty].OrderBy(s => MonsterLevel(s[0])).ToList();
-        return spots.OrderBy(Pays).LastOrDefault(s => MonsterLevel(s[0]) <= level - _options.BelowHer && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds) ?? spots[0];
+        return spots.OrderBy(Pays).LastOrDefault(s => MonsterLevel(s[0]) <= level - _options.BelowCharacter && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds) ?? spots[0];
     }
 
     // The round before judged once its loot is sold (the town visit before this round): one cut short that earned nothing
@@ -306,7 +306,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
 
         var poor = _poorRounds[last.Spot] = _poorRounds.GetValueOrDefault(last.Spot) + 1;
         Log(_logger, $"The round in {last.Spot} was cut short and earned {earned} gold ({poor} in a row)"
-            + $"{(poor >= _options.PoorRounds ? ": an easier spot until she levels, when there is one" : "")}.");
+            + $"{(poor >= _options.PoorRounds ? ": an easier spot until the character levels, when there is one" : "")}.");
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

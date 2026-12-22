@@ -6,19 +6,19 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Town;
 
 /// <summary>
-/// What a town visit needs of her gold: the smith's reserve and a full belt of the potions her difficulty's shops sell. The
-/// one answer to "can she afford to go on as she is": gold below it buys her no potions, so nothing else (a mercenary brought
-/// back) may take her below it, and gold is farmed when she is under it.
+/// What a town visit needs of their gold: the smith's reserve and a full belt of the potions their difficulty's shops sell. The
+/// one answer to "can the character afford to go on as the character is": gold below it buys them no potions, so nothing else (a mercenary brought
+/// back) may take them below it, and gold is farmed when the character is under it.
 /// </summary>
-/// <param name="plan">Her belt's layout.</param>
-/// <param name="reader">The item table's costs and her belt's rows.</param>
-/// <param name="act">Which difficulty she plays.</param>
-/// <param name="costs">What her repairs cost, kept back for the next (none: nothing kept back).</param>
-// (Run 3552, Hell: the mercenary brought back for 35,677 of her 44,649 gold; with 2,752 left, under the 3,000 the shops keep
-// for repairs, no potion was bought, gold was farmed only under 1,000, and she went to the Hellforge with no healing potion.)
+/// <param name="plan">Their belt's layout.</param>
+/// <param name="reader">The item table's costs and their belt's rows.</param>
+/// <param name="act">Which difficulty the character plays.</param>
+/// <param name="costs">What their repairs cost, kept back for the next (none: nothing kept back).</param>
+// (Run 3552, Hell: the mercenary brought back for 35,677 of their 44,649 gold; with 2,752 left, under the 3,000 the shops keep
+// for repairs, no potion was bought, gold was farmed only under 1,000, and the character went to the Hellforge with no healing potion.)
 public sealed class Upkeep(IRestockPlan plan, GameReader reader, IActMap act, RepairCosts? costs = null)
 {
-    /// <summary>Her gold, carried and stashed, that a town visit needs: the repair reserve and a belt of potions.</summary>
+    /// <summary>Their gold, carried and stashed, that a town visit needs: the repair reserve and a belt of potions.</summary>
     public int Gold()
     {
         var rows = reader.ReadInventory().Belt.Rows;
@@ -34,7 +34,7 @@ public sealed class Upkeep(IRestockPlan plan, GameReader reader, IActMap act, Re
     /// <param name="type">The potion's kind.</param>
     /// <param name="difficulty">The difficulty.</param>
     /// <param name="cost">The table's cost of an item.</param>
-    // (Hell's shops sell Super potions, Nightmare's Greater ones and Normal's late acts plain ones; she paid 450 to 500 for a
+    // (Hell's shops sell Super potions, Nightmare's Greater ones and Normal's late acts plain ones; the character paid 450 to 500 for a
     // Super Healing and 900 to 1,000 for a Super Mana Potion, of table costs 500 and 1,000.)
     public static int PotionCost(PotionType type, Difficulty difficulty, Func<ItemId, int> cost)
     {

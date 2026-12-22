@@ -21,7 +21,7 @@ namespace D2Dotnet.Automation.Interaction;
 // Steps.Panels.INpcDialogOpener, which this implements (stage 69, step 6: was the ILegacyNpcDialog seam the bot forwarded
 // here; a panel may not call up into L3), and so does the new-game path (Session.GameSessionManager, was ILegacySession);
 // the waypoints' CloseDialog still came through ILegacyNavigation then (this travels, the travel takes waypoints, a waypoint
-// that did not take her closes the dialog).
+// that did not take their closes the dialog).
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the click on
 // an NPC the IUnitClicks' ClickAsync (the UnitRef the bot made of the seam's arguments), the failure the ProofTrail's; the
 // waypoints close a dialog through INpcDialogOpener (Lazy), which this implements.
@@ -35,7 +35,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
@@ -53,8 +53,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     private readonly ILogger _logger;
 
     // Where each NPC was last seen on a town's map (kept with the map itself, so a new map of the town starts afresh): the
-    // first place to look for one out of sight. (Larzuk has no preset of his own, so only the town's centre was left, 75 from
-    // his smithy, and every look ended there at once: "Could not open Larzuk's dialog" four times in five minutes, run3712
+    // first place to look for one out of sight. (Larzuk has no preset of their own, so only the town's centre was left, 75 from
+    // their smithy, and every look ended there at once: "Could not open Larzuk's dialog" four times in five minutes, run3712
     // 18:21-18:25, 20 December 2026.)
     private readonly ConditionalWeakTable<MapLevel, Dictionary<MonsterId, Point>> _seen = [];
 
@@ -62,8 +62,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     public PanelCloser? Panels { get; init; }
 
     /// <summary>NPCs talked to through <paramref name="clicks"/>.</summary>
-    /// <param name="player">Her, read afresh at a safe point.</param>
-    /// <param name="grid">The level's grid where she stands.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
+    /// <param name="grid">The level's grid where the character stands.</param>
     /// <param name="act">The act's map (the level's NPC presets).</param>
     /// <param name="clicks">The click on an NPC, through the game's memory.</param>
     /// <param name="proof">The failure, pictured, and the trail's screenshot.</param>
@@ -106,7 +106,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     /// not open.
     /// </summary>
     // (The task "talking to …": the speech's step ends with the talk, as the task closes: "listening to Jerhyn" stood on the
-    // panel while she walked to Meshif and sailed, 17 December 2026.)
+    // panel while the character walked to Meshif and sailed, 17 December 2026.)
     public async Task<bool> TalkToAsync(MonsterId npc, int speech = 2, CancellationToken cancellationToken = default) =>
         // (A run of its own: the step shown before it comes back after it.)
         (await Steps.RunForAsync(ct => TalkToCoreAsync(npc, speech, ct), cancellationToken: cancellationToken).ConfigureAwait(false)).Value!;
@@ -120,7 +120,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     private async Task<bool> TalkToCore(MonsterId npc, int speech, CancellationToken cancellationToken)
     {
         // (A quest speech, the click starting it, is enough: Tyrael has no menu, and Jerhyn after Duriel was clicked
-        // three times through his speech, each click cutting it, and the Seven Tombs were never done.)
+        // three times through their speech, each click cutting it, and the Seven Tombs were never done.)
         if (!await OpenDialogCore(npc, speechIsEnough: speech > 2, cancellationToken).ConfigureAwait(false))
             return false;
         // Their menu up: no speech began, so there is none to let run (a quest the talk moves on moved at the click). Only a
@@ -170,7 +170,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
         var level = _act.Act[Player().Area];
         // A click that started the NPC's quest speech instead of the menu (a text box at the top, no menu: Akara after
-        // the Forgotten Tower, Cain after Tristram): the next click, from where she stands, opens the menu.
+        // the Forgotten Tower, Cain after Tristram): the next click, from where the character stands, opens the menu.
         var spoke = false;
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
@@ -184,8 +184,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                     .Concat(level.Presets.Where(p => p.Kind == PresetKind.Object
                         && Enum.GetName((ObjectId)p.ClassId) is { } name && name.StartsWith(npc.ToString(), StringComparison.Ordinal)
                         // (Or a place holder: Jerhyn stands at JerhynPlaceHolder1 before the palace and at 2 inside it once it
-                        // is open, and after Duriel he was looked for at the town's centre, 17 December 2026.)
-                        // (And Larzuk's: LarzukGreeting where he meets her, LarzukStandard by his forge; with neither he was looked
+                        // is open, and after Duriel they were looked for at the town's centre, 17 December 2026.)
+                        // (And Larzuk's: LarzukGreeting where they meet them, LarzukStandard by their forge; with neither they were looked
                         // for at the town's centre, round and round, run3784, 14:40, 21 December 2026.)
                         && (name.Contains("Position", StringComparison.Ordinal) || name.Contains("PlaceHolder", StringComparison.Ordinal)
                             || name.EndsWith("Greeting", StringComparison.Ordinal) || name.EndsWith("Standard", StringComparison.Ordinal)))
@@ -224,11 +224,11 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
             // NPCs wander: aim at where they are now, at heights up their body, and click once the game says the NPC
             // is under the cursor (a click on the ground beside them walks instead).
-            // The click once she stands: the walk up ends with her still in her stride and its last move key on its way, and
+            // The click once the character stands: the walk up ends with them still in their stride and its last move key on its way, and
             // a click then was not taken (run2943: 6 of some 55 first clicks after a walk-up, Lysander, Fara, Drognan, Elzix,
-            // Greiz, each with her standing 2 away afterwards in her town stance, not walked up, no menu; the next click, from
-            // where she stood, opened it at once; the same at Akara, Kashya, Charsi, Drehya, Malah, Larzuk... in the runs
-            // before). She stands a frame or two after the walk; StopCap caps it.
+            // Greiz, each with their standing 2 away afterwards in their town stance, not walked up, no menu; the next click, from
+            // where the character stood, opened it at once; the same at Akara, Kashya, Charsi, Drehya, Malah, Larzuk... in the runs
+            // before). The character stands a frame or two after the walk; StopCap caps it.
             await Steps.MarkAsync($"clicking {npc}", cancellationToken).ConfigureAwait(false);
             var walkedUp = Player().Mode;
             await _clock.PollAsync(() => Player().IsIdle, StopCap, "OpenDialog.Stop", cancellationToken).ConfigureAwait(false);
@@ -254,8 +254,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                     flagsCame.UnionWith(_reader.ReadPanelFlagsSet().Where(f => !flagsBefore.Contains(f)));
                     // Standing beside the NPC with no menu: the click was not taken (or began their speech); clicked again
                     // at once rather than after 4 s and a walk to another side (24 s at Cain). The game shows a click not
-                    // taken at once: one on an NPC either walks her up to them or, in reach, opens the menu within a few
-                    // frames. So: she never left the spot the click found her on, standing, for NotTakenAfter. A speech
+                    // taken at once: one on an NPC either walks them up to them or, in reach, opens the menu within a few
+                    // frames. So: the character never left the spot the click found them on, standing, for NotTakenAfter. A speech
                     // begun cannot be told from that in the game's memory, so a talk that may end on the speech
                     // (speechIsEnough), and a walk up that ended without a menu, still give it SpeechAfter. (Was 1.2 s for
                     // every click: 1.2 s standing at each one not taken, run2943.)
@@ -272,19 +272,19 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 }
 
                 // Taken for a click not taken, but the menu may only be slow: up to a speech's time more before giving up. (Run3752 00:27:43-44: three clicks on Meshif, each "no
-                // dialog in 330 ms, never moved", the trail's pictures of 00:27:44 showing his menu open; she took Act 2's
+                // dialog in 330 ms, never moved", the trail's pictures of 00:27:44 showing their menu open; the character took Act 2's
                 // last quest up again for it, ten minutes. The Barbarian and the Warlock likewise, at 02:40 and 13:07.)
                 // (Before the last click only: at every other one a click truly not taken waited 880 ms for nothing, Asheara
                 // at run3754 00:45:36.)
                 if (spoke && !moved && !speechIsEnough && attempt == Attempts - 1
                     && await _clock.UntilAsync(() => _reader.ReadMenus().NpcInteract, SpeechAfter - NotTakenAfter, "OpenDialog.Late", cancellationToken).ConfigureAwait(false))
-                    Log($"{npc}: the menu came late, {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click, from where she stood.");
+                    Log($"{npc}: the menu came late, {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click, from where the character stood.");
 
                 if (_reader.ReadMenus().NpcInteract)
                 {
                     // (How long the game took, to check NotTakenAfter against: logged only when it was slower than that.)
                     if (Now() - clickedAt > NotTakenAfter)
-                        Log($"{npc}: the dialog opened {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click ({(moved ? "she walked up" : "from where she stood")}){Came(flagsCame)}.");
+                        Log($"{npc}: the dialog opened {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click ({(moved ? "the character walked up" : "from where the character stood")}){Came(flagsCame)}.");
                     // (What the talk is for is shown again once the menu is up: the runner puts it back as the task ends.)
                     return true;
                 }
@@ -297,8 +297,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 }
 
                 // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)
-                Log($"{npc}: clicked, but no dialog in {(Now() - clickedAt).TotalMilliseconds:F0} ms ({(spoke ? moved ? "she walked up and stood" : "the click not taken: she never moved" : "gave up")}); "
-                    + $"after the walk her mode {walkedUp}, at the click {before.Mode} at {before.Position}{Came(flagsCame)}, panel flags up now: [{string.Join(", ", _reader.ReadPanelFlagsSet().Select(f => $"0x{f:X2}"))}], menus {_reader.ReadMenus()}, now {Player().Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, her mode {Player().Mode}.");
+                Log($"{npc}: clicked, but no dialog in {(Now() - clickedAt).TotalMilliseconds:F0} ms ({(spoke ? moved ? "the character walked up and stood" : "the click not taken: the character never moved" : "gave up")}); "
+                    + $"after the walk their mode {walkedUp}, at the click {before.Mode} at {before.Position}{Came(flagsCame)}, panel flags up now: [{string.Join(", ", _reader.ReadPanelFlagsSet().Select(f => $"0x{f:X2}"))}], menus {_reader.ReadMenus()}, now {Player().Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, their mode {Player().Mode}.");
                 _proof.Proof($"{npc}-no-dialog");
             }
             else
@@ -319,16 +319,16 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     // How many clicks an NPC is given before the dialog is given up.
     private const int Attempts = 4;
 
-    // A click on an NPC not taken: she has neither moved nor got the menu after this. In reach the menu comes a server
+    // A click on an NPC not taken: the character has neither moved nor got the menu after this. In reach the menu comes a server
     // frame after the click (single player: the client's packet read the next frame, the answer the one after), out of
-    // reach she starts walking the frame after; 8 frames is twice the slowest of those with room for a busy frame.
+    // reach the character starts walking the frame after; 8 frames is twice the slowest of those with room for a busy frame.
     private static readonly TimeSpan NotTakenAfter = 8 * GameFrame;
 
     // A click that may have begun the NPC's quest speech: the memory shows no sign of one, so it is given this before the
     // next click (the old wait for every click, kept for these).
     private static readonly TimeSpan SpeechAfter = TimeSpan.FromSeconds(1.2);
 
-    // Caps the wait for her to stand after the walk up: she stands a frame or two after the walk's last step; the cap
+    // Caps the wait for them to stand after the walk up: the character stands a frame or two after the walk's last step; the cap
     // only keeps a stance the reads miss from holding the click.
     private static readonly TimeSpan StopCap = 10 * GameFrame;
 

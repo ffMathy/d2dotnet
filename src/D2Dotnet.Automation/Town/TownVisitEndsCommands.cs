@@ -2,11 +2,11 @@ using D2Dotnet.Automation.Steps.Commands;
 
 namespace D2Dotnet.Automation.Town;
 
-/// <summary>Her corpse lying in town picked up, her gear with it.</summary>
+/// <summary>Their corpse lying in town picked up, their gear with it.</summary>
 public sealed record PickUpCorpseInTown : ITellsPanel
 {
     /// <inheritdoc/>
-    public string Doing => "picking up her corpse";
+    public string Doing => "picking up their corpse";
 }
 
 /// <summary>The commands run by <see cref="TownVisitEnds"/>.</summary>

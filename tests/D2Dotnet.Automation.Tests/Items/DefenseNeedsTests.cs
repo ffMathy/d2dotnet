@@ -34,20 +34,20 @@ public sealed class DefenseNeedsTests(ITestOutputHelper output)
     [GoldenFact]
     public void Two_classes_have_their_own_worth_of_it_whatever_they_wear()
     {
-        foreach (var her in new[] { ThreatAssessmentTests.Sorceress65(AreaId.Harrogath), ThreatAssessmentTests.Barbarian65(AreaId.Harrogath) })
+        foreach (var character in new[] { ThreatAssessmentTests.Sorceress65(AreaId.Harrogath), ThreatAssessmentTests.Barbarian65(AreaId.Harrogath) })
         {
             var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
             gear.Difficulty = Difficulty.Nightmare;
-            var life = her.BaseStats.GetValue(StatId.MaxLife) is { } most and > 0 ? most : 600;
-            var worth = gear.Needs(her).Defense;
-            output.WriteLine($"{her.Class}: {string.Join(", ", new[] { 100, 300, 1000, 3000 }.Select(d => $"{d}: {worth.Of(d):F0}"))} of {life}");
+            var life = character.BaseStats.GetValue(StatId.MaxLife) is { } most and > 0 ? most : 600;
+            var worth = gear.Needs(character).Defense;
+            output.WriteLine($"{character.Class}: {string.Join(", ", new[] { 100, 300, 1000, 3000 }.Select(d => $"{d}: {worth.Of(d):F0}"))} of {life}");
             Assert.True(0 < worth.Of(300) && worth.Of(300) < worth.Of(1000) && worth.Of(1000) < life);
-            // (Each point of it saves less than the one before, past the first where her level alone would have them miss.)
+            // (Each point of it saves less than the one before, past the first where their level alone would have them miss.)
             Assert.True(worth.Of(3000) - worth.Of(2000) < worth.Of(1500) - worth.Of(500));
             // (Other gear on, the same answer.)
-            Assert.Same(worth, gear.Needs(her with { Stats = new StatList([.. her.Stats.Where(s => s.Id != StatId.Defense), new Stat(StatId.Defense, 4000)]) }).Defense);
+            Assert.Same(worth, gear.Needs(character with { Stats = new StatList([.. character.Stats.Where(s => s.Id != StatId.Defense), new Stat(StatId.Defense, 4000)]) }).Defense);
             // Other monsters, another worth.
-            Assert.NotEqual(worth.Of(300), gear.Needs(her with { Area = AreaId.PandemoniumFortress }).Defense.Of(300));
+            Assert.NotEqual(worth.Of(300), gear.Needs(character with { Area = AreaId.PandemoniumFortress }).Defense.Of(300));
         }
 
         // One who stands among them meets more swings than one who casts from afar.
@@ -69,14 +69,14 @@ public sealed class DefenseNeedsTests(ITestOutputHelper output)
 
         var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
         gear.Difficulty = Difficulty.Hell;
-        var his = gear.MercenaryNeeds(Him(MonsterId.Guard)).Defense;
-        var hers = gear.MercenaryNeeds(Him(MonsterId.Rogue2)).Defense;
-        output.WriteLine($"guard {his.Of(500):F0}, rogue {hers.Of(500):F0} for 500");
-        Assert.True(his.Of(500) > hers.Of(500) && hers.Of(500) > 0);
+        var them = gear.MercenaryNeeds(Them(MonsterId.Guard)).Defense;
+        var character = gear.MercenaryNeeds(Them(MonsterId.Rogue2)).Defense;
+        output.WriteLine($"guard {them.Of(500):F0}, rogue {character.Of(500):F0} for 500");
+        Assert.True(them.Of(500) > character.Of(500) && character.Of(500) > 0);
     }
 
     [GoldenFact]
-    public void Her_outfit_takes_the_defence_that_saves_more_than_the_life_beside_it()
+    public void Their_outfit_takes_the_defence_that_saves_more_than_the_life_beside_it()
     {
         // Two plates alike but for what one's defence and the other's life save: the weighing follows the needs, for a caster and a fighter.
         foreach (var characterClass in new[] { CharacterClass.Sorceress, CharacterClass.Barbarian })
@@ -92,5 +92,5 @@ public sealed class DefenseNeedsTests(ITestOutputHelper output)
         }
     }
 
-    private static Monster Him(MonsterId kind) => new() { Id = new UnitId(9), Class = kind, Stats = new StatList([new Stat(StatId.Level, 75), new Stat(StatId.Life, 100)]) };
+    private static Monster Them(MonsterId kind) => new() { Id = new UnitId(9), Class = kind, Stats = new StatList([new Stat(StatId.Level, 75), new Stat(StatId.Life, 100)]) };
 }

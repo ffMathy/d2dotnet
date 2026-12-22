@@ -41,8 +41,8 @@ public static class WindowsGameInputServiceCollectionExtensions
     /// without one.
     /// </param>
     /// <param name="playerPosition">
-    /// Where she stands, read afresh at each call. By default the game state's player after a heartbeat (as
-    /// <c>Bot.Player()</c> reads her): <see cref="IGameState"/> invalidated, a beat of the <see cref="Heartbeat"/>, the beat's player.
+    /// Where the character stands, read afresh at each call. By default the game state's player after a heartbeat (as
+    /// <c>Bot.Player()</c> reads them): <see cref="IGameState"/> invalidated, a beat of the <see cref="Heartbeat"/>, the beat's player.
     /// </param>
     public static IServiceCollection AddWindowsGameInput(this IServiceCollection services, IInputHook? hook,
         IProcessMemoryWriter? memory, Func<IServiceProvider, Func<Point>>? playerPosition = null)
@@ -59,10 +59,10 @@ public static class WindowsGameInputServiceCollectionExtensions
                 MemoryUnitTargeter.HoverAddress(sp.GetRequiredService<GameReader>()), sp.GetRequiredService<GameWindow>(),
                 position(sp), sp.GetRequiredService<IGameClock>())
             {
-                // Mode 10: casting (the game's player modes); how long, by her faster cast rate.
-                // (Her cast frames at the game's 25 a second: Players.CastingFrames.)
-                CastUnderWay = () => sp.GetRequiredService<GameReader>().ReadMainPlayer() is { Mode: 10 } her
-                    ? TimeSpan.FromSeconds(her.CastingFrames / 25.0) : null,
+                // Mode 10: casting (the game's player modes); how long, by their faster cast rate.
+                // (Their cast frames at the game's 25 a second: Players.CastingFrames.)
+                CastUnderWay = () => sp.GetRequiredService<GameReader>().ReadMainPlayer() is { Mode: 10 } character
+                    ? TimeSpan.FromSeconds(character.CastingFrames / 25.0) : null,
             });
             services.AddSingleton<IUnitTargeter>(sp => sp.GetRequiredService<MemoryUnitTargeter>());
         }
@@ -111,7 +111,7 @@ public static class WindowsGameInputServiceCollectionExtensions
         services.TryAddSingleton<IClientArea>(sp => sp.GetRequiredService<GameWindow>());
 
         // The skill selections (stage 69, step 5: was the SampleBot's SkillBinder): Attack made the left skill, its icon found
-        // in pictures of the window; her read as Bot.Player() reads her.
+        // in pictures of the window; their read as Bot.Player() reads them.
         services.AddSingleton(sp => new SkillSelection(sp.GetRequiredService<GameWindow>(), sp.GetRequiredService<IGameInput>(),
             sp.GetRequiredService<GameReader>(), HeartbeatPlayer(sp), sp.GetRequiredService<PanelCloser>(), sp.GetRequiredService<IGameClock>(),
             sp.GetService<ILogger<SkillSelection>>()));
@@ -119,7 +119,7 @@ public static class WindowsGameInputServiceCollectionExtensions
         return services;
     }
 
-    // Her, read as Bot.Player() reads her: the game state invalidated, a heartbeat, the beat's player.
+    // Them, read as Bot.Player() reads them: the game state invalidated, a heartbeat, the beat's player.
     // (The player returned is the beat's, the one its guards checked, as Bot.Player() returns it: another thread's wait may
     // move the generation on between the beat and a read of the state's player.)
     /// <summary>
@@ -152,7 +152,7 @@ public static class WindowsGameInputServiceCollectionExtensions
     private static Func<MainPlayer> HeartbeatPlayer(IServiceProvider services) =>
         new HeartbeatPlayer(services.GetRequiredService<IGameState>(), services.GetRequiredService<Heartbeat>()).Player;
 
-    // Where she stands, read the same way (stage 69, step 21: the beat's player, as the SampleBot gave it through Bot.Player()).
+    // Where the character stands, read the same way (stage 69, step 21: the beat's player, as the SampleBot gave it through Bot.Player()).
     private static Func<Point> HeartbeatPosition(IServiceProvider services)
     {
         var player = HeartbeatPlayer(services);

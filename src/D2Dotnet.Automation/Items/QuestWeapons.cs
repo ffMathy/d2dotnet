@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Items;
 // they went: RewardsQuest.Anvil, Act3's WearInHand and WearOldWeapon), moved verbatim with its wait names, its drop region
 // and accept button, and TownChores.SlotRects (the worn slots on the inventory panel), which the GearWearer reads
 // from here. The bot's static-free OldWeapon (stage 69: was Act3.OldWeapon) is this role's. What the bot gave it are the
-// roles it forwarded to: her (the heartbeat's read), the reader, the gear rules (Bot.Items, the GearEvaluator), the room
+// roles it forwarded to: them (the heartbeat's read), the reader, the gear rules (Bot.Items, the GearEvaluator), the room
 // made (the InventoryKeeper's MakeRoomForAsync and ClearCursorAsync), the panels closed, the inventory panel and the game's
 // panels' clicks (Bot.InventoryUi, Bot.Ui), the NPC's menu (Shop.ChooseOptionAsync: the ShopService's), the trail, the
 // quest items and the items left (the LootCollector's); the log's lines go through ILogger in the same words.
@@ -37,12 +37,12 @@ public interface IWeaponSwap
     Task<UnitId?> WearInHandAsync(ItemId item, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// <paramref name="old"/> (or, when it is not carried, the best weapon she carries) worn again instead of
+    /// <paramref name="old"/> (or, when it is not carried, the best weapon the character carries) worn again instead of
     /// <paramref name="instead"/> (or another quest's weapon in hand), which goes to the inventory, or is dropped when it
-    /// has no room. Nothing happens when she has another weapon in hand, unless <paramref name="old"/> is carried: a thing
-    /// picked up into her empty hand does not stand in for her own weapon.
+    /// has no room. Nothing happens when the character has another weapon in hand, unless <paramref name="old"/> is carried: a thing
+    /// picked up into their empty hand does not stand in for their own weapon.
     /// </summary>
-    /// <returns>True when a weapon of hers is in hand; false when none could be worn (ask again later).</returns>
+    /// <returns>True when a weapon of theirs is in hand; false when none could be worn (ask again later).</returns>
     Task<bool> WearOldWeaponAsync(ItemId instead = ItemId.KhalimsWill, UnitId? old = null, CancellationToken cancellationToken = default);
 }
 
@@ -90,10 +90,10 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
     private readonly ILogger _logger;
 
     /// <summary>The quests' equipment clicks.</summary>
-    /// <param name="player">Her, read afresh at a safe point (was the bot's Player).</param>
+    /// <param name="player">Them, read afresh at a safe point (was the bot's Player).</param>
     /// <param name="reader">The game's inventory, quest log and menus.</param>
     /// <param name="clock">The one wait.</param>
-    /// <param name="items">The gear rules (what slot an item takes, whether she can wear it, its score).</param>
+    /// <param name="items">The gear rules (what slot an item takes, whether the character can wear it, its score).</param>
     /// <param name="bus">The commands' bus: room made in the inventory for what is taken off (<see cref="MakeRoom"/>).</param>
     /// <param name="cursor">An item left on the cursor put back (the InventoryKeeper's).</param>
     /// <param name="panels">The panels closed with Escape.</param>
@@ -126,20 +126,20 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
 
     private bool Waiting(QuestId quest) => (_reader.ReadQuests().GetValueOrDefault(quest) & QuestStatus.RewardPending) != 0;
 
-    // An item she can wear that the giver takes onto the anvil, accepted: Charsi's imbue (a normal or superior one comes
+    // An item the character can wear that the giver takes onto the anvil, accepted: Charsi's imbue (a normal or superior one comes
     // back rare), Larzuk's sockets (one without sockets gets them), Anya's personalizing (a rare, set or unique one gets
-    // her name). Her worn armour or weapon of the kind is taken off for it when she carries none.
+    // their name). Their worn armour or weapon of the kind is taken off for it when the character carries none.
     // (The library's RewardsActivity asks it, as the IRewardAnvil, with the giver it read from the
     // same TownNpcs.RewardGivers.)
     /// <summary>
-    /// An item she can wear that fits handed to <paramref name="giver"/>'s anvil (the third row of the menu) and accepted;
+    /// An item the character can wear that fits handed to <paramref name="giver"/>'s anvil (the third row of the menu) and accepted;
     /// true when the reward is no longer waiting (or, for the imbue, a rare came back).
     /// </summary>
     public async Task<bool> AnvilAsync(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(fits);
         var player = _player.Player();
-        // (Larzuk's base may be the mercenary's polearm: she need not have the strength for it.)
+        // (Larzuk's base may be the mercenary's polearm: the character need not have the strength for it.)
         bool Imbuable(Item i) => fits(i) && _items.SlotOf(i) != GearSlot.None && !i.IsQuestItem
             && (quest == QuestId.Act5SiegeOnHarrogath || _items.CanWear(player, i));
         var inventory = _reader.ReadInventory();
@@ -177,7 +177,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
 
         if (item is null)
         {
-            Log(_logger, $"No item she can wear for {what}.");
+            Log(_logger, $"No item the character can wear for {what}.");
             return false;
         }
 
@@ -195,7 +195,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         await ClickItemAsync(() => _ui.ClickRightPanel(_inventory.CentreOf(now)), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
         await ClickItemAsync(() => _ui.ClickLeftPanel(DropRegion), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
         _proof.Proof($"{what}: the {item.Class}");
-        // The button: Charsi's at the panel's foot; Anya's Personalize sits higher (her panel is shorter: the click at
+        // The button: Charsi's at the panel's foot; Anya's Personalize sits higher (their panel is shorter: the click at
         // Charsi's fell below it, the boots stayed on the anvil). Charsi's first (on Anya's panel it is empty ground),
         // then the higher one while the reward still waits.
         var before = _reader.ReadInventory().Items.Select(i => i.Id).ToHashSet();
@@ -205,7 +205,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         foreach (var button in new[] { AcceptButton, (AcceptButton.X, 1073) })
         {
             // (What the anvil shows before and after its button, to find why Anya hands an item back with the reward still
-            // waiting: her panel was gone a second after the drop, run3791 15:49:31, 21 December 2026.)
+            // waiting: their panel was gone a second after the drop, run3791 15:49:31, 21 December 2026.)
             string Seen() => $"the anvil {(_reader.ReadMenus().Anvil ? "open" : "shut")}, the {item.Class} {_reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id)?.Location.ToString() ?? "gone"}, the reward {(Waiting(quest) ? "waiting" : "taken")}";
             Log(_logger, $"{what}: clicking the button at {button}: {Seen()}.");
             _ui.ClickLeftPanel(button);
@@ -216,7 +216,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
                 break;
         }
 
-        // (The item handed over is gone from her items once the giver has it: the imbued one comes back as a new unit.
+        // (The item handed over is gone from their items once the giver has it: the imbued one comes back as a new unit.
         // 500 ms caps it, the fixed wait it was.)
         await _clock.UntilAsync(() => !_reader.ReadInventory().Items.Any(i => i.Id == item.Id), TimeSpan.FromMilliseconds(500),
             "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
@@ -225,7 +225,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         if (quest != QuestId.Act1ToolsOfTheTrade)
         {
             Log(_logger, Waiting(quest) ? $"{what}: the {item.Class} handed over, the reward still waiting." : $"{what}: the {item.Class} is done.");
-            // (What she took off for it is worn again: the ring and the circlet she took off for Anya stayed in her bag,
+            // (What the character took off for it is worn again: the ring and the circlet the character took off for Anya stayed in their bag,
             // run3790-3791, 21 December 2026.)
             if (Waiting(quest))
                 await _bus.InvokeAsync(new WearUpgrades(), cancellationToken).ConfigureAwait(false);
@@ -240,20 +240,20 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
     }
 
     /// <summary>
-    /// The weapon worn before Khalim's Will back in its slot (the will is no use once the orb is smashed: she went to
+    /// The weapon worn before Khalim's Will back in its slot (the will is no use once the orb is smashed: the character went to
     /// Mephisto with it in hand); the will into the inventory, or dropped when it has no room, and left once its quest is
-    /// done. True when a weapon of hers is in hand.
+    /// done. True when a weapon of theirs is in hand.
     /// </summary>
     // (Stage 53 of the architecture's migration: the library's EquipmentService passes the weapon it kept on disk as old. This role
     // kept it a second time, in OldWeapon, until the EquipmentService was the only one to ask for it back.)
     public async Task<bool> WearOldWeaponAsync(ItemId instead = ItemId.KhalimsWill, UnitId? old = null, CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
-        if (!NeedsHerWeapon(inventory.Items, instead, _items.SlotOf, old))
+        if (!NeedsOwnWeapon(inventory.Items, instead, _items.SlotOf, old))
             return true;
-        // (Named in the log as what it is: the will, the hammer, or the thing picked up into her empty hand.)
-        var inHand = inventory.Items.FirstOrDefault(i => InHand(i) && _items.SlotOf(i) == GearSlot.Weapon)?.Class.ToString() ?? "her bare hands";
-        // (Not remembered after a restart: the best weapon she carries.)
+        // (Named in the log as what it is: the will, the hammer, or the thing picked up into their empty hand.)
+        var inHand = inventory.Items.FirstOrDefault(i => InHand(i) && _items.SlotOf(i) == GearSlot.Weapon)?.Class.ToString() ?? "their bare hands";
+        // (Not remembered after a restart: the best weapon the character carries.)
         var player = _player.Player();
         var weapon = inventory.Items.FirstOrDefault(i => i.Id == old && i.Location == ItemLocation.Inventory)
             ?? inventory.Items.Where(i => i.Location == ItemLocation.Inventory && !i.IsQuestItem && _items.SlotOf(i) == GearSlot.Weapon
@@ -261,7 +261,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
                 .MaxBy(i => _items.Score(i, player.Class) ?? 0);
         if (weapon is null)
         {
-            Log(_logger, $"No weapon of hers to wear again instead of {inHand}.");
+            Log(_logger, $"No weapon of theirs to wear again instead of {inHand}.");
             return false;
         }
 
@@ -298,7 +298,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         }
 
         var worn = _reader.ReadInventory().Items.Any(i => i.Id == weapon.Id && i.Location == ItemLocation.Equipped);
-        Log(_logger, worn ? $"Wearing her {weapon.Class} again instead of {inHand}." : $"Could not wear her {weapon.Class} again.");
+        Log(_logger, worn ? $"Wearing their {weapon.Class} again instead of {inHand}." : $"Could not wear their {weapon.Class} again.");
         return worn;
     }
 
@@ -318,14 +318,14 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
     private static bool InHand(Item i) => i.Location == ItemLocation.Equipped && i.Position.X is 4 or 5;
 
     /// <summary>
-    /// Whether her own weapon is to be worn again: <paramref name="instead"/> or another quest's weapon is worn, her hands
+    /// Whether their own weapon is to be worn again: <paramref name="instead"/> or another quest's weapon is worn, their hands
     /// hold no weapon at all, or the weapon taken off (<paramref name="old"/>) is carried, whatever is in hand.
     /// </summary>
-    // (The forge takes the hammer with the stone: nothing was "worn instead", so her staff stayed in the inventory and she
+    // (The forge takes the hammer with the stone: nothing was "worn instead", so their staff stayed in the inventory and the character
     // went on into the Chaos Sanctuary with bare hands.)
-    // (And a Cloudy Sphere picked up in the Durance of Hate went into her empty hand: "another weapon in hand", so Mephisto
-    // was walked to with it and her staff in the inventory.)
-    public static bool NeedsHerWeapon(IReadOnlyCollection<Item> items, ItemId instead, Func<Item, GearSlot> slotOf, UnitId? old = null)
+    // (And a Cloudy Sphere picked up in the Durance of Hate went into their empty hand: "another weapon in hand", so Mephisto
+    // was walked to with it and their staff in the inventory.)
+    public static bool NeedsOwnWeapon(IReadOnlyCollection<Item> items, ItemId instead, Func<Item, GearSlot> slotOf, UnitId? old = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(slotOf);

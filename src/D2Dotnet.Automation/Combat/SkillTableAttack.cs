@@ -13,22 +13,22 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 // Stage 36 of the architecture's migration: the SampleBot's ClassCombat (Combat.cs), moved verbatim with its comments, the
-// Sorceress table unchanged. The Bot parameter became constructor dependencies: the monster reads (MonsterQueries), her read
+// Sorceress table unchanged. The Bot parameter became constructor dependencies: the monster reads (MonsterQueries), their read
 // (ILegacyCombat), the casts' mana and the survival check in a burst (ILegacyFight), the aim, the hover held and the
 // skill key's failure (the new seam ILegacyAttack); the select is the SkillCaster's as before, the clicks the IGameInput's.
 // (The three seams are retired since stage 69: see its steps below.)
-// The Meteor's rules (MeteorFits, at her own feet, at the mercenary's pack, at a spot: ICombat.MeteorAt) are the
+// The Meteor's rules (MeteorFits, at their own feet, at the mercenary's pack, at a spot: ICombat.MeteorAt) are the
 // SorceressMeteorTactics, a hook of the choice and of the attack (IAttackTactics), sharing this attack's motion tracker.
 // The bot's Bot.Log is the logger; the times are the clock's (the system's in the bot, so the same as DateTime.UtcNow).
 // Stage 40: the table per class is the profile's (Profiles.FireSorceress.Skills, the same list), asked of the
-// ICharacterProfileProvider by her class; a class with no table (an empty one now) attacks as before.
+// ICharacterProfileProvider by their class; a class with no table (an empty one now) attacks as before.
 // Stage 62: AttackAsync, the select, the hook before the aim, the swing, the burst's clicks and the survival check in a
 // burst awaited, a token passed down; nothing else changed.
 // Stage 69 (step 6): the ILegacyAttack seam retired; what it forwarded to is given instead: the aim and the height above a
 // monster's feet (IScreenAim: Bot.Aim and the GameWindowAim's AimHeightFor), the hover held for a burst (IUnitTargeter's
 // Hold: the MemoryUnitTargeter's override, nothing held without the hook), the mana costs (SkillMana) and the skill key
 // that selected nothing (SkillKeyBinder.KeyFailedAsync); the same calls in the same order.
-// Stage 69 (step 9): the ILegacyCombat seam retired: her read is the HeartbeatPlayer's; the attack is the monster reads'
+// Stage 69 (step 9): the ILegacyCombat seam retired: their read is the HeartbeatPlayer's; the attack is the monster reads'
 // IHurtCheck (its CanHurt, which the seam's CanHurt forwarded to).
 // Stage 69 (step 10): the ILegacyFight seam retired: the casts' mana is the SkillMana's CanCast (Bot.CanCast forwarded to
 // it) and the survival check in a burst the IFieldUpkeep's (Bot.Upkeep's, taken late: its trips to town fight their way
@@ -70,8 +70,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     // the bot of before.)
     private readonly MeleeSwing? _melee;
 
-    // (Stage 47 of the architecture's migration: the Amazon's bows and javelins. A skill her weapon cannot cast, an arrow with
-    // javelins in her hands, is not usable; null for the bot of before.)
+    // (Stage 47 of the architecture's migration: the Amazon's bows and javelins. A skill their weapon cannot cast, an arrow with
+    // javelins in their hands, is not usable; null for the bot of before.)
     private readonly WeaponSkills? _weapons;
 
     private bool WeaponCasts(SkillId skill) => _weapons?.CanCast(skill) ?? true;
@@ -81,8 +81,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
     /// <summary>An attack from the class's skill table.</summary>
     /// <param name="reader">The target's life in a burst.</param>
-    /// <param name="monsters">The monsters near her, their resistances and experience.</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="monsters">The monsters near them, their resistances and experience.</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="upkeep">The survival check in a burst (taken late).</param>
     /// <param name="aim">The aim, and the height above a monster's feet.</param>
     /// <param name="targeter">Holds the target as the game's hovered unit for a burst.</param>
@@ -91,14 +91,14 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// <param name="caster">The skill selected by its key.</param>
     /// <param name="input">The clicks.</param>
     /// <param name="clock">The waits between clicks, and the burst's times.</param>
-    /// <param name="flinches">Her flinches, noted in a burst.</param>
+    /// <param name="flinches">Their flinches, noted in a burst.</param>
     /// <param name="motion">Where the monsters were seen lately (shared with <paramref name="tactics"/>).</param>
     /// <param name="tactics">The class's own rules round the table (the Sorceress's Meteor), or none.</param>
     /// <param name="logger">The log lines.</param>
-    /// <param name="profiles">The attack table of her class (the built-in profiles when null).</param>
+    /// <param name="profiles">The attack table of their class (the built-in profiles when null).</param>
     /// <param name="melee">The swing of a melee build (stage 43; none: every build swings as a caster's staff does).</param>
     /// <param name="weapons">
-    /// Which skills the weapon she wears casts (stage 47: a bow's arrows, a javelin's throws); none: every skill of the
+    /// Which skills the weapon the character wears casts (stage 47: a bow's arrows, a javelin's throws); none: every skill of the
     /// table, as before.
     /// </param>
     public SkillTableAttack(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, Lazy<IFieldUpkeep> upkeep, IScreenAim aim,
@@ -145,7 +145,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
-    // The target last told of waiting by her traps, and when (one call's diagnostics: unit ids of one game, at most 3 s old).
+    // The target last told of waiting by their traps, and when (one call's diagnostics: unit ids of one game, at most 3 s old).
     private (UnitId Target, DateTime At)? _waitTold;
 
     private void Log(string line) => CombatLog.Line(_logger, line);
@@ -159,14 +159,14 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     public static IReadOnlyList<SkillId> AttackSkillsOf(CharacterClass characterClass) =>
         CharacterProfileProvider.Default.For(characterClass).Skills.Attacks;
 
-    // Her class's table, from the profile (empty: no table).
+    // Their class's table, from the profile (empty: no table).
     private IReadOnlyList<SkillId> TableOf(MainPlayer player) => _profiles.For(player).Skills.Attacks;
 
     // Skills that land where they are aimed, go through monsters or jump between them.
     private static readonly FrozenSet<SkillId> PassOver =
     new HashSet<SkillId>([
         SkillId.FrozenOrb, SkillId.Blizzard, SkillId.Meteor, SkillId.ChainLightning, SkillId.Lightning,
-        // (Stage 44: the Hammerdin's hammers spiral through everything round her.)
+        // (Stage 44: the Hammerdin's hammers spiral through everything round them.)
         SkillId.BlessedHammer,
         // (Stage 45: the Bone Necromancer's Bone Spear goes through every monster on its line.)
         SkillId.BoneSpear,
@@ -198,7 +198,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // (Stage 48: the Wind Druid's leveling skills are fire, as skills.txt's EType has them; Molten Boulder's physical
         // part is not counted.)
         [SkillId.Firestorm] = StatId.FireResist, [SkillId.MoltenBoulder] = StatId.FireResist, [SkillId.Fissure] = StatId.FireResist,
-        // (Stage 49: the trap Assassin's Fire Blast and Wake of Fire are fire, her sentries lightning, as skills.txt's EType
+        // (Stage 49: the trap Assassin's Fire Blast and Wake of Fire are fire, their sentries lightning, as skills.txt's EType
         // has them; the traps are judged by CanHurt and the immunity, never chosen by Choose.)
         [SkillId.FireBlast] = StatId.FireResist, [SkillId.WakeOfFire] = StatId.FireResist,
         [SkillId.LightningSentry] = StatId.LightningResist, [SkillId.ChargedBoltSentry] = StatId.LightningResist,
@@ -240,19 +240,19 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
     // (Stage 50 of the architecture's migration: the Abyss Warlock's Abyss.) A skill the game will not cast again for a while after a
     // cast (its cooldown, read from skills.txt: SkillTrait.Cooldown) is cast once, not in a burst (the clicks after the first
-    // do nothing until it is over), and left out of the choice until it is, so the next burst is of a skill she can cast.
+    // do nothing until it is over), and left out of the choice until it is, so the next burst is of a skill the character can cast.
 
     // When each skill with a cooldown was last cast (by the tactics that cast one of their own too, when shared with them).
-    /// <summary>When each skill the game makes her wait for was cast last; given, shared with the tactics that cast one of their own.</summary>
+    /// <summary>When each skill the game makes their wait for was cast last; given, shared with the tactics that cast one of their own.</summary>
     public SkillCooldowns Casts { get; init; }
 
     /// <summary>The aim ahead of targets on the move; none: every cast goes at the target itself.</summary>
     public ShotLead? Lead { get; init; }
 
-    /// <summary>Her shots on their way: no more are sent at a target than it needs (null: a burst goes on until it is dead).</summary>
+    /// <summary>Their shots on their way: no more are sent at a target than it needs (null: a burst goes on until it is dead).</summary>
     public ShotsInFlight? Shots { get; init; }
 
-    /// <summary>Where each attack is aimed is told through it (the overlay's lines to her targets); none: not told.</summary>
+    /// <summary>Where each attack is aimed is told through it (the overlay's lines to their targets); none: not told.</summary>
     public AttackAims? Aims { get; init; }
 
 
@@ -262,9 +262,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// <summary>The resistance that stops <paramref name="skill"/>; null for one with none.</summary>
     public static StatId? ResistanceOf(SkillId skill) => TryResistance(skill, out var resistance) || Physical.Contains(skill) ? resistance : null;
 
-    // (Stage 46.) Skills that hit everything round her, not round where they land (War Cry): for a pack as AreaSkills are,
+    // (Stage 46.) Skills that hit everything round them, not round where they land (War Cry): for a pack as AreaSkills are,
     // apart from them as skills.txt gives them no area missile (SkillTraitsTests).
-    private static readonly FrozenSet<SkillId> AroundHer = new HashSet<SkillId>([SkillId.WarCry]).ToFrozenSet();
+    private static readonly FrozenSet<SkillId> AroundCharacter = new HashSet<SkillId>([SkillId.WarCry]).ToFrozenSet();
 
     /// <inheritdoc/>
     public StatId? ResistanceAgainst(MainPlayer player) =>
@@ -299,7 +299,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         if (watch.ElapsedMilliseconds > 150)
             Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class} ({choosing} ms choosing, "
                 + $"{(GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds:0} ms of it the collector's pauses; the choice's parts: {_chooseLaps}).");
-        // (A Meteor at her own feet, on her mercenary's spot, or where a pack will be when it falls: the CrowdBlast's.)
+        // (A Meteor at their own feet, on their mercenary's spot, or where a pack will be when it falls: the CrowdBlast's.)
         if (Tactics is { } before)
         {
             await before.BeforeAttackAsync(player, cancellationToken).ConfigureAwait(false);
@@ -308,9 +308,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 skill = Choose(_player.Player(), target);
         }
 
-        // A trapper with no skill besides her traps lays one by the target, as the trap tactic does, wherever this attack is
-        // asked from (one pressing her, one at arm's length): a swing is no attack of hers. (Kessra, the Trap Assassin with
-        // 26 attack rating, swung 12 times at a Tainted beside her for nothing and 9 at an Arach, run3822 23:13:46-23:14:11,
+        // A trapper with no skill besides their traps lays one by the target, as the trap tactic does, wherever this attack is
+        // asked from (one pressing them, one at arm's length): a swing is no attack of theirs. (Kessra, the Trap Assassin with
+        // 26 attack rating, swung 12 times at a Tainted beside them for nothing and 9 at an Arach, run3822 23:13:46-23:14:11,
         // 21 December 2026.)
         if (skill is null && Traps is { } traps && _profiles.For(player) is { Style.Kind: CombatKind.Trapper } trapper
             && TrapPlacement.SkillFrom(trapper.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
@@ -326,13 +326,13 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             }
             else
             {
-                // (Why she waits, once a target every 3 s: where her traps stand from it and how far it is from her. A Grotesque
-                // waited on for 12 s with five of hers standing was not hurt, run3830 01:47:49-01:48:01, 22 December 2026.)
+                // (Why the character waits, once a target every 3 s: where their traps stand from it and how far it is from them. A Grotesque
+                // waited on for 12 s with five of theirs standing was not hurt, run3830 01:47:49-01:48:01, 22 December 2026.)
                 if (_waitTold is not { } told || told.Target != target.Id || Now() - told.At > TimeSpan.FromSeconds(3))
                 {
                     _waitTold = (target.Id, Now());
                     var standing = _reader.ReadTraps();
-                    Log($"{target.Class} {target.Id}: waiting by {standing.Count} of her traps, {player.Position.DistanceTo(target.Position):F0} from her, "
+                    Log($"{target.Class} {target.Id}: waiting by {standing.Count} of their traps, {player.Position.DistanceTo(target.Position):F0} from them, "
                         + $"its life {target.LifePercent}%; they stand at {string.Join(", ", standing.Select(t => $"{t.Class} {t.Position.DistanceTo(target.Position):F0}"))} from it.");
                 }
 
@@ -342,8 +342,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         }
 
         // (Stage 43: a melee build swings, the target held, walking into reach; a caster's staff stays the click below.)
-        // (Stage 44: with no skill to swing, her aura held on the right button meanwhile, Might or Holy Fire.)
-        // (A caster with no skill she can pay for swings the same way, the target held: her staff's or dagger's click aimed by
+        // (Stage 44: with no skill to swing, their aura held on the right button meanwhile, Might or Holy Fire.)
+        // (A caster with no skill the character can pay for swings the same way, the target held: their staff's or dagger's click aimed by
         // the screen alone was not taken, run3607 19 December 2026, a Warlock out of mana clicking 33 times in 12 s at a Fallen
         // that was never hit.)
         if (_melee is not null && _profiles.For(player) is var profile && (profile.Style.Kind == CombatKind.Melee || skill is null))
@@ -351,12 +351,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             _selected = skill;
             Aims?.Aimed(skill ?? SkillId.None, target.Position, blow: true);
             await _melee.SwingAsync(player, target, skill, profile.Style.Kind == CombatKind.Melee ? profile.AuraFor(player) : null, cancellationToken).ConfigureAwait(false);
-            // (Only a round whose misses were unlikely, under one in twenty by her chance to hit and the attacks the game made:
+            // (Only a round whose misses were unlikely, under one in twenty by their chance to hit and the attacks the game made:
             // two bolts at a 50% chance miss a quarter of the time, and that is no defect.)
             if (_melee.Swings >= 5 && _reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id) is { } after && after.LifePercent >= target.LifePercent
                 && (_melee.Attacks == 0 || Hits is not { } chances || Math.Pow(1 - chances.ChanceToHit(player, target), _melee.Attacks) < 0.05))
                 Log($"Swung at {target.Class} {target.Id.Value} for nothing: {_melee.LastRound}"
-                    + (Hits is { } hits ? $", her chance to hit it {hits.ChanceToHit(player, target):P0} (attack rating {hits.AttackRating(player):F0}, dexterity {player.GetStat(StatId.Dexterity) ?? 0}, its defence {hits.PowerOf(player, target)?.Defense.ToString() ?? "unknown"})" : "") + ".");
+                    + (Hits is { } hits ? $", their chance to hit it {hits.ChanceToHit(player, target):P0} (attack rating {hits.AttackRating(player):F0}, dexterity {player.GetStat(StatId.Dexterity) ?? 0}, its defence {hits.PowerOf(player, target)?.Defense.ToString() ?? "unknown"})" : "") + ".");
             return;
         }
 
@@ -378,7 +378,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // The target held as the game's hovered unit for the burst: each cast goes at it by its id, wherever its
             // selection box is (the pixel aimed at missed tall Oblivion Knights). The aim stays on it too, for a game
             // that drops the hover.
-            // (Unless it walks across her view: then the cast goes at the ground where it and the missile meet, and the
+            // (Unless it walks across their view: then the cast goes at the ground where it and the missile meet, and the
             // target is not held, or the game would turn the cast back to where it stands.)
             var lead = Lead?.For(player, target, chosen);
             IDisposable? held = null;
@@ -416,8 +416,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 var me = _player.Player();
                 if (Casts.CooldownOf(chosen) > TimeSpan.Zero)
                 {
-                    // (Clicked on until her mana says it went: one click alone, during the cast before, was lost.)
-                    // (Against the most she had since: what she regained meanwhile hid the cost of a cast that had gone.)
+                    // (Clicked on until their mana says it went: one click alone, during the cast before, was lost.)
+                    // (Against the most the character had since: what the character regained meanwhile hid the cost of a cast that had gone.)
                     manaBefore = Math.Max(manaBefore, me.GetStat(StatId.Mana) ?? 0);
                     if (manaBefore - (me.GetStat(StatId.Mana) ?? 0) < _mana.ManaCostOf(player, chosen) / 2 && Now() < deadline)
                         continue;
@@ -427,12 +427,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
                 _flinches.Note(me);
                 // Past the deadline: back to the fight's checks only while a cast is under way (they then overlap it),
-                // at most 600 ms later. (Ended on the deadline with her already standing, the checks before the next
-                // burst left her idle about 250 ms, some 2,000 times a night.)
+                // at most 600 ms later. (Ended on the deadline with them already standing, the checks before the next
+                // burst left their idle about 250 ms, some 2,000 times a night.)
                 if (Now() >= deadline && (!me.IsIdle || Now() >= deadline.AddMilliseconds(600)))
                     return;
                 await _upkeep.Value.DrinkIfNeededAsync(me, cancellationToken).ConfigureAwait(false);
-                // (She stands still to cast: somewhere else now, she was stepped out of fire, and the burst ends.)
+                // (The character stands still to cast: somewhere else now, the character was stepped out of fire, and the burst ends.)
                 if (_player.Player().Position.DistanceTo(me.Position) >= 3)
                     return;
                 if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == aim.Id) is not { } now || now.LifePercent == 0)
@@ -452,8 +452,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         }
 
         _input.LeftClick();
-        // (Until the blow has begun and is over, her mode back to standing; 250 ms, the fixed wait it was, caps it all: a
-        // click that walks her up to it first, or one the game did not take.)
+        // (Until the blow has begun and is over, their mode back to standing; 250 ms, the fixed wait it was, caps it all: a
+        // click that walks them up to it first, or one the game did not take.)
         var clicked = _clock.Time.GetTimestamp();
         await _clock.UntilAsync(() => !_player.Player().IsIdle, GameFrames.ClickTaken, "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
         if (TimeSpan.FromMilliseconds(250) - _clock.Time.GetElapsedTime(clicked) is var left && left > TimeSpan.Zero)
@@ -488,8 +488,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// points (or as many as the best has). Null for the left skill.
     /// </summary>
     /// <remarks>
-    /// Then, of her skills of the same family, the one that does best against this target (<see cref="Economy"/>); and when
-    /// that one does not reach the target from where she stands but another does, that one (<see cref="FromHere"/>).
+    /// Then, of their skills of the same family, the one that does best against this target (<see cref="Economy"/>); and when
+    /// that one does not reach the target from where the character stands but another does, that one (<see cref="FromHere"/>).
     /// </remarks>
     public SkillId? Choose(MainPlayer player, Monster? target = null)
     {
@@ -499,12 +499,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         return best is { } pick && target is not null ? FromHere(player, target, pick, usable) : best;
     }
 
-    // A skill that reaches the target from where she stands, rather than a walk closer to cast the best one: the walk is time
-    // she does not shoot, and a monster that comes at her meets her on the way. The best one when it reaches, when none
-    // other does, or when the target is beyond her build's range anyway (a walk is needed whatever she casts). Of those that
+    // A skill that reaches the target from where the character stands, rather than a walk closer to cast the best one: the walk is time
+    // the character does not shoot, and a monster that comes at their meets them on the way. The best one when it reaches, when none
+    // other does, or when the target is beyond their build's range anyway (a walk is needed whatever the character casts). Of those that
     // reach, the first in the order of worth, if it does at least half of what the best does to this one.
-    // (Hephasto in Hell, 18 December 2026, runs 3549-3550: hopped 20 away from him, she walked back to 13 for a Frozen Orb,
-    // whose orb flies 14, with Fire Ball reaching 20 in her hands; he met her on the way, and she left the game at 46%,
+    // (Hephasto in Hell, 18 December 2026, runs 3549-3550: hopped 20 away from them, the character walked back to 13 for a Frozen Orb,
+    // whose orb flies 14, with Fire Ball reaching 20 in their hands; they met them on the way, and the character left the game at 46%,
     // losing 370 a second, five times over.)
     private SkillId FromHere(MainPlayer player, Monster target, SkillId best, IReadOnlyList<SkillId> usable)
     {
@@ -532,8 +532,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     }
 
     /// <summary>
-    /// Her strongest skill that hits all round where it lands (her table's order), with points in it, that she can cast now:
-    /// to lay ahead where monsters will come out. Null when she has none.
+    /// Their strongest skill that hits all round where it lands (their table's order), with points in it, that the character can cast now:
+    /// to lay ahead where monsters will come out. Null when the character has none.
     /// </summary>
     public SkillId? AreaSkillToLay(MainPlayer player)
     {
@@ -542,19 +542,19 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null) && WeaponCasts(s)) is var skill && skill != default ? skill : null;
     }
 
-    /// <summary>Weighs her skills of one family against the target's life, resistance and defence; none: the table's choice stands.</summary>
+    /// <summary>Weighs their skills of one family against the target's life, resistance and defence; none: the table's choice stands.</summary>
     public SkillEconomy? Economy { get; init; }
 
-    /// <summary>Her chance to hit a monster, told beside a round of blows that took nothing off it; null: not told.</summary>
+    /// <summary>Their chance to hit a monster, told beside a round of blows that took nothing off it; null: not told.</summary>
     public SkillOnTarget? Hits { get; init; }
 
-    /// <summary>The cast of a trap at a spot, for a trapper with nothing else to cast (null: she swings, as any other).</summary>
+    /// <summary>The cast of a trap at a spot, for a trapper with nothing else to cast (null: the character swings, as any other).</summary>
     public SkillCast? Traps { get; init; }
 
-    /// <summary>The level she is on, where her traps go by the target (null: at the target itself).</summary>
+    /// <summary>The level the character is on, where their traps go by the target (null: at the target itself).</summary>
     public IPlayerGrid? Grid { get; init; }
 
-    // The table's choice, and the skills she could cast at the target now.
+    // The table's choice, and the skills the character could cast at the target now.
     private SkillId? ByTable(MainPlayer player, Monster? target, out IReadOnlyList<SkillId> castable)
     {
         castable = [];
@@ -568,7 +568,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             var usable = table
                 .Select((skill, order) => (Skill: skill, Order: order))
                 .Where(s => _mana.CanCast(player, s.Skill, false) && (player.RightSkill == s.Skill || _caster.KeyFor(s.Skill) is not null))
-                // (Stage 47: cast with the weapon in her hands: no arrow from a javelin, none from a bow without a quiver.)
+                // (Stage 47: cast with the weapon in their hands: no arrow from a javelin, none from a bow without a quiver.)
                 .Where(s => WeaponCasts(s.Skill))
                 // (Stage 49: a trap is laid at a spot by LayTraps, never cast in a burst at the target: a burst would lay one
                 // after another past the game's cap. No build before had a trap in its table.)
@@ -576,10 +576,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 .Where(s => target is null || !TryResistance(s.Skill, out var element) || _monsters.Resistance(player, target, element) < 95)
                 .ToList();
             // (Stage 50: a skill whose cooldown since its last cast is not over (Abyss) waits: another is cast meanwhile.)
-            // (With no other that hurts this one it is the one clicked on until it goes: a Frozen Orb at a fire immune, whom she
-            // would walk up to with her staff for the second it cools down.)
+            // (With no other that hurts this one it is the one clicked on until it goes: a Frozen Orb at a fire immune, whom the character
+            // would walk up to with their staff for the second it cools down.)
             // (Another is cast meanwhile only where its cast ends before the cooling one is back: else it holds the better one
-            // up. Her cast from her faster cast rate, the cooldown from the skill's table.)
+            // up. Their cast from their faster cast rate, the cooldown from the skill's table.)
             var oneCast = TimeSpan.FromSeconds(player.CastingFrames / 25.0);
             if (usable.Exists(s => !Cooling(s.Skill)) && usable.Where(s => Cooling(s.Skill)).All(s => Casts.CoolsFor(s.Skill) > oneCast))
                 usable.RemoveAll(s => Cooling(s.Skill));
@@ -600,16 +600,16 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Level : 0;
             // A pack round the target (three or more within 5): a skill that hits them all (Fire Ball's blast), with any
             // points in it; one at a time is too slow against a crowd.
-            // (Also four or more within 10 of her: a crowd closing in from several sides was fought with Fire Bolt, one at
+            // (Also four or more within 10 of them: a crowd closing in from several sides was fought with Fire Bolt, one at
             // a time, because they were weak.)
             if (target is not null && (_monsters.Enemies(target.Position, 6).Count() >= 3 || _monsters.Enemies(player.Position, 10).Count() >= 4)
-                && usable.Where(s => (AreaSkills.Contains(s.Skill) || AroundHer.Contains(s.Skill)) && Points(s.Skill) > 0).OrderBy(s => s.Order).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } area)
+                && usable.Where(s => (AreaSkills.Contains(s.Skill) || AroundCharacter.Contains(s.Skill)) && Points(s.Skill) > 0).OrderBy(s => s.Order).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } area)
                 return area;
             Lap("pack");
-            // A weak target (a normal monster or a minion more than 5 levels under her, little experience): the cheapest
+            // A weak target (a normal monster or a minion more than 5 levels under them, little experience): the cheapest
             // skill with points that hurts it (Fire Bolt rather than Fire Ball): mana saved for what is a danger.
             // (Not one it resists more than half of: run 2628, a Burning Dead in Nightmare, 75% fire resistance, 13 s of
-            // Fire Bolts with 181 mana to spare for 15% of its life, its pack at her meanwhile.)
+            // Fire Bolts with 181 mana to spare for 15% of its life, its pack at their meanwhile.)
             if (target is { Type: MonsterType.Normal or MonsterType.Minion } && !_monsters.GivesExperience(player, target)
                 // (Nor one that raises the others: 17.5 s and 10 attacks, Fire Bolts among them, for half an Unraveler's life.)
                 && !_monsters.IsSummoner(target)
@@ -642,11 +642,11 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         ArgumentNullException.ThrowIfNull(target);
         if (TableOf(player) is not { Count: > 0 } table)
             return true;
-        // (Stage 47: the skills her weapon casts. None of them at all, at level 1 before her first point or with a weapon
-        // for none: she swings or throws with the left skill, which this table does not judge; before, every monster was
+        // (Stage 47: the skills their weapon casts. None of them at all, at level 1 before them first point or with a weapon
+        // for none: the character swings or throws with the left skill, which this table does not judge; before, every monster was
         // "immune to every attack" to a new build at level 1.)
-        var hers = table.Where(s => player.Skills.ContainsKey(s) && WeaponCasts(s)).ToList();
-        return hers.Count == 0 || hers.Any(s => !TryResistance(s, out var element) || _monsters.Resistance(player, target, element) < 95);
+        var character = table.Where(s => player.Skills.ContainsKey(s) && WeaponCasts(s)).ToList();
+        return character.Count == 0 || character.Any(s => !TryResistance(s, out var element) || _monsters.Resistance(player, target, element) < 95);
     }
 
     /// <inheritdoc/>
@@ -654,26 +654,26 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monster);
-        // (The attacks she plays with, as Choose has them: at least 4 points, or as many as the best. A point on the way to
+        // (The attacks the character plays with, as Choose has them: at least 4 points, or as many as the best. A point on the way to
         // another skill is no attack.)
-        var hers = TableOf(player).Where(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0 && WeaponCasts(s)).ToList();
-        var least = Math.Min(4, hers.Select(s => (int)player.Skills[s].Level).DefaultIfEmpty(0).Max());
-        return hers.Where(s => player.Skills[s].Level >= least).Select(s => TryResistance(s, out var element) ? _monsters.Resistance(player, monster, element) : 0).DefaultIfEmpty(0).Min();
+        var character = TableOf(player).Where(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0 && WeaponCasts(s)).ToList();
+        var least = Math.Min(4, character.Select(s => (int)player.Skills[s].Level).DefaultIfEmpty(0).Max());
+        return character.Where(s => player.Skills[s].Level >= least).Select(s => TryResistance(s, out var element) ? _monsters.Resistance(player, monster, element) : 0).DefaultIfEmpty(0).Min();
     }
 
     /// <summary>
     /// The one list of skills the bot binds to hotkeys (stage 20 of the architecture's migration, replacing the three of
     /// Bot.BindSkillKeys, the quests' town visit and D2_BIND): the class's attack skills, Teleport (the one way of moving
-    /// that needs a skill today) and the Tome of Town Portal. A skill she does not have is skipped when bound.
+    /// that needs a skill today) and the Tome of Town Portal. A skill the character does not have is skipped when bound.
     /// </summary>
     /// <remarks>Teleport here is the default movement's (Teleport and the walk); the bot asks with its own mobilities' skills.</remarks>
     public static IReadOnlyList<SkillId> SkillsToBind(CharacterClass characterClass) =>
         SkillsToBind(characterClass, [SkillId.Teleport]);
 
     /// <summary>
-    /// The one list of skills to bind (stage 41 of the architecture's migration): the class's attack skills, the skills her ways
+    /// The one list of skills to bind (stage 41 of the architecture's migration): the class's attack skills, the skills their ways
     /// of moving cast (<paramref name="mobilitySkills"/>, the movement's RequiredSkills: Teleport only when a mobility
-    /// needs it, none when she only walks) and the Tome of Town Portal.
+    /// needs it, none when the character only walks) and the Tome of Town Portal.
     /// </summary>
     public static IReadOnlyList<SkillId> SkillsToBind(CharacterClass characterClass, IEnumerable<SkillId> mobilitySkills) =>
         SkillsToBind(CharacterProfileProvider.Default.For(characterClass), mobilitySkills);
@@ -681,7 +681,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// <summary>
     /// The one list of skills to bind for <paramref name="profile"/> (stage 43 of the architecture's migration): what the build
     /// casts (<see cref="CharacterProfile.SkillsToBind"/>: the attack skills, then the buffs and the summons), the skills
-    /// her ways of moving cast and the Tome of Town Portal. For a build without buffs or summons, the attack skills as
+    /// their ways of moving cast and the Tome of Town Portal. For a build without buffs or summons, the attack skills as
     /// before.
     /// </summary>
     public static IReadOnlyList<SkillId> SkillsToBind(CharacterProfile profile, IEnumerable<SkillId> mobilitySkills)

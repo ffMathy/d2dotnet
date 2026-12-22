@@ -72,7 +72,7 @@ public sealed class LamEsensTome : QuestActivity
 
 /// <summary>
 /// The Blade of the Old Religion: the Gidbinn from its altar in the Flayer Jungle (fought for: the altar calls
-/// Flayers), given to Ormus; the reward is a ring from him (and a free mercenary from Asheara).
+/// Flayers), given to Ormus; the reward is a ring from them (and a free mercenary from Asheara).
 /// </summary>
 public sealed class BladeOfTheOldReligion : QuestActivity
 {
@@ -99,8 +99,8 @@ public sealed class BladeOfTheOldReligion : QuestActivity
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
-        // Once Ormus has the Gidbinn the quest log says "Talk to Asheara": the quest ends with her (a free mercenary).
-        // Tried first when the Gidbinn is not carried (it may be given already); cheap, she is in town.
+        // Once Ormus has the Gidbinn the quest log says "Talk to Asheara": the quest ends with them (a free mercenary).
+        // Tried first when the Gidbinn is not carried (it may be given already); cheap, the character is in town.
         if (!bot.HasItem(ItemId.TheGidbinn) && bot.Player().Area == bot.Town)
         {
             await bot.TalkToAsync(MonsterId.Asheara, 4, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -212,7 +212,7 @@ public sealed class GoldenBird : QuestActivity
         {
             await Services.OpenInventoryAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             Services.RightClickInInventory(potion);
-            // (Until it is drunk, gone from her items; 600 ms, the fixed wait it was, caps a click the game did not take.)
+            // (Until it is drunk, gone from their items; 600 ms, the fixed wait it was, caps a click the game did not take.)
             await Services.Clock.UntilAsync(() => bot.ReadItems().All(i => i.Id != potion.Id), TimeSpan.FromMilliseconds(600), "GoldenBirdQuest.Run",
                 cancellationToken).ConfigureAwait(false);
             Services.ClosePanels();

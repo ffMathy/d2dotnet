@@ -5,7 +5,7 @@ namespace D2Dotnet.Data;
 /// <summary>
 /// The level a skill works at, as the game's skill tree has it: the points spent on it and everything that adds to them
 /// (gear, charms, a shrine). The game's memory keeps only the points with the skill
-/// (<see cref="SkillPoints.Level"/>); what adds to them is in the player's stats, summed over all she wears and carries.
+/// (<see cref="SkillPoints.Level"/>); what adds to them is in the player's stats, summed over all the character wears and carries.
 /// </summary>
 public static class SkillLevels
 {
@@ -13,9 +13,9 @@ public static class SkillLevels
     private const int MostOfOwn = 3;
 
     /// <summary>
-    /// The level <paramref name="skill"/> works at for <paramref name="player"/>. What adds to all skills, her class's, a
-    /// tree's or an element's counts only for a skill she has (points spent, or given by an item); "+3 to Teleport" for any
-    /// class gives her the skill itself.
+    /// The level <paramref name="skill"/> works at for <paramref name="player"/>. What adds to all skills, their class's, a
+    /// tree's or an element's counts only for a skill the character has (points spent, or given by an item); "+3 to Teleport" for any
+    /// class gives them the skill itself.
     /// </summary>
     public static int Total(GameDatabase data, MainPlayer player, SkillId skill)
     {

@@ -2,7 +2,7 @@ namespace D2Dotnet.Automation.Diagnostics;
 
 // Stage 69 (step 22) of the architecture's migration: the SampleBot's RunningBot and BotWatcher (hosted services since stage 65)
 // made the library's, without the Generic Host (no package references Microsoft.Extensions.Hosting, section 3.1): the
-// watchers are services of the game's provider, started once she is in a game and stopped as the provider is disposed.
+// watchers are services of the game's provider, started once the character is in a game and stopped as the provider is disposed.
 
 /// <summary>
 /// A watcher of the bot in play (the watchdog, the hang probe, the idle log, the screenshot trail): it only reads and
@@ -37,7 +37,7 @@ public abstract class GameWatcher : IDisposable
 }
 
 /// <summary>
-/// The watchers registered, started together once she is in a game and the clock's waits are the heartbeat's safe points.
+/// The watchers registered, started together once the character is in a game and the clock's waits are the heartbeat's safe points.
 /// </summary>
 /// <param name="watchers">The watchers, in the order they start.</param>
 public sealed class GameWatchers(IEnumerable<GameWatcher> watchers)

@@ -13,7 +13,7 @@ using Xunit.Abstractions;
 namespace D2Dotnet.Automation.Tests.Combat;
 
 /// <summary>
-/// The threat of monsters by the game's tables and her stats: the same pack is a danger to one character and nothing to
+/// The threat of monsters by the game's tables and their stats: the same pack is a danger to one character and nothing to
 /// another by the same numbers, and one monster is not fifteen.
 /// </summary>
 public class ThreatAssessmentTests(ITestOutputHelper output)
@@ -21,7 +21,7 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     internal static readonly Point Here = new(100, 100);
 
     [GoldenFact]
-    public void The_tower_packs_do_not_stop_her_at_65_and_could_kill_the_same_sorceress_at_12()
+    public void The_tower_packs_do_not_stop_them_at_65_and_could_kill_the_same_sorceress_at_12()
     {
         var strong = Threat(Difficulty.Nightmare).Assess(Sorceress65(AreaId.TowerCellarLevel3), Here, Pack(14, 8, MonsterId.DarkArcher, MonsterId.Devilkin), ThreatStay.Passing);
         var weak = Threat(Difficulty.Nightmare).Assess(Sorceress12(AreaId.TowerCellarLevel3), Here, Pack(14, 8, MonsterId.DarkArcher, MonsterId.Devilkin), ThreatStay.Passing);
@@ -47,9 +47,9 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     public void One_monster_is_passed_where_fifteen_are_a_danger()
     {
         var threat = Threat(Difficulty.Nightmare);
-        var her = Sorceress65(AreaId.TalRashasTomb1);
-        var one = threat.Assess(her, Here, Pack(1, 6, MonsterId.BurningDead), ThreatStay.Working);
-        var fifteen = threat.Assess(her, Here, Pack(15, 6, MonsterId.BurningDead, MonsterId.Ghoul), ThreatStay.Resting);
+        var character = Sorceress65(AreaId.TalRashasTomb1);
+        var one = threat.Assess(character, Here, Pack(1, 6, MonsterId.BurningDead), ThreatStay.Working);
+        var fifteen = threat.Assess(character, Here, Pack(15, 6, MonsterId.BurningDead, MonsterId.Ghoul), ThreatStay.Resting);
         Say(one);
         Say(fifteen);
         Assert.Equal(ThreatGrade.Harmless, one.Grade);
@@ -59,9 +59,9 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     [GoldenFact]
     public void The_parts_of_the_answer_make_up_the_whole_for_any_class()
     {
-        foreach (var her in new[] { Sorceress65(AreaId.DuranceOfHateLevel1), Barbarian65(AreaId.DuranceOfHateLevel1) })
+        foreach (var character in new[] { Sorceress65(AreaId.DuranceOfHateLevel1), Barbarian65(AreaId.DuranceOfHateLevel1) })
         {
-            var report = Threat(Difficulty.Nightmare).Assess(her, Here, Pack(8, 6, MonsterId.UndeadStygianDoll, MonsterId.NightLord), ThreatStay.Fighting);
+            var report = Threat(Difficulty.Nightmare).Assess(character, Here, Pack(8, 6, MonsterId.UndeadStygianDoll, MonsterId.NightLord), ThreatStay.Fighting);
             var parts = Assert.IsType<ThreatParts>(report.Parts);
             Say(report);
             output.WriteLine(parts + " " + string.Join(", ", parts.PerSecond));
@@ -73,7 +73,7 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     }
 
     [GoldenFact]
-    public void A_barbarian_behind_his_armour_stands_what_a_sorceress_flees()
+    public void A_barbarian_behind_their_armour_stands_what_a_sorceress_flees()
     {
         var threat = Threat(Difficulty.Nightmare);
         var pack = Pack(10, 4, MonsterId.BurningDead, MonsterId.Ghoul);
@@ -89,17 +89,17 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     {
         // (The Durance of Hate, 14 December 2026: 97% to 39% and 81% to 10% of a Sorceress's 812 life.)
         var threat = Threat(Difficulty.Nightmare);
-        foreach (var her in new[] { Sorceress65(AreaId.DuranceOfHateLevel2), Barbarian65(AreaId.DuranceOfHateLevel2) })
+        foreach (var character in new[] { Sorceress65(AreaId.DuranceOfHateLevel2), Barbarian65(AreaId.DuranceOfHateLevel2) })
         {
-            var (undead, living) = (threat.Assess(her, Here, Pack(1, 3, MonsterId.UndeadStygianDoll), ThreatStay.Working), threat.Assess(her, Here, Pack(1, 3, MonsterId.StygianDoll), ThreatStay.Working));
+            var (undead, living) = (threat.Assess(character, Here, Pack(1, 3, MonsterId.UndeadStygianDoll), ThreatStay.Working), threat.Assess(character, Here, Pack(1, 3, MonsterId.StygianDoll), ThreatStay.Working));
             Say(undead);
             Assert.False(living.IsDanger, living.Reason);
-            if (her.Class == CharacterClass.Sorceress)
+            if (character.Class == CharacterClass.Sorceress)
                 Assert.True(undead.IsDanger, undead.Reason);
         }
     }
 
-    // (Read every 20 ms, Durance of Hate, 14 December 2026: a doll ran up to her at 18 to 19.5 subtiles a second, and each that
+    // (Read every 20 ms, Durance of Hate, 14 December 2026: a doll ran up to them at 18 to 19.5 subtiles a second, and each that
     // died at 5 or nearer took 137 to 196 life, two together 370.)
     [GoldenFact]
     public void A_doll_comes_and_blows_up_as_it_was_seen_to()
@@ -110,26 +110,26 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         Assert.InRange(might.PaceOf(Doll(1, 75)), 18, 20); // (standing yet: it will hurry)
         Assert.InRange(might.PaceOf(Doll(2, 60)), 8, 10);  // (chilled)
         Assert.InRange(might.Life * MonsterStrength.BlastOfLife, 137, 196);
-        var her = Sorceress65(AreaId.DuranceOfHateLevel2);
+        var character = Sorceress65(AreaId.DuranceOfHateLevel2);
         var threat = Threat(Difficulty.Nightmare);
-        var (two, four) = (threat.Assess(her, Here, Pack(2, 3, MonsterId.UndeadStygianDoll), ThreatStay.Passing), threat.Assess(her, Here, Pack(4, 3, MonsterId.UndeadStygianDoll), ThreatStay.Passing));
+        var (two, four) = (threat.Assess(character, Here, Pack(2, 3, MonsterId.UndeadStygianDoll), ThreatStay.Passing), threat.Assess(character, Here, Pack(4, 3, MonsterId.UndeadStygianDoll), ThreatStay.Passing));
         Say(four);
         Assert.InRange(two.LifeShare, 0.35, 0.65);
         Assert.Equal(ThreatGrade.Deadly, four.Grade);
     }
 
-    // (Travincal, Nightmare, 14 December 2026, 19:22:28 to 19:22:45: four or five of the council at her, she 80 %, then 45 % of
+    // (Travincal, Nightmare, 14 December 2026, 19:22:28 to 19:22:45: four or five of the council at them, the character 80 %, then 45 % of
     // 771 life, and dead.)
     [GoldenFact]
-    public void The_council_she_died_to_stays_deadly_to_walk_through_and_a_danger_to_fight()
+    public void The_council_the_character_died_to_stays_deadly_to_walk_through_and_a_danger_to_fight()
     {
         var threat = Threat(Difficulty.Nightmare, healing: 31);
-        var her = Sorceress65(AreaId.Travincal);
+        var character = Sorceress65(AreaId.Travincal);
         Monster[] council = [One(1, MonsterId.CouncilMember2, new Point(107, 100)) with { Type = MonsterType.SuperUnique, Mods = [(int)MonsterMod.ExtraStrong, (int)MonsterMod.FireEnchanted, (int)MonsterMod.Cursed] },
             .. Enumerable.Range(2, 3).Select(i => One((uint)i, MonsterId.CouncilMember, new Point(104 + 3 * i, 102)) with { Type = MonsterType.Minion })];
         foreach (var life in new[] { 766, 617, 347 })
         {
-            var now = her with { Stats = StatsOf(her, (StatId.Life, life)) };
+            var now = character with { Stats = StatsOf(character, (StatId.Life, life)) };
             var (through, fought) = (threat.Assess(now, Here, council, ThreatStay.Passing), threat.Assess(now, Here, council, ThreatStay.Fighting));
             Say(through);
             Say(fought);
@@ -144,12 +144,12 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     public void Bursts_are_one_blow_that_no_potion_eases()
     {
         var threat = Threat(Difficulty.Nightmare, healing: 31);
-        var her = Sorceress65(AreaId.DuranceOfHateLevel2);
-        var (one, two) = (threat.Assess(her, Here, Pack(1, 8, MonsterId.UndeadStygianDoll), ThreatStay.Fighting), threat.Assess(her, Here, Pack(2, 8, MonsterId.UndeadStygianDoll), ThreatStay.Fighting));
+        var character = Sorceress65(AreaId.DuranceOfHateLevel2);
+        var (one, two) = (threat.Assess(character, Here, Pack(1, 8, MonsterId.UndeadStygianDoll), ThreatStay.Fighting), threat.Assess(character, Here, Pack(2, 8, MonsterId.UndeadStygianDoll), ThreatStay.Fighting));
         Say(one);
         Say(two);
         Assert.True(two.LifeShare * 766 >= two.Parts!.Blasts, $"{two.LifeShare * 766:F0} said, {two.Parts.Blasts:F0} of it bursts");
-        var hurt = her with { Stats = StatsOf(her, (StatId.Life, 480)) };
+        var hurt = character with { Stats = StatsOf(character, (StatId.Life, 480)) };
         var three = threat.Assess(hurt, Here, Pack(3, 8, MonsterId.UndeadStygianDoll), ThreatStay.Fighting);
         Say(three);
         Assert.Equal(ThreatGrade.Deadly, three.Grade);
@@ -162,19 +162,19 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     public void Less_life_makes_the_same_pack_worse()
     {
         var threat = Threat(Difficulty.Nightmare);
-        var her = Sorceress65(AreaId.TalRashasTomb1);
+        var character = Sorceress65(AreaId.TalRashasTomb1);
         var pack = Pack(8, 5, MonsterId.BurningDead);
-        var hurt = her with { Stats = StatsOf(her, (StatId.Life, 150)) };
-        Assert.True(threat.Assess(hurt, Here, pack, ThreatStay.Working).Grade > threat.Assess(her, Here, pack, ThreatStay.Working).Grade);
+        var hurt = character with { Stats = StatsOf(character, (StatId.Life, 150)) };
+        Assert.True(threat.Assess(hurt, Here, pack, ThreatStay.Working).Grade > threat.Assess(character, Here, pack, ThreatStay.Working).Grade);
     }
 
     [GoldenFact]
     public void A_champion_hits_harder_than_one_of_its_kind_and_its_aura_harder_still()
     {
         var threat = Threat(Difficulty.Hell);
-        var her = Sorceress65(AreaId.TalRashasTomb1);
+        var character = Sorceress65(AreaId.TalRashasTomb1);
         double Takes(MonsterType type, params int[] mods) =>
-            threat.Assess(her, Here, [One(1, MonsterId.BurningDead, new(103, 100)) with { Type = type, Mods = mods }], ThreatStay.Working).LifePerSecond;
+            threat.Assess(character, Here, [One(1, MonsterId.BurningDead, new(103, 100)) with { Type = type, Mods = mods }], ThreatStay.Working).LifePerSecond;
         Assert.True(Takes(MonsterType.Champion) > 1.3 * Takes(MonsterType.Normal));
         Assert.True(Takes(MonsterType.Unique, (int)MonsterMod.AuraEnchanted) > 1.3 * Takes(MonsterType.Unique));
     }
@@ -182,7 +182,7 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     [GoldenFact]
     public void Fighting_a_lightning_enchanted_one_is_deadly_to_a_low_level_and_not_to_a_high_one()
     {
-        // (Rakanishu, in the Stony Field: full life to nothing within seconds, the bolts of her own hits.)
+        // (Rakanishu, in the Stony Field: full life to nothing within seconds, the bolts of their own hits.)
         Monster[] rakanishu = [One(1, MonsterId.Carver2, new(112, 100)) with { Type = MonsterType.SuperUnique, Mods = [17, 6] }];
         var threat = Threat(Difficulty.Normal);
         var low = threat.Assess(Sorceress12(AreaId.StonyField) with { Stats = Stats((StatId.Level, 5), (StatId.Life, 60), (StatId.MaxLife, 60)), Skills = Skills((SkillId.FireBolt, 3)) }, Here, rakanishu, ThreatStay.Fighting);
@@ -197,7 +197,7 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     public void What_a_pack_takes_a_second_is_of_the_size_the_logs_show()
     {
         // (Run 2697, the Nightmare tombs at level 65: "losing 17, 19, 21, 32, 34, 49, 52, 53, 53, 63, 93 life a second" at the
-        // potions drunk there; three to eight of them at her.)
+        // potions drunk there; three to eight of them at them.)
         var few = Threat(Difficulty.Nightmare).Assess(Sorceress65(AreaId.TalRashasTomb1), Here, Pack(3, 3, MonsterId.BurningDead, MonsterId.Ghoul), ThreatStay.Working);
         var many = Threat(Difficulty.Nightmare).Assess(Sorceress65(AreaId.TalRashasTomb1), Here, Pack(8, 3, MonsterId.BurningDead, MonsterId.Ghoul), ThreatStay.Working);
         Say(few);
@@ -207,16 +207,16 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     }
 
     [GoldenFact]
-    public void The_chaos_sanctuary_and_the_durance_are_too_dangerous_for_her_and_the_tombs_are_not()
+    public void The_chaos_sanctuary_and_the_durance_are_too_dangerous_for_them_and_the_tombs_are_not()
     {
         // (2026-12-14: killed three times in and before the Nightmare Chaos Sanctuary at level 65, twice beside a seal boss and
-        // his guards: fire 63 and cold -9 on her screen, 14 and -58 under their Lower Resist.)
+        // their guards: fire 63 and cold -9 on their screen, 14 and -58 under their Lower Resist.)
         var sorceress = Shown(Sorceress65(AreaId.KurastDocks), fire: 63, cold: -9, lightning: 26, poison: 21);
         var sanctuary = Area(sorceress, AreaId.ChaosSanctuary);
         Assert.Equal(ThreatGrade.Deadly, sanctuary.Encounter.Grade);
         Assert.Contains("cursed", sanctuary.Packs.Reason, StringComparison.Ordinal);
         // (The Durance for its dolls alone, which run at 19.5 a second and blow up for a sixth of their own life: 124 to 204 of
-        // hers each, 21 of the 52 killed near her; two deaths in it and on the way to it within an hour, 2026-12-14.)
+        // theirs each, 21 of the 52 killed near them; two deaths in it and on the way to it within an hour, 2026-12-14.)
         foreach (var durance in new[] { AreaId.DuranceOfHateLevel1, AreaId.DuranceOfHateLevel2 })
         {
             var threat = Area(sorceress, durance);
@@ -240,17 +240,17 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     }
 
     // (The game keeps them without Nightmare's 40 off.)
-    private static MainPlayer Shown(MainPlayer her, int fire, int cold, int lightning, int poison) => her with
+    private static MainPlayer Shown(MainPlayer character, int fire, int cold, int lightning, int poison) => character with
     {
-        Stats = new([.. her.Stats.Where(s => s.Id is not (StatId.FireResist or StatId.ColdResist or StatId.LightningResist or StatId.PoisonResist)),
+        Stats = new([.. character.Stats.Where(s => s.Id is not (StatId.FireResist or StatId.ColdResist or StatId.LightningResist or StatId.PoisonResist)),
             .. Stats((StatId.FireResist, fire + 40), (StatId.ColdResist, cold + 40), (StatId.LightningResist, lightning + 40), (StatId.PoisonResist, poison + 40))]),
     };
 
-    private AreaThreat Area(MainPlayer her, AreaId area)
+    private AreaThreat Area(MainPlayer character, AreaId area)
     {
-        // (31: "the best she can drink heals 31 a second", run 2699.)
-        var threat = Threat(Difficulty.Nightmare, healing: 31).AssessArea(her, area);
-        output.WriteLine($"{her.Class} {her.Level} in {area}:");
+        // (31: "the best the character can drink heals 31 a second", run 2699.)
+        var threat = Threat(Difficulty.Nightmare, healing: 31).AssessArea(character, area);
+        output.WriteLine($"{character.Class} {character.Level} in {area}:");
         Say(threat.Packs);
         Say(threat.Encounter);
         return threat;
@@ -274,7 +274,7 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     internal static Monster[] Pack(int count, int within, params MonsterId[] kinds) =>
         [.. Enumerable.Range(0, count).Select(i => One((uint)i + 1, kinds[i % kinds.Length], new Point(Here.X + (int)Math.Round(within * Math.Cos(i)), Here.Y + (int)Math.Round(within * Math.Sin(i)))))];
 
-    // (Hearth as run 2697 logs her: "Level 65: strength 85, dexterity 25, vitality 265, energy 35; life 766, mana 267;
+    // (Hearth as run 2697 logs them: "Level 65: strength 85, dexterity 25, vitality 265, energy 35; life 766, mana 267;
     // resistances fire 120, cold 56, lightning 86, poison 86".)
     internal static MainPlayer Sorceress65(AreaId area) => new()
     {
@@ -302,8 +302,8 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
 
     internal static StatList Stats(params (StatId Id, int Value)[] stats) => new([.. stats.Select(s => new Stat(s.Id, s.Value))]);
 
-    private static StatList StatsOf(MainPlayer her, params (StatId Id, int Value)[] changed) =>
-        new([.. her.Stats.Select(s => changed.FirstOrDefault(c => c.Id == s.Id) is { Value: > 0 } c ? new Stat(s.Id, c.Value) : s)]);
+    private static StatList StatsOf(MainPlayer character, params (StatId Id, int Value)[] changed) =>
+        new([.. character.Stats.Select(s => changed.FirstOrDefault(c => c.Id == s.Id) is { Value: > 0 } c ? new Stat(s.Id, c.Value) : s)]);
 
     private static Dictionary<SkillId, SkillPoints> Skills(params (SkillId Id, ushort Level)[] skills) =>
         skills.ToDictionary(s => s.Id, s => new SkillPoints(s.Level, 0, 0));

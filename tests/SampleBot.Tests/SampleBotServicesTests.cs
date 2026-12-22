@@ -24,9 +24,9 @@ public sealed class SampleBotServicesTests
         Assert.Same(clock.Options, provider.GetRequiredService<ClockOptions>());
     }
 
-    // (A reset of her points cannot be undone: it is the user's to allow.)
+    // (A reset of their points cannot be undone: it is the user's to allow.)
     [Fact]
-    public void She_is_reset_to_two_elements_only_when_asked()
+    public void The_character_is_reset_to_two_elements_only_when_asked()
     {
         static CharacterProfile Played(bool hellRespec)
         {

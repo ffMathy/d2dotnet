@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.Survival;
 // Stage 69 of the architecture's migration (step 8): the ILegacyMovement seam's DrinkIfNeededAsync (the bot's
 // Upkeep.DrinkIfNeededAsync), which the walk, the pick-up and the object click await between their steps. FieldUpkeep
 // implements it; a role of its own so their tests give the check without the survival's whole graph (the repairs trip,
-// the mercenary, the potion drinker, the fight near her).
+// the mercenary, the potion drinker, the fight near them).
 
 /// <summary>The survival check on the way: a potion, or out to town or the game, when life or mana call for it.</summary>
 /// <remarks>
@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Survival;
 public interface IFieldUpkeep
 {
     /// <summary>The survival check: a potion, or out to town or the game, when life or mana call for it.</summary>
-    /// <param name="player">Her, as just read.</param>
+    /// <param name="player">Them, as just read.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default);
 }

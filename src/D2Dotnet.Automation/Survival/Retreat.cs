@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Survival;
 // (_retreating, _lastRetreat, _avoided), moved verbatim. Section 5.4 names an IRetreatPolicy for the plan (portal or
 // walk, and the avoidance); by principle 6 it starts as these options and becomes an interface when a second policy
 // appears. Avoidance is per game today (the state of one Retreat); it stays so.
-// Stage 69 (step 7): ILegacyRetreat retired. What the retreat did through the bot is given to it: her (the heartbeat's
+// Stage 69 (step 7): ILegacyRetreat retired. What the retreat did through the bot is given to it: them (the heartbeat's
 // read, Bot.Player), the portal home (the TownPortalService's, as Bot forwarded it), the town, the way there on foot and
 // the walk (the Traveler's: its Town, the act map's route to it, its TravelToAsync) and the healing (HealInTown, below
 // 90%). The portal home and the healing are commands since 18 December 2026 (TakePortalHome, HealInTown), sent through the
@@ -47,7 +47,7 @@ public sealed partial class Retreat
     /// <summary>A retreat by <paramref name="options"/>' rules.</summary>
     /// <param name="options">The hit-and-run levels and the avoidance window.</param>
     /// <param name="clock">The times of the retreats.</param>
-    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="player">Them, read anew (a safe point: the heartbeat's guards run).</param>
     /// <param name="bus">The commands' bus: the portal home (<see cref="TakePortalHome"/>) and the healing (<see cref="HealInTown"/>).</param>
     /// <param name="traveler">The act's town, the way there on foot and the walk (late: the travel comes back here).</param>
     /// <param name="logger">The log lines.</param>
@@ -66,7 +66,7 @@ public sealed partial class Retreat
     /// <summary>The retreat's rules.</summary>
     public RetreatOptions Options => _options;
 
-    /// <summary>True while she is retreating to town (nothing is fought or picked up on the way).</summary>
+    /// <summary>True while the character is retreating to town (nothing is fought or picked up on the way).</summary>
     public bool Retreating { get; private set; }
 
     /// <summary>True after fleeing a hit-and-run fight: the next town visit only heals and refills, then back.</summary>

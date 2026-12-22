@@ -7,13 +7,13 @@ namespace D2Dotnet.Automation.World;
 
 // Moved verbatim from the SampleBot's Bot.GridHere, _grid (ILegacyCombat.KnownGrid), _liveRead, _liveLogged,
 // OverlayLiveCollision and StallFlags (Bot.Walk.cs), with NearestWalkable (Bot.Quests.cs's ILegacyActQuests body), at
-// stage 69 (step 1) of the architecture's migration. What changed: the level she stands in (Bot.Player().Area, read through the
+// stage 69 (step 1) of the architecture's migration. What changed: the level the character stands in (Bot.Player().Area, read through the
 // heartbeat) is the caller's, passed in; the time of the last live read is the registered TimeProvider's (the system's,
 // as DateTime.UtcNow was); the differing room's line goes through ILogger in the same words.
 
 /// <summary>
 /// The walkable grid of the player's level, made once per level, with the game's own collision of the rooms loaded
-/// round her laid over it.
+/// round their laid over it.
 /// </summary>
 public sealed partial class WorldGrid : IWalkableGround
 {
@@ -27,7 +27,7 @@ public sealed partial class WorldGrid : IWalkableGround
 
     /// <summary>The grids of the act maps of <paramref name="maps"/>, the live collision read by <paramref name="reader"/>.</summary>
     /// <param name="maps">The act's generated map.</param>
-    /// <param name="reader">Reads the game's collision of the rooms loaded round her.</param>
+    /// <param name="reader">Reads the game's collision of the rooms loaded round them.</param>
     /// <param name="time">The time (the system's when null).</param>
     /// <param name="logger">Where a room that differs from the map is logged.</param>
     public WorldGrid(IActMap maps, GameReader reader, TimeProvider? time = null, ILogger<WorldGrid>? logger = null)
@@ -43,7 +43,7 @@ public sealed partial class WorldGrid : IWalkableGround
     public MapGrid? KnownGrid => _grid;
 
     /// <summary>The walkable grid of the player's level, made once per level.</summary>
-    /// <param name="here">The level she stands in.</param>
+    /// <param name="here">The level the character stands in.</param>
     public MapGrid GridHere(AreaId here)
     {
         var level = _maps.Act[here];
@@ -58,7 +58,7 @@ public sealed partial class WorldGrid : IWalkableGround
     }
 
     /// <summary>The walkable subtile nearest <paramref name="target"/> within <paramref name="within"/> subtiles, or null.</summary>
-    /// <param name="here">The level she stands in.</param>
+    /// <param name="here">The level the character stands in.</param>
     /// <param name="target">The spot.</param>
     /// <param name="within">How far to look.</param>
     public Point? NearestWalkable(AreaId here, Point target, int within) => GridHere(here).NearestWalkable(target, within);
@@ -67,7 +67,7 @@ public sealed partial class WorldGrid : IWalkableGround
     /// The game's collision flags (hex) from one subtile to another, a subtile at a time (why a walk the map holds open
     /// stalls).
     /// </summary>
-    /// <param name="here">The level she stands in.</param>
+    /// <param name="here">The level the character stands in.</param>
     /// <param name="from">The first subtile.</param>
     /// <param name="to">The last subtile.</param>
     public string StallFlags(AreaId here, Point from, Point to)
@@ -79,9 +79,9 @@ public sealed partial class WorldGrid : IWalkableGround
             .Select(p => grid.LiveFlags(p) is { } f ? f.ToString("X", System.Globalization.CultureInfo.InvariantCulture) : "?"));
     }
 
-    // The game's own collision of the rooms loaded round her laid over the generated map (twice a second at most):
+    // The game's own collision of the rooms loaded round their laid over the generated map (twice a second at most):
     // where the generator is wrong (a row of the Durance of Hate's first level the map holds open is a wall in the
-    // game; she walked into it for five minutes) the walk goes by what is really there. A room that differs is logged
+    // game; the character walked into it for five minutes) the walk goes by what is really there. A room that differs is logged
     // once, with the subtiles.
     private void OverlayLiveCollision(MapGrid grid)
     {

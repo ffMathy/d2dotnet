@@ -103,7 +103,7 @@ public sealed record Monster
 
     /// <summary>
     /// The monster's life in percent (0 to 100). The game gives a monster's life as its share of <see cref="FullLife"/>
-    /// (a mercenary too, though his max life is his real one: 32,768 of 134,400 at full health, and 19,712 to 32,256
+    /// (a mercenary too, though their max life is their real one: 32,768 of 134,400 at full health, and 19,712 to 32,256
     /// wounded); a life above <see cref="FullLife"/> is real points, over its max life (a mercenary read 68,096 once).
     /// Null when it has no life stat (a monster that has died).
     /// </summary>
@@ -141,7 +141,7 @@ public sealed record Monster
     /// Warlock's demons (Summon Goatman, Summon Tainted, Summon Defiler: skills.txt's <c>summon</c> column names
     /// monstats.txt's <c>wargoatman</c>, <c>warbighead</c> and its Defiler). A monster the Warlock binds (Bind Demon)
     /// keeps its own class and is not told apart here. An Assassin's traps (Wake of Fire, the sentries, Wake of Inferno)
-    /// are hers too, never targets.
+    /// are theirs too, never targets.
     /// </summary>
     public bool IsPet => Class is MonsterId.DruHawk or MonsterId.DruSpiritWolf or MonsterId.DruFenris or MonsterId.HeartOfWolverine
         or MonsterId.OakSage or MonsterId.DruBear or MonsterId.DruPlaguePoppy or MonsterId.VineCreature

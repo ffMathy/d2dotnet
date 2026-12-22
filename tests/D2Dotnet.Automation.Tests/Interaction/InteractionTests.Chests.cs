@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Interaction;
 
-// The chests opened for what they hold (2026-12-14: "she doesn't wait long enough to detect what dropped. She regularly
+// The chests opened for what they hold (2026-12-14: "the character doesn't wait long enough to detect what dropped. The character regularly
 // ignores gold that was dropped out of such chests").
 public sealed partial class InteractionTests
 {

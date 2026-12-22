@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.Items;
 // (Was the role IRoomMaker, 18 December 2026: the room made is an action, a command; what goes first is the
 // InventoryKeeper's decision, GivenUpFor.)
 
-/// <summary>Room made in her bag: carried items dropped at her feet, the cheapest first, until an item of the size fits.</summary>
+/// <summary>Room made in their bag: carried items dropped at their feet, the cheapest first, until an item of the size fits.</summary>
 /// <param name="Width">The item's width, in cells.</param>
 /// <param name="Height">The item's height, in cells.</param>
 /// <param name="DropKept">Kept items (runes, gems, keys) may go too: for a quest item.</param>
@@ -22,7 +22,7 @@ public static class MakeRoomHandler
 {
     /// <summary>Makes it.</summary>
     /// <param name="command">The command.</param>
-    /// <param name="keeper">What she carries, and what goes first.</param>
+    /// <param name="keeper">What the character carries, and what goes first.</param>
     /// <param name="cancellationToken">The host's token.</param>
     public static Task Handle(MakeRoom command, InventoryKeeper keeper, CancellationToken cancellationToken)
     {

@@ -2,7 +2,7 @@ namespace D2Dotnet.Automation.Persistence;
 
 /// <summary>
 /// How often each quest's tries ended with the character driven out or dead, and the level it was first so tried at, per
-/// character and difficulty. Kept across restarts: the count starts over at each, so a quest she is not strong enough for
+/// character and difficulty. Kept across restarts: the count starts over at each, so a quest the character is not strong enough for
 /// was tried on and on at the same level, never levelled for (The Fallen Angel in Nightmare, two nights of it at 58).
 /// </summary>
 /// <remarks>
@@ -22,7 +22,7 @@ public interface IHardTriesStore
 /// <summary>A quest's tries that ended in flight or death.</summary>
 /// <param name="Quest">The quest's id (or the activity's log name, which has no spaces kept).</param>
 /// <param name="Tries">How many.</param>
-/// <param name="Level">Her level at the first.</param>
+/// <param name="Level">Their level at the first.</param>
 public sealed record HardTries(string Quest, int Tries, int Level);
 
 /// <summary>
@@ -30,9 +30,9 @@ public sealed record HardTries(string Quest, int Tries, int Level);
 /// under a "build" line: tries kept by another build of the library are not loaded.
 /// </summary>
 /// <remarks>
-/// A try that ended in flight or death says how she fought then. Once the fighting has changed it says nothing of now,
-/// and she would level for a fight she may win as she is: 29 tries at Mephisto, a fix of the fight at his moat
-/// swapped in, and she went on levelling to 89 at once without a try (18 December 2026). The build is the
+/// A try that ended in flight or death says how the character fought then. Once the fighting has changed it says nothing of now,
+/// and the character would level for a fight the character may win as the character is: 29 tries at Mephisto, a fix of the fight at their moat
+/// swapped in, and the character went on levelling to 89 at once without a try (18 December 2026). The build is the
 /// library's module version id, which a deterministic build changes only when its code does.
 /// </remarks>
 public sealed class HardTriesFileStore(DataFolder folder) : IHardTriesStore
@@ -48,7 +48,7 @@ public sealed class HardTriesFileStore(DataFolder folder) : IHardTriesStore
         try
         {
             var lines = DataFolder.ReadAllLines(FilePath(character, difficulty));
-            // (Kept by another build, or before builds were written: its fighting is not hers now.)
+            // (Kept by another build, or before builds were written: its fighting is not theirs now.)
             if (!lines.Contains($"build {Build}"))
                 return [];
             return lines.Select(l => l.Split(' ', 3))

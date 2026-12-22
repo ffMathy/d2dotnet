@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Diagnostics;
 
 /// <summary>
 /// The watchdogs (moved from Bot.StartWatchdog and Bot.StartHeartbeatGapLog): a line with a screenshot when nothing was
-/// logged and she did not move for <see cref="Seconds"/>, and the heartbeat's gaps of section 7.1.
+/// logged and the character did not move for <see cref="Seconds"/>, and the heartbeat's gaps of section 7.1.
 /// </summary>
 public sealed class Watchdog(GameReader reader, IActivityReporter reporter, ActivityLog log, IGameClock clock, Heartbeat heartbeat, ProofTrail trail)
     : GameWatcher
@@ -18,9 +18,9 @@ public sealed class Watchdog(GameReader reader, IActivityReporter reporter, Acti
     public const int Seconds = 45;
 
     /// <summary>
-    /// How long without a heartbeat while she is in play ends the run (<see cref="FlowHung"/>): the stuck watchdog's five
-    /// minutes, which it cannot keep itself then, as it runs at the beats. (09:06, 17 December 2026: she stood in the Arcane
-    /// Sanctuary beside the Ghoul Lords she had killed for over ten minutes, nothing logged, no beat, the stuck watchdog
+    /// How long without a heartbeat while the character is in play ends the run (<see cref="FlowHung"/>): the stuck watchdog's five
+    /// minutes, which it cannot keep itself then, as it runs at the beats. (09:06, 17 December 2026: the character stood in the Arcane
+    /// Sanctuary beside the Ghoul Lords the character had killed for over ten minutes, nothing logged, no beat, the stuck watchdog
     /// silent.)
     /// </summary>
     public static readonly TimeSpan HungAfter = TimeSpan.FromMinutes(5);
@@ -89,7 +89,7 @@ public sealed class Watchdog(GameReader reader, IActivityReporter reporter, Acti
     /// <summary>
     /// The watchdog of section 7.1 of the architecture's migration (stage 23): a thread that only reads, ten times a second, and
     /// logs "No heartbeat for 1.2 s in Step "..."." when the bot's heartbeat (a read of the player, or a clock wait on the
-    /// bot's thread) went missing for over 500 ms while she was in play (in a game, alive, no load): a stretch in which
+    /// bot's thread) went missing for over 500 ms while the character was in play (in a game, alive, no load): a stretch in which
     /// the stop key, a death or a potion to drink could not be noticed.
     /// </summary>
     private void StartHeartbeatGapLog()

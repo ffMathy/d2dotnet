@@ -55,7 +55,7 @@ public sealed partial class ItemMover
             return null;
         if (room.Moves.Count == 0)
             return room.Place;
-        Log(_logger, $"{room.Moves.Count} of the things in her bag moved, for room.");
+        Log(_logger, $"{room.Moves.Count} of the things in their bag moved, for room.");
         await _inventory.OpenAsync(cancellationToken).ConfigureAwait(false);
         return await InBagAsync(ui, room.Moves, cancellationToken).ConfigureAwait(false) ? room.Place : null;
     }
@@ -91,7 +91,7 @@ public sealed partial class ItemMover
         var (item, to) = move;
         var (width, height) = ItemGrid.SizeOf(item);
         click(centre(item));
-        // (Once it may be in her hand the move is finished, whoever wants her elsewhere: at most two seconds, and never left there.)
+        // (Once it may be in their hand the move is finished, whoever wants their elsewhere: at most two seconds, and never left there.)
         if (!await WaitAsync(() => OnCursor()?.Id == item.Id).ConfigureAwait(false))
         {
             _roles.Proof.Failure($"The {WantedGuard.NameOf(item)} did not come up to be moved for room.");

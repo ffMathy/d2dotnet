@@ -15,7 +15,7 @@ public interface IGameCommand
     string Usage { get; }
 
     /// <summary>
-    /// Whether it runs as the bot's run (the old D2_RUN scripts: after the start's three seconds, her corpse recovered
+    /// Whether it runs as the bot's run (the old D2_RUN scripts: after the start's three seconds, their corpse recovered
     /// first, a stop ending it with the run's exit code 2), rather than at once, as the old probes did.
     /// </summary>
     bool IsRun { get; }

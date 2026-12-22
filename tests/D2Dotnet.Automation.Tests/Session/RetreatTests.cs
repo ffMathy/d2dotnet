@@ -111,7 +111,7 @@ public sealed class RetreatTests
     }
 
     [Fact]
-    public async Task Without_a_portal_she_walks_home_fighting_nothing()
+    public async Task Without_a_portal_the_character_walks_home_fighting_nothing()
     {
         var (retreat, legacy, _) = Make();
         legacy.PortalWorks = false;
@@ -120,7 +120,7 @@ public sealed class RetreatTests
     }
 
     [Fact]
-    public async Task Without_a_portal_or_a_way_on_foot_she_leaves_the_game()
+    public async Task Without_a_portal_or_a_way_on_foot_the_character_leaves_the_game()
     {
         var (retreat, legacy, _) = Make();
         legacy.PortalWorks = false;

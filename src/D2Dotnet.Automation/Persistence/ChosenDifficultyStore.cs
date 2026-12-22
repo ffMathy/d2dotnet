@@ -29,7 +29,7 @@ public interface IChosenDifficultyStore
 /// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="ICharacterDifficultyStore"/></example>
 public interface ICharacterDifficultyStore
 {
-    /// <summary>The difficulty last chosen with <paramref name="character"/>; the store's one without a name when none was kept for her.</summary>
+    /// <summary>The difficulty last chosen with <paramref name="character"/>; the store's one without a name when none was kept for them.</summary>
     Difficulty Load(string character);
 
     /// <summary>Keeps <paramref name="difficulty"/> as the one chosen with <paramref name="character"/>.</summary>

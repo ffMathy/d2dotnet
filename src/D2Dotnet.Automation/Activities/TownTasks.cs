@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Activities;
 // Stage 37 of the architecture's migration: the town visit is the library's Activities.TownRoutine, and its tasks are these, each
 // wrapping a TownChores method then (or the call TownChores.Run made: the stash's, the cube's, the shop's), with the
 // conditions the old Run asked before a call as the task's ShouldRun. TownChores' statics became the tasks' state: when no
-// repair is tried again and the gold she had when one last failed (RepairTask), when no hire is tried again
+// repair is tried again and the gold the character had when one last failed (RepairTask), when no hire is tried again
 // (HireMercenaryTask), the game the shops were last looked over in (InspectShopsTask) and when the next base hunt may be
 // (HuntBasesTask), all as long-lived as the bot (the statics' process); the mercenary's kind and death are the routine's
 // TownVisitState. One TownChores was made per visit (its _mercenaryWantsGold the visit's, as before), with the GameUi
@@ -35,7 +35,7 @@ public sealed class TownVisit
     /// <summary>The panels the visit clicks through.</summary>
     public GameUi Ui { get; }
 
-    // This visit's HireMercenary left her without a mercenary for want of gold (too little for any, or the resurrection
+    // This visit's HireMercenary left them without a mercenary for want of gold (too little for any, or the resurrection
     // not paid for): the visit's sale may bring it.
     internal bool MercenaryWantsGold { get; set; }
 }
@@ -90,13 +90,13 @@ internal sealed class RepairTask(TownTasks town, Wolverine.IMessageBus bus)
     : ChoresTask(town, Names.Repair, Do((_, cancellationToken) => bus.InvokeAsync(new RepairGear(), cancellationToken)));
 
 /// <summary>
-/// The mercenary hired, or brought back (TownChores.HireMercenary): one when none follows her, of one kind all game long.
+/// The mercenary hired, or brought back (TownChores.HireMercenary): one when none follows them, of one kind all game long.
 /// When a failed hire is tried again is the <see cref="MercenaryService"/>'s.
 /// </summary>
 internal sealed class HireMercenaryTask(TownTasks town, Wolverine.IMessageBus bus)
     : ChoresTask(town, Names.HireMercenary, Do(async (v, cancellationToken) => v.MercenaryWantsGold = await bus.InvokeAsync<bool>(new HireMercenary(), cancellationToken).ConfigureAwait(false)));
 
-/// <summary>A mercenary the gold did not reach, seen to again after the sale once she has the most it can cost (TownChores.HireWithSaleGold).</summary>
+/// <summary>A mercenary the gold did not reach, seen to again after the sale once the character has the most it can cost (TownChores.HireWithSaleGold).</summary>
 internal sealed class HireWithSaleGoldTask(TownTasks town, Wolverine.IMessageBus bus)
     : ChoresTask(town, Names.HireWithSaleGold, Do(async (v, cancellationToken) =>
     {
@@ -133,7 +133,7 @@ public sealed class TownTasks
     /// <summary>The town visit's tasks over <paramref name="roles"/>.</summary>
     /// <param name="roles">The services the tasks call.</param>
     /// <param name="reporter">Shows each step's reason while it runs.</param>
-    /// <param name="state">What the visits keep between them (the mercenary's kind, whether he is dead).</param>
+    /// <param name="state">What the visits keep between them (the mercenary's kind, whether they are dead).</param>
     public TownTasks(TownTaskRoles roles, IActivityReporter reporter, TownVisitState state)
     {
         ArgumentNullException.ThrowIfNull(roles);
@@ -141,7 +141,7 @@ public sealed class TownTasks
         All =
         [
             new ChoresTask(this, Names.PickUpCorpse, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new PickUpCorpseInTown(), cancellationToken)), _ => roles.Ends.CorpseInTown,
-                "her corpse lies in town", "no corpse of hers in town"),
+                "their corpse lies in town", "no corpse of theirs in town"),
             new ChoresTask(this, Names.LogCarried, Do(_ => roles.Packer.LogCarried())),
             new ChoresTask(this, Names.RecoverQuestItems, Do((_, cancellationToken) => roles.Loot.RecoverQuestItemsAsync(cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.LogMakeableRunewords, Do(_ =>
@@ -151,11 +151,11 @@ public sealed class TownTasks
             })),
             new ChoresTask(this, Names.Identify, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new IdentifyItems(), cancellationToken))),
             new ChoresTask(this, Names.TakeStashedUpgrades, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new TakeStashedUpgrades(), cancellationToken))),
-            // (Khalim's Will still in hand once the orb is smashed: her own weapon back, the one remembered, after the forge as
+            // (Khalim's Will still in hand once the orb is smashed: their own weapon back, the one remembered, after the forge as
             // after the orb; stage 69, step 15: the library's QuestWeapons.)
             new ChoresTask(this, Names.WearOldWeapon, Do((_, cancellationToken) => roles.Quests.Equipment!.PutBackAsync(cancellationToken: cancellationToken)),
                 _ => roles.Quests.Equipment is { } equipment && (equipment.HasOldWeapon || KhalimsWillProgress.OrbSmashed(roles.Quests)),
-                "a quest's weapon may still be in her hand: her own again", "no weapon of hers was taken off for a quest"),
+                "a quest's weapon may still be in their hand: their own again", "no weapon of theirs was taken off for a quest"),
             new RepairTask(this, roles.Bus),
             new ChoresTask(this, Names.WearUpgrades, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new Items.WearUpgrades(), cancellationToken))),
             new ChoresTask(this, Names.WearSetGroup, Changes((_, cancellationToken) => roles.Bus.InvokeAsync<bool>(new Items.WearSetGroup(), cancellationToken))),
@@ -176,7 +176,7 @@ public sealed class TownTasks
             new ChoresTask(this, Names.WearOnSwap, Changes((_, cancellationToken) => roles.Bus.InvokeAsync<bool>(new Items.WearOnSwap(), cancellationToken))),
             new InspectShopsTask(this, roles.Bus),
             new HuntBasesTask(this, roles.Bus),
-            // Runewords her runes make in the bases carried (bought, or found), worn when they are upgrades.
+            // Runewords their runes make in the bases carried (bought, or found), worn when they are upgrades.
             new ChoresTask(this, Names.MakeRunewords, Changes(async (_, cancellationToken) =>
             {
                 var made = await roles.Bus.InvokeAsync<bool>(new Items.MakeRunewords(), cancellationToken).ConfigureAwait(false);
@@ -208,9 +208,9 @@ public sealed class TownTasks
             new ChoresTask(this, Names.StashGold, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new StashGold(), cancellationToken))),
             new ChoresTask(this, Names.AnnounceQuickVisit, Do(_ => roles.Ends.AnnounceQuickVisit())),
             new ChoresTask(this, Names.RepairBroken, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new RepairGear(), cancellationToken)), _ => roles.Wearer.WearsRepairable(),
-                "something she wears is broken", "nothing she wears is broken and repairable"),
+                "something the character wears is broken", "nothing the character wears is broken and repairable"),
             new ChoresTask(this, Names.ReplaceBroken, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new Items.WearUpgrades(), cancellationToken)), _ => roles.Wearer.WearsBroken(),
-                "something she wears is still broken: another for the slot", "nothing she wears is broken"),
+                "something the character wears is still broken: another for the slot", "nothing the character wears is broken"),
             new ChoresTask(this, Names.TopUpPotions, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new TopUpPotions(), cancellationToken)), _ => roles.BeltStocker.BeltRunsShort() || roles.Restock.TownPortalsShort(),
                 // (The tome too: back and forth through a portal at a boss emptied it, eleven in two minutes, and the last
                 // way out was on foot through ten levels, Andariel, run3669 22:10:08, 19 December 2026.)

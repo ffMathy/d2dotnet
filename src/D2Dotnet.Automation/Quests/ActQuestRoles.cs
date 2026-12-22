@@ -21,19 +21,19 @@ namespace D2Dotnet.Automation.Quests;
 // of QuestServices by the same name over its role.
 
 /// <summary>
-/// The roles the acts' quests ask beyond the steps every quest shares: the act's map, the game's data, her profile, the
+/// The roles the acts' quests ask beyond the steps every quest shares: the act's map, the game's data, their profile, the
 /// waypoints on record, a new game, the cinematics, the NPC's menu, the keys, the quest log pictured, the anvil, a fight
-/// by its monster, her town portal, the panels, the cursor and her mana.
+/// by its monster, their town portal, the panels, the cursor and their mana.
 /// </summary>
 public sealed class ActQuestRoles
 {
     /// <summary>The roles the acts' quests ask.</summary>
     /// <param name="data">The game's data (was the seam's Data).</param>
     /// <param name="act">The act's map: its difficulty and which act it is (was the seam's Difficulty and CurrentAct).</param>
-    /// <param name="profile">The profile she plays with (the game scope's, else her class's: the CurrentGame's Profile).</param>
+    /// <param name="profile">The profile the character plays with (the game scope's, else their class's: the CurrentGame's Profile).</param>
     /// <param name="monsters">The enemies about a spot (was the seam's Enemies).</param>
     /// <param name="ground">The open ground nearest a spot (the WorldGrid's).</param>
-    /// <param name="waypoints">The waypoints on record and the acts she has been in (the WaypointRegistry's).</param>
+    /// <param name="waypoints">The waypoints on record and the acts the character has been in (the WaypointRegistry's).</param>
     /// <param name="newGames">A new game started (the GameSessionManager's).</param>
     /// <param name="cinematics">The cinematics skipped.</param>
     /// <param name="menu">A row of an NPC's menu picked (the ShopService's).</param>
@@ -43,10 +43,10 @@ public sealed class ActQuestRoles
     /// <param name="questLog">The quest log pictured.</param>
     /// <param name="anvil">An item handed to a reward giver's anvil (the QuestWeapons').</param>
     /// <param name="monsterFight">One monster fought by its unit (the FightEngine's).</param>
-    /// <param name="portal">Her town portal opened where she stands, and taken back (the TownPortalService's).</param>
+    /// <param name="portal">Their town portal opened where the character stands, and taken back (the TownPortalService's).</param>
     /// <param name="panels">The inventory, the panels closed and the panel an object opens to take an item.</param>
     /// <param name="cursor">The item held on the cursor put down (the InventoryKeeper's).</param>
-    /// <param name="mana">Her mana topped up (the FieldUpkeep's).</param>
+    /// <param name="mana">Their mana topped up (the FieldUpkeep's).</param>
     public ActQuestRoles(GameDatabase data, IActMap act, Func<CharacterProfile> profile, MonsterQueries monsters, IWalkableGround ground,
         IWaypointRegistry waypoints, INewGames newGames, ICinematics cinematics, INpcMenu menu, INpcDialogOpener dialog, IGameInput input,
         InputStats inputs, IQuestLogProof questLog, IRewardAnvil anvil, IMonsterFight monsterFight, ITownPortalHere portal, IQuestPanels panels,
@@ -82,7 +82,7 @@ public sealed class ActQuestRoles
     /// <summary>The act's map: its difficulty and which act it is.</summary>
     public IActMap Act { get; }
 
-    /// <summary>The profile she plays with.</summary>
+    /// <summary>The profile the character plays with.</summary>
     public Func<CharacterProfile> Profile { get; }
 
     /// <summary>The enemies about a spot.</summary>
@@ -91,7 +91,7 @@ public sealed class ActQuestRoles
     /// <summary>The open ground nearest a spot.</summary>
     public IWalkableGround Ground { get; }
 
-    /// <summary>The waypoints on record and the acts she has been in.</summary>
+    /// <summary>The waypoints on record and the acts the character has been in.</summary>
     public IWaypointRegistry Waypoints { get; }
 
     /// <summary>A new game started.</summary>
@@ -118,10 +118,10 @@ public sealed class ActQuestRoles
     /// <summary>An item handed to a reward giver's anvil.</summary>
     public IRewardAnvil Anvil { get; }
 
-    /// <summary>The base Larzuk's sockets are for; null: his reward is left waiting.</summary>
+    /// <summary>The base Larzuk's sockets are for; null: their reward is left waiting.</summary>
     public ISocketBases? SocketBases { get; init; }
 
-    /// <summary>The item Charsi's imbue is for; null: any plain one she can wear.</summary>
+    /// <summary>The item Charsi's imbue is for; null: any plain one the character can wear.</summary>
     public IImbueBases? ImbueBases { get; init; }
 
     /// <summary>What the field is played for (a level fought clear, not crossed); null: not said.</summary>
@@ -130,10 +130,10 @@ public sealed class ActQuestRoles
     /// <summary>What is done of the Chaos Sanctuary in this game.</summary>
     public ChaosSanctuaryProgress Sanctuary { get; init; } = new();
 
-    /// <summary>Whether her fights killed one of a kind in an area in this game (<see cref="World.TargetBlacklist.WasKilled"/>).</summary>
+    /// <summary>Whether their fights killed one of a kind in an area in this game (<see cref="World.TargetBlacklist.WasKilled"/>).</summary>
     public Func<AreaId, MonsterId, bool> KilledHere { get; init; } = static (_, _) => false;
 
-    /// <summary>What she cannot hurt left to her mercenary (null: nothing is).</summary>
+    /// <summary>What the character cannot hurt left to their mercenary (null: nothing is).</summary>
     public Combat.MercenaryBossFight? ByMercenary { get; init; }
 
     /// <summary>The boss's drop still to be picked up in this game.</summary>
@@ -142,16 +142,16 @@ public sealed class ActQuestRoles
     /// <summary>The commands' bus: room made in the inventory before a reward falls (<see cref="Items.MakeRoom"/>); null: none is made.</summary>
     public Wolverine.IMessageBus? Bus { get; init; }
 
-    /// <summary>Her area skill laid ahead where monsters will come out; null without one.</summary>
+    /// <summary>Their area skill laid ahead where monsters will come out; null without one.</summary>
     public D2Dotnet.Automation.Combat.AreaPrecast? Precast { get; init; }
 
-    /// <summary>Her belt refilled from her bag while she stands and waits (where no walk refills it); null without one.</summary>
+    /// <summary>Their belt refilled from their bag while the character stands and waits (where no walk refills it); null without one.</summary>
     public D2Dotnet.Automation.Survival.IBeltRefill? Belt { get; init; }
 
     /// <summary>The ground a fight holds (the moat's far side): the one the fight's tactics ask.</summary>
     public D2Dotnet.Automation.Combat.HeldGround Held { get; init; } = new();
 
-    /// <summary>What the panel says she is doing, for a quest's own waits (no walk or fight to say it); null without one.</summary>
+    /// <summary>What the panel says the character is doing, for a quest's own waits (no walk or fight to say it); null without one.</summary>
     public D2Dotnet.Automation.Diagnostics.IActivityReporter? Reporter { get; init; }
 
     /// <summary>Where what the quests remember across games is kept; null: nothing is.</summary>
@@ -160,7 +160,7 @@ public sealed class ActQuestRoles
     /// <summary>One monster fought by its unit.</summary>
     public IMonsterFight MonsterFight { get; }
 
-    /// <summary>Her town portal opened where she stands, and taken back.</summary>
+    /// <summary>Their town portal opened where the character stands, and taken back.</summary>
     public ITownPortalHere Portal { get; }
 
     /// <summary>The inventory, the panels closed and the panel an object opens to take an item.</summary>
@@ -169,6 +169,6 @@ public sealed class ActQuestRoles
     /// <summary>The item held on the cursor put down.</summary>
     public ICursorClearer Cursor { get; }
 
-    /// <summary>Her mana topped up.</summary>
+    /// <summary>Their mana topped up.</summary>
     public IManaTopUp Mana { get; }
 }

@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Navigation;
 /// <param name="Path">The way to take: round it, or the path as it was when that is cheaper.</param>
 /// <param name="What">What lies on the path as it was, in a player's words; null when nothing does.</param>
 /// <param name="StepsMore">How many steps more the way round is; 0 when there is none worth it.</param>
-/// <param name="Cost">What the path as it was would cost, in steps she would rather walk.</param>
+/// <param name="Cost">What the path as it was would cost, in steps the character would rather walk.</param>
 internal sealed record HazardDetour(IReadOnlyList<Point> Path, string? What, int StepsMore, float Cost)
 {
     /// <summary>True when the path goes round it.</summary>
@@ -23,7 +23,7 @@ internal sealed record HazardDetour(IReadOnlyList<Point> Path, string? What, int
     /// its steps and what lies on it counted together; the path itself when nothing lies on it or nothing is cheaper.
     /// </summary>
     /// <param name="grid">The level's grid, with what its ground costs now.</param>
-    /// <param name="path">The path from where she stands.</param>
+    /// <param name="path">The path from where the character stands.</param>
     public static HazardDetour Of(MapGrid grid, IReadOnlyList<Point> path)
     {
         ArgumentNullException.ThrowIfNull(grid);

@@ -8,14 +8,14 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Navigation;
 
 // Stage 32 of the architecture's migration: the SampleBot's Bot.TravelTo and Travel (Bot.Travel.cs; Bot.cs:343-485 before the
-// split), moved verbatim with their comments. The loop (40 hops at most, where she stands and where she came into the
+// split), moved verbatim with their comments. The loop (40 hops at most, where the character stands and where the character came into the
 // level read at each) is the Traveler's; each branch of its body is an ITravelLeg, tried in the same precedence: the
 // other act (CrossAct), the Arcane Sanctuary's portal, the waypoint of a level passed (ActivatePassingWaypoint, which
 // never ends the hop), a town portal home, the portal back, a waypoint on the way, the route over warps and seams, then
 // the fallbacks when no route leads there (the red portal, a portal home, the waypoint home, one new game), and "No route"
 // when none of them did. The travel flag (Bot._travelling: on the way, monsters too low to give good experience are run
 // past) is the Traveler's: TravelTo and AsTraveller set it for their length. Departures: a leg acts as it decides and says
-// whether it took her on (TryTravel, synchronous: stage 28's reason), not a TryPlan returning a step, because a leg may
+// whether it took them on (TryTravel, synchronous: stage 28's reason), not a TryPlan returning a step, because a leg may
 // try and fail (a portal home that did not open) and fall through to the next as the code did; the plan's "special
 // entrances" are only the Arcane Sanctuary's portal, the one the travel had (Tristram's red portal is the fallback's way
 // back, the Canyon of the Magi is reached by waypoint or a portal home).
@@ -24,7 +24,7 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map (its town, the way home) is the IActMap (the
 // ActMapCache), and so are its legs'.
 
-/// <summary>One hop of a journey: where to, where she stands, and where she came into the level.</summary>
+/// <summary>One hop of a journey: where to, where the character stands, and where the character came into the level.</summary>
 public sealed class TravelState
 {
     private readonly Traveler _traveler;
@@ -36,8 +36,8 @@ public sealed class TravelState
     /// <param name="traveler">The journey (its town, and the journey to another level first).</param>
     /// <param name="area">Where the journey goes.</param>
     /// <param name="fight">Whether to fight on the way.</param>
-    /// <param name="here">The level she stands in.</param>
-    /// <param name="entry">Where she came into the level (the way back is there).</param>
+    /// <param name="here">The level the character stands in.</param>
+    /// <param name="entry">Where the character came into the level (the way back is there).</param>
     /// <param name="hop">The hop, from 1.</param>
     public TravelState(Traveler traveler, AreaId area, bool fight, AreaId here, Point entry, int hop)
     {
@@ -51,10 +51,10 @@ public sealed class TravelState
     /// <summary>Whether to fight on the way.</summary>
     public bool Fight { get; }
 
-    /// <summary>The level she stands in at the hop's start.</summary>
+    /// <summary>The level the character stands in at the hop's start.</summary>
     public AreaId Here { get; }
 
-    /// <summary>Where she came into the level (the way back is there).</summary>
+    /// <summary>Where the character came into the level (the way back is there).</summary>
     public Point Entry { get; }
 
     /// <summary>The hop, from 1.</summary>
@@ -64,7 +64,7 @@ public sealed class TravelState
     /// <param name="area">The area.</param>
     public string NameOf(AreaId area) => _traveler.NameOf(area);
 
-    /// <summary>The town of the act she is in now.</summary>
+    /// <summary>The town of the act the character is in now.</summary>
     public AreaId Town => _traveler.Town;
 
     /// <summary>Goes to <paramref name="area"/> first (a journey inside this one, fighting as this one does).</summary>
@@ -92,14 +92,14 @@ public interface ITravelLeg
     Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default);
 }
 
-/// <summary>Goes from level to level, act to act, by the first leg of a hop that takes her on.</summary>
+/// <summary>Goes from level to level, act to act, by the first leg of a hop that takes them on.</summary>
 public sealed class Traveler : ITraveler
 {
     private StepScope? _steps;
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(Reporter); init => _steps = value; }
 
@@ -113,11 +113,11 @@ public sealed class Traveler : ITraveler
     private readonly IPlayerGrid? _grid;
 
     /// <summary>A traveller trying <paramref name="legs"/> by their order at each hop.</summary>
-    /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
+    /// <param name="player">Them, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
     /// <param name="act">The act's map (its town).</param>
     /// <param name="legs">The kinds of leg.</param>
     /// <param name="walker">The walk <see cref="GoToNamedAsync(Point, int, string, Func{bool}?, CancellationToken)"/> takes (late: the walk asks the travel's flag); none when it is not asked.</param>
-    /// <param name="grid">The level's grid round her, for <see cref="GoToNamedAsync(Point, int, string, Func{bool}?, CancellationToken)"/>.</param>
+    /// <param name="grid">The level's grid round them, for <see cref="GoToNamedAsync(Point, int, string, Func{bool}?, CancellationToken)"/>.</param>
     public Traveler(HeartbeatPlayer player, IActMap act, IEnumerable<ITravelLeg> legs, Lazy<IWalker>? walker = null, IPlayerGrid? grid = null)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -143,7 +143,7 @@ public sealed class Traveler : ITraveler
     private string Name(AreaId area) => Names?.NameOf(area) ?? area.ToString();
 
     // On the way somewhere (not clearing a level): monsters too low to give good experience are run past.
-    /// <summary>True while she travels (only monsters worth their experience are fought on the way).</summary>
+    /// <summary>True while the character travels (only monsters worth their experience are fought on the way).</summary>
     public bool Travelling { get; private set; }
 
     /// <summary>The act's town.</summary>
@@ -154,7 +154,7 @@ public sealed class Traveler : ITraveler
     // traveller reads: the IActMap's.)
     public bool HasRouteToTown(AreaId from) => _act.Act.FindRoute(from, Town) is not null;
 
-    /// <summary>Marks her a traveller until the scope is disposed (then as she was before).</summary>
+    /// <summary>Marks them a traveller until the scope is disposed (then as the character was before).</summary>
     public IDisposable AsTraveller()
     {
         var outer = Travelling;
@@ -163,12 +163,12 @@ public sealed class Traveler : ITraveler
     }
 
     /// <summary>
-    /// Goes to the spot as a traveller (by teleport where she can, past the packs; fighting only what hems her in), for
+    /// Goes to the spot as a traveller (by teleport where the character can, past the packs; fighting only what hems them in), for
     /// a boss whose place the level gives.
     /// </summary>
     /// <exception cref="InvalidOperationException">The traveller was made without a walk or a grid.</exception>
     // (Stage 69, step 15: the SampleBot's Bot.GoToAsync, moved verbatim: the walk with the fight on the way, in the grid of
-    // her level (the bot's GridHere, the IPlayerGrid's), under the travel flag.)
+    // their level (the bot's GridHere, the IPlayerGrid's), under the travel flag.)
     public Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
         GoToNamedAsync(target, arriveWithin, "", until, cancellationToken);
 
@@ -225,7 +225,7 @@ public sealed class Traveler : ITraveler
             var here = _player.Player().Area;
             var entry = _player.Player().Position; // where the player came into the level (the way back is there)
             var state = new TravelState(this, area, fight, here, entry, hops);
-            // (Stage 61: each leg awaited in turn, the first that takes her on ending the hop, as Any did.)
+            // (Stage 61: each leg awaited in turn, the first that takes them on ending the hop, as Any did.)
             var took = false;
             foreach (var leg in _legs)
             {

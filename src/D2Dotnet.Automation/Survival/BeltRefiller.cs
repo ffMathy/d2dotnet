@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Survival;
 // (TownChores.cs) and Bot.Survival's RefillBeltWhenQuietAsync with its _lastRefill. What they asked of the bot is given
 // to it: the reader, the input and the key bindings (the belt's keys), the clock, the inventory panel, the panels' clicks
 // (a town visit passes its own), the belt's layout (the restock plan: Shop.BeltLayout and Shop.Surplus were its
-// forwarders), her (the bot's Player), the monsters near her and the failure picture. Its lines go through ILogger in the
+// forwarders), them (the bot's Player), the monsters near them and the failure picture. Its lines go through ILogger in the
 // same words; the times read the clock's (the system's in the bot, as DateTime.UtcNow was).
 
 /// <summary>Potions moved from the inventory into the belt: in town, and on the way when no monster is near.</summary>
@@ -41,8 +41,8 @@ public sealed partial class BeltRefiller : IBeltRefill
     /// <param name="panel">The inventory panel, opened for the shift clicks.</param>
     /// <param name="ui">The panels' clicks on the way (in town the chores give their own).</param>
     /// <param name="plan">The belt's layout and the columns beyond it.</param>
-    /// <param name="player">Her, read anew.</param>
-    /// <param name="monsters">The monsters near her (none within 12 or 25 for a refill on the way).</param>
+    /// <param name="player">Them, read anew.</param>
+    /// <param name="monsters">The monsters near them (none within 12 or 25 for a refill on the way).</param>
     /// <param name="failure">Logs a failure with a picture (a potion that would not go into the belt).</param>
     /// <param name="logger">Where its lines go.</param>
     public BeltRefiller(GameReader reader, IGameInput input, Func<KeyBindings> keys, IGameClock clock, InventoryPanel panel, GameUi ui,
@@ -62,7 +62,7 @@ public sealed partial class BeltRefiller : IBeltRefill
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>What the monsters near are to her (null: any near keeps the inventory shut).</summary>
+    /// <summary>What the monsters near are to them (null: any near keeps the inventory shut).</summary>
     public IThreatAssessment? Threats { get; init; }
 
     /// <summary>
@@ -80,14 +80,14 @@ public sealed partial class BeltRefiller : IBeltRefill
             || !inventory.Items.Any(i => i.Location == ItemLocation.Inventory && (i.IsPotion || i.IsAntidotePotion || i.IsThawingPotion)))
             return;
         // One healing potion or none left in the belt (and some in the inventory): with nothing within 12, not 25. (Rejuvenations
-        // not counted: kept for her, they feed neither her small hurts nor her mercenary. Run 2791, the Chaos Sanctuary: 1 healing
-        // and 3 rejuvenations in the belt, 4 spares in the bag, and the mercenary died at 17% with nothing given him.)
+        // not counted: kept for them, they feed neither their small hurts nor their mercenary. Run 2791, the Chaos Sanctuary: 1 healing
+        // and 3 rejuvenations in the belt, 4 spares in the bag, and the mercenary died at 17% with nothing given them.)
         var noHealing = inventory.Belt.Items.Count(i => i.IsHealingPotion) <= 1
             && inventory.Items.Any(i => i.Location == ItemLocation.Inventory && i.IsHealingPotion);
         // No mana potion left in the belt and spares in the bag, as urgent as healing: only a build that lives on mana carries
         // spare mana (ProfileRestockPlan), and it cannot fight without. (Run3816, 19:46:09-19:47:34, 21 December 2026: Kessra,
-        // a Trap Assassin, her one mana column empty, at 1 to 3 mana for 85 s among Burning Dead in Tal Rasha's Tomb, "no shot"
-        // again and again, her spare mana potions in the bag, moved at last at 19:48:14 once all was quiet.)
+        // a Trap Assassin, them one mana column empty, at 1 to 3 mana for 85 s among Burning Dead in Tal Rasha's Tomb, "no shot"
+        // again and again, their spare mana potions in the bag, moved at last at 19:48:14 once all was quiet.)
         noHealing |= !inventory.Belt.Items.Any(i => i.IsManaPotion)
             && inventory.Items.Any(i => i.Location == ItemLocation.Inventory && i.IsManaPotion);
         // (A potion at a time cost 1.5 s standing with the inventory open, every 8 s: a row's worth of room at once.)
@@ -121,8 +121,8 @@ public sealed partial class BeltRefiller : IBeltRefill
 
         // A column held by a potion the layout has no column for (a thawing potion left from Act 5's way, an antidote
         // after Radament) while a planned kind waits with no column free: drunk, so its column opens (a thawing potion
-        // in the fourth column kept her healing potions in the inventory, the belt's one healing column full, and she
-        // died in the River of Flame with two full rejuvenations in her pack).
+        // in the fourth column kept their healing potions in the inventory, the belt's one healing column full, and the character
+        // died in the River of Flame with two full rejuvenations in their pack).
         var columnsFree = Enumerable.Range(0, 4).Count(c => inventory.Belt.Items.All(i => i.Position.X % 4 != c));
         var waiting = layout.Distinct().Any(type => potions.Any(p => InventoryRoom.FitsColumn(p, type))
             && !Enumerable.Range(0, 4).Any(c => inventory.Belt.Items.Where(i => i.Position.X % 4 == c).ToList() is var column
@@ -131,8 +131,8 @@ public sealed partial class BeltRefiller : IBeltRefill
         if (waiting && BeltNeeds.ColumnsLacking(inventory.Belt, layout) > columnsFree)
         {
             // (Also a column of a kind beyond its columns in the layout, the one with the fewest: the two mana columns
-            // held healing potions picked up, and her mana potions stayed in the inventory, none bought, the inventory
-            // counted; she fought Diablo's seals at 0 to 10% mana.)
+            // held healing potions picked up, and their mana potions stayed in the inventory, none bought, the inventory
+            // counted; the character fought Diablo's seals at 0 to 10% mana.)
             var surplus = layout.Distinct().Select(type => _plan.Surplus(inventory.Belt, type)).OfType<Item>().Select(i => i.Position.X % 4).ToHashSet();
             if (surplus.Count > 0)
                 Log(_logger, $"Belt columns {string.Join(", ", surplus.Select(c => c + 1))} hold a kind beyond the layout's ({string.Join(", ", layout)}): drunk, for the potions waiting.");
@@ -173,10 +173,10 @@ public sealed partial class BeltRefiller : IBeltRefill
             var before = belt.Items.Count;
             ui.ClickRightPanel(_panel.CentreOf(potion), shift: true);
             // Moved once the potion is in the belt: by its own id, not the belt's count, as a potion drunk from the belt meanwhile
-            // (hers, or one given to the mercenary, by the survival watch) leaves the count as it was. (Run3812, 17:56:11 and
+            // (theirs, or one given to the mercenary, by the survival watch) leaves the count as it was. (Run3812, 17:56:11 and
             // 18:03:32, 21 December 2026: "Could not move" logged twice, each time beside such a drink, the potion in the belt.)
-            // Gone from her bag and her cursor alike is moved too: it reached the belt and was drunk there at once. (Run3815,
-            // 19:43:23, 21 December 2026: "Could not move LightManaPotion", her mana at 2%, the potion in neither the bag, the
+            // Gone from their bag and their cursor alike is moved too: it reached the belt and was drunk there at once. (Run3815,
+            // 19:43:23, 21 December 2026: "Could not move LightManaPotion", their mana at 2%, the potion in neither the bag, the
             // cursor nor the belt.)
             bool InBelt() => _reader.ReadInventory().Belt.Items.Any(i => i.Id == potion.Id);
             bool Gone() => !_reader.ReadInventory().Items.Any(i => i.Id == potion.Id && i.Location is ItemLocation.Inventory or ItemLocation.Cursor);

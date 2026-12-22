@@ -2,7 +2,7 @@ namespace D2Dotnet.Automation.Persistence;
 
 /// <summary>
 /// The waypoints a character was seen to have (activated or used), per difficulty: memory's list of them can miss
-/// some, and a town's is recorded on every visit, which says she has been in its act.
+/// some, and a town's is recorded on every visit, which says the character has been in its act.
 /// </summary>
 /// <remarks>
 /// Default <see cref="WaypointFileStore"/>, a text file per character and difficulty in the

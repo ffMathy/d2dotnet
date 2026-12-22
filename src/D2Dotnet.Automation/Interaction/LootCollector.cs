@@ -27,14 +27,14 @@ namespace D2Dotnet.Automation.Interaction;
 // Stage 69 (step 13): the ILegacyInteraction seam is retired: the immunities are the MonsterQueries' IsImmune and the room
 // made for a quest item the InventoryKeeper's (since 18 December 2026 the command MakeRoom), as the bot answered.
 
-/// <summary>The pick-up: the items worth it on the ground near her, nearest first and quest items before all.</summary>
+/// <summary>The pick-up: the items worth it on the ground near them, nearest first and quest items before all.</summary>
 public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 {
     private StepScope? _steps;
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
@@ -59,16 +59,16 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     private readonly Dictionary<UnitId, int> _pickTries = [];
 
     /// <summary>A pick-up deciding with <paramref name="policy"/>, a valuable find with no room sent to <paramref name="trips"/>.</summary>
-    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
     /// <param name="upkeep">The survival check between the steps.</param>
-    /// <param name="grid">The level's grid where she stands.</param>
-    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="grid">The level's grid where the character stands.</param>
+    /// <param name="monsters">The enemies near them.</param>
     /// <param name="aim">The aim at the window.</param>
     /// <param name="walk">The retreat (no pick-up with monsters near, unless retreating).</param>
     /// <param name="clicks">The click on an item, through the game's memory.</param>
     /// <param name="proof">The failure, pictured.</param>
     /// <param name="bus">The commands' bus: the walk up to an item, and the room made for a quest item (<see cref="Items.MakeRoom"/>).</param>
-    /// <param name="reader">The items on the ground and carried, her mercenary.</param>
+    /// <param name="reader">The items on the ground and carried, their mercenary.</param>
     /// <param name="input">The plain click on gold.</param>
     /// <param name="clock">The wait for an item to leave the ground.</param>
     /// <param name="reporter">The step, for the panel.</param>
@@ -104,18 +104,18 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     public int PickupReach { get; set; } = 15;
 
     /// <summary>
-    /// What the monsters near are to her (null: none at all may be within 10). With it, an item is picked up beside those that
-    /// are no danger to her while she does: a champion's drop lay there for one straggler.
+    /// What the monsters near are to them (null: none at all may be within 10). With it, an item is picked up beside those that
+    /// are no danger to them while the character does: a champion's drop lay there for one straggler.
     /// </summary>
     public Engagement? Engagement { get; init; }
 
     /// <summary>The hunt for gold its time is told to (null: none).</summary>
     public GoldHunt? Hunt { get; init; }
 
-    /// <summary>Breaks a pick-up off when her life falls fast or monsters that are a danger come near (null: never).</summary>
+    /// <summary>Breaks a pick-up off when their life falls fast or monsters that are a danger come near (null: never).</summary>
     public PerilWatch? Peril { get; init; }
 
-    // Too much to stand at: monsters she could fight about the spot, that are a danger for the moment it takes.
+    // Too much to stand at: monsters the character could fight about the spot, that are a danger for the moment it takes.
     private bool Beset(MainPlayer player, Point spot) =>
         _monsters.Enemies(spot, Engagement is null ? 10 : 14).Concat(_monsters.ComingToBurst(spot)).DistinctBy(m => m.Id).Where(m => !_monsters.IsImmune(player, m) || Engagement is not null).ToList() is { Count: > 0 } near
         && (Engagement?.Of(player, spot, near, ThreatStay.Working).IsDanger ?? true);
@@ -147,14 +147,14 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         _left.Clear();
     }
 
-    // What was left lying, and what she had and was then: not weighed again until that changes, or a minute later. (Weighing
+    // What was left lying, and what the character had and was then: not weighed again until that changes, or a minute later. (Weighing
     // one asks the runewords, the outfits and the gear; with a dozen drops about, each look at the ground took 100 to 736 ms,
     // Durance of Hate 2, 14 December 2026, 18:27.)
     private readonly Dictionary<UnitId, (int As, DateTime At)> _left = [];
     private static readonly TimeSpan LeftFor = TimeSpan.FromMinutes(1);
 
-    // (Her belt is left out: no gear is weighed by it. Gold and potions, which are, are asked about each time.)
-    private static int AsSheIs(MainPlayer player, Inventory inventory, Monster? mercenary)
+    // (Their belt is left out: no gear is weighed by it. Gold and potions, which are, are asked about each time.)
+    private static int AsTheCharacterIs(MainPlayer player, Inventory inventory, Monster? mercenary)
     {
         var stamp = new HashCode();
         foreach (var i in inventory.Items.Where(i => i.Location is not (ItemLocation.Ground or ItemLocation.Vendor or ItemLocation.Belt)))
@@ -174,12 +174,12 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         ArgumentNullException.ThrowIfNull(inventory);
         var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
         var lasting = item.Class != ItemId.Gold && !item.IsPotion;
-        var asSheIs = lasting ? AsSheIs(player, inventory, mercenary) : 0;
-        if (lasting && _left.TryGetValue(item.Id, out var left) && left.As == asSheIs && Now() - left.At < LeftFor)
+        var asTheCharacterIs = lasting ? AsTheCharacterIs(player, inventory, mercenary) : 0;
+        if (lasting && _left.TryGetValue(item.Id, out var left) && left.As == asTheCharacterIs && Now() - left.At < LeftFor)
             return false;
         var decision = _policy.Decide(item, new PickupContext(player, inventory, mercenary));
         if (lasting && decision.Verdict == PickupVerdict.Leave)
-            _left[item.Id] = (asSheIs, Now());
+            _left[item.Id] = (asTheCharacterIs, Now());
         return decision.Verdict switch
         {
             PickupVerdict.Take => true,
@@ -230,8 +230,8 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     // forwarded it.)
     Task INearbyLoot.PickUpNearbyAsync(CancellationToken cancellationToken) => PickUpNearbyAsync(cancellationToken: cancellationToken);
 
-    // The quest's own items, wherever one lies in what the game has loaded round her. (Hephasto fell to a Meteor on the
-    // mercenary's pack 25 off, his hammer past the 15 of the pick-up on the way: she went on to the forge, where he "was not
+    // The quest's own items, wherever one lies in what the game has loaded round them. (Hephasto fell to a Meteor on the
+    // mercenary's pack 25 off, their hammer past the 15 of the pick-up on the way: the character went on to the forge, where they "was not
     // seen", and off to level for the quest.)
     private const int QuestItemReach = 60;
 
@@ -241,7 +241,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     /// </summary>
     public async Task PickUpNearbyAsync(int range = 15, CancellationToken cancellationToken = default)
     {
-        // (Gold farming: wider, Fire Ball kills at 20 and more, and their drops were left lying as she walked on.)
+        // (Gold farming: wider, Fire Ball kills at 20 and more, and their drops were left lying as the character walked on.)
         range = Math.Max(range, PickupReach);
         using var pickingUp = Hunt?.Doing(HuntWork.PickingUp);
         for (var picked = 0; picked < 12; picked++)
@@ -251,23 +251,23 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // the items after it.
             await _upkeep.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
             // A quest's item is fetched all the same (as below). (Hell's Dark Wood: three Brutes came up as the Tree of
-            // Inifuss dropped its scroll, the pick-up took nothing, and the quest stopped with the scroll at her feet, run 2933.)
+            // Inifuss dropped its scroll, the pick-up took nothing, and the quest stopped with the scroll at their feet, run 2933.)
             var beset = !_walk.Retreating && Beset(player, player.Position);
             var inventory = _reader.ReadInventory();
             if (beset && !inventory.Items.Any(i => i.Location == ItemLocation.Ground && (QuestItems.Contains(i.Class) || i.IsQuestItem) && !inventory.HoldsAnother(i)
                     && !_unreachableItems.Contains(i.Id) && player.Position.DistanceTo(i.Position) <= Math.Max(range, QuestItemReach)))
                 return;
             // (Asked one after the other, quest items first (loot picked up before Khalim's Flail took its room), then the
-            // nearest, until one is wanted: all that lay there were weighed again after each pick-up, for what she has had
+            // nearest, until one is wanted: all that lay there were weighed again after each pick-up, for what the character has had
             // changed, 150 to 370 ms each time at the council's drops.)
             var looked = Now();
             var awayBefore = _awayForRoom;
             Item? item = null;
-            // Only what lies in her own level: one across its edge is fetched by walking into the next level, and what she
-            // was doing went on as if she were still in hers. (Run3754 00:54:51: bolts picked up across the Flayer Jungle's
-            // edge took her into the Great Marsh; "Could not activate the FlayerJungle waypoint", "Could not find the entrance
+            // Only what lies in their own level: one across its edge is fetched by walking into the next level, and what the character
+            // was doing went on as if the character were still in theirs. (Run3754 00:54:51: bolts picked up across the Flayer Jungle's
+            // edge took them into the Great Marsh; "Could not activate the FlayerJungle waypoint", "Could not find the entrance
             // to FlayerDungeonLevel1", and home by portal to walk back from town.)
-            // (No map of her level known, a test's or a level not read yet: nothing to tell apart, every item is hers.)
+            // (No map of their level known, a test's or a level not read yet: nothing to tell apart, every item is theirs.)
             MapGrid? grid = null;
             var gridRead = false;
             AreaId? LevelOf(Point p)
@@ -292,7 +292,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                          && (LevelOf(i.Position) is not { } level || level == player.Area))
                          .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1).ThenBy(i => player.Position.DistanceTo(i.Position)).ToList())
             {
-                // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (She gave up the
+                // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (The character gave up the
                 // shot at a pack in the Chaos Sanctuary so as not to walk into it, then went for the potion under it: 50% life
                 // and home by portal.) A quest's item is fetched all the same.
                 if ((QuestItems.Contains(i.Class) || (beset ? i.IsQuestItem : await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false)))
@@ -310,7 +310,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 return;
 
             // (From the walk to it until it is in the bag, a peril breaks the pick-up off: the fight or the flight comes
-            // first. 2026-12-16: picking up gold, monsters took her dangerously low, looked at only before each item.) The
+            // first. 2026-12-16: picking up gold, monsters took their dangerously low, looked at only before each item.) The
             // pick-up is a run of the step scope (.claude/rules/flow-and-interrupts.md): the peril is asked at each of its marks and by the
             // walk to the item, and the pick-up stops at the next mark once it has said why.
             var quest = QuestItems.Contains(item.Class) || item.IsQuestItem;
@@ -344,7 +344,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         var player = Player();
         if (player.Position.DistanceTo(item.Position) > 3)
         {
-            // (Ended once she comes no nearer to it for a while: gold behind a ruined wall the map takes for open ground held her
+            // (Ended once the character comes no nearer to it for a while: gold behind a ruined wall the map takes for open ground held them
             // 18 s, and the walk's to-and-fro failed the leg to the Arreat Plateau beside it, three times, until the bot
             // stopped; run3784, 14:53-14:58, 21 December 2026. An item not reached is left below, like one not picked.)
             var wanted = QuestItems.Contains(item.Class) || item.IsQuestItem;
@@ -373,14 +373,14 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         }
 
-        // (Nothing she may drop makes room for it: to town to sell and stash, and back for it.)
+        // (Nothing the character may drop makes room for it: to town to sell and stash, and back for it.)
         if (item.IsQuestItem && !InventoryRoom.Fits(_reader.ReadInventory().Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1)
             && !await _trips.NoRoomForAsync(item, cancellationToken).ConfigureAwait(false))
         {
             return false;
         }
 
-        // (Not while she still casts, the teleport onto it: the click through memory waits that out, MemoryUnitTargeter.Casting.)
+        // (Not while the character still casts, the teleport onto it: the click through memory waits that out, MemoryUnitTargeter.Casting.)
         // The item clicked through the game's memory (see ClickTargets).
         var clicked = await ClickItemAsync(item, cancellationToken).ConfigureAwait(false);
 
@@ -392,8 +392,8 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             clicked = true;
         }
 
-        // (A click lost, and 2 s waited before the next: 14 times in run 2658 to 2665, nearly all on an item she had just
-        // teleported onto. She stands idle and the item lies there still: clicked again at once.)
+        // (A click lost, and 2 s waited before the next: 14 times in run 2658 to 2665, nearly all on an item the character had just
+        // teleported onto. The character stands idle and the item lies there still: clicked again at once.)
         var (deadline, presses) = (Now().AddSeconds(2), 1);
         DateTime? idleSince = null;
         while (clicked && Now() < deadline && Lies(item))
@@ -405,7 +405,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             if (idleSince is not { } since || Now() - since < ClickLost || presses >= 3 || !Lies(item))
                 continue;
             (presses, idleSince) = (presses + 1, null);
-            Log($"The click on the {item.Class} did nothing, she stands {mode.Position.DistanceTo(item.Position):F1} from it (mode {mode.Mode}): clicked again.");
+            Log($"The click on the {item.Class} did nothing, the character stands {mode.Position.DistanceTo(item.Position):F1} from it (mode {mode.Mode}): clicked again.");
             await ClickItemAsync(item, cancellationToken).ConfigureAwait(false);
         }
 
@@ -433,12 +433,12 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         return true;
     }
 
-    // Her mode while she casts, how long that may take, and how long she stands idle beside an item before its click is taken
+    // Their mode while the character casts, how long that may take, and how long the character stands idle beside an item before its click is taken
     // for lost (the click itself has given the game 200 ms by then).
     private static readonly TimeSpan ClickLost = TimeSpan.FromMilliseconds(100);
 
-    // How long a walk to an item may bring her no nearer to it before it is left: a cap on a wait whose end the game cannot
-    // tell (a stalled walk keeps her idle; the walk's own "going round" took 2 s each time there).
+    // How long a walk to an item may bring them no nearer to it before it is left: a cap on a wait whose end the game cannot
+    // tell (a stalled walk keeps their idle; the walk's own "going round" took 2 s each time there).
     private static readonly TimeSpan NoNearerFor = TimeSpan.FromSeconds(4);
 
     private bool Lies(Item item) => _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground);

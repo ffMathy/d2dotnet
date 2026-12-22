@@ -31,14 +31,14 @@ internal static partial class InteractionLog
     public static partial void Line(ILogger logger, string line);
 }
 
-/// <summary>The objects she uses: walked up to, clicked through the game's memory, and what the click should do waited for.</summary>
+/// <summary>The objects the character uses: walked up to, clicked through the game's memory, and what the click should do waited for.</summary>
 public sealed class ObjectInteractor : IObjectUse, IObjectTouch
 {
     private StepScope? _steps;
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
@@ -56,9 +56,9 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     private readonly ILogger _logger;
 
     /// <summary>Objects used through <paramref name="clicks"/>.</summary>
-    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
     /// <param name="upkeep">The survival check between the steps.</param>
-    /// <param name="grid">The level's grid where she stands.</param>
+    /// <param name="grid">The level's grid where the character stands.</param>
     /// <param name="act">The act's map (where the level places an object).</param>
     /// <param name="walk">The retreat (nothing fought on the way).</param>
     /// <param name="clicks">The click on the object, through the game's memory.</param>
@@ -121,7 +121,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
         return UseAsync(objectClass, until, only: null, sides: 1, clicksFromOneSide: 1, cancellationToken);
     }
 
-    // The sides she comes at an object from before giving up on it.
+    // The sides the character comes at an object from before giving up on it.
     private const int Sides = 5;
 
     // Walks to where the level places an object not in sight, while each ends short of it.
@@ -187,7 +187,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
                 }
                 // (What the click met, to tell why it did nothing.)
                 var (after, menus) = (Player(), _reader.ReadMenus());
-                Log($"The click on the {target.Class} did nothing ({nothing}, {(Now() - began).TotalMilliseconds:0} ms): her mode {before.Mode} at the click and {after.Mode} now, "
+                Log($"The click on the {target.Class} did nothing ({nothing}, {(Now() - began).TotalMilliseconds:0} ms): their mode {before.Mode} at the click and {after.Mode} now, "
                     + $"{before.Position.DistanceTo(target.Position):F0} away then and {after.Position.DistanceTo(target.Position):F0} now, hovered {_reader.ReadHover()?.ToString() ?? "nothing"}, "
                     + $"{(menus.IsAnyPanelOpen ? "a panel open" : "no panel open")}, the {target.Class}'s mode {target.Mode} -> {_reader.ReadObjects().FirstOrDefault(o => o.Id == target.Id)?.Mode.ToString() ?? "gone"}.");
             }
@@ -195,9 +195,9 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
         return false;
     }
 
-    // Until she stands, the steps of the walk here over: clicked while she still ran, Lut Gholein's waypoint was only run
-    // onto (2 away at the click, on it a moment later, 09:56:57 of 2026-12-14), and nothing opened; once she stood, the same
-    // click opened it at once. (Half a second at the most: a blow or a curse can hold her in another mode.)
+    // Until the character stands, the steps of the walk here over: clicked while the character still ran, Lut Gholein's waypoint was only run
+    // onto (2 away at the click, on it a moment later, 09:56:57 of 2026-12-14), and nothing opened; once the character stood, the same
+    // click opened it at once. (Half a second at the most: a blow or a curse can hold them in another mode.)
     private async Task StandAsync(CancellationToken cancellationToken)
     {
         var until = Now() + StandAtMost;
@@ -207,7 +207,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
 
     private static readonly TimeSpan StandAtMost = TimeSpan.FromMilliseconds(500);
 
-    // The clicks one spot gets before she comes at it from another side.
+    // The clicks one spot gets before the character comes at it from another side.
     private const int ClicksFromOneSide = 2;
 
     // A use that did not begin within this of its click (the click itself takes some 300 ms of it) never does; one over for
@@ -215,7 +215,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     private static readonly TimeSpan UseBegins = TimeSpan.FromMilliseconds(700), UseOver = TimeSpan.FromMilliseconds(700), UseLasts = TimeSpan.FromSeconds(4);
 
     // Until what the use should bring is there (null), or it is clear that it will not be (why). (Four seconds were waited
-    // whatever she did: at Lut Gholein's waypoint, 09:31:31 of 2026-12-14, she stood idle for all of them, the click lost.)
+    // whatever the character did: at Lut Gholein's waypoint, 09:31:31 of 2026-12-14, the character stood idle for all of them, the click lost.)
     private async Task<string?> UsedAsync(Func<bool> until, DateTime began, CancellationToken cancellationToken)
     {
         DateTime? over = null;
@@ -228,23 +228,23 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
             else if (acted)
                 over ??= now;
             if (!acted && now - began >= UseBegins)
-                return "she never moved for it";
+                return "the character never moved for it";
             if (over is { } since && now - since >= UseOver)
-                return "she moved, and it brought nothing";
+                return "the character moved, and it brought nothing";
             if (now - began >= UseLasts)
-                return "she is still at it";
+                return "the character is still at it";
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(25), "UseObject", cancellationToken).ConfigureAwait(false);
         }
 
         return null;
     }
 
-    // How long after a click her blow may take to begin, how long one lasts at most, and how long the game takes to say so.
+    // How long after a click their blow may take to begin, how long one lasts at most, and how long the game takes to say so.
     private static readonly TimeSpan BlowBegins = TimeSpan.FromMilliseconds(400), BlowLasts = TimeSpan.FromSeconds(2), Told = TimeSpan.FromSeconds(1);
 
     /// <inheritdoc/>
     /// <remarks>
-    /// The next click goes as soon as her own blow is over (she stands idle again), not after a wait for what only the last
+    /// The next click goes as soon as their own blow is over (the character stands idle again), not after a wait for what only the last
     /// one does: the orb and the forge took their blows with four seconds and a walk to another side between them.
     /// </remarks>
     public async Task<bool> StrikeObjectAsync(ObjectId objectClass, Func<bool> done, int maxStrikes = 8, CancellationToken cancellationToken = default)
@@ -272,7 +272,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
             }
 
             var mode = await BlowOverAsync(done, began, cancellationToken).ConfigureAwait(false);
-            Log($"Blow {++blows} at the {target.Class}: {(Now() - began).TotalMilliseconds:0} ms, her mode {(mode is { } m ? $"{m}" : "idle throughout")}, the {target.Class}'s "
+            Log($"Blow {++blows} at the {target.Class}: {(Now() - began).TotalMilliseconds:0} ms, their mode {(mode is { } m ? $"{m}" : "idle throughout")}, the {target.Class}'s "
                 + $"{target.Mode} -> {_reader.ReadObjects().FirstOrDefault(o => o.Id == target.Id)?.Mode.ToString() ?? "gone"}{(done() ? ", done" : "")}.");
         }
 
@@ -282,16 +282,16 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
         return done();
     }
 
-    // Until her blow is over (or what it should do is done): the mode it was struck in, or null when none was seen.
+    // Until their blow is over (or what it should do is done): the mode it was struck in, or null when none was seen.
     private async Task<uint?> BlowOverAsync(Func<bool> done, DateTime began, CancellationToken cancellationToken)
     {
         uint? struck = null;
         while (!done())
         {
-            var her = Player();
-            if (!her.IsIdle)
-                struck = her.Mode;
-            if (Now() - began >= (struck is null ? BlowBegins : BlowLasts) || (struck is not null && her.IsIdle))
+            var character = Player();
+            if (!character.IsIdle)
+                struck = character.Mode;
+            if (Now() - began >= (struck is null ? BlowBegins : BlowLasts) || (struck is not null && character.IsIdle))
                 break;
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(25), "StrikeObject", cancellationToken).ConfigureAwait(false);
         }

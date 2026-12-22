@@ -42,7 +42,7 @@ public sealed class MovementTests
     [InlineData(34, 0, true)] // as far across as a cast reaches
     [InlineData(35, 0, false)] // further across: short
     [InlineData(-18, 17, false)] // 35 across the other way
-    [InlineData(12, 12, false)] // down into the bottom panel's band (237 reference pixels below her)
+    [InlineData(12, 12, false)] // down into the bottom panel's band (237 reference pixels below them)
     [InlineData(8, 8, true)] // above the band (158)
     [InlineData(20, 20, false)] // below the window's bottom (396), in the middle: nothing, as over the panel
     [InlineData(35, 14, false)] // (a landing of the Sewers' first level, tried in every run: 485 down, 416 across)
@@ -52,7 +52,7 @@ public sealed class MovementTests
         Assert.Equal(reaches, Planner().Planner.CanTeleportBy(dx, dy, halfWidth: 640));
 
     [Theory]
-    [InlineData(-30, -4, false)] // run 2654, 03:28:57: the mercenary's portrait, his panel opened by the click
+    [InlineData(-30, -4, false)] // run 2654, 03:28:57: the mercenary's portrait, their panel opened by the click
     [InlineData(-26, -4, true)] // beside it
     [InlineData(-30, 4, true)] // below it
     [InlineData(1, 17, false)] // the quest log's button, over the health orb's statue (178 down, 317 left)
@@ -119,7 +119,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public void The_next_landing_is_one_a_cast_reaches_from_where_she_is_now()
+    public void The_next_landing_is_one_a_cast_reaches_from_where_the_character_is_now()
     {
         // (Run 2658, 04:16:56: the path worked out on the run, two steps on its first landing lay under the bottom panel.)
         for (var x = -2; x <= 2; x++)
@@ -162,7 +162,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public void The_hops_go_round_the_monsters_in_sight_when_few_more_take_her_past()
+    public void The_hops_go_round_the_monsters_in_sight_when_few_more_take_them_past()
     {
         var (planner, legacy, _, _) = Planner();
         legacy.At = new Point(10, 100);
@@ -197,11 +197,11 @@ public sealed class MovementTests
     [InlineData(100, 111, true)]
     [InlineData(64, 200, true)] // hurt
     [InlineData(65, 200, false)]
-    public void She_fills_up_before_a_hop_she_could_not_leave_again(int life, int mana, bool wanted) =>
+    public void The_character_fills_up_before_a_hop_the_character_could_not_leave_again(int life, int mana, bool wanted) =>
         Assert.Equal(wanted, Automation.Survival.HopRest.Wanted(life, mana, hopCost: 24, reserve: 40));
 
     [Fact]
-    public void A_landing_that_did_not_move_her_is_left_out()
+    public void A_landing_that_did_not_move_them_is_left_out()
     {
         var (planner, legacy, _, _) = Planner();
         legacy.At = new Point(10, 100);
@@ -261,7 +261,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public async Task A_teleport_aims_and_right_clicks_and_is_done_once_she_moved()
+    public async Task A_teleport_aims_and_right_clicks_and_is_done_once_the_character_moved()
     {
         var (teleport, legacy, input, _) = Teleport();
         input.OnRightClick = () => legacy.At = new Point(118, 100);
@@ -277,7 +277,7 @@ public sealed class MovementTests
 
     /// <summary>
     /// A short hop, out of the fire: 3 off, landed where aimed (run2735 05:33:27) or one beside it (05:33:41), is a hop made, not
-    /// one that did not move her and is cast again in the fire (465 of 531 such in runs 2700 to 2739 were under 5).
+    /// one that did not move them and is cast again in the fire (465 of 531 such in runs 2700 to 2739 were under 5).
     /// </summary>
     [Theory]
     [InlineData(103, 100, true)]
@@ -295,7 +295,7 @@ public sealed class MovementTests
     [Theory]
     [InlineData(false, 1500)]
     [InlineData(true, 810)]
-    public async Task A_cast_that_does_not_move_her_fails_after_the_wait(bool quick, int waitedMs)
+    public async Task A_cast_that_does_not_move_their_fails_after_the_wait(bool quick, int waitedMs)
     {
         var clock = new FakeClock();
         var (teleport, _, _, log) = Teleport(clock: clock);
@@ -308,7 +308,7 @@ public sealed class MovementTests
     [Fact]
     public async Task A_cast_whose_click_was_lost_is_clicked_again_at_once_and_given_up_soon()
     {
-        // (She only stood: 1.5 s waited on it beside Hephasto, and beside a champion in the Sewers, half her life each time.)
+        // (The character only stood: 1.5 s waited on it beside Hephasto, and beside a champion in the Sewers, half their life each time.)
         var clock = new FakeClock();
         var (teleport, legacy, input, log) = Teleport(clock: clock);
         legacy.Mode = 1;
@@ -321,7 +321,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public async Task A_cast_broken_off_by_a_blow_is_cast_again_once_she_stands()
+    public async Task A_cast_broken_off_by_a_blow_is_cast_again_once_the_character_stands()
     {
         // (Run 2655, 03:37:01: casting (10), struck (4), standing again after 0.28 s; the wait went on to 0.8 s, and the
         // landing was left out of the path for it.)
@@ -340,8 +340,8 @@ public sealed class MovementTests
     public async Task A_click_waits_for_the_last_moments_of_another_cast_and_is_taken_once()
     {
         // (Run 2657, 04:05:56: a Fire Bolt's last moments took the click, and 0.4 s went by before the next. Run3541
-        // 13:12:33: a lost click and the second one cost a hop 650 ms instead of 330 with Hephasto at her heels; the click now
-        // waits for the cast's end, read from her mode, and goes once.)
+        // 13:12:33: a lost click and the second one cost a hop 650 ms instead of 330 with Hephasto at their heels; the click now
+        // waits for the cast's end, read from their mode, and goes once.)
         var clock = new FakeClock();
         var (teleport, legacy, input, _) = Teleport(clock: clock);
         var start = clock.Time.GetUtcNow();
@@ -355,7 +355,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public async Task A_cast_that_ends_where_she_stood_is_a_landing_refused_and_given_up_at_once()
+    public async Task A_cast_that_ends_where_the_character_stood_is_a_landing_refused_and_given_up_at_once()
     {
         var clock = new FakeClock();
         var (teleport, legacy, input, _) = Teleport(clock: clock);
@@ -376,12 +376,12 @@ public sealed class MovementTests
         Assert.True(await teleport.TimedTeleportAsync(new Point(110, 100), ms));
         Assert.DoesNotContain("TimedTeleport", clock.Waits);
         Assert.True(await teleport.TimedTeleportAsync(new Point(120, 100), ms));
-        // (The first cast's 15 ms waited for her to move: 535 ms more of its animation, a Sorceress at 0% faster cast rate.)
+        // (The first cast's 15 ms waited for them to move: 535 ms more of its animation, a Sorceress at 0% faster cast rate.)
         Assert.Contains("TimedTeleport", clock.Waits);
         Assert.Equal(teleport.LastCastStart, clock.Time.GetUtcNow().UtcDateTime - TimeSpan.FromMilliseconds(15));
         Assert.Equal(30, ms.Ms);
         teleport.EndTrip(new Point(120, 100), hops: 2, teleportMs: ms.Ms);
-        Assert.Equal($"Teleported 2 times on the way to {new Point(120, 100)}: a cast {0.015:F2} s, between hops {0.535:F2} s, 0 casts that did not move her ({0.0:F1} s)"
+        Assert.Equal($"Teleported 2 times on the way to {new Point(120, 100)}: a cast {0.015:F2} s, between hops {0.535:F2} s, 0 casts that did not move them ({0.0:F1} s)"
             + "; between them, ms: the last cast's end 535.", log.Lines[^1]);
     }
 
@@ -427,7 +427,7 @@ public sealed class MovementTests
         // Farther: as far as it reaches along the line.
         Assert.Equal(new Point(105, 100), LeapMobility.Landing(Open(), at, new Point(130, 100), 5));
         Assert.Equal(new Point(100, 91), LeapMobility.Landing(Open(), at, new Point(100, 60), 9));
-        // A wall across the line with a way round it: on the walking way, on her side of the wall, never beyond it.
+        // A wall across the line with a way round it: on the walking way, on their side of the wall, never beyond it.
         var round = LeapMobility.Landing(Walled(104, 106, gapFrom: 108), at, new Point(130, 100), 9);
         Assert.NotNull(round);
         Assert.True(round!.Value.X < 104 && round.Value.Y > 100, $"{round}");
@@ -473,14 +473,14 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public async Task A_leap_aims_at_its_landing_right_clicks_and_is_done_once_she_moved()
+    public async Task A_leap_aims_at_its_landing_right_clicks_and_is_done_once_the_character_moved()
     {
         var (leap, legacy, input) = Leap();
         input.OnRightClick = () => legacy.At = new Point(105, 100);
         Assert.True(await leap.LeapToAsync(new Point(130, 100)));
         Assert.Equal(["first move leaping", "aim 105,100"], legacy.Calls);
         Assert.Single(input.Clicks);
-        // A leap that does not move her fails; none is cast in a town or where there is no landing.
+        // A leap that does not move their fails; none is cast in a town or where there is no landing.
         input.OnRightClick = null;
         Assert.False(await leap.LeapToAsync(new Point(140, 100)));
         legacy.Area = AreaId.RogueEncampment;
@@ -501,7 +501,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public async Task An_escape_leaps_out_when_she_has_leap_and_runs_without()
+    public async Task An_escape_leaps_out_when_the_character_has_leap_and_runs_without()
     {
         var legacy = new MoveWorld { Skills = LeapPoints(1) };
         var input = new Input();
@@ -548,7 +548,7 @@ public sealed class MovementTests
         var (warp, legacy, input, log) = BladeWarp(weaponCasts: s => s != SkillId.BladeWarp || weapon);
         Assert.True(warp.CanUse(new MoveContext(legacy.Player())));
         Assert.True(warp.Has(legacy.Player()));
-        // No melee weapon in her hand (a bow): neither.
+        // No melee weapon in their hand (a bow): neither.
         weapon = false;
         Assert.False(warp.CanUse(new MoveContext(legacy.Player())));
         Assert.False(warp.Has(legacy.Player()));
@@ -579,7 +579,7 @@ public sealed class MovementTests
         Assert.True(await warp.CastToAsync(new Point(120, 100)));
         Assert.Contains("BladeWarpMobility.Cooldown", clock.Waits);
         Assert.Equal(warp.LastCastStart, FakeClockStart.UtcDateTime + TimeSpan.FromMilliseconds(800));
-        // On a trip, a hop waits out the cooldown (longer than the cast's animation), and the trip's line says she warped.
+        // On a trip, a hop waits out the cooldown (longer than the cast's animation), and the trip's line says the character warped.
         var ms = new TripCastTime();
         Assert.True(await warp.TimedHopAsync(new Point(130, 100), ms));
         Assert.Equal(warp.LastCastStart, FakeClockStart.UtcDateTime + TimeSpan.FromMilliseconds(1600));
@@ -591,13 +591,13 @@ public sealed class MovementTests
     [Theory]
     [InlineData(false, 2010)]
     [InlineData(true, 1305)]
-    public async Task A_blade_warp_that_does_not_move_her_fails_after_its_longer_wait(bool quick, int waitedMs)
+    public async Task A_blade_warp_that_does_not_move_their_fails_after_its_longer_wait(bool quick, int waitedMs)
     {
         var clock = new FakeClock();
         var (warp, _, _, log) = BladeWarp(clock: clock);
         Assert.False(await warp.CastToAsync(new Point(120, 100), quick: quick));
         Assert.StartsWith("No Blade Warp: cast at", log.Lines[^1], StringComparison.Ordinal);
-        // (The blade flies before she warps: 2 s, or 1.3 s travelling, 15 ms at a time.)
+        // (The blade flies before the character warps: 2 s, or 1.3 s travelling, 15 ms at a time.)
         Assert.Equal(TimeSpan.FromMilliseconds(waitedMs), clock.Time.GetUtcNow() - FakeClockStart);
     }
 
@@ -689,7 +689,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public async Task The_moves_hand_their_token_to_the_mobility_that_moves_her()
+    public async Task The_moves_hand_their_token_to_the_mobility_that_moves_them()
     {
         var (movement, _, walk) = Movement(teleportUsable: false);
         using var source = new CancellationTokenSource();
@@ -732,7 +732,7 @@ public sealed class MovementTests
     // (Catacombs Level 2, run3671: the step's goal 3.6 off round a corner counted as reached before a move, and the walk
     // looked again from the same spot for five minutes, never waiting.)
     [Fact]
-    public async Task A_step_whose_goal_is_already_near_her_walks_on_to_a_farther_one()
+    public async Task A_step_whose_goal_is_already_near_them_walks_on_to_a_farther_one()
     {
         var (walk, legacy, input, clock, _) = Walk();
         input.OnKey = key =>
@@ -747,7 +747,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public async Task A_fight_in_range_ends_the_step_once_she_moved()
+    public async Task A_fight_in_range_ends_the_step_once_the_character_moved()
     {
         var (walk, legacy, input, _, _) = Walk();
         input.OnKey = key =>
@@ -828,7 +828,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public async Task A_teleport_that_does_not_move_her_is_walked()
+    public async Task A_teleport_that_does_not_move_them_is_walked()
     {
         var (movement, teleport, walk) = Movement(teleportUsable: true, teleportMoves: false);
         Assert.True(await movement.MoveToAsync(new Point(130, 100)));
@@ -872,7 +872,7 @@ public sealed class MovementTests
     // ---- DefaultMovement.Move (stage 29: the fight's shapes of "teleport, else walk") ----
 
     [Fact]
-    public async Task Move_says_which_kind_moved_her()
+    public async Task Move_says_which_kind_moved_them()
     {
         var (movement, _, _) = Movement(teleportUsable: true);
         Assert.Equal(MobilityKind.Blink, await movement.MoveAsync(new MoveRequest(new Point(130, 100))));
@@ -911,7 +911,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public async Task On_foot_first_teleports_only_when_the_walk_did_not_get_her_there()
+    public async Task On_foot_first_teleports_only_when_the_walk_did_not_get_them_there()
     {
         // Bot.Fight's way to a clear shot and round a wall: MoveTo, else (held behind a pillar) a teleport.
         var (movement, teleport, walk) = Movement(teleportUsable: true);
@@ -1000,7 +1000,7 @@ public sealed class MovementTests
         var (movement, legacy, _) = Mover(teleport: true);
         Assert.True(movement.Can(MobilityKind.Blink, new MoveContext(legacy.Player())));
         Assert.Equal(new[] { SkillId.Teleport }, movement.RequiredSkills);
-        // In town nothing is cast, but she has it (the moat's question, asked before she leaves town).
+        // In town nothing is cast, but the character has it (the moat's question, asked before the character leaves town).
         legacy.Area = AreaId.KurastDocks;
         Assert.False(movement.Can(MobilityKind.Blink, new MoveContext(legacy.Player())));
         Assert.True(movement.Has(MobilityKind.Blink));
@@ -1052,7 +1052,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public void The_keys_bound_are_the_old_list_with_teleport_and_without_it_when_she_only_walks()
+    public void The_keys_bound_are_the_old_list_with_teleport_and_without_it_when_the_character_only_walks()
     {
         var (withTeleport, _, _) = Mover(teleport: true);
         var (walkOnly, _, _) = Mover(teleport: false);
@@ -1123,7 +1123,7 @@ public sealed class MovementTests
 
         public bool CanUse(MoveContext context) => usable;
 
-        /// <summary>She has it wherever she stands (a town aside): as usable here.</summary>
+        /// <summary>The character has it wherever the character stands (a town aside): as usable here.</summary>
         public bool Has(MainPlayer player) => usable;
 
         public double Score(MoveContext context, Point to) => score;
@@ -1212,7 +1212,7 @@ public sealed class MovementTests
         public T Peek<T>((int X, int Y) screen, Func<T> read) => read();
     }
 
-    // The reads the movement makes of the game: her, the hover, the panels and the objects.
+    // The reads the movement makes of the game: them, the hover, the panels and the objects.
     private sealed class Reads(MoveWorld legacy) : IGameReadSource
     {
         public static GameReader Reader(MoveWorld legacy) =>

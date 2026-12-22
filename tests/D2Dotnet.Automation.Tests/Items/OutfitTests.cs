@@ -11,39 +11,39 @@ public sealed class OutfitTests
 {
     private static GameDatabase Data => GoldenGame.Install!.Data;
 
-    // 2026-12-14, run 2697: Spirit made in a Claymore (+102) though a Broad Sword's leaves a hand for a shield (+298 with hers).
+    // 2026-12-14, run 2697: Spirit made in a Claymore (+102) though a Broad Sword's leaves a hand for a shield (+298 with theirs).
     [GoldenFact]
     public void A_Spirit_sword_with_a_shield_beats_a_Spirit_Claymore()
     {
-        var her = Her(CharacterClass.Sorceress, 65, 85);
+        var character = Character(CharacterClass.Sorceress, 65, 85);
         var claymore = Made("Spirit", "clm", 1, 4, GemSlot.Weapon) with { Location = ItemLocation.Equipped };
         var (sword, shield) = (Made("Spirit", "bsd", 2, 4, GemSlot.Weapon), Made("Ancients' Pledge", "lrg", 3, 3, GemSlot.Shield) with { Location = ItemLocation.SharedStash });
-        var outfits = Outfits(her);
-        Assert.Equal([claymore.Id], outfits.Best(her, [claymore, shield]).Pieces.Select(p => p.Id));
+        var outfits = Outfits(character);
+        Assert.Equal([claymore.Id], outfits.Best(character, [claymore, shield]).Pieces.Select(p => p.Id));
         // (The shield waits in the stash for its sword.)
-        Assert.True(outfits.Keeps(shield, her, [claymore, shield]));
-        var gain = outfits.Adds([sword], her, [claymore, shield]);
+        Assert.True(outfits.Keeps(shield, character, [claymore, shield]));
+        var gain = outfits.Adds([sword], character, [claymore, shield]);
         Assert.Equal([sword.Id, shield.Id], gain.With.Pieces.Select(p => p.Id));
         Assert.True(gain.Gain > 60, $"{gain.Gain}");
         Assert.StartsWith("the Spirit Broad Sword with the Ancients' Pledge Large Shield beats the Spirit Claymore: ", gain.Why, StringComparison.Ordinal);
         Assert.Contains("to all resistances", gain.Why, StringComparison.Ordinal);
-        // The same against a two-handed one offered to her who has the pair.
-        Assert.Equal(0, outfits.Adds([claymore with { Location = ItemLocation.Ground }], her, [sword with { Location = ItemLocation.Equipped }, shield]).Gain);
+        // The same against a two-handed one offered to them who has the pair.
+        Assert.Equal(0, outfits.Adds([claymore with { Location = ItemLocation.Ground }], character, [sword with { Location = ItemLocation.Equipped }, shield]).Gain);
     }
 
     [GoldenFact]
     public void The_last_percents_of_a_step_are_worth_all_and_more_are_worth_nothing()
     {
-        var her = Her(CharacterClass.Sorceress, 65, 85);
-        var outfits = Outfits(her);
+        var character = Character(CharacterClass.Sorceress, 65, 85);
+        var outfits = Outfits(character);
         Item Ring(uint id, int cast, int life) => Piece("rin", id, (StatId.FasterCastRate, cast), (StatId.MaxLife, life));
         var gloves = Piece("lgl", 9, (StatId.FasterCastRate, 10));
-        // 20% is a step of hers: the ten of the second ring reach it with the gloves' ten; a third ten is worth nothing to her.
+        // 20% is a step of theirs: the ten of the second ring reach it with the gloves' ten; a third ten is worth nothing to them.
         var (ten, life) = (Ring(1, 10, 0), Ring(2, 0, 12));
-        Assert.Contains(outfits.Best(her, [gloves, ten, life, Ring(3, 0, 11)]).Pieces, p => p.Id == ten.Id);
+        Assert.Contains(outfits.Best(character, [gloves, ten, life, Ring(3, 0, 11)]).Pieces, p => p.Id == ten.Id);
         var amulet = Piece("amu", 10, (StatId.FasterCastRate, 10));
-        Assert.DoesNotContain(outfits.Best(her, [gloves, amulet, ten, life, Ring(3, 0, 11)]).Pieces, p => p.Id == ten.Id);
-        Assert.Equal((20, 20, 37), (Breakpoints.Reached(RateKind.Cast, her.Class, 20), Breakpoints.Reached(RateKind.Cast, her.Class, 36), Breakpoints.Reached(RateKind.Cast, her.Class, 37)));
+        Assert.DoesNotContain(outfits.Best(character, [gloves, amulet, ten, life, Ring(3, 0, 11)]).Pieces, p => p.Id == ten.Id);
+        Assert.Equal((20, 20, 37), (Breakpoints.Reached(RateKind.Cast, character.Class, 20), Breakpoints.Reached(RateKind.Cast, character.Class, 36), Breakpoints.Reached(RateKind.Cast, character.Class, 37)));
     }
 
     [Fact]
@@ -59,9 +59,9 @@ public sealed class OutfitTests
             }
         }
 
-        // A Sorceress's 20% takes her cast from 13 frames to 11: 18% more casts, 2.1 a percent.
-        var her = new GearNeeds { Class = CharacterClass.Sorceress, Caster = true };
-        Assert.Equal(2.1 * 100 * (13.0 / 11 - 1), GearValue.Whole(new GearTotals(0, 0, 0, 0, 25, 0, 0, 0), her), 6);
+        // A Sorceress's 20% takes their cast from 13 frames to 11: 18% more casts, 2.1 a percent.
+        var character = new GearNeeds { Class = CharacterClass.Sorceress, Caster = true };
+        Assert.Equal(2.1 * 100 * (13.0 / 11 - 1), GearValue.Whole(new GearTotals(0, 0, 0, 0, 25, 0, 0, 0), character), 6);
     }
 
     [GoldenTheory]
@@ -70,7 +70,7 @@ public sealed class OutfitTests
     [InlineData(CharacterClass.Amazon, "Stealth", true)]
     [InlineData(CharacterClass.Warlock, "Smoke", false)]
     [InlineData(CharacterClass.Necromancer, "Stealth", true)]
-    public void The_guides_picks_for_her_build_are_told_from_the_others(CharacterClass characterClass, string runeword, bool picked)
+    public void The_guides_picks_for_their_build_are_told_from_the_others(CharacterClass characterClass, string runeword, bool picked)
     {
         var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
         var armour = Made(runeword, "brs", 1, Data.Runewords.First(r => r.Name == runeword).Runes.Count, GemSlot.Helm);
@@ -81,9 +81,9 @@ public sealed class OutfitTests
     [GoldenFact]
     public void A_Sorceress_wears_the_guides_Stealth_not_Peace()
     {
-        var her = Her(CharacterClass.Sorceress, 65, 85);
+        var character = Character(CharacterClass.Sorceress, 65, 85);
         var (stealth, peace) = (Made("Stealth", "brs", 1, 2, GemSlot.Helm), Made("Peace", "brs", 2, 3, GemSlot.Helm));
-        Assert.Contains(Outfits(her).Best(her, [stealth, peace]).Pieces, p => p.Id == stealth.Id);
+        Assert.Contains(Outfits(character).Best(character, [stealth, peace]).Pieces, p => p.Id == stealth.Id);
     }
 
     [Theory]
@@ -100,38 +100,38 @@ public sealed class OutfitTests
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Paladin)]
-    public void A_rings_Strength_lets_her_hold_the_sword_and_goes_on_first(CharacterClass characterClass)
+    public void A_rings_Strength_lets_their_hold_the_sword_and_goes_on_first(CharacterClass characterClass)
     {
         // A Broad Sword asks 48.
-        var her = Her(characterClass, 65, 40);
-        var outfits = Outfits(her);
+        var character = Character(characterClass, 65, 40);
+        var outfits = Outfits(character);
         var (sword, ring) = (Made("Spirit", "bsd", 2, 4, GemSlot.Weapon), Piece("rin", 4, (StatId.Strength, 10)));
-        Assert.Empty(outfits.Best(her, [sword]).Pieces);
-        Assert.Equal([ring.Id, sword.Id], outfits.Best(her, [sword, ring, Piece("rin", 5, (StatId.MaxLife, 30)), Piece("rin", 6, (StatId.MaxLife, 25))]).Pieces
+        Assert.Empty(outfits.Best(character, [sword]).Pieces);
+        Assert.Equal([ring.Id, sword.Id], outfits.Best(character, [sword, ring, Piece("rin", 5, (StatId.MaxLife, 30)), Piece("rin", 6, (StatId.MaxLife, 25))]).Pieces
             .Where(p => p.Id == ring.Id || p.Id == sword.Id).Select(p => p.Id));
-        // A charm's counts too: it is always on her.
-        Assert.Single(outfits.Best(her, [sword, Piece("cm1", 7, (StatId.Strength, 8))]).Pieces);
+        // A charm's counts too: it is always on them.
+        Assert.Single(outfits.Best(character, [sword, Piece("cm1", 7, (StatId.Strength, 8))]).Pieces);
     }
 
     [GoldenFact]
     public void A_Barbarian_takes_a_sword_in_each_hand_two_handed_ones_too_and_a_Paladin_does_not()
     {
         Item Sword(string code, uint id) => Piece(code, id, (StatId.AllSkills, 2), (StatId.MaxLife, 40));
-        var barbarian = Her(CharacterClass.Barbarian, 65, 120);
+        var barbarian = Character(CharacterClass.Barbarian, 65, 120);
         var swords = new[] { Sword("clm", 1), Sword("bsd", 2) };
         var both = Outfits(barbarian).Best(barbarian, swords);
         Assert.Equal(2, both.Pieces.Count);
         Assert.NotNull(both.OffHandWeapon);
-        var paladin = Her(CharacterClass.Paladin, 65, 120);
+        var paladin = Character(CharacterClass.Paladin, 65, 120);
         Assert.Single(Outfits(paladin).Best(paladin, swords).Pieces);
-        // His own kind of shield, no one else's.
+        // Their own kind of shield, no one else's.
         var targe = Piece("pa1", 3, (StatId.FireResist, 30), (StatId.ColdResist, 30));
         Assert.Contains(Outfits(paladin).Best(paladin, [.. swords, targe]).Pieces, p => p.Id == targe.Id);
         Assert.DoesNotContain(Outfits(barbarian).Best(barbarian, [.. swords, targe]).Pieces, p => p.Id == targe.Id);
-        var necromancer = Her(CharacterClass.Necromancer, 65, 120);
+        var necromancer = Character(CharacterClass.Necromancer, 65, 120);
         Assert.Single(Outfits(necromancer).Best(necromancer, [Piece("ne1", 6, (StatId.MaxMana, 30)), targe]).Pieces);
         // The Assassin's claws, but not a claw and a sword.
-        var assassin = Her(CharacterClass.Assassin, 65, 120);
+        var assassin = Character(CharacterClass.Assassin, 65, 120);
         Assert.Equal(2, Outfits(assassin).Best(assassin, [Sword("ktr", 4), Sword("wrb", 5)]).Pieces.Count);
         Assert.Single(Outfits(assassin).Best(assassin, [Sword("ktr", 4), Sword("bsd", 2)]).Pieces);
     }
@@ -147,60 +147,60 @@ public sealed class OutfitTests
             return Piece(code, id) with { Quality = ItemQuality.Set, FileIndex = row.Index };
         }
 
-        var her = Her(CharacterClass.Barbarian, 65, 120);
-        var outfits = Outfits(her);
+        var character = Character(CharacterClass.Barbarian, 65, 120);
+        var outfits = Outfits(character);
         Item[] set = [Of("hgl", 1), Of("hbl", 2), Of("ghm", 3), Of("hbt", 4)];
         var rivals = set.Select((s, n) => Piece(s.Info!.Code, 10 + (uint)n, (StatId.MaxLife, 3)) with { Location = ItemLocation.Equipped }).ToList();
         foreach (var alone in set)
-            Assert.DoesNotContain(outfits.Best(her, [.. rivals, alone]).Pieces, p => p.Id == alone.Id);
-        Assert.Contains(outfits.Best(her, [.. rivals, .. set]).Pieces, p => p.Quality == ItemQuality.Set);
+            Assert.DoesNotContain(outfits.Best(character, [.. rivals, alone]).Pieces, p => p.Id == alone.Id);
+        Assert.Contains(outfits.Best(character, [.. rivals, .. set]).Pieces, p => p.Quality == ItemQuality.Set);
     }
 
     [GoldenFact]
     public void A_sword_and_a_shield_are_bought_together_when_the_gold_allows_and_neither_alone()
     {
-        var her = Her(CharacterClass.Sorceress, 65, 85);
-        var outfits = Outfits(her);
+        var character = Character(CharacterClass.Sorceress, 65, 85);
+        var outfits = Outfits(character);
         var leaf = Made("Leaf", "cst", 1, 2, GemSlot.Weapon) with { Location = ItemLocation.Equipped };
         OutfitOffer[] offers =
         [
             new(Piece("bsd", 2, (StatId.AllSkills, 1), (StatId.FasterCastRate, 20)) with { Location = ItemLocation.Vendor }, 9_000),
             new(Piece("lrg", 3, (StatId.FireResist, 40), (StatId.ColdResist, 40), (StatId.LightningResist, 40), (StatId.MaxLife, 100)) with { Location = ItemLocation.Vendor }, 6_000),
         ];
-        Assert.All(offers, o => Assert.True(outfits.Adds([o.Item], her, [leaf]).Gain < 8));
-        var bought = outfits.BestBuy(offers, 20_000, her, [leaf]);
+        Assert.All(offers, o => Assert.True(outfits.Adds([o.Item], character, [leaf]).Gain < 8));
+        var bought = outfits.BestBuy(offers, 20_000, character, [leaf]);
         Assert.Equal((2, 15_000), (bought?.Items.Count, bought?.Price));
-        Assert.Null(outfits.BestBuy(offers, 12_000, her, [leaf]));
+        Assert.Null(outfits.BestBuy(offers, 12_000, character, [leaf]));
     }
 
     [GoldenFact]
-    public void The_mercenary_gets_what_she_leaves()
+    public void The_mercenary_gets_what_the_character_leaves()
     {
-        var her = Her(CharacterClass.Sorceress, 65, 85);
-        var outfits = Outfits(her);
+        var character = Character(CharacterClass.Sorceress, 65, 85);
+        var outfits = Outfits(character);
         var guard = new Monster
         {
             Id = new UnitId(9), Class = MonsterId.Guard,
             Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.Level, 64), new Stat(StatId.Strength, 180), new Stat(StatId.Dexterity, 130)]),
         };
         var helm = Piece("crn", 1, (StatId.MaxLife, 60));
-        Assert.Empty(outfits.BestForMercenary(guard, her, [helm]).Pieces);
-        Assert.Equal([helm.Id], outfits.BestForMercenary(guard, her, [helm, Piece("crn", 2, (StatId.MaxLife, 90), (StatId.AllSkills, 1))]).Pieces.Select(p => p.Id));
-        Assert.True(outfits.AddsForMercenary([Made("Insight", "pax", 5, 4, GemSlot.Weapon)], guard, her, []).Gain > 100);
+        Assert.Empty(outfits.BestForMercenary(guard, character, [helm]).Pieces);
+        Assert.Equal([helm.Id], outfits.BestForMercenary(guard, character, [helm, Piece("crn", 2, (StatId.MaxLife, 90), (StatId.AllSkills, 1))]).Pieces.Select(p => p.Id));
+        Assert.True(outfits.AddsForMercenary([Made("Insight", "pax", 5, 4, GemSlot.Weapon)], guard, character, []).Gain > 100);
     }
 
     // ---- Fixture ----
 
-    private static OutfitPlanner Outfits(MainPlayer her)
+    private static OutfitPlanner Outfits(MainPlayer character)
     {
         var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
         gear.Difficulty = Difficulty.Nightmare;
-        return new OutfitPlanner(new ItemsGame { Player = her }.Reader, Data, gear, CharacterProfileProvider.Default, () => her, TimeProvider.System);
+        return new OutfitPlanner(new ItemsGame { Player = character }.Reader, Data, gear, CharacterProfileProvider.Default, () => character, TimeProvider.System);
     }
 
-    private static MainPlayer Her(CharacterClass characterClass, int level, int strength) => new()
+    private static MainPlayer Character(CharacterClass characterClass, int level, int strength) => new()
     {
-        Class = characterClass, IsMainPlayer = true, Name = "Her",
+        Class = characterClass, IsMainPlayer = true, Name = "Them",
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, level)]),
         BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, 80)]),
     };

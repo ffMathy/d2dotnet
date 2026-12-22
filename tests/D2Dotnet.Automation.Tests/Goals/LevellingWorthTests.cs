@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace D2Dotnet.Automation.Tests.Goals;
 
 /// <summary>
-/// Where she levels, by what an area gives (2026-12-14): the experience over the time its trips took, the way back
+/// Where the character levels, by what an area gives (2026-12-14): the experience over the time its trips took, the way back
 /// included; a flight at the end of a trip that gave a good part of a level does not count against the area, a death does.
 /// </summary>
 public sealed class LevellingWorthTests
@@ -59,7 +59,7 @@ public sealed class LevellingWorthTests
             var difficulty = Difficulty.Nightmare;
             AreaDifficultyMemory Started() => new(new LevellingFundsFarmingTests.MemoryStore())
             {
-                Yields = new AreaYieldFileStore(new DataFolder(folder)), Who = () => ("Her", difficulty),
+                Yields = new AreaYieldFileStore(new DataFolder(folder)), Who = () => ("Them", difficulty),
             };
             var before = Started();
             before.Recall(66, Start);
@@ -99,7 +99,7 @@ public sealed class LevellingWorthTests
         {
             AreaDifficultyMemory Started() => new(new LevellingFundsFarmingTests.MemoryStore())
             {
-                Yields = new AreaYieldFileStore(new DataFolder(folder)), Who = () => ("Her", Difficulty.Nightmare),
+                Yields = new AreaYieldFileStore(new DataFolder(folder)), Who = () => ("Them", Difficulty.Nightmare),
             };
             var memory = Started();
             memory.Recall(66, Start);
@@ -122,7 +122,7 @@ public sealed class LevellingWorthTests
                 Assert.Null(one.RateOf(AreaId.GreatMarsh));
                 Assert.Equal(4, one.TripTo(AreaId.GreatMarsh)!.Value.TotalMinutes, 0.01);
                 Assert.Equal(1, one.TripTo(AreaId.RuinedFane)!.Value.TotalMinutes, 0.01);
-                // Where she has not been: as long as the three trips took.
+                // Where the character has not been: as long as the three trips took.
                 Assert.Equal(3, one.TripTo(AreaId.RiverOfFlame)!.Value.TotalMinutes, 0.01);
             }
         }
@@ -138,7 +138,7 @@ public sealed class LevellingWorthTests
         var data = GoldenGame.Install!.Data;
         var bot = new LevellingFundsFarmingTests.FakeLevelling
         {
-            Me = LevellingFundsFarmingTests.Her(67, AreaId.KurastDocks), Town = AreaId.KurastDocks, Act = new() { Act = ActId.Act3, Difficulty = Difficulty.Nightmare }, Safe = _ => true,
+            Me = LevellingFundsFarmingTests.Character(67, AreaId.KurastDocks), Town = AreaId.KurastDocks, Act = new() { Act = ActId.Act3, Difficulty = Difficulty.Nightmare }, Safe = _ => true,
         };
         var memory = new AreaDifficultyMemory(new LevellingFundsFarmingTests.MemoryStore());
         void Trips(AreaId area, double experience, double minutes)
@@ -172,7 +172,7 @@ public sealed class LevellingWorthTests
     }
 
     [Fact]
-    public async Task She_levels_where_it_gives_the_most_and_leaves_what_gives_much_less()
+    public async Task The_character_levels_where_it_gives_the_most_and_leaves_what_gives_much_less()
     {
         var bot = new LevellingFundsFarmingTests.FakeLevelling { Me = At(0) };
         var memory = new AreaDifficultyMemory(new LevellingFundsFarmingTests.MemoryStore());
@@ -193,7 +193,7 @@ public sealed class LevellingWorthTests
         Assert.Equal(["travel RiverOfFlame", "explore RiverOfFlame", "points"], bot.Log);
         Assert.Contains(logger.Lines, l => l.StartsWith("Not levelling in ChaosSanctuary", StringComparison.Ordinal));
 
-        static MainPlayer At(int experience) => LevellingFundsFarmingTests.Her(10, AreaId.PandemoniumFortress) with
+        static MainPlayer At(int experience) => LevellingFundsFarmingTests.Character(10, AreaId.PandemoniumFortress) with
         {
             Stats = new StatList([new Stat(StatId.Level, 10), new Stat(StatId.Experience, experience)]),
         };
@@ -203,7 +203,7 @@ public sealed class LevellingWorthTests
     public void Mephisto_s_lair_is_no_place_to_level()
     {
         var data = GoldenGame.Install!.Data;
-        var bot = new LevellingFundsFarmingTests.FakeLevelling { Me = LevellingFundsFarmingTests.Her(60, AreaId.PandemoniumFortress) };
+        var bot = new LevellingFundsFarmingTests.FakeLevelling { Me = LevellingFundsFarmingTests.Character(60, AreaId.PandemoniumFortress) };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
         foreach (var level in data.Levels.Where(l => l.Act == ActId.Act3))
             bot.Waypoints.Add(level.Id);

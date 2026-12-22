@@ -11,12 +11,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 // Stage 35 of the architecture's migration: Diablo's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its comments.
-// How fast her life falls is the survival check's VitalsHistory (stage 25), read through it (section 8.3), the time the
+// How fast their life falls is the survival check's VitalsHistory (stage 25), read through it (section 8.3), the time the
 // clock's. Stage 41: the dodge is a blink of the movement's (IMovement.Can(Blink), then Move with only a blink), not a
 // Teleport asked of the seam by name.
 // Stage 69 (step 10): the ILegacyFight seam retired; the picture is the ProofTrail's (Bot.Proof forwarded to it).
 
-/// <summary>Diablo's Red Lightning Hose: when her life falls fast near him, sideways off his line: a teleport, else a few steps.</summary>
+/// <summary>Diablo's Red Lightning Hose: when their life falls fast near them, sideways off their line: a teleport, else a few steps.</summary>
 public sealed class DiabloBeamDodge : IFightTactic
 {
     private StepScope? _steps;
@@ -32,11 +32,11 @@ public sealed class DiabloBeamDodge : IFightTactic
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
 
-    /// <summary>Dodges Diablo's beam when <paramref name="vitals"/> shows her life falling fast.</summary>
+    /// <summary>Dodges Diablo's beam when <paramref name="vitals"/> shows their life falling fast.</summary>
     /// <param name="hazards">The fire on the ground (not landed in).</param>
-    /// <param name="vitals">Her life of the last seconds.</param>
+    /// <param name="vitals">Their life of the last seconds.</param>
     /// <param name="proof">The picture in the trail.</param>
-    /// <param name="movement">The blink aside (a teleport) and whether she can.</param>
+    /// <param name="movement">The blink aside (a teleport) and whether the character can.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The pace of the dodges.</param>
     /// <param name="logger">The log lines.</param>
@@ -68,15 +68,15 @@ public sealed class DiabloBeamDodge : IFightTactic
         var player = context.Player;
         var monster = context.Target;
         var (id, name) = (session.Id, session.Name);
-        // Diablo's Red Lightning Hose: a beam along the line from him to her that takes most of her life in two
-        // seconds (76% to 24% in four, standing in it). When her life falls fast near him, a teleport sideways, off
-        // that line (not along it, where the beam still reaches): 6 or more from the line, 14 to 24 from him.
-        // (On foot too, a few steps aside: without Teleport she stood in it, the red lightning taking 83 % to 34 % in 2 s, and
-        // every try at Diablo ended with him at 14 % to 39 %, Sereth (an Amazon), run3778-3779 12:22-12:59, 21 December 2026.
-        // The guides: "keep circling the boss", the hose goes where he faces; SegmentNext's and Gamer Guides' Diablo guides.)
+        // Diablo's Red Lightning Hose: a beam along the line from them to them that takes most of their life in two
+        // seconds (76% to 24% in four, standing in it). When their life falls fast near them, a teleport sideways, off
+        // that line (not along it, where the beam still reaches): 6 or more from the line, 14 to 24 from them.
+        // (On foot too, a few steps aside: without Teleport the character stood in it, the red lightning taking 83 % to 34 % in 2 s, and
+        // every try at Diablo ended with them at 14 % to 39 %, Sereth (an Amazon), run3778-3779 12:22-12:59, 21 December 2026.
+        // The guides: "keep circling the boss", the hose goes where they face; SegmentNext's and Gamer Guides' Diablo guides.)
         var blink = _movement.Can(MobilityKind.Blink, new MoveContext(player));
         var aSide = blink ? 22 : 10;
-        // (On foot only for one who shoots from 14 or more, as the spots aside are: a melee build fights him at his side.)
+        // (On foot only for one who shoots from 14 or more, as the spots aside are: a melee build fights them at their side.)
         var farthest = blink ? 24 : Math.Min(24, context.Reach);
         if (monster.Class == MonsterId.Diablo && (blink || context.Reach >= 14) && session.BeamDodges < 30 && Now() - session.LastBeamDodge > TimeSpan.FromSeconds(1)
             && player.Position.DistanceTo(monster.Position) <= 40
@@ -92,7 +92,7 @@ public sealed class DiabloBeamDodge : IFightTactic
             session.BeamDodges++;
             session.LastBeamDodge = Now();
             var lost = _vitals.HighestWithin(Now(), TimeSpan.FromSeconds(3), 0) - (player.LifePercent ?? 100);
-            Log($"Diablo's lightning: life {player.LifePercent}% (down {lost} lately): {(blink ? "teleporting" : "walking")} aside to {aside[^1]}, {HazardService.FromRay(monster.Position, player.Position, aside[^1]):F0} off his line.");
+            Log($"Diablo's lightning: life {player.LifePercent}% (down {lost} lately): {(blink ? "teleporting" : "walking")} aside to {aside[^1]}, {HazardService.FromRay(monster.Position, player.Position, aside[^1]):F0} off their line.");
             await Steps.MarkAsync($"out of {name}'s lightning", cancellationToken).ConfigureAwait(false);
             if (session.BeamDodges == 1)
                 _proof.Proof("out of Diablo's lightning", log: true);

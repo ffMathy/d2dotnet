@@ -2,11 +2,11 @@ using D2Dotnet.Automation.Steps.Commands;
 
 namespace D2Dotnet.Automation.Town;
 
-/// <summary>What she carries unidentified identified, with the tome for a few, at Cain for many.</summary>
+/// <summary>What the character carries unidentified identified, with the tome for a few, at Cain for many.</summary>
 public sealed record IdentifyItems : ITellsPanel
 {
     /// <inheritdoc/>
-    public string Doing => "identifying her finds";
+    public string Doing => "identifying their finds";
 }
 
 /// <summary>The commands run by <see cref="IdentifyService"/>.</summary>

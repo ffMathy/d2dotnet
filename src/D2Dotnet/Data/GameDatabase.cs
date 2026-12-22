@@ -290,7 +290,7 @@ public sealed partial class GameDatabase
     /// <summary>What each item is called, and what its affixes ask (see <see cref="Data.ItemNames"/>).</summary>
     public ItemNames ItemNames => _itemNames ??= new ItemNames(this);
 
-    /// <summary>What a vendor asks for his goods, worked out from the tables (<see cref="Data.ShopPrices"/>).</summary>
+    /// <summary>What a vendor asks for their goods, worked out from the tables (<see cref="Data.ShopPrices"/>).</summary>
     public ShopPrices ShopPrices => _shopPrices ??= new ShopPrices(this);
 
     private ItemNames? _itemNames;

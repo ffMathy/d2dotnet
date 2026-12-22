@@ -12,8 +12,8 @@ namespace D2Dotnet.Automation.Quests.Act5;
 // ILegacyActQuests.ProofQuestLog.
 
 /// <summary>
-/// Prison of Ice: Anya frozen in the Frozen River found (her first word asks for Malah's thawing potion), the potion
-/// fetched from Malah, Anya thawed with it, and Malah told: her Scroll of Resistance (read for +10 to every
+/// Prison of Ice: Anya frozen in the Frozen River found (them first word asks for Malah's thawing potion), the potion
+/// fetched from Malah, Anya thawed with it, and Malah told: their Scroll of Resistance (read for +10 to every
 /// resistance, by the town's routine).
 /// </summary>
 public sealed class PrisonOfIce : QuestActivity
@@ -86,7 +86,7 @@ public sealed class PrisonOfIce : QuestActivity
     {
         var bot = Services;
         await bot.TravelAsync(AreaId.FrozenRiver, cancellationToken).ConfigureAwait(false);
-        // The map places her as Drehya's wilderness start (object 460), not as Frozen Anya (558): by any of them.
+        // The map places them as Drehya's wilderness start (object 460), not as Frozen Anya (558): by any of them.
         var anya = bot.PresetPosition(ObjectId.FrozenAnya) ?? bot.PresetPosition(ObjectId.DrehyaWildernessStartPosition)
             ?? bot.PresetMonster(MonsterId.Drehya2) ?? bot.PresetMonster(MonsterId.Drehya)
             ?? throw new NavigationStuckException("The Frozen River places no Anya.");

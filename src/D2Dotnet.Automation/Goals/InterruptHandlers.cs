@@ -42,7 +42,7 @@ public sealed class DangerInterruptHandler : IInterruptHandler
         // to reach before it goes up by one every second time, from the level it was first tried at.
         try
         {
-            // (For her life: called off when her life came back before Save and Exit, and the same activity goes on.)
+            // (For their life: called off when their life came back before Save and Exit, and the same activity goes on.)
             if (!await _preparation.LeaveForAsync(interrupt, cancellationToken).ConfigureAwait(false))
                 return new InterruptResolution(InterruptResolutionKind.Resume);
         }
@@ -89,7 +89,7 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
         // An errand (selling, repairs): to town by portal, and back to the quest. (Fleeing the act boss counts
         // as a beating.)
         // (Told by the exception, not by its words: they were matched for "Life", and the survival controller's say "life".)
-        if (errand is NeedTownException { ForHerLife: true })
+        if (errand is NeedTownException { ForOwnLife: true })
             _levels.Record(context.Activity, TryOutcome.HealedInTown);
         else if (errand.Message.Contains("Mana", StringComparison.Ordinal))
             _levels.Record(context.Activity, TryOutcome.OutOfMana);
@@ -119,7 +119,7 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
         }
         catch (AutomationInterruptedException danger) when (danger is LowLifeException or TooDangerousException)
         {
-            // Hurt too much on the way to town: out of the game (called off when her life came back before Save and Exit).
+            // Hurt too much on the way to town: out of the game (called off when their life came back before Save and Exit).
             try
             {
                 if (!await _preparation.LeaveForAsync(danger, cancellationToken).ConfigureAwait(false))
@@ -141,7 +141,7 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
     private static partial void Log(ILogger logger, string line);
 }
 
-/// <summary>A death: counted as driven out; the runner brings her back to life and to her corpse.</summary>
+/// <summary>A death: counted as driven out; the runner brings them back to life and to their corpse.</summary>
 public sealed class DiedInterruptHandler : IInterruptHandler
 {
     private readonly IRequiredLevelPolicy _levels;
@@ -167,7 +167,7 @@ public sealed class DiedInterruptHandler : IInterruptHandler
 }
 
 /// <summary>
-/// Stuck on the way: counted as a try, the next starting from where she is, on the map without the spots the walk marked as
+/// Stuck on the way: counted as a try, the next starting from where the character is, on the map without the spots the walk marked as
 /// blocked; stuck three times in a row, a new game.
 /// </summary>
 public sealed partial class StuckInterruptHandler : IInterruptHandler

@@ -11,13 +11,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 // Stage 43 of the architecture's migration (.claude/rules/class-profiles.md): a trapper's attack (TrapPlacement): the traps missing at the spot by the
-// target laid there, then she waits nearby while they fight, the traps' hits counted as her attacks (the fight is not
+// target laid there, then the character waits nearby while they fight, the traps' hits counted as their attacks (the fight is not
 // given up for "no shot" while they work). Only for a Trapper build; it comes before AttackTarget, which a trapper
-// reaches only without a trap skill she can lay.
-// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether she has a skill's mana is the
+// reaches only without a trap skill the character can lay.
+// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether the character has a skill's mana is the
 // SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
-/// <summary>A trapper lays her traps by the target and waits nearby.</summary>
+/// <summary>A trapper lays their traps by the target and waits nearby.</summary>
 public sealed class LayTraps : IFightTactic
 {
     private StepScope? _steps;
@@ -34,13 +34,13 @@ public sealed class LayTraps : IFightTactic
     private readonly ILogger _logger;
 
     /// <summary>Lays traps through <paramref name="cast"/>.</summary>
-    /// <param name="reader">Her traps standing.</param>
-    /// <param name="mana">Whether she has a skill's mana.</param>
+    /// <param name="reader">Their traps standing.</param>
+    /// <param name="mana">Whether the character has a skill's mana.</param>
     /// <param name="cast">The casts at the spot.</param>
     /// <param name="clock">The wait while the traps fight.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="logger">The log lines.</param>
-    /// <param name="profiles">Her style and table (the built-in profiles when none is given).</param>
+    /// <param name="profiles">Their style and table (the built-in profiles when none is given).</param>
     public LayTraps(GameReader reader, SkillMana mana, SkillCast cast, IGameClock clock, IActivityReporter reporter, ILogger? logger = null,
         ICharacterProfileProvider? profiles = null)
     {
@@ -58,14 +58,14 @@ public sealed class LayTraps : IFightTactic
     public int Order => 1650;
 
     // The traps thrown lately, by when and where, counted until they stand (one call's moments of one fight; old ones drop).
-    // (Count: how many of hers stood within reach of the target once those landed: those standing before and those laid.)
+    // (Count: how many of theirs stood within reach of the target once those landed: those standing before and those laid.)
     private readonly List<(DateTime At, Point Spot, int Count)> _thrown = [];
 
     // How long a thrown trap is counted before it stands: a cap on its landing, whose end is the unit read at the spot (the
     // throw's flight is short; a trap that never came is thrown again after it).
     private static readonly TimeSpan Landing = TimeSpan.FromSeconds(1);
 
-    /// <summary>How long she waits by her traps between looks (they fight; the fight's checks run between).</summary>
+    /// <summary>How long the character waits by their traps between looks (they fight; the fight's checks run between).</summary>
     public static readonly TimeSpan Wait = TimeSpan.FromMilliseconds(150);
 
     /// <inheritdoc/>
@@ -80,23 +80,23 @@ public sealed class LayTraps : IFightTactic
                 && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } trap
             || TrapPlacement.Spot(player.Position, target.Position, context.Grid) is not { } spot)
             return TacticResult.Pass;
-        // (Stage 49: as many as her style lays at a spot, the trap Assassin's two Wake of Fire traps.)
+        // (Stage 49: as many as their style lays at a spot, the trap Assassin's two Wake of Fire traps.)
         var traps = _reader.ReadTraps();
         // Those just thrown count too until they stand: a trap is a missile that lands before its unit is there, so the
         // read right after the cast found none and two more were thrown in the same second (run3820 21:57:54, 21 December
-        // 2026: "2 laid by it; 0 of hers standing before", twice at one Doom Knight).
+        // 2026: "2 laid by it; 0 of theirs standing before", twice at one Doom Knight).
         var now = _clock.Time.GetUtcNow().UtcDateTime;
         _thrown.RemoveAll(t => now - t.At > Landing);
         var reach = TrapPlacement.Reach(_reader.Database, trap);
         var standing = traps.Count(t => t.Position.DistanceTo(target.Position) <= Math.Max(TrapPlacement.SpotRadius, reach - TrapPlacement.FromTarget));
         // (Still in the air: those a throw by this spot expected standing, less those that stand now. Counted against those
-        // standing before the throw, not against all: "1 laid; 3 of hers standing before" twice in a second at one Arach,
+        // standing before the throw, not against all: "1 laid; 3 of theirs standing before" twice in a second at one Arach,
         // the first not yet landed, as three stood before it, run3827 00:39:19, 22 December 2026.)
         var inFlight = _thrown.Where(t => t.Spot.DistanceTo(spot) <= TrapPlacement.SpotRadius).Select(t => t.Count - standing).DefaultIfEmpty(0).Max();
         var missing = Math.Max(0, TrapPlacement.Missing(trap, target.Position, traps, profile.Style.Traps, reach) - Math.Max(0, inFlight));
         var name = SkillWords.Of(trap);
-        // No more than her mana pays for: the game takes a cast without the mana as nothing, and the loop counted it laid.
-        // (Kessra, 72 mana, "5 Lightning Sentry traps laid by it" at 20 each, then "4 laid; 1 of hers standing": run3825
+        // No more than their mana pays for: the game takes a cast without the mana as nothing, and the loop counted it laid.
+        // (Kessra, 72 mana, "5 Lightning Sentry traps laid by it" at 20 each, then "4 laid; 1 of theirs standing": run3825
         // 23:59:54, 22 December 2026.)
         if (_mana.ManaCostOf(player, trap) is > 0 and var cost)
             missing = Math.Min(missing, (int)Math.Floor((player.GetStat(StatId.Mana) ?? 0) / cost));
@@ -114,20 +114,20 @@ public sealed class LayTraps : IFightTactic
             // and its own, a second throw's 1 + 2 hid the first's 3 in the air, and 3, 2, 1, 1 and 1 were laid in one second at
             // one Urdar, run3829 00:56:53, 22 December 2026.)
             _thrown.Add((now, spot, standing + Math.Max(0, inFlight) + laid));
-            // (With hers standing before and how far from the spot: whether they ran out or the spot moved on.)
+            // (With theirs standing before and how far from the spot: whether they ran out or the spot moved on.)
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name} trap{(laid == 1 ? "" : "s")} laid by it; "
-                + $"{traps.Count} of hers standing before{(traps.Count > 0 ? $", at {string.Join(", ", traps.Take(5).Select(t => t.Position.DistanceTo(spot).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)))} from the spot" : "")}; its reach {reach}, {standing} of hers within it of {session.Said} ({string.Join(", ", traps.Take(5).Select(t => $"{t.Class} {t.Position.DistanceTo(target.Position):F0}"))}).");
+                + $"{traps.Count} of theirs standing before{(traps.Count > 0 ? $", at {string.Join(", ", traps.Take(5).Select(t => t.Position.DistanceTo(spot).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)))} from the spot" : "")}; its reach {reach}, {standing} of theirs within it of {session.Said} ({string.Join(", ", traps.Take(5).Select(t => $"{t.Class} {t.Position.DistanceTo(target.Position):F0}"))}).");
         }
         else if (TrapPlacement.HasAttackBesides(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
                      && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)))
         {
-            // (Stage 49: her traps all laid, an attack besides them thrown while they work, the trap Assassin's Fire Blast
-            // beside her Wake of Fire: AttackTarget's, whose choice leaves the traps out.)
+            // (Stage 49: their traps all laid, an attack besides them thrown while they work, the trap Assassin's Fire Blast
+            // beside their Wake of Fire: AttackTarget's, whose choice leaves the traps out.)
             return TacticResult.Pass;
         }
         else
         {
-            await Steps.MarkAsync($"waiting by her {name} traps while they hit {session.Said}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"waiting by their {name} traps while they hit {session.Said}", cancellationToken).ConfigureAwait(false);
             await _clock.DelayAsync(Wait, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 

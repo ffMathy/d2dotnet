@@ -111,7 +111,7 @@ public sealed class GameAgentTests
     }
 
     [Fact]
-    public async Task Town_RetreatAsync_is_her_retreat_with_its_reason()
+    public async Task Town_RetreatAsync_is_their_retreat_with_its_reason()
     {
         // (Stage 67: `d2dotnet run home`, the bot's own retreat.)
         var rig = new Rig(AreaId.BloodMoor);
@@ -127,14 +127,14 @@ public sealed class GameAgentTests
     }
 
     [Fact]
-    public async Task Town_PortalBackAsync_goes_back_to_where_she_cast_her_portal()
+    public async Task Town_PortalBackAsync_goes_back_to_where_the_character_cast_their_portal()
     {
         var rig = new Rig(AreaId.RogueEncampment);
         var town = new FakeTown(rig.Bot);
         var portal = new PortalTracker();
         var agent = rig.AgentWith(town, portal);
 
-        // No portal of hers: nothing to go back through, and nothing clicked.
+        // No portal of theirs: nothing to go back through, and nothing clicked.
         Assert.False(await agent.Town.PortalBackAsync());
         Assert.Empty(town.Calls);
 
@@ -215,7 +215,7 @@ public sealed class GameAgentTests
         var town = new FakeTown(rig.Bot);
         var agent = rig.AgentWith(town);
 
-        // To town when she is out, healed, then the visit; in town already, no travel.
+        // To town when the character is out, healed, then the visit; in town already, no travel.
         await agent.Town.VisitAsync(TownVisitProfile.Full);
         await agent.Town.VisitAsync(TownVisitProfile.Quick);
         Assert.True(await agent.Town.PortalHomeAsync());

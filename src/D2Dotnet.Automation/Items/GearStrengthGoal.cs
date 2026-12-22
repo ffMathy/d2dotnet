@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Items;
 // [LoggerMessage] in the same words.
 
 /// <summary>
-/// The Strength her gear asks for: what a clear upgrade kept out by Strength alone asked (the most so far, this run).
+/// The Strength their gear asks for: what a clear upgrade kept out by Strength alone asked (the most so far, this run).
 /// The build raises Strength to it ("enough Strength for the gear").
 /// </summary>
 public sealed partial class GearStrengthGoal
@@ -27,7 +27,7 @@ public sealed partial class GearStrengthGoal
 
     /// <summary>
     /// Raises <see cref="StrengthWanted"/> for <paramref name="item"/> when it is kept out by Strength alone, by no more than the
-    /// points of two levels, and is clearly better (8, and more than those points would be worth in Vitality) than what she wears.
+    /// points of two levels, and is clearly better (8, and more than those points would be worth in Vitality) than what the character wears.
     /// A base only made up to weigh a runeword in is none: points go to what there is.
     /// </summary>
     public void Consider(GearEvaluator gear, Item item, MainPlayer player, IReadOnlyList<Item> equipped)
@@ -36,16 +36,16 @@ public sealed partial class GearStrengthGoal
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(player);
         var slot = gear.SlotOf(item);
-        // (It was raised for anything within 40 points: eight levels' Vitality, for a base she did not have.)
+        // (It was raised for anything within 40 points: eight levels' Vitality, for a base the character did not have.)
         if (slot == GearSlot.None || RunewordPlanner.IsPlanned(item) || gear.ShortOf(player, item, equipped) is not { Strength: > 0, Dexterity: 0 } lacks
             || lacks.Total > GearEvaluator.PointsToCome(player, GearEvaluator.LevelsForABase))
             return;
-        // (Her whole Strength, gear counted, as the game checks it: PointSpender holds this against the same.)
+        // (Them whole Strength, gear counted, as the game checks it: PointSpender holds this against the same.)
         var has = player.GetStat(StatId.Strength) ?? 0;
         if (has + lacks.Strength > StrengthWanted && gear.Gain(item, player, equipped) is { } gain && gain >= Math.Max(8, lacks.Total * gear.PointWorth(player)))
         {
             StrengthWanted = has + lacks.Strength;
-            Log(_logger, $"Strength wanted: {StrengthWanted} for a {item.Quality} {item.Class} (she has {has}).");
+            Log(_logger, $"Strength wanted: {StrengthWanted} for a {item.Quality} {item.Class} (the character has {has}).");
         }
     }
 

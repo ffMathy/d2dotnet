@@ -15,8 +15,8 @@ public sealed class EndKey : IStopKey
     {
     }
 
-    /// <summary>End held down while <paramref name="window"/> is the one in front: End typed in another program does not stop her.</summary>
-    // (The key is read from the whole keyboard; the user types beside her as she plays, and End in an editor stopped run 2836,
+    /// <summary>End held down while <paramref name="window"/> is the one in front: End typed in another program does not stop them.</summary>
+    // (The key is read from the whole keyboard; the user types beside them as the character plays, and End in an editor stopped run 2836,
     // 15 December 2026.)
     public EndKey(GameWindow window) => _window = window ?? throw new ArgumentNullException(nameof(window));
 

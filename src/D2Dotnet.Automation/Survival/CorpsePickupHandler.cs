@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Survival;
 // last leg is the new game this handler runs in).
 
 /// <summary>
-/// Her corpse around a new game: never out of a game with it lying in town unclaimed (another death could cost it), and
+/// Their corpse around a new game: never out of a game with it lying in town unclaimed (another death could cost it), and
 /// picked up at once when a new game brings it to town (whatever led there: a death while leaving too). Only around
 /// <see cref="GameSessionManager.NewGameAsync"/>, as before (a start from the character selection does not look).
 /// </summary>
@@ -30,7 +30,7 @@ public sealed partial class CorpsePickupHandler : IGameLifecycleHandler
     /// <summary>The corpse picked up through <paramref name="corpses"/>.</summary>
     /// <param name="corpses">The marker and the pickup.</param>
     /// <param name="reader">The game's memory.</param>
-    /// <param name="traveler">The town of the act she is in (late: the travel's last leg is a new game).</param>
+    /// <param name="traveler">The town of the act the character is in (late: the travel's last leg is a new game).</param>
     /// <param name="logger">The log lines.</param>
     public CorpsePickupHandler(CorpseRecovery corpses, GameReader reader, Lazy<ITraveler> traveler, ILogger<CorpsePickupHandler>? logger = null)
     {
@@ -51,11 +51,11 @@ public sealed partial class CorpsePickupHandler : IGameLifecycleHandler
         ArgumentNullException.ThrowIfNull(context);
         if (context.Kind != GameEntryKind.NewGame)
             return;
-        // Never out of a game with her corpse lying in town unclaimed (another death could cost it): picked up first.
+        // Never out of a game with their corpse lying in town unclaimed (another death could cost it): picked up first.
         if (_reader.ReadMainPlayer() is { } alive && (alive.GetStat(StatId.Life) ?? 0) > 0 && alive.Area == _traveler.Value.Town
             && _reader.ReadPlayers().Any(p => p.IsCorpse))
         {
-            Log(_logger, "Her corpse lies in town: picked up before leaving the game.");
+            Log(_logger, "Their corpse lies in town: picked up before leaving the game.");
             await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
         }
     }

@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Movement;
 
 // Stage 28 of the architecture's migration: the SampleBot's Bot.Teleport.cs's CanTeleportBy and NextTeleport, with the teleport
 // path followed (_teleportPath, _teleportTarget, _teleportArea, _teleportFrom), the target with no way by teleport
-// (_noTeleportPath) and the landings that did not move her (_badLandings), moved verbatim with their comments. The
+// (_noTeleportPath) and the landings that did not move them (_badLandings), moved verbatim with their comments. The
 // numbers are TeleportOptions' (were TeleportReach, TeleportAcross and NextTeleport's literals). Departures: the times
 // come from the clock's TimeProvider (the system's in the bot, so the same); NextTeleport hands the walk the way ahead
 // (what was Bot._walkPath) through an out parameter; the Timed block's Slow line is logged here in the same words; and the
@@ -34,7 +34,7 @@ public sealed partial class TeleportPlanner
     private readonly HashSet<(AreaId, Point)> _badLandings = [];
 
     /// <summary>A planner of teleport paths in the window <paramref name="window"/> (how wide the screen is).</summary>
-    /// <param name="player">Her, read afresh at a safe point (was the ILegacyMovement seam's, stage 69 step 8).</param>
+    /// <param name="player">Them, read afresh at a safe point (was the ILegacyMovement seam's, stage 69 step 8).</param>
     /// <param name="window">The game window's client area: how far across a cast reaches, and where the bottom panel is.</param>
     /// <param name="clock">The times.</param>
     /// <param name="options">How far one Teleport reaches.</param>
@@ -58,12 +58,12 @@ public sealed partial class TeleportPlanner
     /// so the path goes round a pack where the way round is worth it, and it is worked out again when more come into sight
     /// ahead.
     /// </summary>
-    // (The user, 17 December 2026: "She seems to also teleport straight into a pack of monsters. The A* pathfinding for teleport
+    // (The user, 17 December 2026: "The character seems to also teleport straight into a pack of monsters. The A* pathfinding for teleport
     // should heavily penalize monsters and monster packs." The Ruined Temple, 16:56:53: the path planned on arriving, its second
-    // landing 0 known within 12; fourteen there when she landed.)
+    // landing 0 known within 12; fourteen there when the character landed.)
     // (The user, the same day: "couldn't the monster penalty for the pathfinding be multiplied by the monster's speed, so we
-    // take even further jumps away?" Each comes with how far it goes in one cast of hers: a landing is weighed by where it can
-    // be when she lands there, Travincal's Zealots and Hierophants 10 nearer than they stood.)
+    // take even further jumps away?" Each comes with how far it goes in one cast of theirs: a landing is weighed by where it can
+    // be when the character lands there, Travincal's Zealots and Hierophants 10 nearer than they stood.)
     public Func<IReadOnlyList<(Point At, double Comes)>>? Enemies { get; init; }
 
     // What landing among them costs, in hops: a monster within Close a whole hop, one within Near some of one; a pack at most
@@ -74,7 +74,7 @@ public sealed partial class TeleportPlanner
     private IReadOnlyList<(Point At, double Comes)> _known = [];
 
     // What landing there costs, the landing the hops-th on the way: each monster is as near as it can come in the casts until
-    // then (three at most: one farther off has not seen her yet).
+    // then (three at most: one farther off has not seen them yet).
     private float MonsterCost(Point landing, int hops)
     {
         var cost = 0f;
@@ -85,17 +85,17 @@ public sealed partial class TeleportPlanner
         return Math.Min(MostForMonsters, cost);
     }
 
-    // (The search gives a landing alone: the hops to it are its distance from where she stands over a hop's reach.)
+    // (The search gives a landing alone: the hops to it are its distance from where the character stands over a hop's reach.)
     private float MonsterCost(Point landing) => MonsterCost(landing, (int)(_plannedFrom.DistanceTo(landing) / Math.Max(1, _options.Reach)));
 
     private Point _plannedFrom;
 
     private float MonsterCost(IEnumerable<Point> landings) => Enemies is null ? 0 : landings.SkipLast(1).Sum(p => MonsterCost(p));
 
-    /// <summary>The teleport path followed now (each landing, not where she stood), or null.</summary>
+    /// <summary>The teleport path followed now (each landing, not where the character stood), or null.</summary>
     public IReadOnlyList<Point>? Path => _teleportPath;
 
-    /// <summary>The teleport path she follows now (where she stands first, then each landing), for the overlay.</summary>
+    /// <summary>The teleport path the character follows now (where the character stands first, then each landing), for the overlay.</summary>
     public IReadOnlyList<Point> Route { get; private set; } = [];
 
     /// <summary>When <see cref="Route"/> was set.</summary>
@@ -105,7 +105,7 @@ public sealed partial class TeleportPlanner
     private const double PanelHalfWidth = 480;
 
     /// <summary>
-    /// True when a cast reaches a spot <paramref name="dx"/>, <paramref name="dy"/> subtiles from her: within
+    /// True when a cast reaches a spot <paramref name="dx"/>, <paramref name="dy"/> subtiles from them: within
     /// <see cref="TeleportOptions.Across"/> across the screen, and not over the bottom panel.
     /// </summary>
     /// <param name="dx">Subtiles east.</param>
@@ -116,10 +116,10 @@ public sealed partial class TeleportPlanner
         var across = Math.Abs(dx - dy);
         if (across > _options.Across)
             return false;
-        // In reference pixels (720 high) from her: a subtile is 19.8 across and 9.9 down.
+        // In reference pixels (720 high) from them: a subtile is 19.8 across and 9.9 down.
         var down = (dx + dy) * 9.9;
         var aside = across * 19.8;
-        // (With the cursor over the bottom panel, from 82% of the window's height to its bottom, she does not move: the
+        // (With the cursor over the bottom panel, from 82% of the window's height to its bottom, the character does not move: the
         // panel's band kept out, with a margin.)
         if (down is >= 205 and <= 385)
             return aside > halfWidth + 30;
@@ -128,12 +128,12 @@ public sealed partial class TeleportPlanner
         if (Steps.Panels.HdLayout.Default.IsOnWorldButton((dx - dy) * 19.8 * 3, down * 3, halfWidth * 3))
             return false;
         // (Below the window's bottom the panel is in the way as well, as far as it reaches to the sides. In 742 runs' logs,
-        // aimed there within 480 pixels of the middle, 5 casts moved her and 360 did not; further aside 79 of 80 did. Run
+        // aimed there within 480 pixels of the middle, 5 casts moved them and 360 did not; further aside 79 of 80 did. Run
         // 2631 tried 8 such landings one after the other in the Plains of Despair, 11 s among the Burning Souls, and died.)
         return down <= 385 || aside > Math.Min(PanelHalfWidth, halfWidth + 30);
     }
 
-    // So too from a step to any side: she lands a step off, and a hop planned on the panel's very edge was then out of the
+    // So too from a step to any side: the character lands a step off, and a hop planned on the panel's very edge was then out of the
     // cast's reach, and the whole path looked for again.
     private bool CanTeleportBySurely(int dx, int dy, double halfWidth) =>
         CanTeleportBy(dx, dy, halfWidth) && CanTeleportBy(dx - 1, dy, halfWidth) && CanTeleportBy(dx + 1, dy, halfWidth)
@@ -141,9 +141,9 @@ public sealed partial class TeleportPlanner
 
     /// <summary>
     /// True when a cast at <paramref name="to"/> from <paramref name="from"/> lands there in this window. (One off the screen
-    /// or over the bottom panel is aimed closer, half as far: a hop of 24 away from Hephasto landed 13 off, in his reach.)
+    /// or over the bottom panel is aimed closer, half as far: a hop of 24 away from Hephasto landed 13 off, in their reach.)
     /// </summary>
-    /// <param name="from">Where she stands.</param>
+    /// <param name="from">Where the character stands.</param>
     /// <param name="to">The landing.</param>
     public bool Reaches(Point from, Point to)
     {
@@ -151,11 +151,11 @@ public sealed partial class TeleportPlanner
         return CanTeleportBy(to.X - from.X, to.Y - from.Y, 360.0 * width / Math.Max(1, height));
     }
 
-    /// <summary>The paths repaired from where she stood off them instead of searched again.</summary>
+    /// <summary>The paths repaired from where the character stood off them instead of searched again.</summary>
     public int Repairs { get; private set; }
 
-    // The furthest landing of the path a hop from here surely reaches, nearer the target than she is (null: none; never one
-    // behind her, which would send her back and forth).
+    // The furthest landing of the path a hop from here surely reaches, nearer the target than the character is (null: none; never one
+    // behind them, which would send them back and forth).
     private int? FurthestReached(Point at, IReadOnlyList<Point> plan, Point target)
     {
         var (_, _, width, height) = _window.ClientArea();
@@ -167,13 +167,13 @@ public sealed partial class TeleportPlanner
     }
 
     /// <summary>
-    /// The next landing on the teleport path to <paramref name="target"/> (worked out again when she is not at one of
+    /// The next landing on the teleport path to <paramref name="target"/> (worked out again when the character is not at one of
     /// its landings, or the target or level changed); null when there is none or it is close enough to walk.
     /// </summary>
     /// <param name="grid">The level's grid.</param>
-    /// <param name="target">Where she is going.</param>
-    /// <param name="walkSteps">The steps of the walking path she is on (for the log line).</param>
-    /// <param name="ahead">What lies ahead of her along the teleport path (monsters coming at her along it), when a landing was found; else null.</param>
+    /// <param name="target">Where the character is going.</param>
+    /// <param name="walkSteps">The steps of the walking path the character is on (for the log line).</param>
+    /// <param name="ahead">What lies ahead of them along the teleport path (monsters coming at them along it), when a landing was found; else null.</param>
     public Point? NextTeleport(MapGrid grid, Point target, int walkSteps, out IReadOnlyList<Point>? ahead)
     {
         ArgumentNullException.ThrowIfNull(grid);
@@ -192,7 +192,7 @@ public sealed partial class TeleportPlanner
                     if (at.DistanceTo(plan[i]) <= _options.AtLandingWithin)
                         next = i + 1;
             // (A few steps on from where the path was worked out, the next landing can lie under the bottom panel or on a
-            // button: worked out again. Run 2658, 04:16:56: she ran on two steps during the search, three clicks on the
+            // button: worked out again. Run 2658, 04:16:56: the character ran on two steps during the search, three clicks on the
             // panel, 1.9 s.)
             if (next >= 0 && next < plan.Count && !Reaches(at, plan[next]))
                 next = -1;
@@ -249,7 +249,7 @@ public sealed partial class TeleportPlanner
         if (next >= landings.Count)
             return null;
         (Route, RouteAt) = ([at, .. landings.Skip(next)], Now());
-        // What lies ahead is the teleport path now (monsters coming at her along it).
+        // What lies ahead is the teleport path now (monsters coming at them along it).
         ahead = MapGrid.Trace(at, landings.Skip(next).ToList());
         // The last hop a short one: walked.
         return next == landings.Count - 1 && at.DistanceTo(landings[next]) < _options.WalkLastHopUnder ? null : landings[next];
@@ -261,10 +261,10 @@ public sealed partial class TeleportPlanner
     /// <paramref name="monsters"/> within 10, then the farthest from them; null when there is none.
     /// </summary>
     /// <param name="grid">The level's grid.</param>
-    /// <param name="at">Where she stands.</param>
-    /// <param name="target">Where a monster she comes for stands.</param>
-    /// <param name="least">The nearest to it she lands.</param>
-    /// <param name="most">The farthest from it she lands.</param>
+    /// <param name="at">Where the character stands.</param>
+    /// <param name="target">Where a monster the character comes for stands.</param>
+    /// <param name="least">The nearest to it the character lands.</param>
+    /// <param name="most">The farthest from it the character lands.</param>
     /// <param name="monsters">Where the monsters stand.</param>
     public Point? LandingShortOf(MapGrid grid, Point at, Point target, int least, int most, IReadOnlyList<Point> monsters)
     {
@@ -283,12 +283,12 @@ public sealed partial class TeleportPlanner
     }
 
     /// <summary>
-    /// The teleport path she follows worked out again so that no landing is within <paramref name="clearance"/> of
+    /// The teleport path the character follows worked out again so that no landing is within <paramref name="clearance"/> of
     /// <paramref name="monsters"/> (those in sight); false, the path as it was, when there is none or it takes over
     /// <paramref name="atMostMore"/> hops more.
     /// </summary>
     /// <param name="grid">The level's grid.</param>
-    /// <param name="target">Where she is going.</param>
+    /// <param name="target">Where the character is going.</param>
     /// <param name="monsters">Where the monsters stand.</param>
     /// <param name="clearance">How far from each a landing has to be.</param>
     /// <param name="atMostMore">How many hops longer the way round may be.</param>
@@ -316,7 +316,7 @@ public sealed partial class TeleportPlanner
     }
 
     /// <summary>
-    /// A hop to <paramref name="landing"/> that did not move her: that landing is left out of the teleport path in
+    /// A hop to <paramref name="landing"/> that did not move them: that landing is left out of the teleport path in
     /// <paramref name="area"/> (never looked at again, as before), and the path is worked out again.
     /// </summary>
     public void RejectLanding(AreaId area, Point landing)
@@ -325,7 +325,7 @@ public sealed partial class TeleportPlanner
         _teleportPath = null;
     }
 
-    // What lies on the landings, the last one left out: she lands there whatever lies on it.
+    // What lies on the landings, the last one left out: the character lands there whatever lies on it.
     private static float Burning(MapGrid grid, IEnumerable<Point> landings) => grid.Costs?.Sum(landings.SkipLast(1)) ?? 0;
 
     private float _weighed;

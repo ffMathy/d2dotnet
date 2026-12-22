@@ -2,13 +2,13 @@ using D2Dotnet.Data;
 
 namespace D2Dotnet.Overlay;
 
-/// <summary>Something she is after, as the wish card shows it: what, what of it she has, and what is still missing.</summary>
-/// <param name="What">What she is after ("Spirit", "the locked chests").</param>
+/// <summary>Something the character is after, as the wish card shows it: what, what of it the character has, and what is still missing.</summary>
+/// <param name="What">What the character is after ("Spirit", "the locked chests").</param>
 /// <param name="ForMercenary">True when it is the mercenary's.</param>
-/// <param name="Tone">The colour of its name: what it will be once she has it.</param>
+/// <param name="Tone">The colour of its name: what it will be once the character has it.</param>
 public sealed record WishGoal(string What, bool ForMercenary, ItemTone Tone = ItemTone.Plain)
 {
-    /// <summary>What she has for it.</summary>
+    /// <summary>What the character has for it.</summary>
     public IReadOnlyList<WishPart> Has { get; init; } = [];
 
     /// <summary>What is still missing.</summary>

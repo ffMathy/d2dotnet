@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Survival;
 
-/// <summary>How her life, or her mana, is held: what is wanted of it and the controller that gets it there.</summary>
+/// <summary>How their life, or their mana, is held: what is wanted of it and the controller that gets it there.</summary>
 public sealed record VitalSettings
 {
     /// <summary>The level wanted, percent: below it the controller asks for more than what is being lost.</summary>
@@ -17,7 +17,7 @@ public sealed record VitalSettings
     /// <summary>How long a drink takes to show: the key, the game's next step, the read (0.5 to 1.0 s in the recordings).</summary>
     public TimeSpan Onset { get; init; } = TimeSpan.FromSeconds(0.8);
 
-    /// <summary>A second potion is worth it only when it raises what she is given a second by this share.</summary>
+    /// <summary>A second potion is worth it only when it raises what the character is given a second by this share.</summary>
     public double WorthMore { get; init; } = 0.15;
 
     /// <summary>
@@ -40,12 +40,12 @@ public readonly record struct PotionDrunk(ItemId Potion, DateTime At);
 /// <param name="Points">The life or mana.</param>
 /// <param name="Max">All of it.</param>
 /// <param name="Forecast">
-/// Where the potions at work will have taken it, percent, as the game itself forecasts it (stat 74 of her base stats for life,
+/// Where the potions at work will have taken it, percent, as the game itself forecasts it (stat 74 of their base stats for life,
 /// 26 for mana; 100 at most); null with none at work.
 /// </param>
 public readonly record struct VitalReading(DateTime At, double Points, double Max, int? Forecast);
 
-/// <summary>What the controller makes of a vital: what she loses, what she is given and what she needs, in points a second.</summary>
+/// <summary>What the controller makes of a vital: what the character loses, what the character is given and what the character needs, in points a second.</summary>
 public sealed record VitalDemand
 {
     /// <summary>The life or mana now, in points.</summary>
@@ -54,13 +54,13 @@ public sealed record VitalDemand
     /// <summary>All of it.</summary>
     public required double Max { get; init; }
 
-    /// <summary>What she loses a second, what the potions give not set off against it (filtered).</summary>
+    /// <summary>What the character loses a second, what the potions give not set off against it (filtered).</summary>
     public double Loss { get; init; }
 
     /// <summary>What the worst second of late took, fading: what the next may take.</summary>
     public double Burst { get; init; }
 
-    /// <summary>What she has to be given a second to hold or win back the level wanted.</summary>
+    /// <summary>What the character has to be given a second to hold or win back the level wanted.</summary>
     public double Needed { get; init; }
 
     /// <summary>The least that was needed at any reading of the last <see cref="VitalSettings.SaturatedFor"/>; 0 when they go back less far.</summary>
@@ -78,7 +78,7 @@ public sealed record VitalDemand
 
 /// <summary>
 /// The potion controller of one vital (.claude/rules/roles-and-registration.md): follows the readings of the last seconds and the
-/// potions drunk through a <see cref="PidController"/>, and says how many points a second she needs. Pure: the same readings
+/// potions drunk through a <see cref="PidController"/>, and says how many points a second the character needs. Pure: the same readings
 /// give the same answer, and the readings are forgotten on a new game, an area load and a death (<see cref="VitalsHistory"/>).
 /// </summary>
 /// <remarks>
@@ -110,10 +110,10 @@ public sealed class VitalController
     /// <summary>The settings.</summary>
     public VitalSettings Settings => _settings;
 
-    /// <summary>What she needs after <paramref name="readings"/> with the potions of <paramref name="drunk"/> drunk.</summary>
+    /// <summary>What the character needs after <paramref name="readings"/> with the potions of <paramref name="drunk"/> drunk.</summary>
     /// <param name="readings">Oldest first, at least one.</param>
     /// <param name="drunk">The potions drunk of late, of any kind.</param>
-    /// <param name="class">Her class (what a potion gives depends on it).</param>
+    /// <param name="class">Their class (what a potion gives depends on it).</param>
     public VitalDemand Follow(IReadOnlyList<VitalReading> readings, IReadOnlyList<PotionDrunk> drunk, CharacterClass @class)
     {
         ArgumentNullException.ThrowIfNull(readings);
@@ -200,7 +200,7 @@ public sealed class VitalController
         return worst;
     }
 
-    // The game's own forecast of where the potions take her tells what they have left: it shows a potion that gives double.
+    // The game's own forecast of where the potions take their tells what they have left: it shows a potion that gives double.
     // (Only of a potion known to be drunk: the mana potion's state stays on long after, and with it no mana potion was drunk at
     // 1% before the High Council.)
     // The most a potion is seen to give over what the tables say: the game's forecast showed one giving double.
@@ -210,7 +210,7 @@ public sealed class VitalController
     {
         var forecast = AsForecastUncapped(work, reading, lastShows);
         // (Crammed into the potion's last moments, 260 left in 0.08 s read as 3306 a second of healing, and the loss, healing
-        // less the slope, as 3306 a second: she left the game at 78 % life with a Venom Lord about, run2879 09:01:42; 7 of 24
+        // less the slope, as 3306 a second: the character left the game at 78 % life with a Venom Lord about, run2879 09:01:42; 7 of 24
         // leaves of runs 2860-2889 said a thousand a second or more. What is left beyond that pace takes longer.)
         var most = ForecastAtMost * (last.Seconds > 0 ? last.Amount / last.Seconds : 0);
         return most > 0 && forecast.Rate > most ? new PotionsAtWork(forecast.Amount, forecast.Amount / most) : forecast;

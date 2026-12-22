@@ -12,14 +12,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Build;
 
 // Stage 69 (step 17) of the architecture's migration (.claude/rules/projects-and-layers.md): the SampleBot's CharacterBuild.SpendPointsAsync, NextStat,
-// StrengthFor, NextSkill and Spendable (CharacterBuild.cs), moved verbatim. The bot they took is the library's roles: her
-// read at a safe point, the act's map (the difficulty), the profile she plays with, the gear's wish for Strength, the
+// StrengthFor, NextSkill and Spendable (CharacterBuild.cs), moved verbatim. The bot they took is the library's roles: them
+// read at a safe point, the act's map (the difficulty), the profile the character plays with, the gear's wish for Strength, the
 // equipped items over the reader, the skill table and whether Akara's respec was used. The panels' clicks are the caller's
 // (each made its own GameUi, as the bot's callers did).
 
 /// <summary>
-/// Spends her stat and skill points by the plan of the profile she plays with (<see cref="CharacterBuild"/>): stats by
-/// targets, the Strength her gear asks for, then the rest; skills by the plan's steps in order, each skill's
+/// Spends their stat and skill points by the plan of the profile the character plays with (<see cref="CharacterBuild"/>): stats by
+/// targets, the Strength their gear asks for, then the rest; skills by the plan's steps in order, each skill's
 /// prerequisites first.
 /// </summary>
 public sealed partial class PointSpender : IPointSpender
@@ -34,13 +34,13 @@ public sealed partial class PointSpender : IPointSpender
     private readonly GameUi _ui;
 
     /// <summary>Points spent through <paramref name="ui"/>'s panels.</summary>
-    /// <param name="reader">What she wears (no safe point).</param>
-    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="reader">What the character wears (no safe point).</param>
+    /// <param name="player">Them, read anew (a safe point: the heartbeat's guards run).</param>
     /// <param name="act">The act's map: the difficulty played.</param>
     /// <param name="data">The skills: the level each needs and the skills it needs first.</param>
-    /// <param name="items">The Strength a clear upgrade she could not wear asked for.</param>
+    /// <param name="items">The Strength a clear upgrade the character could not wear asked for.</param>
     /// <param name="progress">Whether Akara's respec was used (the plan after it, then).</param>
-    /// <param name="profile">The profile she plays with.</param>
+    /// <param name="profile">The profile the character plays with.</param>
     /// <param name="ui">The character screen's and the skill tree's clicks.</param>
     public PointSpender(GameReader reader, HeartbeatPlayer player, IActMap act, GameDatabase data, GearEvaluator items,
         IQuestProgressStore progress, Func<CharacterProfile> profile, GameUi ui)
@@ -57,7 +57,7 @@ public sealed partial class PointSpender : IPointSpender
     }
 
     /// <summary>
-    /// The outfits of what she has: one that waits for a few points gets them before anything else, when it is worth more than
+    /// The outfits of what the character has: one that waits for a few points gets them before anything else, when it is worth more than
     /// they would be in Vitality. Null: none is asked about.
     /// </summary>
     // (The guides: "enough into Strength and Dexterity to equip your gear", the rest Vitality: Maxroll's Blizzard Sorceress and
@@ -71,11 +71,11 @@ public sealed partial class PointSpender : IPointSpender
     public async Task SpendPointsAsync(CancellationToken cancellationToken = default)
     {
         var player = _player.Player();
-        // (Stage 40: the plan of the profile she plays with in this game.)
+        // (Stage 40: the plan of the profile the character plays with in this game.)
         if (_profile().Plan is not { } plan)
             return;
         // (Stage 44: the plan after the respec once it was used, the Hammerdin's hammers.)
-        // (Her own respec, when the store keeps it per character: ICharacterRespecs.)
+        // (Their own respec, when the store keeps it per character: ICharacterRespecs.)
         Func<Difficulty, bool> used = _progress is ICharacterRespecs mine ? d => mine.RespecUsed(player.Name, d) : _progress.RespecUsed;
         var build = CharacterBuild.From(plan.Current(_act.Act.Difficulty, used));
         if ((player.GetStat(StatId.StatPoints) ?? 0) == 0 && (player.GetStat(StatId.SkillPoints) ?? 0) == 0)
@@ -111,7 +111,7 @@ public sealed partial class PointSpender : IPointSpender
         return NextStat(build, player, GearGoal(player));
     }
 
-    // The Strength and Dexterity of her own that the outfit waiting asks; none waiting: none.
+    // The Strength and Dexterity of their own that the outfit waiting asks; none waiting: none.
     private (int Strength, int Dexterity) GearGoal(MainPlayer player)
     {
         if (Outfits?.Waiting() is not { } waiting)
@@ -134,15 +134,15 @@ public sealed partial class PointSpender : IPointSpender
                 continue;
             if ((player.BaseStats.GetValue(stat) ?? 0) < upTo)
                 return stat;
-            // (The game checks an item's Strength against her whole Strength, gear counted: points of her own only for what
-            // the gear does not give. Before, the worn items' needs were held against her own Strength alone: 142 of her
+            // (The game checks an item's Strength against them whole Strength, gear counted: points of their own only for what
+            // the gear does not give. Before, the worn items' needs were held against their own Strength alone: 142 of them
             // own and 24 from gear at level 79, 166, ten past even a Spirit Monarch's 156. The guides: Gamer Guides' "Stat
             // Points" and Spirit pages, icy-veins' Sorceress gear pages, read 2026-12-16: 156 for the Monarch, gear counted.)
             if (stat == StatId.Strength && (player.GetStat(StatId.Strength) ?? 0) < StrengthFor(build.GearStrengthCap))
                 return stat;
         }
 
-        // Towards the Strength her gear of this stage of the game asks (in all, gear counted), one point there for each
+        // Towards the Strength their gear of this stage of the game asks (in all, gear counted), one point there for each
         // in the rest (Vitality) while below it.
         if (build.StrengthGoal?.Invoke(_act.Act.Difficulty, player.Level) is { } goal && (player.GetStat(StatId.Strength) ?? 0) < goal
             && (player.BaseStats.GetValue(StatId.Strength) ?? 0) <= (player.BaseStats.GetValue(build.RestOfTheStats) ?? 0))
@@ -152,9 +152,9 @@ public sealed partial class PointSpender : IPointSpender
     }
 
     /// <summary>
-    /// The Strength her gear asks for ("enough for gear"): the most any worn item needs, and what a clear upgrade she
+    /// The Strength their gear asks for ("enough for gear"): the most any worn item needs, and what a clear upgrade the character
     /// could not wear for Strength alone asked for (<see cref="GearStrengthGoal.StrengthWanted"/>), at most
-    /// <paramref name="cap"/> (156 for her: a Monarch, for Spirit, the most a guide asks of her).
+    /// <paramref name="cap"/> (156 for them: a Monarch, for Spirit, the most a guide asks of them).
     /// </summary>
     public int StrengthFor(int cap = 156) =>
         Math.Min(cap, Math.Max(_items.StrengthWanted,
@@ -173,7 +173,7 @@ public sealed partial class PointSpender : IPointSpender
                 continue;
             if (Spendable(player, skill) is { } now)
                 return now;
-            // A skill she has that its level holds back (a point a level from its required one) passes the point on to the
+            // A skill the character has that its level holds back (a point a level from its required one) passes the point on to the
             // next step: each level gives one point and lets it take one more, so a point kept for it waits until it is
             // full, never used before. (Sereth, a Bow Amazon of 24, kept three quests' points for Exploding Arrow at 13 and
             // fought Diablo's Infector of Souls with Fire Arrow at 4, its next step, run3762, 21 December 2026.)
@@ -188,7 +188,7 @@ public sealed partial class PointSpender : IPointSpender
     // The skill itself when a point can go into it now, else the first skill it needs that can; null when none can.
     private SkillId? Spendable(MainPlayer player, SkillId skill, int depth = 0)
     {
-        // A skill takes a point a level from its required one: its next point needs her level at least that plus the points
+        // A skill takes a point a level from its required one: its next point needs their level at least that plus the points
         // it has. (A Warlock of level 18 tried 53 times in one run to put an eighth point into Miasma Chains, required
         // level 12, and the game refused every one, run3629, 19 December 2026.)
         if (depth > 5 || _data.Skills.Find(skill) is not { } info || player.Level < info.RequiredLevel + Level(player, skill))

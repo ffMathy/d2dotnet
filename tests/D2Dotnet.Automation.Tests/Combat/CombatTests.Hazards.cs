@@ -7,7 +7,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Combat;
 
 // "It should try to move out of things like firewalls more" (14 December 2026): whose a fire is and whether it hurts, from
-// the game's tables, for several classes; where she steps, and that she does not go back and forth.
+// the game's tables, for several classes; where the character steps, and that the character does not go back and forth.
 public sealed partial class CombatTests
 {
     private static Missile Named(string name, Point at) =>
@@ -31,7 +31,7 @@ public sealed partial class CombatTests
         foreach (var characterClass in new[] { CharacterClass.Sorceress, CharacterClass.Barbarian, CharacterClass.Paladin })
         {
             var f = new Fixture(GoldenGame.Install!.Data);
-            f.Roles.Her = With(f.Player, characterClass, SkillId.Meteor);
+            f.Roles.Character = With(f.Player, characterClass, SkillId.Meteor);
             f.World.Missiles.Add(Named(missile, new Point(101, 100)));
             f.Reporter.Step = "walking on";
             string? told = null;
@@ -56,12 +56,12 @@ public sealed partial class CombatTests
     [InlineData(CharacterClass.Sorceress, SkillId.Meteor, "firesmall")]
     [InlineData(CharacterClass.Paladin, SkillId.Zeal, "firesmall")]
     [InlineData(CharacterClass.Paladin, SkillId.Zeal, "lightninghit")]
-    // A friend's, or cast by what she wears: no monster near casts it.
+    // A friend's, or cast by what the character wears: no monster near casts it.
     [InlineData(CharacterClass.Paladin, SkillId.Zeal, "meteorfire")]
-    public async Task Her_own_fire_and_the_look_of_one_do_not_move_her(CharacterClass characterClass, SkillId skill, string missile)
+    public async Task Their_own_fire_and_the_look_of_one_do_not_move_them(CharacterClass characterClass, SkillId skill, string missile)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Roles.Her = With(f.Player, characterClass, skill);
+        f.Roles.Character = With(f.Player, characterClass, skill);
         f.World.Missiles.Add(Named(missile, Here));
         Assert.False(await f.Hazards.StepOutOfFireAsync(f.Player));
         Assert.Empty(f.Movement.Escapes);
@@ -69,18 +69,18 @@ public sealed partial class CombatTests
     }
 
     [GoldenFact]
-    public void An_inferno_is_the_demons_when_he_is_near_and_she_has_none_of_her_own()
+    public void An_inferno_is_the_demons_when_they_are_near_and_the_character_has_none_of_their_own()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         // (The one monster whose flames are the Sorceress's own missile; the Venom Lords of Act 4 have theirs, "megademoninferno".)
         var casters = GoldenGame.Install!.Data.MissileHazards.MonstersOf("infernoflame1");
         Assert.DoesNotContain(MonsterId.VenomLord, casters);
         f.World.Missiles.Add(Named("infernoflame1", Here));
-        f.Roles.Her = With(f.Player, CharacterClass.Paladin, SkillId.Zeal);
+        f.Roles.Character = With(f.Player, CharacterClass.Paladin, SkillId.Zeal);
         Assert.Empty(f.Hazards.GroundFire());
         f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: casters.First()));
         Assert.NotEmpty(f.Hazards.GroundFire());
-        f.Roles.Her = With(f.Player, CharacterClass.Sorceress, SkillId.Inferno);
+        f.Roles.Character = With(f.Player, CharacterClass.Sorceress, SkillId.Inferno);
         Assert.Empty(f.Hazards.GroundFire());
     }
 
@@ -88,15 +88,15 @@ public sealed partial class CombatTests
     [InlineData(CharacterClass.Necromancer, SkillId.RaiseSkeletalMage, "necromage4", 14)]
     [InlineData(CharacterClass.Assassin, SkillId.LightningSentry, "sentrylightninghit", 0)]
     [InlineData(CharacterClass.Sorceress, SkillId.Lightning, "lightningbolt", 30)]
-    public async Task What_her_own_mages_and_traps_shoot_is_not_dodged_and_a_demon_s_bolt_is(CharacterClass characterClass, SkillId skill, string missile, int speed)
+    public async Task What_their_own_mages_and_traps_shoot_is_not_dodged_and_a_demon_s_bolt_is(CharacterClass characterClass, SkillId skill, string missile, int speed)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Roles.Her = With(f.Player, characterClass, skill);
+        f.Roles.Character = With(f.Player, characterClass, skill);
         f.World.Missiles.Add(Named(missile, new Point(102, 100)) with { Element = "ltng", Velocity = speed });
-        Assert.False(await f.Hazards.DodgeLightningAsync(f.Roles.Her));
+        Assert.False(await f.Hazards.DodgeLightningAsync(f.Roles.Character));
         Assert.Empty(f.Movement.Escapes);
         f.World.Missiles.Add(Named("lightunique", new Point(103, 100)) with { Element = "ltng", Velocity = 12 });
-        Assert.True(await f.Hazards.DodgeLightningAsync(f.Roles.Her));
+        Assert.True(await f.Hazards.DodgeLightningAsync(f.Roles.Character));
     }
 
     [GoldenFact]
@@ -107,22 +107,22 @@ public sealed partial class CombatTests
         var arrow = Named("coldarrow", Here);
         var archer = Foe(1, new Point(110, 100), kind: table.MonstersOf("coldarrow").First());
         var barbarian = With(f.Player, CharacterClass.Barbarian, SkillId.WarCry);
-        Assert.True(MercenaryService.MayBeHis(arrow, barbarian, table, []));
-        Assert.False(MercenaryService.MayBeHis(arrow, barbarian, table, [archer]));
-        Assert.False(MercenaryService.MayBeHis(arrow, With(f.Player, CharacterClass.Amazon, SkillId.ColdArrow), table, []));
+        Assert.True(MercenaryService.MayBeTheir(arrow, barbarian, table, []));
+        Assert.False(MercenaryService.MayBeTheir(arrow, barbarian, table, [archer]));
+        Assert.False(MercenaryService.MayBeTheir(arrow, With(f.Player, CharacterClass.Amazon, SkillId.ColdArrow), table, []));
     }
 
     [GoldenFact]
-    public void A_patch_that_is_nothing_to_her_is_left()
+    public void A_patch_that_is_nothing_to_them_is_left()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.World.Missiles.Add(Named("corpsepoisoncloud", Here));
-        f.Roles.Her = f.Player with { Stats = new StatList([new Stat(StatId.Life, 1500), new Stat(StatId.MaxLife, 1500), new Stat(StatId.Level, 80), new Stat(StatId.PoisonResist, 120)]) };
+        f.Roles.Character = f.Player with { Stats = new StatList([new Stat(StatId.Life, 1500), new Stat(StatId.MaxLife, 1500), new Stat(StatId.Level, 80), new Stat(StatId.PoisonResist, 120)]) };
         Assert.Empty(f.Hazards.GroundFire());
     }
 
     [Fact]
-    public void The_way_out_is_clear_of_every_patch_not_beside_a_monster_and_sees_what_she_fights()
+    public void The_way_out_is_clear_of_every_patch_not_beside_a_monster_and_sees_what_the_character_fights()
     {
         IReadOnlyList<Point> fire = [new(100, 100), new(103, 100), new(100, 103), new(94, 100)];
         IReadOnlyList<Point> enemies = [new(112, 100), new(100, 112), new(100, 90)];
@@ -134,11 +134,11 @@ public sealed partial class CombatTests
     }
 
     [Fact]
-    public async Task Put_back_into_the_same_patch_twice_she_goes_on_through_it()
+    public async Task Put_back_into_the_same_patch_twice_the_character_goes_on_through_it()
     {
         var f = new Fixture();
         f.World.Missiles.Add(Fire(1, new Point(101, 100), "flamefront"));
-        Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player)); // (the fake move leaves her where she was)
+        Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player)); // (the fake move leaves them where the character was)
         Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
         Assert.False(await f.Hazards.StepOutOfFireAsync(f.Player));
         Assert.False(await f.Hazards.StepOutOfFireAsync(f.Player));
@@ -147,13 +147,13 @@ public sealed partial class CombatTests
     }
 
     [Fact]
-    public async Task How_long_she_stood_in_it_and_the_life_it_took_are_logged()
+    public async Task How_long_the_character_stood_in_it_and_the_life_it_took_are_logged()
     {
         var f = new Fixture();
         f.World.Missiles.Add(Fire(1, new Point(101, 100), "flamefront"));
         await f.Hazards.StepOutOfFireAsync(f.Player);
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(160));
-        f.Roles.Her = f.Player with { Position = new Point(110, 100), Stats = new StatList([new Stat(StatId.Life, 93), new Stat(StatId.MaxLife, 100)]) };
+        f.Roles.Character = f.Player with { Position = new Point(110, 100), Stats = new StatList([new Stat(StatId.Life, 93), new Stat(StatId.MaxLife, 100)]) };
         Assert.False(await f.Hazards.StepOutOfFireAsync(f.Player));
         Assert.Contains("Out of the fire (flamefront) after 160 ms in it: life 100% to 93%.", f.HazardLines.Lines);
     }

@@ -9,10 +9,10 @@ change to `src`:
 - `projects-and-layers.md`: which project and which namespace holds what.
 - `flow-and-interrupts.md`: the one flow, its safe points, the survival watch, interrupts and cancellation, the game's scope.
 - `state-lifetimes.md`: where each piece of state lives.
-- `actions-as-commands.md`: the direction of travel: her actions as commands on a bus, cross-cutting work as middleware.
+- `actions-as-commands.md`: the direction of travel: their actions as commands on a bus, cross-cutting work as middleware.
 - `class-profiles.md`: any class as data, the combat roles and services, the defaults per class.
 - `roles-and-registration.md`: how a role is replaced, the conventions of a role's members, options records.
-- `items-and-wishes.md`: the one answer to "does she want this", bag and stash, crafting, defence, refused gear.
+- `items-and-wishes.md`: the one answer to "does the character want this", bag and stash, crafting, defence, refused gear.
 - `rejected-designs.md`: what was weighed and turned down, so it is not brought back.
 - `repository.md`: what may lie in the repository's root.
 

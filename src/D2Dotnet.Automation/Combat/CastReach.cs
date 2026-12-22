@@ -6,12 +6,12 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// How far she casts from: the reach of the skill she would use now, read from the game's tables (how fast its missile flies
-/// and for how long), never more than her build's <see cref="CombatStyle.CastRange"/> (an aim much further is off the screen).
+/// How far the character casts from: the reach of the skill the character would use now, read from the game's tables (how fast its missile flies
+/// and for how long), never more than their build's <see cref="CombatStyle.CastRange"/> (an aim much further is off the screen).
 /// </summary>
 /// <remarks>
 /// A Frozen Orb's orb flies 10 for 30 frames, about 14 subtiles: cast at one 20 away, it bursts before it gets there. A skill
-/// that comes down where it is aimed (a Meteor, a Blizzard) or that has no missile reaches as far as her build casts.
+/// that comes down where it is aimed (a Meteor, a Blizzard) or that has no missile reaches as far as their build casts.
 /// (The user, 18 December 2026: "trying to cast frozen orb further than what's possible".)
 /// </remarks>
 public sealed class CastReach
@@ -21,9 +21,9 @@ public sealed class CastReach
     private readonly Func<IAttackStrategy?> _attack;
 
     /// <summary>The reach of the skills <paramref name="attack"/> chooses, capped by the build's range from <paramref name="profiles"/>.</summary>
-    /// <param name="profiles">Her build.</param>
+    /// <param name="profiles">Their build.</param>
     /// <param name="traits">The skills' traits from the game's tables.</param>
-    /// <param name="attack">What she casts now; asked late, as the attack is made after the fight's parts.</param>
+    /// <param name="attack">What the character casts now; asked late, as the attack is made after the fight's parts.</param>
     public CastReach(ICharacterProfileProvider profiles, Func<SkillTraits> traits, Func<IAttackStrategy?> attack)
     {
         ArgumentNullException.ThrowIfNull(profiles);
@@ -35,20 +35,20 @@ public sealed class CastReach
     /// <summary>The fewest subtiles a reach is: a melee swing's.</summary>
     public const int Least = 3;
 
-    /// <summary>How far she casts at <paramref name="target"/> (or at all, when none) with the skill she would use now.</summary>
-    /// <param name="player">Her.</param>
-    /// <param name="target">What she casts at; null for her reach in general.</param>
+    /// <summary>How far the character casts at <paramref name="target"/> (or at all, when none) with the skill the character would use now.</summary>
+    /// <param name="player">Them.</param>
+    /// <param name="target">What the character casts at; null for their reach in general.</param>
     public int For(MainPlayer player, Monster? target = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         var style = _profiles.For(player).Style;
         var cap = style.CastRange;
-        // With no skill to cast (her mana out) and a weapon that fights without one here, she swings: a swing's reach, not
-        // her build's range. (Run3809, 16:51, 21 December 2026: Kessra, a Trap Assassin of level 4, out of mana for her Fire
-        // Blast, kept stepping back from Blood Raven to 15 away, mana 2, her claws never used, and the Sisters' Burial
+        // With no skill to cast (their mana out) and a weapon that fights without one here, the character swings: a swing's reach, not
+        // their build's range. (Run3809, 16:51, 21 December 2026: Kessra, a Trap Assassin of level 4, out of mana for their Fire
+        // Blast, kept stepping back from Blood Raven to 15 away, mana 2, their claws never used, and the Sisters' Burial
         // Grounds were tried five times in 15 minutes.)
-        // A trapper with a trap she can lay throws it from her build's range, whatever the attack's table (which leaves traps
-        // to LayTraps) says. (Kessra, the Trap Assassin, her reach taken for a swing's 3, walked at every Tainted and Arach
+        // A trapper with a trap the character can lay throws it from their build's range, whatever the attack's table (which leaves traps
+        // to LayTraps) says. (Kessra, the Trap Assassin, their reach taken for a swing's 3, walked at every Tainted and Arach
         // into the pack by it and gave each up "no shot": 121 of 134 fights, run3822, 21 December 2026.)
         if (style.Kind == CombatKind.Trapper && TrapPlacement.SkillFrom(_profiles.For(player).Skills.Attacks,
                 s => player.Skills.TryGetValue(s, out var p) && p.Level > 0 && Mana?.CanCast(player, s, false) != false) is not null)
@@ -57,10 +57,10 @@ public sealed class CastReach
             : style.SwingsWithoutSkills(Difficulty?.Invoke()) ? Math.Min(Least, cap) : cap;
     }
 
-    /// <summary>Whether she has the mana for a skill (null: a trap she has is always thrown).</summary>
+    /// <summary>Whether the character has the mana for a skill (null: a trap the character has is always thrown).</summary>
     public SkillMana? Mana { get; init; }
 
-    /// <summary>The difficulty she plays (whether a build whose melee is a fallback swings there); null: only a melee build swings.</summary>
+    /// <summary>The difficulty the character plays (whether a build whose melee is a fallback swings there); null: only a melee build swings.</summary>
     public Func<Difficulty?>? Difficulty { get; init; }
 
     /// <summary>How far <paramref name="skill"/> reaches, at most <paramref name="cap"/>.</summary>

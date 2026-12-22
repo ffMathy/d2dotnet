@@ -11,12 +11,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 // Stage 36 of the architecture's migration: the step back, of what stage 35 left as the SampleBot's LegacyFightTail
-// (Bot.Fight.cs), moved verbatim with its comments; the fire is the HazardService's, her flinches the FlinchWatch's
+// (Bot.Fight.cs), moved verbatim with its comments; the fire is the HazardService's, their flinches the FlinchWatch's
 // (Bot.FlinchedLately), the move the IMovement's (stage 29), the town the act's (as the Traveler's Town reads it), the
 // times the clock's. Stage 41: whether a hop away is cheap is the movement's Can(Blink), not Teleport's mana by name.
 
 /// <summary>
-/// A danger at arm's length (a boss, a champion, two or more, or one while her life is low), or a mana drainer close:
+/// A danger at arm's length (a boss, a champion, two or more, or one while their life is low), or a mana drainer close:
 /// a step back to where none is near with a clear shot, a few times a fight.
 /// </summary>
 public sealed class Kite : IFightTactic
@@ -39,9 +39,9 @@ public sealed class Kite : IFightTactic
     public TeleportOptions Teleport { get; init; } = new();
 
     /// <summary>Steps back through <paramref name="movement"/>.</summary>
-    /// <param name="monsters">The enemies near her, the mana drainers.</param>
+    /// <param name="monsters">The enemies near them, the mana drainers.</param>
     /// <param name="hazards">The fire on the ground (not stepped into).</param>
-    /// <param name="flinches">Her flinches lately.</param>
+    /// <param name="flinches">Their flinches lately.</param>
     /// <param name="movement">The step back: a quick teleport for a longer way, else a straight run; and whether a blink can go.</param>
     /// <param name="acts">The act's generated map.</param>
     /// <param name="reporter">The step on the panel.</param>
@@ -84,20 +84,20 @@ public sealed class Kite : IFightTactic
         // A caster keeps monsters that drain mana away (closer than 8, not only at arm's length): their hits take
         // the mana the spells need.
         // A mana drainer (the willowisps: Act 4's Burning and Black Souls, whose lightning takes mana) within 12: kept
-        // off at 14, up to 20 times a fight (at 8 and 11, eight times, they emptied her mana).
-        // (Within 8, kept off at 12, up to 8 times a fight: at 12, 14 and 20 times she stepped back more than she cast.)
+        // off at 14, up to 20 times a fight (at 8 and 11, eight times, they emptied their mana).
+        // (Within 8, kept off at 12, up to 8 times a fight: at 12, 14 and 20 times the character stepped back more than the character cast.)
         var drainersClose = MonsterQueries.AttackUsesMana(player) ? _monsters.Enemies(player.Position, 8).Where(_monsters.DrainsMana).ToList() : [];
         var fire = _hazards.GroundFire();
         // A boss (unique, champion) at arm's length: stepped back from again and again (cast, step back, cast), as a
         // player fights a melee boss such as the Smith; the others only when they are a danger.
         // (A unique or super unique, Andariel among them, all fight long: up to 40 times.)
-        // (By the strongest at arm's length, not only the target: Andariel beside her while she casts at a shaman.)
+        // (By the strongest at arm's length, not only the target: Andariel beside them while the character casts at a shaman.)
         // (A boss reaches further and hits far harder: one within 7 counts as at arm's length.)
         var bossNear = _monsters.Enemies(player.Position, 7).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList();
         var atArm = _monsters.Enemies(player.Position, 4).ToList();
-        // On its way and at arm's length within two of her casts (what it runs in them, by its pace): as good as there. Four
-        // Thrashers walked up from 13 off while she stood and cast at one, and took her from 91% to 57% in a second once all
-        // were beside her (Upper Kurast, 17 December 2026, 20:28:19); a step back while they come keeps them off.
+        // On its way and at arm's length within two of their casts (what it runs in them, by its pace): as good as there. Four
+        // Thrashers walked up from 13 off while the character stood and cast at one, and took them from 91% to 57% in a second once all
+        // were beside them (Upper Kurast, 17 December 2026, 20:28:19); a step back while they come keeps them off.
         var cast = player.CastingFrames / 25.0;
         var closing = _monsters.Enemies(player.Position, 30)
             .Where(m => m.Position.DistanceTo(player.Position) > 4 && MonsterQueries.OnTheMove(m) && m.Position.DistanceTo(player.Position) - _monsters.Comes(m, 2 * cast) <= 4)
@@ -105,16 +105,16 @@ public sealed class Kite : IFightTactic
         var strongest = atArm.Concat(bossNear).Append(monster)
             .MaxBy(m => m.Type switch { MonsterType.Unique or MonsterType.SuperUnique => 2, MonsterType.Champion => 1, _ => 0 })!;
         // With Teleport and the mana for it, a hop away is cheap and the pack cannot follow at once (Act 4's Dark
-        // Familiars and Urdars took her from 68% to 7% in two seconds while she stood and cast).
+        // Familiars and Urdars took them from 68% to 7% in two seconds while the character stood and cast).
         // (Stage 41: a blink of the movement's, not Teleport by name.)
         var canHop = _movement.Can(MobilityKind.Blink, new MoveContext(player)) && player.Area != Town;
-        // (Walking, only from drainers she outruns by a third: a walk back from one at nearly her pace gains it under a second
-        // and costs her the throw. Sereth, a Javazon without Teleport, stepped back from Wraiths (7 a second to her run of 9)
-        // seven times in 12 s without one attack, while Death Clans struck her, and was driven out of the Jail four times on
-        // her way to Andariel, run3734 21:38:48-21:39:13, 20 December 2026.)
+        // (Walking, only from drainers the character outruns by a third: a walk back from one at nearly their pace gains it under a second
+        // and costs them the throw. Sereth, a Javazon without Teleport, stepped back from Wraiths (7 a second to their run of 9)
+        // seven times in 12 s without one attack, while Death Clans struck them, and was driven out of the Jail four times on
+        // their way to Andariel, run3734 21:38:48-21:39:13, 20 December 2026.)
         var drainerClose = drainersClose.Count > 0 && (canHop || drainersClose.All(m => _monsters.Comes(m, 1) < OutrunPace));
         // A boss about (within 30): no monster is fought at arm's length. In the Chaos Sanctuary a Doom Knight beside
-        // her at full life kept her flinching (one cast in 5.4 s) until Infector of Souls arrived and killed her.
+        // them at full life kept their flinching (one cast in 5.4 s) until Infector of Souls arrived and killed them.
         var bossAbout = _monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique);
         var kiteLimit = strongest.Type switch
         {
@@ -122,32 +122,32 @@ public sealed class Kite : IFightTactic
             MonsterType.Champion => 10,
             _ => canHop ? bossAbout ? 20 : 6 : 3,
         };
-        // Only from a danger: a boss, a champion at arm's length, two or more at arm's length, or one while her life
-        // is under 70%. One ordinary monster beside her at good health is killed where she stands (the Meteor at her
-        // feet, then the cast at it): stepping back from each, 11 off and by Teleport, she spent fights moving.
+        // Only from a danger: a boss, a champion at arm's length, two or more at arm's length, or one while their life
+        // is under 70%. One ordinary monster beside them at good health is killed where the character stands (the Meteor at them
+        // feet, then the cast at it): stepping back from each, 11 off and by Teleport, the character spent fights moving.
         var danger = bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
                      || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player)));
-        // Rested once she has cast since the last step back: a step, a cast, a step (as a player kites). The time is only the cap,
-        // for when no cast gets off. (A fixed 1.5 s between them let two Doom Knights walk up to her again, cursed four times,
+        // Rested once the character has cast since the last step back: a step, a cast, a step (as a player kites). The time is only the cap,
+        // for when no cast gets off. (A fixed 1.5 s between them let two Doom Knights walk up to them again, cursed four times,
         // 95 % to 44 %, the Chaos Sanctuary, run3586 22:34:38-22:34:41.)
         var rested = bossNear.Count > 0 || session.Attacks > session.AttacksAtKite
                      || Now() - session.LastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
-        // A step back that got her nowhere (hemmed in, a narrow corridor): no more of them this fight, she fights.
+        // A step back that got their nowhere (hemmed in, a narrow corridor): no more of them this fight, the character fights.
         if (session.KiteFrom is { } kitedFrom && session.Kites < kiteLimit && kitedFrom.DistanceTo(player.Position) < 3 && danger)
         {
-            Log($"The last step back from {name} got her nowhere: fighting from here instead.");
+            Log($"The last step back from {name} got their nowhere: fighting from here instead.");
             session.Kites = kiteLimit;
             session.KiteFrom = null;
         }
 
         if ((session.Kites < kiteLimit && danger && rested || session.DrainerKites < 8 && drainerClose)
-            // (As far as the step can reach and a monster's keep beyond: with a hop's 40 she landed among Doom Knights 34 steps off
-            // that a look within 30 of her had not seen, 100 % to 57 % a second later, the Chaos Sanctuary, run3588 22:46:42.)
+            // (As far as the step can reach and a monster's keep beyond: with a hop's 40 the character landed among Doom Knights 34 steps off
+            // that a look within 30 of them had not seen, 100 % to 57 % a second later, the Chaos Sanctuary, run3588 22:46:42.)
             && _monsters.Enemies(player.Position, (canHop ? (int)Teleport.Reach : 20) + FarthestKeep).ToList() is var near
             && context.Grid is var grid
             // (With a shot at the target from there first; else, from a danger, a spot clear of them all the same: the Bone Mage
-            // she cast at stood behind a unique Dark One's pack, no spot within a hop had a line to it, and she stood and cast for
-            // 4 s while the pack struck her, 97 % to 42 %, Hell's Jail, run3586 22:35:37-22:35:41.)
+            // the character cast at stood behind a unique Dark One's pack, no spot within a hop had a line to it, and the character stood and cast for
+            // 4 s while the pack struck them, 97 % to 42 %, Hell's Jail, run3586 22:35:37-22:35:41.)
             && (Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, true)
                 ?? (danger ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, false) : null)
                 ?? (danger && !canHop ? Roomiest(grid, player, near, fire, bossNear.Count > 0) : null)
@@ -161,7 +161,7 @@ public sealed class Kite : IFightTactic
             session.AttacksAtKite = session.Attacks;
             session.KiteFrom = drainerClose ? null : player.Position;
             await Steps.MarkAsync($"stepping back from {session.Said}", cancellationToken).ConfigureAwait(false);
-            // Teleport, one cast, for anything more than 4 steps off (a walk back waits until she is there: too
+            // Teleport, one cast, for anything more than 4 steps off (a walk back waits until the character is there: too
             // slow); it lands where the cursor points, within its reach.
             var stepWatch = System.Diagnostics.Stopwatch.StartNew();
             // (Stage 29 of the architecture's migration: IMovement.Move, a quick teleport (not fleeing) 16 steps on for a way
@@ -180,7 +180,7 @@ public sealed class Kite : IFightTactic
     // for that run).
     private const int FarthestKeep = 20;
 
-    // The pace (subtiles a second) a drainer must be under for a walk back to keep it off: two thirds of her run (charstats.txt's
+    // The pace (subtiles a second) a drainer must be under for a walk back to keep it off: two thirds of their run (charstats.txt's
     // RunVelocity 9, every class).
     private const double OutrunPace = 6;
 
@@ -199,9 +199,9 @@ public sealed class Kite : IFightTactic
     private DateTime _noWayBackSaid;
 
     // No spot clear of them all within a walk: the spot within it farthest from the nearest of them, when it is
-    // clearly farther than where she stands, and the way there passes none of them. (Sereth, a Javazon on foot, on the
+    // clearly farther than where the character stands, and the way there passes none of them. (Sereth, a Javazon on foot, on the
     // Chaos Sanctuary's first seal against the Infector of Souls's nine Venom Lords: "no spot clear of them within reach",
-    // so no step at all, and she stood among them, 82% to 38% in 2 s, dead; her steps before had led into the platform's
+    // so no step at all, and the character stood among them, 82% to 38% in 2 s, dead; their steps before had led into the platform's
     // corner by the lava, run3759 02:25:21-02:25:32. A player on foot backs off into the open, not nowhere.)
     private IReadOnlyList<Point>? Roomiest(MapGrid grid, MainPlayer player, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss)
     {
@@ -227,14 +227,14 @@ public sealed class Kite : IFightTactic
         return null;
     }
 
-    // How much farther from the nearest monster a walk back must end than where she stands, to be worth its time.
+    // How much farther from the nearest monster a walk back must end than where the character stands, to be worth its time.
     private const double MoreRoom = 4;
 
     // Where a step back ends: a clear shot at the target, out of fire, and off every monster near by its keep (12 from a mana
-    // drainer, 11 from a boss, else 8), plus what one on its way runs in `seconds` (her next cast: clear of them as it goes,
+    // drainer, 11 from a boss, else 8), plus what one on its way runs in `seconds` (their next cast: clear of them as it goes,
     // not only of where they stood). Null when there is no such place within reach.
     // With a hop, the spot is looked for as far as one hop reaches: within the walker's 14 steps four Doom Knights running up
-    // left only a spot 2 steps off, walked to, "got her nowhere", and she fought hemmed in from 100 % to 41 % in 2 s (the Chaos
+    // left only a spot 2 steps off, walked to, "got their nowhere", and the character fought hemmed in from 100 % to 41 % in 2 s (the Chaos
     // Sanctuary, run3584 22:14:31-22:14:33).
     private IReadOnlyList<Point>? Away(MapGrid grid, MainPlayer player, Monster target, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss, double seconds, bool hop, bool shot)
     {

@@ -13,7 +13,7 @@ reason.
   the flow has not beaten for 100 ms, and only with a belt key or the game's menu (`flow-and-interrupts.md`).
 - **Reactions inside a read** (`IGameState.Refresh()` that drinks, throws, screenshots): reads are pure; reactions are the
   heartbeat's guards at named safe points.
-- **Nested DI lifetimes or an activity scope**: one game scope of her context and profile only; character state in a
+- **Nested DI lifetimes or an activity scope**: one game scope of their context and profile only; character state in a
   singleton or a store; per-call state as plain objects.
 - **A utility AI to pick the next activity**: one `IActivitySelector`, `PriorityActivitySelector`, the only one built.
 - **Screen search for a unit while the hook is in**: `ScreenSearchTargeter` only without a hook (`input.md`).

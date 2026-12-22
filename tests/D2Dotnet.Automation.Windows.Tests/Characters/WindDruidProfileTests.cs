@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Tests.Characters;
 /// Stage 48 of the architecture's migration: <see cref="Profiles.WindDruid"/>, the Druid's build. Its decisions: ranged, Firestorm
 /// (Molten Boulder behind it), then Fissure from its first point, then Tornado after the respec at 38 in Nightmare; the cast
 /// range of each phase; Cyclone Armor kept up and Hurricane cast as a fight begins (<see cref="FightBuffs"/>); the bind
-/// list; the belt, mana, mercenary and immunity; Molten Boulder's trail of fire hers; the points and stats level by level.
+/// list; the belt, mana, mercenary and immunity; Molten Boulder's trail of fire theirs; the points and stats level by level.
 /// The live run is the stage's deferred check.
 /// </summary>
 public sealed class WindDruidProfileTests
@@ -24,11 +24,11 @@ public sealed class WindDruidProfileTests
 
     private static GameDatabase Data => GoldenGame.Install!.Data;
 
-    private static MainPlayer Her(int level = 10, AreaId area = AreaId.BloodMoor, params (SkillId Skill, int Points)[] skills) => new()
+    private static MainPlayer Character(int level = 10, AreaId area = AreaId.BloodMoor, params (SkillId Skill, int Points)[] skills) => new()
     {
         Class = CharacterClass.Druid,
         IsMainPlayer = true,
-        Name = "Her",
+        Name = "Them",
         Area = area,
         Position = new Point(100, 100),
         Stats = new StatList([new Stat(StatId.Level, level)]),
@@ -52,26 +52,26 @@ public sealed class WindDruidProfileTests
     }
 
     [Fact]
-    public void She_casts_firestorm_from_close_then_fissure_from_12_then_tornado_after_the_respec()
+    public void The_character_casts_firestorm_from_close_then_fissure_from_12_then_tornado_after_the_respec()
     {
         Assert.Equal(CombatKind.Ranged, Druid.Style.Kind);
         Assert.True(Druid.Style.MeleeIsFallback);
         Assert.Equal(8, Druid.Style.CastRange);
         Assert.Equal([SkillId.Firestorm, SkillId.MoltenBoulder], Druid.Skills.Attacks);
         // Before Fissure: the base table.
-        Assert.Same(Druid, Druid.AsPlayed(Her(8, skills: [(SkillId.Firestorm, 6), (SkillId.MoltenBoulder, 2)])));
+        Assert.Same(Druid, Druid.AsPlayed(Character(8, skills: [(SkillId.Firestorm, 6), (SkillId.MoltenBoulder, 2)])));
         // From its first point: Fissure first, Firestorm and Molten Boulder behind it, from further off.
-        var fissure = Druid.AsPlayed(Her(12, skills: [(SkillId.Firestorm, 9), (SkillId.MoltenBoulder, 2), (SkillId.Fissure, 1)]));
+        var fissure = Druid.AsPlayed(Character(12, skills: [(SkillId.Firestorm, 9), (SkillId.MoltenBoulder, 2), (SkillId.Fissure, 1)]));
         Assert.Equal([SkillId.Fissure, SkillId.Firestorm, SkillId.MoltenBoulder], fissure.Skills.Attacks);
         Assert.Equal((CombatKind.Ranged, 12), (fissure.Style.Kind, fissure.Style.CastRange));
-        // The provider gives the phase she plays.
+        // The provider gives the phase the character plays.
         Assert.Equal([SkillId.Fissure, SkillId.Firestorm, SkillId.MoltenBoulder],
-            CharacterProfileProvider.Default.For(Her(12, skills: [(SkillId.Fissure, 1)])).Skills.Attacks);
-        // After the respec: Tornado (the last phase she has points in).
-        var tornado = Druid.AsPlayed(Her(38, skills: [(SkillId.Tornado, 15), (SkillId.Hurricane, 9)]));
+            CharacterProfileProvider.Default.For(Character(12, skills: [(SkillId.Fissure, 1)])).Skills.Attacks);
+        // After the respec: Tornado (the last phase the character has points in).
+        var tornado = Druid.AsPlayed(Character(38, skills: [(SkillId.Tornado, 15), (SkillId.Hurricane, 9)]));
         Assert.Equal([SkillId.Tornado], tornado.Skills.Attacks);
         Assert.Equal((CombatKind.Ranged, 12), (tornado.Style.Kind, tornado.Style.CastRange));
-        // The ranged tactics are hers in every phase.
+        // The ranged tactics are theirs in every phase.
         var ranged = new ForCombatKinds(new NoTactic(), CharacterProfileProvider.Default, ForCombatKinds.RangedKinds);
         Assert.True(ranged.AppliesTo(Druid));
         Assert.True(ranged.AppliesTo(fissure));
@@ -79,7 +79,7 @@ public sealed class WindDruidProfileTests
     }
 
     [Fact]
-    public void Every_skill_she_casts_is_bound_the_attacks_of_every_phase_cyclone_armor_and_hurricane()
+    public void Every_skill_the_character_casts_is_bound_the_attacks_of_every_phase_cyclone_armor_and_hurricane()
     {
         Assert.Equal(
             [SkillId.TomeOfTownPortal, SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.Fissure, SkillId.Tornado, SkillId.CycloneArmor, SkillId.Hurricane],
@@ -90,7 +90,7 @@ public sealed class WindDruidProfileTests
     }
 
     [Fact]
-    public void She_takes_the_act_2_might_mercenary_drinks_mana_and_leaves_what_her_element_does_not_hurt_to_him()
+    public void The_character_takes_the_act_2_might_mercenary_drinks_mana_and_leaves_what_their_element_does_not_hurt_to_them()
     {
         Assert.True(Druid.UsesMana);
         Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], Druid.Belt.Columns());
@@ -103,12 +103,12 @@ public sealed class WindDruidProfileTests
         // Today's gear numbers for a Druid, kept.
         var old = Profiles.Generic(CharacterClass.Druid);
         Assert.Equal((old.LifePerVitality, old.ManaPerEnergy), (Druid.LifePerVitality, Druid.ManaPerEnergy));
-        // Molten Boulder's trail of fire is hers: not stepped out of.
+        // Molten Boulder's trail of fire is theirs: not stepped out of.
         Assert.Equal(["moltenboulderfirepath"], Druid.OwnGroundFire);
     }
 
     [GoldenFact]
-    public void The_fire_she_leaves_on_the_ground_is_made_by_her_molten_boulder()
+    public void The_fire_the_character_leaves_on_the_ground_is_made_by_their_molten_boulder()
     {
         var traits = Data.SkillTraits;
         foreach (var missile in Druid.OwnGroundFire)
@@ -117,7 +117,7 @@ public sealed class WindDruidProfileTests
             Assert.Contains(Data.Missiles.Values, m => m.Name.Equals(missile, StringComparison.OrdinalIgnoreCase) && m.IsGroundFire);
         }
 
-        // Her attacks' traits, as the attack's tables have them: fire before the respec, Tornado physical (no element).
+        // Their attacks' traits, as the attack's tables have them: fire before the respec, Tornado physical (no element).
         Assert.Equal(StatId.FireResist, traits.Find(SkillId.Firestorm)!.Resistance);
         Assert.Equal(StatId.FireResist, traits.Find(SkillId.Fissure)!.Resistance);
         Assert.Null(traits.Find(SkillId.Tornado)!.Resistance);
@@ -128,23 +128,23 @@ public sealed class WindDruidProfileTests
     // ---- Cyclone Armor and Hurricane ----
 
     [Fact]
-    public void Cyclone_armor_is_kept_up_from_her_first_point_and_hurricane_is_not_cast_on_the_way()
+    public void Cyclone_armor_is_kept_up_from_them_first_point_and_hurricane_is_not_cast_on_the_way()
     {
-        Assert.Empty(ProfileBuffs.Due(Druid, Her(20, skills: [(SkillId.Fissure, 9)]), _ => true));
-        var windy = Her(38, skills: [(SkillId.CycloneArmor, 14), (SkillId.Hurricane, 9), (SkillId.Tornado, 15)]);
+        Assert.Empty(ProfileBuffs.Due(Druid, Character(20, skills: [(SkillId.Fissure, 9)]), _ => true));
+        var windy = Character(38, skills: [(SkillId.CycloneArmor, 14), (SkillId.Hurricane, 9), (SkillId.Tornado, 15)]);
         Assert.Equal([SkillId.CycloneArmor], ProfileBuffs.Due(Druid, windy, _ => true).Select(b => b.Skill));
         Assert.Empty(ProfileBuffs.Due(Druid, windy with { States = [StateId.CycloneArmor] }, _ => true));
         Assert.Empty(ProfileBuffs.Due(Druid, windy with { Area = AreaId.LutGholein }, _ => true));
     }
 
     [Fact]
-    public void Hurricane_is_due_in_a_fight_from_her_first_point_while_it_is_not_round_her()
+    public void Hurricane_is_due_in_a_fight_from_them_first_point_while_it_is_not_round_them()
     {
-        var windy = Her(38, skills: [(SkillId.CycloneArmor, 14), (SkillId.Hurricane, 9), (SkillId.Tornado, 15)]);
+        var windy = Character(38, skills: [(SkillId.CycloneArmor, 14), (SkillId.Hurricane, 9), (SkillId.Tornado, 15)]);
         Assert.Equal(SkillId.Hurricane, FightBuffs.Due(Druid, windy, _ => true)?.Skill);
         // Up already, without its points, in town, or without its mana or key: none.
         Assert.Null(FightBuffs.Due(Druid, windy with { States = [StateId.Hurricane] }, _ => true));
-        Assert.Null(FightBuffs.Due(Druid, Her(30, skills: [(SkillId.Fissure, 19)]), _ => true));
+        Assert.Null(FightBuffs.Due(Druid, Character(30, skills: [(SkillId.Fissure, 19)]), _ => true));
         Assert.Null(FightBuffs.Due(Druid, windy with { Area = AreaId.RogueEncampment }, _ => true));
         Assert.Null(FightBuffs.Due(Druid, windy, _ => false));
         // No build before has one.
@@ -152,20 +152,20 @@ public sealed class WindDruidProfileTests
     }
 
     [Fact]
-    public async Task Hurricane_is_cast_round_her_before_an_attack_once_and_not_again_for_a_moment()
+    public async Task Hurricane_is_cast_round_them_before_an_attack_once_and_not_again_for_a_moment()
     {
         var keys = new Keys { Bound = [SkillId.Hurricane] };
         var clicks = new Clicks();
         var clock = new FakeClock();
         var buffs = new FightBuffs(AttackRoles.Mana(), new SkillCast(keys, new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), clicks, clock), clock.Time);
-        var windy = Her(38, skills: [(SkillId.Hurricane, 9), (SkillId.Tornado, 15)]);
+        var windy = Character(38, skills: [(SkillId.Hurricane, 9), (SkillId.Tornado, 15)]);
         Assert.True(buffs.Allows(SkillId.Tornado, null));
         Assert.True((await buffs.BeforeAttackAsync(windy)));
         Assert.Equal((1, SkillId.Hurricane), (clicks.StandingStill, keys.Selected[^1]));
         // Its state not shown yet: not cast again at the next attack.
         Assert.False((await buffs.BeforeAttackAsync(windy)));
         Assert.Equal(1, clicks.StandingStill);
-        // Round her: nothing to cast.
+        // Round them: nothing to cast.
         clock.Fake.Advance(FightBuffs.RetryAfter);
         Assert.False((await buffs.BeforeAttackAsync(windy with { States = [StateId.Hurricane] })));
         // Worn off, the moment past: cast again.
@@ -173,7 +173,7 @@ public sealed class WindDruidProfileTests
         Assert.Equal(2, clicks.StandingStill);
         // Not for a Druid before the respec, nor without its key.
         Assert.False((await new FightBuffs(AttackRoles.Mana(), new SkillCast(new Keys(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), clicks, clock), clock.Time).BeforeAttackAsync(windy)));
-        Assert.False((await buffs.BeforeAttackAsync(Her(20, skills: [(SkillId.Fissure, 9)]))));
+        Assert.False((await buffs.BeforeAttackAsync(Character(20, skills: [(SkillId.Fissure, 9)]))));
         Assert.Equal(2, clicks.StandingStill);
     }
 
@@ -193,10 +193,10 @@ public sealed class WindDruidProfileTests
     {
         var respec = Druid.Plan!.Respec!;
         Assert.Equal(QuestId.Act1DenOfEvil, respec.Reward);
-        Assert.False(respec.Holds(Her(37), Difficulty.Nightmare));
-        Assert.True(respec.Holds(Her(38), Difficulty.Nightmare));
-        Assert.False(respec.Holds(Her(40), Difficulty.Normal));
-        Assert.False(respec.Holds(Her(70), Difficulty.Hell));
+        Assert.False(respec.Holds(Character(37), Difficulty.Nightmare));
+        Assert.True(respec.Holds(Character(38), Difficulty.Nightmare));
+        Assert.False(respec.Holds(Character(40), Difficulty.Normal));
+        Assert.False(respec.Holds(Character(70), Difficulty.Hell));
         var plan = Druid.Plan!;
         Assert.Same(plan, plan.Current(Difficulty.Nightmare, _ => false));
         Assert.Same(plan.AfterRespec, plan.Current(Difficulty.Nightmare, d => d == Difficulty.Nightmare));
@@ -206,56 +206,56 @@ public sealed class WindDruidProfileTests
     // ---- The gear ----
 
     [GoldenFact]
-    public void Her_gear_is_weighed_by_tornado_as_a_caster_and_no_weapon_is_wanted()
+    public void Their_gear_is_weighed_by_tornado_as_a_caster_and_no_weapon_is_wanted()
     {
         var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
         var needs = gear.NeedsOf(CharacterClass.Druid);
         Assert.True(needs.Caster);
         Assert.Contains(SkillId.Tornado, needs.Skills.Keys);
-        Assert.Empty(gear.WeaponsWanted(Her(12, skills: [(SkillId.Fissure, 1)])));
-        Assert.Empty(gear.WeaponsWanted(Her(38, skills: [(SkillId.Tornado, 15)])));
+        Assert.Empty(gear.WeaponsWanted(Character(12, skills: [(SkillId.Fissure, 1)])));
+        Assert.Empty(gear.WeaponsWanted(Character(38, skills: [(SkillId.Tornado, 15)])));
     }
 
     // ---- The points, spent level by level ----
 
     /// <summary>
     /// A new Druid's skill points, one a level, the Den of Evil's at 3, Radament's at 15, Izual's two at 21 and Nightmare's
-    /// Den of Evil at 33, spent as the plan asks (a point the game refuses, a skill at the most her level allows, waits, as
+    /// Den of Evil at 33, spent as the plan asks (a point the game refuses, a skill at the most their level allows, waits, as
     /// the panel's click does), then the reset at 38 and the plan after it. Read with the game's skill table.
     /// </summary>
     [GoldenFact]
-    public void The_skill_points_go_as_the_guide_levels_her_with_firestorm_and_fissure_then_the_wind()
+    public void The_skill_points_go_as_the_guide_levels_them_with_firestorm_and_fissure_then_the_wind()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         var data = bot.Get<GameDatabase>();
         var before = CharacterBuild.From(Druid.Plan!);
         var after = CharacterBuild.From(Druid.Plan!.AfterRespec!);
-        var her = Her(1);
+        var character = Character(1);
         var unspent = 0;
         var atLevel = new Dictionary<int, IReadOnlyDictionary<SkillId, SkillPoints>>();
         var left = new Dictionary<int, int>();
         for (var level = 2; level <= 40; level++)
         {
-            her = her with { Stats = new StatList([new Stat(StatId.Level, level)]) };
+            character = character with { Stats = new StatList([new Stat(StatId.Level, level)]) };
             unspent += level switch { 3 or 15 or 33 => 2, 21 => 3, _ => 1 };
             if (level == 38)
             {
                 // Akara's reset in Nightmare: every point back (37 levels, the two Dens of Evil, Radament's and Izual's two).
-                her = her with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
+                character = character with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
                 unspent = 42;
             }
 
             var build = level >= 38 ? after : before;
-            while (unspent > 0 && bot.Points.NextSkill(build, her) is { } skill)
+            while (unspent > 0 && bot.Points.NextSkill(build, character) is { } skill)
             {
-                var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
+                var points = character.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
                 // (The game takes a skill\'s points one a level from its required one: never a point it would refuse.)
                 Assert.True(points < level - data.Skills.Find(skill)!.RequiredLevel + 1, $"At level {level} the spender chose a point the game refuses: {skill} at {points}.");
-                her = her with { Skills = her.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
+                character = character with { Skills = character.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
                 unspent--;
             }
 
-            atLevel[level] = her.Skills;
+            atLevel[level] = character.Skills;
             left[level] = unspent;
         }
 
@@ -267,7 +267,7 @@ public sealed class WindDruidProfileTests
         Assert.Equal(0, left[5]);
         Assert.Equal(2, At(7, SkillId.MoltenBoulder));
         Assert.Equal(9, At(11, SkillId.Firestorm));
-        // Fissure a point a level from 12 (as many as her level allows), to 15 at 26; the quests' points it cannot take go
+        // Fissure a point a level from 12 (as many as their level allows), to 15 at 26; the quests' points it cannot take go
         // on to Firestorm at once (Radament's at 15, Izual's two at 21), the guide's own way, none kept waiting.
         Assert.Equal(1, At(12, SkillId.Fissure));
         Assert.Equal(9, At(20, SkillId.Fissure));
@@ -297,11 +297,11 @@ public sealed class WindDruidProfileTests
     }
 
     [GoldenFact]
-    public void Her_stats_go_to_strength_at_12_22_and_26_the_rest_vitality_and_strength_again_after_the_respec()
+    public void Their_stats_go_to_strength_at_12_22_and_26_the_rest_vitality_and_strength_again_after_the_respec()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         var before = CharacterBuild.From(Druid.Plan!);
-        MainPlayer With(int level, int strength) => Her(level) with
+        MainPlayer With(int level, int strength) => Character(level) with
         {
             BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, 20),
                 new Stat(StatId.Vitality, 25), new Stat(StatId.Energy, 20)]),

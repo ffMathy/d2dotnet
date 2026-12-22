@@ -8,7 +8,7 @@ A visit to town is a [`TownVisitProfile`](xref:D2Dotnet.Automation.Town.TownVisi
 [!code-csharp[](../samples/HowTo/TownTaskSamples.cs#Task)]
 
 `ShouldRun` gives its reason either way, in words a player would use: it is what the panel shows. Return
-`TownTaskResult.Changed` when something she owns changed (an item bought), and the step's `IfChanged` follow-ups run.
+`TownTaskResult.Changed` when something the character owns changed (an item bought), and the step's `IfChanged` follow-ups run.
 
 ## Put it in the visits
 

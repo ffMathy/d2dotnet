@@ -21,7 +21,7 @@ public sealed class SeamCrosser
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
@@ -38,10 +38,10 @@ public sealed class SeamCrosser
     private readonly Dictionary<(uint Seed, Difficulty Difficulty, AreaId Area), HashSet<Point>> _mainRegions = [];
 
     /// <summary>A crosser that walks with walks sent on <paramref name="bus"/>.</summary>
-    /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
+    /// <param name="player">Them, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
     /// <param name="act">The act's map.</param>
     /// <param name="bus">The walk over the border.</param>
-    /// <param name="transitions">The wait for the game to say she is in.</param>
+    /// <param name="transitions">The wait for the game to say the character is in.</param>
     /// <param name="logger">The log lines.</param>
     public SeamCrosser(HeartbeatPlayer player, IActMap act, Wolverine.IMessageBus bus, IAreaTransitionWaiter transitions,
         ILogger<SeamCrosser>? logger = null)

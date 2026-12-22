@@ -4,7 +4,7 @@ using D2Dotnet.Automation.Diagnostics;
 
 namespace D2Dotnet.Overlay;
 
-// The lines to her targets (the user's ask of 2026-12-15: "a straight line towards targets it is considering. One towards
+// The lines to their targets (the user's ask of 2026-12-15: "a straight line towards targets it is considering. One towards
 // the current target for bolt-like attacks, one for melee attacks, and one for AOE attacks ... with their own icons (also
 // from the game) showing the type of skill planned for that target").
 public sealed partial class OverlayRenderer
@@ -17,7 +17,7 @@ public sealed partial class OverlayRenderer
         _ => Color.FromArgb(225, 255, 150, 40),
     };
 
-    // A straight line from her to each target: a bolt's thin and solid with a point at its end, a blow's thick, a blast's
+    // A straight line from them to each target: a bolt's thin and solid with a point at its end, a blow's thick, a blast's
     // dashed with a ring where it lands; the skill's icon from the game's files at the end, framed in the line's colour.
     private void DrawTargets(Graphics g, OverlayScene scene, float scale)
     {

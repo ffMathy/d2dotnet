@@ -43,7 +43,7 @@ public sealed class ItemsViewTests
     {
         var model = OverlayItems.Model;
         var belt = model.Carried.Single(i => i.About.Name == "Belt");
-        Assert.Equal("in her bag, to be identified in town", belt.Where);
+        Assert.Equal("in their bag, to be identified in town", belt.Where);
         // (The same belt read at every place of the bag: the game's numbers for those are also those of the places of the body.)
         foreach (var (x, y) in Enumerable.Range(0, 40).Select(i => (i % 10, i / 10)))
         {
@@ -53,7 +53,7 @@ public sealed class ItemsViewTests
             Assert.Empty(of.Mercenary);
             var view = View(1920, 1080, "none", of, []).View;
             Assert.All(view.Spots.Where(s => s.Subject is ItemIcon { About.Name: "Belt" }), s => Assert.Equal(ItemPanel.Bag, s.Panel));
-            Assert.DoesNotContain(view.Spots, s => s.Panel is ItemPanel.Hers or ItemPanel.Mercenary);
+            Assert.DoesNotContain(view.Spots, s => s.Panel is ItemPanel.Character or ItemPanel.Mercenary);
         }
 
         var misread = new Item { Id = new UnitId(1), Class = ItemId.Belt, Quality = ItemQuality.Magic, Location = ItemLocation.Mercenary, Position = new D2Dotnet.Point(8, 0) };
@@ -86,12 +86,12 @@ public sealed class ItemsViewTests
     public void What_an_item_asks_for_is_held_against_who_has_it()
     {
         var model = OverlayItems.Model;
-        // (Ancient Armor wants a strength of 100, she has 90; the Bardiche 40, he has 102.)
+        // (Ancient Armor wants a strength of 100, the character has 90; the Bardiche 40, they have 102.)
         var armour = model.Worn.Single(i => i.About.Name == "Ancient Armor");
-        var hisWeapon = model.Mercenary.Single(i => i.About.Name == "Strength");
-        Assert.Equal((true, false), (armour.IsLacking, hisWeapon.IsLacking));
+        var theirWeapon = model.Mercenary.Single(i => i.About.Name == "Strength");
+        Assert.Equal((true, false), (armour.IsLacking, theirWeapon.IsLacking));
         Color Ink(ItemIcon item) => TipWords.Of(item).SelectMany(l => l.Texts).Single(t => t.Text.StartsWith("Required Str", StringComparison.Ordinal)).Ink;
-        Assert.Equal((Color.FromArgb(252, 70, 70), Color.FromArgb(240, 240, 240)), (Ink(armour), Ink(hisWeapon)));
+        Assert.Equal((Color.FromArgb(252, 70, 70), Color.FromArgb(240, 240, 240)), (Ink(armour), Ink(theirWeapon)));
     }
 
     [GoldenFact]
@@ -101,7 +101,7 @@ public sealed class ItemsViewTests
         string[] Lines(ItemIcon item) => [.. TipWords.Of(item).Select(l => string.Join(" | ", l.Texts.Select(t => t.Text)))];
         var sword = Lines(model.Worn.Single(i => i.X == 4));
         Assert.Equal(["Spirit", "Crystal Sword", "One-Hand Damage: 5 to 15", "Durability: 17 of 20", "Required Strength: 43", "Required Level: 25", "Sword Class"], sword[..7]);
-        Assert.Equal(["Socketed (4)", "", "worn by her", "Holds | Tal Rune | Thul Rune | Ort Rune | Amn Rune"], sword[^4..]);
+        Assert.Equal(["Socketed (4)", "", "worn by them", "Holds | Tal Rune | Thul Rune | Ort Rune | Amn Rune"], sword[^4..]);
         // (A magic item's base is in its name; a charm says what to do with it; a set lists its pieces, those worn first told apart.)
         Assert.Equal(["Small Charm", "Keep in Inventory to Gain Bonus"], Lines(model.Carried.First(i => i.About.Name == "Small Charm"))[..2]);
         var wrap = TipWords.Of(model.Worn.Single(i => i.X == 8)).SelectMany(l => l.Texts).ToList();
@@ -125,8 +125,8 @@ public sealed class ItemsViewTests
         var item = Wand(new ItemNames(GoldenGame.Install!.Data));
         var wand = Assert.Single(new Possessions(GoldenGame.Install.Data).Of(new Inventory { Items = [item] }, OverlayItems.Me).Carried);
         Assert.Equal(["Burnt Wand of Enchantment", "One-Hand Damage: 8 to 18", "Durability: 13 of 15", "Required Strength: 25", "Required Level: 30", "Staff Class", "+1 to Poison Nova (Necromancer Only)",
-            "Level 1 Enchant (2/11 Charges)", "+50% Damage to Undead", "", "in her bag"], TipWords.Of(wand).Select(l => string.Concat(l.Texts.Select(t => t.Text))));
-        // (A Sorceress is asked less for an affix of her own skill.)
+            "Level 1 Enchant (2/11 Charges)", "+50% Damage to Undead", "", "in their bag"], TipWords.Of(wand).Select(l => string.Concat(l.Texts.Select(t => t.Text))));
+        // (A Sorceress is asked less for an affix of their own skill.)
         Assert.Contains("Required Level: 48", new ItemDescriber(GoldenGame.Install.Data).Describe(item, new ItemReader { Class = CharacterClass.Barbarian }).Requirements.Select(r => r.Text));
         if (Environment.GetEnvironmentVariable("D2DOTNET_OVERLAY_PICTURES") is not { } folder)
             return;
@@ -158,7 +158,7 @@ public sealed class ItemsViewTests
     }
 
     [GoldenFact]
-    public void The_view_is_the_same_in_a_town_and_where_she_fights_and_gone_without_her()
+    public void The_view_is_the_same_in_a_town_and_where_the_character_fights_and_gone_without_them()
     {
         var seen = new List<ItemsPanelModel?>();
         foreach (var area in new[] { AreaId.KurastDocks, AreaId.ChaosSanctuary })
@@ -211,7 +211,7 @@ public sealed class ItemsViewTests
     }
 
     [Fact]
-    public void The_middle_where_she_plays_stays_free()
+    public void The_middle_where_the_character_plays_stays_free()
     {
         foreach (var (width, height) in new[] { (1280, 720), (1920, 1080), (2560, 1440), (3440, 1440) })
         {
@@ -324,10 +324,10 @@ public sealed class ItemsViewTests
         using var g = Graphics.FromImage(picture);
         Func<ItemSpot, bool>?[] which =
         [
-            null, s => s is { Panel: ItemPanel.Hers, Subject: ItemIcon { X: 4 } }, s => s is { Panel: ItemPanel.Hers, Subject: ItemIcon { X: 8 } }, s => s is { Panel: ItemPanel.Mercenary, Subject: ItemIcon { X: 4 } },
+            null, s => s is { Panel: ItemPanel.Character, Subject: ItemIcon { X: 4 } }, s => s is { Panel: ItemPanel.Character, Subject: ItemIcon { X: 8 } }, s => s is { Panel: ItemPanel.Mercenary, Subject: ItemIcon { X: 4 } },
             s => s is { Panel: ItemPanel.Bag, Subject: ItemIcon { About.IsIdentified: false, Width: 2 } }, s => s.Panel == ItemPanel.Wishes, s => s.Subject is IReadOnlyList<Supply>,
         ];
-        string[] names = ["none", "her-weapon", "her-belt", "mercenary-weapon", "bag-unidentified", "wish", "stash"];
+        string[] names = ["none", "them-weapon", "them-belt", "mercenary-weapon", "bag-unidentified", "wish", "stash"];
         foreach (var (wanted, name) in which.Zip(names))
         {
             // (Some ground to see it over: lighter and darker patches, as the game has.)
@@ -357,13 +357,13 @@ public sealed class ItemsViewTests
     internal static OverlayScene Scene(int width, int height, string open)
     {
         var menus = OverlayLayoutTests.Of(open);
-        return OverlayLayoutTests.Scene(menus, OverlayLayoutTests.Her(width, height, menus));
+        return OverlayLayoutTests.Scene(menus, OverlayLayoutTests.Character(width, height, menus));
     }
 
     private static (OverlayLayout Layout, ItemsView View, IReadOnlyList<Rectangle> Before) View(int width, int height, string open, ItemsPanelModel items, IReadOnlyList<WishGoal> wishes)
     {
         var menus = OverlayLayoutTests.Of(open);
-        var (x, y) = OverlayLayoutTests.Her(width, height, menus);
+        var (x, y) = OverlayLayoutTests.Character(width, height, menus);
         var layout = OverlayLayout.Of(new Size(width, height), menus, new D2Dotnet.Point(x, y));
         _ = (layout.PlaceStrip(24), layout.Place(OverlaySide.Left, 260, 260, mayMove: true), layout.Place(OverlaySide.Right, 300, 300), layout.Place(OverlaySide.Left, 106, 34, fromBottom: true));
         var before = layout.Taken.ToList();

@@ -28,20 +28,20 @@ public sealed partial class GearEvaluator
     /// </summary>
     internal const int LevelsForABase = 2;
 
-    /// <summary>The points she has to put in, and those the next <paramref name="levels"/> levels give.</summary>
+    /// <summary>The points the character has to put in, and those the next <paramref name="levels"/> levels give.</summary>
     internal static int PointsToCome(MainPlayer player, int levels) => (player.GetStat(StatId.StatPoints) ?? 0) + levels * PointsALevel;
 
-    /// <summary>What a point in Vitality would be worth to her, as her gear is weighed: what a point for her gear costs.</summary>
+    /// <summary>What a point in Vitality would be worth to them, as their gear is weighed: what a point for their gear costs.</summary>
     internal double PointWorth(MainPlayer player) => Needs(player).LifePerVitality;
 
     /// <summary>
-    /// As <see cref="CanWear(MainPlayer, Item)"/>, with the strength and dexterity of what she wears beside it, as the game has
+    /// As <see cref="CanWear(MainPlayer, Item)"/>, with the strength and dexterity of what the character wears beside it, as the game has
     /// it: the gear and the charms give theirs, what comes off for the item does not, nor does a piece that could itself only be
     /// worn by the help of one that comes off.
     /// </summary>
     internal bool CanWear(MainPlayer player, Item item, IReadOnlyList<Item> beside) => ShortOf(player, item, beside) is { Total: 0 };
 
-    /// <summary>The strength and dexterity she lacks for the item, with what she wears beside it; null when points would not help (her class, her level).</summary>
+    /// <summary>The strength and dexterity the character lacks for the item, with what the character wears beside it; null when points would not help (their class, their level).</summary>
     internal PointsShort? ShortOf(MainPlayer player, Item item, IReadOnlyList<Item> beside)
     {
         if (item.Info is not { } info || !IsForClass(item, player.Class) || player.Level < RequiredLevel(item, info))
@@ -62,7 +62,7 @@ public sealed partial class GearEvaluator
             || (slot == GearSlot.Shield && its == GearSlot.Weapon && TakesBoth(player, worn)));
     }
 
-    // Her strength and dexterity with the gear on, put on piece by piece: one that would be held only by its own or by a piece
+    // Their strength and dexterity with the gear on, put on piece by piece: one that would be held only by its own or by a piece
     // that in turn is held by it gives nothing (Basin Wiki, "Requirements").
     private static ((int Strength, int Dexterity) Has, int On) With((int Strength, int Dexterity) own, List<Item> gear)
     {
@@ -83,7 +83,7 @@ public sealed partial class GearEvaluator
         return (own, on);
     }
 
-    // Whether the rest of what she wears stays on with the item in place of what makes way for it (the belt whose Strength holds the armour).
+    // Whether the rest of what the character wears stays on with the item in place of what makes way for it (the belt whose Strength holds the armour).
     private bool HoldsTheRest(MainPlayer player, Item item, IReadOnlyList<Item> equipped)
     {
         // (Only what is replaced takes its Strength and Dexterity with it.)
@@ -111,7 +111,7 @@ public sealed partial class GearEvaluator
         return SlotOf(item) != GearSlot.None && CanWear(player, item, equipped) && Better(item, player, equipped, margin) && HoldsTheRest(player, item, equipped);
     }
 
-    /// <summary>As <see cref="IsUpgrade"/>, whether she can wear it or not yet.</summary>
+    /// <summary>As <see cref="IsUpgrade"/>, whether the character can wear it or not yet.</summary>
     internal bool Better(Item item, MainPlayer player, IReadOnlyList<Item> equipped, double margin)
     {
         var slot = SlotOf(item);
@@ -123,7 +123,7 @@ public sealed partial class GearEvaluator
     }
 }
 
-/// <summary>The points of Strength and Dexterity something asks beyond what she has.</summary>
+/// <summary>The points of Strength and Dexterity something asks beyond what the character has.</summary>
 internal readonly record struct PointsShort(int Strength, int Dexterity)
 {
     public int Total => Strength + Dexterity;

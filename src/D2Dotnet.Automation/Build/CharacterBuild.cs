@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Build;
 // their comments; SorceressProfileTests hold them equal). This record is the plan's runtime: ByClass is built from the
 // built-in profiles, the PointSpender reads the game scope's profile.
 // Stage 69 (step 17): moved verbatim out of the SampleBot's CharacterBuild.cs; what spends the points by it (SpendPointsAsync,
-// NextStat, StrengthFor, NextSkill, Spendable) is the PointSpender's. The Strength goal takes the difficulty played and her
+// NextStat, StrengthFor, NextSkill, Spendable) is the PointSpender's. The Strength goal takes the difficulty played and them
 // level, which were all it read of the bot and the player.
 
 /// <summary>
@@ -19,8 +19,8 @@ namespace D2Dotnet.Automation.Build;
 /// <param name="Stats">The stat targets, in order: each stat up to its value.</param>
 /// <param name="RestOfTheStats">Where the points go once every target is reached.</param>
 /// <param name="Skills">The skill plan's steps, in order: each skill up to its level.</param>
-/// <param name="StrengthGoal">The Strength wanted (in all, gear counted) by the difficulty played and her level, or null for none.</param>
-/// <param name="GearStrengthCap">The most Strength her gear may ask for.</param>
+/// <param name="StrengthGoal">The Strength wanted (in all, gear counted) by the difficulty played and their level, or null for none.</param>
+/// <param name="GearStrengthCap">The most Strength their gear may ask for.</param>
 public sealed record CharacterBuild(
     IReadOnlyList<(StatId Stat, int UpTo)> Stats,
     StatId RestOfTheStats,
@@ -41,7 +41,7 @@ public sealed record CharacterBuild(
     public static IReadOnlyDictionary<CharacterClass, CharacterBuild> ByClass { get; } =
         Profiles.Builtin.Values.Where(p => p.Plan is not null).ToFrozenDictionary(p => p.Class, p => From(p.Plan!));
 
-    /// <summary>The runtime of a profile's plan: its Strength goal by the difficulty played and her level.</summary>
+    /// <summary>The runtime of a profile's plan: its Strength goal by the difficulty played and their level.</summary>
     public static CharacterBuild From(BuildPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);

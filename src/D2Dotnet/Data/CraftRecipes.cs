@@ -11,7 +11,7 @@ namespace D2Dotnet.Data;
 /// <param name="Properties">What every one has, beside its random affixes.</param>
 public sealed record CraftRecipe(string Name, string Base, bool AnyTier, ItemId Rune, ItemId Gem, IReadOnlyList<ItemProperty> Properties)
 {
-    /// <summary>The share of her level in the crafted item's, percent (<c>plvl</c>).</summary>
+    /// <summary>The share of their level in the crafted item's, percent (<c>plvl</c>).</summary>
     public int PlayerLevelPercent { get; init; }
 
     /// <summary>The share of the base's item level in the crafted item's, percent (<c>ilvl</c>).</summary>

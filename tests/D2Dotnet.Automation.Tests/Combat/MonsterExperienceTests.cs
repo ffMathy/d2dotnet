@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Tests.Combat;
 
 /// <summary>
 /// What a kill gives, by the game's tables and the rules of Maxroll's experience page and the D2R Experience Calculations
-/// reference (read 2026-12-14). Nothing of it asks for her class: every class's experience is counted the same.
+/// reference (read 2026-12-14). Nothing of it asks for their class: every class's experience is counted the same.
 /// </summary>
 public class MonsterExperienceTests
 {
@@ -21,8 +21,8 @@ public class MonsterExperienceTests
     [InlineData(40, 50, 0.8)]
     [InlineData(24, 50, 5 / 256.0)]
     [InlineData(12, 18, 225 / 256.0)]
-    public void The_gap_between_the_levels_leaves_this_share(int her, int monster, double share) =>
-        Assert.Equal(share, MonsterExperience.GapShare(her, monster), 6);
+    public void The_gap_between_the_levels_leaves_this_share(int character, int monster, double share) =>
+        Assert.Equal(share, MonsterExperience.GapShare(character, monster), 6);
 
     [Fact]
     public void A_champion_or_a_unique_is_worth_it_where_the_rest_is_not()
@@ -41,7 +41,7 @@ public class MonsterExperienceTests
         // monstats.txt's 100% of monlvl.txt's 9,477 for level 56, in Nightmare; a twentieth of it ten levels above.
         Assert.Equal(9477, gives.Of(MonsterId.DoomKnight, MonsterType.Normal, Difficulty.Nightmare, 56, 60), 0);
         Assert.Equal(9477 * 13 / 256.0, gives.Of(MonsterId.DoomKnight, MonsterType.Normal, Difficulty.Nightmare, 56, 66), 0);
-        // A boss keeps his own level, wherever he stands.
+        // A boss keeps their own level, wherever they stand.
         Assert.Equal(62, gives.LevelOf(MonsterId.Diablo, MonsterType.Normal, Difficulty.Nightmare, 58));
         Assert.Equal(61, gives.LevelOf(MonsterId.DoomKnight, MonsterType.Unique, Difficulty.Nightmare, 58));
         Assert.Equal(1, gives.LateShare(69));

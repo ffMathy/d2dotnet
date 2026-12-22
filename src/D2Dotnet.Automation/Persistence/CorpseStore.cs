@@ -1,7 +1,7 @@
 namespace D2Dotnet.Automation.Persistence;
 
 /// <summary>
-/// The corpse waiting to be picked up and the gear she wore, kept on disk so a run stopped or killed while the corpse
+/// The corpse waiting to be picked up and the gear the character wore, kept on disk so a run stopped or killed while the corpse
 /// lies anywhere is caught by the next one. One for the whole bot, whatever the character (as before; per character
 /// is a behaviour change of its own, .claude/rules/state-lifetimes.md).
 /// </summary>
@@ -15,7 +15,7 @@ public interface ICorpseStore
     /// <summary>True while a corpse is marked as waiting to be picked up.</summary>
     bool Pending { get; }
 
-    /// <summary>The marker's lines: the first says when and where she died, the rest the gear she wore. Throws when there is no marker.</summary>
+    /// <summary>The marker's lines: the first says when and where the character died, the rest the gear the character wore. Throws when there is no marker.</summary>
     IReadOnlyList<string> PendingLines();
 
     /// <summary>Marks a corpse as waiting, with <paramref name="text"/> (when and where, a line, then the gear).</summary>

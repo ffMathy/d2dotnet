@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 31 of the architecture's migration: the SampleBot's Bot.ExploreLevel and RoomCentre (Bot.Walk.cs), with the spots she
-// stood on her way (_passed, noted by the walk at each step, through ILegacyWalk.NotePassing until stage 69), moved verbatim with their
+// Stage 31 of the architecture's migration: the SampleBot's Bot.ExploreLevel and RoomCentre (Bot.Walk.cs), with the spots the character
+// stood on their way (_passed, noted by the walk at each step, through ILegacyWalk.NotePassing until stage 69), moved verbatim with their
 // comments. What changed: the times come from the clock's TimeProvider (the system's in the bot, so the same); the act's
 // map, the mercenary's kind and the repairs trip were the seam's then (ILegacyNavigation), the fight's range and the
 // fight the walk's seam's (ILegacyWalk).
@@ -20,7 +20,7 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 69 (step 11): the ILegacyWalk seam is retired: the fight's range is ThreatTracker.FightRange, the fight the
 // INearbyFight's (the AreaClearer, through Lazy: it walks), and the walker notes the spots passed here itself.
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the
-// mercenary's kind the IMercenaryKindCheck (the MercenaryService, through Lazy: his hire goes through the town's shops)
+// mercenary's kind the IMercenaryKindCheck (the MercenaryService, through Lazy: their hire goes through the town's shops)
 // and the repairs trip the TownTripCheck's (through Lazy: its trips take the town portal, which walks).
 
 /// <summary>Explores a level: every room of it looked at (nearest first, or towards the monsters in sight), fighting what it meets.</summary>
@@ -30,7 +30,7 @@ public sealed class LevelExplorer : ILevelExplorer
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(Reporter); init => _steps = value; }
 
@@ -46,19 +46,19 @@ public sealed class LevelExplorer : ILevelExplorer
     /// <summary>Those no room is picked for: given up on, or run off (null: none).</summary>
     public Func<UnitId, bool>? LeftAlone { get; init; }
 
-    // Where she stood on her way while exploring a level (each step of a walk), for the rooms passed through; null otherwise.
+    // Where the character stood on their way while exploring a level (each step of a walk), for the rooms passed through; null otherwise.
     private List<Point>? _passed;
 
-    // How near the middle of a room she has to come for it to count as looked at (its monsters read from the game).
+    // How near the middle of a room the character has to come for it to count as looked at (its monsters read from the game).
     private const int RoomSeenWithin = 35;
 
-    // The same after champions and chests: the game holds the rooms round hers (40 subtiles a room), and what a room holds that
+    // The same after champions and chests: the game holds the rooms round theirs (40 subtiles a room), and what a room holds that
     // is worth a detour shows from the one beside it.
     private const int RoomSeenHunting = 45;
 
     /// <summary>An explorer that walks with walks sent on <paramref name="bus"/>.</summary>
-    /// <param name="player">Her, read afresh at a safe point.</param>
-    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
+    /// <param name="monsters">The enemies near them.</param>
     /// <param name="act">The act's map (the level's rooms).</param>
     /// <param name="mercenary">The mercenary's kind, checked in each room.</param>
     /// <param name="trips">The repairs trip, after each room.</param>
@@ -86,7 +86,7 @@ public sealed class LevelExplorer : ILevelExplorer
     /// <summary>The hunt for gold the monsters seen on the way are told to (null: none).</summary>
     public D2Dotnet.Automation.Survival.GoldHunt? Hunt { get; init; }
 
-    /// <summary>Which monsters she goes towards while a level is gone through (null: any).</summary>
+    /// <summary>Which monsters the character goes towards while a level is gone through (null: any).</summary>
     public Engagement? Engagement { get; init; }
 
     private MainPlayer Player() => _player.Player();
@@ -100,7 +100,7 @@ public sealed class LevelExplorer : ILevelExplorer
     /// <summary>True while a level is being explored (the walk's steps are noted).</summary>
     public bool Exploring => _passed is not null;
 
-    /// <summary>Notes where she stands, for the rooms passed while exploring (nothing when she is not exploring).</summary>
+    /// <summary>Notes where the character stands, for the rooms passed while exploring (nothing when the character is not exploring).</summary>
     // (Was ILegacyWalk.NotePassing's body in Bot.Walker.cs.)
     public void NotePassing(Point at)
     {
@@ -172,8 +172,8 @@ public sealed class LevelExplorer : ILevelExplorer
         if (!grid.IsWalkable(Player().Position) && grid.NearestWalkable(Player().Position, 5) is null)
             throw new AutomationStoppedException($"The player at {Player().Position} is not on the generated {level.Id}: the map does not match the game.");
 
-        // (The rooms she can get to, by one flood from where she stands. A path searched to each took 11 s in the Plains of
-        // Despair, which she stood among Izual's guards: the level's 60-odd rooms, 0.1 to 0.4 s apiece.)
+        // (The rooms the character can get to, by one flood from where the character stands. A path searched to each took 11 s in the Plains of
+        // Despair, which the character stood among Izual's guards: the level's 60-odd rooms, 0.1 to 0.4 s apiece.)
         var reachable = grid.NearestWalkable(Player().Position) is { } standing ? grid.ReachableFrom(standing) : [];
         var rooms = level.Rooms
             .Select(r => grid.NearestWalkable(level.ToWorld(RoomCentre(level, r)), 25))
@@ -185,7 +185,7 @@ public sealed class LevelExplorer : ILevelExplorer
         var quietRooms = 0;
         DateTime? roomDone = null;
         // After champions and chests: towards those alone, and a room is looked at from further off, as they show from afar (the
-        // game holds the monsters of the rooms round hers, and a leader stands out among them).
+        // game holds the monsters of the rooms round theirs, and a leader stands out among them).
         var hunting = Engagement is { Purpose: FieldPurpose.Prizes };
         var seenWithin = hunting ? RoomSeenHunting : RoomSeenWithin;
         var goneTo = new Dictionary<UnitId, int>();
@@ -207,7 +207,7 @@ public sealed class LevelExplorer : ILevelExplorer
             if (ClearingAll)
                 Remember(here);
             // A room is not for walking into: it is a place monsters may be, and the game holds the monsters of the rooms
-            // round her (read up to 70 off). Every room she passed within 35 of the middle of (on the way to another, or
+            // round them (read up to 70 off). Every room the character passed within 35 of the middle of (on the way to another, or
             // arrived at) is looked at: what was in it was seen, and gone after (the walk to the nearest seen monster
             // below). Walking to the middle of each one made a zigzag of the whole level.
             _passed.Add(here);
@@ -216,12 +216,12 @@ public sealed class LevelExplorer : ILevelExplorer
             _passed.Clear();
             if (visited.Count >= rooms.Count && !chasing)
                 break;
-            // Monsters in sight beyond the fight's reach (the game holds those within a few rooms of her): the room by the
+            // Monsters in sight beyond the fight's reach (the game holds those within a few rooms of them): the room by the
             // nearest of them next, not the nearest room (every room of Tal Rasha's tomb was walked while farming). The
             // walk there fights them on the way.
-            // (After champions and chests: to the leader itself, where she can shoot at it. The room nearest to it, of those not
-            // looked at yet, was gone to before: in the Ruined Fane one 18 off behind a wall led her to a room 39 off from it, and
-            // she left the level without it.)
+            // (After champions and chests: to the leader itself, where the character can shoot at it. The room nearest to it, of those not
+            // looked at yet, was gone to before: in the Ruined Fane one 18 off behind a wall led them to a room 39 off from it, and
+            // the character left the level without it.)
             var leader = hunting || chasing && visited.Count >= rooms.Count ? Wanted(here, goneTo) : null;
             var spot = leader is not null ? SpotToFightFrom(grid, here, leader.Position) : null;
             if (leader is not null)
@@ -281,7 +281,7 @@ public sealed class LevelExplorer : ILevelExplorer
         _passed = null;
         if (until?.Invoke() != true)
         {
-            using (Steps.Task("fighting what is left near her"))
+            using (Steps.Task("fighting what is left near them"))
                 await _bus.InvokeAsync(new Combat.ClearAround(30), cancellationToken).ConfigureAwait(false);
         }
 
@@ -344,7 +344,7 @@ public sealed class LevelExplorer : ILevelExplorer
         _seenAlive.Clear();
     }
 
-    // The nearest she came for in sight that she has not gone to twice already (one that cannot be fought from there either).
+    // The nearest the character came for in sight that the character has not gone to twice already (one that cannot be fought from there either).
     private Monster? Wanted(Point here, Dictionary<UnitId, int> goneTo) =>
         Enemies(here, 70).Where(m => Engagement!.IsWanted(m) && goneTo.GetValueOrDefault(m.Id) < 2 && LeftAlone?.Invoke(m.Id) != true && !_monsters.IsImmune(Player(), m))
             .MinBy(m => here.DistanceTo(m.Position));
@@ -354,7 +354,7 @@ public sealed class LevelExplorer : ILevelExplorer
     /// where a walk to fight it goes; null when there is none.
     /// </summary>
     /// <param name="grid">The level's grid.</param>
-    /// <param name="from">Where she is.</param>
+    /// <param name="from">Where the character is.</param>
     /// <param name="monster">Where it stands.</param>
     public static Point? SpotToFightFrom(MapGrid grid, Point from, Point monster)
     {

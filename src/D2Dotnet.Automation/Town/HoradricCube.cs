@@ -29,7 +29,7 @@ public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
     /// <param name="data">The items' sizes.</param>
     /// <param name="panel">The cube's panel.</param>
     /// <param name="inventory">The inventory panel, opened for the cube.</param>
-    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="roles">The roles that were the SampleBot's (them, the town, what the character carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
     public HoradricCube(GameReader reader, GameDatabase data, CubePanel panel, InventoryPanel inventory, TownServiceRoles roles,
         ILogger<HoradricCube>? logger = null)
@@ -171,7 +171,7 @@ public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
 
     /// <summary>
     /// Takes everything out of the open cube, one item at a time: picked up from its cell, then into the inventory where
-    /// it fits, else dropped at her feet (ClearCursor) and left there. True when something was
+    /// it fits, else dropped at their feet (ClearCursor) and left there. True when something was
     /// taken out (the panels are closed then).
     /// </summary>
     public async Task<bool> EmptyCubeAsync(CancellationToken cancellationToken = default)

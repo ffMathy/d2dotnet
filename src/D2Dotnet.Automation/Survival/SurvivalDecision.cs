@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.Survival;
 /// <summary>What a survival check does.</summary>
 public enum SurvivalAction
 {
-    /// <summary>Nothing: on with what she was doing.</summary>
+    /// <summary>Nothing: on with what the character was doing.</summary>
     Continue,
 
     /// <summary>A rejuvenation potion.</summary>
@@ -32,14 +32,14 @@ public enum SurvivalAction
     /// <summary>Out of the game at once: the SampleBot's <c>LowLife</c>.</summary>
     LeaveGame,
 
-    /// <summary>A blink to <see cref="SurvivalDecision.Landing"/>, clear of them all, and her potions drunk there: faster than a portal to town.</summary>
+    /// <summary>A blink to <see cref="SurvivalDecision.Landing"/>, clear of them all, and their potions drunk there: faster than a portal to town.</summary>
     HopAway,
 }
 
 /// <summary>The decision of a survival check (<see cref="ISurvivalPolicy"/>).</summary>
 /// <param name="Action">What to do.</param>
 /// <param name="Reason">
-/// Why, as the log says it: the message of a retreat or a leave, what she loses and needs and why a potion of this strength,
+/// Why, as the log says it: the message of a retreat or a leave, what the character loses and needs and why a potion of this strength,
 /// what an antidote or a thawing potion is for.
 /// </param>
 public sealed record SurvivalDecision(SurvivalAction Action, string? Reason = null)

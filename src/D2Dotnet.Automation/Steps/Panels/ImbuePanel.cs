@@ -67,7 +67,7 @@ public sealed class ImbuePanel
 
     /// <summary>
     /// Presses the panel's button (the item in the region is the object's then: owned by no one, no longer the
-    /// player's), then until she has one item fewer (1200 ms at most).
+    /// player's), then until the character has one item fewer (1200 ms at most).
     /// </summary>
     /// <param name="why">The wait's name in the idle log.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>

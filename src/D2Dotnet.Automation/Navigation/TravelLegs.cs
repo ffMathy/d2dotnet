@@ -40,7 +40,7 @@ public sealed class CrossActLeg : ITravelLeg
 
     /// <summary>The leg to another act's town by its waypoint.</summary>
     /// <param name="data">The levels' acts.</param>
-    /// <param name="act">The act she is in.</param>
+    /// <param name="act">The act the character is in.</param>
     /// <param name="waypoints">The waypoint taken.</param>
     /// <param name="transitions">The loading screen after it.</param>
     /// <param name="logger">The log lines.</param>
@@ -75,7 +75,7 @@ public sealed class CrossActLeg : ITravelLeg
         var town = _data.Levels.Where(l => l.Act == targetAct).Select(l => l.Id).First(Areas.IsTown);
         NavigationLog.Line(_logger, $"{here} -> {town} by waypoint (on to {area}, in {targetAct}).");
         if (!await _waypoints.UseWaypointAsync(town, cancellationToken).ConfigureAwait(false))
-            throw new AutomationStoppedException($"The waypoint did not take her to {town}.");
+            throw new AutomationStoppedException($"The waypoint did not take them to {town}.");
         await _steps.MarkAsync($"on the way to {state.NameOf(town)}", cancellationToken).ConfigureAwait(false);
         await _transitions.WaitWhileLoadingAsync(cancellationToken).ConfigureAwait(false);
         return true;
@@ -94,8 +94,8 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
     private readonly IAreaTransitionWaiter _transitions;
 
     /// <summary>The leg into the Arcane Sanctuary by its portal.</summary>
-    /// <param name="player">Her, read afresh at a safe point.</param>
-    /// <param name="grid">The level's grid where she stands.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
+    /// <param name="grid">The level's grid where the character stands.</param>
     /// <param name="act">The act's map.</param>
     /// <param name="bus">The walk up to the portal and its click, as commands.</param>
     /// <param name="transitions">The wait for the Sanctuary.</param>
@@ -219,7 +219,7 @@ public sealed class TownPortalHomeLeg : ITravelLeg
     }
 }
 
-/// <summary>From town, back through the town portal she came home by, when it leads there or on the way.</summary>
+/// <summary>From town, back through the town portal the character came home by, when it leads there or on the way.</summary>
 public sealed class PortalBackLeg : ITravelLeg
 {
     private readonly StepScope _steps = new();
@@ -247,7 +247,7 @@ public sealed class PortalBackLeg : ITravelLeg
     }
 }
 
-/// <summary>A waypoint towards where she goes, when it saves at least two levels.</summary>
+/// <summary>A waypoint towards where the character goes, when it saves at least two levels.</summary>
 public sealed class WaypointShortcutLeg : ITravelLeg
 {
     private readonly WaypointTraveler _waypoints;
@@ -295,7 +295,7 @@ public sealed class RouteLeg : ITravelLeg
     /// <param name="act">The act's map.</param>
     /// <param name="seams">The seams walked over.</param>
     /// <param name="warps">The warps taken.</param>
-    /// <param name="memory">The crossings that failed her.</param>
+    /// <param name="memory">The crossings that failed them.</param>
     /// <param name="portals">The scrolls, and the portal forgotten.</param>
     /// <param name="bus">The commands' bus: the portal home after a stuck walk (<see cref="TakePortalHome"/>).</param>
     /// <param name="logger">The log lines.</param>
@@ -337,7 +337,7 @@ public sealed class RouteLeg : ITravelLeg
             route = act.FindRoute(here, area, _memory.FailedSeamsOf(act.Seed));
         }
 
-        // The only way left over a seam that failed her before (a walk to and fro in fire or among monsters, not a closed
+        // The only way left over a seam that failed them before (a walk to and fro in fire or among monsters, not a closed
         // way): walked again, a few times, rather than to town and back to it by waypoint without end.
         if (route is null && act.FindRoute(here, area) is { } past
             && past.FirstOrDefault(s => _memory.FailedSeams.Contains((act.Seed, s.From.Id, s.To.Id)) && (s.Exits[0].Kind == ExitKind.Warp || _seams.IsWalkable(s))) is { } failed
@@ -346,7 +346,7 @@ public sealed class RouteLeg : ITravelLeg
             var key = (act.Seed, failed.From.Id, failed.To.Id);
             _memory.OnlyWayRetries[key] = _memory.OnlyWayRetries.GetValueOrDefault(key) + 1;
             _memory.FailedSeams.Remove(key);
-            Log($"The only way to {area} is from {failed.From.Id} into {failed.To.Id}, which failed her before: tried again ({_memory.OnlyWayRetries[key]} of {NavigationMemory.OnlyWayRetryLimit}).");
+            Log($"The only way to {area} is from {failed.From.Id} into {failed.To.Id}, which failed them before: tried again ({_memory.OnlyWayRetries[key]} of {NavigationMemory.OnlyWayRetryLimit}).");
             route = Route(here, area);
         }
 
@@ -409,7 +409,7 @@ public sealed class RouteLeg : ITravelLeg
                 var home = await _bus.InvokeAsync<bool>(new TakePortalHome($"no way on foot into {state.NameOf(step.To.Id)}: a town portal, to go round another way"), cancellationToken).ConfigureAwait(false);
                 if (!home)
                     ExceptionDispatchInfo.Throw(stuck);
-                // Not back through it: it leads to where she was stuck (at 09:44 the portal took her straight back
+                // Not back through it: it leads to where the character was stuck (at 09:44 the portal took their straight back
                 // into the Durance, and the same no-path ended the game).
                 _portals.ForgetPortal();
             }
@@ -435,7 +435,7 @@ public sealed class RedPortalLeg : ITravelLeg
     private readonly ILogger _logger;
 
     /// <summary>The leg back through a red portal.</summary>
-    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
     /// <param name="bus">The portal's click (the ObjectInteractor), taken late.</param>
     /// <param name="reader">The objects in sight.</param>
     /// <param name="transitions">The wait for the next area.</param>

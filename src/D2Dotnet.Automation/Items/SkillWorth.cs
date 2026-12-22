@@ -4,13 +4,13 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Items;
 
 // 2026-12-14: a level of a main attack weighed a flat 12 and of a mastery 6, whatever it did. At level 63 a dagger and a
-// Rhyme (50 fire and cold, 25 lightning and poison resistance over her Leaf's 33 cold) came out 81 better than the staff and
+// Rhyme (50 fire and cold, 25 lightning and poison resistance over their Leaf's 33 cold) came out 81 better than the staff and
 // replaced it; its +3 fire skills were 39% more damage, and from then on the same monsters took 1.42 times the casts and
 // 1.36 times the seconds to die (11 kinds, 807 kills before and 234 after).
 
 /// <summary>
 /// What a level of each skill of a build is worth, by the damage it adds: a percent of damage is a percent of life, as a
-/// monster dead that much sooner hurts her that much less. The damage is that of one cast of each of her main attacks
+/// monster dead that much sooner hurts them that much less. The damage is that of one cast of each of their main attacks
 /// (<see cref="SkillDamage"/>: its level, its synergies, the mastery of its element).
 /// </summary>
 internal sealed class SkillWorth
@@ -32,10 +32,10 @@ internal sealed class SkillWorth
     /// <summary>The worth of levels for a build.</summary>
     /// <param name="damage">The skills' damage by level.</param>
     /// <param name="traits">The skills' elements.</param>
-    /// <param name="attacks">Her main attacks.</param>
+    /// <param name="attacks">Their main attacks.</param>
     /// <param name="skills">Every skill of the build (its masteries are found among them).</param>
     /// <param name="points">The points spent in each skill.</param>
-    /// <param name="life">Her life without gear.</param>
+    /// <param name="life">Their life without gear.</param>
     public SkillWorth(SkillDamage damage, SkillTraits traits, IEnumerable<SkillId> attacks, IEnumerable<SkillId> skills, Func<SkillId, int> points, double life)
     {
         (_damage, _traits, _points, _percent) = (damage, traits, points, life / 100);
@@ -44,13 +44,13 @@ internal sealed class SkillWorth
         _now = Total(null, 0);
     }
 
-    /// <summary>True when the tables tell what her attacks do.</summary>
+    /// <summary>True when the tables tell what their attacks do.</summary>
     public bool Known => _now > 0;
 
-    /// <summary>The middle worth of a level of one of her main attacks.</summary>
+    /// <summary>The middle worth of a level of one of their main attacks.</summary>
     public double OfAttack => _attacks.Count == 0 ? 0 : _attacks.Average(a => Of(a)!.Value);
 
-    /// <summary>What a level of the skill is worth, or null when its damage is not in the tables (no attack of hers nor a mastery of one).</summary>
+    /// <summary>What a level of the skill is worth, or null when its damage is not in the tables (no attack of theirs nor a mastery of one).</summary>
     public double? Of(SkillId skill) =>
         Known && (_attacks.Contains(skill) || _masteries.Contains(skill)) ? Worth(Total(skill, Levels)) / Levels : null;
 

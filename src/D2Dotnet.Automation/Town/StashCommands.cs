@@ -15,7 +15,7 @@ public sealed record OpenStash : ITellsPanel, ITimed
     public TimeSpan Budget => TimeSpan.FromSeconds(3);
 }
 
-/// <summary>Stashed items taken into her bag (runes for a runeword, gear to wear, gems for the cube): true when all came.</summary>
+/// <summary>Stashed items taken into their bag (runes for a runeword, gear to wear, gems for the cube): true when all came.</summary>
 /// <param name="Items">What to take, as read from the stash.</param>
 /// <param name="Why">What they are for, in a player's words ("to wear", "for Spirit").</param>
 public sealed record TakeFromStash(IReadOnlyList<Item> Items, string Why) : ITellsPanel
@@ -24,7 +24,7 @@ public sealed record TakeFromStash(IReadOnlyList<Item> Items, string Why) : ITel
     public string Doing => Items.Count == 1 ? $"taking an item from the stash {Why}" : $"taking {Items.Count} items from the stash {Why}";
 }
 
-/// <summary>The stashed unique and set items, and what she wore before, that are now of use, taken into her bag to be worn.</summary>
+/// <summary>The stashed unique and set items, and what the character wore before, that are now of use, taken into their bag to be worn.</summary>
 public sealed record TakeStashedUpgrades : ITellsPanel
 {
     /// <inheritdoc/>
@@ -32,7 +32,7 @@ public sealed record TakeStashedUpgrades : ITellsPanel
 }
 
 /// <summary>
-/// The carried unique and set items of no use now, gear for later, what she has just replaced, and the runes and gems put
+/// The carried unique and set items of no use now, gear for later, what the character has just replaced, and the runes and gems put
 /// in the stash instead of being sold or dropped; what was parked for a swap carried again.
 /// </summary>
 public sealed record StoreTreasures : ITellsPanel

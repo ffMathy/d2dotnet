@@ -3,8 +3,8 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Movement;
 
 /// <summary>
-/// Where and when her last blink (a Teleport, a Blade Warp, a Leap: any class's) set her down, told by the mobility that cast
-/// it; read by what follows a landing up (<see cref="Combat.CrowdBlast"/>: a blast where those coming at her will be).
+/// Where and when their last blink (a Teleport, a Blade Warp, a Leap: any class's) set them down, told by the mobility that cast
+/// it; read by what follows a landing up (<see cref="Combat.CrowdBlast"/>: a blast where those coming at them will be).
 /// </summary>
 // (The user's rule, 15 December 2026: "every time the bot teleports, it should also cast meteor on itself as long as there are
 // monsters that are headed towards the bot", a Meteor meaning any spell that comes down on a spot.)
@@ -24,7 +24,7 @@ public sealed class BlinkLandings
         _time = time;
     }
 
-    /// <summary>A blink set her down at <paramref name="at"/> now.</summary>
+    /// <summary>A blink set them down at <paramref name="at"/> now.</summary>
     public void Landed(Point at)
     {
         _last = (at, _time.GetUtcNow(), _blasted is { } spot && spot.DistanceTo(at) <= SameSpot);

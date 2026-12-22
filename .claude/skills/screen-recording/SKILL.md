@@ -34,7 +34,7 @@ Recordings count in the screenshots' 1 GB budget (the oldest files go first).
 
 Look at the frames with the Read tool, not only at the last: the first ones show what led to it. A quick pass is every
 4th frame (one a second); then the frames round the moment that matters, one by one. Check what the log says against
-what the frames show (where she stood, what was cast at what, what came at her). Send the user the telling frames along
+what the frames show (where the character stood, what was cast at what, what came at them). Send the user the telling frames along
 the way (`live-screenshots.md`).
 
 ## Limits

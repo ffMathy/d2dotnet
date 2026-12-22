@@ -10,7 +10,7 @@ namespace D2Dotnet.Docs.Samples.HowTo;
 internal static class ClassProfiles
 {
     #region Profile
-    /// <summary>A Blizzard Sorceress: the skills, strongest first; the points, in order; what she keeps up and carries.</summary>
+    /// <summary>A Blizzard Sorceress: the skills, strongest first; the points, in order; what the character keeps up and carries.</summary>
     public static CharacterProfile BlizzardSorceress { get; } = new()
     {
         Class = CharacterClass.Sorceress,

@@ -49,7 +49,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<ChaosSanctuaryProgress>();
         services.TryAddSingleton<OwedLoot>();
 
-        // Baal's waves fought where she levels in the Throne of Destruction.
+        // Baal's waves fought where the character levels in the Throne of Destruction.
         services.TryAddSingleton<IWaveLevelling>(sp => new D2Dotnet.Automation.Quests.Act5.BaalWavesTactic(sp.Get<QuestServices>()));
         // What the library's quests take their steps with: the library's roles, the clock, the quest weapons worn for a moment.
         services.TryAddSingleton(sp =>
@@ -76,14 +76,14 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<INewGames>()) { Steps = sp.Get<StepScope>(), Bus = sp.Get<IMessageBus>() });
         services.TryAddSingleton(sp => new FarmingMode(sp.Get<FieldMode>(), sp.Get<IObjectReach>(), sp.Get<IPickupReach>()));
 
-        // Where she levels (the guide's areas for her level, the best of the act's), the levelling below the level an activity
+        // Where the character levels (the guide's areas for their level, the best of the act's), the levelling below the level an activity
         // wants, and that level.
         services.TryAddSingleton<ILevellingPlan>(GuideLevellingPlan.Instance);
         services.TryAddSingleton<ILevellingQuests>(sp => new LevellingQuests(sp.Get<QuestCatalog>(), sp.Get<ActivityContext>()));
         services.TryAddSingleton(sp => new LevellingAreaSelector(sp.Get<IActMap>(), sp.Get<ITraveler>(), sp.Get<HeartbeatPlayer>(), sp.Get<IWaypointRegistry>(),
             sp.Get<ILevellingQuests>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(), sp.Get<AreaDifficultyMemory>())
         {
-            Safe = area => sp.Get<GameReader>().ReadMainPlayer() is not { } her || sp.Get<IPlaceDanger>().TooDangerous(her, area, sp.Get<IActMap>().Act.Difficulty) is null,
+            Safe = area => sp.Get<GameReader>().ReadMainPlayer() is not { } character || sp.Get<IPlaceDanger>().TooDangerous(character, area, sp.Get<IActMap>().Act.Difficulty) is null,
             Experience = sp.Get<MonsterExperience>(),
             KindsOf = (area, difficulty) => sp.Get<MonsterStrength>().MonstersOf(area, difficulty),
             QuestStates = () => sp.Get<GameReader>().ReadQuests(),
@@ -105,7 +105,7 @@ public static partial class AutomationServiceCollectionExtensions
             ErrandDone = () => sp.Get<IAutomationEvents>().Publish(new RewardsWaiting([.. sp.Get<QuestServices>().Rewards.Waiting().Select(QuestRewards.NameOf)])),
         });
         services.TryAddRole<ILevellingProgress, LevellingActivity>();
-        // What a quest's place is foreseen to be to her before she goes there: said, never a reason to hold it back.
+        // What a quest's place is foreseen to be to them before the character goes there: said, never a reason to hold it back.
         services.TryAddSingleton<IPlaceDanger>(sp => new PlaceDanger(sp.Get<IThreatAssessment>()) { Fought = sp.Get<FoughtPlaces>().Known });
         services.TryAddSingleton<IRequiredLevelPolicy>(sp =>
         {

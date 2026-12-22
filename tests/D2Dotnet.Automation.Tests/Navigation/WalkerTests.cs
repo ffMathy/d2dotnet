@@ -37,7 +37,7 @@ public sealed class WalkerTests
     [InlineData(true, 50, false)]
     [InlineData(false, 10, false)]
     [InlineData(true, null, false)]
-    public void Gold_farming_keeps_half_of_her_mana_for_the_fights_and_walks_below_it(bool farming, int? mana, bool walks) =>
+    public void Gold_farming_keeps_half_of_their_mana_for_the_fights_and_walks_below_it(bool farming, int? mana, bool walks) =>
         Assert.Equal(walks, Walker.KeepsManaToFight(farming, mana));
 
     [Theory]
@@ -139,7 +139,7 @@ public sealed class WalkerTests
     }
 
     [Fact]
-    public void A_hop_that_leaves_her_farther_on_foot_is_the_start_of_a_crossing_until_she_is_over()
+    public void A_hop_that_leaves_their_farther_on_foot_is_the_start_of_a_crossing_until_the_character_is_over()
     {
         var session = new WalkSession(new Point(150, 100), "Akara");
         session.OnFoot(124);
@@ -160,14 +160,14 @@ public sealed class WalkerTests
     public async Task Oncoming_monsters_are_fought_first_from_further()
     {
         var (walker, _, legacy, _, _) = Make();
-        // (Stage 69, step 11: the threats are the library's ThreatTracker over the world's monsters: a Zombie beside her, on
-        // her way, ahead and within 12; it was the seam's fake's list.)
+        // (Stage 69, step 11: the threats are the library's ThreatTracker over the world's monsters: a Zombie beside them, on
+        // their way, ahead and within 12; it was the seam's fake's list.)
         walker.Movement.Enemy = true;
         var log = new ListLogger<OncomingThreatInterjection>();
         var oncoming = Oncoming(legacy, walker.Movement, new FakeClock(), log);
         await oncoming.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
         Assert.Equal(["fight 25 worth=True", "fight 18 worth=False"], legacy.Calls);
-        Assert.Equal(["1 coming at her along the way ahead: fighting them first."], log.Lines);
+        Assert.Equal(["1 coming at them along the way ahead: fighting them first."], log.Lines);
     }
 
     [Fact]
@@ -260,7 +260,7 @@ public sealed class WalkerTests
         Point target = default;
         var moving = new List<string>();
         var log = new ListLogger<Walker>();
-        var (fixture, movement, _, _, _) = Make(her => GroundCosts.Of([new DearPatch("the poison cloud", new Point(target.X - 20, target.Y), 4, 12)]), log, s =>
+        var (fixture, movement, _, _, _) = Make(character => GroundCosts.Of([new DearPatch("the poison cloud", new Point(target.X - 20, target.Y), 4, 12)]), log, s =>
         {
             if (!s.Contains("(moving to", StringComparison.Ordinal))
                 return;
@@ -274,7 +274,7 @@ public sealed class WalkerTests
     }
 
     [Fact]
-    public async Task A_walk_where_she_is_names_the_spot_and_ends_with_no_session()
+    public async Task A_walk_where_the_character_is_names_the_spot_and_ends_with_no_session()
     {
         var (fixture, movement, legacy, _, steps) = Make();
         await fixture.Walker.WalkToAsync(Open(), movement.At, arriveWithin: 2, fight: true);
@@ -285,13 +285,13 @@ public sealed class WalkerTests
     }
 
     [Fact]
-    public async Task In_town_she_does_again_what_the_walk_was_for_once_she_is_there()
+    public async Task In_town_the_character_does_again_what_the_walk_was_for_once_the_character_is_there()
     {
         var (fixture, movement, _, _, steps) = Make();
         var town = new MapGrid(new MapLevel { Id = AreaId.PandemoniumFortress, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
-        fixture.Reporter.Step = "putting her gold in the stash";
+        fixture.Reporter.Step = "putting their gold in the stash";
         await fixture.Walker.WalkToAsync(town, movement.At, arriveWithin: 2, fight: false);
-        Assert.Equal(["putting her gold in the stash", "walking to Akara", "putting her gold in the stash"], steps);
+        Assert.Equal(["putting their gold in the stash", "walking to Akara", "putting their gold in the stash"], steps);
     }
 
     [Fact]
@@ -302,7 +302,7 @@ public sealed class WalkerTests
         var target = new Point(movement.At.X + 40, movement.At.Y);
         WalkSession? outer = null;
         var hitInside = false;
-        // (A pick-up on the way: a walk to the item, then she stands 2 from the target, where the path ends.)
+        // (A pick-up on the way: a walk to the item, then the character stands 2 from the target, where the path ends.)
         legacy.OnPickUp = async () =>
         {
             outer = walker.Current;
@@ -350,7 +350,7 @@ public sealed class WalkerTests
     public async Task No_path_is_stuck()
     {
         var (fixture, movement, _, _, _) = Make();
-        // (A wall from 60 to 140: no way from 100 to 180... she stands in it, so from the left side.)
+        // (A wall from 60 to 140: no way from 100 to 180... the character stands in it, so from the left side.)
         movement.At = new Point(10, 100);
         var error = await Assert.ThrowsAsync<D2Dotnet.Automation.World.NavigationStuckException>(() =>
             fixture.Walker.WalkToAsync(Walled(60, 140), new Point(180, 100), arriveWithin: 2, fight: false));
@@ -367,7 +367,7 @@ public sealed class WalkerTests
         Assert.Equal([false, false, false, false, false, true], Enumerable.Range(0, 6).Select(i => walk.Moved(i % 2 == 0 ? one : other)));
         Assert.Equal((one, other), walk.Between);
         Assert.DoesNotContain(true, Enumerable.Range(0, 30).Select(i => walk.Moved(new Point(100 + 10 * i, 100))));
-        // (Once back over her own steps, round a dead end, and on.)
+        // (Once back over their own steps, round a dead end, and on.)
         Assert.DoesNotContain(true, new[] { 360, 370, 380, 400, 410 }.Select(x => walk.Moved(new Point(x, 130))));
     }
 
@@ -376,9 +376,9 @@ public sealed class WalkerTests
     {
         MoveWorld? world = null;
         var takenBack = 0;
-        // (Something takes her back each time a step of hers gets her as far as 90: in her own moves, as in the game, not in
+        // (Something takes them back each time a step of theirs gets them as far as 90: in their own moves, as in the game, not in
         // the walk's asking whether it is over, which comes as often as it can stop. Counted: the times it did, some five
-        // steps to each of her moves; 33 for the six moves that tell to and fro, whether the walk's strides come through as
+        // steps to each of their moves; 33 for the six moves that tell to and fro, whether the walk's strides come through as
         // safe points or not, 17 December 2026. Without the check it goes on until the stall guard: hundreds.)
         void Step()
         {
@@ -399,7 +399,7 @@ public sealed class WalkerTests
     }
 
     [Fact]
-    public async Task Hops_that_take_her_to_and_fro_are_given_up_for_the_way_on_foot_and_it_is_kept_to()
+    public async Task Hops_that_take_them_to_and_fro_are_given_up_for_the_way_on_foot_and_it_is_kept_to()
     {
         var (walker, movement, landings, _) = Beside(resisted: 100, passing: false, lands: n => new Point(n % 2 == 0 ? 60 : 30, 100));
         movement.At = new Point(20, 100);
@@ -410,11 +410,11 @@ public sealed class WalkerTests
 
     // ---- Passing by a pack ----
 
-    // (The Chaos Sanctuary, runs 2653 to 2698: a pack of fire immunes where a hop lands was not counted, and she hopped among them.)
+    // (The Chaos Sanctuary, runs 2653 to 2698: a pack of fire immunes where a hop lands was not counted, and the character hopped among them.)
     [Theory]
     [InlineData(100)] // immune
     [InlineData(80)] // hardly hurt
-    public async Task Crossing_a_level_for_something_in_it_she_hops_round_a_pack_and_fights_none_of_it(int resisted)
+    public async Task Crossing_a_level_for_something_in_it_the_character_hops_round_a_pack_and_fights_none_of_it(int resisted)
     {
         var (walker, _, landings, fights) = Beside(resisted, passing: true);
         await walker.WalkToAsync(Open(), new Point(180, 100), arriveWithin: 20, fight: true);
@@ -426,19 +426,19 @@ public sealed class WalkerTests
     [Theory]
     [InlineData(80, true, true)] // hardly hurt, on the way to something: hopped on past them
     [InlineData(80, false, false)] // the level cleared for its monsters: fought first
-    [InlineData(40, true, false)] // hers to kill
+    [InlineData(40, true, false)] // theirs to kill
     [InlineData(100, false, true)] // immune: never stopped for
-    public void What_she_hardly_hurts_is_stopped_for_only_where_the_monsters_are_what_she_came_for(int resisted, bool passing, bool hopsOn)
+    public void What_the_character_hardly_hurts_is_stopped_for_only_where_the_monsters_are_what_the_character_came_for(int resisted, bool passing, bool hopsOn)
     {
         var (walker, movement, _, _) = Beside(resisted, passing);
         movement.At = new Point(90, 100);
         Assert.Equal(hopsOn, walker.TeleportTravel(movement.Player()));
     }
 
-    // (The Ruined Fane, run 2712: hopped to and fro for five minutes at a wall with one she came for behind it.)
+    // (The Ruined Fane, run 2712: hopped to and fro for five minutes at a wall with one the character came for behind it.)
     [Theory]
     [InlineData(false, false)] // in sight: fought before the next hop
-    [InlineData(true, true)] // behind a wall with no short way round: the fight leaves it, so she hops on
+    [InlineData(true, true)] // behind a wall with no short way round: the fight leaves it, so the character hops on
     public void What_the_fight_would_leave_behind_a_wall_is_not_stopped_for(bool wall, bool hopsOn)
     {
         var (walker, movement, _, _) = Beside(resisted: 40, passing: false);
@@ -456,14 +456,14 @@ public sealed class WalkerTests
             for (var x = 93; x < 96; x++)
                 cells[y * 200 + x] = CollisionMap.BlockPlayer;
         var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
-        var (her, monster) = (new Point(85, 100), new Point(102, 100));
-        Assert.False(ThreatTracker.InReach(grid, her, monster, 0.75f));
-        var spot = Assert.IsType<Point>(LevelExplorer.SpotToFightFrom(grid, her, monster));
+        var (character, monster) = (new Point(85, 100), new Point(102, 100));
+        Assert.False(ThreatTracker.InReach(grid, character, monster, 0.75f));
+        var spot = Assert.IsType<Point>(LevelExplorer.SpotToFightFrom(grid, character, monster));
         Assert.True(spot.X >= 93 && spot.DistanceTo(monster) <= 15 && grid.IsLineClear(spot, monster, 0.75f));
-        Assert.Null(LevelExplorer.SpotToFightFrom(Walled(93, 96), her, monster));
+        Assert.Null(LevelExplorer.SpotToFightFrom(Walled(93, 96), character, monster));
     }
 
-    // A walker at 20 who hops, and a pack of four at 100 on her way to 180; where she landed, and the fights asked for.
+    // A walker at 20 who hops, and a pack of four at 100 on their way to 180; where the character landed, and the fights asked for.
     private static (Walker Walker, MoveWorld Movement, List<Point> Landings, Func<List<string>> Fights) Beside(int resisted, bool passing, Func<int, Point>? lands = null)
     {
         var pack = new List<Monster>();
@@ -473,11 +473,11 @@ public sealed class WalkerTests
         var (errands, clock, reporter, input) = (new WalkErrands(), new FakeClock(), new Reporter(), new MovementTests.Input());
         input.OnKey = _ => movement.StepTowardAim(12);
         var landings = new List<Point>();
-        // (She lands where the cast is aimed: "screen 105,100", or "aim ..." for one along the walking path.)
+        // (The character lands where the cast is aimed: "screen 105,100", or "aim ..." for one along the walking path.)
         input.OnRightClick = () =>
         {
             var at = movement.Calls.Last(c => c.Contains(',', StringComparison.Ordinal)).Split(' ')[1].Split(',');
-            Assert.True(landings.Count < 40, $"She hops for ever: {string.Join(' ', landings.TakeLast(12))}.");
+            Assert.True(landings.Count < 40, $"The character hops for ever: {string.Join(' ', landings.TakeLast(12))}.");
             landings.Add(movement.At = lands?.Invoke(landings.Count) ?? new Point(int.Parse(at[0], System.Globalization.CultureInfo.InvariantCulture), int.Parse(at[1], System.Globalization.CultureInfo.InvariantCulture)));
         };
         var looks = 0;
@@ -488,7 +488,7 @@ public sealed class WalkerTests
                 Monsters = () =>
                 {
                     // (The pack is never killed: a walk that stops for it would go on for ever.)
-                    Assert.True(++looks < 2_000, "She stops for the pack.");
+                    Assert.True(++looks < 2_000, "The character stops for the pack.");
                     return pack;
                 },
             },
@@ -588,7 +588,7 @@ public sealed class WalkerTests
             if (!s.Contains('(', StringComparison.Ordinal))
                 steps.Add(s);
         };
-        // (Where she is going on the walk, for the hang probe, heard as the step it is part of.)
+        // (Where the character is going on the walk, for the hang probe, heard as the step it is part of.)
         reporter.OnWhere = w => everyStep?.Invoke($"{reporter.Step} ({w})");
         var reader = Reads.Reader(movement);
         var input = new MovementTests.Input { OnKey = _ => onKey?.Invoke() };
@@ -721,7 +721,7 @@ public sealed class WalkerTests
         public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 1280, 720);
     }
 
-    // The reads the walk makes of the game: her, the panels, the objects and the monsters.
+    // The reads the walk makes of the game: them, the panels, the objects and the monsters.
     private sealed class Reads(MoveWorld legacy) : IGameReadSource
     {
         public Func<List<Monster>>? Monsters { get; init; }

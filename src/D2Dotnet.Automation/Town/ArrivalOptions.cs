@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Town;
 
 /// <summary>
 /// The rules of an arrival through a town portal (.claude/rules/roles-and-registration.md): the step clear of danger on
-/// coming out of the portal (never back through it: her own portal closes as she comes back by it).
+/// coming out of the portal (never back through it: their own portal closes as the character comes back by it).
 /// </summary>
 public sealed class ArrivalOptions
 {
@@ -30,9 +30,9 @@ public sealed class ArrivalOptions
     public int PackSize { get; init; } = 4;
 
     /// <summary>
-    /// The share of her life from which a pack round her portal closes it, all of it at her at once
+    /// The share of their life from which a pack round their portal closes it, all of it at them at once
     /// (<see cref="World.ThreatReport.MetAtOnce"/>): a quarter, from where a pack is a danger. Harder than the fight with them
-    /// is judged: back through it she stands among them before she can choose from where. (14 December 2026, 23:16:49: 23 Albino
+    /// is judged: back through it the character stands among them before the character can choose from where. (14 December 2026, 23:16:49: 23 Albino
     /// Roaches said to take 16 % one after the other took 57 %.)
     /// </summary>
     public double PortalClosedFrom { get; init; } = 0.25;
@@ -52,7 +52,7 @@ public sealed class ArrivalOptions
     /// <summary>How long a way to the spot clear may be (40).</summary>
     public int MaxPath { get; init; } = 40;
 
-    /// <summary>How many steps of the way she walks without Teleport (12).</summary>
+    /// <summary>How many steps of the way the character walks without Teleport (12).</summary>
     public int WalkSteps { get; init; } = 12;
 
     /// <summary>

@@ -14,7 +14,7 @@ namespace D2Dotnet.Docs.Samples.Roles;
 internal static class CombatRoles
 {
     #region IBossFight
-    // The fight only: she is in the boss's level already. False when the boss still stands.
+    // The fight only: the character is in the boss's level already. False when the boss still stands.
     public static Task<bool> KillTheCountessAsync(IBossFight bosses, CancellationToken cancellationToken) =>
         bosses.FightAsync(m => m.IsEnemy && m.Type == MonsterType.SuperUnique, "the Countess", cancellationToken);
     #endregion
@@ -62,7 +62,7 @@ public sealed class FinishWithFireBolt(SkillTableAttack table, SkillMana mana, S
 #endregion
 
 #region IPackOpener
-// No opening on a pack: she lands, then fights.
+// No opening on a pack: the character lands, then fights.
 public sealed class LandFirst : IPackOpener
 {
     public Task<bool> OpenOnPackAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default) => Task.FromResult(false);
@@ -126,7 +126,7 @@ public sealed class BossBuffsOnly(ProfileBuffs buffs) : IBuffStrategy
 #endregion
 
 #region IFightTactic
-// Leaves a fight against an untouched pack when her life is low (one of the FightEngine's list).
+// Leaves a fight against an untouched pack when their life is low (one of the FightEngine's list).
 public sealed class LeaveWhenWeak : IFightTactic
 {
     public int Order => 50;
@@ -140,11 +140,11 @@ public sealed class LeaveWhenWeak : IFightTactic
 
 #region IImmunityPolicy
 // Immune monsters left to the mercenary, whatever the profile's fallback.
-public sealed class LeaveThemToHim : IImmunityPolicy
+public sealed class LeaveThemToThem : IImmunityPolicy
 {
     public ImmunityPlan Plan(FightContext context, Monster target) => ImmunityPlan.Mercenary;
 
-    public static void Register(IServiceCollection services) => services.AddSingleton<IImmunityPolicy, LeaveThemToHim>();
+    public static void Register(IServiceCollection services) => services.AddSingleton<IImmunityPolicy, LeaveThemToThem>();
 }
 #endregion
 
@@ -165,7 +165,7 @@ public sealed class KeepOff : IPositioning
 #endregion
 
 #region ISummonStrategy
-// Summons nothing (a Necromancer played by his bones alone).
+// Summons nothing (a Necromancer played by their bones alone).
 public sealed class NoSummons : ISummonStrategy
 {
     public bool Wants(MainPlayer player, BuffMoment moment) => false;

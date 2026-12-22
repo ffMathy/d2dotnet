@@ -8,17 +8,17 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Survival;
 
 /// <summary>
-/// Her survival (.claude/rules/roles-and-registration.md), decided by two potion controllers (<see cref="VitalController"/>), one of
-/// her life and one of her mana. The life's says how many points a second she has to be given; the weakest potion in the belt
-/// that gives them is drunk, a rejuvenation when no potion over time can act before she is in danger, and when all she has
-/// cannot keep her alive for as long as the way out takes, she leaves: to town by portal while there is the time for it, else
+/// Their survival (.claude/rules/roles-and-registration.md), decided by two potion controllers (<see cref="VitalController"/>), one of
+/// their life and one of their mana. The life's says how many points a second the character has to be given; the weakest potion in the belt
+/// that gives them is drunk, a rejuvenation when no potion over time can act before the character is in danger, and when all the character has
+/// cannot keep them alive for as long as the way out takes, the character leaves: to town by portal while there is the time for it, else
 /// out of the game. Pure: it reads only the <see cref="SurvivalContext"/>. The acting is the <see cref="SurvivalCheck"/>'s.
 /// </summary>
 /// <remarks>
 /// Until 2026-12-14 this was the SampleBot's DrinkIfNeeded tree of fixed life levels (leave below 25/40/50 by difficulty, 20
 /// more when cursed, below 65 when hemmed in, below 70 and 60 beside bosses, below 50 when 20 were lost in 2 s). Healing, mana
-/// and rejuvenation potions are drunk from the belt alone: the belt is all she has (the inventory's panel holds her still for
-/// over a second under their blows: in 2665 runs' logs she was dead or out of the game within 8 s of 39% of the rejuvenations
+/// and rejuvenation potions are drunk from the belt alone: the belt is all the character has (the inventory's panel holds them still for
+/// over a second under their blows: in 2665 runs' logs the character was dead or out of the game within 8 s of 39% of the rejuvenations
 /// taken from it). Antidotes and thawing potions are carried in the inventory.
 /// </remarks>
 public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
@@ -55,7 +55,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     }
 
     /// <summary>
-    /// What a monster's poison takes from her a second, before her resistance, by the tables (<see cref="MonsterMight.PoisonPerSecond"/>);
+    /// What a monster's poison takes from them a second, before their resistance, by the tables (<see cref="MonsterMight.PoisonPerSecond"/>);
     /// null: not known, the poison's length not counted.
     /// </summary>
     public Func<Monster, Difficulty, AreaId, double>? PoisonPerSecond { get; init; }
@@ -66,12 +66,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     /// </summary>
     public Func<MonsterId, Difficulty, int>? PoisonFrames { get; init; }
 
-    // How long the poison on her may still last: the longest of those near her that poison, by the tables (25 frames a second),
-    // shortened by her poison length reduction less the difficulty's penalty, 40 in Nightmare and 100 in Hell, at most 75 % (a
-    // reduction below zero lengthens it; Maxroll's "Poison Damage", the 75 % cap also Lurker Lounge). 0 when she is not poisoned.
+    // How long the poison on them may still last: the longest of those near them that poison, by the tables (25 frames a second),
+    // shortened by their poison length reduction less the difficulty's penalty, 40 in Nightmare and 100 in Hell, at most 75 % (a
+    // reduction below zero lengthens it; Maxroll's "Poison Damage", the 75 % cap also Lurker Lounge). 0 when the character is not poisoned.
 
-    // What the poison on her takes a second after her resistance: the strongest of those near her that poison (only one is
-    // known to have struck; monsters' poisons add up, Maxroll "Poison Damage"), her resistance less the difficulty's penalty,
+    // What the poison on their takes a second after their resistance: the strongest of those near them that poison (only one is
+    // known to have struck; monsters' poisons add up, Maxroll "Poison Damage"), their resistance less the difficulty's penalty,
     // 40 in Nightmare and 100 in Hell, at most 75 % (Maxroll "Resistances"). 0 when not poisoned or not known.
     internal double PoisonDrain(SurvivalContext c)
     {
@@ -96,9 +96,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         new[] { MonsterId.Andariel, MonsterId.Duriel, MonsterId.Mephisto, MonsterId.Diablo, MonsterId.BaalCrab }.ToFrozenSet();
 
     /// <summary>
-    /// The curses that multiply the damage she takes: Lower Resist (resistances down, below zero), Amplify Damage
+    /// The curses that multiply the damage the character takes: Lower Resist (resistances down, below zero), Amplify Damage
     /// (physical damage doubled), Decrepify (half as fast, more damage taken). Act 4's Oblivion Knights cast them; seen on
-    /// her 24 times in the runs of 2026-12-01 (Weaken and Life Tap too, which do not hurt a caster).
+    /// their 24 times in the runs of 2026-12-01 (Weaken and Life Tap too, which do not hurt a caster).
     /// </summary>
     public static FrozenSet<StateId> DangerousCurses { get; } =
         new[] { StateId.LowerResist, StateId.AmplifyDamage, StateId.Decrepify }.ToFrozenSet();
@@ -106,11 +106,11 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     /// <summary>The numbers reckoned with.</summary>
     public SurvivalOptions Options => _options;
 
-    /// <summary>What the controller of her life makes of <paramref name="context"/>.</summary>
+    /// <summary>What the controller of their life makes of <paramref name="context"/>.</summary>
     /// <param name="context">What is read at the check.</param>
     public VitalDemand LifeDemand(SurvivalContext context) => Demand(context, _life, r => r.LifePoints, r => r.Life);
 
-    /// <summary>What the controller of her mana makes of <paramref name="context"/>.</summary>
+    /// <summary>What the controller of their mana makes of <paramref name="context"/>.</summary>
     /// <param name="context">What is read at the check.</param>
     public VitalDemand ManaDemand(SurvivalContext context) => Demand(context, _mana, r => r.ManaPoints, _ => context.Mana);
 
@@ -135,16 +135,16 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // ----------------------------------------------------------------------------------------------- the ways out
 
-    // A rejuvenation, the way to town or out of the game, when the potions over time do not keep her alive; null with none needed.
+    // A rejuvenation, the way to town or out of the game, when the potions over time do not keep them alive; null with none needed.
     private SurvivalDecision? WayOut(SurvivalContext c, VitalDemand v)
     {
         var losing = Math.Max(v.Loss, v.Burst);
-        var around = c.EnemiesWithin(AboutHer).ToList();
+        var around = c.EnemiesWithin(AboutCharacter).ToList();
         // (Hit from further off, life falling: the Burning Souls' lightning reaches from off the screen. In the Plains of
-        // Despair she was at 2% with none within 15, hopped on, and died 10 s later.)
+        // Despair the character was at 2% with none within 15, hopped on, and died 10 s later.)
         if (around.Count == 0 && losing >= v.Max * ShotAtLoss)
             around = c.EnemiesWithin(ShotFrom).ToList();
-        // (A boss fought hit and run strikes from as far as he sees her.)
+        // (A boss fought hit and run strikes from as far as they see them.)
         var bossLoss = c.InHitAndRunLevel ? BossNear(c) : null;
         if (around.Count == 0 && bossLoss is not null)
             around = c.EnemiesWithin(BossReach).ToList();
@@ -164,7 +164,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         var best = BestHealing(c, v);
         var leftAtQuit = LifeAfter(v, Seconds(_options.QuitTakes), threat.Loss, best);
         // (Poisoned: the poison's own drain from the tables over all it has left, beyond the way out, beside a pack too: the loss
-        // seen over the poison's length counted the monsters' blows as poison and drove her out of fights she was winning, at
+        // seen over the poison's length counted the monsters' blows as poison and drove them out of fights the character was winning, at
         // 90 % run2731 04:11:40, at 72 % and 92 % in the Chaos Sanctuary run2732. The pack's blows count over the way out alone.)
         var what0 = "";
         var quit = Seconds(_options.QuitTakes);
@@ -175,32 +175,32 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             (leftAtQuit, what0, poisonDrain) = (afterPoison, $", poisoned for up to {poisonLeft:F0} s more at {drain:F0} a second", drain);
         var what = $"{v.Percent:F0}% life, losing {losing:F0} a second with {around.Count} monsters about{threat.Why}{what0}";
 
-        // A hop out of them, to a spot clear of them all, and her potions drunk there: the first way out while she has potions,
-        // faster than a portal and nothing given back as leaving the game does. Only when she outlives the hops: only the first
+        // A hop out of them, to a spot clear of them all, and their potions drunk there: the first way out while the character has potions,
+        // faster than a portal and nothing given back as leaving the game does. Only when the character outlives the hops: only the first
         // is cast among them, the second from a landing clear of them.
         // (The user, 15 December 2026: "Teleporting away should be faster than town portaling. So that should always be the first
         // choice when there are potions left, and there is a spot that is far away from monsters to teleport to in one or two
-        // hops." Runs 2777 and 2778: 20 game leaves and 9 town trips at 30-50 %, cursed among Oblivion Knights, her belt full.)
-        // (Only while she outlives the hop and the way out of the game after it, should the landing not be clear of what hits
-        // her: a hop that left her only just alive died at the landing, run2946 00:42:54, at 41 % losing 327 a second to a
+        // hops." Runs 2777 and 2778: 20 game leaves and 9 town trips at 30-50 %, cursed among Oblivion Knights, their belt full.)
+        // (Only while the character outlives the hop and the way out of the game after it, should the landing not be clear of what hits
+        // them: a hop that left them only just alive died at the landing, run2946 00:42:54, at 41 % losing 327 a second to a
         // lightning-enchanted Misshapen whose bolts reach past any landing; leaving the game at 32 % losing 419 a second came
         // through, 01:20:10.)
-        // (Also with no potion left: clear of them she is no longer hemmed in, and the rules decide again from there; leaving
-        // brings the whole level back. Out of potions and hemmed in at the Hellforge she left the game at 76 % losing 14 a
+        // (Also with no potion left: clear of them the character is no longer hemmed in, and the rules decide again from there; leaving
+        // brings the whole level back. Out of potions and hemmed in at the Hellforge the character left the game at 76 % losing 14 a
         // second, run3534 12:37:23, and the next try met Hephasto's whole pack again.)
         SurvivalDecision? HopAway(string why) =>
             LifeAfter(v, Seconds(_options.HopAwayTakes + _options.QuitTakes), threat.Loss, best) > 0 && c.SafeLanding() is { } to
-                ? new SurvivalDecision(SurvivalAction.HopAway, $"{why}: a teleport clear of them{(InBelt(c, PotionType.Healing).Any() || InBelt(c, PotionType.Rejuvenation).Any() ? ", her potions drunk there" : "")}.") { Landing = to }
+                ? new SurvivalDecision(SurvivalAction.HopAway, $"{why}: a teleport clear of them{(InBelt(c, PotionType.Healing).Any() || InBelt(c, PotionType.Rejuvenation).Any() ? ", their potions drunk there" : "")}.") { Landing = to }
                 : null;
 
         if (c.Retreating)
         {
             // On the way to town: out of the game if it gets that close all the same.
-            // (On the way to her own portal standing in a boss's level, a few steps or one teleport: on down to a few percent,
-            // since leaving the game gives the boss all his life back.)
+            // (On the way to their own portal standing in a boss's level, a few steps or one teleport: on down to a few percent,
+            // since leaving the game gives the boss all their life back.)
             var kept = PortalClose(c) ? v.Max * _options.BlowBesideOwnPortal / 100 : threat.Blow;
-            // The blow kept for is one on the way, by the portal: weighed against what she has when it stands, not after the
-            // poison's whole length, which runs on in town where nothing strikes; the poison has only to leave her alive.
+            // The blow kept for is one on the way, by the portal: weighed against what the character has when it stands, not after the
+            // poison's whole length, which runs on in town where nothing strikes; the poison has only to leave them alive.
             // (Run3814, 18:47:22, 21 December 2026: at 43 % losing 9 a second, poisoned for 40 s more at 1 a second, "the
             // portal would be too late", and the game left, the Radament's Sewers and their killed monsters with it.)
             if (leftWithoutPoison >= kept && leftAtQuit > 0)
@@ -210,7 +210,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         }
 
         // The bot itself held up (the machine busy, a stall): what it does comes a second or more late, and between two looks at
-        // her life she dies from three quarters of it. Out of the fight while there is the time: by portal when she lives till it
+        // their life the character dies from three quarters of it. Out of the fight while there is the time: by portal when the character lives till it
         // stands even held up as much again, else out of the game. (The way back out of town waits for it to be over.)
         if (c.HeldUp > TimeSpan.Zero)
         {
@@ -220,16 +220,16 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
                 : new SurvivalDecision(SurvivalAction.LeaveGame, $"{what}; {late}: out of the game{Rejuvenations(c)}.");
         }
 
-        // Beside a boss in a hit-and-run level, her portal standing or a scroll for a new one: the way to town, judged by what
-        // such a boss does to her while she takes it. It costs a walk, and the boss keeps what he lost.
+        // Beside a boss in a hit-and-run level, their portal standing or a scroll for a new one: the way to town, judged by what
+        // such a boss does to them while the character takes it. It costs a walk, and the boss keeps what they lost.
         if (bossLoss is { } hard && (c.OwnPortalDistance <= 400 || c.TownPortals > 0)
             && LifeAfter(v, WayToTown(c), hard / 100.0 * v.Max, best) is var afterWay && afterWay < v.Max * _options.BossBlow / 100)
         {
-            // (What the rule weighed, to be held against what the next seconds took: it sent her to town from every seal boss at
+            // (What the rule weighed, to be held against what the next seconds took: it sent them to town from every seal boss at
             // 65 to 73 %, run2773 08:01:46 and 08:03:03, and no seal boss died.)
             what += string.Create(System.Globalization.CultureInfo.InvariantCulture,
                 $" (weighed: the way to town {WayToTown(c):0.0} s, {Math.Max(Math.Max(v.Loss, v.Burst), hard / 100.0 * v.Max):0} a second over it (seen {v.Loss:0}, burst {v.Burst:0}, the boss {hard / 100.0 * v.Max:0}), {afterWay:0} left after it, {v.Max * _options.BossBlow / 100:0} kept)");
-            // (A rejuvenation in the belt first, whatever her life: it heals at once, and the walk to town gives the boss the time
+            // (A rejuvenation in the belt first, whatever their life: it heals at once, and the walk to town gives the boss the time
             // to heal. run2777 09:12:31: to town at 61 % from a seal boss with 4 rejuvenations in the belt; no seal boss died at
             // 65-73 % either, run2773.)
             if (Rejuvenate($"a boss near, {what}") is { } instead)
@@ -237,11 +237,11 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             if (HopAway($"A boss near, {what}") is { } away)
                 return away;
             return LifeAfter(v, WayToTown(c), 0, best) > 0
-                ? new SurvivalDecision(SurvivalAction.Retreat, $"A boss near, {what}: to town through her portal (the boss stays hurt).")
-                : new SurvivalDecision(SurvivalAction.LeaveGame, $"A boss near, {what}: the way to her portal is too long{Rejuvenations(c)}.");
+                ? new SurvivalDecision(SurvivalAction.Retreat, $"A boss near, {what}: to town through their portal (the boss stays hurt).")
+                : new SurvivalDecision(SurvivalAction.LeaveGame, $"A boss near, {what}: the way to their portal is too long{Rejuvenations(c)}.");
         }
 
-        // The next second may be her last: what hits her takes more than she has before any potion over time acts.
+        // The next second may be their last: what hits their takes more than the character has before any potion over time acts.
         // (A rejuvenation is drunk while there is still the time to leave once it shows, should it not be enough.)
         if (LifeAfter(v, Seconds(_options.QuitTakes + _options.RejuvenationShows), threat.Loss, best) < threat.Blow && Rejuvenate(what) is { } drink)
             return drink;
@@ -249,16 +249,16 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         {
             if (HopAway(what) is { } away)
                 return away;
-            // Her own portal standing a few steps or one teleport off in a boss's level, when she lives till she is through it: into
+            // Their own portal standing a few steps or one teleport off in a boss's level, when the character lives till the character is through it: into
             // it (the boss stays hurt, what was killed stays dead), not out of the game. (In the Chaos Sanctuary five flights of
-            // runs 2670 to 2673 left the game with her portal standing at the entrance, and each brought everything back.)
-            // Not a new one: it takes two seconds to open, too long this low (at 24% among nine in Andariel's level, she was at 3%
+            // runs 2670 to 2673 left the game with their portal standing at the entrance, and each brought everything back.)
+            // Not a new one: it takes two seconds to open, too long this low (at 24% among nine in Andariel's level, the character was at 3%
             // before it stood).
             if (PortalClose(c) && LifeAfter(v, WayToStandingPortal(c) ?? 0, 0, best) >= v.Max * _options.BlowBesideOwnPortal / 100)
-                return new SurvivalDecision(SurvivalAction.Retreat, $"{what}; to town through her portal (the boss stays hurt).");
-            // Only the poison's seconds still to come put her under (the blows about her she outlives): a town's healer cures it,
+                return new SurvivalDecision(SurvivalAction.Retreat, $"{what}; to town through their portal (the boss stays hurt).");
+            // Only the poison's seconds still to come put them under (the blows about them the character outlives): a town's healer cures it,
             // and a portal keeps what was killed dead. (At the Hellforge, run3557 16:27:04: 67 % life, one monster about, no healing
-            // potion left, poisoned for 28 s at 12 a second: she left the game, and the next try met Hephasto's whole pack again.)
+            // potion left, poisoned for 28 s at 12 a second: the character left the game, and the next try met Hephasto's whole pack again.)
             if (poisonDrain > 0 && leftWithoutPoison >= threat.Blow && (PortalClose(c) || c.TownPortals > 0)
                 && LifeAfter(v, WayToTown(c), threat.Loss + poisonDrain, best) >= threat.Blow)
                 return new SurvivalDecision(SurvivalAction.Retreat, $"{what}: to town to be cured, by portal (what was killed stays dead).") { FleeToTown = true };
@@ -268,7 +268,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // The potions do not keep up, and have not for a second: to town by portal while there is the time for it, healed there
         // and back through it, so what was killed stays dead (leaving the game brings the whole level back, and the next try
         // meets the same pack). Not twice within a minute: then on till the game has to be left.
-        // (With her own portal standing in an act boss's level, any time: a walk into it, and back through it to wear him down.)
+        // (With their own portal standing in an act boss's level, any time: a walk into it, and back through it to wear them down.)
         if (v.NeededAllAlong > Math.Max(v.Working.Rate, best)
             && LifeAfter(v, WayToTown(c) + Seconds(_options.PortalSlack), threat.Loss, best) < threat.Blow
             && !InBelt(c, PotionType.Rejuvenation).Any()) // (one heals at once: it is kept till the rule above drinks it)
@@ -282,28 +282,28 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         return null;
     }
 
-    // Her life after that long: what the potions at work and the best one in the belt give by then, less what she loses: what
+    // Their life after that long: what the potions at work and the best one in the belt give by then, less what the character loses: what
     // was measured, what monsters are taken to do before they did it, or one more second like the worst of late.
     private double LifeAfter(VitalDemand v, double seconds, double expectedLoss, double best) =>
         v.Points + v.Working.In(seconds) + Math.Max(0, best - v.Working.Rate) * Math.Max(0, seconds - Seconds(_options.Life.Onset))
         - Math.Max(Math.Max(Math.Max(v.Loss, v.Burst), expectedLoss) * seconds, v.Burst);
 
-    // The most she is given a second with one more of the belt's potions at work; 0 with none.
+    // The most the character is given a second with one more of the belt's potions at work; 0 with none.
     private double BestHealing(SurvivalContext c, VitalDemand v) =>
         InBelt(c, PotionType.Healing).Select(p => v.Working.With(p.Effect).Rate).DefaultIfEmpty(0).Max();
 
     private static string Healing(VitalDemand v, double best) =>
         best <= 0 && v.Working.Rate <= 0 ? "no healing potion left"
         : best <= 0 ? $"no healing potion left but the {v.Working.Rate:F0} a second at work"
-        : $"the best she can drink heals {Math.Max(best, v.Working.Rate):F0} a second";
+        : $"the best the character can drink heals {Math.Max(best, v.Working.Rate):F0} a second";
 
     // What the monsters about are taken to do: a second's loss, and the hardest blow (points).
     private (double Loss, double Blow, string Why) ThreatOf(SurvivalContext c, IReadOnlyCollection<Monster> around, double max)
     {
         double loss = _options.ExpectedLoss.For(c.Difficulty), blow = _options.HardestBlow.For(c.Difficulty);
         var why = "";
-        // Cursed with one that multiplies what she takes, and a monster close.
-        // (Only those within 10 count to the crowd: the user saw her leave cursed with the pack far off, every monster about
+        // Cursed with one that multiplies what the character takes, and a monster close.
+        // (Only those within 10 count to the crowd: the user saw their leave cursed with the pack far off, every monster about
         // counted as if it could strike through the curse.)
         var close = around.Where(m => c.Position.DistanceTo(m.Position) <= CurseReach).ToList();
         if (c.States.Any(DangerousCurses.Contains) && close.Count > 0 && CurseMarginFor(close) is > 0 and var margin)
@@ -312,7 +312,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             why += $", cursed ({close.Count} of {around.Count} within {CurseReach})";
         }
 
-        // Hemmed in: their blows break off a cast that would get her out. For a build that fights from afar only: the others
+        // Hemmed in: their blows break off a cast that would get them out. For a build that fights from afar only: the others
         // stand in the pack they fight.
         if (c.Difficulty is Difficulty.Nightmare or Difficulty.Hell && FightsFromAfar(c) && c.EnemiesWithin(HemmedInWithin).Count() >= HemmedInBy)
         {
@@ -331,34 +331,34 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         return bosses.Count == 0 ? null : bosses.Any(m => ActBosses.Contains(m.Class)) ? _options.ActBossLoss : _options.SuperUniqueLoss;
     }
 
-    // How long she is under their blows on the way to town: through her own portal where she fights from it, else a new one.
+    // How long the character is under their blows on the way to town: through their own portal where the character fights from it, else a new one.
     private double WayToTown(SurvivalContext c)
     {
         var opened = Seconds(_options.PortalTakes);
         return WayToStandingPortal(c) is not { } standing ? opened : c.TownPortals > 0 ? Math.Min(standing, opened) : standing;
     }
 
-    // The same through her own portal standing in a hit-and-run level, on foot or by one teleport; null with none.
+    // The same through their own portal standing in a hit-and-run level, on foot or by one teleport; null with none.
     private double? WayToStandingPortal(SurvivalContext c) =>
         !c.InHitAndRunLevel || c.OwnPortalDistance is not { } steps ? null
         : Math.Min(steps / _options.RunSpeed, c.OwnPortalOneHopOff ? Seconds(_options.HopTakes) : double.PositiveInfinity) + Seconds(_options.StandingPortalTakes);
 
     private static bool PortalClose(SurvivalContext c) => c.InHitAndRunLevel && (c.OwnPortalDistance <= StepsToOwnPortal || c.OwnPortalOneHopOff);
 
-    // The weakest rejuvenation in the belt that brings her out of danger, else the strongest; null with none.
+    // The weakest rejuvenation in the belt that brings them out of danger, else the strongest; null with none.
     private Item? RejuvenationFor(SurvivalContext c, VitalDemand v, double losing)
     {
         var potions = InBelt(c, PotionType.Rejuvenation).OrderBy(p => p.Effect.AtOnce).ToList();
-        // (Out of danger: above half her life, after two seconds more of what she loses.)
+        // (Out of danger: above half their life, after two seconds more of what the character loses.)
         var wanted = v.Max / 2 + 2 * losing - v.Points;
         var enough = potions.FindIndex(p => v.Max * p.Effect.AtOnce / 100 >= wanted);
         return potions.Count == 0 ? null : potions[enough < 0 ? ^1 : enough].Potion;
     }
 
-    // How near a monster strikes through her curse soon.
+    // How near a monster strikes through their curse soon.
     private const int CurseReach = 10;
 
-    // How much more is kept while cursed: by how many there are to hit her through it, and whether one hits hard alone.
+    // How much more is kept while cursed: by how many there are to hit them through it, and whether one hits hard alone.
     private int CurseMarginFor(IReadOnlyCollection<Monster> about) =>
         about.Count >= _options.CurseCrowd || about.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion) ? _options.CurseMargin
         : about.Count * 2 >= _options.CurseCrowd ? _options.CurseMargin / 2
@@ -374,7 +374,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         var caster = UsesMana(c);
         var mana = ManaDemand(c);
         // A caster nearly out of mana cannot fight back at all: mana before healing while life holds (at 1% mana with
-        // life near 70% she drank healing, walked up to the High Council without a spell, and died).
+        // life near 70% the character drank healing, walked up to the High Council without a spell, and died).
         var dry = fighting && c.Mana < ManaFirstBelow;
         if (dry && caster && c.Life >= 50 && Choose(c, _mana, PotionType.Mana, mana) is { } first)
             return first;
@@ -391,12 +391,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         if (!dry || !caster || mana.Working.Rate > 0 || InBelt(c, PotionType.Mana).Any())
             return SurvivalDecision.Continue;
         // No mana potion left at all: a caster cannot fight, so a rejuvenation (it fills mana too), of those beyond the ones kept
-        // for her life. (In the City of the Damned two went so in nine seconds at 97% and 100% life, the only two she had.)
-        if (c.Now - c.Timers.LastRejuvenation > TimeSpan.FromSeconds(3) && InBelt(c, PotionType.Rejuvenation).Count() > KeptForHerLife && RejuvenationFor(c, life, 0) is { } both)
+        // for their life. (In the City of the Damned two went so in nine seconds at 97% and 100% life, the only two the character had.)
+        if (c.Now - c.Timers.LastRejuvenation > TimeSpan.FromSeconds(3) && InBelt(c, PotionType.Rejuvenation).Count() > KeptForOwnLife && RejuvenationFor(c, life, 0) is { } both)
             return new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no mana potion left") { BeltPotion = both, Emergency = true, Need = PotionType.Mana };
         // Nothing to drink for it and no monster near: mana comes back on its own (wait for it). With monsters near, on: want
-        // of mana alone is nothing to leave for; her life is, by its own controller.
-        // (Not while she is being hit, nor with a monster within 20: Death Maulers reach further than 10, and she stood
+        // of mana alone is nothing to leave for; their life is, by its own controller.
+        // (Not while the character is being hit, nor with a monster within 20: Death Maulers reach further than 10, and the character stood
         // in this wait 24 s among them, 55% to dead, no potion drunk.)
         // (Not one whose weapon fights on here: a Warlock of level 3 stood 25 s in the Den of Evil for mana, run3608 19
         // December 2026, whose dagger killed a Fallen a round.)
@@ -405,7 +405,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // Among them with none to cast and nothing to drink for it, one whose weapon does not fight on here: to town by portal
         // for mana potions, what was killed staying dead, not stood among them unable to fight back. Not twice within a minute,
         // as the flight to heal. (Run3815, 19:00:21-19:00:54, 21 December 2026: Kessra, a Trap Assassin of level 14, at 0 to
-        // 3 mana of 71 for 33 s in Radament's Sewers, "no shot" at Radament with 10 monsters about, her life 77% to 35%, then
+        // 3 mana of 71 for 33 s in Radament's Sewers, "no shot" at Radament with 10 monsters about, their life 77% to 35%, then
         // the game left and the Sewers came back whole, five tries in 15 minutes.)
         // (A weapon that fights on fights one at a time: a build from afar does not walk into a pack to swing. Run3816,
         // 19:47:20-19:47:26: at 1 mana among 5 to 9 Burning Dead in Tal Rasha's Tomb, "not walking into them", no swing.)
@@ -416,11 +416,11 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         return SurvivalDecision.Continue;
     }
 
-    /// <summary>The monsters within 20 among which a caster's weapon no longer stands in for her mana.</summary>
+    /// <summary>The monsters within 20 among which a caster's weapon no longer stands in for their mana.</summary>
     public const int DryAmongPack = 3;
 
     // The weakest potion of the belt that, with those at work, gives what is needed; the strongest when none does; null when
-    // what works already will do, or nothing she has gives more.
+    // what works already will do, or nothing the character has gives more.
     private SurvivalDecision? Choose(SurvivalContext c, VitalController controller, PotionType kind, VitalDemand v)
     {
         var settings = controller.Settings;
@@ -433,7 +433,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         var choices = InBelt(c, kind)
             .Select(p => (p.Potion, p.Effect, v.Working.With(p.Effect).Rate))
             .Where(p => nearlyOver || p.Rate >= running * (1 + settings.WorthMore))
-            // (None wasted: what it gives has room, the loss while it works with it, unless she is low already.)
+            // (None wasted: what it gives has room, the loss while it works with it, unless the character is low already.)
             .Where(p => v.Percent < settings.DrinkBelow || p.Effect.Amount <= missing + v.Loss * p.Effect.Seconds / 2)
             .OrderBy(p => p.Rate).ToList();
         if (choices.Count == 0)
@@ -450,7 +450,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             $"{NameOf(potion)}, losing {v.Loss:F0} {of} a second, needs {v.Needed:F0}: {strength}") { Need = kind, BeltPotion = potion };
     }
 
-    // The potions of a kind she can drink with a key now, and what each gives her.
+    // The potions of a kind the character can drink with a key now, and what each gives them.
     // On a way out: the rejuvenations in the belt, none in reach of a key told (one left there at 33 % in the Chaos Sanctuary,
     // run2735 05:34:51, is to be explained). Empty with none in the belt.
     private string Rejuvenations(SurvivalContext c)
@@ -474,11 +474,11 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     {
         // Poisoned and hurt (Andariel's breath, a spider's bite): an antidote from the inventory, which cures it and
         // resists poison for 30 seconds; one at a time.
-        // Also, whatever the states read, when a boss whose hits poison (Andariel) is near and she is hurt: the
+        // Also, whatever the states read, when a boss whose hits poison (Andariel) is near and the character is hurt: the
         // antidote's resistance takes most of the poison before it lands.
         var poisoned = c.States.Contains(StateId.Poison);
         var poisonBoss = c.Life < 90 && c.EnemiesWithin(12).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && _poisons(m.Class));
-        // (For poison alone, one in the inventory only with nothing near: the panel opened for it, she stands still for over a
+        // (For poison alone, one in the inventory only with nothing near: the panel opened for it, the character stands still for over a
         // second. Run 2636: 71% beside ten monsters in the Sewers, the panel opened, dead before it closed; in 742 runs' logs
         // 32 of 148 antidotes were followed by a death or a flight from the game within 8 s. The belt's healing goes on.)
         var antidoteAtHand = c.Belt.FindPotion(PotionType.Antidote) is not null || !c.EnemiesWithin(AntidoteClearOf).Any();
@@ -486,7 +486,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             return new SurvivalDecision(SurvivalAction.DrinkAntidote, poisoned ? "poisoned" : "a poisoning boss near") { BeltPotion = c.Belt.FindPotion(PotionType.Antidote) };
 
         // Duriel (or another boss with a cold aura or cold blows) close: a thawing potion, which resists cold for a while
-        // (half his Holy Freeze's and his blows' cold), drunk again once its state is gone.
+        // (half their Holy Freeze's and their blows' cold), drunk again once its state is gone.
         if (!c.States.Contains(StateId.Thawing) && c.Now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
             && c.EnemiesWithin(20).Any(m => m.Class is MonsterId.Duriel) && HasPotion(c, PotionType.Thawing))
             return new SurvivalDecision(SurvivalAction.DrinkThawing, "Duriel near") { BeltPotion = c.Belt.FindPotion(PotionType.Thawing) };
@@ -495,10 +495,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // ----------------------------------------------------------------------------------------------- gold farming
 
-    // Gold farming with no healing potion left in the belt: to town to be healed for nothing once half her life is gone (close
+    // Gold farming with no healing potion left in the belt: to town to be healed for nothing once half their life is gone (close
     // to dying the ways out above have it already).
     // (Out of mana alone is no reason to leave: a mana potion carried is drunk, and with no monster near the mana comes
-    // back on its own in less time than a new game takes. Before, she left at 87% life with nothing in sight to flee, 600
+    // back on its own in less time than a new game takes. Before, the character left at 87% life with nothing in sight to flee, 600
     // games in two days of it.)
     private SurvivalDecision FarmWithoutHealing(SurvivalContext c)
     {
@@ -541,13 +541,13 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     private static bool HasPotion(SurvivalContext c, PotionType type) =>
         c.Belt.FindPotion(type) is not null || c.Carried.Any(i => i.Location == ItemLocation.Inventory && i.IsPotionOf(type));
 
-    // How far off what shoots at her may be, and what share of her life lost a second says that something does.
+    // How far off what shoots at them may be, and what share of their life lost a second says that something does.
     // (The context's enemies are read that far out: the SurvivalContextReader.)
     internal const int ShotFrom = 45;
     private const double ShotAtLoss = 0.05;
 
-    // The monsters that near can strike her within the second.
-    private const int AboutHer = 15;
+    // The monsters that near can strike them within the second.
+    private const int AboutCharacter = 15;
 
     // How near a boss counts for the hit and run.
     private const int BossReach = 30;
@@ -555,14 +555,14 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     // How many that near are too many to fight or hop out of.
     private const int HemmedInBy = 6, HemmedInWithin = 5;
 
-    // Her own portal a few steps off.
+    // Their own portal a few steps off.
     private const int StepsToOwnPortal = 40;
 
-    // Below half her life a rejuvenation (35% at the least) fits whole.
+    // Below half their life a rejuvenation (35% at the least) fits whole.
     private const double RejuvenateBelow = 50;
 
     // The rejuvenations in the belt never drunk for mana alone, nor given to the mercenary.
-    internal const int KeptForHerLife = 2;
+    internal const int KeptForOwnLife = 2;
 
     // A caster with less mana than this cannot fight.
     private const int ManaFirstBelow = 15;
@@ -573,6 +573,6 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     // No enemy nearer than this while an antidote is taken from the inventory (an archer's shot reaches that far).
     private const int AntidoteClearOf = 25;
 
-    // Her life (and mana) in points where only the percent is known.
+    // Their life (and mana) in points where only the percent is known.
     private const double UnknownMax = 700;
 }

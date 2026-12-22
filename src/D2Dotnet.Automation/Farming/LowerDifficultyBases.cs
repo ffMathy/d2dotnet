@@ -18,27 +18,27 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Farming;
 
 /// <summary>What a <see cref="LowerDifficultyBases"/> trip is for: the runeword, and the kinds it is wanted in with what it would add in each.</summary>
-/// <param name="Runeword">The runeword her runes make.</param>
-/// <param name="Kinds">The base kinds, with the gain (weighed for the difficulty she plays).</param>
+/// <param name="Runeword">The runeword their runes make.</param>
+/// <param name="Kinds">The base kinds, with the gain (weighed for the difficulty the character plays).</param>
 public sealed record BaseTripTarget(RunewordInfo Runeword, IReadOnlyDictionary<ItemId, double> Kinds);
 
 /// <summary>The ways a plain base gets its sockets on a <see cref="LowerDifficultyBases"/> trip.</summary>
-/// <param name="Larzuk">Whether his reward waits in the lower difficulty.</param>
-/// <param name="Gems">The perfect gems she has, by kind.</param>
+/// <param name="Larzuk">Whether their reward waits in the lower difficulty.</param>
+/// <param name="Gems">The perfect gems the character has, by kind.</param>
 public sealed record SocketWays(bool Larzuk, IReadOnlyDictionary<ItemId, int> Gems);
 
 /// <summary>
-/// A base for a runeword of hers bought in the shops of the difficulty below, when this one's show nothing but magic gear
-/// (Nightmare's at level 65): a short game there for the shops only, no quest and no fight, Larzuk's sockets put in when his reward
+/// A base for a runeword of theirs bought in the shops of the difficulty below, when this one's show nothing but magic gear
+/// (Nightmare's at level 65): a short game there for the shops only, no quest and no fight, Larzuk's sockets put in when their reward
 /// waits there, and back. What has the sockets already is taken first; a plain one only while there is a way to give it exactly
 /// the sockets wanted (see <see cref="Choose"/>).
 /// </summary>
 public sealed partial class LowerDifficultyBases : IActivity
 {
-    /// <summary>What the runeword must add to her set for a trip of some minutes.</summary>
+    /// <summary>What the runeword must add to their set for a trip of some minutes.</summary>
     public const double WorthTheTrip = 50;
 
-    /// <summary>A trip that brought nothing is not made again before this, unless she has a perfect gem for the cube since.</summary>
+    /// <summary>A trip that brought nothing is not made again before this, unless the character has a perfect gem for the cube since.</summary>
     public static readonly TimeSpan Between = TimeSpan.FromHours(2);
 
     private readonly GameReader _reader;
@@ -59,15 +59,15 @@ public sealed partial class LowerDifficultyBases : IActivity
     private DateTimeOffset _targetAt = DateTimeOffset.MinValue;
 
     /// <summary>The trips.</summary>
-    /// <param name="reader">What she owns, her gold and the quests of the game she is in.</param>
+    /// <param name="reader">What the character owns, their gold and the quests of the game the character is in.</param>
     /// <param name="clock">The waits and the time.</param>
     /// <param name="data">What each vendor sells, and the sockets a kind can have.</param>
     /// <param name="shops">The shops opened, their goods, the purchases.</param>
-    /// <param name="runewords">What her runes make.</param>
+    /// <param name="runewords">What their runes make.</param>
     /// <param name="hunter">The record of what each vendor was seen with.</param>
-    /// <param name="roles">Her, the town and the dialogs.</param>
+    /// <param name="roles">Them, the town and the dialogs.</param>
     /// <param name="traveler">The way between the towns.</param>
-    /// <param name="waypoints">The acts she has been in.</param>
+    /// <param name="waypoints">The acts the character has been in.</param>
     /// <param name="games">The game in the lower difficulty, and the one back.</param>
     /// <param name="anvil">Larzuk's sockets.</param>
     /// <param name="ui">The panels' clicks.</param>
@@ -114,7 +114,7 @@ public sealed partial class LowerDifficultyBases : IActivity
     public Readiness Readiness(ActivityContext context) => Activities.Readiness.Ready;
 
     /// <summary>
-    /// True in Normal, short of gold, between two trips, with no runeword worth one, a base for it in her bag, or while a shop of
+    /// True in Normal, short of gold, between two trips, with no runeword worth one, a base for it in their bag, or while a shop of
     /// this difficulty may still have a plain one.
     /// </summary>
     public bool IsDone(ActivityContext context)
@@ -152,12 +152,12 @@ public sealed partial class LowerDifficultyBases : IActivity
         .Where(i => i.IsOwned && SocketRules.Recipes.Any(r => r.Gem == i.Class))
         .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
 
-    // The vendors of gear in the towns she has reached (or in any).
+    // The vendors of gear in the towns the character has reached (or in any).
     private List<(AreaId Town, ActId Act, MonsterId Vendor)> Vendors(bool anyTown) => TownNpcs.All.Where(t => anyTown || _waypoints.HasBeenInAct(t.Act, _roles.Act.Act.Act))
         .SelectMany(t => t.GearShops.Select(v => (t.Town, t.Act, v))).ToList();
 
     /// <summary>
-    /// The item level of a shop's goods: her level and five more, in Normal at most 12, 20, 28, 36 and 45 by act.
+    /// The item level of a shop's goods: their level and five more, in Normal at most 12, 20, 28, 36 and 45 by act.
     /// </summary>
     // (https://classic.battle.net/diablo2exp/basics/vendors.shtml and the item generation guides agree; the game's memory does not
     // show an item's level.)
@@ -166,7 +166,7 @@ public sealed partial class LowerDifficultyBases : IActivity
 
     /// <summary>
     /// What to buy of a shop's goods for <paramref name="target"/>: the best one that has its sockets already; else plain ones,
-    /// as many as there are ways to give them exactly those: one for Larzuk (he gives the most the item can have), and one
+    /// as many as there are ways to give them exactly those: one for Larzuk (they give the most the item can have), and one
     /// for each perfect gem whose recipe gives them at even odds.
     /// </summary>
     /// <param name="data">The sockets each kind can have.</param>
@@ -196,7 +196,7 @@ public sealed partial class LowerDifficultyBases : IActivity
         return chosen;
     }
 
-    /// <summary>The trip: a game in the difficulty below, its shops, Larzuk when his reward waits, and a game in this one again.</summary>
+    /// <summary>The trip: a game in the difficulty below, its shops, Larzuk when their reward waits, and a game in this one again.</summary>
     public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -215,7 +215,7 @@ public sealed partial class LowerDifficultyBases : IActivity
         var (home, lower, gem) = (Here, Here - 1, HasGem(target.Kinds.Keys));
         _targetAt = DateTimeOffset.MinValue;
         Keep(Now + Between, gem);
-        Log(_logger, $"The shops of {home} have only magic gear for her: to {lower}'s for a base for {target.Runeword.Name} "
+        Log(_logger, $"The shops of {home} have only magic gear for them: to {lower}'s for a base for {target.Runeword.Name} "
                      + $"({string.Join(", ", target.Kinds.OrderByDescending(k => k.Value).Select(k => $"{_data.Items.Find(k.Key)?.Name?.Trim()} {k.Value:+0}"))}).");
         using var reason = context.Reporter.Because($"{home}'s shops have only magic gear, and {target.Runeword.Name} needs a plain base: {lower}'s shops have those");
         try
@@ -282,12 +282,12 @@ public sealed partial class LowerDifficultyBases : IActivity
                     continue;
                 _roles.Proof.Proof($"a base for {target.Runeword.Name} bought");
                 var mine = Carried().Where(i => bought.Contains(i.Class) && before.TrueForAll(b => b.Id != i.Id)).ToList();
-                if (ways.Larzuk && mine.Find(i => !i.IsSocketed && _data.SocketRules.Cap(i.Info!, ShopItemLevel(difficulty, act, level)) == sockets) is { } forHim)
+                if (ways.Larzuk && mine.Find(i => !i.IsSocketed && _data.SocketRules.Cap(i.Info!, ShopItemLevel(difficulty, act, level)) == sockets) is { } forThem)
                 {
                     await _roles.Bus.InvokeAsync(new Navigation.TravelTo(AreaId.Harrogath), cancellationToken).ConfigureAwait(false);
-                    await Steps.MarkAsync($"Larzuk's sockets in the {forHim.Info?.Name?.Trim()}", cancellationToken).ConfigureAwait(false);
-                    var given = await _anvil.AnvilAsync(QuestId.Act5SiegeOnHarrogath, MonsterId.Larzuk, "Larzuk's sockets", i => i.Id == forHim.Id, cancellationToken).ConfigureAwait(false);
-                    Log(_logger, given ? $"Larzuk put sockets in the {forHim.Info?.Name?.Trim()} for {target.Runeword.Name}." : "Larzuk took no base.");
+                    await Steps.MarkAsync($"Larzuk's sockets in the {forThem.Info?.Name?.Trim()}", cancellationToken).ConfigureAwait(false);
+                    var given = await _anvil.AnvilAsync(QuestId.Act5SiegeOnHarrogath, MonsterId.Larzuk, "Larzuk's sockets", i => i.Id == forThem.Id, cancellationToken).ConfigureAwait(false);
+                    Log(_logger, given ? $"Larzuk put sockets in the {forThem.Info?.Name?.Trim()} for {target.Runeword.Name}." : "Larzuk took no base.");
                     _roles.Proof.Proof("Larzuk's sockets");
                 }
 
@@ -295,16 +295,16 @@ public sealed partial class LowerDifficultyBases : IActivity
             }
         }
 
-        Log(_logger, $"No base for {target.Runeword.Name} in {difficulty}'s shops that she could use now.");
+        Log(_logger, $"No base for {target.Runeword.Name} in {difficulty}'s shops that the character could use now.");
     }
 
     private List<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 
-    // ---- When the next trip is due, and whether she had a perfect gem at the last one ----
+    // ---- When the next trip is due, and whether the character had a perfect gem at the last one ----
 
     private (DateTimeOffset Next, bool HadGem)? _kept;
 
-    private StoreKey Key() => StoreKey.ForCharacterDifficulty("next-base-trip", _reader.ReadMainPlayer()?.Name is { Length: > 0 } her ? her : "unknown", Here);
+    private StoreKey Key() => StoreKey.ForCharacterDifficulty("next-base-trip", _reader.ReadMainPlayer()?.Name is { Length: > 0 } character ? character : "unknown", Here);
 
     private (DateTimeOffset Next, bool HadGem) Kept()
     {

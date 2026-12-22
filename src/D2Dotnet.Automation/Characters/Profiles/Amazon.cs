@@ -7,26 +7,26 @@ public static partial class Profiles
 {
     /// <summary>
     /// A Javazon, levelled as the guides have it (section 6.2's row, from Maxroll's Amazon leveling guide, read 2026-12-11):
-    /// Fire Arrow from 2 (with a bow when she finds one), Poison Javelin at 6 to 10 thrown from her javelins, Exploding
+    /// Fire Arrow from 2 (with a bow when the character finds one), Poison Javelin at 6 to 10 thrown from their javelins, Exploding
     /// Arrow with a bow from 12 to 31; at 38 in Nightmare (where fire immunes stop the arrows) the Den of Evil's reset into
     /// Lightning Fury and Charged Strike with Pierce and the dodges, thrown from javelins with a shield, then Lightning Fury,
     /// Charged Strike, Lightning Bolt and Power Strike maxed. A Wand of Lower Resistance on the weapon swap from Nightmare
-    /// and level 30, cast at a monster her element does not hurt; else it is left to the mercenary. [Preview] until a live
+    /// and level 30, cast at a monster their element does not hurt; else it is left to the mercenary. [Preview] until a live
     /// run proves it (stage 47's deferred check).
     /// </summary>
     /// <remarks>
     /// (Stage 47 of the architecture's migration. Departures from the guide, and why: the attack table is today's list shape by
-    /// phase (the table takes the strongest she has 4 points in, or as many as the best has, of those her weapon casts), so
-    /// before Exploding Arrow her javelins throw Poison Javelin and a bow shoots Fire Arrow; the weapon she wants is the one
-    /// her first attack with points is cast with (GearEvaluator.WeaponsWanted: a bow for Fire Arrow at 2 to 5 and Exploding
-    /// Arrow, javelins for Poison Javelin and Lightning Fury, each once it is an attack she plays: 4 points, or as many as the
-    /// one she has most in), so a found bow replaces the javelins at 2 and javelins come back once Poison Javelin is played,
+    /// phase (the table takes the strongest the character has 4 points in, or as many as the best has, of those their weapon casts), so
+    /// before Exploding Arrow their javelins throw Poison Javelin and a bow shoots Fire Arrow; the weapon the character wants is the one
+    /// them first attack with points is cast with (GearEvaluator.WeaponsWanted: a bow for Fire Arrow at 2 to 5 and Exploding
+    /// Arrow, javelins for Poison Javelin and Lightning Fury, each once it is an attack the character plays: 4 points, or as many as the
+    /// one the character has most in), so a found bow replaces the javelins at 2 and javelins come back once Poison Javelin is played,
     /// only when found or bought; Charged Strike, a melee strike, is not cast (the profile's style is one per
-    /// phase, and hers is ranged: its points are Lightning Fury's synergy and the guide's boss skill waits for a role that
+    /// phase, and theirs is ranged: its points are Lightning Fury's synergy and the guide's boss skill waits for a role that
     /// strikes in melee inside a ranged build); Multiple Shot, Dodge, Avoid and Evade are in the plan as the guide's, not
     /// cast (the dodges are passive); the Dexterity "for 50% block" has no form (no block chance is read), so it is a target
     /// for a shield of about 40% block at 38 and after (15 + 2.5 a level); the mercenary is today's Act 2 Might from Greiz,
-    /// without the guide's Pike from Halbu (no role buys him a weapon).)
+    /// without the guide's Pike from Halbu (no role buys them a weapon).)
     /// </remarks>
     public static CharacterProfile Javazon { get; } = new()
     {
@@ -34,12 +34,12 @@ public static partial class Profiles
         Build = "Javazon",
         // From afar, with a clear line, as the Fire Sorceress (RangedPositioning); a swing only without a castable skill.
         Style = new CombatStyle(CombatKind.Ranged, CastRange: 20, MissileHalfWidth: 0.75, MeleeIsFallback: true),
-        // Before Exploding Arrow: Poison Javelin from her javelins (its cloud for packs), Fire Arrow from a bow, Magic Arrow
+        // Before Exploding Arrow: Poison Javelin from their javelins (its cloud for packs), Fire Arrow from a bow, Magic Arrow
         // (a bow, no mana) before them.
         Skills = new SkillTable([SkillId.PoisonJavelin, SkillId.FireArrow, SkillId.MagicArrow]),
         Phases =
         [
-            // From her first point in Exploding Arrow (12): a bow, the arrow that bursts where it hits.
+            // From them first point in Exploding Arrow (12): a bow, the arrow that bursts where it hits.
             new CombatPhase(SkillId.ExplodingArrow, new CombatStyle(CombatKind.Ranged, CastRange: 20, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.ExplodingArrow, SkillId.FireArrow, SkillId.MagicArrow])),
             // From the respec (Lightning Fury, 38): javelins, the bolts that split at every monster hit.
@@ -47,7 +47,7 @@ public static partial class Profiles
                 new SkillTable([SkillId.LightningFury])),
         ],
         Plan = new BuildPlan(
-            // Strength as the gear asks (20 is her start); Dexterity to 28 and Strength to 27 with the points of 12 and 13
+            // Strength as the gear asks (20 is their start); Dexterity to 28 and Strength to 27 with the points of 12 and 13
             // (the guide's 3 and 2 at 12, 5 at 13), Energy to 30 with those of 14 to 16 (the guide's, for the arrows'
             // mana); the rest Vitality.
             Stats:
@@ -68,7 +68,7 @@ public static partial class Profiles
             // At 38 in Nightmare (Act 4's fire immunes): the Den of Evil's reset.
             Respec = new RespecTrigger(QuestId.Act1DenOfEvil, Stat: null, Above: 0) { AtLevel = 38, OnlyOn = Difficulty.Nightmare },
             AfterRespec = new BuildPlan(
-                // Strength 50 (her shield and javelins) and Dexterity 110 at the respec (about 50% block with a 40% shield),
+                // Strength 50 (their shield and javelins) and Dexterity 110 at the respec (about 50% block with a 40% shield),
                 // then 125 from 44, 140 from 50 and 165 from 60 (15 + 2.5 a level); Strength then as the gear asks (the
                 // Hammerdin's ramps); the rest Vitality.
                 Stats:
@@ -89,7 +89,7 @@ public static partial class Profiles
                     new(SkillId.LightningFury, 20), new(SkillId.ChargedStrike, 20), new(SkillId.LightningBolt, 20), new(SkillId.PowerStrike, 20),
                 ])
             {
-                // The Strength her gear asks at her stage of the game: the Sorceress's ramps from 50 (a Spirit Monarch's 156
+                // The Strength their gear asks at their stage of the game: the Sorceress's ramps from 50 (a Spirit Monarch's 156
                 // at the end).
                 StrengthGoal =
                 [
@@ -99,15 +99,15 @@ public static partial class Profiles
                 GearStrengthCap = 156,
             },
         },
-        // A monster her element does not hurt (a fire immune to her arrows, a lightning immune to her javelins): Lower
-        // Resist from the wand on her weapon swap (from Nightmare and 30), else left to the mercenary.
+        // A monster their element does not hurt (a fire immune to their arrows, a lightning immune to their javelins): Lower
+        // Resist from the wand on their weapon swap (from Nightmare and 30), else left to the mercenary.
         Immunity = new ImmunityFallback(Curses: [SkillId.LowerResist], Mercenary: true),
         // The Act 2 Might mercenary (offensive), as today's KindFor gave an Amazon.
         Mercenary = new MercenaryPlan(MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, AreaId.LutGholein),
-        // Every attack of hers costs mana: healing in the first two columns, mana in the last two.
+        // Every attack of theirs costs mana: healing in the first two columns, mana in the last two.
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
-        // Her own runewords, from the guides (read 2026-12-16): Maxroll's Amazon leveling guide (Stealth, Lore, Rhyme; Peace
+        // Their own runewords, from the guides (read 2026-12-16): Maxroll's Amazon leveling guide (Stealth, Lore, Rhyme; Peace
         // "for boss fights"; Ancients' Pledge, Hustle, Temper and Ground as options); itemd2r.com's Javazon guide (Spirit on a
         // shield or sword). Picked before what the scoring alone likes (GearEvaluator.GuidePick).
         GuideRunewords = ["Stealth", "Lore", "Rhyme", "Peace", "Ancients' Pledge", "Hustle", "Spirit", "Temper", "Ground"],

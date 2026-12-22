@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Quests;
 public sealed record OwedDrop(string From, AreaId Area, Point At);
 
 /// <summary>
-/// The drop still to be picked up in this game: kept over a trip to town, so she goes back for it before anything else, and
+/// The drop still to be picked up in this game: kept over a trip to town, so the character goes back for it before anything else, and
 /// forgotten with the game, whose items are gone.
 /// </summary>
 public sealed class OwedLoot
@@ -19,7 +19,7 @@ public sealed class OwedLoot
     /// <summary>The drop still lying; null: nothing is owed.</summary>
     public OwedDrop? Drop { get; private set; }
 
-    /// <summary>How many times she went back for it.</summary>
+    /// <summary>How many times the character went back for it.</summary>
     public int Returns { get; private set; }
 
     /// <summary><paramref name="drop"/> lies there, or is about to.</summary>
@@ -30,7 +30,7 @@ public sealed class OwedLoot
             (Drop, Returns) = (drop, 0);
     }
 
-    /// <summary>She sets out for it again.</summary>
+    /// <summary>The character sets out for it again.</summary>
     public void GoingBack() => Returns++;
 
     /// <summary>It is picked up, or given up.</summary>
@@ -46,8 +46,8 @@ public sealed class OwedLoot
 }
 
 /// <summary>
-/// A quest boss killed and his drop picked up where he fell before she goes anywhere: once his body is down, with the
-/// monsters about him fought first. An interrupt leaves it owed (<see cref="OwedLoot"/>), and <see cref="GoBackAsync"/>
+/// A quest boss killed and their drop picked up where they fell before the character goes anywhere: once their body is down, with the
+/// monsters about them fought first. An interrupt leaves it owed (<see cref="OwedLoot"/>), and <see cref="GoBackAsync"/>
 /// fetches it in the same game.
 /// </summary>
 /// <param name="services">What the quests' steps are taken with.</param>
@@ -67,14 +67,14 @@ public sealed class BossLoot(QuestServices services)
 
     /// <summary>
     /// Fights the boss <paramref name="isBoss"/> picks (<paramref name="name"/>) by <paramref name="fight"/>, then picks up
-    /// his drop; what <paramref name="fight"/> says (true: he is dead).
+    /// their drop; what <paramref name="fight"/> says (true: they are dead).
     /// </summary>
     public async Task<bool> KillAsync(Func<Monster, bool> isBoss, string name, Func<Func<Monster, bool>, Task<bool>> fight, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(isBoss);
         ArgumentNullException.ThrowIfNull(fight);
         var area = services.Player().Area;
-        // (Where he fell: where the fight last saw him alive, as she stands a screen off.)
+        // (Where they fell: where the fight last saw them alive, as the character stands a screen off.)
         Monster? last = services.ReadMonsters().FirstOrDefault(isBoss);
         bool Watched(Monster m)
         {
@@ -94,7 +94,7 @@ public sealed class BossLoot(QuestServices services)
         }
         finally
         {
-            // (Interrupted at the moment he fell: his drop lies there all the same.)
+            // (Interrupted at the moment they fell: their drop lies there all the same.)
             if (!ended && last is { } hurt && Body(hurt.Id) is { } down)
                 Owed.Owe(new OwedDrop(name, area, down.Position));
         }
@@ -133,7 +133,7 @@ public sealed class BossLoot(QuestServices services)
                 break;
         }
 
-        // Taken: what she carries now (in her bag, belt or cube), not what is no longer seen lying there: after a trip to
+        // Taken: what the character carries now (in their bag, belt or cube), not what is no longer seen lying there: after a trip to
         // town for room, unique Greaves out of sight were counted as taken while they lay on (17 December 2026).
         var carried = services.ReadItems().Where(i => i.Location != ItemLocation.Ground).Select(i => i.Id).ToHashSet();
         var taken = lay.Where(i => carried.Contains(i.Id)).ToList();
@@ -146,7 +146,7 @@ public sealed class BossLoot(QuestServices services)
     }
 
     /// <summary>
-    /// With a drop owed in this game: back to it (through her own portal when it leads there, else the way a traveller goes)
+    /// With a drop owed in this game: back to it (through their own portal when it leads there, else the way a traveller goes)
     /// and it is picked up. Twice at most; then it is left, with a line.
     /// </summary>
     // (The way back and the pick-up nested.)
@@ -156,7 +156,7 @@ public sealed class BossLoot(QuestServices services)
             return;
         if (Owed.Returns >= MaxReturns)
         {
-            Log($"What {drop.From} dropped is left lying: she went back for it {Owed.Returns} times.");
+            Log($"What {drop.From} dropped is left lying: the character went back for it {Owed.Returns} times.");
             Owed.Settle();
             return;
         }
@@ -165,7 +165,7 @@ public sealed class BossLoot(QuestServices services)
         Log($"Back for what {drop.From} dropped.");
         if (services.Player().Area != drop.Area)
         {
-            await _steps.MarkAsync($"back through her town portal for what {drop.From} dropped", cancellationToken).ConfigureAwait(false);
+            await _steps.MarkAsync($"back through their town portal for what {drop.From} dropped", cancellationToken).ConfigureAwait(false);
             if (!await services.ReturnThroughPortalAsync(drop.Area, cancellationToken).ConfigureAwait(false))
             {
                 await services.TravelAsync(drop.Area, cancellationToken).ConfigureAwait(false);

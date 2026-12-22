@@ -54,7 +54,7 @@ internal sealed class BotOptions
     /// <summary><c>--character=&lt;name&gt;</c>: plays the offline character of that name (the one played last when not given).</summary>
     public string? Character { get; set; }
 
-    /// <summary><c>--new-class=&lt;class&gt;</c>: with <c>--character</c>, makes her as a new offline character of that class when there is no save of her name.</summary>
+    /// <summary><c>--new-class=&lt;class&gt;</c>: with <c>--character</c>, makes them as a new offline character of that class when there is no save of their name.</summary>
     public CharacterClass? NewClass { get; set; }
 
     /// <summary>D2_RUN: a script or a command of <c>d2dotnet run</c> ("act 2", "run goto ..."), or null.</summary>

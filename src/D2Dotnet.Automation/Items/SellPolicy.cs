@@ -26,7 +26,7 @@ public sealed class SellPolicy : IGameLifecycleHandler
 
     /// <summary>The sale's rule over <paramref name="gear"/>.</summary>
     /// <param name="data">The item types (charms).</param>
-    /// <param name="gear">What an item is worth to her.</param>
+    /// <param name="gear">What an item is worth to them.</param>
     public SellPolicy(GameDatabase data, GearEvaluator gear)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -43,15 +43,15 @@ public sealed class SellPolicy : IGameLifecycleHandler
         ArgumentNullException.ThrowIfNull(item);
         return item.Location == ItemLocation.Inventory && !KeepPolicy.IsKept(item) && !KeepPolicy.IsSupply(item) && item.Class != ItemId.Gold
                // Keys open the locked chests (every stack was sold at each visit: a key is neither kept nor a supply, and in
-               // Act 3 none is sold at Ormus, so she went on without, the locked chests passed by). Extra stacks: clutter.
+               // Act 3 none is sold at Ormus, so the character went on without, the locked chests passed by). Extra stacks: clutter.
                && item.Class != ItemId.Key
                && (item.IsIdentified || item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted))
-               // (With the wish list, it judges the charms too, beside the others she carries: one past the free 4x4 block goes.)
+               // (With the wish list, it judges the charms too, beside the others the character carries: one past the free 4x4 block goes.)
                && (Wishes is not null || !IsGoodCharm(item, player))
                && !_gear.IsBase(item)
-               // (Stage 47: what her build keeps carried, a spare quiver for her bow, a wand for her weapon swap.)
+               // (Stage 47: what their build keeps carried, a spare quiver for their bow, a wand for their weapon swap.)
                && Keeps?.Invoke(item) != true
-               // (And whatever is on the wish list, the one judge of what is better than what she wears (the outfit planner's): the mercenary's, what she wears a few levels on, half of a better pair.)
+               // (And whatever is on the wish list, the one judge of what is better than what the character wears (the outfit planner's): the mercenary's, what the character wears a few levels on, half of a better pair.)
                && Wishes?.For(item) is null;
     }
 
@@ -72,12 +72,12 @@ public sealed class SellPolicy : IGameLifecycleHandler
     }
 
     /// <summary>
-    /// What her build keeps carried besides the rules above (stage 47: a spare quiver for the bow, the Wand of Lower
+    /// What their build keeps carried besides the rules above (stage 47: a spare quiver for the bow, the Wand of Lower
     /// Resistance waiting for the weapon swap), set by the bot; none: nothing more.
     /// </summary>
     public Func<Item, bool>? Keeps { get; set; }
 
-    /// <summary>What she wants now: never sold. Null: the rules above alone.</summary>
+    /// <summary>What the character wants now: never sold. Null: the rules above alone.</summary>
     public IWishList? Wishes { get; init; }
 
     /// <summary>True for an item wanted as a runeword's base.</summary>
@@ -124,12 +124,12 @@ public sealed class SellPolicy : IGameLifecycleHandler
     }
 
     /// <summary>
-    /// True for a good charm she keeps beside the others she carries: the best of them by score, as many as still leave a
+    /// True for a good charm the character keeps beside the others the character carries: the best of them by score, as many as still leave a
     /// 4 by 4 block of the bag free (the user's rule); a weaker one is sold, or left lying.
     /// </summary>
     /// <param name="item">The charm, carried or not.</param>
-    /// <param name="player">Her (whose class weighs the charms).</param>
-    /// <param name="carried">What she carries.</param>
+    /// <param name="player">Them (whose class weighs the charms).</param>
+    /// <param name="carried">What the character carries.</param>
     public bool IsKeptCharm(Item item, MainPlayer player, IEnumerable<Item> carried)
     {
         ArgumentNullException.ThrowIfNull(player);

@@ -40,9 +40,9 @@ the test to get code in.
 - One home for each piece of knowledge. Look for the type that has it before writing it again; derive what the game's
   tables say (names, stats, skills, layouts) from the tables, not from a list typed by hand.
 - No duplicate code, and no two answers to one question. When two places decide the same thing (is this item better,
-  is she in danger, is this monster in reach), both ask one shared abstraction; never write a second version of the
+  is the character in danger, is this monster in reach), both ask one shared abstraction; never write a second version of the
   logic beside the first, even a simpler one. Before adding a rule, find every place that already decides it and make
-  them one. (The keep rule and the outfit planner once judged the same ring apart and disagreed: she kept rings she
+  them one. (The keep rule and the outfit planner once judged the same ring apart and disagreed: the character kept rings the character
   would never wear.)
 - No limit on a file's lines, anywhere (the user, 19 December 2026: "No file should have line limits. That's ridiculous"):
   a file is split when it holds two things, never by its length.
@@ -83,7 +83,7 @@ the test to get code in.
 - The library publishes events and reasons in a player's words; it never takes a picture or draws. The overlay, the
   proof trail and the log subscribe. Typed events through `IAutomationEvents` (`AreaEntered`, `ActivityStarted`,
   `CharacterDied`, `CharacterStuck`, `LogWritten`, and `KeyMoment` for what is worth a picture: a boss found or killed, a
-  quest done); what she does and why through `IActivityReporter` (`Step`, `Where`, `Because`). Every activity choice and
+  quest done); what the character does and why through `IActivityReporter` (`Step`, `Where`, `Because`). Every activity choice and
   town task carries a reason in plain words.
 - Learned data lives in `IPersistentStore` (keyed, under `%LOCALAPPDATA%\D2Dotnet`; scopes Process, Character,
   CharacterDifficulty) behind typed stores (`IWaypointStore`, `ICorpseStore`, `ISocketCountStore`, `ILearnedClickStore`,

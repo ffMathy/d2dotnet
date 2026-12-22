@@ -16,24 +16,24 @@ namespace D2Dotnet.Automation.Town;
 // walk). The portals sit in a cycle (the survival check goes home by portal, the object click walks, the fight and the
 // teleport move): those edges are Lazy, so no role is made before the portals it takes.
 
-/// <summary>The roles the town portals ask: her, the act, the clicks, the potions, the panels, the monsters, the fire.</summary>
+/// <summary>The roles the town portals ask: them, the act, the clicks, the potions, the panels, the monsters, the fire.</summary>
 public sealed class TownPortalRoles
 {
-    /// <summary>The commands' bus: the walk back to her portal and the portal's use are sent on it.</summary>
+    /// <summary>The commands' bus: the walk back to their portal and the portal's use are sent on it.</summary>
     public required Wolverine.IMessageBus Bus { get; init; }
 
     /// <summary>The roles the town portals ask.</summary>
-    /// <param name="player">Her, read afresh at a safe point (was the seam's Player).</param>
+    /// <param name="player">Them, read afresh at a safe point (was the seam's Player).</param>
     /// <param name="act">The act's map: its town and the routes between levels (was the seam's Town and RouteLength).</param>
     /// <param name="clicks">The click through memory on the portal just opened (was the seam's InteractAsync).</param>
     /// <param name="upkeep">The survival check between the steps (the FieldUpkeep's DrinkIfNeededAsync).</param>
     /// <param name="cursor">The item held on the cursor put back before the cast (the InventoryKeeper's ClearCursorAsync).</param>
     /// <param name="panels">The panels closed with Escape.</param>
-    /// <param name="monsters">The enemies near her (was the seam's Enemies).</param>
-    /// <param name="grid">The level's grid round her, for the step clear of an arrival (was the seam's GridHere).</param>
-    /// <param name="hazards">The burning ground near her (the HazardService's GroundFire).</param>
-    /// <param name="teleport">The teleport to her standing portal (the TeleportMobility's TeleportToAsync).</param>
-    /// <param name="aim">The aim at her for the tome's cast.</param>
+    /// <param name="monsters">The enemies near them (was the seam's Enemies).</param>
+    /// <param name="grid">The level's grid round them, for the step clear of an arrival (was the seam's GridHere).</param>
+    /// <param name="hazards">The burning ground near them (the HazardService's GroundFire).</param>
+    /// <param name="teleport">The teleport to their standing portal (the TeleportMobility's TeleportToAsync).</param>
+    /// <param name="aim">The aim at them for the tome's cast.</param>
     /// <param name="proof">The failures and the moments, pictured (was the seam's Failure and Proof).</param>
     public TownPortalRoles(HeartbeatPlayer player, IActMap act, IUnitClicks clicks, Lazy<IFieldUpkeep> upkeep,
         ICursorClearer cursor, PanelCloser panels, MonsterQueries monsters, IPlayerGrid grid, HazardService hazards,
@@ -55,7 +55,7 @@ public sealed class TownPortalRoles
         (Monsters, Grid, Hazards, Teleport, Aim, Proof) = (monsters, grid, hazards, teleport, aim, proof);
     }
 
-    /// <summary>Her, read afresh at a safe point.</summary>
+    /// <summary>Them, read afresh at a safe point.</summary>
     public HeartbeatPlayer Player { get; }
 
     /// <summary>The act's map: its town and the routes between levels.</summary>
@@ -73,36 +73,36 @@ public sealed class TownPortalRoles
     /// <summary>The panels closed with Escape.</summary>
     public PanelCloser Panels { get; }
 
-    /// <summary>What the monsters near are to her (null: they are counted).</summary>
+    /// <summary>What the monsters near are to them (null: they are counted).</summary>
     public IThreatAssessment? Threats { get; init; }
 
-    /// <summary>The enemies near her.</summary>
+    /// <summary>The enemies near them.</summary>
     public MonsterQueries Monsters { get; }
 
-    /// <summary>The level's grid round her.</summary>
+    /// <summary>The level's grid round them.</summary>
     public IPlayerGrid Grid { get; }
 
-    /// <summary>The burning ground near her.</summary>
+    /// <summary>The burning ground near them.</summary>
     public HazardService Hazards { get; }
 
-    /// <summary>The teleport to her standing portal.</summary>
+    /// <summary>The teleport to their standing portal.</summary>
     public Lazy<TeleportMobility> Teleport { get; }
 
-    /// <summary>The aim at her for the tome's cast.</summary>
+    /// <summary>The aim at them for the tome's cast.</summary>
     public IScreenAim Aim { get; }
 
     /// <summary>The failures and the moments, pictured.</summary>
     public ProofTrail Proof { get; }
 
-    /// <summary>True while the level she is in is cleared from its entrance on (the FieldMode's Clearing); never when not given.</summary>
+    /// <summary>True while the level the character is in is cleared from its entrance on (the FieldMode's Clearing); never when not given.</summary>
     public Func<bool> Clearing { get; init; } = static () => false;
 
-    /// <summary>True when a waypoint she has is in the level or in one next to it: the way back over the ground is short; never when not given.</summary>
+    /// <summary>True when a waypoint the character has is in the level or in one next to it: the way back over the ground is short; never when not given.</summary>
     public Func<AreaId, bool> WaypointNear { get; init; } = static _ => false;
 
     /// <summary>Whether a teleport from the first point lands at the second in this window (the TeleportPlanner's Reaches); none does when not given.</summary>
     public Func<Point, Point, bool> Reaches { get; init; } = static (_, _) => false;
 
-    /// <summary>How far a monster's blows reach her, by the tables (MonsterStrength's Reach); 0, as within a swing, when not given.</summary>
+    /// <summary>How far a monster's blows reach them, by the tables (MonsterStrength's Reach); 0, as within a swing, when not given.</summary>
     public Func<D2Dotnet.Game.Monster, int> ReachOf { get; init; } = static _ => 0;
 }

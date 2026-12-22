@@ -30,12 +30,12 @@ public sealed class MoveIntoReach : IFightTactic
     private readonly IActivityReporter _reporter;
     private readonly ILogger _logger;
 
-    /// <summary>Walks through <paramref name="movement"/> to the spot of her style's positioning.</summary>
+    /// <summary>Walks through <paramref name="movement"/> to the spot of their style's positioning.</summary>
     /// <param name="movement">The walk (or a hop, the movement's choice).</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="logger">The log lines.</param>
-    /// <param name="profiles">Her style (the built-in profiles when none is given).</param>
+    /// <param name="profiles">Their style (the built-in profiles when none is given).</param>
     public MoveIntoReach(IMovement movement, HeartbeatPlayer player, IActivityReporter reporter, ILogger? logger = null, ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(movement);
@@ -51,7 +51,7 @@ public sealed class MoveIntoReach : IFightTactic
     /// <inheritdoc/>
     public int Order => 1250;
 
-    /// <summary>The positioning of <paramref name="kind"/>: melee or the hammers' (null for the others: a ranged build's tactics place her).</summary>
+    /// <summary>The positioning of <paramref name="kind"/>: melee or the hammers' (null for the others: a ranged build's tactics place them).</summary>
     public IPositioning? PositioningFor(CombatKind kind) => kind switch
     {
         CombatKind.Melee => _melee,
@@ -68,8 +68,8 @@ public sealed class MoveIntoReach : IFightTactic
         var (player, target, session) = (context.Player, context.Target, context.Session);
         if (positioning.HasShot(player, target, context.Grid))
             return TacticResult.Pass;
-        // Two walks that moved her nowhere (here or in Approach): once, no third walk but the swing, which walks in itself with the
-        // target hovered, the game's own pathing round what blocks her. (Approach handed over to the swing, and this walk failed
+        // Two walks that moved their nowhere (here or in Approach): once, no third walk but the swing, which walks in itself with the
+        // target hovered, the game's own pathing round what blocks them. (Approach handed over to the swing, and this walk failed
         // again first and gave the target up before a swing: a Siege Beast and Imps 3 to 5 off, run3710 17:43-17:49.)
         if (session.ApproachFailures == 2)
         {

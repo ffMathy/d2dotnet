@@ -10,13 +10,13 @@ using System.Diagnostics;
 namespace D2Dotnet.Automation.Tests.Combat;
 
 // Paths weighed by the fire, poison and storms on the ground (the user, 14 December 2026): round them while that is worth
-// it, through by the shortest crossing when it is not, for whoever she is.
+// it, through by the shortest crossing when it is not, for whoever the character is.
 public sealed partial class CombatTests(ITestOutputHelper output)
 {
     private static GroundCosts Wall(float perStep, int x = 112, int from = 80, int to = 120) =>
         GroundCosts.Of([.. Enumerable.Range(0, (to - from) / 2 + 1).Select(i => new DearPatch("the fire", new Point(x, from + 2 * i), 3, perStep))])!;
 
-    private static MainPlayer Her(CharacterClass characterClass, int life, int fireResist, int level = 40) => FakeGame.Alive(AreaId.BloodMoor) with
+    private static MainPlayer Character(CharacterClass characterClass, int life, int fireResist, int level = 40) => FakeGame.Alive(AreaId.BloodMoor) with
     {
         Class = characterClass, Position = Here,
         Stats = new StatList([new(StatId.Life, life), new(StatId.MaxLife, life), new(StatId.Level, level), new(StatId.FireResist, fireResist), new(StatId.PoisonResist, fireResist)]),
@@ -84,7 +84,7 @@ public sealed partial class CombatTests(ITestOutputHelper output)
     }
 
     // (The user, 17 December 2026: the teleport path should heavily penalize monsters and packs. The Ruined Temple: fourteen at
-    // her second landing.) A pack round the plain path's first landing: the weighed path lands clear of it, a hop or two longer.
+    // their second landing.) A pack round the plain path's first landing: the weighed path lands clear of it, a hop or two longer.
     [Fact]
     public void A_teleport_path_lands_clear_of_a_pack()
     {
@@ -99,43 +99,43 @@ public sealed partial class CombatTests(ITestOutputHelper output)
 
     // The same wall of a Fire Wall's flames, to two who take it differently: by their life and what their resistance stops.
     [GoldenFact]
-    public void What_it_costs_is_what_it_takes_of_her_whoever_she_is()
+    public void What_it_costs_is_what_it_takes_of_their_whoever_the_character_is()
     {
-        GroundCosts? Of(MainPlayer her, string missile, int at = 110)
+        GroundCosts? Of(MainPlayer character, string missile, int at = 110)
         {
             var f = new Fixture(GoldenGame.Install!.Data);
-            f.Roles.Her = her;
+            f.Roles.Character = character;
             f.World.Missiles.AddRange(Enumerable.Range(0, 8).Select(i => new Missile { Id = new UnitId((uint)i + 1), Name = missile, Position = new Point(at, 93 + 2 * i), Element = "fire" }));
-            return f.Hazards.Costs(her);
+            return f.Hazards.Costs(character);
         }
 
         var middle = new Point(110, 100);
-        var sorceress = Of(Her(CharacterClass.Sorceress, 300, 0), "diabwall")![middle];
-        var barbarian = Of(Her(CharacterClass.Barbarian, 1500, 75), "diabwall")![middle];
+        var sorceress = Of(Character(CharacterClass.Sorceress, 300, 0), "diabwall")![middle];
+        var barbarian = Of(Character(CharacterClass.Barbarian, 1500, 75), "diabwall")![middle];
         output.WriteLine($"A step in Diablo's fire: the Sorceress {sorceress:F2}, the Barbarian {barbarian:F2}; "
             + string.Join(", ", new[] { "vampirefirewall", "vampiremeteorfire", "vampiremeteorcenter", "monblizcenter", "primepoisoncloud", "stranglinggascloud", "corpsepoisoncloud" }
-                .Select(m => $"{m} {Of(Her(CharacterClass.Sorceress, 300, 0), m)?[middle] ?? 0:F2} / {Of(Her(CharacterClass.Barbarian, 1500, 75), m)?[middle] ?? 0:F2}")));
+                .Select(m => $"{m} {Of(Character(CharacterClass.Sorceress, 300, 0), m)?[middle] ?? 0:F2} / {Of(Character(CharacterClass.Barbarian, 1500, 75), m)?[middle] ?? 0:F2}")));
         Assert.InRange(sorceress / barbarian, 18, 22); // (a fifth of the life, four times the fire)
-        // Half her life gone, it weighs twice as much.
-        var hurt = Her(CharacterClass.Sorceress, 300, 0);
+        // Half their life gone, it weighs twice as much.
+        var hurt = Character(CharacterClass.Sorceress, 300, 0);
         hurt = hurt with { Stats = new StatList([.. hurt.Stats.Where(s => s.Id != StatId.Life), new(StatId.Life, 150)]) };
         Assert.Equal(sorceress * 2, Of(hurt, "diabwall")![middle], 0.01f);
 
-        // She goes round its end, he straight through.
+        // The character goes round its end, they straight through.
         var path = Open().FindPath(Here, new Point(130, 100))!;
-        Assert.True(HazardDetour.Of(Open().With(Of(Her(CharacterClass.Sorceress, 300, 0), "diabwall")), path).IsRound);
-        Assert.False(HazardDetour.Of(Open().With(Of(Her(CharacterClass.Barbarian, 1500, 75), "diabwall")), path).IsRound);
-        // A poison goes on once she is out of it.
+        Assert.True(HazardDetour.Of(Open().With(Of(Character(CharacterClass.Sorceress, 300, 0), "diabwall")), path).IsRound);
+        Assert.False(HazardDetour.Of(Open().With(Of(Character(CharacterClass.Barbarian, 1500, 75), "diabwall")), path).IsRound);
+        // A poison goes on once the character is out of it.
         var cloud = GoldenGame.Install!.Data.MissileHazards.Find("primepoisoncloud")!;
         Assert.Equal(12, cloud.PoisonedFor);
-        Assert.Null(Of(Her(CharacterClass.Sorceress, 300, 0) with { Area = AreaId.RogueEncampment }, "diabwall"));
+        Assert.Null(Of(Character(CharacterClass.Sorceress, 300, 0) with { Area = AreaId.RogueEncampment }, "diabwall"));
     }
 
     [GoldenFact]
     public void One_that_blows_up_as_it_dies_is_kept_off_while_it_does()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Roles.Her = Her(CharacterClass.Paladin, 400, 0);
+        f.Roles.Character = Character(CharacterClass.Paladin, 400, 0);
         var doll = new Monster { Id = new UnitId(9), Class = MonsterId.UndeadStygianDoll, Position = new Point(106, 100), Mode = 0, Stats = new StatList([new(StatId.Life, 100)]) };
         f.World.Monsters.Add(doll);
         Assert.Null(f.Hazards.Costs(f.Player));

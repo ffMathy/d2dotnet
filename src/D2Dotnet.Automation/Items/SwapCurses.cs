@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Items;
 // Stage 47 of the architecture's migration: the Lower Resist wand rule (section 5.9's "Lower Resist wand" for the Amazon). The
 // research (Maxroll's leveling guides): a Wand of Lower Resistance bought from Akara or Drognan in Nightmare at levels 30
 // to 35, kept on the weapon swap, its charges cast at a monster the build's element does not hurt. Here as a rule over the
-// profile: a curse of its immunity fallback she has no points in is wanted on the swap, from Nightmare and level 30; a
+// profile: a curse of its immunity fallback the character has no points in is wanted on the swap, from Nightmare and level 30; a
 // weapon with charges of it is bought when the shops are looked over, and put on the swap's weapon hand.
 
 /// <summary>Curses wanted from a weapon on the swap (a Wand of Lower Resistance), and the weapon for them.</summary>
@@ -36,7 +36,7 @@ public static class SwapCurses
         return (profile.Immunity.Curses ?? []).Where(c => !Own(player, c)).ToList();
     }
 
-    // Her own points in the skill: a level read with no charges (a skill the swapped hands give has charges).
+    // Their own points in the skill: a level read with no charges (a skill the swapped hands give has charges).
     private static bool Own(MainPlayer player, SkillId skill) =>
         player.Skills.TryGetValue(skill, out var points) && points.Level > 0 && points.Charges == 0;
 
@@ -48,7 +48,7 @@ public static class SwapCurses
     }
 
     /// <summary>
-    /// The weapon of <paramref name="goods"/> to buy for the swap: a one-handed weapon she can wear with at least
+    /// The weapon of <paramref name="goods"/> to buy for the swap: a one-handed weapon the character can wear with at least
     /// <see cref="MinCharges"/> charges of <paramref name="curse"/>, the most charges first, then the highest level; null
     /// for none.
     /// </summary>
@@ -65,7 +65,7 @@ public static class SwapCurses
     }
 
     /// <summary>
-    /// The carried weapon to put on the swap's weapon hand for <paramref name="curse"/>: one with charges of it she can
+    /// The carried weapon to put on the swap's weapon hand for <paramref name="curse"/>: one with charges of it the character can
     /// wear, when the swap holds none (the most charges first); null for none.
     /// </summary>
     public static Item? ToWear(GameDatabase data, IEnumerable<Item> items, SkillId curse, Func<Item, bool> canWear)
@@ -82,8 +82,8 @@ public static class SwapCurses
     }
 
     /// <summary>
-    /// True for a carried item her build keeps (not sold): a weapon with charges of a curse its immunity fallback casts that
-    /// she has no points in (the wand waiting for the swap).
+    /// True for a carried item their build keeps (not sold): a weapon with charges of a curse its immunity fallback casts that
+    /// the character has no points in (the wand waiting for the swap).
     /// </summary>
     public static bool Keeps(CharacterProfile profile, MainPlayer player, Item item)
     {

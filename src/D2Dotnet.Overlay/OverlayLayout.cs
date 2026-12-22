@@ -17,7 +17,7 @@ internal enum OverlaySide
 /// Where the overlay's cards go in a window of any size and shape: in the space the game's own interface leaves free.
 /// The game scales its interface by the window's height alone (its layouts are drawn for a 2160 pixels high screen) and
 /// hangs each part on an edge or the middle, so what it covers is known for every size; the cards are placed round it,
-/// round each other and clear of her.
+/// round each other and clear of them.
 /// </summary>
 /// <remarks>
 /// Every rectangle here is in the overlay's own units: pixels divided by <see cref="Scale"/>. The cards are drawn in
@@ -39,7 +39,7 @@ internal sealed class OverlayLayout
     private readonly List<Rectangle> _taken = [];
     private readonly Rectangle? _left, _right;
 
-    private OverlayLayout(Size window, OpenMenus menus, Point? her, int companions)
+    private OverlayLayout(Size window, OpenMenus menus, Point? character, int companions)
     {
         Window = window;
         // (A window narrower than the game allows still has both edges' cards: each at most 0.34 of the width.)
@@ -54,8 +54,8 @@ internal sealed class OverlayLayout
 
         // The game's parts, from its layout files (data/global/ui/layouts/*hd.json), in its 2160-high units.
         // The mercenary's portrait and those of summoned companions, each 120 wide from (46, 41), 204 apart in a row, the
-        // name under each (hireablespanelhd). (Taken as a column, the second one, a Warlock's Goatman beside her mercenary,
-        // was under the character's card, its name over her strength: 19 December 2026.)
+        // name under each (hireablespanelhd). (Taken as a column, the second one, a Warlock's Goatman beside their mercenary,
+        // was under the character's card, its name over their strength: 19 December 2026.)
         Portraits = Part(40, 30, 136 + (204 * (Math.Max(1, companions) - 1)), 830);
         // The name and life of the monster aimed at, and its traits under them (hudmonsterhealthhd): as wide as the name.
         MonsterName = Part(middle - 620, 50, 1240, 135);
@@ -72,11 +72,11 @@ internal sealed class OverlayLayout
             _taken.Add((_left = Part(0, 0.397 * GameHeight - 690, 1440, 1590)).Value);
         if (menus.Inventory || menus.SkillTree)
             _taken.Add((_right = Part(right - 1436, 0.397 * GameHeight - 690, 1436, 1590)).Value);
-        if (her is { } at)
+        if (character is { } at)
         {
             var (x, y) = ((int)(at.X / Scale), (int)(at.Y / Scale));
-            Her = new Rectangle(x - 80, y - 130, 160, 190);
-            _taken.Add(Her.Value);
+            Character = new Rectangle(x - 80, y - 130, 160, 190);
+            _taken.Add(Character.Value);
         }
     }
 
@@ -107,18 +107,18 @@ internal sealed class OverlayLayout
     /// <summary>The buttons of unspent points and the quest log, over <see cref="Controls"/>.</summary>
     public Rectangle PointButtons { get; }
 
-    /// <summary>Her own place, kept clear.</summary>
-    public Rectangle? Her { get; }
+    /// <summary>Their own place, kept clear.</summary>
+    public Rectangle? Character { get; }
 
     /// <summary>Everything the game draws and every card placed so far.</summary>
     public IReadOnlyList<Rectangle> Taken => _taken;
 
     /// <summary>
-    /// The layout of a window of <paramref name="window"/> pixels with <paramref name="menus"/> open, her at
-    /// <paramref name="her"/> (its pixels) and the game's portraits of <paramref name="companions"/> (her mercenary and her
+    /// The layout of a window of <paramref name="window"/> pixels with <paramref name="menus"/> open, them at
+    /// <paramref name="character"/> (its pixels) and the game's portraits of <paramref name="companions"/> (their mercenary and them
     /// summons) kept clear.
     /// </summary>
-    public static OverlayLayout Of(Size window, OpenMenus menus = default, Point? her = null, int companions = 1) => new(window, menus, her, companions);
+    public static OverlayLayout Of(Size window, OpenMenus menus = default, Point? character = null, int companions = 1) => new(window, menus, character, companions);
 
     /// <summary>
     /// The card at the top of the window's middle, <paramref name="width"/> wide (at most the window's) and
@@ -188,7 +188,7 @@ internal sealed class OverlayLayout
     /// <summary>
     /// A place for each of <paramref name="sizes"/> in turn, whole: the right side from the edge inwards, then the left, the
     /// topmost room in each column. The middle of the window, <paramref name="middle"/> of its width, is left free (it is
-    /// where she plays); in a narrow window each side still has the one column at its edge. Null when there is not room for
+    /// where the character plays); in a narrow window each side still has the one column at its edge. Null when there is not room for
     /// all; with <paramref name="orSome"/> those without are null instead.
     /// </summary>
     public IReadOnlyList<Rectangle?>? PlaceAll(IReadOnlyList<Size> sizes, double middle, bool orSome)

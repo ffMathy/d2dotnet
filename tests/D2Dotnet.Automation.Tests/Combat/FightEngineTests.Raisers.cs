@@ -7,7 +7,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Combat;
 
-// Those that raise the others, shot from where a hop takes her, and the Meteor at one that stands still.
+// Those that raise the others, shot from where a hop takes them, and the Meteor at one that stands still.
 public sealed partial class FightEngineTests
 {
     private static RaiserReach Raisers(Fixture f, bool hops = true) => new(f.Monsters, f.Hazards, _ => hops, (_, _) => true);
@@ -41,9 +41,9 @@ public sealed partial class FightEngineTests
     }
 
     [GoldenFact]
-    public async Task One_that_curses_her_is_hopped_to_as_one_that_raises_the_others_is()
+    public async Task One_that_curses_them_is_hopped_to_as_one_that_raises_the_others_is()
     {
-        // (The Chaos Sanctuary, run3594 23:47:16: "Hopped to ... for a shot at OblivionKnight 88, which curses her (it was out of
+        // (The Chaos Sanctuary, run3594 23:47:16: "Hopped to ... for a shot at OblivionKnight 88, which curses them (it was out of
         // reach, 24 away): 16 from it now". Before, only a summoner was hopped to, and the fights left for a curser out of reach
         // ended at once.)
         var f = new Fixture(GoldenGame.Install!.Data);
@@ -55,15 +55,15 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(curser)));
         var to = Assert.Single(f.Movement.Blinks).Point;
         Assert.Null(D2Dotnet.Automation.World.MonsterQueries.InTheWay(to, curser, f.World.Monsters));
-        Assert.Contains(f.Lines.Lines, l => l.Contains("which curses her", StringComparison.Ordinal));
+        Assert.Contains(f.Lines.Lines, l => l.Contains("which curses them", StringComparison.Ordinal));
         // Not for one that neither curses nor raises.
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[1])));
     }
 
     [GoldenFact]
-    public async Task An_aura_enchanted_boss_is_hopped_to_as_one_that_curses_her_is()
+    public async Task An_aura_enchanted_boss_is_hopped_to_as_one_that_curses_them_is()
     {
-        // (The Chaos Sanctuary's door, run3596 00:05:39: in a boss's Conviction aura her fire was 12 and her cold -26.)
+        // (The Chaos Sanctuary's door, run3596 00:05:39: in a boss's Conviction aura their fire was 12 and their cold -26.)
         var f = new Fixture(GoldenGame.Install!.Data);
         var boss = Foe(1, new Point(114, 100), kind: MonsterId.DoomKnight, mods: [(int)MonsterMod.ExtraStrong, (int)MonsterMod.AuraEnchanted]);
         f.World.Monsters.AddRange([boss, Foe(2, new Point(107, 100), kind: MonsterId.DoomKnight), Foe(3, new Point(107, 102), kind: MonsterId.DoomKnight)]);
@@ -72,11 +72,11 @@ public sealed partial class FightEngineTests
 
         Assert.Equal(1, f.Monsters.KillFirstRank(boss));
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(boss)));
-        Assert.Contains(f.Lines.Lines, l => l.Contains("whose aura is on her", StringComparison.Ordinal));
+        Assert.Contains(f.Lines.Lines, l => l.Contains("whose aura is on them", StringComparison.Ordinal));
     }
 
     [GoldenFact]
-    public async Task Another_fight_is_left_for_a_raiser_only_when_she_can_shoot_it_from_somewhere()
+    public async Task Another_fight_is_left_for_a_raiser_only_when_the_character_can_shoot_it_from_somewhere()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         UnravelerBehindItsPack(f);
@@ -85,7 +85,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f, hops: false) }.TryAsync(other));
     }
 
-    // (Durance of Hate, 14 December 2026, 17:10:47: she went for a Dark Lord 25 off while two dolls ran at her.)
+    // (Durance of Hate, 14 December 2026, 17:10:47: the character went for a Dark Lord 25 off while two dolls ran at them.)
     [GoldenFact]
     public async Task One_that_blows_up_as_it_dies_is_shot_on_its_way_before_anything_else_and_hopped_from_at_once_again()
     {
@@ -94,14 +94,14 @@ public sealed partial class FightEngineTests
             far = Foe(3, new Point(130, 100), kind: MonsterId.UndeadStygianDoll);
         f.World.Monsters.AddRange([lord, doll, far]);
         var (selector, priority) = (new SummonersFirstSelector(f.Monsters), new SummonerPriority(f.Monsters, f.Blacklist));
-        Assert.Equal(doll, selector.Next(f.Roles.Her, f.Context(lord).Grid, [lord, doll, far]));
-        Assert.Equal(lord, selector.Next(f.Roles.Her, f.Context(lord).Grid, [lord, far]));
+        Assert.Equal(doll, selector.Next(f.Roles.Character, f.Context(lord).Grid, [lord, doll, far]));
+        Assert.Equal(lord, selector.Next(f.Roles.Character, f.Context(lord).Grid, [lord, far]));
         Assert.Equal(TacticVerdict.End, (await priority.TryAsync(f.Context(lord))).Verdict);
-        // Once for each: passed by for what she is there for, the fight goes on.
+        // Once for each: passed by for what the character is there for, the fight goes on.
         Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(lord)));
         Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(doll)));
 
-        // The next one at her a second after a hop: another.
+        // The next one at them a second after a hop: another.
         f.World.Monsters.Clear();
         f.World.Monsters.Add(doll with { Position = new Point(105, 100) });
         f.Movement.Kind = MobilityKind.Blink;
@@ -117,9 +117,9 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture(GoldenGame.Install!.Data, Walled(Enumerable.Range(90, 21).Select(y => new Point(105, y))));
         var line = new SpotLine(() => f.Data.SkillTraits, f.Roles);
-        Point her = new(100, 100), behind = new(112, 100), beside = new(100, 112);
-        Assert.All(new[] { SkillId.Meteor, SkillId.Blizzard, SkillId.FireWall }, s => Assert.Equal((false, true), (line.Open(s, her, behind), line.Open(s, her, beside))));
-        Assert.True(line.Open(SkillId.FireBall, her, behind));
+        Point character = new(100, 100), behind = new(112, 100), beside = new(100, 112);
+        Assert.All(new[] { SkillId.Meteor, SkillId.Blizzard, SkillId.FireWall }, s => Assert.Equal((false, true), (line.Open(s, character, behind), line.Open(s, character, beside))));
+        Assert.True(line.Open(SkillId.FireBall, character, behind));
     }
 
     // The eggs lie nearer than the maggot that laid them, and nearer still than its young.
@@ -133,15 +133,15 @@ public sealed partial class FightEngineTests
         var (selector, priority) = (new SummonersFirstSelector(f.Monsters) { Reach = Raisers(f) }, new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f) });
         var grid = f.Context(layer).Grid;
 
-        Assert.Equal(layer, selector.Next(f.Roles.Her, grid, [young, egg, layer]));
-        Assert.Equal(egg, selector.Next(f.Roles.Her, grid, [young, egg]));
+        Assert.Equal(layer, selector.Next(f.Roles.Character, grid, [young, egg, layer]));
+        Assert.Equal(egg, selector.Next(f.Roles.Character, grid, [young, egg]));
         Assert.Equal(TacticResult.End("left for a summoner"), await priority.TryAsync(f.Context(egg)));
         Assert.Equal(TacticResult.End("left for a summoner"), await priority.TryAsync(f.Context(young)));
         Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(layer)));
-        // Out of her reach, it ends no fight with an egg: the egg, as before.
+        // Out of their reach, it ends no fight with an egg: the egg, as before.
         priority = new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f, hops: false) };
         Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(egg)));
-        Assert.Equal(egg, new SummonersFirstSelector(f.Monsters) { Reach = Raisers(f, hops: false) }.Next(f.Roles.Her, grid, [young, egg, layer]));
+        Assert.Equal(egg, new SummonersFirstSelector(f.Monsters) { Reach = Raisers(f, hops: false) }.Next(f.Roles.Character, grid, [young, egg, layer]));
     }
 
     [Fact]
@@ -169,14 +169,14 @@ public sealed partial class FightEngineTests
     public void One_that_stood_still_for_more_than_two_seconds_among_two_others_gets_a_Meteor_before_a_ball_or_bolt()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Roles.Her = Fiery(f, mana: 1000);
+        f.Roles.Character = Fiery(f, mana: 1000);
         var (attack, _) = AttackOf(f);
         var foe = Foe(1, new Point(112, 100), type: MonsterType.Champion);
         SkillId? After(double seconds, Monster at)
         {
             f.Clock.Fake.Advance(TimeSpan.FromSeconds(seconds));
             attack.Motion.Read([at]);
-            return attack.Choose(f.Roles.Her, at);
+            return attack.Choose(f.Roles.Character, at);
         }
 
         Assert.Equal(SkillId.FireBall, After(0, foe));
@@ -189,11 +189,11 @@ public sealed partial class FightEngineTests
         Assert.Equal(SkillId.FireBall, After(0.1, foe)); // the second out of the blast
         f.World.Monsters[2] = Foe(3, new Point(114, 98));
         Assert.Equal(SkillId.Meteor, After(0.1, foe));
-        Assert.False(attack.StopsAtFirstHit(f.Roles.Her, foe));
+        Assert.False(attack.StopsAtFirstHit(f.Roles.Character, foe));
         Assert.Equal(SkillId.FireBall, After(0.1, foe with { Position = new Point(113, 100) })); // it moved
         Assert.Equal(SkillId.Meteor, After(2.1, foe with { Position = new Point(113, 100) }));
         // Not the mana for one: the others, as before.
-        f.Roles.Her = Fiery(f, mana: 20);
+        f.Roles.Character = Fiery(f, mana: 20);
         Assert.NotEqual(SkillId.Meteor, After(0.1, foe with { Position = new Point(113, 100) }));
     }
 
@@ -201,35 +201,35 @@ public sealed partial class FightEngineTests
     public async Task A_Meteor_is_not_chosen_again_before_the_game_casts_another()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Roles.Her = Fiery(f, mana: 1000);
+        f.Roles.Character = Fiery(f, mana: 1000);
         var (attack, _) = AttackOf(f);
         var foe = Foe(1, new Point(112, 100), type: MonsterType.Champion);
         f.World.Monsters.AddRange([foe, Foe(2, new Point(114, 101)), Foe(3, new Point(114, 98))]);
         attack.Motion.Read([foe]);
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(2.5));
         attack.Motion.Read([foe]);
-        await attack.AttackAsync(f.Roles.Her, foe);
+        await attack.AttackAsync(f.Roles.Character, foe);
         Assert.Equal(SkillId.Meteor, attack.Selected);
-        Assert.Equal(SkillId.FireBall, attack.Choose(f.Roles.Her, foe));
+        Assert.Equal(SkillId.FireBall, attack.Choose(f.Roles.Character, foe));
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
         attack.Motion.Read([foe]);
-        Assert.Equal(SkillId.Meteor, attack.Choose(f.Roles.Her, foe));
+        Assert.Equal(SkillId.Meteor, attack.Choose(f.Roles.Character, foe));
     }
 
     private static (CrowdBlast Blast, Clicks Input, MonsterMotionTracker Motion) BlastOf(Fixture f, SkillCooldowns? cooldowns = null)
     {
         var (input, motion) = (new Clicks(), new MonsterMotionTracker(f.Clock.Time));
-        // (Her mana falls with the cast.)
-        input.OnCast = () => f.Roles.Her = Fiery(f, (f.Roles.Her.GetStat(StatId.Mana) ?? 0) - 50);
+        // (Their mana falls with the cast.)
+        input.OnCast = () => f.Roles.Character = Fiery(f, (f.Roles.Character.GetStat(StatId.Mana) ?? 0) - 50);
         return (new CrowdBlast(f.Reader, f.Monsters, motion, f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock,
             cooldowns ?? new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits), logger: f.Lines), input, motion);
     }
 
     [GoldenFact]
-    public async Task More_than_three_closing_in_on_her_bring_a_Meteor_down_at_her_own_feet()
+    public async Task More_than_three_closing_in_on_their_bring_a_Meteor_down_at_their_own_feet()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Roles.Her = Fiery(f, mana: 1000);
+        f.Roles.Character = Fiery(f, mana: 1000);
         var (blast, input, motion) = BlastOf(f);
         async Task<bool> Step(int off, int count, MonsterType type = MonsterType.Normal, MonsterId kind = MonsterId.Zombie)
         {
@@ -237,7 +237,7 @@ public sealed partial class FightEngineTests
             for (var i = 0; i < count; i++)
                 f.World.Monsters.Add(Foe((uint)(i + 1), new Point(100 + off, 100 + i), type: type, kind: kind));
             motion.Read(f.World.Monsters);
-            return await blast.BeforeAttackAsync(f.Roles.Her);
+            return await blast.BeforeAttackAsync(f.Roles.Character);
         }
 
         async Task<bool> Come(int count, MonsterType type = MonsterType.Normal)
@@ -251,33 +251,33 @@ public sealed partial class FightEngineTests
         Assert.False(await Come(3)); // three are not more than three
         Assert.True(await Come(4));
         Assert.Equal(1, input.RightClicks);
-        Assert.Contains(f.Lines.Lines, l => l == "Meteor at her own feet: 4 Zombie closing in on her.");
+        Assert.Contains(f.Lines.Lines, l => l == "Meteor at their own feet: 4 Zombie closing in on them.");
         Assert.False(await Step(5, 4)); // the game does not cast another yet
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
         Assert.False(await Step(5, 4)); // near, but none comes closer any more: they shoot
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
-        Assert.True(await Step(0, 4)); // at her already
+        Assert.True(await Step(0, 4)); // at them already
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
-        Assert.False(await Come(4, MonsterType.Unique)); // a boss about: she steps away instead
+        Assert.False(await Come(4, MonsterType.Unique)); // a boss about: the character steps away instead
         motion.ForgetGame();
-        Assert.False(await Step(0, 4, kind: MonsterId.UndeadStygianDoll)); // those blow up at her feet as they die
-        // Nor with one such near, whoever the others are: the cast would hold her there.
+        Assert.False(await Step(0, 4, kind: MonsterId.UndeadStygianDoll)); // those blow up at their feet as they die
+        // Nor with one such near, whoever the others are: the cast would hold them there.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
         f.World.Monsters.Clear();
         f.World.Monsters.AddRange([.. Enumerable.Range(1, 4).Select(i => Foe((uint)i, new Point(100, 98 + i))), Foe(9, new Point(95, 100), kind: MonsterId.UndeadStygianDoll)]);
         motion.Read(f.World.Monsters);
-        Assert.False(await blast.BeforeAttackAsync(f.Roles.Her));
+        Assert.False(await blast.BeforeAttackAsync(f.Roles.Character));
         f.World.Monsters.RemoveAt(4);
-        Assert.True(await blast.BeforeAttackAsync(f.Roles.Her));
+        Assert.True(await blast.BeforeAttackAsync(f.Roles.Character));
     }
 
     // (Run 2707, 14 December 2026: 279 as the round began, 299 at the click, 270 after it, the Meteor on its way and "not cast" told.)
     [GoldenFact]
-    public async Task The_mana_she_regained_since_she_was_last_read_does_not_hide_a_cast()
+    public async Task The_mana_the_character_regained_since_the_character_was_last_read_does_not_hide_a_cast()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         var before = Fiery(f, mana: 279);
-        f.Roles.Her = Fiery(f, mana: 320);
+        f.Roles.Character = Fiery(f, mana: 320);
         var (blast, input, _) = BlastOf(f);
         Assert.True(await blast.CastAsync(before, SkillId.Meteor, new Point(112, 100), "at them"));
         Assert.Equal(1, input.RightClicks);
@@ -285,29 +285,29 @@ public sealed partial class FightEngineTests
     }
 
     [GoldenFact]
-    public async Task More_than_three_round_a_mercenary_who_stood_for_two_seconds_bring_a_Meteor_down_on_him()
+    public async Task More_than_three_round_a_mercenary_who_stood_for_two_seconds_bring_a_Meteor_down_on_them()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Roles.Her = Fiery(f, mana: 1000);
+        f.Roles.Character = Fiery(f, mana: 1000);
         var (blast, input, motion) = BlastOf(f);
         f.World.Monsters.Add(Foe(50, new Point(112, 100), kind: MonsterId.Guard));
         for (var i = 0; i < 4; i++)
             f.World.Monsters.Add(Foe((uint)(i + 1), new Point(113, 99 + i)));
         motion.Read(f.World.Monsters);
-        Assert.False(await blast.BeforeAttackAsync(f.Roles.Her));
+        Assert.False(await blast.BeforeAttackAsync(f.Roles.Character));
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(2.1));
         motion.Read(f.World.Monsters);
-        Assert.True(await blast.BeforeAttackAsync(f.Roles.Her));
+        Assert.True(await blast.BeforeAttackAsync(f.Roles.Character));
         Assert.Equal(1, input.RightClicks);
-        Assert.Contains(f.Lines.Lines, l => l.StartsWith("Meteor on her mercenary's spot: 4 Zombie round him", StringComparison.Ordinal));
-        // He moved on, or only three are left: none.
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith("Meteor on their mercenary's spot: 4 Zombie round them", StringComparison.Ordinal));
+        // They moved on, or only three are left: none.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
         f.World.Monsters.RemoveAt(4);
         motion.Read(f.World.Monsters);
-        Assert.False(await blast.BeforeAttackAsync(f.Roles.Her));
+        Assert.False(await blast.BeforeAttackAsync(f.Roles.Character));
     }
 
-    private static MainPlayer Fiery(Fixture f, int mana) => f.Roles.Her with
+    private static MainPlayer Fiery(Fixture f, int mana) => f.Roles.Character with
     {
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8), new Stat(StatId.Mana, mana)]),
         Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.FireBolt] = new(10, 0, 0), [SkillId.FireBall] = new(20, 0, 0), [SkillId.Meteor] = new(20, 0, 0) }.ToFrozenDictionary(),

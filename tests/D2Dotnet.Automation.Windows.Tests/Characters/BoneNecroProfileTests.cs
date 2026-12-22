@@ -23,11 +23,11 @@ public sealed class BoneNecroProfileTests
 
     private static readonly Point At = new(100, 100);
 
-    private static MainPlayer Her(int level = 10, AreaId area = AreaId.BloodMoor, params (SkillId Skill, int Points)[] skills) => new()
+    private static MainPlayer Character(int level = 10, AreaId area = AreaId.BloodMoor, params (SkillId Skill, int Points)[] skills) => new()
     {
         Class = CharacterClass.Necromancer,
         IsMainPlayer = true,
-        Name = "Her",
+        Name = "Them",
         Area = area,
         Position = At,
         Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100)]),
@@ -60,7 +60,7 @@ public sealed class BoneNecroProfileTests
     {
         Assert.Same(Necro, Profiles.Builtin[CharacterClass.Necromancer]);
         Assert.Same(Necro, CharacterProfileProvider.Default.For(CharacterClass.Necromancer));
-        Assert.Same(Necro, CharacterProfileProvider.Default.For(Her(30, skills: [(SkillId.BoneSpear, 9)])));
+        Assert.Same(Necro, CharacterProfileProvider.Default.For(Character(30, skills: [(SkillId.BoneSpear, 9)])));
         Assert.Equal(("Bone Necromancer", CharacterClass.Necromancer), (Necro.Build, Necro.Class));
         Assert.True(Necro.Preview);
         Assert.Empty(Necro.Phases);
@@ -68,7 +68,7 @@ public sealed class BoneNecroProfileTests
     }
 
     [Fact]
-    public void She_fights_from_afar_with_bone_spear_then_teeth_and_the_ranged_tactics_are_on()
+    public void The_character_fights_from_afar_with_bone_spear_then_teeth_and_the_ranged_tactics_are_on()
     {
         Assert.Equal(CombatKind.Ranged, Necro.Style.Kind);
         Assert.Equal(20, Necro.Style.CastRange);
@@ -78,33 +78,33 @@ public sealed class BoneNecroProfileTests
     }
 
     [Fact]
-    public void Bone_armor_is_due_once_she_has_a_point_in_it_out_of_town()
+    public void Bone_armor_is_due_once_the_character_has_a_point_in_it_out_of_town()
     {
-        Assert.Empty(ProfileBuffs.Due(Necro, Her(13), _ => true));
-        Assert.Equal([SkillId.BoneArmor], ProfileBuffs.Due(Necro, Her(14, skills: [(SkillId.BoneArmor, 1)]), _ => true).Select(b => b.Skill));
+        Assert.Empty(ProfileBuffs.Due(Necro, Character(13), _ => true));
+        Assert.Equal([SkillId.BoneArmor], ProfileBuffs.Due(Necro, Character(14, skills: [(SkillId.BoneArmor, 1)]), _ => true).Select(b => b.Skill));
         Assert.Equal(StateId.BoneArmor, Necro.Buffs[0].State);
-        Assert.Empty(ProfileBuffs.Due(Necro, Her(14, AreaId.RogueEncampment, (SkillId.BoneArmor, 1)), _ => true));
-        Assert.Empty(ProfileBuffs.Due(Necro, Her(14, skills: [(SkillId.BoneArmor, 1)]), _ => false));
+        Assert.Empty(ProfileBuffs.Due(Necro, Character(14, AreaId.RogueEncampment, (SkillId.BoneArmor, 1)), _ => true));
+        Assert.Empty(ProfileBuffs.Due(Necro, Character(14, skills: [(SkillId.BoneArmor, 1)]), _ => false));
     }
 
     [Fact]
-    public void The_clay_golem_is_cast_while_none_of_hers_stands_near()
+    public void The_clay_golem_is_cast_while_none_of_theirs_stands_near()
     {
-        var her = Her(6, skills: [(SkillId.ClayGolem, 1)]);
-        Assert.Single(ProfileSummons.Due(Necro, her, [], enemyNear: false, BuffMoment.Lapsed, _ => true));
-        Assert.Empty(ProfileSummons.Due(Necro, Her(6), [], enemyNear: false, BuffMoment.Lapsed, _ => true));
+        var character = Character(6, skills: [(SkillId.ClayGolem, 1)]);
+        Assert.Single(ProfileSummons.Due(Necro, character, [], enemyNear: false, BuffMoment.Lapsed, _ => true));
+        Assert.Empty(ProfileSummons.Due(Necro, Character(6), [], enemyNear: false, BuffMoment.Lapsed, _ => true));
         var golem = Foe(9, new Point(103, 100)) with { Class = MonsterId.ClayGolem };
         Assert.True(golem.IsPet);
-        Assert.Empty(ProfileSummons.Due(Necro, her, [golem], enemyNear: false, BuffMoment.Lapsed, _ => true));
-        // Further than 40 from her: not counted, a new one cast.
-        Assert.Single(ProfileSummons.Due(Necro, her, [golem with { Position = new Point(150, 100) }], enemyNear: false, BuffMoment.Lapsed, _ => true));
+        Assert.Empty(ProfileSummons.Due(Necro, character, [golem], enemyNear: false, BuffMoment.Lapsed, _ => true));
+        // Further than 40 from them: not counted, a new one cast.
+        Assert.Single(ProfileSummons.Due(Necro, character, [golem with { Position = new Point(150, 100) }], enemyNear: false, BuffMoment.Lapsed, _ => true));
         // An enemy near: not now, but before a boss.
-        Assert.Empty(ProfileSummons.Due(Necro, her, [], enemyNear: true, BuffMoment.Lapsed, _ => true));
-        Assert.Single(ProfileSummons.Due(Necro, her, [], enemyNear: true, BuffMoment.BeforeBoss, _ => true));
+        Assert.Empty(ProfileSummons.Due(Necro, character, [], enemyNear: true, BuffMoment.Lapsed, _ => true));
+        Assert.Single(ProfileSummons.Due(Necro, character, [], enemyNear: true, BuffMoment.BeforeBoss, _ => true));
     }
 
     [Fact]
-    public void Every_skill_she_casts_is_bound_her_attacks_bone_armor_the_golem_corpse_explosion_and_amplify_damage()
+    public void Every_skill_the_character_casts_is_bound_their_attacks_bone_armor_the_golem_corpse_explosion_and_amplify_damage()
     {
         Assert.Equal(
             [SkillId.TomeOfTownPortal, SkillId.BoneSpear, SkillId.Teeth, SkillId.BoneArmor, SkillId.ClayGolem, SkillId.CorpseExplosion, SkillId.AmplifyDamage],
@@ -118,7 +118,7 @@ public sealed class BoneNecroProfileTests
     }
 
     [Fact]
-    public void She_lives_on_mana_takes_the_defensive_mercenary_and_keeps_no_teleport_mana()
+    public void The_character_lives_on_mana_takes_the_defensive_mercenary_and_keeps_no_teleport_mana()
     {
         Assert.True(Necro.UsesMana);
         Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], Necro.Belt.Columns());
@@ -160,7 +160,7 @@ public sealed class BoneNecroProfileTests
         Assert.Equal(2, pick?.Caught.Count);
         // One elite is enough.
         Assert.Equal(near, CorpseExplosionFollowUp.Pick([near], [Foe(3, new Point(111, 100), MonsterType.Champion)], At, 4, 20, used)?.Corpse);
-        // Out of her cast range, or already used: none.
+        // Out of their cast range, or already used: none.
         Assert.Null(CorpseExplosionFollowUp.Pick([far], [Foe(1, new Point(131, 100)), Foe(2, new Point(130, 101))], At, 4, 20, used));
         Assert.Null(CorpseExplosionFollowUp.Pick([near], two, At, 4, 20, new HashSet<UnitId> { near.Id }));
         // One still dying (mode 0): not yet.
@@ -178,7 +178,7 @@ public sealed class BoneNecroProfileTests
         var c = Corpse(52, new Point(105, 100));
         var pack = new[] { Foe(1, new Point(115, 101)), Foe(2, new Point(116, 100)), Foe(3, new Point(114, 100)) };
         Assert.Equal(b, CorpseExplosionFollowUp.Pick([a, b], pack, At, 4, 20, used)?.Corpse);
-        // As many caught by both: the nearer her.
+        // As many caught by both: the nearer them.
         var two = new[] { Foe(1, new Point(107, 100)), Foe(2, new Point(108, 100)) };
         Assert.Equal(c, CorpseExplosionFollowUp.Pick([a, c], two, At, 4, 20, used)?.Corpse);
     }
@@ -205,9 +205,9 @@ public sealed class BoneNecroProfileTests
 
         var target = Foe(1, new Point(105, 100));
         var corpse = Corpse(50, new Point(106, 100));
-        var her = Her(20, skills: [(SkillId.CorpseExplosion, 3), (SkillId.AmplifyDamage, 1), (SkillId.BoneSpear, 3)]);
+        var character = Character(20, skills: [(SkillId.CorpseExplosion, 3), (SkillId.AmplifyDamage, 1), (SkillId.BoneSpear, 3)]);
         var policy = new ProfileImmunityPolicy(null, null, (_, _) => corpse);
-        var context = Context(her, target);
+        var context = Context(character, target);
         Assert.Equal(new ImmunityPlan(ImmunityAction.Cast, SkillId.CorpseExplosion) { Corpse = corpse }, policy.Plan(context, target));
         // No corpse beside it: the curse, once a fight; then the mercenary.
         var noCorpse = new ProfileImmunityPolicy(null, null, (_, _) => null);
@@ -219,9 +219,9 @@ public sealed class BoneNecroProfileTests
         var dry = new ProfileImmunityPolicy((_, s) => s != SkillId.CorpseExplosion, null, (_, _) => { asked = true; return corpse; });
         Assert.Equal(ImmunityPlan.Mercenary, dry.Plan(context, target));
         Assert.False(asked);
-        // Before her first point in it (level 16): the curse, then the mercenary.
+        // Before them first point in it (level 16): the curse, then the mercenary.
         Assert.Equal(new ImmunityPlan(ImmunityAction.Cast, SkillId.AmplifyDamage, IsCurse: true),
-            policy.Plan(Context(Her(16, skills: [(SkillId.AmplifyDamage, 1), (SkillId.Teeth, 10)]), target), target));
+            policy.Plan(Context(Character(16, skills: [(SkillId.AmplifyDamage, 1), (SkillId.Teeth, 10)]), target), target));
         // The other builds never ask for a corpse.
         Assert.Null(Profiles.FireSorceress.Immunity.AtCorpse);
         Assert.Null(Profiles.Hammerdin.Immunity.AtCorpse);
@@ -230,7 +230,7 @@ public sealed class BoneNecroProfileTests
     }
 
     [Fact]
-    public async Task Her_corpse_skill_is_corpse_explosion_and_the_chain_asks_each_rule_in_turn()
+    public async Task Their_corpse_skill_is_corpse_explosion_and_the_chain_asks_each_rule_in_turn()
     {
         Assert.Equal(SkillId.CorpseExplosion, Necro.CorpseFollowUp);
         var first = new Stub(allows: true, casts: false);
@@ -239,10 +239,10 @@ public sealed class BoneNecroProfileTests
         var chain = new AttackTacticsChain(first, second, third);
         Assert.False(chain.Allows(SkillId.Teeth, null));
         Assert.True(new AttackTacticsChain(first, third).Allows(SkillId.Teeth, null));
-        Assert.True((await chain.BeforeAttackAsync(Her())));
+        Assert.True((await chain.BeforeAttackAsync(Character())));
         // The first that casts does; the rest are not asked.
         Assert.Equal((1, 1, 0), (first.Asked, second.Asked, third.Asked));
-        Assert.False((await new AttackTacticsChain(first).BeforeAttackAsync(Her())));
+        Assert.False((await new AttackTacticsChain(first).BeforeAttackAsync(Character())));
     }
 
     // ---- The respec ----
@@ -252,22 +252,22 @@ public sealed class BoneNecroProfileTests
     {
         var respec = Necro.Plan!.Respec!;
         Assert.Equal(QuestId.Act1DenOfEvil, respec.Reward);
-        Assert.False(respec.Holds(Her(30), Difficulty.Normal));
-        Assert.False(respec.Holds(Her(25), Difficulty.Nightmare));
-        Assert.True(respec.Holds(Her(26), Difficulty.Nightmare));
-        Assert.True(respec.Holds(Her(40), Difficulty.Nightmare));
-        Assert.False(respec.Holds(Her(70), Difficulty.Hell));
+        Assert.False(respec.Holds(Character(30), Difficulty.Normal));
+        Assert.False(respec.Holds(Character(25), Difficulty.Nightmare));
+        Assert.True(respec.Holds(Character(26), Difficulty.Nightmare));
+        Assert.True(respec.Holds(Character(40), Difficulty.Nightmare));
+        Assert.False(respec.Holds(Character(70), Difficulty.Hell));
 
         QuestId? asked = null;
-        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Her(30), Difficulty.Normal, q => (asked = q) is not null));
+        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Character(30), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Null(asked);
-        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Her(26), Difficulty.Nightmare, _ => false));
-        Assert.True(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Her(26), Difficulty.Nightmare, q => (asked = q) is not null));
+        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Character(26), Difficulty.Nightmare, _ => false));
+        Assert.True(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Character(26), Difficulty.Nightmare, q => (asked = q) is not null));
         Assert.Equal(QuestId.Act1DenOfEvil, asked);
     }
 
     [Fact]
-    public void Her_points_follow_the_plan_after_the_respec_once_it_was_used_in_nightmare()
+    public void Their_points_follow_the_plan_after_the_respec_once_it_was_used_in_nightmare()
     {
         var plan = Necro.Plan!;
         var after = plan.AfterRespec!;
@@ -281,43 +281,43 @@ public sealed class BoneNecroProfileTests
 
     /// <summary>
     /// A new Necromancer's skill points, one a level, the Den of Evil's at 5, Radament's at 15 and Izual's two at 21, spent
-    /// at each level as the plan asks (a point the game refuses, a skill at the most her level allows, waits, as the
+    /// at each level as the plan asks (a point the game refuses, a skill at the most their level allows, waits, as the
     /// panel's click does), then the reset at 26 and the plan after it. Read with the game's skill table (the skills each
     /// needs first, the level each asks).
     /// </summary>
     [GoldenFact]
-    public void The_skill_points_go_as_the_guides_level_her()
+    public void The_skill_points_go_as_the_guides_level_them()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         var data = bot.Get<GameDatabase>();
         var before = CharacterBuild.From(Necro.Plan!);
         var after = CharacterBuild.From(Necro.Plan!.AfterRespec!);
-        var her = Her(1);
+        var character = Character(1);
         var unspent = 0;
         var atLevel = new Dictionary<int, IReadOnlyDictionary<SkillId, SkillPoints>>();
         for (var level = 2; level <= 30; level++)
         {
-            her = her with { Stats = new StatList([new Stat(StatId.Level, level)]) };
+            character = character with { Stats = new StatList([new Stat(StatId.Level, level)]) };
             unspent += level switch { 5 or 15 => 2, 21 => 3, _ => 1 };
             if (level == 26)
             {
                 // Akara's reset: every point back (25 levels, the Den of Evil's, Radament's and Izual's two).
-                her = her with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
+                character = character with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
                 unspent = 29;
             }
 
             var build = level >= 26 ? after : before;
-            while (unspent > 0 && bot.Points.NextSkill(build, her) is { } skill)
+            while (unspent > 0 && bot.Points.NextSkill(build, character) is { } skill)
             {
-                var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
-                // The game's limit: a skill's level is at most her level less its own, plus one.
+                var points = character.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
+                // The game's limit: a skill's level is at most their level less its own, plus one.
                 // (The game takes a skill\'s points one a level from its required one: never a point it would refuse.)
                 Assert.True(points < level - data.Skills.Find(skill)!.RequiredLevel + 1, $"At level {level} the spender chose a point the game refuses: {skill} at {points}.");
-                her = her with { Skills = her.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
+                character = character with { Skills = character.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
                 unspent--;
             }
 
-            atLevel[level] = her.Skills;
+            atLevel[level] = character.Skills;
         }
 
         int At(int level, SkillId skill) => atLevel[level].ContainsKey(skill) ? atLevel[level][skill].Level : 0;
@@ -354,11 +354,11 @@ public sealed class BoneNecroProfileTests
     }
 
     [GoldenFact]
-    public void Her_stats_go_to_energy_at_2_and_3_strength_at_12_and_from_17_then_vitality()
+    public void Their_stats_go_to_energy_at_2_and_3_strength_at_12_and_from_17_then_vitality()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         var before = CharacterBuild.From(Necro.Plan!);
-        MainPlayer With(int level, int strength, int energy) => Her(level) with
+        MainPlayer With(int level, int strength, int energy) => Character(level) with
         {
             BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Energy, energy), new Stat(StatId.Vitality, 25)]),
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
@@ -379,7 +379,7 @@ public sealed class BoneNecroProfileTests
     // ---- The gear ----
 
     [GoldenFact]
-    public void Her_gear_is_weighed_by_bone_spear_as_a_caster()
+    public void Their_gear_is_weighed_by_bone_spear_as_a_caster()
     {
         var needs = GearEvaluator.FromProfiles(GoldenGame.Install!.Data, CharacterProfileProvider.Default).NeedsOf(CharacterClass.Necromancer);
         Assert.True(needs.Caster);

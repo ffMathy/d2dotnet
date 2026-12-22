@@ -3,13 +3,13 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests;
 
 /// <summary>
-/// The panel's line for what she does (<c>OverlayText.Short</c> of D2Dotnet.Overlay, moved from the SampleBot's Overlay at stage 68) speaks to people: no coordinates, no unit ids,
+/// The panel's line for what the character does (<c>OverlayText.Short</c> of D2Dotnet.Overlay, moved from the SampleBot's Overlay at stage 68) speaks to people: no coordinates, no unit ids,
 /// names spaced out (.claude/rules, "The panel speaks to people").
 /// </summary>
 public sealed class OverlayStepTests
 {
     [Theory]
-    // The unit she fights is named without its id, however short the id (an offline game numbers its units from 1).
+    // The unit the character fights is named without its id, however short the id (an offline game numbers its units from 1).
     [InlineData("fighting DevilkinShaman 284 (closer, out of range)", "Fighting Devilkin Shaman: closer, out of range")]
     [InlineData("fighting Devilkin 288", "Fighting Devilkin")]
     [InlineData("fighting CouncilMember2 12345", "Fighting Council Member")]
@@ -21,7 +21,7 @@ public sealed class OverlayStepTests
     // A name's trailing number (the game's "Meshif2") is not the player's.
     [InlineData("opening Meshif2's dialog, attempt 0", "Opening Meshif's dialog, attempt 0")]
     [InlineData("walking to Meshif2", "Walking to Meshif")]
-    // An area's number is the floor she is on, and the player's: it stays.
+    // An area's number is the floor the character is on, and the player's: it stays.
     [InlineData("walking to the way into TowerCellarLevel4", "Walking to the way into Tower Cellar Level 4")]
     [InlineData("walking on through PitLevel1 (teleporting)", "Walking on through Pit Level 1: teleporting")]
     [InlineData("walking to the way into TalRashasTomb3", "Walking to the way into Tal Rasha's Tomb 3")]
@@ -30,7 +30,7 @@ public sealed class OverlayStepTests
         Assert.Equal(expected, D2Dotnet.Overlay.OverlayText.Short(step));
 
     [Theory]
-    // A walk's step stays when she is there: what the game shows open is what she does.
+    // A walk's step stays when the character is there: what the game shows open is what the character does.
     [InlineData("walking to Fara (finding the path)", "NpcShop", "trading with Fara")]
     [InlineData("walking to DeckardCain2 (teleporting)", "NpcInteract", "talking to DeckardCain")]
     [InlineData("opening Fara's dialog, attempt 1", "NpcShop", "trading with Fara")]
@@ -45,7 +45,7 @@ public sealed class OverlayStepTests
     [InlineData("fighting SandRaer 154", "Dead", "dead: back to town next")]
     [InlineData("walking to Fara (finding the path)", "", "walking to Fara (finding the path)")]
     [InlineData("away from the portal", "NpcShop", "away from the portal")]
-    public void What_the_game_shows_open_is_what_she_does(string step, string open, string expected) =>
+    public void What_the_game_shows_open_is_what_the_character_does(string step, string open, string expected) =>
         Assert.Equal(expected, D2Dotnet.Overlay.OverlayText.Now(step, new OpenMenus
         {
             NpcShop = open == "NpcShop", NpcInteract = open is "NpcInteract" or "NpcShop", Stash = open == "Stash", Waypoint = open == "Waypoint",

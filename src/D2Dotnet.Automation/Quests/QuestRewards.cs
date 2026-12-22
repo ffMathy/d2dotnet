@@ -18,7 +18,7 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
 
     private static readonly TimeSpan Comes = TimeSpan.FromSeconds(2);
 
-    // What the givers hand over in one talk that needs room (QUESTS_CreateItem lays what does not fit at her feet).
+    // What the givers hand over in one talk that needs room (QUESTS_CreateItem lays what does not fit at their feet).
     private static (int Width, int Height, int Count, Func<Item, bool> Is)? Handed(MonsterId giver) => giver switch
     {
         MonsterId.QualKehk => (3, 1, 3, i => i.Class is ItemId.TalRune or ItemId.RalRune or ItemId.OrtRune),
@@ -35,7 +35,7 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
 
     /// <summary>
     /// True for a quest that closes with the journey to the next act, not with a talk: Sisters to the Slaughter waits on
-    /// Warriv until he takes her east (the TravelEast quest does it). A talk with him left it waiting 30 s for every
+    /// Warriv until they take their east (the TravelEast quest does it). A talk with them left it waiting 30 s for every
     /// character that killed Andariel (Brakka, Sereth: "The Act1SistersToTheSlaughter reward could not be collected",
     /// run3735 21:57:35, 20 December 2026), and the journey closed it.
     /// </summary>
@@ -43,7 +43,7 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
 
     /// <summary>
     /// Talks to <paramref name="giver"/> for a reward: room for it first (Qual-Kehk's three runes, Malah's scroll), and after
-    /// it what was handed over looked for, picked up when it lies at her feet, and told.
+    /// it what was handed over looked for, picked up when it lies at their feet, and told.
     /// </summary>
     // (The talk nested, the walk to the giver under it.)
     public async Task TalkAsync(MonsterId giver, int speech = 5, CancellationToken cancellationToken = default)
@@ -89,8 +89,8 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
         _ => TownNpcs.RewardGivers.TryGetValue(quest, out var giver) ? $"{NameOf(giver)}'s reward for {QuestTitles.Of(quest)}" : QuestTitles.Of(quest),
     };
 
-    // What a reward still needs of her, when it waits for more than a talk.
-    // (It said that the imbue needed a plain item with the boots for it in her bag.)
+    // What a reward still needs of them, when it waits for more than a talk.
+    // (It said that the imbue needed a plain item with the boots for it in their bag.)
     private string Needs(QuestId quest) => quest switch
     {
         QuestId.Act1ToolsOfTheTrade => services.Acts.ImbueBases?.ForCharsi() is { } item
@@ -103,16 +103,16 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
 
     /// <summary>
     /// One line of what is still owed: "Rewards waiting: Charsi's imbue (needs a plain item without sockets)" or "Rewards
-    /// waiting: none", with what waited when she was last in another difficulty; this difficulty's kept for then.
+    /// waiting: none", with what waited when the character was last in another difficulty; this difficulty's kept for then.
     /// </summary>
     public string Line()
     {
         var here = Waiting();
         var line = "Rewards waiting: " + (here.Count == 0 ? "none" : string.Join(", ", here.Select(q => NameOf(q) + Needs(q))));
-        if (folder is null || services.ReadPlayer()?.Name is not { Length: > 0 } her)
+        if (folder is null || services.ReadPlayer()?.Name is not { Length: > 0 } character)
             return line + ".";
         var on = services.Acts.Act.Act.Difficulty;
-        string PathOf(Difficulty difficulty) => folder.PathOf(StoreKey.ForCharacterDifficulty("rewards-waiting", her, difficulty), ".txt");
+        string PathOf(Difficulty difficulty) => folder.PathOf(StoreKey.ForCharacterDifficulty("rewards-waiting", character, difficulty), ".txt");
         try
         {
             DataFolder.WriteAllLines(PathOf(on), here.Select(q => q.ToString()));
@@ -144,7 +144,7 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
         }
     }
 
-    // (The game's ids name Anya by her old name, and Cain and Tyrael by the act.)
+    // (The game's ids name Anya by their old name, and Cain and Tyrael by the act.)
     private static string NameOf(MonsterId giver) => giver switch
     {
         MonsterId.Drehya => "Anya",

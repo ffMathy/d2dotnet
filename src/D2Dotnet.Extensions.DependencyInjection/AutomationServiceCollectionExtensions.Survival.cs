@@ -31,7 +31,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new PotionDrinker(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
             sp.Get<GameUi>()) { PaceFile = sp.Get<DataFolder>().PathOf("rejuvenations-drunk.txt") });
         services.TryAddSingleton(sp => new BeltRefiller(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
-            sp.Get<GameUi>(), sp.Get<IRestockPlan>(), sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Failed(), sp.Log<BeltRefiller>()) { Threats = sp.Get<IThreatAssessment>() });
+            sp.Get<GameUi>(), sp.Get<IRestockPlan>(), sp.ReadCharacter(), sp.Get<MonsterQueries>(), sp.Failed(), sp.Log<BeltRefiller>()) { Threats = sp.Get<IThreatAssessment>() });
         services.TryAddRole<IBeltRefill, BeltRefiller>();
 
         // The survival check: the policy's decision, acted on, over the context read at each check.
@@ -39,14 +39,14 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<Retreat>(), sp.Get<FieldMode>(), sp.Get<TownPortalService>(), sp.Get<MonsterQueries>(), sp.Get<IRestockPlan>())
             { HeldUp = sp.Get<HeldUpWatch>(), SafeLanding = SafeLandingOf(sp) });
         services.TryAddSingleton(sp => new SurvivalCheck(sp.Get<ISurvivalPolicy>(), sp.Get<PotionDrinker>(), sp.Get<VitalsHistory>(), sp.Get<SurvivalContextReader>(),
-            sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()) { Threats = sp.Get<IThreatAssessment>(), Movement = new(() => sp.Get<IMovement>()) });
-        // Her life looked at on a thread of its own while the bot's flow is busy without a beat (a path searched): started with the
+            sp.ReadCharacter(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()) { Threats = sp.Get<IThreatAssessment>(), Movement = new(() => sp.Get<IMovement>()) });
+        // Their life looked at on a thread of its own while the bot's flow is busy without a beat (a path searched): started with the
         // other watchers (.claude/rules/flow-and-interrupts.md).
         services.TryAddEnumerable(ServiceDescriptor.Singleton<GameWatcher, SurvivalWatch>(sp => new SurvivalWatch(new Lazy<SurvivalCheck>(sp.Get<SurvivalCheck>),
             sp.Get<Heartbeat>(), sp.Get<GameReader>(), new Lazy<InstrumentedGameInput?>(() => sp.GetService<IGameInput>() as InstrumentedGameInput), sp.Get<IGameClock>(),
             sp.Log<SurvivalWatch>())));
 
-        // The upkeep at each step (the repairs, the mercenary kept alive with her belt's potions, the survival check) and the
+        // The upkeep at each step (the repairs, the mercenary kept alive with their belt's potions, the survival check) and the
         // mana top-up.
         services.TryAddSingleton(sp =>
         {
@@ -55,7 +55,7 @@ public static partial class AutomationServiceCollectionExtensions
                 moment => proof.Proof(moment), sp.Get<IRestockPlan>(), sp.Log<MercenaryTender>());
         });
         services.TryAddSingleton(sp => new FieldUpkeep(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TownTripCheck>(), sp.Get<MercenaryTender>(),
-            sp.Get<MonsterQueries>(), sp.Get<SurvivalCheck>(), sp.Get<PotionDrinker>(), sp.Get<IMessageBus>(), sp.ReadHer(), sp.Log<FieldUpkeep>())
+            sp.Get<MonsterQueries>(), sp.Get<SurvivalCheck>(), sp.Get<PotionDrinker>(), sp.Get<IMessageBus>(), sp.ReadCharacter(), sp.Log<FieldUpkeep>())
         {
             Threats = sp.Get<IThreatAssessment>(),
             Hazards = sp.Get<HazardService>,
@@ -71,10 +71,10 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The retreat to town, and the areas it avoids (the portal home and the healing are commands, HealInTown's handler
         // taking what it needs).
-        services.TryAddSingleton(sp => new Retreat(sp.Get<RetreatOptions>(), sp.Get<IGameClock>(), sp.ReadHer(), sp.Get<IMessageBus>(), sp.Late<ITraveler>(),
+        services.TryAddSingleton(sp => new Retreat(sp.Get<RetreatOptions>(), sp.Get<IGameClock>(), sp.ReadCharacter(), sp.Get<IMessageBus>(), sp.Late<ITraveler>(),
             sp.Log<Retreat>()) { Steps = sp.Get<StepScope>() });
 
-        // The trips to town a find or her gear starts (to sell, for repairs).
+        // The trips to town a find or their gear starts (to sell, for repairs).
         services.TryAddSingleton(sp => new TownTripCheck(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<FieldMode>(),
             sp.Late<IRepairBudget>(), sp.Get<GameReader>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<TownTripCheck>())
         { Steps = sp.Get<StepScope>(),
@@ -83,7 +83,7 @@ public static partial class AutomationServiceCollectionExtensions
             Wishes = sp.Get<IWishList>(),
         });
 
-        // Town portals: home by one, one left standing for a boss, back through the one she came home by.
+        // Town portals: home by one, one left standing for a boss, back through the one the character came home by.
         services.TryAddSingleton(sp => new TownPortalService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<ISkillCaster>(),
             sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Get<IActivityReporter>(), sp.Get<PortalTracker>(), sp.Get<ArrivalOptions>(), sp.Get<Retreat>(), sp.Get<IMovement>(),
             new TownPortalRoles(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IUnitClicks>(), sp.Late<IFieldUpkeep>(), sp.Get<ICursorClearer>(),
@@ -97,15 +97,15 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<ITownPortalTrips, TownPortalService>();
         services.TryAddRole<ITownPortalHere, TownPortalService>();
 
-        // Her corpse: the marker on disk, the gear remembered, the check after a pickup; the pickup itself; a death: back to
+        // Their corpse: the marker on disk, the gear remembered, the check after a pickup; the pickup itself; a death: back to
         // life, a new game for the corpse, the corpse picked up.
         services.TryAddSingleton(sp => new CorpseRecovery(sp.Get<ICorpseStore>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Late<ICorpsePickup>(), sp.Get<ProofTrail>(),
             sp.Log<CorpseRecovery>()) { Deaths = sp.Get<DeathGuard>() });
-        services.TryAddSingleton(sp => new CorpsePickup(sp.Get<GameReader>(), sp.Get<WorldGrid>(), sp.ReadHer(), sp.Get<ISkillSelection>(), sp.Get<IMessageBus>(), sp.Get<IStraightWalk>(),
+        services.TryAddSingleton(sp => new CorpsePickup(sp.Get<GameReader>(), sp.Get<WorldGrid>(), sp.ReadCharacter(), sp.Get<ISkillSelection>(), sp.Get<IMessageBus>(), sp.Get<IStraightWalk>(),
             sp.Get<IGameClock>(), sp.Get<IUnitClicks>(), sp.Get<CorpseRecovery>(), sp.Failed(), sp.Log<CorpsePickup>()));
         services.TryAddRole<ICorpsePickup, CorpsePickup>();
         services.TryAddSingleton(sp => new DeathRecovery(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<DeathGuard>(),
-            sp.Get<CorpseRecovery>(), sp.Get<INewGames>, sp.ReadHer(), sp.Late<ITraveler>(), sp.Get<IMessageBus>(), sp.Get<SceneDescriber>(), sp.Get<IScreenshots>(),
+            sp.Get<CorpseRecovery>(), sp.Get<INewGames>, sp.ReadCharacter(), sp.Late<ITraveler>(), sp.Get<IMessageBus>(), sp.Get<SceneDescriber>(), sp.Get<IScreenshots>(),
             sp.Get<ProofTrail>(), sp.Log<DeathRecovery>()) { Steps = sp.Get<StepScope>() });
 
         // Getting into a game (the title screen, the offline character, Play and the difficulty), and the one new-game path:
@@ -125,7 +125,7 @@ public static partial class AutomationServiceCollectionExtensions
                 moment => proof.Proof(moment), sp.Log<GameSessionManager>())
             {
                 Steps = sp.Get<StepScope>(),
-                StillLeavingForLife = () => sp.Get<GameReader>().ReadMainPlayer() is not { } her || sp.Get<SurvivalCheck>().StillLeaving(her),
+                StillLeavingForLife = () => sp.Get<GameReader>().ReadMainPlayer() is not { } character || sp.Get<SurvivalCheck>().StillLeaving(character),
             };
         });
         services.TryAddRole<INewGames, GameSessionManager>();
@@ -136,7 +136,7 @@ public static partial class AutomationServiceCollectionExtensions
     // CurrentGame); the portal of the old game forgotten (0: the PortalTracker), and everything kept by unit id with it (0: the
     // items refused, left lying, to be sold, the chests used, the monsters given up on), as a unit id of the old game is another
     // unit in the new one; the skill keys bound again
-    // (100: the SkillKeyBinder), her corpse picked up (200).
+    // (100: the SkillKeyBinder), their corpse picked up (200).
     private static IReadOnlyList<IGameLifecycleHandler> LifecycleHandlers(IServiceProvider sp) =>
     [
         new GameScopeOnEntry(sp.Get<CurrentGame>()),
@@ -151,14 +151,14 @@ public static partial class AutomationServiceCollectionExtensions
         new CorpsePickupHandler(sp.Get<CorpseRecovery>(), sp.Get<GameReader>(), sp.Late<ITraveler>(), sp.Log<CorpsePickupHandler>()),
     ];
 
-    // Where a blink (of two at most) takes her clear of them all: for a class with one, her Teleport's cast reaching it, out of
+    // Where a blink (of two at most) takes their clear of them all: for a class with one, their Teleport's cast reaching it, out of
     // the fire on the ground (the hop away of the survival policy).
-    private static Func<MainPlayer, IReadOnlyList<Monster>, Point?> SafeLandingOf(IServiceProvider sp) => (her, enemies) =>
+    private static Func<MainPlayer, IReadOnlyList<Monster>, Point?> SafeLandingOf(IServiceProvider sp) => (character, enemies) =>
     {
-        if (!sp.Get<IMovement>().Can(MobilityKind.Blink, new MoveContext(her, Fleeing: true)))
+        if (!sp.Get<IMovement>().Can(MobilityKind.Blink, new MoveContext(character, Fleeing: true)))
             return null;
         var (fire, casts) = (sp.Get<HazardService>().GroundFire(), sp.Get<TeleportPlanner>());
-        return OutOfThePack.SafeLanding(sp.Get<IPlayerGrid>().GridHere(), her.Position, [.. enemies.Select(m => m.Position)],
-            p => casts.Reaches(her.Position, p) && !HazardService.InFire(p, fire));
+        return OutOfThePack.SafeLanding(sp.Get<IPlayerGrid>().GridHere(), character.Position, [.. enemies.Select(m => m.Position)],
+            p => casts.Reaches(character.Position, p) && !HazardService.InFire(p, fire));
     };
 }

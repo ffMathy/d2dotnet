@@ -10,7 +10,7 @@ namespace D2Dotnet.Automation.Items;
 // (a Barbarian's Double Throw, an Assassin's claws) is told the same way, without a hand table.
 
 /// <summary>
-/// Which of her skills the weapon in her hands can cast: a skill that names a weapon type needs a weapon of that type
+/// Which of their skills the weapon in their hands can cast: a skill that names a weapon type needs a weapon of that type
 /// (and, for a bow, a quiver with arrows; for javelins, some left to throw).
 /// </summary>
 public sealed class WeaponSkills
@@ -35,7 +35,7 @@ public sealed class WeaponSkills
 
     /// <summary>The weapon's fit, the worn items read through <paramref name="equipped"/> (at most once a second).</summary>
     /// <param name="data">The skills' and item types' tables.</param>
-    /// <param name="equipped">The items she wears (any order; the swap's are left out here).</param>
+    /// <param name="equipped">The items the character wears (any order; the swap's are left out here).</param>
     /// <param name="time">The clock of the read's second (the system's when null).</param>
     public WeaponSkills(GameDatabase data, Func<IReadOnlyList<Item>> equipped, TimeProvider? time = null)
     {
@@ -45,7 +45,7 @@ public sealed class WeaponSkills
     }
 
     /// <summary>
-    /// True when the weapon she wears now can cast <paramref name="skill"/> (always for a skill that names no weapon: a
+    /// True when the weapon the character wears now can cast <paramref name="skill"/> (always for a skill that names no weapon: a
     /// spell, a shout). The worn items are read at most once a second (a weapon changes in town only).
     /// </summary>
     public bool CanCast(SkillId skill)
@@ -68,21 +68,21 @@ public sealed class WeaponSkills
         return data.Skills.Find(skill)?.Weapons ?? [];
     }
 
-    /// <summary>True for an item worn in one of the weapon swap's hands (not the hands she fights with now).</summary>
+    /// <summary>True for an item worn in one of the weapon swap's hands (not the hands the character fights with now).</summary>
     public static bool IsOnSwap(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
         return item.Location == ItemLocation.Equipped && item.Position.X is SwapWeaponHand or SwapOtherHand;
     }
 
-    /// <summary>The items worn in her hands now (the weapon, and a shield or a quiver).</summary>
+    /// <summary>The items worn in their hands now (the weapon, and a shield or a quiver).</summary>
     public static IEnumerable<Item> InHands(IEnumerable<Item> equipped)
     {
         ArgumentNullException.ThrowIfNull(equipped);
         return equipped.Where(i => i.Location == ItemLocation.Equipped && i.Position.X is WeaponHand or OtherHand);
     }
 
-    /// <summary>The weapon in her hands, or none.</summary>
+    /// <summary>The weapon in their hands, or none.</summary>
     public static Item? WeaponOf(GameDatabase data, IEnumerable<Item> equipped)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -142,10 +142,10 @@ public sealed class WeaponSkills
     }
 
     /// <summary>
-    /// Of the weapon types <paramref name="wanted"/>, those she can shoot with: a type that shoots no ammunition, or one
-    /// whose ammunition she owns (carried, worn, in a stash or the cube). A bow without arrows shoots nothing: Sereth wore
-    /// her first bow with 26 gold, no arrows and none she could buy, swung it at Fallen for nothing, earned nothing and
-    /// fled game after game (run3731-run3733, 20 December 2026); without arrows the javelins she had are worth more.
+    /// Of the weapon types <paramref name="wanted"/>, those the character can shoot with: a type that shoots no ammunition, or one
+    /// whose ammunition the character owns (carried, worn, in a stash or the cube). A bow without arrows shoots nothing: Sereth wore
+    /// them first bow with 26 gold, no arrows and none the character could buy, swung it at Fallen for nothing, earned nothing and
+    /// fled game after game (run3731-run3733, 20 December 2026); without arrows the javelins the character had are worth more.
     /// </summary>
     public static IReadOnlyList<string> Shootable(GameDatabase data, IReadOnlyList<string> wanted, IEnumerable<Item> items)
     {
@@ -165,8 +165,8 @@ public sealed class WeaponSkills
             }
 
             // A type that holds weapons of their own ammunition ("miss": bows and crossbows, Exploding Arrow's): only those
-            // whose ammunition she owns. (Her Edge Light Crossbow went on for a Zephyr bow with no bolts owned, the arrows came
-            // off, and she "can't" for 3 minutes in the River of Flame, run3775 11:00:48-11:03:35, 21 December 2026.)
+            // whose ammunition the character owns. (Their Edge Light Crossbow went on for a Zephyr bow with no bolts owned, the arrows came
+            // off, and the character "can't" for 3 minutes in the River of Flame, run3775 11:00:48-11:03:35, 21 December 2026.)
             var shooters = data.ItemTypes.Where(t => t.Shoots.Length > 0 && t.Code != wantedType && data.IsItemType(t.Code, wantedType)).ToList();
             if (shooters.Count == 0 || shooters.All(t => Owns(t.Shoots)))
                 shootable.Add(wantedType);
@@ -178,7 +178,7 @@ public sealed class WeaponSkills
     }
 
     /// <summary>
-    /// The ammunition to buy for a weapon of the types <paramref name="wanted"/> she owns but does not wear, when she owns no
+    /// The ammunition to buy for a weapon of the types <paramref name="wanted"/> the character owns but does not wear, when the character owns no
     /// ammunition for it (so the outfit does not wear it yet: <see cref="Shootable"/>); null when none is wanted.
     /// </summary>
     public static ItemId? AmmunitionForOwned(GameDatabase data, IReadOnlyList<string> wanted, IReadOnlyList<Item> items)
@@ -210,7 +210,7 @@ public sealed class WeaponSkills
 
     /// <summary>
     /// True when the worn weapon can cast <paramref name="skill"/>: a skill that names no weapon always; else a weapon of
-    /// its type in her hands, with ammunition left when it shoots some (a quiver with arrows) and throws left when it is
+    /// its type in their hands, with ammunition left when it shoots some (a quiver with arrows) and throws left when it is
     /// thrown (javelins).
     /// </summary>
     public static bool CanCast(GameDatabase data, SkillId skill, IReadOnlyList<Item> equipped)
@@ -252,8 +252,8 @@ public sealed class WeaponSkills
     public const int SpareAmmunition = 1;
 
     /// <summary>
-    /// The carried ammunition to put in her other hand: the fullest stack of the type her worn weapon shoots, when she
-    /// wears none or what she wears is low (under <see cref="AmmunitionLow"/>) and the carried one has more; null for
+    /// The carried ammunition to put in their other hand: the fullest stack of the type their worn weapon shoots, when the character
+    /// wears none or what the character wears is low (under <see cref="AmmunitionLow"/>) and the carried one has more; null for
     /// none, or for a weapon that shoots none.
     /// </summary>
     public static Item? AmmunitionToWear(GameDatabase data, IReadOnlyList<Item> items)
@@ -271,7 +271,7 @@ public sealed class WeaponSkills
     }
 
     /// <summary>
-    /// The base item of the ammunition to buy for her worn weapon (a bow's <see cref="ItemId.Arrows"/>, a crossbow's
+    /// The base item of the ammunition to buy for their worn weapon (a bow's <see cref="ItemId.Arrows"/>, a crossbow's
     /// <see cref="ItemId.Bolts"/>) while fewer than <see cref="SpareAmmunition"/> spare stacks are carried (or none is
     /// worn); null for a weapon that shoots none, or enough carried.
     /// </summary>
@@ -290,7 +290,7 @@ public sealed class WeaponSkills
     }
 
     /// <summary>
-    /// The share of throws left in the thrown weapon in her hands (javelins), 0 to 1; 1 without one. The smith's repair
+    /// The share of throws left in the thrown weapon in their hands (javelins), 0 to 1; 1 without one. The smith's repair
     /// fills them again, as it mends durability.
     /// </summary>
     public static double ThrowsLeft(GameDatabase data, IEnumerable<Item> equipped)
@@ -301,7 +301,7 @@ public sealed class WeaponSkills
     }
 
     /// <summary>
-    /// True for a carried item her weapon needs kept (not sold): a stack of the ammunition the bow she wears or carries
+    /// True for a carried item their weapon needs kept (not sold): a stack of the ammunition the bow the character wears or carries
     /// shoots.
     /// </summary>
     public static bool Keeps(GameDatabase data, IReadOnlyList<Item> items, Item item)
@@ -321,9 +321,9 @@ public sealed class WeaponSkills
                         && (them.Item1 > it.Item1 || (them.Item1 == it.Item1 && them.Item2 > it.Item2))) < SpareQuivers;
     }
 
-    /// <summary>The spare stacks of her ammunition kept beside the one worn: the fullest ones; the rest are sold.</summary>
+    /// <summary>The spare stacks of their ammunition kept beside the one worn: the fullest ones; the rest are sold.</summary>
     // (Every stack was kept: Sereth carried six quivers of bolts, twelve cells, and found no room for a Magic Cap from the
-    // stash nor for antidotes, run3744 23:18:59, 20 December 2026. Two spare quivers last a day of her shooting.)
+    // stash nor for antidotes, run3744 23:18:59, 20 December 2026. Two spare quivers last a day of their shooting.)
     public const int SpareQuivers = 2;
 
     /// <summary>

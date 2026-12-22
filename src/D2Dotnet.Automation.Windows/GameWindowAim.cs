@@ -36,7 +36,7 @@ public sealed partial class GameWindowAim : IScreenAim, IAimCalibration
     /// <param name="input">The aim, and the peeks that read back what is hovered.</param>
     /// <param name="window">The game's window, which projects the world on the screen.</param>
     /// <param name="reader">Reads the hovered unit and the monsters.</param>
-    /// <param name="playerPosition">Where she stands now (read afresh at each call).</param>
+    /// <param name="playerPosition">Where the character stands now (read afresh at each call).</param>
     /// <param name="targeter">How units are clicked: through memory (the hover held by the bot) or on the screen.</param>
     /// <param name="logger">Where the heights found are logged.</param>
     public GameWindowAim(IGameInput input, GameWindow window, GameReader reader, Func<Point> playerPosition, IUnitTargeter targeter,

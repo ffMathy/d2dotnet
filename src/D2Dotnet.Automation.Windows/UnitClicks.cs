@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Windows;
 /// Clicks units with the targeter registered for the hook (.claude/rules, "Input"): with the hook in the game, through its
 /// memory (<see cref="MemoryUnitTargeter"/>), the unit written in as the game's hovered unit while the click goes; without
 /// it, searched for on the screen (<see cref="ScreenSearchTargeter"/>). The screen is searched with the hook in only when
-/// a click asks for it (her corpse's fifth try).
+/// a click asks for it (their corpse's fifth try).
 /// </summary>
 public sealed class UnitClicks : IUnitClicks, IRepeatedUnitClicks
 {
@@ -28,7 +28,7 @@ public sealed class UnitClicks : IUnitClicks, IRepeatedUnitClicks
     /// <param name="input">The input the clicks go through (told of each unit targeted when it is an <see cref="ITargetObserver"/>).</param>
     /// <param name="readHover">Reads the game's hovered unit (<c>GameReader.ReadHover</c>), for a search on the screen.</param>
     /// <param name="window">The game's window, which projects a unit's spot on the screen.</param>
-    /// <param name="playerPosition">Where she stands now (read afresh at each call).</param>
+    /// <param name="playerPosition">Where the character stands now (read afresh at each call).</param>
     /// <param name="learned">The points learned for each kind of unit.</param>
     /// <param name="searchLogger">Where a search's lines go.</param>
     public UnitClicks(IUnitTargeter targeter, IGameInput input, Func<HoveredUnit?> readHover, GameWindow window, Func<Point> playerPosition,

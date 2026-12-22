@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Survival;
 
-/// <summary><see cref="VitalController"/>: what she loses and needs, read off her life with the potions at work set off against it.</summary>
+/// <summary><see cref="VitalController"/>: what the character loses and needs, read off their life with the potions at work set off against it.</summary>
 public sealed class VitalControllerTests
 {
     private const double Max = 720;
@@ -60,7 +60,7 @@ public sealed class VitalControllerTests
     [Fact]
     public void What_a_potion_gives_is_set_off_against_the_loss_it_hides()
     {
-        // Life still while a greater one gives 23.4 a second: she loses as much.
+        // Life still while a greater one gives 23.4 a second: the character loses as much.
         var drunk = new PotionDrunk(ItemId.GreaterHealingPotion, T0.AddSeconds(-0.8));
         var steady = Enumerable.Range(0, 41).Select(i => At(i / 10.0, 400, (int)(100 * (400 + 180 - 2.34 * i) / Max))).ToList();
         var demand = Follow(steady, drunk);

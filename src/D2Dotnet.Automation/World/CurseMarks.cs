@@ -3,14 +3,14 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.World;
 
-// Stage 47 of the architecture's migration: the Lower Resist wand rule. A monster her attacks do not hurt is cursed with Lower
+// Stage 47 of the architecture's migration: the Lower Resist wand rule. A monster their attacks do not hurt is cursed with Lower
 // Resist (a Wand of Lower Resistance's charges on the weapon swap, the Amazon's), and is hurt once the curse brings its
 // resistance under the mark. The curse is not read off the monster (no monster's states are read yet): the cast is noted
 // here, by the monster's id, for the curse's time, and its resistances are counted lower meanwhile. The research's rule:
 // a curse works at a fifth of its strength on an immune monster (a resistance of 100 or more), so it breaks only a
 // resistance a little above 100.
 
-/// <summary>The curses she cast at monsters lately (Lower Resist), and what they take off their resistances.</summary>
+/// <summary>The curses the character cast at monsters lately (Lower Resist), and what they take off their resistances.</summary>
 public sealed class CurseMarks
 {
     /// <summary>How long a mark holds: under the curse's own time (Lower Resist lasts 20 seconds at its first level, longer after).</summary>

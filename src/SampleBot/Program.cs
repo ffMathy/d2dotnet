@@ -17,7 +17,7 @@ if (args is ["--help" or "-h" or "help", ..])
     return 0;
 }
 
-// The timer at 1 ms and no system sleep while she plays (section 8.1), made here on the main thread, which lives as long
+// The timer at 1 ms and no system sleep while the character plays (section 8.1), made here on the main thread, which lives as long
 // as the process: the system's state is its thread's, and the run goes on pool threads.
 using var tuning = new ProcessTuning();
 

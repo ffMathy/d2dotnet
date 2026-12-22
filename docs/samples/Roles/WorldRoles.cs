@@ -10,7 +10,7 @@ namespace D2Dotnet.Docs.Samples.Roles;
 internal static class WorldRoles
 {
     #region IActMap
-    // The level she stands in, as the generator laid it out.
+    // The level the character stands in, as the generator laid it out.
     public static string NameTheLevel(IActMap map, IGameState state) =>
         $"{state.Player.Area} of a map with {map.Act.Levels.Count} levels";
     #endregion
@@ -51,12 +51,12 @@ internal static class WorldRoles
     #endregion
 
     #region ILevelPresets
-    // Where the stash stands in her act's town, before it is in sight.
+    // Where the stash stands in their act's town, before it is in sight.
     public static Point? StashIn(ILevelPresets presets, AreaId town) => presets.PresetPosition(town, ObjectId.Bank);
     #endregion
 
     #region IThreatAssessment
-    // Whether the monsters within 15 of her let her stand there and read the map.
+    // Whether the monsters within 15 of their let them stand there and read the map.
     public static bool CanStandHere(IThreatAssessment threats, IGameState state) =>
         threats.Assess(state.Player, state.Player.Position,
             [.. state.Monsters.Where(m => m.IsEnemy && m.Position.DistanceTo(state.Player.Position) < 15)], ThreatStay.Resting).Grade == ThreatGrade.Harmless;
@@ -70,7 +70,7 @@ internal static class WorldRoles
     #endregion
 
     #region IWalkableGround
-    // Beside the throne rather than on it: the nearest spot she can stand on.
+    // Beside the throne rather than on it: the nearest spot the character can stand on.
     public static Point? Beside(IWalkableGround ground, AreaId level, Point seat) =>
         ground.NearestWalkable(level, new Point(seat.X + 10, seat.Y), within: 8);
     #endregion
@@ -102,7 +102,7 @@ public sealed class LevelCapGuard : IHeartbeatGuard
 #endregion
 
 #region IHurtCheck
-// Counts a monster as hurt when the mercenary can do it, whatever her own skills say.
+// Counts a monster as hurt when the mercenary can do it, whatever their own skills say.
 public sealed class MercenaryCountsToo(SkillTableAttack own, IGameState state) : IHurtCheck
 {
     public bool CanHurt(MainPlayer player, Monster monster) =>

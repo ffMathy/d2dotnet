@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Navigation;
 
 // Stage 69 (step 12) of the architecture's migration: the SampleBot's Bot.ClearAroundAsync (Bot.Travel.cs), which the
 // WarpTraveler asked through ILegacyNavigation.ClearAroundAsync before each attempt at a warp, moved verbatim with its
-// comment. What changed: the retreat is the IWalkState's (was Bot.Retreating), her the HeartbeatPlayer's (Bot.Player()),
+// comment. What changed: the retreat is the IWalkState's (was Bot.Retreating), them the HeartbeatPlayer's (Bot.Player()),
 // the drink the IFieldUpkeep's (Bot.DrinkIfNeededAsync's), the enemies the MonsterQueries' (Bot.Enemies) and the fight
 // the INearbyFight's (Bot.FightNearbyAsync's: the AreaClearer); the upkeep and the fight are taken late (Lazy), as the
 // walk takes them: the upkeep's town trips and the fight both walk, and the walk travels.
@@ -20,7 +20,7 @@ public sealed class AroundClearer
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
@@ -30,12 +30,12 @@ public sealed class AroundClearer
     private readonly MonsterQueries _monsters;
     private readonly Wolverine.IMessageBus _bus;
 
-    /// <summary>The clear round her, fighting by the ClearAround sent on <paramref name="bus"/>.</summary>
+    /// <summary>The clear round them, fighting by the ClearAround sent on <paramref name="bus"/>.</summary>
     /// <param name="walk">The retreat (nothing done while retreating).</param>
-    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
     /// <param name="upkeep">The survival check, taken late.</param>
-    /// <param name="monsters">The enemies near her.</param>
-    /// <param name="bus">The commands' bus: the fight near her.</param>
+    /// <param name="monsters">The enemies near them.</param>
+    /// <param name="bus">The commands' bus: the fight near them.</param>
     public AroundClearer(IWalkState walk, HeartbeatPlayer player, Lazy<IFieldUpkeep> upkeep, MonsterQueries monsters, Wolverine.IMessageBus bus)
     {
         ArgumentNullException.ThrowIfNull(walk);
@@ -46,18 +46,18 @@ public sealed class AroundClearer
         (_walk, _player, _upkeep, _monsters, _bus) = (walk, player, upkeep, monsters, bus);
     }
 
-    /// <summary>What the monsters close by are to her (null: any is fought). With it, the way in is taken beside those that are no danger.</summary>
+    /// <summary>What the monsters close by are to them (null: any is fought). With it, the way in is taken beside those that are no danger.</summary>
     public Engagement? Engagement { get; init; }
 
     /// <summary>
-    /// What stands round a way into a level (<paramref name="spot"/>) fought from where she is before she goes to it, when it would
-    /// be deadly to her in the moment she needs there; what is left of it then (<see cref="ThreatGrade.Deadly"/>: not to be
+    /// What stands round a way into a level (<paramref name="spot"/>) fought from where the character is before the character goes to it, when it would
+    /// be deadly to them in the moment the character needs there; what is left of it then (<see cref="ThreatGrade.Deadly"/>: not to be
     /// entered). Nothing on a retreat: the way out is taken whatever stands there.
     /// </summary>
     /// <param name="spot">Where the way in is.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     // (A way in is a landing too. Travincal, Nightmare, 2026-12-14, 19:22:39: the stairs clicked with the council round them, 220%
-    // of her life by the assessment's own word, and she died between the click and the stairs.)
+    // of their life by the assessment's own word, and the character died between the click and the stairs.)
     // (A mark before each fight with what guards the way in.)
     public async Task<ThreatReport> ClearWayInAsync(Point spot, CancellationToken cancellationToken = default) =>
         // (A run of its own: the step shown before it comes back after it.)
@@ -78,7 +78,7 @@ public sealed class AroundClearer
         }
     }
 
-    // What is at her within the moment a click, the last steps and the load's start take; how often and from how far it is fought.
+    // What is at them within the moment a click, the last steps and the load's start take; how often and from how far it is fought.
     private const int RoundWayIn = 12, MostFights = 4, FightsFrom = 35;
 
     /// <summary>A potion when needed, and the monsters within 8 fought within 10 (nothing on a retreat).</summary>

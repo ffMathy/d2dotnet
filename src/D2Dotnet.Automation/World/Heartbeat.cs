@@ -19,14 +19,14 @@ public sealed class Heartbeat : IHeartbeat
     [ThreadStatic]
     private static int t_beating;
 
-    // Set on a watcher's own thread (the survival watch): a beat there only reads her. Its guards are the flow's (a flight
-    // thrown there killed the bot: run2953, 08:15:16, the watch's safe-landing search read her through a HeartbeatPlayer),
+    // Set on a watcher's own thread (the survival watch): a beat there only reads them. Its guards are the flow's (a flight
+    // thrown there killed the bot: run2953, 08:15:16, the watch's safe-landing search read them through a HeartbeatPlayer),
     // and its beat is not the flow's (it hid the flow's silence from the watch).
     [ThreadStatic]
     private static bool t_watching;
 
-    // The beat under way on this thread (the state of one call, put back when it ends): a read of her inside a guard takes
-    // its player instead of beating again. (A nested beat read her once more: the game left between the two reads while she
+    // The beat under way on this thread (the state of one call, put back when it ends): a read of them inside a guard takes
+    // its player instead of beating again. (A nested beat read them once more: the game left between the two reads while the character
     // was leaving it, and "Not in a game any more" out of the hazard read stopped the bot, 17 December 2026.)
     [ThreadStatic]
     private static HeartbeatContext? t_current;
@@ -35,7 +35,7 @@ public sealed class Heartbeat : IHeartbeat
     public static HeartbeatContext? CurrentOnThisThread => t_current;
 
     /// <summary>
-    /// Marks the calling thread as a watcher's: a beat on it from now on only reads her, with no guard run and the flow's
+    /// Marks the calling thread as a watcher's: a beat on it from now on only reads them, with no guard run and the flow's
     /// last beat left as it was. Called once by a thread beside the flow that reads through the flow's roles.
     /// </summary>
     public static void WatchOnThisThread() => t_watching = true;
@@ -88,9 +88,9 @@ public sealed class Heartbeat : IHeartbeat
         }
         catch (NotInGameException)
         {
-            // The game ended under the beat (she was leaving it): nothing left to guard. Not a stop: whatever reads the game
+            // The game ended under the beat (the character was leaving it): nothing left to guard. Not a stop: whatever reads the game
             // next outside a beat throws it again where it is handled. (A guard's read of the act map or the belt's plan as
-            // she left stopped the bot three times in 40 minutes, run3084, run3258, run3273, 17 December 2026.)
+            // the character left stopped the bot three times in 40 minutes, run3084, run3258, run3273, 17 December 2026.)
         }
         finally
         {

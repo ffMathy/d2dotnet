@@ -7,7 +7,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Quests.Act2;
 
 // Stage 55 of the architecture's migration: the SampleBot's SevenTombsQuest and Act2.TrueTomb (QuestsAct2.cs), moved verbatim onto
-// QuestActivity: the bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (bot.Act.Act the act she is in,
+// QuestActivity: the bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (bot.Act.Act the act the character is in,
 // bot.Act.Find(tomb)'s presets LevelPlaces, bot.ImbueUi's clicks the Imbue members, InventoryPanel.Open
 // OpenInventory), Bot.Log the quest's logger, Stuck a NavigationStuckException, BotStopped its library name
 // (AutomationStoppedException), Clock.Sleep the services' clock with the same names and DateTime.UtcNow its time. The way
@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Quests.Act2;
 
 /// <summary>
 /// The Seven Tombs: the true tomb is the one whose level places the Horadric Orifice; the staff goes into the orifice,
-/// the way down to Duriel opens beside it; Duriel killed, Tyrael talked to in his lair, then Jerhyn in town.
+/// the way down to Duriel opens beside it; Duriel killed, Tyrael talked to in their lair, then Jerhyn in town.
 /// </summary>
 public sealed class SevenTombs : QuestActivity
 {
@@ -43,7 +43,7 @@ public sealed class SevenTombs : QuestActivity
         // Meshif, which the journey east does.)
         && (status.IsGoalMet()
             // (Tyrael talked to, the quest log saying to talk to Meshif: InProgress4 and 5, 0x0F34 in Nightmare, with no
-            // primary goal bit; not taken as done, she left for a new game and fought Duriel again.)
+            // primary goal bit; not taken as done, the character left for a new game and fought Duriel again.)
             || (status & (QuestStatus.InProgress4 | QuestStatus.InProgress5)) == (QuestStatus.InProgress4 | QuestStatus.InProgress5)
             // (Jerhyn talked to after Tyrael: bit 4, which this quest's flags set for that, not for entering an area; the
             // game's quest log reads "Talk to Meshif." at 0x0034. The Warlock went back to Duriel's lair some 70 times so,
@@ -63,13 +63,13 @@ public sealed class SevenTombs : QuestActivity
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
-        // (From another act, Lut Gholein first: the tombs are found in the map of the act she is in. After a restart she
+        // (From another act, Lut Gholein first: the tombs are found in the map of the act the character is in. After a restart the character
         // woke in Act 1 for a reward, the tombs were looked for there, and the bot stopped five times in a row.)
         if (Services.CurrentAct != ActId.Act2)
             await bot.TravelAsync(AreaId.LutGholein, cancellationToken).ConfigureAwait(false);
         var tomb = TrueTomb(Services) ?? throw new AutomationStoppedException("No tomb of the act places the Horadric Orifice.");
         Log($"The Seven Tombs: the true tomb is {tomb}.");
-        // Back from town after a flight: through her portal, Duriel as hurt as she left him.
+        // Back from town after a flight: through their portal, Duriel as hurt as the character left them.
         if (bot.Player().Area != AreaId.DurielsLair)
             await Services.ReturnThroughPortalAsync(AreaId.DurielsLair, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (bot.Player().Area != AreaId.DurielsLair)
@@ -83,8 +83,8 @@ public sealed class SevenTombs : QuestActivity
             await EnterLair(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        // A way out first, opened where she lands (Duriel is a few steps off): a flight is a walk into it then, not a
-        // cast under his blows, and the way back keeps the life he lost.
+        // A way out first, opened where the character lands (Duriel is a few steps off): a flight is a walk into it then, not a
+        // cast under their blows, and the way back keeps the life they lost.
         if (bot.ReadMonsters().Any(m => m.Class == MonsterId.Duriel && m.IsEnemy))
             await Services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.Duriel && m.IsEnemy) is { } duriel)
@@ -93,7 +93,7 @@ public sealed class SevenTombs : QuestActivity
             Log($"Duriel found (life {duriel.LifePercent}%); the quest's flags 0x{(ushort)bot.QuestState(QuestId.Act2TheSevenTombs):X4}.");
             bot.Proof("Duriel found");
             await Services.KillUnitAsync(duriel, "Duriel", 180, cancellationToken).ConfigureAwait(false);
-            // (What his death set: the Warlock's quest stayed at 0x24 through Duriel and Tyrael, 19 December 2026, and every
+            // (What their death set: the Warlock's quest stayed at 0x24 through Duriel and Tyrael, 19 December 2026, and every
             // later try; the flags at each step tell which step the game did not count.)
             Log($"After Duriel: the quest's flags 0x{(ushort)bot.QuestState(QuestId.Act2TheSevenTombs):X4}.");
         }
@@ -104,7 +104,7 @@ public sealed class SevenTombs : QuestActivity
             // (Their speeches let run in full: cut short, the quest was not done, and Duriel was fought again.)
             using (LogLine(3))
                 await bot.MustTalkToAsync(MonsterId.Tyrael, speech: 25, cancellationToken: cancellationToken).ConfigureAwait(false);
-            // (Tyrael opens a red portal to Lut Gholein once his talk counts: whether it stands tells the game's answer.)
+            // (Tyrael opens a red portal to Lut Gholein once their talk counts: whether it stands tells the game's answer.)
             var portals = bot.ReadObjects().Where(o => o.IsRedPortal || o.IsPortal)
                 .Select(o => $"{(o.IsRedPortal ? "a red portal" : "a town portal")} {bot.Player().Position.DistanceTo(o.Position):F0} away").ToList();
             var tyrael = bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.Tyrael);
@@ -155,7 +155,7 @@ public sealed class SevenTombs : QuestActivity
     private async Task EnterLair(CancellationToken cancellationToken)
     {
         var bot = Services;
-        // (By the orifice: the way down opens beside it; in a later game she arrives at the tomb's entrance.)
+        // (By the orifice: the way down opens beside it; in a later game the character arrives at the tomb's entrance.)
         if (bot.PresetPosition(ObjectId.HoradricOrifice) is { } orifice && bot.Player().Position.DistanceTo(orifice) > 12)
         {
             await bot.WalkAsync(orifice, arriveWithin: 6, cancellationToken: cancellationToken).ConfigureAwait(false);

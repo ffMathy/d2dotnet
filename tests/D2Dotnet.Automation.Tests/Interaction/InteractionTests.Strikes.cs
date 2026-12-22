@@ -13,7 +13,7 @@ public sealed partial class InteractionTests
     {
         var f = new Fixture();
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = struck, Position = new Point(102, 100), IsSelectable = true });
-        // Each click: her blow (mode 7) for 300 ms, then she stands again. A click during one is lost, as in the game.
+        // Each click: their blow (mode 7) for 300 ms, then the character stands again. A click during one is lost, as in the game.
         var (hits, over) = (0, DateTimeOffset.MinValue);
         f.Movement.Mode = 1;
         f.Navigation.OnClick = _ =>
@@ -40,7 +40,7 @@ public sealed partial class InteractionTests
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.HellForge, Position = new Point(102, 100), IsSelectable = true });
         f.Navigation.OnClick = _ => false;
 
-        // (This fake's walk gets nowhere: it says where she was going.)
+        // (This fake's walk gets nowhere: it says where the character was going.)
         var walk = await Assert.ThrowsAsync<Automation.World.NavigationStuckException>(() => f.Objects.StrikeObjectAsync(ObjectId.HellForge, () => false));
 
         Assert.Contains($"on the way to {new Point(106, 100)}", walk.Message, StringComparison.Ordinal);
@@ -60,9 +60,9 @@ public sealed partial class InteractionTests
         Assert.Equal(4, f.Navigation.Calls.Count);
     }
 
-    // Lut Gholein's waypoint: the first click lost, she stood for the four seconds it was waited on.
+    // Lut Gholein's waypoint: the first click lost, the character stood for the four seconds it was waited on.
     [Fact]
-    public async Task A_use_that_never_begins_is_clicked_again_at_once_from_where_she_stands()
+    public async Task A_use_that_never_begins_is_clicked_again_at_once_from_where_the_character_stands()
     {
         var f = new Fixture();
         f.Movement.Mode = 1;
@@ -75,11 +75,11 @@ public sealed partial class InteractionTests
 
         Assert.Equal(2, f.Navigation.Calls.Count);
         Assert.True(f.Clock.Time.GetUtcNow() - began < TimeSpan.FromSeconds(1));
-        Assert.Contains(f.ObjectLines.Lines, l => l.StartsWith("The click on the Act2Waypoint did nothing (she never moved for it", StringComparison.Ordinal));
+        Assert.Contains(f.ObjectLines.Lines, l => l.StartsWith("The click on the Act2Waypoint did nothing (the character never moved for it", StringComparison.Ordinal));
     }
 
     [Fact]
-    public async Task An_object_is_clicked_once_she_stands_not_while_she_still_runs_up_to_it()
+    public async Task An_object_is_clicked_once_the_character_stands_not_while_the_character_still_runs_up_to_it()
     {
         var f = new Fixture();
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.Act2Waypoint, Position = new Point(102, 100), IsSelectable = true });

@@ -2,11 +2,11 @@ using D2Dotnet.Automation.Steps.Commands;
 
 namespace D2Dotnet.Automation.Town;
 
-/// <summary>Her gear repaired at the town's smith, gold brought from the stash or loot sold for it.</summary>
+/// <summary>Their gear repaired at the town's smith, gold brought from the stash or loot sold for it.</summary>
 public sealed record RepairGear : ITellsPanel
 {
     /// <inheritdoc/>
-    public string Doing => "having her gear repaired";
+    public string Doing => "having their gear repaired";
 }
 
 /// <summary>The commands run by <see cref="RepairService"/>.</summary>

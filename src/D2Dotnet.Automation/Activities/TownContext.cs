@@ -25,10 +25,10 @@ public sealed class TownContext
         (Profile, State) = (profile, state);
     }
 
-    /// <summary>The visit's profile (the full visit's when the quick one found her corpse in town).</summary>
+    /// <summary>The visit's profile (the full visit's when the quick one found their corpse in town).</summary>
     public TownVisitProfile Profile { get; }
 
-    /// <summary>What the visits keep between them (the mercenary's kind, whether he is dead).</summary>
+    /// <summary>What the visits keep between them (the mercenary's kind, whether they are dead).</summary>
     public TownVisitState State { get; }
 
     /// <summary>The steps as they went, in order, follow-ups included; empty when the visit did not happen (not in town).</summary>
@@ -38,8 +38,8 @@ public sealed class TownContext
 }
 
 /// <summary>
-/// What the town visits and the field keep of the mercenary between visits: whether he is of the class's kind, since
-/// when he stands beside her, the next entry of Greiz's list to hire, and whether he is dead.
+/// What the town visits and the field keep of the mercenary between visits: whether they are of the class's kind, since
+/// when they stand beside them, the next entry of Greiz's list to hire, and whether they are dead.
 /// </summary>
 /// <remarks>
 /// TownChores' statics <c>_rightKind</c>, <c>_besideSince</c>, <c>_nextEntry</c> and <c>MercenaryDead</c>, moved at

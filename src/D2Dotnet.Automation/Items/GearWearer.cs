@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Items;
 // Moved verbatim at stage 69 (step 19) of the architecture's migration from the SampleBot's TownChores: the carried upgrades worn, a
 // set's items worn together, the wand put on the weapon swap, whether something worn is broken. What they asked of the bot
 // is given to it: the reader, the game's tables, the keys (the hands swapped), the gear rules, the inventory panel, the
-// stash, the skills her weapon casts, the class's profile and the town's roles (her, the cursor's item stowed, the failures
+// stash, the skills their weapon casts, the class's profile and the town's roles (them, the cursor's item stowed, the failures
 // and moments pictured). The visit's panels' clicks are passed in (the GameUi the town chores clicked through). The log
 // lines go through ILogger in the same words; the waits are the game clock's under the same names (TownChores.Wait's loop
 // the town's, awaited).
@@ -50,9 +50,9 @@ public sealed partial class GearWearer
     /// <param name="rules">The gear rules: what is an upgrade, what slot it takes, what it replaces.</param>
     /// <param name="inventory">The inventory panel (opened, and where an item is clicked).</param>
     /// <param name="bus">The commands' bus: a set's items taken from the stash, room made in the bag.</param>
-    /// <param name="weapons">The skills her weapon casts, read again once another is in her hands.</param>
+    /// <param name="weapons">The skills their weapon casts, read again once another is in their hands.</param>
     /// <param name="profiles">The class's profile (the curses it wants from the weapon swap).</param>
-    /// <param name="roles">Her, the cursor's item stowed, the failures and moments pictured.</param>
+    /// <param name="roles">Them, the cursor's item stowed, the failures and moments pictured.</param>
     /// <param name="logger">The log lines.</param>
     public GearWearer(GameReader reader, GameDatabase data, IGameInput input, IGameClock clock, KeyBindingsCache keys, GearEvaluator rules,
         InventoryPanel inventory, Wolverine.IMessageBus bus, WeaponSkills weapons, ICharacterProfileProvider profiles, TownServiceRoles roles,
@@ -77,23 +77,23 @@ public sealed partial class GearWearer
     /// <summary>Lays the bag out for what comes off; null: it goes where there is room.</summary>
     public ItemMover? Mover { get; init; }
 
-    /// <summary>Told of what she takes off for something better, to be kept for a while; null: sold like any other.</summary>
+    /// <summary>Told of what the character takes off for something better, to be kept for a while; null: sold like any other.</summary>
     public FormerGear? Former { get; init; }
 
-    /// <summary>The best outfit of all she has, worn as a whole (see GearWearer.Outfit.cs); null: one place at a time, as before.</summary>
+    /// <summary>The best outfit of all the character has, worn as a whole (see GearWearer.Outfit.cs); null: one place at a time, as before.</summary>
     public OutfitPlanner? Outfits { get; init; }
 
     /// <summary>Told why an outfit is put on.</summary>
     public IActivityReporter? Reporter { get; init; }
 
-    // Something worn broken (the reason for the trip, often): repaired first. (Skipped, her boots stayed
-    // broken through five trips back from Baal's waves, each leaving the fight for it, the last to her death.)
-    // Still broken (the smith would not: ethereal, or "Repair all: 0" for her chain boots at Larzuk): any
+    // Something worn broken (the reason for the trip, often): repaired first. (Skipped, their boots stayed
+    // broken through five trips back from Baal's waves, each leaving the fight for it, the last to their death.)
+    // Still broken (the smith would not: ethereal, or "Repair all: 0" for their chain boots at Larzuk): any
     // other for the slot worn instead, a broken item scoring nothing.
-    /// <summary>True when something she wears is broken.</summary>
+    /// <summary>True when something the character wears is broken.</summary>
     public bool WearsBroken() => Equipped().Any(i => i.IsBroken);
 
-    /// <summary>Whether something she wears is broken and a smith can repair it: not an ethereal one, which no smith repairs.</summary>
+    /// <summary>Whether something the character wears is broken and a smith can repair it: not an ethereal one, which no smith repairs.</summary>
     public bool WearsRepairable() => Equipped().Any(i => i.IsBroken && !i.IsEthereal);
 
     /// <summary>Wears the carried items that score better than what is worn: picks the item up, clicks its slot, and puts what comes off back in the inventory.</summary>
@@ -128,7 +128,7 @@ public sealed partial class GearWearer
     }
 
     /// <summary>
-    /// A one-handed weapon and a shield, carried or stashed, clearly better together than the two-handed weapon she holds
+    /// A one-handed weapon and a shield, carried or stashed, clearly better together than the two-handed weapon the character holds
     /// (<see cref="GearEvaluator.PairOfHands"/>): the weapon first, then the shield, in one go. The shield not worn: the old
     /// weapon back. True when both are worn.
     /// </summary>
@@ -256,7 +256,7 @@ public sealed partial class GearWearer
             if (wornStack is not null && Equipped().FirstOrDefault(e => e.Id == wornStack.Id) is { } grown
                 && (grown.GetStat(StatId.Quantity) ?? 0) > (wornStack.GetStat(StatId.Quantity) ?? 0))
             {
-                // (Taken for a refusal, the rest was put back and refused until her next level: "Could not wear Bolts" at each
+                // (Taken for a refusal, the rest was put back and refused until their next level: "Could not wear Bolts" at each
                 // visit, run3743 23:04:59 and run3748 23:43:57, 20 December 2026.)
                 Log(_logger, $"Added {upgrade.Class} to the worn stack: {wornStack.GetStat(StatId.Quantity)} -> {grown.GetStat(StatId.Quantity)}.");
                 if (OnCursor() is not null)
@@ -265,7 +265,7 @@ public sealed partial class GearWearer
             }
 
             _roles.Proof.Failure($"Could not wear {upgrade.Class}; putting it back.");
-            // (In her hand still: the game refused it, as it will until she has gained a level. Picked up by a missed click, or
+            // (In their hand still: the game refused it, as it will until the character has gained a level. Picked up by a missed click, or
             // gone elsewhere, it may go on the next time.)
             if (OnCursor()?.Id == upgrade.Id)
                 Outfits?.RefuseAtLevel(upgrade, player);
@@ -296,7 +296,7 @@ public sealed partial class GearWearer
     }
 
     /// <summary>
-    /// A carried weapon with charges of a curse her build wants from the weapon swap (the Amazon's Wand of Lower Resistance)
+    /// A carried weapon with charges of a curse their build wants from the weapon swap (the Amazon's Wand of Lower Resistance)
     /// put in the swap's weapon hand: the inventory opened, the hands swapped, the wand worn, the hands swapped back. True
     /// when worn.
     /// </summary>
@@ -324,7 +324,7 @@ public sealed partial class GearWearer
             if (!worn)
                 return false;
             Log(_logger, $"The {wand.Info?.Name ?? wand.Class.ToString()} with {WeaponSkills.ChargesOf(wand, curse)?.Charges} charges of "
-                    + $"{SkillWords.Of(curse)} is on her weapon swap.");
+                    + $"{SkillWords.Of(curse)} is on their weapon swap.");
             _roles.Proof.Proof("a wand put on the weapon swap");
             return true;
         }

@@ -28,7 +28,7 @@ internal static class NpcMenu
     /// again once when an NPC's menu came up meanwhile and took the key. True when the panel is open.
     /// </summary>
     /// <remarks>
-    /// A speech let run ends in the NPC's menu: Akara's came up after her Den of Evil speech, the inventory key did nothing,
+    /// A speech let run ends in the NPC's menu: Akara's came up after their Den of Evil speech, the inventory key did nothing,
     /// the identifying failed and the keys after it went into the chat (run3803 16:00:38-16:00:52, 21 December 2026).
     /// </remarks>
     public static async Task<bool> PressAsync(GameReader reader, IGameInput input, IGameClock clock, Action press, Func<bool> isOpen,

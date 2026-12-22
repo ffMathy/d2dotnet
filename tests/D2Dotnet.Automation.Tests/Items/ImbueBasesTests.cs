@@ -19,10 +19,10 @@ public sealed class ImbueBasesTests
     private static GameDatabase Data => GoldenGame.Install!.Data;
 
     [GoldenFact]
-    public void A_shop_s_plain_piece_for_the_slot_worth_least_to_her_is_wanted_a_circlet_before_it()
+    public void A_shop_s_plain_piece_for_the_slot_worth_least_to_them_is_wanted_a_circlet_before_it()
     {
         var (bases, game, _) = World();
-        Assert.Equal("xlg", bases.Best([Plain("cap", 2), Plain("lgl", 3), Plain("xlg", 1)])?.Info?.Code); // (her hands are bare)
+        Assert.Equal("xlg", bases.Best([Plain("cap", 2), Plain("lgl", 3), Plain("xlg", 1)])?.Info?.Code); // (their hands are bare)
         Assert.Equal("ci0", bases.Best([Plain("xlg", 1), Plain("ci0", 4)])?.Info?.Code);
 
         // One carried is enough, but for a circlet.
@@ -33,7 +33,7 @@ public sealed class ImbueBasesTests
     }
 
     [GoldenFact]
-    public void Never_a_magic_a_socketed_or_a_quest_one_nor_one_she_cannot_wear()
+    public void Never_a_magic_a_socketed_or_a_quest_one_nor_one_the_character_cannot_wear()
     {
         var (bases, _, _) = World();
         Assert.Null(bases.Best([Plain("xlg", 1) with { Quality = ItemQuality.Magic }]));
@@ -73,7 +73,7 @@ public sealed class ImbueBasesTests
     }
 
     [GoldenFact]
-    public void A_runeword_s_slot_and_her_staff_are_left_alone()
+    public void A_runeword_s_slot_and_their_staff_are_left_alone()
     {
         var (bases, game, _) = World();
         Wear(game, "cap", runeword: true);
@@ -99,7 +99,7 @@ public sealed class ImbueBasesTests
     }
 
     [GoldenFact]
-    public async Task She_goes_to_Charsi_with_the_base_alone_and_not_without_one()
+    public async Task The_character_goes_to_Charsi_with_the_base_alone_and_not_without_one()
     {
         var bases = new OneBase();
         var bot = new FakeQuestBot(AreaId.PandemoniumFortress) { Database = Data, ImbueBases = bases, AnvilWorks = true };
@@ -121,7 +121,7 @@ public sealed class ImbueBasesTests
     }
 
     [GoldenFact]
-    public void Nightmare_s_shops_can_have_one_she_can_wear()
+    public void Nightmare_s_shops_can_have_one_the_character_can_wear()
     {
         // (No shop sells an exceptional one plain: the Light Gauntlets are the heaviest gloves for 55 strength.)
         var (bases, _, _) = World();
@@ -138,14 +138,14 @@ public sealed class ImbueBasesTests
         public Item? Best(IEnumerable<Item> items) => null;
     }
 
-    // Boots, a belt and a cap on, her hands bare; the imbue waiting in Nightmare.
+    // Boots, a belt and a cap on, their hands bare; the imbue waiting in Nightmare.
     private static (ImbueBases Bases, ItemsGame Game, GearEvaluator Gear) World()
     {
         var game = new ItemsGame
         {
             Player = new MainPlayer
             {
-                Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Her", Stats = new StatList([new Stat(StatId.Level, 59)]),
+                Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Them", Stats = new StatList([new Stat(StatId.Level, 59)]),
                 BaseStats = new StatList([new Stat(StatId.Level, 59), new Stat(StatId.Strength, 55), new Stat(StatId.Dexterity, 50)]),
             },
         };

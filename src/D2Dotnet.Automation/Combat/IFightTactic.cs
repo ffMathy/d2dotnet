@@ -104,10 +104,10 @@ public sealed class FightSession
 
     private int? _killFirst;
 
-    /// <summary>When the fight started (moved on while she waits out a curse before the first attack).</summary>
+    /// <summary>When the fight started (moved on while the character waits out a curse before the first attack).</summary>
     public DateTime Started { get; set; }
 
-    /// <summary>When it is given up (put off while she hurts it).</summary>
+    /// <summary>When it is given up (put off while the character hurts it).</summary>
     public DateTime Deadline { get; set; }
 
     /// <summary>Ms from the fight's start to its first cast (reaction time).</summary>
@@ -155,13 +155,13 @@ public sealed class FightSession
     /// <summary>Steps back from a mana drainer.</summary>
     public int DrainerKites { get; set; }
 
-    /// <summary>When she last stepped back.</summary>
+    /// <summary>When the character last stepped back.</summary>
     public DateTime LastKite { get; set; } = DateTime.MinValue;
 
-    /// <summary>The attacks counted when she last stepped back (<see cref="Attacks"/> then).</summary>
+    /// <summary>The attacks counted when the character last stepped back (<see cref="Attacks"/> then).</summary>
     public int AttacksAtKite { get; set; } = -1;
 
-    /// <summary>Hops out of a pack round her.</summary>
+    /// <summary>Hops out of a pack round them.</summary>
     public int PackHops { get; set; }
 
     /// <summary>The hops to where one that raises the others can be shot, so far.</summary>
@@ -173,7 +173,7 @@ public sealed class FightSession
     /// <summary>Teleports off Diablo's lightning.</summary>
     public int BeamDodges { get; set; }
 
-    /// <summary>When she last teleported off Diablo's lightning.</summary>
+    /// <summary>When the character last teleported off Diablo's lightning.</summary>
     public DateTime LastBeamDodge { get; set; } = DateTime.MinValue;
 
     /// <summary>Its life when it last fell.</summary>
@@ -182,10 +182,10 @@ public sealed class FightSession
     /// <summary>Hops away from a dangerous curse.</summary>
     public int CurseHops { get; set; }
 
-    /// <summary>Walks closer that did not move her.</summary>
+    /// <summary>Walks closer that did not move them.</summary>
     public int ApproachFailures { get; set; }
 
-    /// <summary>Whether she has gone once to a spot clear of a crowd to shoot it from (<c>Approach</c>).</summary>
+    /// <summary>Whether the character has gone once to a spot clear of a crowd to shoot it from (<c>Approach</c>).</summary>
     public bool SpotTried { get; set; }
 
     /// <summary>The target's animation modes seen, in order (a river stalker's, to tell when it hides under water).</summary>
@@ -195,15 +195,15 @@ public sealed class FightSession
     public HashSet<SkillId> ImmunityCurses { get; } = [];
 }
 
-/// <summary>One tick of a fight: the fight, her and the target as read at it, and the grid here.</summary>
+/// <summary>One tick of a fight: the fight, them and the target as read at it, and the grid here.</summary>
 public sealed class FightContext
 {
     private readonly Func<MapGrid> _gridHere;
     private MapGrid? _grid;
 
-    /// <summary>A tick of <paramref name="session"/>, with her and the target read.</summary>
+    /// <summary>A tick of <paramref name="session"/>, with them and the target read.</summary>
     /// <param name="session">The fight.</param>
-    /// <param name="player">Her, read at the tick.</param>
+    /// <param name="player">Them, read at the tick.</param>
     /// <param name="target">The monster fought, read at the tick.</param>
     /// <param name="gridHere">The grid here, made when first asked.</param>
     public FightContext(FightSession session, MainPlayer player, Monster target, Func<MapGrid> gridHere)
@@ -218,7 +218,7 @@ public sealed class FightContext
     /// <summary>The fight.</summary>
     public FightSession Session { get; }
 
-    /// <summary>Her, as read at the tick.</summary>
+    /// <summary>Them, as read at the tick.</summary>
     public MainPlayer Player { get; }
 
     /// <summary>The monster fought, as read at the tick.</summary>
@@ -231,14 +231,14 @@ public sealed class FightContext
     public MapGrid Grid => _grid ??= _gridHere();
 
     /// <summary>
-    /// The closed door <c>DoorOnLine</c> found this tick on the line to the target (or beside her while her moves get no
+    /// The closed door <c>DoorOnLine</c> found this tick on the line to the target (or beside them while their moves get no
     /// shot), null when none: one it could not try blocks the line for <c>LineOfSight</c> (stage 36: the old loop's local).
     /// </summary>
     public GameObject? ClosedDoor { get; set; }
 
     /// <summary>
-    /// How far she casts at the target this tick: the reach of the skill she would use on it (<see cref="CastReach"/>, a Frozen
-    /// Orb's 14 subtiles), at most her build's range. <see cref="RangedPositioning.CastRange"/> when no reach was given.
+    /// How far the character casts at the target this tick: the reach of the skill the character would use on it (<see cref="CastReach"/>, a Frozen
+    /// Orb's 14 subtiles), at most their build's range. <see cref="RangedPositioning.CastRange"/> when no reach was given.
     /// </summary>
     public int Reach { get; init; } = RangedPositioning.CastRange;
 }

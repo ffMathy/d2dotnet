@@ -4,48 +4,48 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Goals;
 
-/// <summary>What the monsters of a place are to her, as she is now.</summary>
+/// <summary>What the monsters of a place are to them, as the character is now.</summary>
 public sealed class PlaceVerdict
 {
     private readonly Lazy<(Element Element, int Has, int Wanted)?> _lacking;
 
     /// <summary>A verdict whose <see cref="Lacking"/> is worked out when it is asked for: that is many fights more.</summary>
-    /// <param name="lifeShare">The share of her whole life the worst pack there takes in a fight, her potions counted.</param>
-    /// <param name="lacking">The resistance that would help her most.</param>
+    /// <param name="lifeShare">The share of them whole life the worst pack there takes in a fight, their potions counted.</param>
+    /// <param name="lacking">The resistance that would help them most.</param>
     public PlaceVerdict(double lifeShare, Func<(Element Element, int Has, int Wanted)?> lacking)
     {
         LifeShare = lifeShare;
         _lacking = new(lacking);
     }
 
-    /// <summary>The share of her whole life the worst pack there takes in a fight, her potions counted.</summary>
+    /// <summary>The share of them whole life the worst pack there takes in a fight, their potions counted.</summary>
     public double LifeShare { get; }
 
     /// <summary>Which monsters make the place so dangerous, and how (the threat assessment's reason); null when not known.</summary>
     public string? Reason { get; init; }
 
-    /// <summary>The resistance that would help her most and how high it has to be; null when none is enough by itself.</summary>
+    /// <summary>The resistance that would help them most and how high it has to be; null when none is enough by itself.</summary>
     public (Element Element, int Has, int Wanted)? Lacking => _lacking.Value;
 
     /// <inheritdoc/>
-    public override string ToString() => $"{LifeShare:P0} of her life{(Lacking is { } l ? $", {l.Element} {l.Has} and {l.Wanted} wanted" : "")}";
+    public override string ToString() => $"{LifeShare:P0} of their life{(Lacking is { } l ? $", {l.Element} {l.Has} and {l.Wanted} wanted" : "")}";
 }
 
-/// <summary>How dangerous a place is to her before she goes there.</summary>
+/// <summary>How dangerous a place is to them before the character goes there.</summary>
 /// <remarks>Default <see cref="PlaceDanger"/>, by the threat assessment. Register one of your own before <c>AddD2Automation</c>, and every consumer takes it.</remarks>
 /// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IPlaceDanger"/></example>
 public interface IPlaceDanger
 {
-    /// <summary>What <paramref name="place"/> is to <paramref name="her"/>; null when it is safe enough to go.</summary>
-    PlaceVerdict? TooDangerous(MainPlayer her, AreaId place, Difficulty difficulty);
+    /// <summary>What <paramref name="place"/> is to <paramref name="character"/>; null when it is safe enough to go.</summary>
+    PlaceVerdict? TooDangerous(MainPlayer character, AreaId place, Difficulty difficulty);
 }
 
-/// <summary>The share of <paramref name="her"/> life that <paramref name="area"/>'s own monsters take in a fight, the worst pack of them.</summary>
-public delegate double LifeTaken(MainPlayer her, AreaId area);
+/// <summary>The share of <paramref name="character"/> life that <paramref name="area"/>'s own monsters take in a fight, the worst pack of them.</summary>
+public delegate double LifeTaken(MainPlayer character, AreaId area);
 
 /// <summary>
-/// The default <see cref="IPlaceDanger"/>: the worst pack the place is filled with, fought with her life full, its blows worked
-/// out from the game's tables at her resistances (the threat assessment).
+/// The default <see cref="IPlaceDanger"/>: the worst pack the place is filled with, fought with their life full, its blows worked
+/// out from the game's tables at their resistances (the threat assessment).
 /// </summary>
 /// <remarks>
 /// By numbers, never by a level: with resistances a level 60 is safe where one of 70 without them is not. (14 December 2026:
@@ -54,15 +54,15 @@ public delegate double LifeTaken(MainPlayer her, AreaId area);
 /// </remarks>
 public sealed class PlaceDanger : IPlaceDanger
 {
-    /// <summary>The share of her life, as the assessment says it, from which a place is too dangerous.</summary>
-    // (The assessment says a fight where she stands and takes it; she moves, drinks and leaves. 15,370 packs measured in runs
+    /// <summary>The share of their life, as the assessment says it, from which a place is too dangerous.</summary>
+    // (The assessment says a fight where the character stands and takes it; the character moves, drinks and leaves. 15,370 packs measured in runs
     // 2700 to 2831, 15 December 2026, said against what they took: said under 30 %, 1 in 10 took over 3 %; said 60 to 99 %, over
     // 21 %; 100 to 150, 23 %; 150 to 200, 24 %; 200 to 400, 28 %, and 3 of 312 over 70 %; said over 400 %, 48 %, and 46 of 1,315
     // over 70 %. At 60 % the rescue of Mount Arreat's soldiers waited for levels on a pack of Siege Beasts said to take 76 %, and
-    // she levelled in the River of Flame, whose monsters give her nothing.)
+    // the character levelled in the River of Flame, whose monsters give their nothing.)
     public const double TooMuch = 2.0;
 
-    /// <summary>The same for a place none of whose packs she has fought yet (<see cref="Fought"/>).</summary>
+    /// <summary>The same for a place none of whose packs the character has fought yet (<see cref="Fought"/>).</summary>
     // (A place that is open at 57 % and shut at 60 is finer than the assessment is: of 69 packs asked again on 15 December 2026 it
     // was out by half of what was lost either way. So a place judged from the tables alone has a margin.)
     public const double TooMuchUntried = 1.5;
@@ -70,7 +70,7 @@ public sealed class PlaceDanger : IPlaceDanger
     /// <summary>
     /// The share from which a place whose worst pack bursts (dolls, Undead Stygian and the like) is too dangerous: a burst is not
     /// drunk through or stepped out of, as the measured fights the other limits come from are. (Both deaths in the Durance of
-    /// Hate, 14 December 2026, 04:27 and 10:30: Stygian Dolls bursting together, from 87 % and 58 % of her life to none.)
+    /// Hate, 14 December 2026, 04:27 and 10:30: Stygian Dolls bursting together, from 87 % and 58 % of their life to none.)
     /// </summary>
     public const double BurstsTooMuch = 0.6;
 
@@ -90,7 +90,7 @@ public sealed class PlaceDanger : IPlaceDanger
 
     private readonly LifeTaken _taken;
 
-    /// <summary>By what a place's monsters take of her life.</summary>
+    /// <summary>By what a place's monsters take of their life.</summary>
     public PlaceDanger(LifeTaken taken)
     {
         ArgumentNullException.ThrowIfNull(taken);
@@ -99,29 +99,29 @@ public sealed class PlaceDanger : IPlaceDanger
 
     /// <summary>By what <paramref name="threats"/> makes of a place: the worse of its packs and of who stands there for certain, with their guards and curses.</summary>
     public PlaceDanger(IThreatAssessment threats)
-        // (Shut whatever the share where one blow or burst takes all her life, which the share does not show: the Durance's dolls,
+        // (Shut whatever the share where one blow or burst takes all their life, which the share does not show: the Durance's dolls,
         // 14 December 2026. Not for the Deadly grade by the share alone: that is graded from 60 %, and kept the rescue on Mount
         // Arreat waiting on Siege Beasts said to take 76 % after the limit was raised to 200 %.)
-        : this((her, area) => threats.AssessArea(her, area).Worst is var worst && worst.OneBlowKills ? Math.Max(TooMuch, worst.LifeShare)
+        : this((character, area) => threats.AssessArea(character, area).Worst is var worst && worst.OneBlowKills ? Math.Max(TooMuch, worst.LifeShare)
             : worst.Parts is { Blasts: > 0 } ? worst.LifeShare * TooMuch / BurstsTooMuch : worst.LifeShare)
     {
         ArgumentNullException.ThrowIfNull(threats);
-        _reason = (her, area) => threats.AssessArea(her, area) is var a ? $"{(a.Worst == a.Encounter ? "who stands there" : "its packs")}: {a.Worst.Reason}" : null;
+        _reason = (character, area) => threats.AssessArea(character, area) is var a ? $"{(a.Worst == a.Encounter ? "who stands there" : "its packs")}: {a.Worst.Reason}" : null;
     }
 
     private readonly Func<MainPlayer, AreaId, string?>? _reason;
 
 
     /// <inheritdoc/>
-    public PlaceVerdict? TooDangerous(MainPlayer her, AreaId place, Difficulty difficulty)
+    public PlaceVerdict? TooDangerous(MainPlayer character, AreaId place, Difficulty difficulty)
     {
-        ArgumentNullException.ThrowIfNull(her);
-        // (As she goes there: healed.)
-        var healed = With(her, StatId.Life, her.GetStat(StatId.MaxLife) ?? 0);
-        // (The same her is not judged twice: the places to level in are chosen at the start of every game. What she drinks of is
-        // filled up before she goes, so it is as before.)
+        ArgumentNullException.ThrowIfNull(character);
+        // (As the character goes there: healed.)
+        var healed = With(character, StatId.Life, character.GetStat(StatId.MaxLife) ?? 0);
+        // (The same them is not judged twice: the places to level in are chosen at the start of every game. What the character drinks of is
+        // filled up before the character goes, so it is as before.)
         var limit = LimitOf(place);
-        var now = AsSheIs(healed);
+        var now = AsTheCharacterIs(healed);
         lock (_known)
         {
             if (now != _knownOf)
@@ -144,15 +144,15 @@ public sealed class PlaceDanger : IPlaceDanger
     private readonly Dictionary<(AreaId, Difficulty, double), PlaceVerdict?> _known = [];
     private string _knownOf = "";
 
-    // What of her the verdict hangs on: her level, her points and her stats, but for those that come and go as she plays.
-    private static string AsSheIs(MainPlayer her) =>
-        $"{her.Class} {her.Level}: {string.Join(' ', her.Stats.Where(s => s.Id is not (StatId.Mana or StatId.Stamina or StatId.Experience or StatId.Gold or StatId.StashGold)).Select(s => $"{s.Id}={s.Value}").Order(StringComparer.Ordinal))}"
-        + $"; {string.Join(' ', her.Skills.Select(s => $"{s.Key}={s.Value.Level}").Order(StringComparer.Ordinal))}";
+    // What of them the verdict hangs on: their level, their points and their stats, but for those that come and go as the character plays.
+    private static string AsTheCharacterIs(MainPlayer character) =>
+        $"{character.Class} {character.Level}: {string.Join(' ', character.Stats.Where(s => s.Id is not (StatId.Mana or StatId.Stamina or StatId.Experience or StatId.Gold or StatId.StashGold)).Select(s => $"{s.Id}={s.Value}").Order(StringComparer.Ordinal))}"
+        + $"; {string.Join(' ', character.Skills.Select(s => $"{s.Key}={s.Value.Level}").Order(StringComparer.Ordinal))}";
 
     private PlaceVerdict? Judge(MainPlayer healed, AreaId place, Difficulty difficulty, double limit)
     {
         var share = _taken(healed, place);
-        // (Only that one fight to know whether it is safe, 7 ms; what she lacks, some thirty more, when the panel asks.)
+        // (Only that one fight to know whether it is safe, 7 ms; what the character lacks, some thirty more, when the panel asks.)
         return share < limit ? null : new PlaceVerdict(share, () => LackingFor(healed, place, difficulty, limit)) { Reason = _reason?.Invoke(healed, place) };
     }
 
@@ -166,7 +166,7 @@ public sealed class PlaceDanger : IPlaceDanger
             var total = healed.GetStat(stat) ?? 0;
             var shown = GearValue.ShownResist(total, healed.GetStat(raised) ?? 0, difficulty);
             bool Enough(int wanted) => _taken(With(healed, stat, total + wanted - shown), place) < limit;
-            // (Its cap first, then the steps between halved: each more of it takes less of her. Every step tried, the levelling's
+            // (Its cap first, then the steps between halved: each more of it takes less of them. Every step tried, the levelling's
             // look at the places took 14 s of standing in town. 14 December 2026.)
             var (from, to) = (Math.Max(0, (shown / Step) + 1), Cap / Step);
             if (from > to || !Enough(Cap))
@@ -195,6 +195,6 @@ public sealed class PlaceDanger : IPlaceDanger
         return lacking;
     }
 
-    private static MainPlayer With(MainPlayer her, StatId stat, int value) =>
-        her with { Stats = new StatList([.. her.Stats.Where(s => s.Id != stat), new Stat(stat, value)]) };
+    private static MainPlayer With(MainPlayer character, StatId stat, int value) =>
+        character with { Stats = new StatList([.. character.Stats.Where(s => s.Id != stat), new Stat(stat, value)]) };
 }

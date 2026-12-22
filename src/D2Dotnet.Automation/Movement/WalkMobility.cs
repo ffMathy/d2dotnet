@@ -25,7 +25,7 @@ namespace D2Dotnet.Automation.Movement;
 
 /// <summary>
 /// On foot (.claude/rules/class-profiles.md): always there. Along a path a tile ahead at a time (force move), or
-/// straight at a spot; a step that does not move her ends early.
+/// straight at a spot; a step that does not move their ends early.
 /// </summary>
 public sealed partial class WalkMobility : IMobility, IStraightWalk
 {
@@ -33,16 +33,16 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     /// <summary>Subtiles in a tile: how far ahead on the path each move aims.</summary>
     public const int TileSubtiles = 5;
 
-    // The point of the path she aims at: the farthest of the next TileSubtiles whose straight line from her crosses nothing
+    // The point of the path the character aims at: the farthest of the next TileSubtiles whose straight line from their crosses nothing
     // that blocks walking, else the next one. (A point five on, round a wall's corner, sent the click across it: the game's
-    // own short path found no way and she stood, "Walk stalled ... the game's flags on the way: 1090 90 15 10", a minute and
+    // own short path found no way and the character stood, "Walk stalled ... the game's flags on the way: 1090 90 15 10", a minute and
     // two tries of the Prison of Ice by the Frigid Highlands' waypoint, run3832 04:00:01-04:01:09, 22 December 2026.)
     private Point AimAlong(IReadOnlyList<Point> path, int at, int last, Point here)
     {
@@ -76,10 +76,10 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     private readonly ILogger _logger;
 
     /// <summary>Walks with the force-move key of <paramref name="keys"/>, aimed through <paramref name="aim"/>.</summary>
-    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
     /// <param name="aim">The aim at the window.</param>
-    /// <param name="grid">The level's grid where she stands, and the game's flags on a stalled step.</param>
-    /// <param name="monsters">The enemies near her (a hit on the way, a stall's count).</param>
+    /// <param name="grid">The level's grid where the character stands, and the game's flags on a stalled step.</param>
+    /// <param name="monsters">The enemies near them (a hit on the way, a stall's count).</param>
     /// <param name="walker">The walk along the level's paths (through Lazy: the walker walks through this), and the hit noted on the way.</param>
     /// <param name="upkeep">The survival check between the steps (through Lazy: the town portals it reaches move through this).</param>
     /// <param name="arrival">The first move after an arrival, logged once an area.</param>
@@ -89,7 +89,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     /// <param name="keys">The game's key bindings (read once, read again after binding skills).</param>
     /// <param name="reader">The panels and objects at a stall.</param>
     /// <param name="clock">The waits and the times.</param>
-    /// <param name="reporter">Where in the walk she is (for the hang probe).</param>
+    /// <param name="reporter">Where in the walk the character is (for the hang probe).</param>
     /// <param name="logger">The log lines.</param>
     // (Stage 69, step 8: what the ILegacyMovement seam gave, its player, Aim, GridHere and StallFlags, Enemies, WalkToAsync
     // and NoteHitWhileWalking, DrinkIfNeededAsync, NoteFirstMove, WatchInput and ClosePanels, are the library's
@@ -168,9 +168,9 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     /// walls as the search found it) instead of the game's own way to a farther point. True when it got there, or at
     /// least nearer, within 2.5 seconds.
     /// </summary>
-    /// <param name="path">The path, from her.</param>
+    /// <param name="path">The path, from them.</param>
     /// <param name="upTo">How many steps along it this step goes.</param>
-    /// <param name="interrupt">A monster to fight in range: the step ends there once she has moved a little.</param>
+    /// <param name="interrupt">A monster to fight in range: the step ends there once the character has moved a little.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task<bool> FollowPathAsync(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt = null,
         CancellationToken cancellationToken = default)
@@ -193,7 +193,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         (Route, RouteAt) = (path, Now());
         var last = Math.Min(upTo, path.Count - 1);
         var start = _player.Player().Position;
-        // A goal already within reach of her counts as reached before a move, and the step ends at once with no move and
+        // A goal already within reach of their counts as reached before a move, and the step ends at once with no move and
         // no wait: round a corner (no clear line for the move on) the walk looked again from the same spot for five
         // minutes, Catacombs Level 2, run3671 22:21-22:26 ("moving to (22662,6529), 23 steps left, at (22664,6532)").
         // So the goal is the first point of the path farther on than that.
@@ -207,8 +207,8 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         var stallInput = _stalls.Watch();
         var deadline = Now().AddSeconds(2.5);
         var at = 0;
-        // A step's goal short of the path's end counts reached 4 off, so the next step's move comes while she still walks
-        // (reached at 2, she stopped there each step: half a second idle each).
+        // A step's goal short of the path's end counts reached 4 off, so the next step's move comes while the character still walks
+        // (reached at 2, the character stopped there each step: half a second idle each).
         var reachedWithin = last < path.Count - 1 ? ShortOfTheEnd : 2;
         while (Now() < deadline)
         {
@@ -216,8 +216,8 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             var player = _player.Player();
             if (player.Position.DistanceTo(goal) <= reachedWithin)
             {
-                // Short of the path's end: one more move a step further on along it (in a straight line from her), so she
-                // runs on while the walk looks round between steps (the last move aimed at this goal, 4 off: she
+                // Short of the path's end: one more move a step further on along it (in a straight line from them), so the character
+                // runs on while the walk looks round between steps (the last move aimed at this goal, 4 off: the character
                 // stopped there whenever the look took longer, half a second standing a step).
                 if (last < path.Count - 1 && path[Math.Min(last + StepLength, path.Count - 1)] is var on
                     && _grid.GridHere().IsLineClear(player.Position, on, CollisionMap.BlockWalking))
@@ -234,7 +234,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             // behind a wall in Tal Rasha's tomb.)
             if ((player.GetStat(StatId.Life) ?? 0) < lifeAtStart && _monsters.Enemies(player.Position, 12).Any())
                 _walker.Value.NoteHitWhileWalking();
-            // A monster to fight in range: the step ends there (counted as progress once she has moved a little), not
+            // A monster to fight in range: the step ends there (counted as progress once the character has moved a little), not
             // walked to its end first (a second or two before the first cast).
             _reporter.Where = "walking: looking for a fight";
             if (interrupt is not null && player.Position.DistanceTo(start) >= 2 && interrupt())
@@ -256,7 +256,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
 
             _arrival.NoteFirstMove(player.Area, "walking");
 
-            // Not a subtile moved after 0.4 s of pressing: the step ends (she stood 2.5 s pressing move, a dialog or a
+            // Not a subtile moved after 0.4 s of pressing: the step ends (the character stood 2.5 s pressing move, a dialog or a
             // panel in the way of the keys), and the walk looks again.
             // (Not while in an action the game finishes first: the key is not taken then, MoveToAsync's own note.)
             if (player.IsInAction)
@@ -264,7 +264,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             if (Now() - stepStart > TimeSpan.FromMilliseconds(400) && player.Position == start)
             {
                 var panel = _reader.ReadMenus().IsAnyPanelOpen;
-                // (Why she stood: logged to find the cause of these stalls.)
+                // (Why the character stood: logged to find the cause of these stalls.)
                 Log(_logger, $"Walk stalled at {player.Position} (mode {player.Mode}) aiming at {AimAlong(path, at, last, player.Position)}: "
                     + $"walkable {_grid.GridHere().IsWalkable(AimAlong(path, at, last, player.Position))}, panel {panel}, "
                     + $"monsters within 3: {_monsters.Enemies(player.Position, 3).Count()}, objects within 3: "
@@ -317,7 +317,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
             _aim.Aim(player.Position, point, aimHeight: 0);
             _input.Press(_keys().ForceMove);
-            // (The key's pace, 120 ms, ended the moment she is there.)
+            // (The key's pace, 120 ms, ended the moment the character is there.)
             await _clock.UntilAsync(() => _player.Player().Position.DistanceTo(point) <= ThereWithin, TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
         }
 

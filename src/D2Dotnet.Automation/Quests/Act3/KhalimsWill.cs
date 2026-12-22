@@ -41,8 +41,8 @@ public static class KhalimsWillProgress
 }
 
 /// <summary>
-/// A part of Khalim's Will from the chest that holds it (Khalim's Eye in the Spider Cavern, his Brain in the Flayer
-/// Dungeon's third level, his Heart in the Kurast Sewers' second level): whichever of the three Khalim chests the level
+/// A part of Khalim's Will from the chest that holds it (Khalim's Eye in the Spider Cavern, their Brain in the Flayer
+/// Dungeon's third level, their Heart in the Kurast Sewers' second level): whichever of the three Khalim chests the level
 /// places, walked to, fought round, opened, and what it drops picked up.
 /// </summary>
 public abstract class KhalimsPart : FetchQuest

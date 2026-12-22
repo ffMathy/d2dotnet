@@ -10,7 +10,7 @@ using Xunit;
 
 namespace D2Dotnet.Automation.Tests.Combat;
 
-/// <summary>Which monsters she stops for, by what she is in the field for and what they are to her.</summary>
+/// <summary>Which monsters the character stops for, by what the character is in the field for and what they are to them.</summary>
 public class EngagementTests
 {
     private static readonly Point Here = new(100, 100);
@@ -32,7 +32,7 @@ public class EngagementTests
         Assert.Equal([true, true, true, true], Wanted());
         _field.OnlyWorth = Engagement.IsPrize;
         Assert.Equal([false, false, true, true], Wanted());
-        // (Her way there is a trip like any other; levelling that says nothing of worth fights all.)
+        // (Their way there is a trip like any other; levelling that says nothing of worth fights all.)
         _walk.Travelling = true;
         Assert.Equal([false, false, false, false], Wanted());
         _walk.Travelling = false;
@@ -47,7 +47,7 @@ public class EngagementTests
     [GoldenFact]
     public void Levelling_where_the_rest_is_too_low_stops_for_champions_uniques_and_bosses_by_the_same_choice()
     {
-        // (Any class: the Barbarian in the Nightmare Tower, whose monsters are some twenty levels under him, and at 30, where they are not.)
+        // (Any class: the Barbarian in the Nightmare Tower, whose monsters are some twenty levels under them, and at 30, where they are not.)
         var data = GoldenGame.Install!.Data;
         var acts = new ThreatAssessmentTests.Acts(Difficulty.Nightmare);
         var queries = new MonsterQueries(new NavWorld(() => null).Reader, data, acts, new Lazy<IHurtCheck>(() => throw new NotSupportedException()));
@@ -65,7 +65,7 @@ public class EngagementTests
     [InlineData(ThreatGrade.Nuisance, 100, false)]
     [InlineData(ThreatGrade.Danger, 100, true)]
     [InlineData(ThreatGrade.Harmless, 50, true)]
-    public void What_is_a_danger_is_fought_by_any_purpose_and_so_is_anything_when_she_is_hurt(ThreatGrade grade, int life, bool fought)
+    public void What_is_a_danger_is_fought_by_any_purpose_and_so_is_anything_when_the_character_is_hurt(ThreatGrade grade, int life, bool fought)
     {
         _walk.Travelling = true;
         _world.Life = life;
@@ -99,20 +99,20 @@ public class EngagementTests
         Assert.Equal(ThreatGrade.Harmless, engagement.Landing(ThreatAssessmentTests.Sorceress12(AreaId.TowerCellarLevel3), [new Point(150, 100)], pack, ends: false).Grade);
     }
 
-    // (A chest or an item beside which one is on its way to blow up is let lie until it is down: 279 of her 771 at 23:51:39.)
+    // (A chest or an item beside which one is on its way to blow up is let lie until it is down: 279 of their 771 at 23:51:39.)
     [GoldenFact]
     public void One_on_the_run_to_blow_up_counts_from_farther_off()
     {
         var nav = new NavWorld(() => null);
         var queries = new MonsterQueries(nav.Reader, GoldenGame.Install!.Data, new ThreatAssessmentTests.Acts(Difficulty.Nightmare), new Lazy<IHurtCheck>(() => throw new NotSupportedException()));
         var engagement = new Engagement(ThreatAssessmentTests.Threat(Difficulty.Nightmare), queries, _field, _walk);
-        var her = ThreatAssessmentTests.Sorceress65(AreaId.DuranceOfHateLevel2);
+        var character = ThreatAssessmentTests.Sorceress65(AreaId.DuranceOfHateLevel2);
         Monster Doll(uint mode) => ThreatAssessmentTests.One(7, MonsterId.UndeadStygianDoll, new Point(Here.X + 22, Here.Y)) with { Mode = mode, Stats = ThreatAssessmentTests.Stats((StatId.Life, 100)) };
         nav.Monsters.Add(Doll(2));
-        Assert.True(engagement.At(her, Here, 15, ThreatStay.Working).IsDanger);
+        Assert.True(engagement.At(character, Here, 15, ThreatStay.Working).IsDanger);
         nav.Monsters.Clear();
         nav.Monsters.Add(Doll(1));
-        Assert.False(engagement.At(her, Here, 15, ThreatStay.Working).IsDanger);
+        Assert.False(engagement.At(character, Here, 15, ThreatStay.Working).IsDanger);
     }
 
     private static Monster Of(MonsterType type) => ThreatAssessmentTests.One(7, MonsterId.Zombie, Here) with { Type = type };
@@ -120,8 +120,8 @@ public class EngagementTests
     /// <summary>A threat that is what the test says.</summary>
     internal sealed class Says(Func<ThreatGrade> grade, double metAtOnce = 0) : IThreatAssessment
     {
-        public ThreatReport Assess(MainPlayer her, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => ThreatReport.None with { Grade = grade(), MetAtOnce = metAtOnce };
+        public ThreatReport Assess(MainPlayer character, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => ThreatReport.None with { Grade = grade(), MetAtOnce = metAtOnce };
 
-        public AreaThreat AssessArea(MainPlayer her, AreaId area) => new(ThreatReport.None with { Grade = grade() }, ThreatReport.None);
+        public AreaThreat AssessArea(MainPlayer character, AreaId area) => new(ThreatReport.None with { Grade = grade() }, ThreatReport.None);
     }
 }

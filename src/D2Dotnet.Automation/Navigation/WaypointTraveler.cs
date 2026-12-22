@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 32 of the architecture's migration: the SampleBot's Bot.Waypoints.cs (ActivateWaypointHere, ActivateWaypoint,
 // ActivateWaypointHereOnce, TakeWaypointTowards, UseWaypoint and PresetWaypoint; Bot.cs:491-680 before the split), moved
 // verbatim with their comments. What the character has is the IWaypointRegistry's (World), the waypoints and warps that
-// failed her the NavigationMemory's, the panel's clicks the IWaypointMenu's (Steps.Panels.WaypointPanel). Departures:
+// failed them the NavigationMemory's, the panel's clicks the IWaypointMenu's (Steps.Panels.WaypointPanel). Departures:
 // the plan put UseWaypoint on WaypointPanel, but it walks up to the waypoint and clicks it (L3 work: the Walker and the
 // object click), which an L2 panel may not do; it is here, over the panel's Choose and CloseIfOpen, as the warps are the
 // WarpTraveler's. TakeWaypointTowards's choice is WaypointTowards (no game action), so it can be asked and tested on its
@@ -26,23 +26,23 @@ namespace D2Dotnet.Automation.Navigation;
 // the map's spot (PresetWaypoint) stay synchronous; nothing else changed.
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the retreat
 // the IWalkState's, the click on a waypoint the ObjectInteractor's (IObjectUse, through Lazy: it walks, and the walk
-// travels), the dialog closed after a waypoint that did not take her the INpcDialogOpener's (the NpcInteractor, through
+// travels), the dialog closed after a waypoint that did not take them the INpcDialogOpener's (the NpcInteractor, through
 // Lazy: it travels), the failure the ProofTrail's.
 
 /// <summary>The waypoint a journey takes: where to, how many levels it leaves to walk, and how many the walk was.</summary>
 /// <param name="Area">The waypoint's area.</param>
 /// <param name="Left">The levels left to walk from it.</param>
-/// <param name="Walking">The levels to walk from where she is.</param>
+/// <param name="Walking">The levels to walk from where the character is.</param>
 public readonly record struct WaypointChoice(AreaId Area, int Left, int Walking);
 
-/// <summary>The waypoints: activated on the way, and taken towards where she is going.</summary>
+/// <summary>The waypoints: activated on the way, and taken towards where the character is going.</summary>
 public sealed class WaypointTraveler : IWaypointActivation
 {
     private StepScope? _steps;
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel what
-    /// she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own with the reporter.
+    /// the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own with the reporter.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(Reporter); init => _steps = value; }
 
@@ -63,20 +63,20 @@ public sealed class WaypointTraveler : IWaypointActivation
     private readonly ILogger _logger;
 
     /// <summary>The waypoints, walked to and clicked, the menu clicked through <paramref name="menu"/>.</summary>
-    /// <param name="player">Her, read afresh at a safe point.</param>
-    /// <param name="grid">The level's grid where she stands.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
+    /// <param name="grid">The level's grid where the character stands.</param>
     /// <param name="panels">The panels closed with Escape.</param>
     /// <param name="act">The act's map.</param>
     /// <param name="walk">The retreat (no waypoint taken while retreating).</param>
     /// <param name="bus">The walk up to a waypoint and its click, as commands.</param>
-    /// <param name="dialogs">The dialog closed after a waypoint that did not take her (the NpcInteractor), taken late.</param>
+    /// <param name="dialogs">The dialog closed after a waypoint that did not take them (the NpcInteractor), taken late.</param>
     /// <param name="proof">The failure, pictured.</param>
     /// <param name="reader">The waypoint object and the menus.</param>
     /// <param name="clock">The waits.</param>
     /// <param name="menu">The waypoint menu's clicks.</param>
     /// <param name="transitions">The wait for the destination.</param>
-    /// <param name="registry">The waypoints she has.</param>
-    /// <param name="memory">The waypoints and warps that failed her.</param>
+    /// <param name="registry">The waypoints the character has.</param>
+    /// <param name="memory">The waypoints and warps that failed them.</param>
     /// <param name="logger">The log lines.</param>
     public WaypointTraveler(HeartbeatPlayer player, IPlayerGrid grid, PanelCloser panels, IActMap act, IWalkState walk, Wolverine.IMessageBus bus,
         Lazy<INpcDialogOpener> dialogs, ProofTrail proof, GameReader reader, IGameClock clock,
@@ -104,7 +104,7 @@ public sealed class WaypointTraveler : IWaypointActivation
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>The waypoints she has.</summary>
+    /// <summary>The waypoints the character has.</summary>
     public IWaypointRegistry Registry => _registry;
 
     private MainPlayer Player() => _player.Player();
@@ -120,7 +120,7 @@ public sealed class WaypointTraveler : IWaypointActivation
         ActivateWaypointAsync(force: false, cancellationToken);
 
     /// <summary>
-    /// Activates the waypoint of the level she stands in (walking to it and clicking it): unless forced, only one not on
+    /// Activates the waypoint of the level the character stands in (walking to it and clicking it): unless forced, only one not on
     /// record yet. True when it is on record afterwards.
     /// </summary>
     // (The forced activation and the one on the way were two copies of the walk and the click; one now, the forced one
@@ -188,11 +188,11 @@ public sealed class WaypointTraveler : IWaypointActivation
 
     /// <summary>
     /// The level to walk to first on the way to <paramref name="area"/>, for its waypoint: when walking to a level with a
-    /// waypoint she has, taking it to the one of hers nearest <paramref name="area"/> and walking on from there leaves at
-    /// least two levels fewer to walk than the whole way on foot. Null when walking straight there is as quick, or her own
+    /// waypoint the character has, taking it to the one of theirs nearest <paramref name="area"/> and walking on from there leaves at
+    /// least two levels fewer to walk than the whole way on foot. Null when walking straight there is as quick, or their own
     /// level has such a waypoint (<see cref="WaypointTowards"/> takes it).
     /// </summary>
-    /// <param name="area">Where she is going.</param>
+    /// <param name="area">Where the character is going.</param>
     // (The user, 19 December 2026: "when there are no town portals, the fastest way home is not walking all the way back,
     // but just walking to the nearest waypoint and then taking it to town. Same the other way around. Use waypoints between
     // levels if it's faster.")
@@ -246,9 +246,9 @@ public sealed class WaypointTraveler : IWaypointActivation
     /// <summary>
     /// Uses the level's waypoint to go to <paramref name="destination"/>, which the player must have: the task "taking the
     /// waypoint to …" of the panel's tree, a mark before the walk to it, its opening, the choice and the wait to arrive.
-    /// True when she got there.
+    /// True when the character got there.
     /// </summary>
-    /// <param name="destination">Where to (she must have its waypoint).</param>
+    /// <param name="destination">Where to (the character must have its waypoint).</param>
     /// <param name="cancellationToken">The host's token.</param>
     public async Task<bool> UseWaypointAsync(AreaId destination, CancellationToken cancellationToken = default) =>
         // (A run of its own: the step shown before it comes back after it.)
@@ -309,7 +309,7 @@ public sealed class WaypointTraveler : IWaypointActivation
         return false;
     }
 
-    // She has the waypoint: known from here on, whatever it did before.
+    // The character has the waypoint: known from here on, whatever it did before.
     private void Remember(AreaId area)
     {
         _registry.Remember(area);

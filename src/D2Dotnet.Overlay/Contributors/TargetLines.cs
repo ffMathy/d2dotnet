@@ -5,8 +5,8 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Overlay.Contributors;
 
 /// <summary>
-/// Her targets: for each kind of attack (a bolt, a blow, an area blast) where she aimed the last one, as told by
-/// <see cref="AttackAimed"/>, a line from her to it with the skill's icon from the game's files at its end; each shown while
+/// Their targets: for each kind of attack (a bolt, a blow, an area blast) where the character aimed the last one, as told by
+/// <see cref="AttackAimed"/>, a line from them to it with the skill's icon from the game's files at its end; each shown while
 /// it was aimed in the last <see cref="Shown"/>, none in town.
 /// </summary>
 public sealed class TargetLines : IOverlayContributor, IDisposable

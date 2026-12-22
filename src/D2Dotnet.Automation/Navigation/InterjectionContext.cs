@@ -9,7 +9,7 @@ public sealed class InterjectionContext
     /// <summary>The step of <paramref name="session"/>, walked by <paramref name="walker"/>.</summary>
     /// <param name="walker">The walker (the hit noted on the way).</param>
     /// <param name="session">The walk in progress.</param>
-    /// <param name="travellingByTeleport">Whether she travels by teleport (asked once, when first wanted).</param>
+    /// <param name="travellingByTeleport">Whether the character travels by teleport (asked once, when first wanted).</param>
     public InterjectionContext(Walker walker, WalkSession session, Func<bool> travellingByTeleport)
     {
         ArgumentNullException.ThrowIfNull(walker);
@@ -25,7 +25,7 @@ public sealed class InterjectionContext
     public WalkSession Session { get; }
 
     /// <summary>
-    /// True when she travels by teleport (travelling, with the mana for it): no detours to chests, no belt refills
+    /// True when the character travels by teleport (travelling, with the mana for it): no detours to chests, no belt refills
     /// between the hops. Asked once a step, when first wanted (after the pick-up, where the walk asked it), so the
     /// shrines and the belt go by the same answer, as they did in one if/else.
     /// </summary>

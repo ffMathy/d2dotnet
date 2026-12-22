@@ -14,23 +14,23 @@ namespace D2Dotnet.Automation.Navigation;
 
 // Stage 31 of the architecture's migration: the SampleBot's doors, moved verbatim with their comments: Bot.OpenDoorInWay and
 // ClosedDoorOnLine (Bot.Objects.cs), the door that blocks a walk (Bot.Walker.cs's OpenBlockingDoor, from WalkToCore) and
-// the door between her and a monster (Bot.Fight's), with the doors that would not open (_stuckDoors) and the flag of a
+// the door between them and a monster (Bot.Fight's), with the doors that would not open (_stuckDoors) and the flag of a
 // door being opened (_openingDoor, Opening here). The click was still the bot's UseObject then (the seam's).
-// Stage 61: the door between her and a monster, which waits, is asynchronous (OpenBetweenAsync, the wait awaited on the
+// Stage 61: the door between them and a monster, which waits, is asynchronous (OpenBetweenAsync, the wait awaited on the
 // clock as it was); OpenInWay and OpenBlocking stayed synchronous pass-throughs to the seam's object click.
 // Stage 63: the object click turned asynchronous with Interaction (UseObjectAsync), and so did
 // OpenInWayAsync and OpenBlockingAsync, which await it; nothing else changed.
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the click on a door is the ObjectInteractor's, as IObjectUse
 // through Lazy (it walks, and the walk opens doors with this).
 
-/// <summary>The closed doors on her way: opened with a click, or a wall from then on when they do not open.</summary>
+/// <summary>The closed doors on their way: opened with a click, or a wall from then on when they do not open.</summary>
 public sealed class DoorService
 {
     private StepScope? _steps;
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
@@ -45,11 +45,11 @@ public sealed class DoorService
     private readonly HashSet<(AreaId, Point)> _stuckDoors = [];
 
     /// <summary>Doors opened by the object use sent on <paramref name="bus"/>.</summary>
-    /// <param name="player">Her, read afresh at a safe point.</param>
-    /// <param name="grid">The level's grid where she stands.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
+    /// <param name="grid">The level's grid where the character stands.</param>
     /// <param name="bus">The object click (the ObjectInteractor), taken late.</param>
     /// <param name="reader">The doors in sight.</param>
-    /// <param name="clock">The wait after a door between her and a monster.</param>
+    /// <param name="clock">The wait after a door between them and a monster.</param>
     /// <param name="logger">The log lines.</param>
     public DoorService(HeartbeatPlayer player, IPlayerGrid grid, Wolverine.IMessageBus bus, GameReader reader, IGameClock clock, ILogger<DoorService>? logger = null)
     {
@@ -67,7 +67,7 @@ public sealed class DoorService
     public bool Opening => _opening.Count > 0;
 
     // The doors being opened: the walk up to one does not open it again, but opens any other on its way. (One flag for all
-    // doors kept every door shut while one was opened: the walk to a TombDoorRight between her and an Unraveler stopped for
+    // doors kept every door shut while one was opened: the walk to a TombDoorRight between them and an Unraveler stopped for
     // gold on the way, and that walk stood 74 s at two other closed doors, "Blocked: going round", Tal Rasha's Tomb, run3777
     // 12:04:30-12:06:01, 21 December 2026.)
     private readonly HashSet<UnitId> _opening = [];
@@ -109,7 +109,7 @@ public sealed class DoorService
         try
         {
             bool opened = default;
-            using (Steps.Task("opening the door in her way"))
+            using (Steps.Task("opening the door in their way"))
                 opened = await _bus.InvokeAsync<bool>(new Interaction.UseObject(door.Class, Until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), Only: door.Id), cancellationToken).ConfigureAwait(false);
             if (!opened)
             {
@@ -126,7 +126,7 @@ public sealed class DoorService
         }
     }
 
-    /// <summary>Opens <paramref name="door"/>, which blocks her (the walk up to it opens no door).</summary>
+    /// <summary>Opens <paramref name="door"/>, which blocks them (the walk up to it opens no door).</summary>
     // (Was WalkToCore's, then Bot.Walker.cs's OpenBlockingDoor.)
     public Task OpenBlockingAsync(GameObject door, CancellationToken cancellationToken = default) =>
         OpenBlockingCore(door, cancellationToken);
@@ -136,7 +136,7 @@ public sealed class DoorService
         _opening.Add(door.Id);
         try
         {
-            using (Steps.Task("opening the door that blocks her"))
+            using (Steps.Task("opening the door that blocks them"))
                 await _bus.InvokeAsync<bool>(new Interaction.UseObject(door.Class, Until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), Only: door.Id), cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -146,7 +146,7 @@ public sealed class DoorService
     }
 
     /// <summary>
-    /// True when <paramref name="door"/> is worth a try between her and a monster: it is not being opened already and it is
+    /// True when <paramref name="door"/> is worth a try between them and a monster: it is not being opened already and it is
     /// not one that would not open.
     /// </summary>
     public bool CanTry(AreaId area, GameObject door)
@@ -156,22 +156,22 @@ public sealed class DoorService
     }
 
     /// <summary>
-    /// Opens the closed <paramref name="door"/> between her and <paramref name="name"/> (bolts burst on it); one that is
+    /// Opens the closed <paramref name="door"/> between them and <paramref name="name"/> (bolts burst on it); one that is
     /// not clicked is a wall from then on, blocked on <paramref name="grid"/>.
     /// </summary>
-    // (Was Bot.Fight's: a closed door on the line, or one beside her while her moves get no shot.)
+    // (Was Bot.Fight's: a closed door on the line, or one beside them while their moves get no shot.)
     public Task OpenBetweenAsync(GameObject door, string name, AreaId area, MapGrid grid, CancellationToken cancellationToken = default) =>
         OpenBetweenCore(door, name, area, grid, cancellationToken);
 
     private async Task OpenBetweenCore(GameObject door, string name, AreaId area, MapGrid grid, CancellationToken cancellationToken)
     {
         var closedDoor = door;
-        Log($"A closed {closedDoor.Class} at {closedDoor.Position} is between her and {name}: opening it.");
+        Log($"A closed {closedDoor.Class} at {closedDoor.Position} is between them and {name}: opening it.");
         _opening.Add(closedDoor.Id);
         try
         {
             bool opened;
-            using (Steps.Task($"opening the door between her and {name}"))
+            using (Steps.Task($"opening the door between them and {name}"))
                 opened = await _bus.InvokeAsync<bool>(new Interaction.UseObject(closedDoor.Class, Until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), Only: closedDoor.Id), cancellationToken).ConfigureAwait(false);
             // (Until it is open, its mode 2; 500 ms, the fixed wait it was, caps it. Not clicked: nothing to wait for.)
             if (opened)

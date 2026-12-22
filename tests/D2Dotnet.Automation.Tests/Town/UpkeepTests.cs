@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Town;
 
-/// <summary>What a town visit needs of her gold: the potions priced by the table, the strongest the difficulty's shops sell.</summary>
+/// <summary>What a town visit needs of their gold: the potions priced by the table, the strongest the difficulty's shops sell.</summary>
 public sealed class UpkeepTests
 {
     private static int Cost(ItemId id) => id switch

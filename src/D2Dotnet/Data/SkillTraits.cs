@@ -94,7 +94,7 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
 }
 
 /// <summary>
-/// The <see cref="SkillTrait"/> of every skill of skills.txt, and which skills make each missile (for "her own" missiles:
+/// The <see cref="SkillTrait"/> of every skill of skills.txt, and which skills make each missile (for "their own" missiles:
 /// a missile is a skill's when the skill's missiles make it, directly or through their sub-missiles and explosions, or
 /// when missiles.txt's <c>Skill</c> column names the skill).
 /// </summary>

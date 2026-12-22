@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Combat;
 // at it (a secondary attack, or a curse once a fight), left to the mercenary, or left alone as before. Without a policy,
 // or with the built-in profiles (all skip), the fight ends as it did.
 
-/// <summary>A target none of her attacks hurts: the immunity's plan, else the fight ends ("immune to every attack").</summary>
+/// <summary>A target none of their attacks hurts: the immunity's plan, else the fight ends ("immune to every attack").</summary>
 public sealed class ImmuneTarget : IFightTactic
 {
     private readonly MonsterQueries _monsters;
@@ -70,8 +70,8 @@ public sealed class ImmuneTarget : IFightTactic
                     return TacticResult.End("immune to every attack");
                 if (plan.IsCurse)
                     _marks?.Note(context.Target.Id, skill, castAt);
-                CombatLog.Line(_logger, $"{session.Name} {session.Id.Value} resists her attacks: {(plan.IsCurse ? "cursed with" : "hit with")} {SkillWords.Of(skill)}"
-                    + (plan.Corpse is { } corpse ? $" (a dead {corpse.Class} beside it)." : plan.OnSwap ? " from the wand on her weapon swap." : "."));
+                CombatLog.Line(_logger, $"{session.Name} {session.Id.Value} resists their attacks: {(plan.IsCurse ? "cursed with" : "hit with")} {SkillWords.Of(skill)}"
+                    + (plan.Corpse is { } corpse ? $" (a dead {corpse.Class} beside it)." : plan.OnSwap ? " from the wand on their weapon swap." : "."));
                 if (!plan.IsCurse)
                 {
                     session.Attacks++;
@@ -80,7 +80,7 @@ public sealed class ImmuneTarget : IFightTactic
 
                 return TacticResult.Handled;
             case ImmunityAction.Mercenary:
-                CombatLog.Line(_logger, $"{session.Name} {session.Id.Value} resists her attacks: left to the mercenary.");
+                CombatLog.Line(_logger, $"{session.Name} {session.Id.Value} resists their attacks: left to the mercenary.");
                 return TacticResult.End("left to the mercenary");
             default:
                 return TacticResult.End("immune to every attack");

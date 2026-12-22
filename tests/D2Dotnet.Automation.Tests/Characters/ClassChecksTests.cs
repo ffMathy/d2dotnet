@@ -13,7 +13,7 @@ public sealed class ClassChecksTests
     private static readonly string[] OldOwnFire = ["firewall", "firewallmaker", "blaze", "meteorfire"];
 
     [Fact]
-    public void Her_own_ground_fire_is_the_old_set_for_every_sorceress_and_none_for_the_others()
+    public void Their_own_ground_fire_is_the_old_set_for_every_sorceress_and_none_for_the_others()
     {
         Assert.Equal(OldOwnFire, Profiles.FireSorceress.OwnGroundFire);
         foreach (var characterClass in Enum.GetValues<CharacterClass>())
@@ -36,7 +36,7 @@ public sealed class ClassChecksTests
     }
 
     [Fact]
-    public void The_provider_gives_the_sorceress_her_profile_s_fire_by_her_class()
+    public void The_provider_gives_the_sorceress_their_profile_s_fire_by_their_class()
     {
         var provider = CharacterProfileProvider.Default;
         Assert.Equal(OldOwnFire, provider.For(CharacterClass.Sorceress).OwnGroundFire);

@@ -61,31 +61,31 @@ public static partial class CommandMiddleware
                 Log(logger, $"Slow: {(command as ITellsPanel)?.Doing ?? command.GetType().Name} took {took.TotalMilliseconds:F0} ms (budget {command.Budget.TotalMilliseconds:F0}).");
         }
     }
-    /// <summary>Where she must be: an <see cref="IInTown"/> command is refused out of town.</summary>
+    /// <summary>Where the character must be: an <see cref="IInTown"/> command is refused out of town.</summary>
     public static class InTownOnly
     {
-        /// <summary>Refuses it when she is not in town.</summary>
+        /// <summary>Refuses it when the character is not in town.</summary>
         /// <param name="command">The command.</param>
         /// <param name="state">The game.</param>
         public static void Before(IInTown command, IGameState state)
         {
             ArgumentNullException.ThrowIfNull(state);
             if (!state.Player.Area.IsTown())
-                throw new CommandRefusedException($"{Words(command)}: only in town, and she is in {state.Player.Area}.");
+                throw new CommandRefusedException($"{Words(command)}: only in town, and the character is in {state.Player.Area}.");
         }
     }
 
-    /// <summary>Where she must be: an <see cref="IOutOfTown"/> command is refused in town.</summary>
+    /// <summary>Where the character must be: an <see cref="IOutOfTown"/> command is refused in town.</summary>
     public static class OutOfTownOnly
     {
-        /// <summary>Refuses it when she is in town.</summary>
+        /// <summary>Refuses it when the character is in town.</summary>
         /// <param name="command">The command.</param>
         /// <param name="state">The game.</param>
         public static void Before(IOutOfTown command, IGameState state)
         {
             ArgumentNullException.ThrowIfNull(state);
             if (state.Player.Area.IsTown())
-                throw new CommandRefusedException($"{Words(command)}: only out of town, and she is in {state.Player.Area}.");
+                throw new CommandRefusedException($"{Words(command)}: only out of town, and the character is in {state.Player.Area}.");
         }
     }
 

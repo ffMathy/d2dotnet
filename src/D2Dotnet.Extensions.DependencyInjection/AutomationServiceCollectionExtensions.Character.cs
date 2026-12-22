@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Build;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
@@ -21,22 +20,15 @@ public static partial class AutomationServiceCollectionExtensions
 {
     private static IServiceCollection AddCharacterAndPanels(this IServiceCollection services)
     {
-        // The profile of each class (the built-in ones, and those registered to replace them), and the game she is in: its
-        // scope (opened after each entry) and the profile she plays with.
+        // The profile of each class (the built-in ones, and those registered to replace them), and the game the character is in: its
+        // scope (opened after each entry) and the profile the character plays with.
         services.AddCharacterProfiles();
-        services.TryAddSingleton(sp =>
-        {
-            var game = new CurrentGame(sp.GetService<GameScopeFactory>(), sp.Get<GameReader>(), sp.Get<ICharacterProfileProvider>(),
-                sp.ReadHer(), sp.Log<CurrentGame>());
-            // The log speaks of the character of the game's scope: "he" for a male class.
-            if (sp.GetService<ActivityLog>() is { } log)
-                log.About = () => game.GameScope?.Character is { IsSet: true } character ? character.Class : null;
-            return game;
-        });
+        services.TryAddSingleton(sp => new CurrentGame(sp.GetService<GameScopeFactory>(), sp.Get<GameReader>(), sp.Get<ICharacterProfileProvider>(),
+            sp.ReadCharacter(), sp.Log<CurrentGame>()));
 
         // What the bot thinks of items (stage 39: the library's GearEvaluator; stage 40: the build's skills and the attack
         // skills from the class's profile). (Its difficulty and runeword bases are set when an act's map is generated.)
-        // (The threats are asked on first use: they know her monsters and potions, which know her gear.)
+        // (The threats are asked on first use: they know their monsters and potions, which know their gear.)
         services.TryAddSingleton(sp => new ResistNeeds(sp.Get<GameDatabase>(), sp.Get<IThreatAssessment>(), sp.Get<IActMap>(), sp.Log<ResistNeeds>())
         {
             Scheduler = sp.GetService<TaskScheduler>() ?? TaskScheduler.Default,
@@ -45,42 +37,42 @@ public static partial class AutomationServiceCollectionExtensions
         {
             var needs = sp.Late<ResistNeeds>();
             var gear = GearEvaluator.FromProfiles(sp.Get<GameDatabase>(), sp.Get<ICharacterProfileProvider>(), new GearStrengthGoal(sp.Log<GearStrengthGoal>()));
-            gear.ResistWorthOf = her => needs.Value.For(her);
+            gear.ResistWorthOf = character => needs.Value.For(character);
             return gear;
         });
         services.TryAddRole<IItemEvaluator, GearEvaluator>();
 
         // The best whole outfit of all there is, and what a new piece would add to it.
-        services.TryAddSingleton(sp => new OutfitPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<ICharacterProfileProvider>(), sp.ReadHer(),
+        services.TryAddSingleton(sp => new OutfitPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<ICharacterProfileProvider>(), sp.ReadCharacter(),
             sp.Get<IGameClock>().Time) { Refusals = new RefusedGear(sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()) });
         services.TryAddRole<IOutfits, OutfitPlanner>();
 
-        // The runewords her runes make, and the bases for them (stage 39).
+        // The runewords their runes make, and the bases for them (stage 39).
         services.TryAddSingleton(sp => new RunewordPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<ISocketCountStore>(),
-            sp.ReadHer(), sp.Get<IGameClock>().Time, sp.Log<RunewordPlanner>()) { Outfits = sp.Get<OutfitPlanner>() });
+            sp.ReadCharacter(), sp.Get<IGameClock>().Time, sp.Log<RunewordPlanner>()) { Outfits = sp.Get<OutfitPlanner>() });
         services.TryAddRole<ICountessTargets, RunewordPlanner>();
         services.TryAddRole<ISocketBases, RunewordPlanner>();
 
         // The crafts of the cube worth making.
         services.TryAddSingleton(sp => new CraftPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<OutfitPlanner>(), sp.Get<RunewordPlanner>(),
-            sp.ReadHer(), sp.Log<CraftPlanner>())
+            sp.ReadCharacter(), sp.Log<CraftPlanner>())
         {
             Scheduler = sp.GetService<TaskScheduler>() ?? TaskScheduler.Default,
         });
 
         // The plain item Charsi's imbue is for, while it waits.
-        services.TryAddSingleton<IImbueBases>(sp => new ImbueBases(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.ReadHer()));
+        services.TryAddSingleton<IImbueBases>(sp => new ImbueBases(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.ReadCharacter()));
 
         // The skill hotkeys, bound through the game's memory (stage 20); without the hook nothing is bound.
-        services.TryAddSingleton(sp => new SkillHotkeys(sp.Get<GameReader>(), sp.GetService<IProcessMemoryWriter>(), sp.ReadHer(), sp.Get<IGameClock>(),
+        services.TryAddSingleton(sp => new SkillHotkeys(sp.Get<GameReader>(), sp.GetService<IProcessMemoryWriter>(), sp.ReadCharacter(), sp.Get<IGameClock>(),
             sp.Get<PanelCloser>().ClosePanels, sp.Get<KeyBindingsCache>().Refresh, sp.Failed(), sp.Log<SkillHotkeys>()));
         services.TryAddRole<ISkillHotkeys, SkillHotkeys>();
 
         // Selects skills by their hotkeys and casts them (stage 20).
-        services.TryAddSingleton(sp => new SkillCaster(sp.Get<IGameInput>(), sp.ReadKeys(), sp.ReadHer(), sp.Get<IGameClock>()));
+        services.TryAddSingleton(sp => new SkillCaster(sp.Get<IGameInput>(), sp.ReadKeys(), sp.ReadCharacter(), sp.Get<IGameClock>()));
         services.TryAddRole<ISkillCaster, SkillCaster>();
 
-        // Binds the skills she casts to the hotkeys, again after each game entered and when a key did not select its skill.
+        // Binds the skills the character casts to the hotkeys, again after each game entered and when a key did not select its skill.
         services.TryAddSingleton(sp =>
         {
             var game = sp.Get<CurrentGame>();
@@ -97,7 +89,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new InventoryPanel(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<HdLayout>()));
         services.TryAddSingleton(sp => new StashPanel(sp.Get<GameUi>(), sp.Get<IGameClock>(), sp.Get<StashLayout>(), sp.Get<HdLayout>()));
         services.TryAddSingleton(sp => new GoldDialog(sp.Get<GameUi>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<HdLayout>()));
-        services.TryAddSingleton(sp => new NpcDialog(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadHer(), sp.Get<IGameClock>(), sp.Get<ILearnedClickStore>(),
+        services.TryAddSingleton(sp => new NpcDialog(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadCharacter(), sp.Get<IGameClock>(), sp.Get<ILearnedClickStore>(),
             sp.Late<INpcDialogOpener>(), sp.Get<IScreenAim>(), sp.Log<NpcDialog>()));
         services.TryAddSingleton<PurchasePace>();
         services.TryAddSingleton(sp => NewVendorPanel(sp, sp.Get<GameUi>()));
@@ -112,7 +104,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new ImbuePanel(sp.Get<GameUi>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<HdLayout>()));
         services.TryAddSingleton(sp => new CubePanel(sp.Get<GameUi>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<HdLayout>()));
 
-        // Her points spent by the plan of her profile (stage 69, step 17), through the clicks of the run's preparation (the
+        // Their points spent by the plan of their profile (stage 69, step 17), through the clicks of the run's preparation (the
         // old QuestRunner's own), which reads the books through them too.
         services.TryAddSingleton(sp => new RunPanels(NewUi(sp)));
         services.TryAddSingleton(sp =>
@@ -127,7 +119,7 @@ public static partial class AutomationServiceCollectionExtensions
     }
 
     // A new set of the game's panels' clicks (was Bot.NewUi).
-    private static GameUi NewUi(IServiceProvider sp) => new(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameInput>(), sp.Get<IClientArea>(), sp.ReadHer(),
+    private static GameUi NewUi(IServiceProvider sp) => new(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameInput>(), sp.Get<IClientArea>(), sp.ReadCharacter(),
         sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<IUiCalibrationStore>(), sp.Failed(), sp.Get<HdLayout>(), sp.Log<GameUi>());
 
     private static VendorPanel NewVendorPanel(IServiceProvider sp, GameUi ui) =>

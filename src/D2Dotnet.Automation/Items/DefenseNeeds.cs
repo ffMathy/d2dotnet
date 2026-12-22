@@ -19,7 +19,7 @@ internal readonly record struct Struck(int Level, double Life, double Defense, b
 /// </summary>
 /// <remarks>
 /// The formula is Maxroll's "Hit Chance Mechanics" (https://maxroll.gg/d2/resources/hit-chance-mechanics); that some attacks ignore
-/// defence, and that a mercenary has his own by his level, PureDiablo's mercenary guide
+/// defence, and that a mercenary has their own by their level, PureDiablo's mercenary guide
 /// (https://www.purediablo.com/?p=1133), checked against hireling.txt. No guide asks for defence for its own sake: they ask a
 /// mercenary for leech, resistances and damage reduction, and get it with the heavy armour they put those on.
 /// The same whatever is worn, as <see cref="ResistNeeds"/> is, so that no two outfits each look better while the other is worn:
@@ -37,7 +37,7 @@ internal sealed class DefenseNeeds
     private readonly Hirelings _hirelings;
     private readonly ICharacterProfileProvider _profiles;
     private readonly double _caughtByMelee = new ThreatOptions().CaughtByMelee;
-    // (Asked by her play and by the overlay's thread.)
+    // (Asked by their play and by the overlay's thread.)
     private readonly Lock _lock = new();
     private readonly Dictionary<(Struck, ActId?, Difficulty), DefenseWorth> _known = [];
     private readonly Dictionary<(ActId?, Difficulty), IReadOnlyList<Blow>> _blows = [];
@@ -48,10 +48,10 @@ internal sealed class DefenseNeeds
     /// <summary>The act of an area; null for none known.</summary>
     public ActId? ActOf(AreaId area) => area == AreaId.None ? null : _data.Levels.Find(area)?.Act;
 
-    /// <summary>To her, in the act she is in.</summary>
-    public DefenseWorth For(MainPlayer her, Difficulty difficulty) => For(
-        new Struck(Math.Max(1, her.Level), her.BaseStats.GetValue(StatId.MaxLife) is { } life and > 0 ? life : SkillWorth.UsualLife,
-            (her.BaseStats.GetValue(StatId.Dexterity) ?? 0) / 4.0, _profiles.For(her).Style.FightsFromAfar), ActOf(her.Area), difficulty);
+    /// <summary>To them, in the act the character is in.</summary>
+    public DefenseWorth For(MainPlayer character, Difficulty difficulty) => For(
+        new Struck(Math.Max(1, character.Level), character.BaseStats.GetValue(StatId.MaxLife) is { } life and > 0 ? life : SkillWorth.UsualLife,
+            (character.BaseStats.GetValue(StatId.Dexterity) ?? 0) / 4.0, _profiles.For(character).Style.FightsFromAfar), ActOf(character.Area), difficulty);
 
     /// <summary>To a character of the class who is as high as the difficulty's monsters.</summary>
     public DefenseWorth For(CharacterClass characterClass, Difficulty difficulty) =>
@@ -61,7 +61,7 @@ internal sealed class DefenseNeeds
     public DefenseWorth For(MonsterId mercenary, int level, ActId? act, Difficulty difficulty)
     {
         var at = level > 0 ? level : UsualLevel(difficulty);
-        return _hirelings.Find(mercenary, at, difficulty) is { } him ? For(new Struck(at, him.Life, him.Defense, him.Shoots), act, difficulty) : DefenseWorth.None;
+        return _hirelings.Find(mercenary, at, difficulty) is { } them ? For(new Struck(at, them.Life, them.Defense, them.Shoots), act, difficulty) : DefenseWorth.None;
     }
 
     /// <summary>To <paramref name="who"/> among the monsters of the act (null: of the whole game).</summary>

@@ -11,13 +11,13 @@ using static D2Dotnet.Automation.Tests.Combat.ThreatAssessmentTests;
 namespace D2Dotnet.Automation.Tests.Combat;
 
 /// <summary>
-/// An act boss's own fight (<see cref="ThreatAssessment.AssessBoss"/>), Nightmare's Diablo above all: his moves by how often the
-/// game has him choose each, at her resistances, his Bone Prison as time held, and her time to kill him, for every class.
+/// An act boss's own fight (<see cref="ThreatAssessment.AssessBoss"/>), Nightmare's Diablo above all: their moves by how often the
+/// game has them choose each, at their resistances, their Bone Prison as time held, and their time to kill them, for every class.
 /// </summary>
 public class BossFightTests(ITestOutputHelper output)
 {
     [GoldenFact]
-    public void Diablos_moves_are_read_from_the_tables_with_his_hose_a_stream_and_his_prison_a_wall()
+    public void Diablos_moves_are_read_from_the_tables_with_their_hose_a_stream_and_their_prison_a_wall()
     {
         var might = new MonsterStrength(GoldenGame.Install!.Data).Of(MonsterId.Diablo, Difficulty.Nightmare, 0, MonsterType.Normal)!;
         foreach (var move in might.Moves)
@@ -33,30 +33,30 @@ public class BossFightTests(ITestOutputHelper output)
     }
 
     [GoldenFact]
-    public void She_as_she_is_kills_nightmare_diablo_with_static_field_first_and_lives()
+    public void The_character_as_the_character_is_kills_nightmare_diablo_with_static_field_first_and_lives()
     {
-        var report = Boss(Her());
+        var report = Boss(Character());
         Assert.NotEqual(ThreatGrade.Deadly, report.Grade);
         Assert.Contains("Static Field", report.Reason, StringComparison.Ordinal);
         Assert.Contains("hose", report.Reason, StringComparison.Ordinal);
         Assert.InRange(report.Seconds, 15, 120);
         var parts = Assert.IsType<ThreatParts>(report.Parts);
         Assert.Equal(report.LifePerSecond, parts.PerSecond.Values.Sum(), 6);
-        // (Without Static Field she needs longer.)
-        var without = Boss(Her() with { Skills = Her().Skills.Where(s => s.Key != SkillId.StaticField).ToDictionary() });
+        // (Without Static Field the character needs longer.)
+        var without = Boss(Character() with { Skills = Character().Skills.Where(s => s.Key != SkillId.StaticField).ToDictionary() });
         Assert.True(without.Seconds > report.Seconds, $"{without.Seconds} without, {report.Seconds} with");
     }
 
     [GoldenFact]
     public void A_cold_sorceress_and_a_hammer_paladin_are_judged_by_their_own_skills_and_resistances()
     {
-        var cold = Boss(Her() with { Skills = Skills((SkillId.FrozenOrb, 20), (SkillId.ColdMastery, 10), (SkillId.IceBolt, 10), (SkillId.StaticField, 6), (SkillId.Teleport, 1)) });
+        var cold = Boss(Character() with { Skills = Skills((SkillId.FrozenOrb, 20), (SkillId.ColdMastery, 10), (SkillId.IceBolt, 10), (SkillId.StaticField, 6), (SkillId.Teleport, 1)) });
         var paladin = Boss(Paladin());
         Assert.NotEqual(ThreatGrade.Deadly, cold.Grade);
-        // (He kills him, by his hammers against Diablo's magic resistance of 0, if slowly: what it costs him is his gear's matter.)
+        // (They kill them, by their hammers against Diablo's magic resistance of 0, if slowly: what it costs them is their gear's matter.)
         Assert.DoesNotContain("cannot kill", paladin.Reason, StringComparison.Ordinal);
         Assert.DoesNotContain("Static Field", paladin.Reason, StringComparison.Ordinal);
-        // (At his side the paladin meets his claws and cold touch, which the sorceress from afar does not.)
+        // (At their side the paladin meets their claws and cold touch, which the sorceress from afar does not.)
         Assert.Contains("claws", paladin.Reason, StringComparison.Ordinal);
         Assert.DoesNotContain("claws", cold.Reason, StringComparison.Ordinal);
     }
@@ -64,38 +64,38 @@ public class BossFightTests(ITestOutputHelper output)
     [GoldenFact]
     public void Gear_too_weak_is_deadly_and_shuts_terrors_end()
     {
-        var weak = Her(life: 420, fire: 10, cold: -20, lightning: -10, poison: 0);
+        var weak = Character(life: 420, fire: 10, cold: -20, lightning: -10, poison: 0);
         var report = Boss(weak);
         Assert.Equal(ThreatGrade.Deadly, report.Grade);
         var danger = new PlaceDanger(Threat(Difficulty.Nightmare, healing: 31));
         Assert.NotNull(danger.TooDangerous(weak, AreaId.ChaosSanctuary, Difficulty.Nightmare));
-        // (One who cannot hurt him at all cannot win.)
-        var harmless = Boss(Her() with { Skills = Skills((SkillId.Teleport, 1)), Stats = Stats((StatId.Level, 67), (StatId.Life, 792), (StatId.MaxLife, 792), (StatId.MinDamage, 1), (StatId.MaxDamage, 2)) });
+        // (One who cannot hurt them at all cannot win.)
+        var harmless = Boss(Character() with { Skills = Skills((SkillId.Teleport, 1)), Stats = Stats((StatId.Level, 67), (StatId.Life, 792), (StatId.MaxLife, 792), (StatId.MinDamage, 1), (StatId.MaxDamage, 2)) });
         Assert.Equal(ThreatGrade.Deadly, harmless.Grade);
         Assert.Contains("cannot kill", harmless.Reason, StringComparison.Ordinal);
     }
 
     [GoldenFact]
-    public void The_chaos_sanctuary_encounter_is_diablo_by_his_own_fight_or_the_worse_of_a_seal()
+    public void The_chaos_sanctuary_encounter_is_diablo_by_their_own_fight_or_the_worse_of_a_seal()
     {
-        var area = Threat(Difficulty.Nightmare, healing: 31).AssessArea(Her(), AreaId.ChaosSanctuary);
+        var area = Threat(Difficulty.Nightmare, healing: 31).AssessArea(Character(), AreaId.ChaosSanctuary);
         output.WriteLine($"packs: {area.Packs.Reason}");
         output.WriteLine($"encounter: {area.Encounter.Reason}");
-        var diablo = Boss(Her());
+        var diablo = Boss(Character());
         Assert.True(area.Encounter.LifeShare >= diablo.LifeShare);
     }
 
-    private ThreatReport Boss(MainPlayer her)
+    private ThreatReport Boss(MainPlayer character)
     {
-        var report = Threat(Difficulty.Nightmare, healing: 31).AssessBoss(her, MonsterId.Diablo);
-        output.WriteLine($"{her.Class}: {report.Grade}, {report.LifeShare:P0} of her life in {report.Seconds:F0} s, {report.LifePerSecond:F0}/s: {report.Reason}"
+        var report = Threat(Difficulty.Nightmare, healing: 31).AssessBoss(character, MonsterId.Diablo);
+        output.WriteLine($"{character.Class}: {report.Grade}, {report.LifeShare:P0} of their life in {report.Seconds:F0} s, {report.LifePerSecond:F0}/s: {report.Reason}"
             + $" [{string.Join(", ", report.Parts!.PerSecond.Select(p => $"{p.Key} {p.Value:F0}/s"))}]");
         return report;
     }
 
-    // Her as the bot has her on 15 December 2026: level 67, 792 life, fire 75, cold 21, lightning 56, poison 51 on her screen
+    // Them as the bot has them on 15 December 2026: level 67, 792 life, fire 75, cold 21, lightning 56, poison 51 on their screen
     // (the game keeps them without Nightmare's 40 off).
-    private static MainPlayer Her(int life = 792, int fire = 75, int cold = 21, int lightning = 56, int poison = 51) => new()
+    private static MainPlayer Character(int life = 792, int fire = 75, int cold = 21, int lightning = 56, int poison = 51) => new()
     {
         Class = CharacterClass.Sorceress, Area = AreaId.ChaosSanctuary, Position = Here,
         Stats = Stats((StatId.Level, 67), (StatId.Life, life), (StatId.MaxLife, life), (StatId.Mana, 400), (StatId.MaxMana, 400), (StatId.Dexterity, 25), (StatId.Defense, 300),

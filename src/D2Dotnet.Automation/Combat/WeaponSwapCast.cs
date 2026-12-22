@@ -8,10 +8,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 47 of the architecture's migration: the Lower Resist wand rule. The Amazon carries a Wand of Lower Resistance on her
+// Stage 47 of the architecture's migration: the Lower Resist wand rule. The Amazon carries a Wand of Lower Resistance on them
 // weapon swap (the research: bought from Akara or Drognan in Nightmare at levels 30 to 35) and curses with its charges a
-// monster her javelins do not hurt: the swap key pressed (a window message, as every key), the charges' skill read in her
-// skill list once the wand is in her hands, bound to a free key through the game's memory if it has none, cast at the
+// monster their javelins do not hurt: the swap key pressed (a window message, as every key), the charges' skill read in them
+// skill list once the wand is in their hands, bound to a free key through the game's memory if it has none, cast at the
 // monster held as the hovered unit (SkillCast.AtUnit), and the swap key pressed again until it is gone from the list.
 // (Stage 62: the swap's cast is asynchronous, AtUnitAsync, the waits for the hands, the binding and the cast awaited.)
 
@@ -32,7 +32,7 @@ public sealed partial class WeaponSwapCast
 
     /// <summary>The swap's casts.</summary>
     /// <param name="reader">The swap key's binding.</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="input">The swap key.</param>
     /// <param name="hotkeys">A key for the charges' skill, when it has none.</param>
     /// <param name="caster">The skills' keys.</param>
@@ -65,7 +65,7 @@ public sealed partial class WeaponSwapCast
 
     /// <summary>
     /// <paramref name="skill"/> cast at <paramref name="target"/> from the weapon swap: the level it was cast at, or null
-    /// when it was not (the swap showed no such skill, or it could not be selected). Her own hands are back either way.
+    /// when it was not (the swap showed no such skill, or it could not be selected). Their own hands are back either way.
     /// </summary>
     public async Task<int?> AtUnitAsync(Monster target, SkillId skill, string why, CancellationToken cancellationToken = default)
     {
@@ -74,7 +74,7 @@ public sealed partial class WeaponSwapCast
         _input.Press(swap);
         if (!await WaitForAsync(p => Level(p, skill) > 0, cancellationToken).ConfigureAwait(false))
         {
-            // The swap showed no such skill: her hands are swapped back if they were swapped (nothing she had is missing).
+            // The swap showed no such skill: their hands are swapped back if they were swapped (nothing the character had is missing).
             LogNoSkill(_logger, SkillWords.Of(skill));
             _input.Press(swap);
             return null;
@@ -110,9 +110,9 @@ public sealed partial class WeaponSwapCast
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "The weapon swap gave no {Skill}: her own weapon back.")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "The weapon swap gave no {Skill}: their own weapon back.")]
     private static partial void LogNoSkill(ILogger logger, string skill);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "After the {Skill} from the weapon swap, her own weapon did not show back within a second.")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "After the {Skill} from the weapon swap, their own weapon did not show back within a second.")]
     private static partial void LogNotBack(ILogger logger, string skill);
 }

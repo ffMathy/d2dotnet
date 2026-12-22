@@ -12,11 +12,11 @@ namespace D2Dotnet.Automation.Survival;
 // Moved verbatim from the SampleBot's Bot.PickUpCorpseAsync (Bot.Survival.cs) at stage 69 (step 5) of
 // .claude/rules/design.md, with its comments: seven tries, a few steps off the corpse (the walk, else a plain step off), the
 // click on it through memory, and on the fifth try searched for on the screen. What it asked of the bot is given to it: the
-// reader, the grid of her level, her (Player), the left skill made Attack (the skill selection, was SkillBinder), the walk
+// reader, the grid of their level, them (Player), the left skill made Attack (the skill selection, was SkillBinder), the walk
 // and the step, the clock, the clicks on units, the corpse's recovery and the failure picture. Its lines go through ILogger
 // in the same words.
 
-/// <summary>Picks up her corpse when one lies near (in town after a new game).</summary>
+/// <summary>Picks up their corpse when one lies near (in town after a new game).</summary>
 public sealed partial class CorpsePickup : ICorpsePickup
 {
     private readonly GameReader _reader;
@@ -31,10 +31,10 @@ public sealed partial class CorpsePickup : ICorpsePickup
     private readonly Action<string> _failure;
     private readonly ILogger _logger;
 
-    /// <summary>The pickup of her corpse, clicked through <paramref name="clicks"/>.</summary>
-    /// <param name="reader">The players (her corpse among them) and what she wears.</param>
-    /// <param name="grid">The walkable grid of her level.</param>
-    /// <param name="player">Her, read anew.</param>
+    /// <summary>The pickup of their corpse, clicked through <paramref name="clicks"/>.</summary>
+    /// <param name="reader">The players (their corpse among them) and what the character wears.</param>
+    /// <param name="grid">The walkable grid of their level.</param>
+    /// <param name="player">Them, read anew.</param>
     /// <param name="skills">Makes Attack the left skill (a click on the corpse uses it).</param>
     /// <param name="bus">The walk to a few steps off the corpse.</param>
     /// <param name="walking">The plain step off it.</param>
@@ -79,7 +79,7 @@ public sealed partial class CorpsePickup : ICorpsePickup
                 return;
             }
 
-            // A click on the corpse uses the left skill on it: Attack, else she throws or casts ("Not in town").
+            // A click on the corpse uses the left skill on it: Attack, else the character throws or casts ("Not in town").
             if (attempt == 0 && _player().LeftSkill is not SkillId.AttackSkill)
                 _skills.MakeLeftAttack();
 
@@ -99,19 +99,19 @@ public sealed partial class CorpsePickup : ICorpsePickup
                     .FirstOrDefault(grid.IsWalkable);
                 if (off != default)
                 {
-                    Log(_logger, $"Standing on her corpse: stepping off to {off}.");
+                    Log(_logger, $"Standing on their corpse: stepping off to {off}.");
                     await _walking.MoveToAsync(off, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    // (Until she is off it; 600 ms, the fixed wait it was, caps the step.)
+                    // (Until the character is off it; 600 ms, the fixed wait it was, caps the step.)
                     await _clock.UntilAsync(() => _player().Position.DistanceTo(corpse.Position) >= 3, TimeSpan.FromMilliseconds(600), "PickUpCorpse",
                         cancellationToken).ConfigureAwait(false);
                 }
             }
 
-            // (From the third try, found on the screen: the hooked click left it lying under her five times over, two
+            // (From the third try, found on the screen: the hooked click left it lying under their five times over, two
             // runs in a row, and the bot stopped.)
             Log(_logger, $"Corpse: try {attempt + 1}, {_player().Position.DistanceTo(corpse.Position):F1} away{(attempt == 4 ? ", searched for on the screen" : "")}.; skills: left {_player().LeftSkill}, right {_player().RightSkill}.");
             if (attempt == 0)
-                Log(_logger, $"Corpse: players {string.Join("; ", _reader.ReadPlayers().Select(p => $"{p.Name} {p.Id} at {p.Position} corpse {p.IsCorpse} mode {p.Mode}"))}; she wears {_reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Equipped)} items.");
+                Log(_logger, $"Corpse: players {string.Join("; ", _reader.ReadPlayers().Select(p => $"{p.Name} {p.Id} at {p.Position} corpse {p.IsCorpse} mode {p.Mode}"))}; the character wears {_reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Equipped)} items.");
             if (await _clicks.ClickAsync(new UnitRef(UnitType.Player, corpse.Id, corpse.Position, "Corpse", null, (0, -15)), onScreen: attempt == 4, cancellationToken: cancellationToken).ConfigureAwait(false))
                 // (Until the corpse is gone, picked up; a second, the fixed wait it was, caps a click that did not take.)
                 await _clock.UntilAsync(() => !_reader.ReadPlayers().Any(p => p.IsCorpse), TimeSpan.FromSeconds(1), "PickUpCorpse", cancellationToken).ConfigureAwait(false);

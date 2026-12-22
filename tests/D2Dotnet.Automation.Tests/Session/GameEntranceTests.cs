@@ -24,7 +24,7 @@ public sealed class GameEntranceTests : IDisposable
     public GameEntranceTests()
     {
         Directory.CreateDirectory(Path.Combine(_folder, "screenshots"));
-        File.WriteAllText(Path.Combine(_folder, "Her.d2s"), "");
+        File.WriteAllText(Path.Combine(_folder, "Them.d2s"), "");
     }
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
@@ -38,9 +38,9 @@ public sealed class GameEntranceTests : IDisposable
     private static readonly MapContext Camp = new(0x1234, Difficulty.Normal, AreaId.RogueEncampment);
 
     [Fact]
-    public async Task In_an_offline_game_already_she_stays_there_and_no_window_is_opened()
+    public async Task In_an_offline_game_already_the_character_stays_there_and_no_window_is_opened()
     {
-        (_game.Map, _game.Her) = (Camp, "Her");
+        (_game.Map, _game.Character) = (Camp, "Them");
 
         Assert.Equal(Camp, await EnterAsync());
         Assert.Equal((0, ""), (_windows.Opened, _output.ToString()));
@@ -49,7 +49,7 @@ public sealed class GameEntranceTests : IDisposable
     [Fact]
     public async Task A_character_without_an_offline_save_is_refused()
     {
-        (_game.Map, _game.Her) = (Camp, "Ladder");
+        (_game.Map, _game.Character) = (Camp, "Ladder");
 
         Assert.Null(await EnterAsync());
         Assert.Equal($"This bot is for offline games only (\"Ladder\" has no offline save here).{Environment.NewLine}", _output.ToString());
@@ -58,7 +58,7 @@ public sealed class GameEntranceTests : IDisposable
     [Fact]
     public async Task An_online_game_is_refused()
     {
-        (_game.Map, _game.Her, _game.Online) = (Camp, "Her", true);
+        (_game.Map, _game.Character, _game.Online) = (Camp, "Them", true);
 
         Assert.Null(await EnterAsync());
         Assert.StartsWith("This bot is for offline games only", _output.ToString(), StringComparison.Ordinal);
@@ -76,12 +76,12 @@ public sealed class GameEntranceTests : IDisposable
     }
 
     [Fact]
-    public async Task At_the_title_screen_a_key_is_sent_until_she_is_past_it()
+    public async Task At_the_title_screen_a_key_is_sent_until_the_character_is_past_it()
     {
         _windows.Input.OnKey = _ =>
         {
             if (_windows.Input.Keys.Count == 3)
-                (_game.Map, _game.Her) = (Camp, "Her");
+                (_game.Map, _game.Character) = (Camp, "Them");
         };
 
         Assert.Equal(Camp, await EnterAsync());
@@ -157,7 +157,7 @@ public sealed class GameEntranceTests : IDisposable
 
         public MapContext? Map { get; set; }
 
-        public string Her { get; set; } = "";
+        public string Character { get; set; } = "";
 
         public bool Online { get; set; }
 
@@ -169,7 +169,7 @@ public sealed class GameEntranceTests : IDisposable
         {
             "Map" => Map,
             "IsOnline" => (object)Online,
-            "MainPlayer" => new MainPlayer { Name = Her, IsMainPlayer = true },
+            "MainPlayer" => new MainPlayer { Name = Character, IsMainPlayer = true },
             "CharacterSelectionName" => Selected,
             "Widgets" => Selecting
                 ? new Dictionary<string, Widget> { ["CharacterSelectPanel"] = new("CharacterSelectPanel", true, true) }

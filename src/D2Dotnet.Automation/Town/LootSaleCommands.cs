@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Town;
 
-/// <summary>Her loot sold at the smith for gold (for a repair she cannot pay): how much gold it brought.</summary>
+/// <summary>Their loot sold at the smith for gold (for a repair the character cannot pay): how much gold it brought.</summary>
 public sealed record SellLootToSmith : ITellsPanel
 {
     /// <inheritdoc/>

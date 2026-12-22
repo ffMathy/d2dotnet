@@ -18,7 +18,7 @@ public static class Act4Quests
     public static IReadOnlyList<QuestActivity> All(QuestServices services, IItemEvaluator items) => All(services, items, null);
 
     /// <summary>
-    /// The same, the seals walked off on foot by <paramref name="movement"/>'s answer to whether she can blink.
+    /// The same, the seals walked off on foot by <paramref name="movement"/>'s answer to whether the character can blink.
     /// </summary>
     public static IReadOnlyList<QuestActivity> All(QuestServices services, IItemEvaluator items, Movement.IMovement? movement) =>
     [

@@ -5,8 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace D2Dotnet.Extensions.DependencyInjection;
 
-// Stage 40 of the architecture's migration (.claude/rules/flow-and-interrupts.md): the class is known only once she is in a game, so everything that
-// reads the profile is resolved from one scope per game, opened here after her class is read. Microsoft's scopes are
+// Stage 40 of the architecture's migration (.claude/rules/flow-and-interrupts.md): the class is known only once the character is in a game, so everything that
+// reads the profile is resolved from one scope per game, opened here after their class is read. Microsoft's scopes are
 // flat: one game, one scope, disposed with the game.
 
 /// <summary>Opens the scope of one game and sets its <see cref="CharacterContext"/>.</summary>
@@ -43,7 +43,7 @@ public sealed class GameScopeFactory
         }
     }
 
-    /// <summary>The scope of the game the reader's player is in; null when she is in none.</summary>
+    /// <summary>The scope of the game the reader's player is in; null when the character is in none.</summary>
     public GameScope? Create(GameReader reader)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -63,7 +63,7 @@ public sealed class GameScope : IDisposable
     /// <summary>The game's services.</summary>
     public IServiceProvider Services => _scope.ServiceProvider;
 
-    /// <summary>The game's character and her profile.</summary>
+    /// <summary>The game's character and their profile.</summary>
     public CharacterContext Character { get; }
 
     /// <summary>The game's profile.</summary>

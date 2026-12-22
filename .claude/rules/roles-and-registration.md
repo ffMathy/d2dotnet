@@ -52,4 +52,4 @@ Numbers nobody needs another value of stay constants beside their rule (`Kite`, 
 
 `CharacterBuild` and `PointSpender` (behind `IPointSpender`), `MercenaryService`, `KeepPolicy`, `SellPolicy`, `RunewordPlanner`,
 `Retreat` (with `RetreatOptions`), `DeathRecovery`, `RewardsActivity`, `WorldGrid` (behind `IPlayerGrid`, `IWalkableGround`).
-The engagement on the way is the `Walker`'s: nothing fought while she can teleport, else the interjections.
+The engagement on the way is the `Walker`'s: nothing fought while the character can teleport, else the interjections.

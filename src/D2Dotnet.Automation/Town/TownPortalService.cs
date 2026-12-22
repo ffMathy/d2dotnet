@@ -23,8 +23,8 @@ namespace D2Dotnet.Automation.Town;
 // the step clear of the arrival are ArrivalOptions' numbers; the hit-and-run levels and the avoided areas are the
 // Retreat's. Departures: the times come from the clock's TimeProvider (the system's in the bot, so the same), and the
 // log lines go through [LoggerMessage] in the same words.
-// Stage 69 (step 13): the ILegacyTownPortal seam is retired. What it forwarded to is the TownPortalRoles': her as the
-// heartbeat reads her, the act's map (its town as the Traveler named it, the route's length as the ActMapCache counted it),
+// Stage 69 (step 13): the ILegacyTownPortal seam is retired. What it forwarded to is the TownPortalRoles': them as the
+// heartbeat reads them, the act's map (its town as the Traveler named it, the route's length as the ActMapCache counted it),
 // the object click (the ObjectInteractor, through Lazy), the click through memory (IUnitClicks, with the UnitRef the bot
 // made of the seam's arguments), the survival check (the FieldUpkeep, through Lazy), the cursor (the InventoryKeeper), the
 // panels (the PanelCloser), the enemies (the MonsterQueries), the fight (the AreaClearer, through Lazy), the grid (the
@@ -34,7 +34,7 @@ namespace D2Dotnet.Automation.Town;
 
 /// <summary>
 /// Town portals (.claude/rules/projects-and-layers.md): home by one (cast from the tome's key, else a right click on it, or
-/// into her own standing near), one left standing as a way out for a boss fight, and back through the one she came home
+/// into their own standing near), one left standing as a way out for a boss fight, and back through the one the character came home
 /// by, clear of what waits at it.
 /// </summary>
 public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHere
@@ -62,7 +62,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// <param name="reader">The inventory and the objects (the portals).</param>
     /// <param name="clock">The waits and the times.</param>
     /// <param name="transitions">The waits for the loading screen and for an area.</param>
-    /// <param name="caster">The tome's key, or the aim at her and the click.</param>
+    /// <param name="caster">The tome's key, or the aim at them and the click.</param>
     /// <param name="inventory">The inventory panel, opened for a right click on the tome or a scroll.</param>
     /// <param name="ui">The panels' clicks.</param>
     /// <param name="reporter">The step shown, and the reason.</param>
@@ -70,7 +70,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// <param name="options">The ambush rule and the step clear of an arrival.</param>
     /// <param name="retreat">The hit-and-run levels and the areas avoided.</param>
     /// <param name="movement">The step clear of an arrival: a teleport, else a straight run.</param>
-    /// <param name="roles">Her, the act, the clicks, the potions, the panels, the monsters, the fight, the fire, the teleport, the pictures.</param>
+    /// <param name="roles">Them, the act, the clicks, the potions, the panels, the monsters, the fight, the fire, the teleport, the pictures.</param>
     /// <param name="logger">The log lines.</param>
     public TownPortalService(GameReader reader, IGameClock clock, IAreaTransitionWaiter transitions, ISkillCaster caster, InventoryPanel inventory, GameUi ui,
         IActivityReporter reporter, PortalTracker tracker, ArrivalOptions options, Retreat retreat, IMovement movement,
@@ -97,10 +97,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// <summary>The area of the portal left standing in town.</summary>
     public PortalTracker Tracker => _tracker;
 
-    /// <summary>How the portal she opened is clicked on.</summary>
+    /// <summary>How the portal the character opened is clicked on.</summary>
     public PortalClicking Clicking { get; set; } = PortalClicking.Repeated;
 
-    /// <summary>The times of the last portal she opened and took.</summary>
+    /// <summary>The times of the last portal the character opened and took.</summary>
     public PortalTimes Last { get; private set; } = new();
 
     /// <summary>The arrival's rules.</summary>
@@ -112,7 +112,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// (read last, only when the rest holds).
     /// </summary>
     /// <param name="there">The portal's area.</param>
-    /// <param name="destination">Where she is going.</param>
+    /// <param name="destination">Where the character is going.</param>
     /// <param name="fromThere">Levels from <paramref name="there"/> to the destination (0 when the same).</param>
     /// <param name="fromTown">Levels from town to the destination.</param>
     /// <param name="hitAndRunAreas">The hit-and-run levels (<see cref="RetreatOptions.HitAndRunAreas"/>).</param>
@@ -138,17 +138,17 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     internal async Task<bool> BackWorkAsync(AreaId destination, CancellationToken cancellationToken)
     {
         // (Each refusal says why: one gave none, and a quest's try was lost for "the portal back to CatacombsLevel1 did not
-        // take her", run3667 21:45:49, 19 December 2026.)
+        // take them", run3667 21:45:49, 19 December 2026.)
         if (_tracker.Area is not { } there || Player().Area != Town || _retreat.IsAvoided(there))
         {
-            Log(_logger, _tracker.Area is null ? "Not back through a town portal: none of hers is known."
-                : Player().Area != Town ? $"Not back through the town portal to {_tracker.Area}: she is in {Player().Area}, not in town."
+            Log(_logger, _tracker.Area is null ? "Not back through a town portal: none of theirs is known."
+                : Player().Area != Town ? $"Not back through the town portal to {_tracker.Area}: the character is in {Player().Area}, not in town."
                 : $"Not back through the town portal to {_tracker.Area}: it is avoided for now.");
             return false;
         }
-        // A boss that waited at her portal twice in a row waits there again: the way on foot, where he has not.
-        // (Run3812, 18:12-18:13, 21 December 2026: Kessra, a Trap Assassin, came out of her portal 2 from Andariel at 9% four
-        // times, took her blow at once and went back through it, not a shot fired, Andariel at 9% throughout.)
+        // A boss that waited at their portal twice in a row waits there again: the way on foot, where they have not.
+        // (Run3812, 18:12-18:13, 21 December 2026: Kessra, a Trap Assassin, came out of their portal 2 from Andariel at 9% four
+        // times, took their blow at once and went back through it, not a shot fired, Andariel at 9% throughout.)
         if (_tracker.BossWaitsAt(there) && _tracker.BesideBoss is { } waited)
         {
             Log(_logger, $"Not back to {there} through the town portal: {waited.Times} times in a row it opened beside {waited.Boss}, who waits at it; the way on foot.");
@@ -159,18 +159,18 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var fromThere = there == destination ? 0 : RouteLength(there, destination) ?? int.MaxValue;
         var fromTown = RouteLength(Town, destination) ?? int.MaxValue;
         bool Standing() => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal);
-        // Out of sight from where the visit ended (the game shows only what is near): back to where she came out of it.
-        // (Lut Gholein's bank, run 2653: "the portal back did not take her", and the way through two levels again.)
+        // Out of sight from where the visit ended (the game shows only what is near): back to where the character came out of it.
+        // (Lut Gholein's bank, run 2653: "the portal back did not take them", and the way through two levels again.)
         if (!Standing() && _tracker.CameOutAt is { } cameOut
             && WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, () => true))
         {
-            Log(_logger, $"Her town portal is out of sight: back to where she came out of it, {Player().Position.DistanceTo(cameOut):F0} away.");
-            await _roles.Bus.InvokeAsync(new Navigation.WalkTo(_roles.Grid.GridHere(), cameOut, ArriveWithin: 6, Fight: false, Standing, "her town portal"), cancellationToken).ConfigureAwait(false);
+            Log(_logger, $"Their town portal is out of sight: back to where the character came out of it, {Player().Position.DistanceTo(cameOut):F0} away.");
+            await _roles.Bus.InvokeAsync(new Navigation.WalkTo(_roles.Grid.GridHere(), cameOut, ArriveWithin: 6, Fight: false, Standing, "their town portal"), cancellationToken).ConfigureAwait(false);
         }
 
         if (!WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, Standing))
         {
-            // (Why, for when she had just come by it: run 2636, sold and refused the portal of 40 s before, nothing said.)
+            // (Why, for when the character had just come by it: run 2636, sold and refused the portal of 40 s before, nothing said.)
             Log(_logger, $"Not back to {there} through the town portal for {destination}: {fromThere} levels from there, {fromTown} from town; "
                 + $"town portals in sight from {Player().Position}: {string.Join(", ", _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal).Select(o => $"{o.Position} mode {o.Mode}").DefaultIfEmpty("none"))}.");
             _tracker.Forget();
@@ -187,28 +187,28 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
         await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        // Out among a pack that waits at the portal: clear of them, at once. (Never back through it: her own portal closes
-        // as she comes back by it, diablowiki's Portals; a second was spent looking for it among 9 monsters, and in each of
+        // Out among a pack that waits at the portal: clear of them, at once. (Never back through it: their own portal closes
+        // as the character comes back by it, diablowiki's Portals; a second was spent looking for it among 9 monsters, and in each of
         // the four times on record none stood there.)
         await ClearOfPortalArrivalAsync(cancellationToken).ConfigureAwait(false);
         await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
 
-    // The trip home itself, which TakePortalHome's handler runs: into her standing portal, or one opened and gone through.
+    // The trip home itself, which TakePortalHome's handler runs: into their standing portal, or one opened and gone through.
     internal async Task<bool> HomeWorkAsync(CancellationToken cancellationToken)
     {
         var items = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
         var book = items.FirstOrDefault(i => i.Class == ItemId.TomeOfTownPortal && (i.GetStat(StatId.Quantity) ?? 0) > 0)
             ?? items.FirstOrDefault(i => i.Class == ItemId.ScrollOfTownPortal);
-        // Her own portal standing near (opened on meeting an act boss): into it, no cast under the blows. Farther off a
-        // new one here is quicker (26 steps to the old one under Mephisto's lightning, and she died on the way).
+        // Their own portal standing near (opened on meeting an act boss): into it, no cast under the blows. Farther off a
+        // new one here is quicker (26 steps to the old one under Mephisto's lightning, and the character died on the way).
         var here = Player();
-        // (One teleport covers as much as those 26 steps in 0.4 s: so far off when she can cast it.)
+        // (One teleport covers as much as those 26 steps in 0.4 s: so far off when the character can cast it.)
         if ((OwnPortalHere(here, 12) ?? OwnPortalOneHopOff(here)) is { } standing && PortalToTake(here, standing, book is not null) is { } besetThere)
         {
-            await Steps.MarkAsync("into her standing town portal", cancellationToken).ConfigureAwait(false);
-            Log(_logger, $"To her town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
+            await Steps.MarkAsync("into their standing town portal", cancellationToken).ConfigureAwait(false);
+            Log(_logger, $"To their town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
             if (here.Position.DistanceTo(standing.Position) > 8)
                 await _roles.Teleport.Value.TeleportToAsync(standing.Position, quick: false, fleeing: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (await EnterTownPortalAsync(here.Area, reach: 45, openAnother: book is not null, which: null, cancellationToken).ConfigureAwait(false))
@@ -217,18 +217,18 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 return true;
             }
 
-            Log(_logger, "Her standing town portal did not take her: opening another.");
+            Log(_logger, "Their standing town portal did not take them: opening another.");
         }
 
         if (book is null)
         {
-            Log(_logger, "No town portal: her tome is empty and she carries no scroll.");
+            Log(_logger, "No town portal: their tome is empty and the character carries no scroll.");
             return false;
         }
 
-        // Clear of a pack round her first, as on coming out of a portal: one opened among them is cast under their blows, and
-        // the way back through it comes out among them again, where they stand still while she is gone. (Travincal, Hell,
-        // run3375 02:06:05: a portal opened among four of the High Council at full life; back through it at 02:06:41 she lost
+        // Clear of a pack round them first, as on coming out of a portal: one opened among them is cast under their blows, and
+        // the way back through it comes out among them again, where they stand still while the character is gone. (Travincal, Hell,
+        // run3375 02:06:05: a portal opened among four of the High Council at full life; back through it at 02:06:41 the character lost
         // 57 % under the loading screen and left the game, the ninth try driven out.)
         await ClearOfPackCore("away from them before the town portal", "Before the town portal", cancellationToken, leaving: true).ConfigureAwait(false);
         await Steps.MarkAsync("opening a town portal", cancellationToken).ConfigureAwait(false);
@@ -238,9 +238,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // Twice: a cast can be lost to a blow (stunned by a champion in Tal Rasha's tomb); the second time from the
         // inventory, whatever the key did.
         var opened = false;
-        // The portals already standing (her old one she could not get into): the new one is another, and only it is taken.
-        // (Travincal, Hell, 18 December 2026: her old portal stood 5 off beyond the temple's wall; the new one was taken as
-        // up after 0.0 s for the old one by her, and 76 clicks went to the old one again, 17 s a try, 19 tries.)
+        // The portals already standing (their old one the character could not get into): the new one is another, and only it is taken.
+        // (Travincal, Hell, 18 December 2026: their old portal stood 5 off beyond the temple's wall; the new one was taken as
+        // up after 0.0 s for the old one by them, and 76 clicks went to the old one again, 17 s a try, 19 tries.)
         var standingBefore = _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal).Select(o => o.Id).ToHashSet();
         bool New(GameObject portal) => !standingBefore.Contains(portal.Id);
         for (var attempt = 0; attempt < 2 && !opened; attempt++)
@@ -258,8 +258,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 _roles.Panels.ClosePanels();
             }
 
-            // The portal rises in front of the player within a second or so: by her, or where she cast it from (a step out of
-            // fire meanwhile takes her away from it).
+            // The portal rises in front of the player within a second or so: by them, or where the character cast it from (a step out of
+            // fire meanwhile takes them away from it).
             var deadline = Now().AddSeconds(3);
             var castAt = Player().Position;
             while (Now() < deadline && !(opened = _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && New(o)
@@ -292,8 +292,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         return Player().Area == Town;
     }
 
-    // The portal remembered for the way back; not one a pack stands round in a level she clears from its entrance on: by the
-    // waypoint and over the ground she cleared she comes at them from where she chooses, with what she killed still dead.
+    // The portal remembered for the way back; not one a pack stands round in a level the character clears from its entrance on: by the
+    // waypoint and over the ground the character cleared the character comes at them from where the character chooses, with what the character killed still dead.
     // (2026-12-14, the Chaos Sanctuary: back out among them at 09:04, 09:07, 09:10 and 09:22, out of the game 6 to 30 s later
     // each time; back where it was quiet at 09:21, the fight went on.)
     private void Leave(AreaId area, int beset, Point? cameOutAt)
@@ -303,7 +303,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if ((_roles.Clearing() || _roles.WaypointNear(area)) && beset >= Crowd)
         {
             _tracker.Forget();
-            Log(_logger, $"{beset} monsters round her portal in {area}: not back through it, but over the ground she has cleared.");
+            Log(_logger, $"{beset} monsters round their portal in {area}: not back through it, but over the ground the character has cleared.");
         }
         else if (cameOutAt is { } at)
             _tracker.Remember(area, at);
@@ -311,9 +311,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _tracker.Remember(area);
     }
 
-    // (None with an act boss there: he is worn down through the portal, and walks after her anyway. None either where the
-    // fight with them is no danger to her: five monsters said to take 3 % of her life closed the Disused Reliquary to her, the
-    // rest of her best area with it, 2026-12-14, 23:23:04.)
+    // (None with an act boss there: they are worn down through the portal, and walks after their anyway. None either where the
+    // fight with them is no danger to them: five monsters said to take 3 % of their life closed the Disused Reliquary to them, the
+    // rest of their best area with it, 2026-12-14, 23:23:04.)
     private int BesetAt(Point portal)
     {
         var near = _roles.Monsters.Enemies(portal, ClearToOpen).ToList();
@@ -323,45 +323,45 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return near.Count;
         var met = threats.Assess(Player(), portal, near, ThreatStay.Fighting);
         var closed = met.IsDanger || met.MetAtOnce >= _options.PortalClosedFrom;
-        Log(_logger, $"{near.Count} round her portal would take {met.MetAtOnce:P0} of her life, all at her at once: {(closed ? "not back through it" : "back through it all the same")}.");
+        Log(_logger, $"{near.Count} round their portal would take {met.MetAtOnce:P0} of their life, all at them at once: {(closed ? "not back through it" : "back through it all the same")}.");
         return closed ? near.Count : 0;
     }
 
-    // How many stand round her standing portal (BesetAt), or null when she is not to go to it: a pack round it she would have
-    // to go among, with a portal of her own to open instead. (The Chaos Sanctuary's door, run3596 00:05:39: to town at 51 %,
-    // her portal 15 off with 15 round it, Venom Lords' fire and a Conviction aura among them; teleported in among them, at 15 %
+    // How many stand round their standing portal (BesetAt), or null when the character is not to go to it: a pack round it the character would have
+    // to go among, with a portal of their own to open instead. (The Chaos Sanctuary's door, run3596 00:05:39: to town at 51 %,
+    // their portal 15 off with 15 round it, Venom Lords' fire and a Conviction aura among them; teleported in among them, at 15 %
     // a second later and out of the game.)
     private int? PortalToTake(MainPlayer here, GameObject standing, bool canOpen)
     {
         var beset = BesetAt(standing.Position);
         if (beset == 0 || !canOpen || here.Position.DistanceTo(standing.Position) <= AmongThem)
             return beset;
-        Log(_logger, $"Not to her town portal {here.Position.DistanceTo(standing.Position):F0} off: {beset} stand round it; clear of them and another opened.");
+        Log(_logger, $"Not to their town portal {here.Position.DistanceTo(standing.Position):F0} off: {beset} stand round it; clear of them and another opened.");
         return null;
     }
 
-    // Already as near her portal as they are: in at once.
+    // Already as near their portal as they are: in at once.
     private const int AmongThem = 3;
 
     // So many round a portal are a pack.
     private const int Crowd = 5;
 
     /// <summary>
-    /// Into the portal she just opened (hers, or one with no owner, within <paramref name="reach"/>), from
+    /// Into the portal the character just opened (theirs, or one with no owner, within <paramref name="reach"/>), from
     /// <paramref name="from"/>; true once in town.
     /// </summary>
-    // Into the portal she just opened: clicked through the game's memory (it walks her there), and clicked again every
-    // 0.7 s until she has left the level: a click while the portal still rises is lost, and the general object click
+    // Into the portal the character just opened: clicked through the game's memory (it walks them there), and clicked again every
+    // 0.7 s until the character has left the level: a click while the portal still rises is lost, and the general object click
     // then waited 4 s and came at it from another side (5 to 9 s from the cast to town). A second click on a portal is
     // harmless. Logs how long each part took, and the portal's modes.
     public Task<bool> EnterTownPortalAsync(AreaId from, int reach = 12, CancellationToken cancellationToken = default) =>
         EnterTownPortalAsync(from, reach, openAnother: false, which: null, cancellationToken);
 
-    // openAnother: she can open a portal of her own where she stands, so a crowd between her and this one is not fought
-    // through: false at once, and the caller opens one at her feet. (Run 2786, the Chaos Sanctuary: blocked 26 off by
+    // openAnother: the character can open a portal of their own where the character stands, so a crowd between them and this one is not fought
+    // through: false at once, and the caller opens one at their feet. (Run 2786, the Chaos Sanctuary: blocked 26 off by
     // Doom Knights, three rounds of "clearing the way" and 84 clicks in 9 s, life 73% -> 4%, the mercenary dead and the
     // game left; a new portal rises in about a second.)
-    // which: the portal to go into among those standing (the one just opened); null: the nearest of hers.
+    // which: the portal to go into among those standing (the one just opened); null: the nearest of theirs.
     private async Task<bool> EnterTownPortalAsync(AreaId from, int reach, bool openAnother,
         Func<GameObject, bool>? which, CancellationToken cancellationToken)
     {
@@ -373,7 +373,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var modes = new List<uint>();
         DateTime? open = null, leaving = null;
         // Gone from the level: three reads in a row (one read with no player, or a flicker of the loading screen, said
-        // she was in with no click made, and she stood 10 s under the High Council's fire waiting for town).
+        // the character was in with no click made, and the character stood 10 s under the High Council's fire waiting for town).
         async Task<bool> LeftAsync()
         {
             for (var read = 0; read < 3; read++)
@@ -421,28 +421,28 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 continue;
             }
 
-            // Clicked twice and no nearer (monsters between her and it, or round her): they are fought off first, and
+            // Clicked twice and no nearer (monsters between them and it, or round them): they are fought off first, and
             // the portal gets more time (up to 20 s in all).
             var distance = me.Position.DistanceTo(portal.Position);
-            // Clicked twice and no nearer with no monster about: the portal stands where her clicks do not take her (beyond a
-            // wall the game's walk does not go round). One opened where she stands is quicker than 8 s of clicks.
-            // (Travincal, Hell, 18 December 2026: 5 off beyond the temple's wall, 72 clicks in 8.5 s, she never moved.)
+            // Clicked twice and no nearer with no monster about: the portal stands where their clicks do not take them (beyond a
+            // wall the game's walk does not go round). One opened where the character stands is quicker than 8 s of clicks.
+            // (Travincal, Hell, 18 December 2026: 5 off beyond the temple's wall, 72 clicks in 8.5 s, the character never moved.)
             if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && openAnother && !_roles.Monsters.Enemies(me.Position, 12).Any())
             {
-                Log(_logger, $"The town portal is {distance:F0} away and her clicks take her no nearer: opening one where she stands instead.");
+                Log(_logger, $"The town portal is {distance:F0} away and their clicks take them no nearer: opening one where the character stands instead.");
                 return false;
             }
 
             if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && _roles.Monsters.Enemies(me.Position, 12).Any() && openAnother)
             {
-                Log(_logger, $"The town portal is {distance:F0} away and monsters keep her from it: opening one where she stands instead.");
+                Log(_logger, $"The town portal is {distance:F0} away and monsters keep them from it: opening one where the character stands instead.");
                 return false;
             }
 
             if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && fights < 3 && _roles.Monsters.Enemies(me.Position, 12).Any())
             {
                 fights++;
-                Log(_logger, $"The town portal is {distance:F0} away and monsters keep her from it: clearing the way.");
+                Log(_logger, $"The town portal is {distance:F0} away and monsters keep them from it: clearing the way.");
                 await _roles.Bus.InvokeAsync(new Combat.ClearAround(12, _roles.Threats is null ? null : static _ => true), cancellationToken).ConfigureAwait(false);
                 deadline = new DateTime(Math.Min(deadline.AddSeconds(5).Ticks, started.AddSeconds(20).Ticks), DateTimeKind.Utc);
                 clicks = 0;
@@ -455,7 +455,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             var unit = new UnitRef(UnitType.Object, portal.Id, portal.Position);
             if (Clicking == PortalClicking.Repeated && _roles.Clicks is IRepeatedUnitClicks repeated)
             {
-                // (Her life, the monsters that keep her from it and the portal itself looked at again in between.)
+                // (Their life, the monsters that keep them from it and the portal itself looked at again in between.)
                 clicks += await repeated.InteractUntilAsync(unit, Leaving, TimeSpan.FromMilliseconds(700), cancellationToken).ConfigureAwait(false);
                 continue;
             }
@@ -477,7 +477,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         return await _transitions.WaitForAreaAsync(Town, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Her own town portal in this level within <paramref name="reach"/>, if one stands.</summary>
+    /// <summary>Their own town portal in this level within <paramref name="reach"/>, if one stands.</summary>
     public GameObject? OwnPortalHere(MainPlayer player, int reach)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -485,8 +485,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             .MinBy(o => player.Position.DistanceTo(o.Position));
     }
 
-    /// <summary>Her own town portal in this level where one teleport from where she stands lands, if one stands and she can cast it.</summary>
-    /// <param name="player">Her.</param>
+    /// <summary>Their own town portal in this level where one teleport from where the character stands lands, if one stands and the character can cast it.</summary>
+    /// <param name="player">Them.</param>
     public GameObject? OwnPortalOneHopOff(MainPlayer player) =>
         OwnPortalHere(player, OneHop) is { } portal && _roles.Reaches(player.Position, portal.Position)
             && _roles.Teleport.Value.CanUse(new MoveContext(player) { Fleeing = true }) ? portal : null;
@@ -495,7 +495,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     private const int OneHop = 40;
 
     /// <summary>
-    /// Opens a town portal where she stands and leaves it standing (not taken): a way out ready for a boss fight, to walk
+    /// Opens a town portal where the character stands and leaves it standing (not taken): a way out ready for a boss fight, to walk
     /// into instead of casting one under the blows, and back through from town with the boss still hurt (a level with
     /// no player in it stands still: its monsters do not heal). False when none could be opened.
     /// </summary>
@@ -503,18 +503,18 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     {
         if (OwnPortalHere(Player(), 60) is not null)
             return true;
-        // Clear of a pack first, as before a town trip: the cast and the portal's coming stand her still for half a second and
-        // more. (At the Chaos Sanctuary's entrance she opened it beside four Doom Knights on the stairs, and 3 s later stood
-        // among them at 59 %, run3584 22:09:04-22:09:07; six tries ended the same way, and she went levelling.)
+        // Clear of a pack first, as before a town trip: the cast and the portal's coming stand them still for half a second and
+        // more. (At the Chaos Sanctuary's entrance the character opened it beside four Doom Knights on the stairs, and 3 s later stood
+        // among them at 59 %, run3584 22:09:04-22:09:07; six tries ended the same way, and the character went levelling.)
         await ClearOfPackCore("clear of them before the way out", "Before the way out", cancellationToken, leaving: true).ConfigureAwait(false);
         return await OpenHereAsync(Player(), TimeSpan.FromSeconds(3), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// In a hit-and-run level, with nothing near and her own portal more than a teleport behind, another opened where she
-    /// stands (the old one closes): the way out, and the way back to where she had got to, come along with her.
+    /// In a hit-and-run level, with nothing near and their own portal more than a teleport behind, another opened where the character
+    /// stands (the old one closes): the way out, and the way back to where the character had got to, come along with them.
     /// </summary>
-    // (2026-12-14, 08:54:30: 200 steps and 13 kills into the Chaos Sanctuary, at 46% and cursed, her portal still stood at the
+    // (2026-12-14, 08:54:30: 200 steps and 13 kills into the Chaos Sanctuary, at 46% and cursed, their portal still stood at the
     // entrance: out of the game, and everything killed was back.)
     public async Task BringPortalAlongAsync(CancellationToken cancellationToken = default)
     {
@@ -525,12 +525,12 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return;
         // (How far the one left behind was, if it is seen at all: the game drops objects of rooms far off.)
         var behind = OwnPortalHere(player, int.MaxValue) is { } old ? $"{player.Position.DistanceTo(old.Position):F0} behind" : "out of sight";
-        Log(_logger, $"Her portal brought along: the last one {behind}.");
+        Log(_logger, $"Their portal brought along: the last one {behind}.");
         if (!await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false))
             _bringNotBefore = Now().AddSeconds(10);
     }
 
-    // Back in a hit-and-run level, where the portal she came by closed behind her: another at once, whatever is near. (2026-12-14,
+    // Back in a hit-and-run level, where the portal the character came by closed behind them: another at once, whatever is near. (2026-12-14,
     // 09:10:40: back 320 steps into the Chaos Sanctuary, never again with nothing near to open one; at 50% out of the game.)
     private async Task AnotherWayOutAsync(CancellationToken cancellationToken)
     {
@@ -539,10 +539,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false);
     }
 
-    // How far behind her portal may stand, how clear it is to be round her to open another, and the scrolls not used for it.
-    // Three teleports back is still a way out: at 35 (one hop) she opened one after nearly every hop, 6 in 30 s in the
+    // How far behind their portal may stand, how clear it is to be round them to open another, and the scrolls not used for it.
+    // Three teleports back is still a way out: at 35 (one hop) the character opened one after nearly every hop, 6 in 30 s in the
     // Chaos Sanctuary (run2777, 09:04:06-09:05:22), each one closing the last. And the one left behind is measured where
-    // it was opened (PortalTracker.Opened): the game drops it from its objects a hop or two later, and she opened 5 in 7 s
+    // it was opened (PortalTracker.Opened): the game drops it from its objects a hop or two later, and the character opened 5 in 7 s
     // with it "out of sight" (run2780 10:18:43-10:18:50, run2781).
     private const int BroughtWithin = 3 * OneHop, ClearToOpen = 15, ScrollsKept = 3;
 
@@ -579,12 +579,12 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         return opened;
     }
 
-    /// <summary>In town with her portal to <paramref name="area"/> standing: through it (true once there).</summary>
+    /// <summary>In town with their portal to <paramref name="area"/> standing: through it (true once there).</summary>
     public async Task<bool> ReturnThroughPortalAsync(AreaId area, CancellationToken cancellationToken = default)
     {
         if (Player().Area != Town || _tracker.Area != area || !_reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal))
             return false;
-        Log(_logger, $"Back to {area} through her town portal.");
+        Log(_logger, $"Back to {area} through their town portal.");
         if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.TownPortal, () => _reader.ReadMainPlayer() is { } p && p.Area == area), cancellationToken).ConfigureAwait(false))
             return false;
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -594,10 +594,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     }
 
     /// <summary>
-    /// Just through a town portal into danger (the portal she left beside a boss, the boss waiting on it): away at
+    /// Just through a town portal into danger (the portal the character left beside a boss, the boss waiting on it): away at
     /// once, before anything else. A boss within 15 or 4 monsters within 8: a teleport 18 or more from them, out of
-    /// fire, with a clear line back (else away anyway), else a walk. (Back through the portal beside Diablo, she
-    /// stood in his lightning at 8% the next second and died.)
+    /// fire, with a clear line back (else away anyway), else a walk. (Back through the portal beside Diablo, the character
+    /// stood in their lightning at 8% the next second and died.)
     /// </summary>
     public Task ClearOfPortalArrivalAsync(CancellationToken cancellationToken = default)
     {
@@ -609,24 +609,24 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     }
 
 
-    // Clear of a pack round her, as on coming out of a portal: the step `doing` only when she moves, the log line `said`.
+    // Clear of a pack round them, as on coming out of a portal: the step `doing` only when the character moves, the log line `said`.
     private async Task ClearOfPackCore(string doing, string said, CancellationToken cancellationToken, bool leaving = false)
     {
         var player = Player();
         // On the way out, a monster whose blows reach past the keep is not escaped by a walk: it only adds time under them
-        // before the portal or the way out. (Diablo at 11 off: "walked clear" under his red lightning, life 82 % to 33 % in
-        // 2 s, the portal then too late and the game left, his life at 32 %; run3778 12:22:42-12:22:43, 21 December 2026.)
+        // before the portal or the way out. (Diablo at 11 off: "walked clear" under their red lightning, life 82 % to 33 % in
+        // 2 s, the portal then too late and the game left, their life at 32 %; run3778 12:22:42-12:22:43, 21 December 2026.)
         bool Escaped(Monster m) => !leaving || _roles.ReachOf(m) < _options.BossKeep;
         var bosses = _roles.Monsters.Enemies(player.Position, _options.BossRange).Where(m => (m.Type is MonsterType.Unique or MonsterType.SuperUnique || _options.AmbushBosses.Contains(m.Class)) && Escaped(m)).ToList();
         var pack = _roles.Monsters.Enemies(player.Position, _options.PackRange).Where(Escaped).ToList();
-        // (A pack is what it can do to her while she looks round, where that is known, not its number.)
+        // (A pack is what it can do to them while the character looks round, where that is known, not its number.)
         var beset = _roles.Threats is { } assess
             ? pack.Count > 0 && assess.Assess(player, player.Position, pack, ThreatStay.Working).IsDanger ? Math.Max(pack.Count, _options.PackSize) : 0
             : pack.Count;
         if (!_options.NeedsClearing(bosses.Count, beset))
             return;
         // (As far as the spot may lie and a monster's keep beyond it: the fallback's spot is up to MaxPath off, and one 40 off checked
-        // only against those within 30 of her may stand among others; Kite landed so among Doom Knights, run3588 22:46:42.)
+        // only against those within 30 of them may stand among others; Kite landed so among Doom Knights, run3588 22:46:42.)
         var threats = _roles.Monsters.Enemies(player.Position, Math.Max(_options.ThreatRange, _options.MaxPath + Math.Max(_options.BossKeep, _options.MonsterKeep))).ToList();
         var grid = _roles.Grid.GridHere();
         var fire = _roles.Hazards.GroundFire();
@@ -655,7 +655,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // inventory to open and close. Spammed: the key again while the right skill is not the tome, a right click every
     // 40 ms (a click during a cast or a stun is ignored, so none is wasted) until the tome loses a charge, then only
     // the wait for the portal. (One key press, a wait for the switch and one click lost the click to a stun, and the
-    // portal came seconds later.) True once the portal stands by her; false when the tome has no key or none opened.
+    // portal came seconds later.) True once the portal stands by them; false when the tome has no key or none opened.
     private async Task<bool> CastTownPortalAsync(Item book, CancellationToken cancellationToken = default)
     {
         if (book.Class != ItemId.TomeOfTownPortal || _caster.KeyFor(SkillId.TomeOfTownPortal) is not { } key)
@@ -664,9 +664,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         int Charges() => ChargesOf(book);
         var before = Charges();
         var cast = false;
-        // Where she stood as the charge went: the portal opens there, and a step out of fire meanwhile takes her away from it.
-        // (Travincal, 17 December 2026: cast at 19:10:14, four hydra step-outs of 10 to 20, and 4 s of waiting by her for a
-        // portal standing where she had been.)
+        // Where the character stood as the charge went: the portal opens there, and a step out of fire meanwhile takes them away from it.
+        // (Travincal, 17 December 2026: cast at 19:10:14, four hydra step-outs of 10 to 20, and 4 s of waiting by them for a
+        // portal standing where the character had been.)
         Point? castAt = null;
         var started = Now();
         Last = new PortalTimes { Cast = started };
@@ -690,7 +690,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 continue;
             }
 
-            // (Stage 20 of the architecture's migration: the key, or the aim at her and the click, is the library's SkillCaster.)
+            // (Stage 20 of the architecture's migration: the key, or the aim at them and the click, is the library's SkillCaster.)
             await _caster.PressOrCastAsync(me, SkillId.TomeOfTownPortal, key, () => _roles.Aim.Aim(me.Position, me.Position, aimHeight: 0), "CastTownPortal", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
@@ -700,10 +700,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
-    // Her read afresh at a safe point (was the seam's Player, the bot's Player()).
+    // Their read afresh at a safe point (was the seam's Player, the bot's Player()).
     private MainPlayer Player() => _roles.Player.Player();
 
-    // The town of the act she is in: the act's first town level (was the seam's Town, the bot's Traveler.Town).
+    // The town of the act the character is in: the act's first town level (was the seam's Town, the bot's Traveler.Town).
     private AreaId Town => _roles.Act.Act.Levels.First(l => l.Id.IsTown()).Id;
 
     // How many levels the act's map takes from one to the other, or null without a way (was the seam's RouteLength:
@@ -714,8 +714,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     private static partial void Log(ILogger logger, string line);
 }
 
-/// <summary>Home by a town portal: into her own standing near, or one opened and gone through; gives whether she is in town.</summary>
-/// <param name="Why">Why she goes, in a player's words: the panel's task while it runs.</param>
+/// <summary>Home by a town portal: into their own standing near, or one opened and gone through; gives whether the character is in town.</summary>
+/// <param name="Why">Why the character goes, in a player's words: the panel's task while it runs.</param>
 public sealed record TakePortalHome(string Why) : ITellsPanel, ITimed
 {
     /// <inheritdoc/>
@@ -726,12 +726,12 @@ public sealed record TakePortalHome(string Why) : ITellsPanel, ITimed
     public TimeSpan Budget => TimeSpan.FromSeconds(6);
 }
 
-/// <summary>Back through the town portal she came home by, when it is on the way to <see cref="Destination"/>; gives whether she went.</summary>
-/// <param name="Destination">Where she is bound.</param>
+/// <summary>Back through the town portal the character came home by, when it is on the way to <see cref="Destination"/>; gives whether the character went.</summary>
+/// <param name="Destination">Where the character is bound.</param>
 public sealed record TakePortalBack(AreaId Destination) : ITellsPanel, ITimed
 {
     /// <inheritdoc/>
-    public string Doing => "back through her town portal";
+    public string Doing => "back through their town portal";
 
     /// <inheritdoc/>
     // (A walk to the portal across a town, the click and the loading screen.)
@@ -741,7 +741,7 @@ public sealed record TakePortalBack(AreaId Destination) : ITellsPanel, ITimed
 /// <summary>Runs <see cref="TakePortalHome"/> and <see cref="TakePortalBack"/>.</summary>
 public static class TownPortalTripHandler
 {
-    /// <summary>Takes her home.</summary>
+    /// <summary>Takes their home.</summary>
     /// <param name="command">The command.</param>
     /// <param name="portals">The town portals.</param>
     /// <param name="cancellationToken">The host's token.</param>
@@ -751,7 +751,7 @@ public static class TownPortalTripHandler
         return portals.HomeWorkAsync(cancellationToken);
     }
 
-    /// <summary>Takes her back.</summary>
+    /// <summary>Takes them back.</summary>
     /// <param name="command">The command.</param>
     /// <param name="portals">The town portals.</param>
     /// <param name="cancellationToken">The host's token.</param>

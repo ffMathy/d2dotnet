@@ -21,44 +21,44 @@ public sealed class PairOfHandsTests
     {
         var gear = Gear();
         var (leaf, sword, shield) = (Leaf(), Weapon("bsd", 2, allSkills: 1), Pledge(3));
-        Assert.Null(gear.Gain(shield, Her(), [leaf]));
-        Assert.False(gear.IsUpgrade(sword, Her(), [leaf], 8));
-        Assert.Equal([sword, shield], gear.PairOfHands(Her(), [leaf], [shield, sword]));
+        Assert.Null(gear.Gain(shield, Character(), [leaf]));
+        Assert.False(gear.IsUpgrade(sword, Character(), [leaf], 8));
+        Assert.Equal([sword, shield], gear.PairOfHands(Character(), [leaf], [shield, sword]));
         // Not one half, nor beside a one-handed weapon (the shield is worn by itself then).
-        Assert.Empty(gear.PairOfHands(Her(), [leaf], [shield]));
-        Assert.Empty(gear.PairOfHands(Her(), [sword with { Location = ItemLocation.Equipped }], [shield, sword with { Id = new UnitId(5) }]));
+        Assert.Empty(gear.PairOfHands(Character(), [leaf], [shield]));
+        Assert.Empty(gear.PairOfHands(Character(), [sword with { Location = ItemLocation.Equipped }], [shield, sword with { Id = new UnitId(5) }]));
         // Nor with a shield of no use: the staff stays on.
-        Assert.Empty(gear.PairOfHands(Her(), [leaf], [sword, Weapon("sml", 4, allSkills: 0)]));
+        Assert.Empty(gear.PairOfHands(Character(), [leaf], [sword, Weapon("sml", 4, allSkills: 0)]));
         // Nor with a quest's weapon.
-        Assert.Empty(gear.PairOfHands(Her(), [leaf], [shield, Weapon("qf2", 7, allSkills: 1)]));
-        // Her Spirit needs no partner: it goes on first, and the shield then by itself.
+        Assert.Empty(gear.PairOfHands(Character(), [leaf], [shield, Weapon("qf2", 7, allSkills: 1)]));
+        // Their Spirit needs no partner: it goes on first, and the shield then by itself.
         var spirit = Made("Spirit", "bsd", 6, GemSlot.Weapon, 4);
-        Assert.Empty(gear.PairOfHands(Her(), [leaf], [spirit, shield]));
-        Assert.True(gear.IsUpgrade(shield, Her(), [spirit with { Location = ItemLocation.Equipped }], 8));
-        Assert.True(gear.GainOf([spirit, shield], Her(), [leaf]) > gear.Gain(spirit, Her(), [leaf]) + 100);
+        Assert.Empty(gear.PairOfHands(Character(), [leaf], [spirit, shield]));
+        Assert.True(gear.IsUpgrade(shield, Character(), [spirit with { Location = ItemLocation.Equipped }], 8));
+        Assert.True(gear.GainOf([spirit, shield], Character(), [leaf]) > gear.Gain(spirit, Character(), [leaf]) + 100);
     }
 
     [GoldenFact]
-    public void No_pair_takes_the_bow_from_her_who_shoots()
+    public void No_pair_takes_the_bow_from_them_who_shoots()
     {
         var archer = Profiles.FireSorceress with { Class = CharacterClass.Amazon, Build = "Archer", Skills = new SkillTable([SkillId.MultipleShot]) };
         var gear = GearEvaluator.FromProfiles(Data, new CharacterProfileProvider([archer]));
-        var her = Her() with
+        var character = Character() with
         {
             Class = CharacterClass.Amazon, Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.MultipleShot] = new SkillPoints { Level = 20 } },
             BaseStats = new StatList([new Stat(StatId.Level, 59), new Stat(StatId.Strength, 100), new Stat(StatId.Dexterity, 150)]),
         };
         Item[] pair = [Weapon("bsd", 2, allSkills: 0), Pledge(3)];
-        Assert.Empty(gear.PairOfHands(her, [Weapon("sbw", 1, allSkills: 0) with { Location = ItemLocation.Equipped }], pair));
-        // (Beside a staff, no weapon for her arrows either, the pair is clearly better.)
-        Assert.Equal(2, gear.PairOfHands(her, [Weapon("cst", 1, allSkills: 0) with { Location = ItemLocation.Equipped }], pair).Count);
+        Assert.Empty(gear.PairOfHands(character, [Weapon("sbw", 1, allSkills: 0) with { Location = ItemLocation.Equipped }], pair));
+        // (Beside a staff, no weapon for their arrows either, the pair is clearly better.)
+        Assert.Equal(2, gear.PairOfHands(character, [Weapon("cst", 1, allSkills: 0) with { Location = ItemLocation.Equipped }], pair).Count);
     }
 
     [GoldenFact]
-    public void Ancients_Pledge_is_planned_with_the_weapon_she_has_and_not_without()
+    public void Ancients_Pledge_is_planned_with_the_weapon_the_character_has_and_not_without()
     {
         Item[] runes = [Rune(ItemId.RalRune), Rune(ItemId.OrtRune), Rune(ItemId.TalRune)];
-        var game = new ItemsGame { Player = Her(), Inventory = new Inventory { Items = [.. runes, Leaf()] } };
+        var game = new ItemsGame { Player = Character(), Inventory = new Inventory { Items = [.. runes, Leaf()] } };
         var planner = new RunewordPlanner(game.Reader, Data, Gear(), new MemorySockets(), () => game.Player!, new EverLater());
         var @base = RunewordPlanner.Planned(Data.FindItem("lrg")!, 3) with { Id = new UnitId(8), IsSocketed = true, Location = ItemLocation.Inventory };
         Assert.Null(planner.BestFor(@base));
@@ -66,7 +66,7 @@ public sealed class PairOfHandsTests
         game.Inventory = new Inventory { Items = [.. runes, Leaf(), sword] };
         var plan = planner.BestFor(@base);
         Assert.Equal(("Ancients' Pledge", sword.Id), (plan?.Runeword.Name, plan?.Partner?.Id));
-        Assert.EndsWith(" together with the Broad Sword she has", plan!.ToString(), StringComparison.Ordinal);
+        Assert.EndsWith(" together with the Broad Sword the character has", plan!.ToString(), StringComparison.Ordinal);
     }
 
     [GoldenTheory]
@@ -76,7 +76,7 @@ public sealed class PairOfHandsTests
     {
         var game = new FakeGame
         {
-            Player = Her(), Menus = new OpenMenus { Inventory = true },
+            Player = Character(), Menus = new OpenMenus { Inventory = true },
             Inventory = new Inventory { Items = [Leaf(), Weapon("bsd", 2, allSkills: 1) with { Position = new Point(0, 0) }, Pledge(3) with { Position = new Point(2, 0) }] },
         };
         var hands = new Hands(game, shieldGoesOn);
@@ -87,7 +87,7 @@ public sealed class PairOfHandsTests
         Assert.Equal(shieldGoesOn, await provider.GetRequiredService<GearWearer>().WearPairAsync(provider.GetRequiredService<GameUi>()));
         ItemId[] worn = [ItemId.BroadSword, shieldGoesOn ? ItemId.LargeShield : Leaf().Class];
         Assert.Equal(worn, hands.Worn);
-        // Her staff is kept for now, not sold at the same visit; back in hand it is no former gear.
+        // Their staff is kept for now, not sold at the same visit; back in hand it is no former gear.
         Assert.Equal(shieldGoesOn, provider.GetRequiredService<FormerGear>().Holds(game.Inventory.Items.Single(i => i.Id == Leaf().Id)));
     }
 
@@ -100,9 +100,9 @@ public sealed class PairOfHandsTests
         return gear;
     }
 
-    private static MainPlayer Her() => new()
+    private static MainPlayer Character() => new()
     {
-        Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Her", Area = AreaId.Harrogath,
+        Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Them", Area = AreaId.Harrogath,
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 59)]),
         BaseStats = new StatList([new Stat(StatId.Level, 59), new Stat(StatId.Strength, 55), new Stat(StatId.Dexterity, 50)]),
     };

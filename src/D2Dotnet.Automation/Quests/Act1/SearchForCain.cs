@@ -56,7 +56,7 @@ public sealed class SearchForCain : QuestActivity
     /// <inheritdoc/>
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.ScrollOfInifuss];
 
-    // Rakanishu, lightning enchanted, guards the Cairn Stones. The quest once waited for level 13 for him, a forecast; nothing
+    // Rakanishu, lightning enchanted, guards the Cairn Stones. The quest once waited for level 13 for them, a forecast; nothing
     // foreseen holds a quest back any more (the user, 17 December 2026), so it comes when the quest's own level allows.
     /// <inheritdoc/>
     public override int MinimumLevel(ActivityContext context) => base.MinimumLevel(context);
@@ -156,7 +156,7 @@ public sealed class SearchForCain : QuestActivity
     // not known. (Per difficulty: in Nightmare the stones stayed shut for a key the file said was spent in Normal.)
     // (cairn-stones-<character>[-<difficulty>].txt, BotStores.QuestProgress.)
     // The character's (outlives a game): the quest's states at which the stones were tried without the scroll or the key and
-    // stayed shut, by her name and difficulty.
+    // stayed shut, by their name and difficulty.
     private readonly HashSet<(string Name, Difficulty Difficulty, QuestStatus State)> _shutWithoutKey = [];
 
     private bool StonesOpened() => _progress.CairnStonesOpened(Services.Player().Name, Services.Difficulty);
@@ -182,7 +182,7 @@ public sealed class SearchForCain : QuestActivity
         await bot.TravelAsync(AreaId.StonyField, cancellationToken).ConfigureAwait(false);
         var stones = bot.PresetPosition(ObjectId.CairnStoneAlpha) ?? throw new AutomationStoppedException("The Stony Field has no Cairn Stones.");
         await bot.WalkToGuardedAsync(stones, arriveWithin: 8, "the Cairn Stones", cancellationToken: cancellationToken).ConfigureAwait(false);
-        await bot.Bus.InvokeAsync(new Combat.ClearAround(25), cancellationToken).ConfigureAwait(false); // Rakanishu and his pack guard the stones
+        await bot.Bus.InvokeAsync(new Combat.ClearAround(25), cancellationToken).ConfigureAwait(false); // Rakanishu and their pack guard the stones
 
         // Touch every stone, in rounds, until the red portal stands among them. The stones light one by one in the order on
         // the Scroll of Inifuss, and one touched out of its turn does nothing, with no reset (diablo.fandom.com/wiki/

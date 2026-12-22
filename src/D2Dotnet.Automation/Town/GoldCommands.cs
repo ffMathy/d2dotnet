@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Steps.Commands;
 
 namespace D2Dotnet.Automation.Town;
 
-/// <summary>Gold taken from the stash until she carries what is wanted (the stash's gold does not pay a vendor).</summary>
+/// <summary>Gold taken from the stash until the character carries what is wanted (the stash's gold does not pay a vendor).</summary>
 /// <param name="Wanted">The gold wanted in hand.</param>
 public sealed record BringGoldWithinReach(int Wanted) : ITellsPanel
 {
@@ -10,7 +10,7 @@ public sealed record BringGoldWithinReach(int Wanted) : ITellsPanel
     public string Doing => "fetching gold from the stash";
 }
 
-/// <summary>The gold she carries beyond what she keeps in hand put in the stash, where a death does not take it.</summary>
+/// <summary>The gold the character carries beyond what the character keeps in hand put in the stash, where a death does not take it.</summary>
 public sealed record StashGold : ITellsPanel
 {
     /// <inheritdoc/>
@@ -18,7 +18,7 @@ public sealed record StashGold : ITellsPanel
 }
 
 /// <summary>Gold taken out of the stash.</summary>
-/// <param name="Amount">How much; null: all she can carry.</param>
+/// <param name="Amount">How much; null: all the character can carry.</param>
 public sealed record WithdrawGold(int? Amount = null) : ITellsPanel
 {
     /// <inheritdoc/>

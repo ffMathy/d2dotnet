@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Tests;
 
 /// <summary>
 /// The row of Trade in an NPC's menu (<see cref="VendorPanel.TradeOption"/>): under Talk, but under Hire for a hireling who trades
-/// (Asheara), and under Resurrect and Hire when her mercenary is dead (run2611: Talk, Resurrect Alhizeer, Hire, Trade).
+/// (Asheara), and under Resurrect and Hire when their mercenary is dead (run2611: Talk, Resurrect Alhizeer, Hire, Trade).
 /// </summary>
 public sealed class ShopMenuTests
 {

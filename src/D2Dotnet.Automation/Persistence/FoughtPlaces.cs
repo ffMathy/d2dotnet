@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Persistence;
 
 /// <summary>
-/// Where the threat assessment has been held to fights of hers, kept across restarts in
+/// Where the threat assessment has been held to fights of theirs, kept across restarts in
 /// <c>fought-places-&lt;character&gt;[-&lt;difficulty&gt;].txt</c>, "area packs said took" lines: a place it was only worked out for from the
 /// tables is judged with a margin (<see cref="Goals.PlaceDanger"/>).
 /// </summary>
@@ -21,7 +21,7 @@ public sealed class FoughtPlaces(DataFolder folder, Func<(string Character, Diff
 
     /// <summary>A pack of <paramref name="place"/> was fought.</summary>
     /// <param name="place">The level.</param>
-    /// <param name="said">What it was said to take of her, in points of life.</param>
+    /// <param name="said">What it was said to take of them, in points of life.</param>
     /// <param name="took">What it took.</param>
     public void Note(AreaId place, double said, double took)
     {
@@ -42,7 +42,7 @@ public sealed class FoughtPlaces(DataFolder folder, Func<(string Character, Diff
         }
     }
 
-    /// <summary>Whether enough packs were fought in <paramref name="place"/>, and took no more of her than was said of them.</summary>
+    /// <summary>Whether enough packs were fought in <paramref name="place"/>, and took no more of them than was said of them.</summary>
     /// <param name="place">The level.</param>
     public bool Known(AreaId place)
     {
@@ -60,8 +60,8 @@ public sealed class FoughtPlaces(DataFolder folder, Func<(string Character, Diff
     public const double LeastMeasured = 0.25, MostMeasured = 4;
 
     /// <summary>
-    /// What the packs of <paramref name="place"/> took of her beside what was said of them, once <see cref="Tries"/> were fought
-    /// there; null before. (The Tower Cellar, 16 December 2026: packs said to take 62% of her life where a hop landed were fought
+    /// What the packs of <paramref name="place"/> took of them beside what was said of them, once <see cref="Tries"/> were fought
+    /// there; null before. (The Tower Cellar, 16 December 2026: packs said to take 62% of their life where a hop landed were fought
     /// from afar for 24 s of each Countess run, and took none of it; one said to take 1271% took 0.)
     /// </summary>
     /// <param name="place">The level.</param>

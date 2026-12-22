@@ -34,7 +34,7 @@ public sealed partial class RestockService
     /// <param name="plan">What to buy.</param>
     /// <param name="cube">The Horadric Cube, for the rejuvenations.</param>
     /// <param name="bus">The commands' bus: the stash's gems taken out for the rejuvenations.</param>
-    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="roles">The roles that were the SampleBot's (them, the town, what the character carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
     public RestockService(GameReader reader, IGameClock clock, ShopService shops, IRestockPlan plan, ITransmuter cube, Wolverine.IMessageBus bus,
         TownServiceRoles roles, ILogger<RestockService>? logger = null)
@@ -119,7 +119,7 @@ public sealed partial class RestockService
         // (Where they are sold: Ormus was gone to for antidotes at the end of every visit, 8 s, and has none, 2026-12-14, 22:59:53.)
         var seller = ShopService.PotionVendor(_roles.Town);
         // (With the room the purchase below asks for: without it Lysander was walked to for "antidotes" twice in a row and
-        // nothing bought, her bag 5 cells from full, run3744 23:18:59-23:19:03, 20 December 2026.)
+        // nothing bought, their bag 5 cells from full, run3744 23:18:59-23:19:03, 20 December 2026.)
         var antidotesMissing = Carried().Count(i => i.IsAntidotePotion) is var antidotesHad && antidotesHad < _plan.Antidotes() && _shops.Purse() >= 500
                                && !_without.Of.Contains((seller, ItemId.AntidotePotion)) && SpecialPotionsFit(_plan.Antidotes() - antidotesHad);
         var thawingMissing = Carried().Count(i => i.IsThawingPotion) is var thawingsHad && thawingsHad < _plan.Thawings() && _shops.Purse() >= 500
@@ -130,7 +130,7 @@ public sealed partial class RestockService
         var caster = _plan.UsesMana(_roles.Player.Player().Class);
         var manaMissing = _plan.ManaMissing();
         // What the belt lacks of the kinds a shop sells: its rejuvenation slots are filled from the cube, never here.
-        // (Two empty rejuvenation slots sent her back to Jamella for "2 potions for the belt" and nothing bought, 4 s, run2736 05:47:09.)
+        // (Two empty rejuvenation slots sent them back to Jamella for "2 potions for the belt" and nothing bought, 4 s, run2736 05:47:09.)
         var beltNeeds = BeltNeeds.Of(_reader.ReadInventory().Belt, _plan.BeltLayout());
         room = new[] { PotionType.Healing, PotionType.Mana }
             .Sum(t => Math.Max(0, beltNeeds.GetValueOrDefault(t) - Carried().Count(i => InventoryRoom.FitsColumn(i, t))));
@@ -141,10 +141,10 @@ public sealed partial class RestockService
             return;
         Phase("deciding");
         var vendor = seller;
-        // (What she goes for: opened at the end of a visit for nothing she then bought, 10 s, 2026-12-14, 22:40:06.)
+        // (What the character goes for: opened at the end of a visit for nothing the character then bought, 10 s, 2026-12-14, 22:40:06.)
         Log(_logger, $"To {vendor} for: {room} potions for the belt, {spare} spare{(manaMissing ? ", mana" : "")}{(tomes ? ", a tome" : "")}{(antidotesMissing ? ", antidotes" : "")}{(thawingMissing ? ", thawing potions" : "")}"
                      + $"{(_plan.WantsCubeRejuvenation() ? ", potions for the cube's rejuvenation" : "")}{(_roles.Carried.KeysCarried() < _plan.MinKeys ? ", keys" : "")}.");
-        // (Who opened the shop closes it: the one she has just sold in stays open for the look over its goods that comes next.
+        // (Who opened the shop closes it: the one the character has just sold in stays open for the look over its goods that comes next.
         // Closed here, it was opened again at once, 3 s, 2026-12-14, 22:25:07.)
         var foundOpen = _shops.IsOpen();
         if (!await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -178,13 +178,13 @@ public sealed partial class RestockService
                              + $" ({string.Join(", ", goods.Take(12).Select(g => g.Class))}); room {room}, spare {spare}.");
             else
                 _without.Of.UnionWith(new[] { ItemId.AntidotePotion, ItemId.ThawingPotion }.Where(p => goods.TrueForAll(g => g.Class != p)).Select(p => (vendor, p)));
-            // The strongest kind whose potions for this visit cost at most a fifth of her gold, by the game's prices.
+            // The strongest kind whose potions for this visit cost at most a fifth of their gold, by the game's prices.
             // (A tenth bought Minor Healing Potions, 6 a second, for a belt emptied on the way to Radament: sixteen Light ones
-            // at 75 gold asked for 12,000 gold and she had some 9,000; driven out at 47 % life with "the best she can drink
+            // at 75 gold asked for 12,000 gold and the character had some 9,000; driven out at 47 % life with "the best the character can drink
             // heals 6 a second", run3738 22:25-22:26, 20 December 2026. A fifth still keeps Hell's Greater potions, 4,000 a
             // visit, to a purse of 20,000.)
             // (Greater potions at every visit took 80,000 gold in a few hours. A fixed 20,000 gold before the best kind took
-            // the second-best wherever a shop sells several, whatever they cost against her gold: Light potions at 75 gold
+            // the second-best wherever a shop sells several, whatever they cost against their gold: Light potions at 75 gold
             // passed over with 15,000. Akara in Normal sells Minor ones only, misc.txt's AkaraMin.)
             var purse = _shops.Purse();
             var (quests, reduced) = (_reader.ReadQuests(), _reader.ReadMainPlayer()?.GetStat(StatId.ReducePrices) ?? 0);
@@ -210,7 +210,7 @@ public sealed partial class RestockService
             var healing = Kind(PotionType.Healing, ItemId.MinorHealingPotion);
             var mana = Kind(PotionType.Mana, ItemId.MinorManaPotion);
             // What fills the belt, column by column (a column begun with more of its kind, an empty one with the layout's
-            // kind), less what she carries for it: the whole belt, and nothing over for the inventory.
+            // kind), less what the character carries for it: the whole belt, and nothing over for the inventory.
             var layout = _plan.BeltLayout();
             // (The belt as it is now: what the claims below put in it is not bought again.)
             int Lacking(PotionType type) => Math.Max(0, BeltNeeds.Of(_reader.ReadInventory().Belt, layout).GetValueOrDefault(type) - Carried().Count(i => InventoryRoom.FitsColumn(i, type)));
@@ -254,12 +254,12 @@ public sealed partial class RestockService
             await _shops.BuyAsync(ui, healing, spare, cancellationToken: cancellationToken).ConfigureAwait(false);
             await BuyKeysAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Antidotes against poison (Andariel's, the spiders' and the Venom Lords'), drunk from the inventory.
-            // More while a poisoning boss is ahead (Andariel, Radament: his blows and his skeletons' poison).
+            // More while a poisoning boss is ahead (Andariel, Radament: their blows and their skeletons' poison).
             if (goods.Any(g => g.Class == ItemId.AntidotePotion) && _shops.Purse() >= 500
                 && Carried().Count(i => i.IsAntidotePotion) is var antidotes && antidotes < _plan.Antidotes()
                 && SpecialPotionsFit(_plan.Antidotes() - antidotes))
                 await _shops.BuyAsync(ui, ItemId.AntidotePotion, _plan.Antidotes() - antidotes, cancellationToken: cancellationToken).ConfigureAwait(false);
-            // Thawing potions while Duriel is ahead: his Holy Freeze and cold blows, half of it resisted for a while.
+            // Thawing potions while Duriel is ahead: their Holy Freeze and cold blows, half of it resisted for a while.
             if (goods.Any(g => g.Class == ItemId.ThawingPotion) && _shops.Purse() >= 500
                 && Carried().Count(i => i.IsThawingPotion) is var thawings && thawings < _plan.Thawings()
                 && SpecialPotionsFit(_plan.Thawings() - thawings))
@@ -274,7 +274,7 @@ public sealed partial class RestockService
                 var wantedEach = CubePotionsWanted();
                 // (A cell kept for each rejuvenation's gem, taken from the stash after: the mana potions bought last took every
                 // cell left, "No room to take the Normal ChippedDiamond from the stash", no rejuvenation made, and the nine
-                // Minor Mana Potions went into her belt and were drunk in the Chaos Sanctuary; run3819 21:31-21:34, 21
+                // Minor Mana Potions went into their belt and were drunk in the Chaos Sanctuary; run3819 21:31-21:34, 21
                 // December 2026.)
                 var gemCells = wantedEach / 3;
                 await _shops.BuyAsync(ui, cheapHealing, Math.Min((InventoryRoom.FreeCellsOf(Carried()) - gemCells) / 2, Math.Max(0, wantedEach - Carried().Count(i => i.IsHealingPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -350,7 +350,7 @@ public sealed partial class RestockService
     }
 
     /// <summary>
-    /// Keys from the town's key seller when fewer than <see cref="IRestockPlan.MinKeys"/> are carried and he is not the
+    /// Keys from the town's key seller when fewer than <see cref="IRestockPlan.MinKeys"/> are carried and they are not the
     /// potion seller (Hratli in Act 3; elsewhere they are bought with the potions).
     /// </summary>
     internal async Task BuyKeysAtKeyVendorAsync(GameUi ui, CancellationToken cancellationToken = default)

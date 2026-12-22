@@ -2,11 +2,11 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 33 of the architecture's migration: the room in her inventory and belt, as the pick-up asks it, moved verbatim from the
+// Stage 33 of the architecture's migration: the room in their inventory and belt, as the pick-up asks it, moved verbatim from the
 // SampleBot (TownChores.FreeCellsOf, ReserveWidth/ReserveHeight, HasReserve, FitsKeepingReserve and Fits; Shop.LootRoom
 // and FitsColumn), so the library's DefaultPickupPolicy can ask it. The SampleBot's members forwarded here until stage 69.
 
-/// <summary>The room in her inventory (the 10 by 4 grid, with a block kept free for a big find) and her belt's columns.</summary>
+/// <summary>The room in their inventory (the 10 by 4 grid, with a block kept free for a big find) and their belt's columns.</summary>
 public static class InventoryRoom
 {
     /// <summary>The block kept free in the inventory for a really big item (a two-handed weapon or a body armour is 2 by 4 or 2 by 3).</summary>
@@ -29,12 +29,12 @@ public static class InventoryRoom
         ItemGrid.Inventory(carried).FitsKeeping(width, height, ReserveWidth, ReserveHeight);
 
     /// <summary>
-    /// Whether a find fits in her bag as the pick-up takes it, the one rule the pick-up and a trip to make room for a find ask:
+    /// Whether a find fits in their bag as the pick-up takes it, the one rule the pick-up and a trip to make room for a find ask:
     /// beside the free block kept for a big item; or in that block when it is such an item (2 by 3 or more) or
     /// <paramref name="valuable"/> (the next town visit makes the block again); or a small one (2 cells or fewer) when the
     /// block is gone already.
     /// </summary>
-    /// <param name="carried">What she carries.</param>
+    /// <param name="carried">What the character carries.</param>
     /// <param name="item">The find.</param>
     /// <param name="valuable">Worth the block: magic or better, a runeword's base, a quest item, something wished for.</param>
     public static bool FitsFind(IReadOnlyList<Item> carried, Item item, bool valuable)

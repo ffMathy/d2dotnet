@@ -51,14 +51,14 @@ public interface IFundsRequests
 /// <summary>The gold farmed for one purchase, fixed as its farming starts.</summary>
 /// <param name="ForWhat">What is bought with it, as a player says it ("the mercenary's resurrection").</param>
 /// <param name="Needed">What it costs.</param>
-/// <param name="Had">The gold she had as the farming started.</param>
+/// <param name="Had">The gold the character had as the farming started.</param>
 /// <param name="Target">The gold farmed to.</param>
 public sealed record FundsGoal(string ForWhat, int Needed, int Had, int Target)
 {
     /// <summary>
     /// The goal for <paramref name="needed"/> gold with <paramref name="had"/>: what is missing, <paramref name="timesMissing"/>
     /// times over (the repairs and potions on the way come out of it, and the next small thing), at most what purse and stash
-    /// hold; what she has when nothing is missing. (The user's rule, 14 December 2026: 20,000 of 50,000 farms to 110,000.)
+    /// hold; what the character has when nothing is missing. (The user's rule, 14 December 2026: 20,000 of 50,000 farms to 110,000.)
     /// </summary>
     public static FundsGoal For(string forWhat, int needed, int had, double timesMissing, long holds) =>
         new(forWhat, needed, had, needed <= had ? had : (int)Math.Max(needed, Math.Min(had + (timesMissing * ((double)needed - had)), Math.Min(holds, int.MaxValue))));
@@ -75,7 +75,7 @@ public interface IFundsGoal
 
 // (Stage 69, step 14: also the town's IGoldRequests, which the mercenary's hire asks for gold farming through; the same
 // Request.)
-/// <summary>The default <see cref="IFundsRequests"/>: gold only for something named that she is to buy.</summary>
+/// <summary>The default <see cref="IFundsRequests"/>: gold only for something named that the character is to buy.</summary>
 public sealed partial class FundsRequests : IFundsRequests, IGoldRequests, IFundsGoal
 {
     private readonly int _floor;
@@ -93,7 +93,7 @@ public sealed partial class FundsRequests : IFundsRequests, IGoldRequests, IFund
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>The gold she has (carried and stashed) and the most purse and stash hold at her level; null: exactly the price is farmed to.</summary>
+    /// <summary>The gold the character has (carried and stashed) and the most purse and stash hold at their level; null: exactly the price is farmed to.</summary>
     public Func<(int Gold, long Holds)>? Held { get; init; }
 
     /// <summary>How many times what is missing is farmed.</summary>

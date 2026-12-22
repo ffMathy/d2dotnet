@@ -19,7 +19,7 @@ public sealed class TargetBlacklist
     // them, 5 to 14 s stood at each while the next one was picked): left alone there for the rest of the game.
     private readonly Dictionary<(AreaId, MonsterId), int> _unhurtGiveUps = [];
 
-    // Kinds of monster her fights killed in an area this game: a boss's corpse is gone from the unit table once she is away
+    // Kinds of monster their fights killed in an area this game: a boss's corpse is gone from the unit table once the character is away
     // (Diablo killed on the way round the seals, then waited for at the star 4 minutes; run3782, 14:21, 21 December 2026).
     private readonly HashSet<(AreaId, MonsterId)> _killed = [];
 
@@ -40,19 +40,19 @@ public sealed class TargetBlacklist
         _killed.Clear();
     }
 
-    /// <summary>True when one of <paramref name="kind"/> was killed in <paramref name="area"/> by her fights in this game.</summary>
+    /// <summary>True when one of <paramref name="kind"/> was killed in <paramref name="area"/> by their fights in this game.</summary>
     public bool WasKilled(AreaId area, MonsterId kind) => _killed.Contains((area, kind));
 
     /// <summary>True for one that ran off and is not back (null: none is known of).</summary>
     public Func<UnitId, bool>? RanOff { get; init; }
 
-    /// <summary>True for one her shots go through where it is, hidden under the water or the ground (null: none is known of).</summary>
+    /// <summary>True for one their shots go through where it is, hidden under the water or the ground (null: none is known of).</summary>
     public Func<UnitId, bool>? Hidden { get; init; }
 
-    /// <summary>True while the monster is given up on, away out of her reach, or hidden.</summary>
+    /// <summary>True while the monster is given up on, away out of their reach, or hidden.</summary>
     public bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && Now() < until || RanOff?.Invoke(id) == true || Hidden?.Invoke(id) == true;
 
-    /// <summary>True for a plain monster whose kind was given up on unhurt three times in her area.</summary>
+    /// <summary>True for a plain monster whose kind was given up on unhurt three times in their area.</summary>
     public bool Hopeless(MainPlayer player, Monster monster)
     {
         ArgumentNullException.ThrowIfNull(player);

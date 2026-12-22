@@ -5,7 +5,7 @@ using D2Dotnet.Maps;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// Where one that raises or makes others (<see cref="MonsterQueries.IsSummoner"/>) can be shot from: from where she stands,
+/// Where one that raises or makes others (<see cref="MonsterQueries.IsSummoner"/>) can be shot from: from where the character stands,
 /// or from a landing a hop away, clear of its pack. It stands behind them, so the line from here is rarely free; a walk to
 /// one leads through them.
 /// </summary>
@@ -16,10 +16,10 @@ public sealed class RaiserReach
     private readonly Func<MainPlayer, bool> _canHop;
     private readonly Func<Point, Point, bool> _castReaches;
 
-    /// <summary>The landings a cast of hers reaches.</summary>
+    /// <summary>The landings a cast of theirs reaches.</summary>
     /// <param name="monsters">The enemies about.</param>
     /// <param name="hazards">The fire on the ground, landed in by none.</param>
-    /// <param name="canHop">Whether she can hop now (a blink, the mana for it).</param>
+    /// <param name="canHop">Whether the character can hop now (a blink, the mana for it).</param>
     /// <param name="castReaches">Whether a cast from the first spot lands on the second (the <c>TeleportPlanner</c>'s Reaches).</param>
     public RaiserReach(MonsterQueries monsters, HazardService hazards, Func<MainPlayer, bool> canHop, Func<Point, Point, bool> castReaches)
     {
@@ -30,11 +30,11 @@ public sealed class RaiserReach
         (_monsters, _hazards, _canHop, _castReaches) = (monsters, hazards, canHop, castReaches);
     }
 
-    // How far a hop may be, how close to it she lands at the nearest, and how far from every other at the least (from where
-    // it will be by the end of her next two casts).
+    // How far a hop may be, how close to it the character lands at the nearest, and how far from every other at the least (from where
+    // it will be by the end of their next two casts).
     private const int Hop = 24, Nearest = 9, Clear = 7;
 
-    /// <summary>True when she can shoot it: a free line from where she stands, or a landing with one.</summary>
+    /// <summary>True when the character can shoot it: a free line from where the character stands, or a landing with one.</summary>
     public bool Reaches(MainPlayer player, Monster raiser, MapGrid grid)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -51,7 +51,7 @@ public sealed class RaiserReach
         var freeTook = watch.Elapsed.TotalMilliseconds - reachTook;
         reaches = reaches || Landing(player, raiser, grid, reach) is not null;
         if (watch.Elapsed.TotalMilliseconds > 20 && Log is { } log)
-            log($"Slow: whether she reaches {raiser.Class} took {watch.Elapsed.TotalMilliseconds:F0} ms: her reach {reachTook:F0} ms, the line {freeTook:F0} ms, a landing {watch.Elapsed.TotalMilliseconds - reachTook - freeTook:F0} ms.");
+            log($"Slow: whether the character reaches {raiser.Class} took {watch.Elapsed.TotalMilliseconds:F0} ms: their reach {reachTook:F0} ms, the line {freeTook:F0} ms, a landing {watch.Elapsed.TotalMilliseconds - reachTook - freeTook:F0} ms.");
         if (generation is { } then)
         {
             if (_known.Count > 64)
@@ -73,7 +73,7 @@ public sealed class RaiserReach
     /// <summary>Where a slow answer is told, with its parts (null: nowhere).</summary>
     public Action<string>? Log { get; init; }
 
-    /// <summary>True when a bolt from where she stands meets neither a wall nor another monster on its way to it.</summary>
+    /// <summary>True when a bolt from where the character stands meets neither a wall nor another monster on its way to it.</summary>
     public bool ShotFrom(MainPlayer player, Monster raiser, MapGrid grid)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -81,7 +81,7 @@ public sealed class RaiserReach
         return Free(player.Position, raiser, Others(player, raiser, reach), grid, reach);
     }
 
-    /// <summary>The landing within a hop with a free line to it that is the farthest from the others; null when there is none, or she cannot hop.</summary>
+    /// <summary>The landing within a hop with a free line to it that is the farthest from the others; null when there is none, or the character cannot hop.</summary>
     public Point? Landing(MainPlayer player, Monster raiser, MapGrid grid)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -90,15 +90,15 @@ public sealed class RaiserReach
         return Landing(player, raiser, grid, ReachAt(player, raiser));
     }
 
-    // (Her reach worked out once by the caller: CastReach weighs her skills against the target.)
+    // (Their reach worked out once by the caller: CastReach weighs their skills against the target.)
     private Point? Landing(MainPlayer player, Monster raiser, MapGrid grid, int reach)
     {
         if (player.Position.DistanceTo(raiser.Position) > Hop + reach || !_canHop(player))
             return null;
         var others = Others(player, raiser, reach);
         var fire = _hazards.GroundFire();
-        // Clear of where each will be by the end of her next two casts, not of where it stands: the Urdars round the
-        // Hellforge closed 7 before her second shot, 97 % to 57 % of her life in 2 s (18 December 2026, run3509).
+        // Clear of where each will be by the end of their next two casts, not of where it stands: the Urdars round the
+        // Hellforge closed 7 before their second shot, 97 % to 57 % of their life in 2 s (18 December 2026, run3509).
         var casts = 2 * player.CastingFrames / 25.0;
         var comes = others.ToDictionary(o => o.Id, o => _monsters.Comes(o, casts));
         var range = reach - 2;
@@ -113,12 +113,12 @@ public sealed class RaiserReach
                     select p;
         // The costly tests (whether a cast lands there, the fire, the line) asked in that order until one passes, not of
         // every spot before the sort: 190 ms of the target's choice among 3 in Hell's Jail (run3589 23:04:00, "those to
-        // kill first and whether she reaches them").
+        // kill first and whether the character reaches them").
         return spots.Where(p => _castReaches(player.Position, p) && !HazardService.InFire(p, fire) && Free(p, raiser, others, grid, range + 2))
             .Select(p => (Point?)p).FirstOrDefault();
     }
 
-    /// <summary>How far she casts at the raiser with the skill she would use on it (<see cref="CastReach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
+    /// <summary>How far the character casts at the raiser with the skill the character would use on it (<see cref="CastReach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
     public CastReach? Reach { get; init; }
 
     private int ReachAt(MainPlayer player, Monster raiser) => Reach?.For(player, raiser) ?? RangedPositioning.CastRange;

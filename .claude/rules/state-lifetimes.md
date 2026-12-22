@@ -14,7 +14,7 @@ collection). Each piece of state is one of four kinds; pick it before adding a f
   counts (`ISocketCountStore`), the stash's layout (`StashLayout`), offsets (`IGameOffsetsStore`), `ProcessTuning` (owned by the
   host), the input hook (installed once; its guard stays between runs), the new-game fallback budget (once per process, on
   purpose). Fixed data is `FrozenSet`/`IReadOnlyList` (`TownNpcs`, `Acts`, `RetreatOptions.HitAndRunAreas`, `QuestCatalog`).
-- **The character's** (outlives a game): kept in a `CharacterMemory` singleton keyed by her name, or in `IPersistentStore` when
+- **The character's** (outlives a game): kept in a `CharacterMemory` singleton keyed by their name, or in `IPersistentStore` when
   it must survive a restart: waypoints (`IWaypointStore`, per difficulty), the corpse to recover (`ICorpseStore`), areas too
   hard to level in, quest progress, the town tasks' timers (base hunts, repairs, hires), funds requests (`IFundsRequests`),
   the retry escalation of a quest, the weapon to put back (`WieldScope`, its item id persisted), refused gear (`RefusedGear`,
@@ -27,4 +27,4 @@ collection). Each piece of state is one of four kinds; pick it before adding a f
   seals (`ChaosSanctuaryProgress`), Baal's waves (`BaalWavesTactic`).
 - **One call's**: a plain object made by the call (`WalkSession`, `FightSession`, `MoveContext`, a visit's `ToSell` list).
 
-Only her `CharacterContext` and profile live in the game's DI scope (`flow-and-interrupts.md`).
+Only their `CharacterContext` and profile live in the game's DI scope (`flow-and-interrupts.md`).

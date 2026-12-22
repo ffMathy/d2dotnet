@@ -4,7 +4,7 @@ namespace D2Dotnet.Automation.Interaction;
 // through ILegacyWalk.PickUpNearbyAsync (the LootCollector's, within its default range). A role, so the walk's tests note
 // the pick-up rather than run it.
 
-/// <summary>Picks up what is worth it near her.</summary>
+/// <summary>Picks up what is worth it near them.</summary>
 /// <remarks>
 /// Default <see cref="LootCollector"/>, which asks the <see cref="IPickupPolicy"/> about each item. One of your
 /// own, registered before <c>AddD2Automation</c>, reaches what asks for the interface; the services that use more

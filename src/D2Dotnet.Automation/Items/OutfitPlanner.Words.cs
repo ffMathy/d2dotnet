@@ -62,7 +62,7 @@ public sealed partial class OutfitPlanner
                 told.Add((Math.Abs(frames) * weight, $"{(frames > 0 ? "faster" : "slower")} {words}"));
         }
 
-        Say(now.Skills - was.Skills, 1, 40, "to all her skills");
+        Say(now.Skills - was.Skills, 1, 40, "to all their skills");
         Say(now.Life - was.Life, 5, 1, "life");
         Say(now.Mana - was.Mana, 5, 0.8, "mana");
         int[] resistances = [Shown(now.Totals.Fire) - Shown(was.Totals.Fire), Shown(now.Totals.Cold) - Shown(was.Totals.Cold),

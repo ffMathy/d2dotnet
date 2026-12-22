@@ -4,8 +4,8 @@ namespace D2Dotnet.Automation.Navigation;
 
 /// <summary>
 /// A long pure computation (a path search) run on a pool thread while the bot's flow waits for it through the clock, so the
-/// heartbeat (her life, the stop key, a death) beats through it. The searches round monsters took up to 1.3 s with no look at
-/// her life among 18 of them (run2735 05:40:16 "walking to her mercenary (finding the path)", 05:45:24 "walking to
+/// heartbeat (their life, the stop key, a death) beats through it. The searches round monsters took up to 1.3 s with no look at
+/// their life among 18 of them (run2735 05:40:16 "walking to their mercenary (finding the path)", 05:45:24 "walking to
 /// DoomKnight"). The computation only reads what it is given and sends no input; when a beat ends the wait (an interrupt), it
 /// runs out unread.
 /// </summary>

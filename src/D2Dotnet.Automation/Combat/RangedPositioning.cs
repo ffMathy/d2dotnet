@@ -19,9 +19,9 @@ public sealed class RangedPositioning : IPositioning
 
     /// <summary>The clear shot, kept out of the fire <paramref name="hazards"/> sees.</summary>
     /// <param name="hazards">The fire on the ground.</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="acts">The act's generated map.</param>
-    /// <param name="monsters">The enemies near her, for <see cref="IPositioning"/> (none given: no other monster is in the way).</param>
+    /// <param name="monsters">The enemies near them, for <see cref="IPositioning"/> (none given: no other monster is in the way).</param>
     public RangedPositioning(HazardService hazards, HeartbeatPlayer player, IActMap acts, MonsterQueries? monsters = null)
     {
         ArgumentNullException.ThrowIfNull(hazards);
@@ -33,7 +33,7 @@ public sealed class RangedPositioning : IPositioning
     // (Stage 43 of the architecture's migration: the IPositioning of a ranged build, answered from the clear shot below; the
     // fight's tactics still ask WayToClearShot itself.)
 
-    /// <summary>How far she casts with the skill she would use on the target (<see cref="CastReach"/>); null: <see cref="CastRange"/>.</summary>
+    /// <summary>How far the character casts with the skill the character would use on the target (<see cref="CastReach"/>); null: <see cref="CastRange"/>.</summary>
     public CastReach? Reach { get; init; }
 
     private int ReachAt(MainPlayer player, Monster target) => Reach?.For(player, target) ?? CastRange;
@@ -81,8 +81,8 @@ public sealed class RangedPositioning : IPositioning
         ArgumentNullException.ThrowIfNull(enemies);
         var others = enemies.Where(e => e.Id != target.Id).ToList();
         var fire = _hazards.GroundFire();
-        // Past Normal, not into the pack: 3 from the others let her walk 12 steps into a unique Dark Shaman's seven, and
-        // she went from 51% to dead in two seconds of fireballs (Catacombs 2, Nightmare).
+        // Past Normal, not into the pack: 3 from the others let them walk 12 steps into a unique Dark Shaman's seven, and
+        // the character went from 51% to dead in two seconds of fireballs (Catacombs 2, Nightmare).
         var hard = _acts.KnownAct?.Difficulty is Difficulty.Nightmare or Difficulty.Hell;
         var packed = others.Any(e => e.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique) || target.Type is MonsterType.Unique or MonsterType.SuperUnique;
         var keep = !hard ? 3 : packed ? 8 : 6;

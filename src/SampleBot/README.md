@@ -2,7 +2,7 @@
 
 The repository's own bot: it plays every quest of the five acts, side quests included, in each difficulty in turn. It
 levels where a minute gives the most experience (Baal's waves once it reaches them), farms gold when it is broke or saving
-for her mercenary, and the Countess for a runeword's runes. What it does and why: [How she plays](https://ffmathy.github.io/d2dotnet/explanation/how-she-plays.html).
+for their mercenary, and the Countess for a runeword's runes. What it does and why: [How the character plays](https://ffmathy.github.io/d2dotnet/explanation/how-the-character-plays.html).
 
 > [!CAUTION]
 > Do not use this online. On Battle.net it will most likely get your account banned at once. Use it only offline, in single player, where no other player can be hurt or cheated.

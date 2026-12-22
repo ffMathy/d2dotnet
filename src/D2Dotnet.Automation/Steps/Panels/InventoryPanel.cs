@@ -43,7 +43,7 @@ public sealed class InventoryPanel
     public (int X, int Y) CentreOfCells((int X, int Y) cell, int width, int height) =>
         _layout.InventoryGrid.CentreOfCells(cell, width, height);
 
-    /// <summary>The top-left cell of the place among the carried items where an item of the size leaves the most room for what she finds, or null.</summary>
+    /// <summary>The top-left cell of the place among the carried items where an item of the size leaves the most room for what the character finds, or null.</summary>
     public static (int X, int Y)? FreePlace(IReadOnlyList<Item> items, int width, int height) =>
         Items.Packing.ItemPacking.PlaceInBag(items, width, height);
 

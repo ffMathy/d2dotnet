@@ -15,7 +15,7 @@ public sealed class WalkState : IWalkState
     private readonly Lazy<Retreat> _retreat;
     private readonly Lazy<Walker> _walker;
 
-    /// <summary>Her travel, retreat and walk, read from <paramref name="traveler"/>, <paramref name="retreat"/> and <paramref name="walker"/>.</summary>
+    /// <summary>Their travel, retreat and walk, read from <paramref name="traveler"/>, <paramref name="retreat"/> and <paramref name="walker"/>.</summary>
     /// <param name="traveler">The travel between areas (its Travelling flag).</param>
     /// <param name="retreat">The retreat to town (its Retreating flag).</param>
     /// <param name="walker">The walk under way.</param>

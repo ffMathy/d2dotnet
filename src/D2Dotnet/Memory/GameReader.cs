@@ -241,7 +241,7 @@ public sealed partial class GameReader
 
     /// <summary>
     /// Where a unit's stats (its <c>+0x88</c>) hold the full list (base stats with every item, skill and aura bonus): at
-    /// <c>+0xE8</c> since Reign of the Warlock (d2go reads <c>+0x88</c>, which now holds no list: her resistances and
+    /// <c>+0xE8</c> since Reign of the Warlock (d2go reads <c>+0x88</c>, which now holds no list: their resistances and
     /// faster cast rate read 0, read in the game as fire 6, cold 33, lightning 14 on 2026-12-02).
     /// </summary>
     internal const nuint FullStatsOffset = 0xE8;

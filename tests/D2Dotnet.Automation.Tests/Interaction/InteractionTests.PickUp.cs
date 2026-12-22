@@ -4,14 +4,14 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Interaction;
 
 // A click on an item that did nothing: 14 times in runs 2658 to 2665, nearly all straight after the teleport onto the item,
-// and each left her standing 2 s.
+// and each left their standing 2 s.
 public sealed partial class InteractionTests
 {
-    // (Clicked only once her cast is over: the click through memory waits it out now, MemoryUnitTargeter.CastUnderWay,
+    // (Clicked only once their cast is over: the click through memory waits it out now, MemoryUnitTargeter.CastUnderWay,
     // tested in UnitTargetingTests.)
 
     [Fact]
-    public async Task A_click_that_did_nothing_is_made_again_at_once_as_she_stands_idle()
+    public async Task A_click_that_did_nothing_is_made_again_at_once_as_the_character_stands_idle()
     {
         var f = PickUp(out var start, casting: 0);
         var clicks = 0;
@@ -27,7 +27,7 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
-    public async Task No_second_click_while_she_walks_up_to_it()
+    public async Task No_second_click_while_the_character_walks_up_to_it()
     {
         var f = PickUp(out var start, casting: 0);
         var clicks = 0;
@@ -48,7 +48,7 @@ public sealed partial class InteractionTests
 
     // (Each look at the ground weighed every item lying there anew: 100 to 736 ms, Durance of Hate 2, 14 December 2026, 18:27.)
     [Fact]
-    public async Task What_is_left_lying_is_not_weighed_again_until_what_she_has_changes()
+    public async Task What_is_left_lying_is_not_weighed_again_until_what_the_character_has_changes()
     {
         var f = new Fixture();
         var weighed = 0;

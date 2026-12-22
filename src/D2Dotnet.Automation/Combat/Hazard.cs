@@ -24,10 +24,10 @@ internal sealed record HazardWords(string The, string Sentence)
     };
 }
 
-/// <summary>A dangerous patch of ground near her.</summary>
+/// <summary>A dangerous patch of ground near them.</summary>
 internal sealed record Hazard(string Name, Point At, int Reach, HazardWords Words)
 {
-    /// <summary>What each step in it is worth, in steps she would rather walk (<see cref="HazardPrice"/>).</summary>
+    /// <summary>What each step in it is worth, in steps the character would rather walk (<see cref="HazardPrice"/>).</summary>
     public float PerStep { get; init; }
 
     /// <summary>
@@ -58,15 +58,15 @@ internal sealed record Hazard(string Name, Point At, int Reach, HazardWords Word
 }
 
 /// <summary>
-/// Which missiles are dangerous ground to her, from the game's tables: those that hurt whoever stands in them, whatever their
-/// element, not her own or a friend's, and not one whose damage is nothing to her.
+/// Which missiles are dangerous ground to them, from the game's tables: those that hurt whoever stands in them, whatever their
+/// element, not their own or a friend's, and not one whose damage is nothing to them.
 /// </summary>
 internal sealed class HazardReader
 {
-    // A patch that takes less than this much of her life a second is not worth a step.
+    // A patch that takes less than this much of their life a second is not worth a step.
     private const double WorthAStep = 0.003;
 
-    // A fire the tables say nothing of: a few steps each, as one that takes a sixth of her life a second.
+    // A fire the tables say nothing of: a few steps each, as one that takes a sixth of their life a second.
     private const float Unknown = 3;
 
     private readonly GameReader _reader;
@@ -79,7 +79,7 @@ internal sealed class HazardReader
 
     private MissileHazards Table => _reader.Database.MissileHazards;
 
-    /// <summary>The patch <paramref name="missile"/> makes dangerous to her, or null.</summary>
+    /// <summary>The patch <paramref name="missile"/> makes dangerous to them, or null.</summary>
     public Hazard? Read(Missile missile, MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(missile);
@@ -92,14 +92,14 @@ internal sealed class HazardReader
             ? new Hazard(name, missile.Position, hazard.Reach, HazardWords.Of(hazard.Element, hazard.Kind)) { PerStep = _price.PerStep(hazard, player) } : null;
     }
 
-    // How far round a hydra or a trap she keeps off: its bolts come at her from wherever she stands in its sight, so this does not
-    // take her out of them; it keeps her from standing on it, in the thick of every one it shoots.
+    // How far round a hydra or a trap the character keeps off: its bolts come at them from wherever the character stands in its sight, so this does not
+    // take them out of them; it keeps them from standing on it, in the thick of every one it shoots.
     private const int SentryReach = 5;
 
     /// <summary>
     /// The patch round a hydra or a trap (<see cref="GameReader.ReadSentries"/>): kept off like fire on the ground, priced by its
-    /// missile where the tables know it, else as a fire they say nothing of. A hydra of her own is kept off too: no profile
-    /// raises any, and she would not stand on one anyway.
+    /// missile where the tables know it, else as a fire they say nothing of. A hydra of their own is kept off too: no profile
+    /// raises any, and the character would not stand on one anyway.
     /// </summary>
     public Hazard Sentry(Monster sentry, MainPlayer player)
     {
@@ -123,7 +123,7 @@ internal sealed class HazardReader
     }
 
     /// <summary>
-    /// True for lightning on its way to her: a bolt, a beam, a nova. Not the spark that stands where one struck (speed 0 in
+    /// True for lightning on its way to them: a bolt, a beam, a nova. Not the spark that stands where one struck (speed 0 in
     /// missiles.txt: a sentry's, a Charged Bolt's on a wall), which goes nowhere.
     /// </summary>
     public bool Strikes(Missile missile, MainPlayer player)
@@ -133,9 +133,9 @@ internal sealed class HazardReader
     }
 
     /// <summary>
-    /// False for her own and her friends' missiles. Monsters' fires are missiles of their own in the tables (a vampire's Meteor
-    /// burns as <c>vampiremeteorfire</c>, hers as <c>meteorfire</c>), so one that a class's skill makes is hers; but for the few
-    /// that both cast (Mephisto's Blizzard): a monster's, when she has no point in the skill and one that casts it is near.
+    /// False for their own and their friends' missiles. Monsters' fires are missiles of their own in the tables (a vampire's Meteor
+    /// burns as <c>vampiremeteorfire</c>, theirs as <c>meteorfire</c>), so one that a class's skill makes is theirs; but for the few
+    /// that both cast (Mephisto's Blizzard): a monster's, when the character has no point in the skill and one that casts it is near.
     /// </summary>
     public bool Hurts(Missile missile, MainPlayer player)
     {

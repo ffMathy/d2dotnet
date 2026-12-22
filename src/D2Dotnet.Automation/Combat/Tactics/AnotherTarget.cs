@@ -5,7 +5,7 @@ using D2Dotnet.Maps;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// The one answer to "is there another she can shoot instead": the nearest other enemy within a range that she can hurt, with a
+/// The one answer to "is there another the character can shoot instead": the nearest other enemy within a range that the character can hurt, with a
 /// clear line, and that the fight has not given up on (<see cref="TargetBlacklist.GivenUp"/>), so a tactic that leaves its target
 /// for it leaves it for one the fight will pick.
 /// </summary>
@@ -24,7 +24,7 @@ internal static class AnotherTarget
     /// </summary>
     // (Nearer, or the two turned on each other: a Dark One 3 off left for one 6 off, then that one for the first, 28 fights
     // ended in a second, run3669 22:06:33, 19 December 2026.)
-    // (Never one that matters less than the target: a raiser is not left for what he raises. Radament, who raises the dead, was
+    // (Never one that matters less than the target: a raiser is not left for what they raise. Radament, who raises the dead, was
     // left 10 away for a Burning Dead 3 off again and again, one of them swung at 14 times from 98% to 100%; driven out three
     // times, run3677 23:09-23:17, 19 December 2026. One that truly walls the way is fought through by the walk.)
     // (The target's rank is the fight's, asked once as it started: FightSession.KillFirst.)

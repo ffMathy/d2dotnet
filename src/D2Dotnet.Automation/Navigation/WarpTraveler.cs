@@ -16,9 +16,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Navigation;
 
 // Stage 31 of the architecture's migration: the SampleBot's Bot.EnterWarp and TakeWarp (Bot.Travel.cs; Bot.cs:933-1097 before
-// the split), with the ways in that would not take her (_failedWarps), moved verbatim with their comments. What is in
+// the split), with the ways in that would not take them (_failedWarps), moved verbatim with their comments. What is in
 // the way of a warp's click is the IWarpObstacleHandlers, tried in their order at the same point of each attempt: a
-// lever that opens it (Lever), a trap door or stairs over it (Cover), her standing on it (StandingOnWarp) and a town
+// lever that opens it (Lever), a trap door or stairs over it (Cover), their standing on it (StandingOnWarp) and a town
 // portal over it (PortalOverWarp). Departures: the steps stay synchronous (Clear, not ClearAsync: stage 28's reason),
 // and a handler says what became of the attempt (WarpObstacleOutcome: on to the click, the attempt over, or through
 // the warp) where the code went on, continued or returned; "Entering X (the warp at ...)" and the warps about after a
@@ -37,7 +37,7 @@ public sealed class WarpTraveler
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
@@ -54,13 +54,13 @@ public sealed class WarpTraveler
     private readonly IReadOnlyList<IWarpObstacleHandler> _obstacles;
     private readonly ILogger _logger;
 
-    // Ways into a level that would not take her (by level and map spot), for the rest of the run.
+    // Ways into a level that would not take them (by level and map spot), for the rest of the run.
     private readonly HashSet<(AreaId, Point)> _failedWarps = [];
 
     /// <summary>A traveller over the warps, with <paramref name="obstacles"/> cleared at each attempt.</summary>
-    /// <param name="player">Her, read afresh at a safe point.</param>
-    /// <param name="grid">The level's grid where she stands.</param>
-    /// <param name="around">The potion and the fight round her before each attempt.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
+    /// <param name="grid">The level's grid where the character stands.</param>
+    /// <param name="around">The potion and the fight round them before each attempt.</param>
     /// <param name="clicks">The click on a warp, through the game's memory.</param>
     /// <param name="proof">The failure, pictured.</param>
     /// <param name="bus">The walk up to a warp.</param>
@@ -101,7 +101,7 @@ public sealed class WarpTraveler
     /// <summary>Takes the step's warp into the next level (the nearest way in that has not failed before).</summary>
     /// <param name="step">The route's step: from, to and the map's exits.</param>
     /// <param name="fight">Whether to fight on the way.</param>
-    /// <param name="entry">Where she came into the level (of two warps, the one away from it is taken).</param>
+    /// <param name="entry">Where the character came into the level (of two warps, the one away from it is taken).</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     // (The task "the way into …" of the panel's tree: a mark before the walk to the warp and before going through it.)
     public async Task TakeAsync(RouteStep step, bool fight, Point? entry = null, CancellationToken cancellationToken = default) =>
@@ -120,7 +120,7 @@ public sealed class WarpTraveler
     private async Task TakeCore(RouteStep step, bool fight, Point? entry, CancellationToken cancellationToken)
     {
         var grid = new MapGrid(step.From);
-        // The nearest way in, but not one that would not take her before (Lut Gholein's trap door by a guard: the other
+        // The nearest way in, but not one that would not take them before (Lut Gholein's trap door by a guard: the other
         // way into the sewers works), while there is another.
         var exits = step.Exits.Where(e => !_failedWarps.Contains((step.From.Id, step.From.ToWorld(e.Position)))).ToList();
         var exit = (exits.Count > 0 ? exits : step.Exits).MinBy(e => Player().Position.DistanceTo(step.From.ToWorld(e.Position)));
@@ -134,7 +134,7 @@ public sealed class WarpTraveler
             try
             {
                 using (Steps.Task($"walking to the way into {Name(step.To.Id)}"))
-                    // (Until the game has loaded the warp: from then on she walks to the warp itself. The map's spot of a tomb's
+                    // (Until the game has loaded the warp: from then on the character walks to the warp itself. The map's spot of a tomb's
                     // way in lies in the entrance the game does not walk into: 3.5 to 3.8 s of "Walk stalled" by its brazier
                     // each time, the warp loaded long before, run3685 00:50:00-08, run3687 01:02:13-17, run3689 01:12:24-31.)
                     await _bus.InvokeAsync(new Navigation.WalkTo(grid, warp, ArriveWithin: 6, fight,
@@ -148,10 +148,10 @@ public sealed class WarpTraveler
 
             if (stuck is not null && beside is not null)
             {
-                // No way to the map's spot, a warp beside her (she has just come through it): the stairs from the
-                // Durance of Hate's first level back to Travincal are where she arrives, but the map placed them 180 away
+                // No way to the map's spot, a warp beside them (the character has just come through it): the stairs from the
+                // Durance of Hate's first level back to Travincal are where the character arrives, but the map placed them 180 away
                 // behind walls, and three new games in a row went on it.
-                Log($"No way to {step.To.Id}'s warp at {warp}: taking the one beside her at {beside.Value.Position}.");
+                Log($"No way to {step.To.Id}'s warp at {warp}: taking the one beside them at {beside.Value.Position}.");
                 await EnterWarpAsync(beside.Value.Position, step.To.Id, entry, cancellationToken).ConfigureAwait(false);
                 // (One that led elsewhere is not taken again: the Durance's stairs down, five times in a row.)
                 if (Player().Area != step.To.Id)
@@ -180,19 +180,19 @@ public sealed class WarpTraveler
     /// one away from where the player came in, <paramref name="entry"/>: the Forgotten Tower's ladder and stairs),
     /// walked up to and clicked at its selection box (lvlwarp.txt).
     /// </summary>
-    // (Each attempt's fight round her, walk up, obstacles and click, a mark before each.)
+    // (Each attempt's fight round them, walk up, obstacles and click, a mark before each.)
     public async Task EnterWarpAsync(Point around, AreaId destination, Point? entry = null, CancellationToken cancellationToken = default) =>
         // (A run of its own: the step shown before it comes back after it.)
         await Steps.RunAsync(ct => EnterWarpCoreAsync(around, destination, entry, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
     // Further from a warp than a click on it is ever taken from: the game's own walk to a clicked warp goes round no
-    // corner (WarpStand), and from 4 to 8 off every click took her in.
+    // corner (WarpStand), and from 4 to 8 off every click took them in.
     private const double FarFromWarp = 12;
 
     private async Task EnterWarpCoreAsync(Point around, AreaId destination, Point? entry, CancellationToken cancellationToken)
     {
         var start = Player().Area;
-        // Where a click took her nowhere: the next one is from another spot. (Run3756 01:13:04-12: five clicks on the stairs
+        // Where a click took their nowhere: the next one is from another spot. (Run3756 01:13:04-12: five clicks on the stairs
         // up from the Flayer Dungeon's third level, each from the same ledge 7 off and behind its wall, none walked by the
         // game; to town and back by waypoint for it.)
         var nowhereFrom = new List<Point>();
@@ -215,12 +215,12 @@ public sealed class WarpTraveler
             var warp = entry is { } e && warps.Count > 1
                 ? warps.OrderByDescending(w => w.Position.DistanceTo(e)).First()
                 : warps.MinBy(w => w.Position.DistanceTo(around));
-            // To 5 to 7 of it, not onto it: a click within 3 of a warp took her nowhere (42 first clicks of 139 in a day,
-            // every one from 3 or nearer, then 8 s waited; from 4 to 8 away every one took her in).
+            // To 5 to 7 of it, not onto it: a click within 3 of a warp took their nowhere (42 first clicks of 139 in a day,
+            // every one from 3 or nearer, then 8 s waited; from 4 to 8 away every one took them in).
             // And with a straight walk to it (WarpStand): the game's own walk to what is clicked goes round no corner.
             // (Already 5 to 7 off with no straight line by the map: clicked from here. The walk to another spot of the band
             // was not walked by the game, 3.8 s of "Walk stalled" by the entrance of a tomb with nothing on the way in its
-            // flags, twice; the click from a subtile on took her in both times, run3685 00:50:09, run3687 01:02:19.)
+            // flags, twice; the click from a subtile on took them in both times, run3685 00:50:09, run3687 01:02:19.)
             var dist = Player().Position.DistanceTo(warp.Position);
             bool Untried(Point p) => nowhereFrom.All(n => n.DistanceTo(p) > 2);
             var failedHere = !Untried(Player().Position);
@@ -239,7 +239,7 @@ public sealed class WarpTraveler
             }
 
             // Still far, with no way of 300 steps found (the maze of the Jail's third level, its stairs 75 off behind walls):
-            // the whole walk there, as far as it goes, before any click. A click from 75 off took her nowhere twelve times
+            // the whole walk there, as far as it goes, before any click. A click from 75 off took their nowhere twelve times
             // in a row, each time to town and back by waypoint (run3623, 19 December 2026).
             if (Player().Position.DistanceTo(warp.Position) > FarFromWarp)
             {
@@ -258,7 +258,7 @@ public sealed class WarpTraveler
 
             await WayIn(warp.Position, destination, cancellationToken).ConfigureAwait(false);
 
-            // (Stage 31: a lever that opens the way, a trap door or stairs over it, her standing on it and a town portal
+            // (Stage 31: a lever that opens the way, a trap door or stairs over it, their standing on it and a town portal
             // on it are the obstacle handlers, tried here in that order.)
             var context = new WarpContext(start, destination, warp, attempt);
             var outcome = WarpObstacleOutcome.Cleared;
@@ -286,12 +286,12 @@ public sealed class WarpTraveler
             var box = _data.Warps.Find(warp.Class)?.Selection;
             var aimAt = context.AimAt;
 
-            // The click after one that took her nowhere is the same one, from further off (StandingOnWarpObstacle), the monsters
-            // close by fought and her life looked at before it: it is where she stands that fails it (WarpStand). (Clicks aimed elsewhere from where she stood: 23 of 27
-            // took her nowhere, 3 s each: the aim is the game's hovered unit, not the spot. At the stairs to the Sewers'
-            // third level, 5 from them, she stood in an archer's fire through them: 100% to 25% in 12 s.)
+            // The click after one that took their nowhere is the same one, from further off (StandingOnWarpObstacle), the monsters
+            // close by fought and their life looked at before it: it is where the character stands that fails it (WarpStand). (Clicks aimed elsewhere from where the character stood: 23 of 27
+            // took their nowhere, 3 s each: the aim is the game's hovered unit, not the spot. At the stairs to the Sewers'
+            // third level, 5 from them, the character stood in an archer's fire through them: 100% to 25% in 12 s.)
             var before = Player().Position;
-            // (Her mode at the click, for the clicks that take her nowhere: 83 first clicks at the Forgotten Tower's door,
+            // (Their mode at the click, for the clicks that take their nowhere: 83 first clicks at the Forgotten Tower's door,
             // each from 8 off just after a teleport, runs 2929 to 2934.)
             var modeAtClick = Player().Mode;
             await Steps.MarkAsync($"clicking the way into {Name(destination)}", cancellationToken).ConfigureAwait(false);
@@ -309,7 +309,7 @@ public sealed class WarpTraveler
 
                 if (Player().Position.DistanceTo(before) <= 1)
                     nowhereFrom.Add(before);
-                Log($"  No way in: she stood {before.DistanceTo(warp.Position):F0} from the warp, now {Player().Position.DistanceTo(warp.Position):F0}, mode {Player().Mode} (at the click {modeAtClick}); "
+                Log($"  No way in: the character stood {before.DistanceTo(warp.Position):F0} from the warp, now {Player().Position.DistanceTo(warp.Position):F0}, mode {Player().Mode} (at the click {modeAtClick}); "
                     + $"the warp {(_reader.ReadWarps().Any(w => w.Id == warp.Id) ? "still read" : "no longer read")}.");
             }
             else
@@ -323,7 +323,7 @@ public sealed class WarpTraveler
     }
 
     // What guards the way in fought first; then the way taken, whatever is foreseen of what is left (the user, 17 December
-    // 2026: "we should never chicken out just based on predictions"; she leaves on what is taken from her, not on a forecast).
+    // 2026: "we should never chicken out just based on predictions"; the character leaves on what is taken from them, not on a forecast).
     private async Task WayIn(Point warp, AreaId destination, CancellationToken cancellationToken = default)
     {
         if (await _around.ClearWayInAsync(warp, cancellationToken).ConfigureAwait(false) is { Grade: ThreatGrade.Deadly } guarded)
@@ -332,15 +332,15 @@ public sealed class WarpTraveler
 
     private void LogOther(AreaId destination) => LogOther(_logger, Player().Area, destination);
 
-    // "That warp led to X, not Y.": a warp (or what was over it) that took her elsewhere.
+    // "That warp led to X, not Y.": a warp (or what was over it) that took their elsewhere.
     internal static void LogOther(ILogger logger, AreaId now, AreaId destination) =>
         NavigationLog.Line(logger, $"That warp led to {now}, not {destination}.");
 }
 
 /// <summary>
-/// Where she stands to click a warp: with a straight walk to it. The game walks her to what is clicked in a straight line,
-/// round no corner: at the stairs down from the City of the Damned she stood 8 from them, behind the brazier at the pit's
-/// back, their label up under the cursor, and 35 clicks in 7 visits did not move her a step.
+/// Where the character stands to click a warp: with a straight walk to it. The game walks them to what is clicked in a straight line,
+/// round no corner: at the stairs down from the City of the Damned the character stood 8 from them, behind the brazier at the pit's
+/// back, their label up under the cursor, and 35 clicks in 7 visits did not move them a step.
 /// </summary>
 public static class WarpStand
 {
@@ -349,7 +349,7 @@ public static class WarpStand
 
     /// <summary>Whether nothing blocks walking on the straight line from <paramref name="from"/> up to the warp's own cells.</summary>
     /// <param name="grid">The map here.</param>
-    /// <param name="from">Where she would stand.</param>
+    /// <param name="from">Where the character would stand.</param>
     /// <param name="warp">Where the warp is.</param>
     public static bool Reaches(MapGrid grid, Point from, Point warp)
     {
@@ -367,7 +367,7 @@ public static class WarpStand
     /// round it too (a walk ends a step off); else to any spot so far off; null when there is none.
     /// </summary>
     /// <param name="grid">The map here.</param>
-    /// <param name="me">Where she stands.</param>
+    /// <param name="me">Where the character stands.</param>
     /// <param name="warp">Where the warp is.</param>
     /// <param name="near">The least distance.</param>
     /// <param name="far">The greatest.</param>

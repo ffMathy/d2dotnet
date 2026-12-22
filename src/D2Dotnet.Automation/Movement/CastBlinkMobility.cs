@@ -14,14 +14,14 @@ namespace D2Dotnet.Automation.Movement;
 // line that sums a trip's hops up), moved verbatim with their comments into a base, so a second blink cast the same way
 // (the Warlock's Blade Warp) shares them. What a blink differs in is its own: the skill, its name and verbs in the log
 // lines (Teleport's lines are word for word the old ones), the game's cooldown between casts (none for Teleport), and how
-// long a cast that has not moved her is waited on (Teleport's 0.8 and 1.5 s).
+// long a cast that has not moved them is waited on (Teleport's 0.8 and 1.5 s).
 // Stage 61: the cast and the hop are asynchronous (CastToAsync, TimedHopAsync), each wait awaited on the clock with the
 // same duration and name, a token passed down; the caster's select awaited, not bridged. The trip's time a hop adds to is
 // a TripCastTime (an async method takes no ref); nothing else changed.
 
 /// <summary>
 /// A blink cast as the right skill (.claude/rules/class-profiles.md): the skill selected by its key, the cursor on the
-/// spot, a right click, her moving waited for; each hop of a trip timed, and the trip's hops summed up.
+/// spot, a right click, their moving waited for; each hop of a trip timed, and the trip's hops summed up.
 /// </summary>
 public abstract partial class CastBlinkMobility : IMobility
 {
@@ -40,7 +40,7 @@ public abstract partial class CastBlinkMobility : IMobility
     private DateTime _lastCastStart = DateTime.MinValue;
 
     /// <summary>The blink cast through <paramref name="caster"/>, the click through <paramref name="input"/>.</summary>
-    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
     /// <param name="mana">The mana rule of the casts.</param>
     /// <param name="skillKeys">The skill keys, bound again when a key did not select its skill.</param>
     /// <param name="aim">The aim at the window.</param>
@@ -81,7 +81,7 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <summary>Told of each landing (null: nobody is).</summary>
     public BlinkLandings? Landings { get; init; }
 
-    /// <summary>Asked before each blink, with its landing: a blast cast there first when what chases her will be there as it lands (null: nothing).</summary>
+    /// <summary>Asked before each blink, with its landing: a blast cast there first when what chases them will be there as it lands (null: nothing).</summary>
     public Func<Point, CancellationToken, Task>? BeforeHop { get; init; }
 
     /// <summary>The skill cast.</summary>
@@ -90,10 +90,10 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <summary>The skill's name in the log lines ("Teleport").</summary>
     protected abstract string Name { get; }
 
-    /// <summary>What she is doing, for the first move's note ("teleporting").</summary>
+    /// <summary>What the character is doing, for the first move's note ("teleporting").</summary>
     protected abstract string Moving { get; }
 
-    /// <summary>What she did, for the trip's line ("Teleported").</summary>
+    /// <summary>What the character did, for the trip's line ("Teleported").</summary>
     protected abstract string Moved { get; }
 
     /// <summary>The game's wait between two casts of the skill, from skills.txt (<see cref="D2Dotnet.Data.SkillTrait.Cooldown"/>: none for Teleport, 0.8 s for Blade Warp).</summary>
@@ -102,19 +102,19 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <summary>Each skill's cooldown, from the game's tables (<see cref="D2Dotnet.Data.SkillTrait.Cooldown"/>); null: none known.</summary>
     public Func<SkillId, TimeSpan>? Cooldowns { get; init; }
 
-    // Her mode standing still, out of town; and how soon a cast that was taken shows in it.
+    // Their mode standing still, out of town; and how soon a cast that was taken shows in it.
     private const string Standing = "1";
 
-    // Her mode while a blow stops her (hit recovery): the cast under way is gone.
+    // Their mode while a blow stops them (hit recovery): the cast under way is gone.
     private const string Struck = "4";
 
-    // The clicks one cast gets, and how long she stands after a cast that ended before its landing counts as refused.
+    // The clicks one cast gets, and how long the character stands after a cast that ended before its landing counts as refused.
     private const int MostClicks = 3;
     private static readonly TimeSpan CastEnded = TimeSpan.FromMilliseconds(150);
 
     private static readonly TimeSpan CastTaken = TimeSpan.FromMilliseconds(400);
 
-    /// <summary>How long a cast that has not moved her is waited on before it counts as failed.</summary>
+    /// <summary>How long a cast that has not moved them is waited on before it counts as failed.</summary>
     /// <param name="quick">Travelling: the short wait.</param>
     protected virtual TimeSpan MoveWait(bool quick) => TimeSpan.FromMilliseconds(quick ? 800 : 1500);
 
@@ -154,11 +154,11 @@ public abstract partial class CastBlinkMobility : IMobility
 
     /// <summary>
     /// Blinks to the point (the skill on a skill key and the mana for it): the skill selected as the right skill, the
-    /// cursor on the point, a right click. True once she has moved; false when she cannot cast it or did not move.
+    /// cursor on the point, a right click. True once the character has moved; false when the character cannot cast it or did not move.
     /// Fleeing, the mana kept for the fight is spent on it too (see <see cref="SkillMana.CanCast"/>).
     /// </summary>
     /// <param name="point">Where to.</param>
-    /// <param name="quick">Travelling: a cast that has not moved her soon failed (<see cref="MoveWait"/>).</param>
+    /// <param name="quick">Travelling: a cast that has not moved their soon failed (<see cref="MoveWait"/>).</param>
     /// <param name="raw">The cursor where the point is, on screen or not (else brought closer when off screen).</param>
     /// <param name="fleeing">Out of a danger: the mana kept for the fight spent on it too.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
@@ -166,7 +166,7 @@ public abstract partial class CastBlinkMobility : IMobility
         CancellationToken cancellationToken = default)
     {
         var player = _player.Player();
-        // No skill works in a town: in Kurast Docks two casts that could not move her cost 10 s.
+        // No skill works in a town: in Kurast Docks two casts that could not move their cost 10 s.
         if (player.Area.IsTown())
             return false;
         if (BeforeHop is { } before)
@@ -209,20 +209,20 @@ public abstract partial class CastBlinkMobility : IMobility
         else
             _aim.Aim(start, point, aimHeight: 0);
         _lastCastStart = Now();
-        // (For a cast that does not move her: what was hovered when it went, and her modes while it was waited for: the
-        // High Council's lightning took her from 76% to 20% beside them after one such cast, and why it failed is open.)
+        // (For a cast that does not move them: what was hovered when it went, and their modes while it was waited for: the
+        // High Council's lightning took them from 76% to 20% beside them after one such cast, and why it failed is open.)
         // (The ground, not a unit: GroundCasts.)
         var hovered = await GroundCasts.UntilNoMonsterHoveredAsync(_reader.ReadHover, _clock, "TeleportTo.Hover", cancellationToken).ConfigureAwait(false);
 
         // (Still in an action the game finishes before it takes another (a cast, an attack, a blow's recovery): the click would
-        // be lost, then waited on until that action ended and clicked again, 650 ms for a hop of 330 with Hephasto at her heels,
-        // run3541 13:12:33 to 13:12:55, a third of her hops. Clicked as soon as it ends instead, its end read from her mode; the
+        // be lost, then waited on until that action ended and clicked again, 650 ms for a hop of 330 with Hephasto at their heels,
+        // run3541 13:12:33 to 13:12:55, a third of their hops. Clicked as soon as it ends instead, its end read from their mode; the
         // cap is the cast's own wait, for a mode the game never leaves.)
         if (_player.Player().IsInAction)
             await _clock.UntilAsync(() => !_player.Player().IsInAction, MoveWait(quick), "TeleportTo.ActionEnds", cancellationToken).ConfigureAwait(false);
 
         // (The mana asked again after the waits, as the leap does: one that drains it may have taken it meanwhile, and a cast
-        // with too little goes nowhere, "I need mana"; an Apparition drained a Barbarian's to 0 while his leap waited, run3691
+        // with too little goes nowhere, "I need mana"; an Apparition drained a Barbarian's to 0 while their leap waited, run3691
         // 01:43:49.)
         if (!_mana.CanCast(_player.Player(), Skill, fleeing: true))
             return false;
@@ -233,10 +233,10 @@ public abstract partial class CastBlinkMobility : IMobility
         _input.RightClick();
         // Up to 1.5 s: slowed (Duriel's Holy Freeze, a cold blow) the cast takes longer than the 0.7 s first waited, and
         // a walk then started over it.
-        // (Travelling, 0.8 s: a cast that has not moved her by then failed; else 1.5, for one slowed by Holy Freeze.)
+        // (Travelling, 0.8 s: a cast that has not moved them by then failed; else 1.5, for one slowed by Holy Freeze.)
         // (Stage 50: the blink's own waits, MoveWait: Teleport's are those.)
-        // (And 0.4 s when she only stands: a cast that was taken shows in her mode at once, a click that was lost never
-        // does. Hephasto beside her, 1.5 s waited on one, 70% of her life gone meanwhile.)
+        // (And 0.4 s when the character only stands: a cast that was taken shows in their mode at once, a click that was lost never
+        // does. Hephasto beside them, 1.5 s waited on one, 70% of their life gone meanwhile.)
         var deadline = Now() + MoveWait(quick);
         var lost = Now() + CastTaken;
         var (clicks, acted, struck) = (1, busy, false);
@@ -247,7 +247,7 @@ public abstract partial class CastBlinkMobility : IMobility
             var now = _player.Player();
             // (Moved: more than 4 off, or, for a hop shorter than that, at least half of it and nearer the point. A hop of 3 out of
             // the fire landed where it was aimed and was taken for one that did not move: cast again and again in the fire, 465 of
-            // 531 "No Teleport" in runs 2700 to 2739 were hops under 5, the one of run2739 06:37:37 among them, before her death.)
+            // 531 "No Teleport" in runs 2700 to 2739 were hops under 5, the one of run2739 06:37:37 among them, before their death.)
             if (now.Position.DistanceTo(start) > 4
                 || now.Position.DistanceTo(start) >= start.DistanceTo(point) / 2 && now.Position.DistanceTo(point) < start.DistanceTo(point))
             {
@@ -265,7 +265,7 @@ public abstract partial class CastBlinkMobility : IMobility
                 continue;
             }
 
-            // Cast through, and she stands where she stood: a landing the game refuses (its move comes with the cast's end;
+            // Cast through, and the character stands where the character stood: a landing the game refuses (its move comes with the cast's end;
             // a moment for it).
             if (acted && !struck)
             {
@@ -276,9 +276,9 @@ public abstract partial class CastBlinkMobility : IMobility
                     break;
             }
 
-            // Struck meanwhile, the cast is broken off; or the click did nothing at all (she only stands). Once more at
-            // once, the aim and the skill as they are, and waited for anew: walking from a champion beside her instead cost
-            // her life, and a landing was left out of the path for a blow that broke the cast off.
+            // Struck meanwhile, the cast is broken off; or the click did nothing at all (the character only stands). Once more at
+            // once, the aim and the skill as they are, and waited for anew: walking from a champion beside their instead cost
+            // their life, and a landing was left out of the path for a blow that broke the cast off.
             if (!struck && !acted && Now() < lost)
                 continue;
             if (clicks == MostClicks)
@@ -286,17 +286,17 @@ public abstract partial class CastBlinkMobility : IMobility
             clicks++;
             Log(_logger, struck
                 ? $"{Name}: a blow broke the cast off: cast again."
-                : acted ? $"{Name}: the click came while she was still at something else: clicked again."
-                : $"{Name}: the click was not taken in {CastTaken.TotalMilliseconds:0} ms (she only stands; right skill {now.RightSkill}): clicked again.");
+                : acted ? $"{Name}: the click came while the character was still at something else: clicked again."
+                : $"{Name}: the click was not taken in {CastTaken.TotalMilliseconds:0} ms (the character only stands; right skill {now.RightSkill}): clicked again.");
             _input.RightClick();
             (lost, deadline, acted, struck, busy) = (Now() + CastTaken, Now() + MoveWait(quick), false, false, false);
         }
 
-        Log(_logger, $"No {Name}: cast at {point} but she did not move (from {start}, {start.DistanceTo(point):0.0} off it, now at {_player.Player().Position}; her modes while waited for: {string.Join(" ", modes)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");
+        Log(_logger, $"No {Name}: cast at {point} but the character did not move (from {start}, {start.DistanceTo(point):0.0} off it, now at {_player.Player().Position}; their modes while waited for: {string.Join(" ", modes)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");
         return false;
     }
 
-    // What the time between two hops of a trip went to, by what she did then; what she stopped for (a fight, a rest) apart.
+    // What the time between two hops of a trip went to, by what the character did then; what the character stopped for (a fight, a rest) apart.
     private sealed class Trip
     {
         public readonly Dictionary<string, double> GapParts = [], GapNow = [];
@@ -334,7 +334,7 @@ public abstract partial class CastBlinkMobility : IMobility
     }
 
     /// <summary>
-    /// What she did since the last hop landed, or since the last such note, on a trip: <paramref name="part"/> of the time
+    /// What the character did since the last hop landed, or since the last such note, on a trip: <paramref name="part"/> of the time
     /// between two hops; for a <paramref name="stop"/> (a fight, a rest, a potion) that whole gap is no waste.
     /// </summary>
     public void NotePart(string part, bool stop = false)
@@ -347,11 +347,11 @@ public abstract partial class CastBlinkMobility : IMobility
     }
 
     /// <summary>
-    /// A blink on a trip, its time added up: the cast (one that moved her) to <paramref name="ms"/>, the casts that did
+    /// A blink on a trip, its time added up: the cast (one that moved them) to <paramref name="ms"/>, the casts that did
     /// not, and the gap since the last one ended (what the walk did between the hops).
     /// </summary>
     /// <param name="to">The landing.</param>
-    /// <param name="ms">The trip's time in casts that moved her, added to.</param>
+    /// <param name="ms">The trip's time in casts that moved them, added to.</param>
     /// <param name="raw">The cursor where the landing is, on screen or not.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task<bool> TimedHopAsync(Point to, TripCastTime ms, bool raw = false, CancellationToken cancellationToken = default)
@@ -360,7 +360,7 @@ public abstract partial class CastBlinkMobility : IMobility
         _arrival.NoteFirstMove(_player.Player().Area, Moving);
         // Not within the last cast's animation (13 frames at 0% cast rate, about half a second): a cast then is lost,
         // the hop counted failed after 0.8 s, and a walk step taken (2 to 3.6 s between hops).
-        // (Stage 41 of the architecture's migration: the frames of her faster cast rate's breakpoint, read now.)
+        // (Stage 41 of the architecture's migration: the frames of their faster cast rate's breakpoint, read now.)
         // (Stage 50: nor within the skill's cooldown, when it has one longer than the animation.)
         NotePart("the rest");
         var ready = _lastCastStart + (Cooldown > _timing.For(_player.Player()) ? Cooldown : _timing.For(_player.Player()));
@@ -402,12 +402,12 @@ public abstract partial class CastBlinkMobility : IMobility
     /// started again for the next trip.
     /// </summary>
     /// <param name="target">Where the trip went.</param>
-    /// <param name="hops">The blinks that moved her.</param>
+    /// <param name="hops">The blinks that moved them.</param>
     /// <param name="teleportMs">Their time in casts.</param>
     public void EndTrip(Point target, int hops, double teleportMs)
     {
         Log(_logger, $"{Moved} {(hops == 1 ? "once" : $"{hops} times")} on the way to {target}: a cast {teleportMs / hops / 1000:F2} s, "
-            + $"between hops {(hops - 1 > _trip.Stops ? _trip.HopGapMs / (hops - 1 - _trip.Stops) / 1000 : 0):F2} s, {_trip.FailedHops} casts that did not move her ({_trip.FailedHopMs / 1000:F1} s)"
+            + $"between hops {(hops - 1 > _trip.Stops ? _trip.HopGapMs / (hops - 1 - _trip.Stops) / 1000 : 0):F2} s, {_trip.FailedHops} casts that did not move them ({_trip.FailedHopMs / 1000:F1} s)"
             + (_trip.Stops > 0 ? $", {_trip.Stops} stops of {_trip.StoppedMs / 1000:F1} s" : "")
             + (_trip.GapParts.Where(p => p.Value >= 10).OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0}").ToList() is { Count: > 0 } parts ? $"; between them, ms: {string.Join(", ", parts)}." : "."));
         _trip = new();

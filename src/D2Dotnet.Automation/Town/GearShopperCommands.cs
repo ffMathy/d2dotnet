@@ -9,11 +9,11 @@ public sealed record BuyMissingGear : ITellsPanel
     public string Doing => "buying gear for an empty slot";
 }
 
-/// <summary>Her bow's arrows or crossbow's bolts bought when they run low: true when some were.</summary>
+/// <summary>Their bow's arrows or crossbow's bolts bought when they run low: true when some were.</summary>
 public sealed record SeeToAmmunition : ITellsPanel
 {
     /// <inheritdoc/>
-    public string Doing => "seeing to her arrows";
+    public string Doing => "seeing to their arrows";
 }
 
 /// <summary>The commands run by <see cref="GearShopper"/>.</summary>

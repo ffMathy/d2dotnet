@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.Characters;
 // Stage 40 of the architecture's migration (.claude/rules/flow-and-interrupts.md): the class is known only in a game, so what reads the profile lives in
 // a scope opened per game; this is the scope's character, set once when the scope is opened (GameScopeFactory).
 
-/// <summary>The character of one game: who she is, on which difficulty, and the profile she plays with.</summary>
+/// <summary>The character of one game: who the character is, on which difficulty, and the profile the character plays with.</summary>
 public sealed class CharacterContext
 {
     private Character? _character;
@@ -15,10 +15,10 @@ public sealed class CharacterContext
     /// <summary>True once the game's character is set.</summary>
     public bool IsSet => _character is not null;
 
-    /// <summary>Her name.</summary>
+    /// <summary>Their name.</summary>
     public string Name => Get().Name;
 
-    /// <summary>Her class.</summary>
+    /// <summary>Their class.</summary>
     public CharacterClass Class => Get().Class;
 
     /// <summary>The difficulty of the game.</summary>
@@ -27,7 +27,7 @@ public sealed class CharacterContext
     /// <summary>The game's map seed.</summary>
     public uint Seed => Get().Seed;
 
-    /// <summary>The profile she plays with.</summary>
+    /// <summary>The profile the character plays with.</summary>
     public CharacterProfile Profile => Get().Profile;
 
     /// <summary>Sets the game's character; once per scope.</summary>

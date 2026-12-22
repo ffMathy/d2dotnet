@@ -8,17 +8,17 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 // Stage 48 of the architecture's migration (.claude/rules/class-profiles.md): the Wind Druid's Hurricane. New: no build cast a buff in a fight
-// before. Hurricane is a storm round her that lasts seconds (skills.txt's aurastate "hurricane") and costs much mana, so it
+// before. Hurricane is a storm round them that lasts seconds (skills.txt's aurastate "hurricane") and costs much mana, so it
 // is not one of ProfileBuffs' (cast on arrival and whenever it wears off on the way, where nothing is there to hurt): it is
 // cast before an attack, when its state is missing. A hook of SkillTableAttack (IAttackTactics, first in the chain beside
 // the Sorceress's Meteor and the Necromancer's Corpse Explosion; each does nothing for a build without its skill), as the
 // corpse's was (stage 45's departure). The cast is not waited for (a wait in a fight is a stand): a cast whose state has
 // not shown is not tried again for a moment, by which time the attack's burst has given it time to show.
-// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether she has a skill's mana is the
+// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether the character has a skill's mana is the
 // SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>
-/// Casts the profile's <see cref="CharacterProfile.FightBuffs"/> on herself before an attack when their state is missing
+/// Casts the profile's <see cref="CharacterProfile.FightBuffs"/> on themselves before an attack when their state is missing
 /// (the Druid's Hurricane).
 /// </summary>
 public sealed class FightBuffs : IAttackTactics
@@ -36,13 +36,13 @@ public sealed class FightBuffs : IAttackTactics
     private readonly ILogger _logger;
     private readonly Dictionary<SkillId, DateTimeOffset> _notBefore = [];
 
-    /// <summary>Casts the fight buffs of her profile through <paramref name="cast"/>.</summary>
-    /// <param name="mana">Whether she has a skill's mana.</param>
-    /// <param name="cast">The cast on herself.</param>
+    /// <summary>Casts the fight buffs of their profile through <paramref name="cast"/>.</summary>
+    /// <param name="mana">Whether the character has a skill's mana.</param>
+    /// <param name="cast">The cast on themselves.</param>
     /// <param name="time">The time a cast is not tried again before.</param>
     /// <param name="reporter">The step on the panel (none: not shown).</param>
     /// <param name="logger">The log lines.</param>
-    /// <param name="profiles">Her fight buffs (the built-in profiles when none is given).</param>
+    /// <param name="profiles">Their fight buffs (the built-in profiles when none is given).</param>
     public FightBuffs(SkillMana mana, SkillCast cast, TimeProvider time, IActivityReporter? reporter = null, ILogger? logger = null,
         ICharacterProfileProvider? profiles = null)
     {
@@ -59,7 +59,7 @@ public sealed class FightBuffs : IAttackTactics
 
     /// <summary>
     /// The fight buff of <paramref name="profile"/> due on <paramref name="player"/>: the first from its level, of a skill
-    /// she has points in, its state missing, out of town, and one she can cast now (<paramref name="canCast"/>: its mana and
+    /// the character has points in, its state missing, out of town, and one the character can cast now (<paramref name="canCast"/>: its mana and
     /// its key); null when none is.
     /// </summary>
     public static BuffSpec? Due(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canCast)
@@ -74,11 +74,11 @@ public sealed class FightBuffs : IAttackTactics
     }
 
     /// <inheritdoc/>
-    /// <remarks>Every skill of the table is allowed: a fight buff is not one of her attacks.</remarks>
+    /// <remarks>Every skill of the table is allowed: a fight buff is not one of their attacks.</remarks>
     public bool Allows(SkillId skill, Monster? target) => true;
 
     /// <inheritdoc/>
-    /// <remarks>The first fight buff due cast on herself; the attack's own skill is selected again after it.</remarks>
+    /// <remarks>The first fight buff due cast on themselves; the attack's own skill is selected again after it.</remarks>
     public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -90,7 +90,7 @@ public sealed class FightBuffs : IAttackTactics
         _notBefore[buff.Skill] = now + RetryAfter;
         var cast = false;
         await Steps.StepAsync($"putting on {name}", async ct => cast = await _cast.AtSelfAsync(player, buff.Skill, "FightBuffs.BeforeAttack", ct).ConfigureAwait(false),
-            $"{name} is not round her, and the fight is on", cancellationToken).ConfigureAwait(false);
+            $"{name} is not round them, and the fight is on", cancellationToken).ConfigureAwait(false);
         if (!cast)
             return false;
         CombatLog.Line(_logger, $"{name} cast as the fight is on.");

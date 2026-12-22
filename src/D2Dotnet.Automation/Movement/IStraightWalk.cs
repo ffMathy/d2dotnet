@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Movement;
 /// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IStraightWalk"/></example>
 public interface IStraightWalk
 {
-    /// <summary>Runs straight at <paramref name="point"/>: true once there, or nearer; false when she did not move.</summary>
+    /// <summary>Runs straight at <paramref name="point"/>: true once there, or nearer; false when the character did not move.</summary>
     /// <param name="point">Where to.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken);

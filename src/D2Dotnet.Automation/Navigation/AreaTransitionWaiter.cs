@@ -22,14 +22,14 @@ namespace D2Dotnet.Automation.Navigation;
 public interface IAreaTransitionWaiter
 {
     /// <summary>
-    /// Until she leaves <paramref name="start"/> (or <paramref name="seconds"/> pass; a loading screen keeps it going).
-    /// With <paramref name="stillFor"/>: also over once she has stood still in the same spot that long with no loading
-    /// screen (a click that took her nowhere).
+    /// Until the character leaves <paramref name="start"/> (or <paramref name="seconds"/> pass; a loading screen keeps it going).
+    /// With <paramref name="stillFor"/>: also over once the character has stood still in the same spot that long with no loading
+    /// screen (a click that took their nowhere).
     /// </summary>
     Task WaitWhileInAsync(AreaId start, int seconds, double? stillFor = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Until the game says she is in <paramref name="area"/> (and its units have had a moment to load); false when
+    /// Until the game says the character is in <paramref name="area"/> (and its units have had a moment to load); false when
     /// <paramref name="seconds"/> pass first (a loading screen keeps it going).
     /// </summary>
     Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default);
@@ -46,7 +46,7 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
     private readonly ILogger _logger;
 
     /// <summary>Waits that read <paramref name="reader"/> and wait on <paramref name="clock"/>.</summary>
-    /// <param name="reader">Her area and spot, and the loading screen.</param>
+    /// <param name="reader">Their area and spot, and the loading screen.</param>
     /// <param name="clock">The waits and the times.</param>
     /// <param name="logger">Where the time each arrival took is written; null for nowhere.</param>
     public AreaTransitionWaiter(GameReader reader, IGameClock clock, ILogger<AreaTransitionWaiter>? logger = null)
@@ -58,7 +58,7 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
     }
 
     /// <summary>
-    /// The enemies near her: with any within 10, a click that has not set her off in 0.4 s has taken her nowhere, and she sees to
+    /// The enemies near them: with any within 10, a click that has not set them off in 0.4 s has taken their nowhere, and the character sees to
     /// them instead (null: the full time is waited whoever is there).
     /// </summary>
     public Lazy<MonsterQueries>? Monsters { get; init; }
@@ -69,8 +69,8 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
 
     // After a warp's click: until the player is out of the level, a loading screen (however long) not counting as
     // the click having failed (it was taken for one after 8 seconds, and the warp clicked again mid-load).
-    // Until she leaves the area (or the time is up). With stillFor: also over once she has stood still, in the same spot,
-    // that long with no loading screen: a click that took her nowhere (8 s waited for nothing, each time).
+    // Until the character leaves the area (or the time is up). With stillFor: also over once the character has stood still, in the same spot,
+    // that long with no loading screen: a click that took their nowhere (8 s waited for nothing, each time).
     /// <inheritdoc />
     public async Task WaitWhileInAsync(AreaId start, int seconds, double? stillFor = null, CancellationToken cancellationToken = default)
     {
@@ -92,13 +92,13 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
         }
     }
 
-    // How often a load is looked at: she moves on as soon as it is over, not up to a fifth of a second later.
+    // How often a load is looked at: the character moves on as soon as it is over, not up to a fifth of a second later.
     private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(25);
 
     // Without a loading screen seen, this long in the area before it counts: the screen may come a moment after the area.
     private static readonly TimeSpan Steady = TimeSpan.FromMilliseconds(150);
 
-    // The most waited for the level's units round her, and for a loading screen to come up at all.
+    // The most waited for the level's units round them, and for a loading screen to come up at all.
     private static readonly TimeSpan UnitsAtMost = TimeSpan.FromMilliseconds(300);
 
     // The last arrival waited out, so a second wait for the same load is none.
@@ -150,7 +150,7 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
             && !_reader.ReadMenus().LoadingScreen && _reader.ReadMainPlayer()?.Area == arrived.Area)
             return;
         var (start, deadline, loading, there) = (Now(), Now().AddSeconds(15), false, (DateTime?)null);
-        // (When, under the loading screen, her new level and its units could already be read: to tell the game's load from
+        // (When, under the loading screen, their new level and its units could already be read: to tell the game's load from
         // a flag that stays up after it, 4 to 6 s from a town portal to town on every trip, 17 December 2026.)
         (DateTime? Area, DateTime? Units, AreaId From) underScreen = (null, null, _reader.ReadMainPlayer()?.Area ?? AreaId.None);
         while (Now() < deadline)
@@ -175,14 +175,14 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
                     + $"{(underScreen.Units is { } u ? $"{(u - start).TotalMilliseconds:F0} ms" : "no time")}.");
                 return;
             }
-            // No loading screen: over once one had time to come up, sooner with her and the level's units there.
+            // No loading screen: over once one had time to come up, sooner with them and the level's units there.
             there = _reader.ReadMainPlayer() is { Area: not AreaId.None } ? there ?? Now() : null;
             if (Now() - start >= UnitsAtMost || (there is { } since && Now() - since >= Steady && UnitsThere()))
                 return;
         }
     }
 
-    // Until the level's units are read round her (300 ms were stood here whatever was there).
+    // Until the level's units are read round them (300 ms were stood here whatever was there).
     private async Task WaitForUnitsAsync(string why, CancellationToken cancellationToken)
     {
         var until = Now() + UnitsAtMost;
@@ -190,7 +190,7 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
             await _clock.DelayAsync(Poll, why, cancellationToken).ConfigureAwait(false);
     }
 
-    // An object or a monster (a townsperson) of the level she is in: close to her, so none left over from the last one.
+    // An object or a monster (a townsperson) of the level the character is in: close to them, so none left over from the last one.
     private bool UnitsThere() =>
         _reader.ReadMainPlayer() is { } me
         && (_reader.ReadObjects().Any(o => o.Position.DistanceTo(me.Position) < 80)

@@ -28,10 +28,10 @@ internal sealed class ReplaySource(Moment moment) : IGameReadSource
     /// <summary>The inventory in place of the moment's, or null.</summary>
     public Inventory? Inventory { get; set; }
 
-    /// <summary>Where she is (seed, difficulty, area) in place of the moment's, or null.</summary>
+    /// <summary>Where the character is (seed, difficulty, area) in place of the moment's, or null.</summary>
     public MapContext? Map { get; set; }
 
-    /// <summary>The players (her corpse among them) in place of the moment's, or null.</summary>
+    /// <summary>The players (their corpse among them) in place of the moment's, or null.</summary>
     public IReadOnlyList<PlayerUnit>? Players { get; set; }
 
     /// <summary>The monsters in place of the moment's, or null.</summary>

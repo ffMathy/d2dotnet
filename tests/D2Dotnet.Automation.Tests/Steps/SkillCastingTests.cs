@@ -16,8 +16,8 @@ public sealed class SkillCastingTests
     public void For_the_Sorceress_the_bind_list_is_the_list_bound_before()
     {
         // Bot.BindSkillKeys and the quests' town visit bound this list (Bot.cs:70, Quests.cs:916).
-        // (Stage 43's behaviour: commit: Frozen Armor, her buff, after the attacks; since 2026-12-14 Static Field, cast at last;
-        // since 2026-12-16 her wand's Lower Resist, at fire immunes.)
+        // (Stage 43's behaviour: commit: Frozen Armor, their buff, after the attacks; since 2026-12-14 Static Field, cast at last;
+        // since 2026-12-16 their wand's Lower Resist, at fire immunes.)
         // (Since 17 December 2026 Teleport and the tome first: the free keys go in this order.)
         var before = new[] { SkillId.Teleport, SkillId.TomeOfTownPortal }.Concat(D2Dotnet.Automation.Combat.SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress)).Append(SkillId.FrozenArmor).Append(SkillId.LowerResist).Append(SkillId.StaticField);
         Assert.Equal(before.Distinct(), D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(CharacterClass.Sorceress));

@@ -21,7 +21,7 @@ namespace D2Dotnet.Automation.Town;
 // HireWithSaleGold, and GearMercenary with its slots and the refused sets), moved verbatim with its comments. The statics
 // _refusedByMercenary and _refusedKinds are this service's state (one bot, one service: as long-lived as the statics); so
 // is NoHireUntil, the HireMercenary task's at stage 37. What the town visits and the field
-// keep of him (his kind, since when he stands beside her, Greiz's next entry, whether he is dead) is MercenaryState, the
+// keep of them (their kind, since when they stand beside them, Greiz's next entry, whether they are dead) is MercenaryState, the
 // routine's TownVisitState (the same object, so both see the same). The visit's _mercenaryWantsGold stays the visit's
 // (Activities.TownVisit's, one a visit): HireMercenary and HireWithSaleGold return it. The menu goes through the ShopService, the gold
 // out of the stash through the GoldService, the keys through IGameInput (VirtualKeys.Down and Return; Up here), the waits
@@ -30,15 +30,15 @@ namespace D2Dotnet.Automation.Town;
 // Proof) and ILegacyMercenary (travel, the acts reached, the difficulty, gold farming, the cursor's stow), is since stage 69
 // (step 14) the TownServiceRoles, the Traveler, the WaypointRegistry, the act's map and the IGoldRequests (Farming's
 // FundsRequests), the same calls in the same order. The log lines
-// go through [LoggerMessage] in the same words. Stage 42: the kind is her class's profile's MercenaryPlan on the difficulty
+// go through [LoggerMessage] in the same words. Stage 42: the kind is their class's profile's MercenaryPlan on the difficulty
 // played (KindFor's table is Profiles.Generic's, the Fire Sorceress's plan the same Act 2 Defensive guard throughout).
 // Stage 46: the hire is at the plan's town (MercenaryPlan.HireIn: Lut Gholein's Greiz for every build before, so the same
 // for them; the Rogue Encampment's Kashya for the War Cry Barbarian's Act 1 Fire Rogue), and a Rogue's kind is read from
-// the arrows he shoots (Fire Arrow or Cold Arrow), as a Rogue puts no aura on her.
+// the arrows they shoot (Fire Arrow or Cold Arrow), as a Rogue puts no aura on them.
 
 /// <summary>
-/// What the town visits and the field keep of the mercenary between visits: whether he is of the class's kind, since
-/// when he stands beside her, the next entry of Greiz's list to hire, and whether he is dead.
+/// What the town visits and the field keep of the mercenary between visits: whether they are of the class's kind, since
+/// when they stand beside them, the next entry of Greiz's list to hire, and whether they are dead.
 /// </summary>
 /// <remarks>
 /// TownChores' statics <c>_rightKind</c>, <c>_besideSince</c>, <c>_nextEntry</c> and <c>MercenaryDead</c>, moved at
@@ -47,44 +47,44 @@ namespace D2Dotnet.Automation.Town;
 /// </remarks>
 public class MercenaryState
 {
-    /// <summary>What the field showed of the mercenary's kind (null: not looked at yet since he was hired or brought back).</summary>
+    /// <summary>What the field showed of the mercenary's kind (null: not looked at yet since they were hired or brought back).</summary>
     public bool? RightMercenaryKind { get; set; }
 
-    /// <summary>Since when the mercenary stands beside her (<see cref="DateTime.MaxValue"/>: not beside her).</summary>
+    /// <summary>Since when the mercenary stands beside them (<see cref="DateTime.MaxValue"/>: not beside them).</summary>
     public DateTime MercenaryBesideSince { get; set; } = DateTime.MaxValue;
 
     /// <summary>The next entry of Greiz's list to hire when the kind was wrong, and how many were tried (at most four).</summary>
     public int NextHireEntry { get; set; }
 
     /// <summary>
-    /// Whether her mercenary is dead (null: not known yet), for the rows of a hireling's menu (Resurrect above Hire):
-    /// set when he dies, when one is seen alive, when a resurrection fails or succeeds, and when the hireling's list
+    /// Whether their mercenary is dead (null: not known yet), for the rows of a hireling's menu (Resurrect above Hire):
+    /// set when they die, when one is seen alive, when a resurrection fails or succeeds, and when the hireling's list
     /// opens on the Resurrect row's place (none dead).
     /// </summary>
     public bool? MercenaryDead { get; set; }
 
-    /// <summary>When he died in the field (null: not seen).</summary>
+    /// <summary>When they died in the field (null: not seen).</summary>
     public DateTime? MercenaryDiedAt { get; set; }
 
     /// <summary>
-    /// Whether, with him dead, she has had to leave a monster that none of her skills hurt: he is worth bringing back however
-    /// short his last life was. Cleared once he is back.
+    /// Whether, with them dead, the character has had to leave a monster that none of their skills hurt: they are worth bringing back however
+    /// short their last life was. Cleared once they are back.
     /// </summary>
     public bool NeededAgainstImmunes { get; set; }
 
     /// <summary>
-    /// Whether, with him dead, a boss is next: he is worth bringing back however short his last life was, when his price is
-    /// paid for. Cleared once he is back.
+    /// Whether, with them dead, a boss is next: they are worth bringing back however short their last life was, when their price is
+    /// paid for. Cleared once they are back.
     /// </summary>
     public bool NeededForBoss { get; set; }
 
-    /// <summary>His level when he was last seen alive (0: never seen); his resurrection costs by it.</summary>
+    /// <summary>Their level when they were last seen alive (0: never seen); their resurrection costs by it.</summary>
     public int LastLevel { get; set; }
 }
 
 /// <summary>
-/// The mercenary: which kind a class takes, hired or brought back in town, judged by his aura in the field, and geared
-/// with what she carries that he would do better with.
+/// The mercenary: which kind a class takes, hired or brought back in town, judged by their aura in the field, and geared
+/// with what the character carries that they would do better with.
 /// </summary>
 public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenaryKindCheck
 {
@@ -114,9 +114,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     private readonly ICharacterProfileProvider _profiles;
 
     // Items the mercenary would not wear (its affixes ask a higher level than the base item's), and the kinds of them at
-    // his level: not offered again, nor bought for him. The items by their unit id, which is the game's: game-scoped,
+    // their level: not offered again, nor bought for them. The items by their unit id, which is the game's: game-scoped,
     // forgotten with each new game (a unit id of the old game is another item in the new one, which was never offered
-    // to him; behaviour commit of stage 39). The kinds at his level hold across games and stay.
+    // to them; behaviour commit of stage 39). The kinds at their level hold across games and stay.
     private readonly HashSet<UnitId> _refusedByMercenary = [];
     private readonly HashSet<(ItemId, int)> _refusedKinds = [];
 
@@ -128,14 +128,14 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// <param name="shops">The hireling's menu and the purse.</param>
     /// <param name="gold">The gold taken out of the stash for a hire.</param>
     /// <param name="inventory">The inventory panel.</param>
-    /// <param name="rules">What an item is worth to him.</param>
-    /// <param name="state">What the visits and the field keep of him (the routine's TownVisitState).</param>
-    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="rules">What an item is worth to them.</param>
+    /// <param name="state">What the visits and the field keep of them (the routine's TownVisitState).</param>
+    /// <param name="roles">The roles that were the SampleBot's (them, the town, what the character carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="traveler">The travel to the hireling's town and back (made late: the travel's legs talk to NPCs and fight on the way).</param>
-    /// <param name="waypoints">The acts she has been in (their towns reached), in this difficulty.</param>
+    /// <param name="waypoints">The acts the character has been in (their towns reached), in this difficulty.</param>
     /// <param name="funds">Gold farming asked for, when the hire or the resurrection cannot be paid.</param>
     /// <param name="logger">The log lines.</param>
-    /// <param name="profiles">Her class's profile, whose mercenary plan names his kind (the built-in ones when null).</param>
+    /// <param name="profiles">Their class's profile, whose mercenary plan names their kind (the built-in ones when null).</param>
     public MercenaryService(GameReader reader, IGameClock clock, IGameInput input, Func<KeyBindings> keys, ShopService shops, GoldService gold,
         InventoryPanel inventory, GearEvaluator rules, MercenaryState state, TownServiceRoles roles, Lazy<ITraveler> traveler,
         IWaypointRegistry waypoints, IGoldRequests funds,
@@ -161,21 +161,21 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
 
-    /// <summary>What the visits and the field keep of him.</summary>
+    /// <summary>What the visits and the field keep of them.</summary>
     public MercenaryState State { get; }
 
     /// <summary>No hire tried before this (after one failed).</summary>
     public DateTime NoHireUntil { get; set; } = DateTime.MinValue;
 
-    /// <summary>Whether he was dead when the bot last ran; null: not remembered.</summary>
+    /// <summary>Whether they were dead when the bot last ran; null: not remembered.</summary>
     public MercenaryDeathRecord? Deaths { get; init; }
 
     private DateTime UtcNow => _clock.Time.GetUtcNow().UtcDateTime;
 
-    /// <summary>True when the mercenary refused an item of the kind at his level: none bought for him.</summary>
+    /// <summary>True when the mercenary refused an item of the kind at their level: none bought for them.</summary>
     public bool IsRefusedKind(ItemId item, int level) => _refusedKinds.Contains((item, level));
 
-    /// <summary>True when the mercenary refused the item: not offered to him again (this game).</summary>
+    /// <summary>True when the mercenary refused the item: not offered to them again (this game).</summary>
     public bool Refused(UnitId item) => _refusedByMercenary.Contains(item);
 
     /// <summary>The items refused by their unit id forgotten (a new game: its unit ids are other items).</summary>
@@ -185,8 +185,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         (_enteredAt, _noneFollows, _seenThisGame) = (UtcNow, false, false);
     }
 
-    // When she came into this game, and whether none was seen following her once the game had time to show him: in the
-    // same game he comes only by a hire or a resurrection, so he is not waited for again. (Run3608, 19 December 2026: the
+    // When the character came into this game, and whether none was seen following them once the game had time to show them: in the
+    // same game they come only by a hire or a resurrection, so they are not waited for again. (Run3608, 19 December 2026: the
     // Warlock, who never hired one, stood 5 s at each visit, two in one game, for one who was never there.)
     private DateTime _enteredAt = DateTime.MinValue;
     private bool _noneFollows, _seenThisGame;
@@ -213,14 +213,14 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // mercenary for nearly every build; Holy Freeze (Defensive, Nightmare) the safe choice for a caster who stays back,
     // Might (Offensive) for those who fight up close. (Stage 42 of the architecture's migration: the profile's MercenaryPlan holds
     // it, Profiles.Generic the old class table: a Sorceress or a Necromancer the Defensive guard, the others the Offensive.)
-    /// <summary>The kind of mercenary her class's profile takes on <paramref name="difficulty"/>.</summary>
+    /// <summary>The kind of mercenary their class's profile takes on <paramref name="difficulty"/>.</summary>
     public MercenaryKind KindFor(CharacterClass characterClass, Difficulty difficulty) => _profiles.For(characterClass).Mercenary.For(difficulty);
 
     /// <summary>
-    /// A Rogue's kind (Act 1: Fire Arrow or Cold Arrow) by the arrows he shoots: true when one of his element flies by him
+    /// A Rogue's kind (Act 1: Fire Arrow or Cold Arrow) by the arrows they shoot: true when one of their element flies by them
     /// (within <paramref name="within"/>), false when one of the other's does, null when neither does (not shooting yet).
     /// Not a Rogue: false (another act's mercenary is not of an Act 1 kind). (Stage 46 of the architecture's migration: a Rogue puts
-    /// no aura on her, so <see cref="IsKind"/> cannot tell; her own arrows are not hers to count, a Barbarian shoots none.)
+    /// no aura on them, so <see cref="IsKind"/> cannot tell; their own arrows are not theirs to count, a Barbarian shoots none.)
     /// </summary>
     public static bool? IsRogueKind(Monster mercenary, IEnumerable<Missile> missiles, MercenaryKind kind, double within = 5)
     {
@@ -244,7 +244,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     }
 
     // Not an arrow that may be another's: an Amazon's own, or that of an archer near who shoots the same (monstats.txt).
-    internal static bool MayBeHis(Missile missile, MainPlayer player, MissileHazards table, IEnumerable<Monster> monsters)
+    internal static bool MayBeTheir(Missile missile, MainPlayer player, MissileHazards table, IEnumerable<Monster> monsters)
     {
         if (missile.Name is not { } name)
             return false;
@@ -261,13 +261,13 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         _ => null,
     };
 
-    /// <summary>True for a kind hired in Act 1 (a Rogue), whose kind shows in his arrows, not in an aura.</summary>
+    /// <summary>True for a kind hired in Act 1 (a Rogue), whose kind shows in their arrows, not in an aura.</summary>
     public static bool IsRogue(MercenaryKind kind) => kind == MercenaryKind.Act1Fire;
 
-    // True when the mercenary by her is of the kind: by the aura state it puts on her (Holy Freeze puts none on her:
+    // True when the mercenary by them is of the kind: by the aura state it puts on them (Holy Freeze puts none on them:
     // then neither of the Nightmare guard's others, Might or Thorns). Only out of town: auras do nothing in town (four
     // were hired in a row there, each "not of the kind", none with any aura).
-    /// <summary>True when the auras on her say the mercenary beside her is of <paramref name="kind"/> on <paramref name="difficulty"/>.</summary>
+    /// <summary>True when the auras on their say the mercenary beside them is of <paramref name="kind"/> on <paramref name="difficulty"/>.</summary>
     public static bool IsKind(MainPlayer player, MercenaryKind kind, Difficulty difficulty)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -280,14 +280,14 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     }
 
     /// <summary>
-    /// Out of town, with the mercenary beside her (within 6) for two seconds: whether he is of the class's kind, read
-    /// from her aura states and kept until the next hire (the town visit swaps a wrong one). Cheap; called often.
+    /// Out of town, with the mercenary beside them (within 6) for two seconds: whether they are of the class's kind, read
+    /// from their aura states and kept until the next hire (the town visit swaps a wrong one). Cheap; called often.
     /// </summary>
     public void CheckMercenaryKind()
     {
         if (State.RightMercenaryKind is not null)
         {
-            // (Known: only his level kept, for his price should he die.)
+            // (Known: only their level kept, for their price should they die.)
             if (UtcNow - _levelReadAt >= TimeSpan.FromSeconds(10))
             {
                 _levelReadAt = UtcNow;
@@ -312,47 +312,47 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         if (UtcNow - State.MercenaryBesideSince < TimeSpan.FromSeconds(2))
             return;
         var kind = KindFor(player.Class, _roles.Act.Act.Difficulty);
-        // Another act's hireling is not of the kind, whatever his aura: by his class (monstats' hireling rows). (A Rogue puts no
-        // aura on her, so an Act 2 kind waited for one and was never judged: Sereth kept her Rogue through Act 2, and he died
+        // Another act's hireling is not of the kind, whatever their aura: by their class (monstats' hireling rows). (A Rogue puts no
+        // aura on them, so an Act 2 kind waited for one and was never judged: Sereth kept their Rogue through Act 2, and they died
         // at every try for Radament, run3736-3740, 20 December 2026.)
         if (HirelingOf(kind) is { } hireling && beside.Class != hireling)
         {
             RememberKind(State.RightMercenaryKind = false);
-            Log(_logger, $"The mercenary is not {kind} (a {beside.Class}, not a {hireling}): swapped at the next town visit with {SwapGold:N0} gold, his gear taken off first.");
+            Log(_logger, $"The mercenary is not {kind} (a {beside.Class}, not a {hireling}): swapped at the next town visit with {SwapGold:N0} gold, their gear taken off first.");
             return;
         }
 
-        // (Stage 46: a Rogue by his arrows, once he shoots; not judged before.)
+        // (Stage 46: a Rogue by their arrows, once they shoot; not judged before.)
         if (IsRogue(kind))
         {
-            if (IsRogueKind(beside, _reader.ReadMissiles().Where(m => MayBeHis(m, player, _reader.Database.MissileHazards, _reader.ReadMonsters())), kind) is not { } rogue)
+            if (IsRogueKind(beside, _reader.ReadMissiles().Where(m => MayBeTheir(m, player, _reader.Database.MissileHazards, _reader.ReadMonsters())), kind) is not { } rogue)
                 return;
             RememberKind(State.RightMercenaryKind = rogue);
             Log(_logger, rogue
-                ? $"The mercenary is {kind} (his arrows are of its element)."
-                : $"The mercenary is not {kind} (a {beside.Class} whose arrows are not of its element): swapped at the next town visit only if he wears nothing.");
+                ? $"The mercenary is {kind} (their arrows are of its element)."
+                : $"The mercenary is not {kind} (a {beside.Class} whose arrows are not of its element): swapped at the next town visit only if they wear nothing.");
             return;
         }
 
-        // No Act 2 aura on her at all (stunned, or his aura not reached her yet: "states Stunned, Warmth, FireMastery,
-        // Alignment" judged one wrong and he was swapped, his gear lost): not judged now.
+        // No Act 2 aura on them at all (stunned, or their aura not reached them yet: "states Stunned, Warmth, FireMastery,
+        // Alignment" judged one wrong and they were swapped, their gear lost): not judged now.
         if (_roles.Act.Act.Difficulty != Difficulty.Nightmare
             && !player.HasState(StateId.Defiance) && !player.HasState(StateId.Prayer) && !player.HasState(StateId.BlessedAim))
             return;
         RememberKind(State.RightMercenaryKind = IsKind(player, kind, _roles.Act.Act.Difficulty));
         Log(_logger, State.RightMercenaryKind.Value
             ? $"The mercenary is {kind} (states {string.Join(", ", player.States)})."
-            : $"The mercenary is not {kind} (states {string.Join(", ", player.States)}): swapped at the next town visit with {SwapGold:N0} gold, his gear taken off first.");
+            : $"The mercenary is not {kind} (states {string.Join(", ", player.States)}): swapped at the next town visit with {SwapGold:N0} gold, their gear taken off first.");
     }
 
     // ---- The hire ----
 
-    /// <summary>Whether her mercenary, known to be dead, waits for more gold than she has.</summary>
-    public bool WaitsForGold() => State.MercenaryDead == true && WorthBringingBack(_shops.Purse()) && WaitsForGold(Hired(), true, _shops.Purse(), GoldForHim());
+    /// <summary>Whether their mercenary, known to be dead, waits for more gold than the character has.</summary>
+    public bool WaitsForGold() => State.MercenaryDead == true && WorthBringingBack(_shops.Purse()) && WaitsForGold(Hired(), true, _shops.Purse(), GoldForThem());
 
     /// <summary>
     /// Whether a mercenary known to be dead waits for the gold: less of it (<paramref name="gold"/>, carried and stashed)
-    /// than <paramref name="atMost"/>, the most his resurrection can cost.
+    /// than <paramref name="atMost"/>, the most their resurrection can cost.
     /// </summary>
     public static bool WaitsForGold(bool hired, bool dead, int gold, int atMost) => !hired && dead && gold < atMost;
 
@@ -363,13 +363,13 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         Failed,
     }
 
-    // A dead one brought back, its gear with it, by the first of the menu's rows that does it. He is paid from what she
+    // A dead one brought back, its gear with it, by the first of the menu's rows that does it. They are paid from what the character
     // carries and the stash's personal tab, as the shops are: gold is fetched first only from the shared pages; when it
-    // fails all the same with less carried than it can cost, all of it is taken out and he is asked once more.
+    // fails all the same with less carried than it can cost, all of it is taken out and they are asked once more.
     private async Task<Revival> ResurrectAsync(GameUi ui, MonsterId reviver, int[] rows, CancellationToken cancellationToken)
     {
         await _roles.Bus.InvokeAsync(new BringGoldWithinReach(ResurrectionCostAtMost()), cancellationToken).ConfigureAwait(false);
-        // (He was there all along, only read late: in a game just entered.)
+        // (They were there all along, only read late: in a game just entered.)
         if (Hired())
         {
             State.MercenaryDead = false;
@@ -384,7 +384,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                 await _shops.ChooseOptionByKeysAsync(reviver, () => Hired() || ListOpen(), settle: 2, option: row, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (Hired())
                 {
-                    // (The gold goes down a moment after he stands there: run2613 logged "for 0 gold", the panel
+                    // (The gold goes down a moment after they stand there: run2613 logged "for 0 gold", the panel
                     // showing 30,279 then 7,599 gold, 22,680 paid. Waited for, a second at most, for the log.)
                     await WaitAsync(() => GoldService.WithinReach(_reader.ReadInventory()) != before, 1, cancellationToken).ConfigureAwait(false);
                     var paid = before - GoldService.WithinReach(_reader.ReadInventory());
@@ -416,18 +416,18 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // What gold is asked for.
     private const string ForHire = "a mercenary", ForResurrection = "the mercenary's resurrection";
 
-    // He is there: no gold farmed for him any more.
+    // They are there: no gold farmed for them any more.
     private void MercenaryBought()
     {
         _funds.Bought(ForResurrection);
         _funds.Bought(ForHire);
     }
 
-    // Hired, looked at until 5 s into the game (true as soon as he is seen): a living one is not read at once in a new game.
+    // Hired, looked at until 5 s into the game (true as soon as they are seen): a living one is not read at once in a new game.
     private async Task<bool> HiredSettledAsync(CancellationToken cancellationToken = default)
     {
-        // (Known dead: nobody to wait for. It was 5 s standing at every visit of the farming for his own gold.)
-        // (One seen in this game may be a moment behind her after a portal or a waypoint: waited for in full.)
+        // (Known dead: nobody to wait for. It was 5 s standing at every visit of the farming for their own gold.)
+        // (One seen in this game may be a moment behind them after a portal or a waypoint: waited for in full.)
         var left = State.MercenaryDead == true || _noneFollows ? TimeSpan.Zero : _seenThisGame ? ShowsWithin : _enteredAt + ShowsWithin - UtcNow;
         var asked = UtcNow;
         if (!await _clock.UntilAsync(Hired, left < TimeSpan.Zero ? TimeSpan.Zero : left, "TownChores.HiredSettled", cancellationToken).ConfigureAwait(false))
@@ -439,89 +439,89 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // (How long a living one takes to show is the measure of ShowsWithin: one died unseen in the Jail and the town waited
         // the 5 s in full, run3666 21:39:19-24, 19 December 2026.)
         if (UtcNow - asked is { TotalMilliseconds: > 100 } late)
-            Log(_logger, $"The mercenary showed {late.TotalMilliseconds:F0} ms after he was looked for ({(UtcNow - _enteredAt).TotalMilliseconds:F0} ms into the game).");
+            Log(_logger, $"The mercenary showed {late.TotalMilliseconds:F0} ms after they were looked for ({(UtcNow - _enteredAt).TotalMilliseconds:F0} ms into the game).");
 
         (State.MercenaryDead, _noneFollows, _seenThisGame) = (false, false, true);
         return true;
     }
 
-    // How long into a game a mercenary who follows her may still not be read. (A cap: the game tells nothing of one coming.)
+    // How long into a game a mercenary who follows them may still not be read. (A cap: the game tells nothing of one coming.)
     private static readonly TimeSpan ShowsWithin = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// The most resurrecting the mercenary can cost: the game's min(int(level * level / 2) * 15, 50,000) at his level,
-    /// which is never above hers (9,180 at 35, 9,720 at 36, 10,830 at 38, 22,680 at 55: the logs and Kashya's menu).
+    /// The most resurrecting the mercenary can cost: the game's min(int(level * level / 2) * 15, 50,000) at their level,
+    /// which is never above theirs (9,180 at 35, 9,720 at 36, 10,830 at 38, 22,680 at 55: the logs and Kashya's menu).
     /// </summary>
     // The last price paid, the measure before, was learnt only once one was paid, and from the carried gold, which the
     // game spares by drawing on the stash ("for 0 gold"): the farm stopped at 12,000 and the visit failed on "You do not
     // have enough gold for that" with 10,254 against 22,680 (run2107 and run2254, Kashya).
     public int ResurrectionCostAtMost()
     {
-        // His level when last seen, one more for what he may have gained since; hers (the most he reaches) when never seen.
-        // (By hers, 17, his price was taken for 2,160 and gold farming chosen for it; Greiz brought her level-3 Rogue back for
+        // Their level when last seen, one more for what they may have gained since; theirs (the most they reach) when never seen.
+        // (By theirs, 17, their price was taken for 2,160 and gold farming chosen for it; Greiz brought their level-3 Rogue back for
         // 90, run3749 23:50:36-23:51:14, 20 December 2026.)
-        var hers = _roles.Player.Player().Level;
-        var level = State.LastLevel > 0 ? Math.Min(hers, State.LastLevel + 1) : hers;
+        var character = _roles.Player.Player().Level;
+        var level = State.LastLevel > 0 ? Math.Min(character, State.LastLevel + 1) : character;
         // (The game's own numbers, from hireling.txt; the hand-typed ones only when the table is not there.)
         return (_hirelings ??= new Hirelings(_reader.Database)).ResurrectionCostAtMost(level) ?? ResurrectionCostAtMost(level);
     }
 
     private Hirelings? _hirelings;
 
-    /// <summary>The most resurrecting the mercenary can cost with her at <paramref name="level"/>, by the numbers of the game's hireling.txt (15, 2 and 50,000).</summary>
+    /// <summary>The most resurrecting the mercenary can cost with them at <paramref name="level"/>, by the numbers of the game's hireling.txt (15, 2 and 50,000).</summary>
     /// <remarks>Without the game's tables; the instance's <see cref="ResurrectionCostAtMost()"/> reads them (<see cref="Hirelings.ResurrectionCostAtMost"/>).</remarks>
     public static int ResurrectionCostAtMost(int level) => Math.Min(level * level / 2 * 15, 50_000);
 
-    /// <summary>The gold kept for something better than him (the base of her own weapon); null: none.</summary>
+    /// <summary>The gold kept for something better than them (the base of their own weapon); null: none.</summary>
     public Func<int>? GoldKept { get; init; }
 
-    // What he costs at most, with what is kept for her own weapon: a few thousand for a runeword's base come before his 30,000.
-    // (Not when a boss waits for him (State.NeededForBoss): with 6,752 gold and his 3,000, the 13,377 kept for her weapon sent
+    // What they cost at most, with what is kept for their own weapon: a few thousand for a runeword's base come before their 30,000.
+    // (Not when a boss waits for them (State.NeededForBoss): with 6,752 gold and their 3,000, the 13,377 kept for their weapon sent
     // a Barbarian gold farming for 16,377 before Kurast, run3698 03:07:36, 20 December 2026.)
-    // With the upkeep always (repairs and a belt of potions): paid for him without it, she is farmed for it at once.
-    private int GoldForHim() => ResurrectionCostAtMost() + UpkeepKept() + (State.NeededForBoss ? 0 : GoldKept?.Invoke() ?? 0);
+    // With the upkeep always (repairs and a belt of potions): paid for them without it, the character is farmed for it at once.
+    private int GoldForThem() => ResurrectionCostAtMost() + UpkeepKept() + (State.NeededForBoss ? 0 : GoldKept?.Invoke() ?? 0);
 
-    /// <summary>The gold a town visit needs (repairs and a belt of potions), kept back from him even before a boss; null: none.</summary>
+    /// <summary>The gold a town visit needs (repairs and a belt of potions), kept back from them even before a boss; null: none.</summary>
     public Func<int>? Upkeep { get; init; }
 
     private int UpkeepKept() => Upkeep?.Invoke() ?? 0;
 
-    // (Nightmare, level 64, 2026-12-14: 30,720 gold for a life of 15, 52, 15 and then 2 minutes, where she earned some 3,000
-    // a minute: ten minutes pay for him. At 12:23 the two minutes left her 27,000, too little for her own weapon.)
+    // (Nightmare, level 64, 2026-12-14: 30,720 gold for a life of 15, 52, 15 and then 2 minutes, where the character earned some 3,000
+    // a minute: ten minutes pay for them. At 12:23 the two minutes left their 27,000, too little for their own weapon.)
     private static readonly TimeSpan WorthALife = TimeSpan.FromMinutes(10), ForgottenAfter = TimeSpan.FromHours(1);
 
     /// <summary>
-    /// Whether a dead mercenary is worth his price with this much gold: yes, but after a life of under ten minutes only when
-    /// as much again (and what is kept for her weapon) stays with her; an hour after that death he is tried again.
+    /// Whether a dead mercenary is worth their price with this much gold: yes, but after a life of under ten minutes only when
+    /// as much again (and what is kept for their weapon) stays with them; an hour after that death they are tried again.
     /// </summary>
-    /// <param name="gold">Her gold, carried and stashed.</param>
-    // (His need first: with him dead after a life of under ten minutes, Baal's waves in Nightmare had Doom Knights immune to
-    // her fire stand on her until she left the game, round after round, her experience a minute down from 307,000 to 120,000,
+    /// <param name="gold">Their gold, carried and stashed.</param>
+    // (Their need first: with them dead after a life of under ten minutes, Baal's waves in Nightmare had Doom Knights immune to
+    // their fire stand on them until the character left the game, round after round, their experience a minute down from 307,000 to 120,000,
     // run2875 to run2877, 16 December 2026.)
     public bool WorthBringingBack(int gold) =>
         State.NeededAgainstImmunes || State.NeededForBoss
-        // (One of the wrong kind, dead, with the gold for the swap after: brought back, so that his gear comes off for the
-        // next one, not lost with him. Sereth's Defiance guard died at 06:44 with a Bardiche, a Blood Helm and a set Chain
-        // Mail, and stayed dead with 14,470 gold: "he lived less than 10 minutes"; run3766, 21 December 2026. One of no known
-        // kind too, in gear, with that gold: brought back, his kind is seen.)
+        // (One of the wrong kind, dead, with the gold for the swap after: brought back, so that their gear comes off for the
+        // next one, not lost with them. Sereth's Defiance guard died at 06:44 with a Bardiche, a Blood Helm and a set Chain
+        // Mail, and stayed dead with 14,470 gold: "they lived less than 10 minutes"; run3766, 21 December 2026. One of no known
+        // kind too, in gear, with that gold: brought back, their kind is seen.)
         || (KnownKind() == false || KnownKind() is null && _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary))
            && gold >= ResurrectionCostAtMost() + SwapGold
         || Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is not { Died: { } died } life
-        || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter || gold >= ResurrectionCostAtMost() + GoldForHim();
+        || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter || gold >= ResurrectionCostAtMost() + GoldForThem();
 
-    // The gold she keeps for a swap of a mercenary of the wrong kind: a new hire and his first resurrections.
+    // The gold the character keeps for a swap of a mercenary of the wrong kind: a new hire and theirs first resurrections.
     private const int SwapGold = 10_000;
 
-    /// <summary>Where his kind is kept between runs of the bot (a dead one's kind cannot be seen); none: this run only.</summary>
+    /// <summary>Where their kind is kept between runs of the bot (a dead one's kind cannot be seen); none: this run only.</summary>
     public Persistence.IPersistentStore? Store { get; init; }
 
-    /// <summary>Moves things in her bag for room (null: only a place already free is used).</summary>
+    /// <summary>Moves things in their bag for room (null: only a place already free is used).</summary>
     public ItemMover? Mover { get; init; }
 
     private Persistence.StoreKey KindKey() =>
         Persistence.StoreKey.ForCharacterDifficulty("mercenary-kind", _roles.Player.Player().Name, _roles.Act.Act.Difficulty);
 
-    // His kind as seen in the field, kept for the next run: a swap of the bot found him dead and of no known kind, and the
+    // Their kind as seen in the field, kept for the next run: a swap of the bot found them dead and of no known kind, and the
     // wrong one was kept (run3766, 21 December 2026). Null: none seen since the last hire.
     private void RememberKind(bool? right)
     {
@@ -539,42 +539,42 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     private bool Hired()
     {
-        if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is not { } him)
+        if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is not { } them)
             return false;
-        if (him.GetStat(StatId.Level) is > 0 and var level)
+        if (them.GetStat(StatId.Level) is > 0 and var level)
             State.LastLevel = level;
         return true;
     }
 
     /// <summary>
-    /// Why she goes to town before a boss to bring her mercenary back: he is dead, and his resurrection is paid for and worth
-    /// it (<see cref="WorthBringingBack"/>); null when he lives or waits for gold.
+    /// Why the character goes to town before a boss to bring their mercenary back: they are dead, and their resurrection is paid for and worth
+    /// it (<see cref="WorthBringingBack"/>); null when they live or wait for gold.
     /// </summary>
-    // (His death at 15:12 was left as it was, and the Infector of Souls' Venom Lords were all on the Warlock alone at 15:35:
+    // (Their death at 15:12 was left as it was, and the Infector of Souls' Venom Lords were all on the Warlock alone at 15:35:
     // cursed, 103 life a second, four rejuvenations in three seconds and out of the game; Chaos Sanctuary, 19 December 2026.
     // The guides keep the mercenary alive through Act 4: Maxroll's and Icy Veins' levelling guides.)
-    // (Not weighed by his last life before a boss: a Barbarian fought Duriel alone five times in a row, each time driven to
-    // town with Duriel at half his life, "the mercenary stays dead for now: he lived less than 10 minutes" with 8,664 gold
-    // and the 3,000 of his price, run3695-3696 02:26-02:33, 20 December 2026.)
-    // (Not again when he died again on the way since the last trip for him before a boss: Radament's door sent Sereth to town
-    // for him at every try, and he died in the Sewers before she was back each time, run3739-3740 22:34-22:44, 20 December
-    // 2026. Within WorthALife of that trip she fights the boss without him; after it, he is worth a trip again.)
+    // (Not weighed by their last life before a boss: a Barbarian fought Duriel alone five times in a row, each time driven to
+    // town with Duriel at half their life, "the mercenary stays dead for now: they lived less than 10 minutes" with 8,664 gold
+    // and the 3,000 of their price, run3695-3696 02:26-02:33, 20 December 2026.)
+    // (Not again when they died again on the way since the last trip for them before a boss: Radament's door sent Sereth to town
+    // for them at every try, and they died in the Sewers before the character was back each time, run3739-3740 22:34-22:44, 20 December
+    // 2026. Within WorthALife of that trip the character fights the boss without them; after it, they are worth a trip again.)
     public string? BringBackBeforeBoss()
     {
-        // (With the upkeep kept, and not within WorthALife of his last resurrection, a trip for a boss or not: Sereth paid
-        // 5,070 for him at a town visit at 05:46:47, he died as they came out of her portal 8 from Diablo, she paid 5,070 again
+        // (With the upkeep kept, and not within WorthALife of their last resurrection, a trip for a boss or not: Sereth paid
+        // 5,070 for them at a town visit at 05:46:47, they died as they came out of their portal 8 from Diablo, the character paid 5,070 again
         // at 05:47:26, and was sent gold farming for repairs and potions, run3764, 21 December 2026.)
         if (State.MercenaryDead != true || Hired() || _shops.Purse() < ResurrectionCostAtMost() + UpkeepKept())
             return null;
         if (UtcNow - _lastTripForBoss < WorthALife)
         {
-            Log(_logger, $"Her mercenary died again since he was brought back {(UtcNow - _lastTripForBoss).TotalMinutes:F0} min ago: the boss without him.");
+            Log(_logger, $"Their mercenary died again since they were brought back {(UtcNow - _lastTripForBoss).TotalMinutes:F0} min ago: the boss without them.");
             return null;
         }
 
         State.NeededForBoss = true;
         _lastTripForBoss = UtcNow;
-        return $"her mercenary is dead, and his resurrection ({ResurrectionCostAtMost():N0} gold at most) is paid for";
+        return $"their mercenary is dead, and their resurrection ({ResurrectionCostAtMost():N0} gold at most) is paid for";
     }
 
     private DateTime _lastTripForBoss = DateTime.MinValue;
@@ -638,12 +638,12 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     // ---- The gear ----
 
-    /// <summary>The best outfit for him of what he wears and what she leaves; null: each item against what he wears in its place.</summary>
+    /// <summary>The best outfit for them of what they wear and what the character leaves; null: each item against what they wear in its place.</summary>
     public OutfitPlanner? Outfits { get; init; }
 
     /// <summary>
-    /// Everything the mercenary wears taken off into her bag (his panel and the inventory open, each piece clicked off its slot
-    /// and stowed), before he is swapped for another: the new one is geared again from it. False when a piece would not come
+    /// Everything the mercenary wears taken off into their bag (their panel and the inventory open, each piece clicked off its slot
+    /// and stowed), before they are swapped for another: the new one is geared again from it. False when a piece would not come
     /// off or found no room.
     /// </summary>
     internal async Task<bool> StripMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
@@ -659,8 +659,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         {
             foreach (var piece in _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList())
             {
-                // Room for it made in her bag before it comes off (things in it moved where that is what it takes), or it stays on
-                // him and he is not swapped: what comes off with no room goes to the ground. (The parking counted on her bag laid
+                // Room for it made in their bag before it comes off (things in it moved where that is what it takes), or it stays on
+                // them and they are not swapped: what comes off with no room goes to the ground. (The parking counted on their bag laid
                 // out anew, the strip put the Bardiche only where it already fitted, and dropped it and a Large Charm in the
                 // Rogue Encampment, run3772 10:29:11-10:29:12, 21 December 2026.)
                 var (width, height) = ItemGrid.SizeOf(piece);
@@ -669,7 +669,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                     : Items.Packing.ItemPacking.PlaceInBag([.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory)], width, height);
                 if (room is null)
                 {
-                    _roles.Proof.Failure($"No room in her bag for the mercenary's {piece.Class}: he is not swapped.");
+                    _roles.Proof.Failure($"No room in their bag for the mercenary's {piece.Class}: they are not swapped.");
                     return false;
                 }
 
@@ -677,18 +677,18 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                 ui.ClickLeftPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
                 if (!await WaitAsync(() => OnCursor()?.Id == piece.Id, 2, cancellationToken).ConfigureAwait(false))
                 {
-                    _roles.Proof.Failure($"Could not take {piece.Class} off the mercenary before swapping him.");
+                    _roles.Proof.Failure($"Could not take {piece.Class} off the mercenary before swapping them.");
                     return false;
                 }
 
                 await _roles.Stower.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (OnCursor() is not null)
                 {
-                    _roles.Proof.Failure($"No room for the mercenary's {piece.Class}: he is not swapped.");
+                    _roles.Proof.Failure($"No room for the mercenary's {piece.Class}: they are not swapped.");
                     return false;
                 }
 
-                Log(_logger, $"Took {piece.Quality} {piece.Class} off the mercenary before swapping him.");
+                Log(_logger, $"Took {piece.Quality} {piece.Class} off the mercenary before swapping them.");
             }
 
             return true;
@@ -715,11 +715,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             var wears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
             var player = _roles.Player.Player();
             var equipped = Equipped();
-            // (With the whole outfits weighed: what his best one has, of what he wears and what she carries and leaves him.)
-            var his = Outfits?.BestForMercenary(mercenary, player, [.. inventory.Items.Where(i => !_refusedByMercenary.Contains(i.Id)
+            // (With the whole outfits weighed: what their best one has, of what they wear and what the character carries and leaves them.)
+            var them = Outfits?.BestForMercenary(mercenary, player, [.. inventory.Items.Where(i => !_refusedByMercenary.Contains(i.Id)
                 && i.Location is ItemLocation.Equipped or ItemLocation.Inventory or ItemLocation.Mercenary)]);
             var upgrade = Carried()
-                .Where(i => his?.Holds(i.Id) ?? (_rules.IsMercenaryUpgrade(i, mercenary, wears) && !_rules.IsUpgrade(i, player, equipped) && !_refusedByMercenary.Contains(i.Id)))
+                .Where(i => them?.Holds(i.Id) ?? (_rules.IsMercenaryUpgrade(i, mercenary, wears) && !_rules.IsUpgrade(i, player, equipped) && !_refusedByMercenary.Contains(i.Id)))
                 .MaxBy(i => _rules.MercenaryScore(i) ?? 0);
             if (upgrade is null)
                 return;
@@ -740,7 +740,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             ui.ClickLeftPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
             if (!await WaitAsync(() => _reader.ReadInventory().Items.Any(i => i.Id == upgrade.Id && i.Location == ItemLocation.Mercenary), 2, cancellationToken).ConfigureAwait(false))
             {
-                // (An affix that is not known asks for more than was read: not offered to him again until he has gained a level.)
+                // (An affix that is not known asks for more than was read: not offered to them again until they have gained a level.)
                 _roles.Proof.Failure($"The mercenary would not wear {upgrade.Class}; putting it back.");
                 _refusedByMercenary.Add(upgrade.Id);
                 if (OnCursor()?.Id == upgrade.Id)

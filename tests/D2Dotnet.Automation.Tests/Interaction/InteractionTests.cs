@@ -24,7 +24,7 @@ namespace D2Dotnet.Automation.Tests.Interaction;
 /// Stage 33 of the architecture's migration: the objects, the NPCs, the cinematics, the pick-up and its policy, the chests and
 /// shrines, and the town trips they start (Interaction.ObjectInteractor, NpcInteractor, Cinematics, LootCollector,
 /// DefaultPickupPolicy, ShrineUser; Town.TownTripCheck; Items.InventoryRoom), over a game read from settable parts, a
-/// clock whose waits move a fake time on and the seams recorded. Nothing walks: what is used stands beside her.
+/// clock whose waits move a fake time on and the seams recorded. Nothing walks: what is used stands beside them.
 /// </summary>
 public sealed partial class InteractionTests
 {
@@ -71,7 +71,7 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
-    public void What_is_worth_it_is_asked_with_her_gold_carried_and_stashed_her_gear_and_her_mercenarys()
+    public void What_is_worth_it_is_asked_with_their_gold_carried_and_stashed_their_gear_and_their_mercenarys()
     {
         var rules = new Rules();
         int? gold = null;
@@ -86,7 +86,7 @@ public sealed partial class InteractionTests
         var mercenaryHelm = new Item { Id = new UnitId(51), Class = ItemId.Cap, Location = ItemLocation.Mercenary };
         var guard = new Monster { Id = new UnitId(9), Class = MonsterId.Guard };
         var inventory = new Inventory { Items = [helm, mercenaryHelm], Gold = 300, StashGold = [1000, 0, 0, 0] };
-        Assert.Equal(PickupVerdict.Leave, rules.Policy().Decide(Ground(ItemId.Cap, "helm", 2, 2), new PickupContext(Her(), inventory, guard)).Verdict);
+        Assert.Equal(PickupVerdict.Leave, rules.Policy().Decide(Ground(ItemId.Cap, "helm", 2, 2), new PickupContext(Character(), inventory, guard)).Verdict);
         Assert.Equal(1300, gold);
         Assert.Equal([helm], worn);
         Assert.Equal([mercenaryHelm], mercenaryWears);
@@ -94,12 +94,12 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
-    public void With_gold_that_covers_what_she_wants_an_unidentified_magic_find_for_a_filled_slot_is_left()
+    public void With_gold_that_covers_what_the_character_wants_an_unidentified_magic_find_for_a_filled_slot_is_left()
     {
         var rules = new Rules();
         var armour = new Item { Id = new UnitId(50), Class = ItemId.Cap, Location = ItemLocation.Equipped };
         Item Find() => Ground(ItemId.Cap, "helm", 2, 2) with { Quality = ItemQuality.Magic };
-        PickupContext Rich(int gold, params Item[] worn) => new(Her(), new Inventory { Items = [.. worn], Gold = gold, StashGold = [0, 0, 0, 0] }, null);
+        PickupContext Rich(int gold, params Item[] worn) => new(Character(), new Inventory { Items = [.. worn], Gold = gold, StashGold = [0, 0, 0, 0] }, null);
         Assert.Equal(PickupVerdict.Leave, rules.Policy().Decide(Find(), Rich(2_000_000, armour)).Verdict);
         // Under the goal, an empty slot, or a purchase wanting more: as before.
         Assert.Equal(PickupVerdict.Take, rules.Policy().Decide(Find(), Rich(50_000, armour)).Verdict);
@@ -174,14 +174,14 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
-    public void A_potion_far_weaker_than_those_of_its_kind_she_carries_is_left()
+    public void A_potion_far_weaker_than_those_of_its_kind_the_character_carries_is_left()
     {
-        // (run2946 00:42:55: a Healing Potion picked up in Hell sat above the Supers; she died drinking it.)
+        // (run2946 00:42:55: a Healing Potion picked up in Hell sat above the Supers; the character died drinking it.)
         var policy = new Rules().Policy();
         var belt = new Belt { Equipped = ItemId.Sash, Items = [InBelt(ItemId.SuperHealingPotion, ItemTypeCode.HealingPotion, 0), InBelt(ItemId.SuperManaPotion, ItemTypeCode.ManaPotion, 2)] };
         Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.HealingPotion, ItemTypeCode.HealingPotion, 1, 1), Context([], belt)).Verdict);
         Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.ManaPotion, ItemTypeCode.ManaPotion, 1, 1), Context([], belt)).Verdict);
-        // A Greater one gives more than half a Super's: taken; and any healing one while she carries none stronger.
+        // A Greater one gives more than half a Super's: taken; and any healing one while the character carries none stronger.
         Assert.Equal(PickupVerdict.Take, policy.Decide(Ground(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, 1, 1), Context([], belt)).Verdict);
         var weak = new Belt { Equipped = ItemId.Sash, Items = [InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 0)] };
         Assert.Equal(PickupVerdict.Take, policy.Decide(Ground(ItemId.HealingPotion, ItemTypeCode.HealingPotion, 1, 1), Context([], weak)).Verdict);
@@ -346,7 +346,7 @@ public sealed partial class InteractionTests
         f.Portals.Home = true;
         f.Portals.Back = false;
         e = await Assert.ThrowsAsync<NeedTownException>(async () => await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
-        Assert.Equal("No room for the Rare Ring: sold, but the portal back to BloodMoor did not take her.", e.Message);
+        Assert.Equal("No room for the Rare Ring: sold, but the portal back to BloodMoor did not take them.", e.Message);
     }
 
     [Fact]
@@ -392,7 +392,7 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
-    public void Gear_nearly_broken_sends_her_for_repairs_with_the_gold_once_in_ten_minutes()
+    public void Gear_nearly_broken_sends_them_for_repairs_with_the_gold_once_in_ten_minutes()
     {
         var f = new Fixture();
         f.Trips.RepairTripIfDue();
@@ -410,13 +410,13 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
-    public void Something_broken_sends_her_to_the_smith_once_per_item()
+    public void Something_broken_sends_them_to_the_smith_once_per_item()
     {
         var f = new Fixture();
         var broken = new Item { Id = new UnitId(61), Class = ItemId.Cap, Location = ItemLocation.Equipped, IsBroken = true };
         f.Scene.Inventory = new Inventory { Items = [broken] };
         var e = Assert.Throws<NeedTownException>(() => f.Trips.RepairWhenBroken(f.Movement.Player()));
-        Assert.Equal("Her Cap is broken: to town to repair it.", e.Message);
+        Assert.Equal("Their Cap is broken: to town to repair it.", e.Message);
         f.Clock.Fake.Advance(TimeSpan.FromMinutes(3));
         f.Trips.RepairWhenBroken(f.Movement.Player());
         // (Not in town, on a retreat or without a scroll.)
@@ -459,13 +459,13 @@ public sealed partial class InteractionTests
         await f.Loot.PickUpNearbyAsync(); // (neither is in the 15 of the pick-up, and no quest wants the hammer)
         Assert.Empty(f.Navigation.Calls);
         f.Loot.KeepQuestItem(ItemId.HellforgeHammer);
-        // (The walk there, which nothing moves her on here.)
+        // (The walk there, which nothing moves them on here.)
         var walk = await Assert.ThrowsAsync<NavigationStuckException>(() => f.Loot.PickUpNearbyAsync());
         Assert.EndsWith($"on the way to {new Point(140, 110)}.", walk.Message);
     }
 
     [Fact]
-    public async Task Nothing_is_picked_up_with_a_monster_close_that_she_can_hurt()
+    public async Task Nothing_is_picked_up_with_a_monster_close_that_the_character_can_hurt()
     {
         var f = new Fixture();
         f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Position = new Point(101, 100) }] };
@@ -483,10 +483,10 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
-    public async Task An_item_a_monster_stands_over_waits_though_none_is_near_her()
+    public async Task An_item_a_monster_stands_over_waits_though_none_is_near_them()
     {
         var f = new Fixture();
-        // (12 off her: past the 10 round her, 2 from the gold.)
+        // (12 off them: past the 10 round them, 2 from the gold.)
         f.Movement.Enemy = true;
         f.Movement.EnemyAway = 12;
         f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Position = new Point(110, 100) }] };
@@ -635,7 +635,7 @@ public sealed partial class InteractionTests
         Assert.True(await f.Npcs.TalkToAsync(MonsterId.Akara));
         Assert.Equal([$"click Npc:{(int)MonsterId.Akara} 110 at 103,100"], f.Navigation.Calls);
         Assert.Equal([VirtualKeys.Escape], f.Input.Keys);
-        // (Her menu up, no speech began: closed at once, never held open for a speech's length.)
+        // (Their menu up, no speech began: closed at once, never held open for a speech's length.)
         Assert.DoesNotContain("TalkTo", f.Clock.Waits);
     }
 
@@ -645,7 +645,7 @@ public sealed partial class InteractionTests
         var f = new Fixture();
         f.Movement.Area = AreaId.RogueEncampment;
         f.Scene.Monsters.Add(new Monster { Id = new UnitId(111), Class = MonsterId.Kashya, Position = new Point(103, 100) });
-        // (Standing still beside her: each click is taken for a speech begun, so she clicks again from where she stands.)
+        // (Standing still beside them: each click is taken for a speech begun, so the character clicks again from where the character stands.)
         f.Movement.Mode = 1;
         Assert.False(await f.Npcs.OpenDialogAsync(MonsterId.Kashya));
         Assert.Equal(4, f.Navigation.Moments.Count(c => c == "Kashya-no-dialog"));
@@ -658,7 +658,7 @@ public sealed partial class InteractionTests
         var f = new Fixture();
         f.Movement.Area = AreaId.RogueEncampment;
         f.Scene.Monsters.Add(new Monster { Id = new UnitId(112), Class = MonsterId.Akara, Position = new Point(102, 100) });
-        // (Standing still beside her with no menu after more than a second: her speech began.)
+        // (Standing still beside them with no menu after more than a second: their speech began.)
         f.Movement.Mode = 1;
         Assert.True(await f.Npcs.OpenDialogAsync(MonsterId.Akara, speechIsEnough: true));
         Assert.Contains("Akara: the click began their speech; it is let run, not clicked through.", f.NpcLines.Lines);
@@ -680,7 +680,7 @@ public sealed partial class InteractionTests
     // ---- The cinematics ----
 
     [Fact]
-    public async Task A_cinematic_is_skipped_with_space_every_three_seconds_until_she_is_there()
+    public async Task A_cinematic_is_skipped_with_space_every_three_seconds_until_the_character_is_there()
     {
         var f = new Fixture();
         f.Clock.OnWait = () =>
@@ -746,12 +746,12 @@ public sealed partial class InteractionTests
     [InlineData(ShrineType.MonsterShrine, 100, 100, null, false)]
     public void A_shrine_is_used_only_when_it_helps_now(ShrineType shrine, int life, int mana, StateId? blessing, bool helps)
     {
-        var her = FakeGame.Alive(AreaId.BloodMoor) with
+        var character = FakeGame.Alive(AreaId.BloodMoor) with
         {
             Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100), new Stat(StatId.Mana, mana), new Stat(StatId.MaxMana, 100)]),
             States = blessing is { } state ? [state] : [],
         };
-        Assert.Equal(helps, ShrineUser.Helps(shrine, her));
+        Assert.Equal(helps, ShrineUser.Helps(shrine, character));
     }
 
     [Fact]
@@ -810,10 +810,10 @@ public sealed partial class InteractionTests
 
     // ---- Helpers ----
 
-    private static MainPlayer Her() => FakeGame.Alive(AreaId.BloodMoor) with { Position = Here };
+    private static MainPlayer Character() => FakeGame.Alive(AreaId.BloodMoor) with { Position = Here };
 
     private static PickupContext Context(IReadOnlyList<Item> carried, Belt? belt = null) =>
-        new(Her(), new Inventory { Items = carried, Belt = belt ?? new Belt { Equipped = ItemId.Sash } }, null);
+        new(Character(), new Inventory { Items = carried, Belt = belt ?? new Belt { Equipped = ItemId.Sash } }, null);
 
     private static ItemInfo Info(ItemId id, string type, int width, int height) => new(id, ItemKind.Misc, id.ToString(), "", "", "", "", "", type, width, height, 0, 0);
 
@@ -859,7 +859,7 @@ public sealed partial class InteractionTests
 
         public Fixture(ThreatGrade? threat = null)
         {
-            // (What the monsters are to her, when the test says; else any near is too near, as before.)
+            // (What the monsters are to them, when the test says; else any near is too near, as before.)
             var engagement = threat is { } grade
                 ? new Engagement(new Combat.EngagementTests.Says(() => grade), Movement.Queries(Rules), Rules.Field, Navigation) : null;
             Navigation.Act = Act();
@@ -927,7 +927,7 @@ public sealed partial class InteractionTests
         public ShrineUser Shrines { get; }
     }
 
-    /// <summary>The game as the interaction reads it: her (the movement fake's), objects, monsters, the inventory and the menus.</summary>
+    /// <summary>The game as the interaction reads it: them (the movement fake's), objects, monsters, the inventory and the menus.</summary>
     private sealed class Scene(MoveWorld movement) : IGameReadSource
     {
         public List<GameObject> Objects { get; } = [];

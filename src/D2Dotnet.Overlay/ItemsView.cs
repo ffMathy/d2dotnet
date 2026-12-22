@@ -8,19 +8,19 @@ using Point = System.Drawing.Point;
 /// <summary>The parts of the item view, each placed where the game's interface leaves room.</summary>
 internal enum ItemPanel
 {
-    /// <summary>What she wears: the game's slots, the empty ones too.</summary>
-    Hers,
+    /// <summary>What the character wears: the game's slots, the empty ones too.</summary>
+    Character,
 
-    /// <summary>What she only carries: the inventory's grid.</summary>
+    /// <summary>What the character only carries: the inventory's grid.</summary>
     Bag,
 
-    /// <summary>Her belt, what she holds, and the stash's one line.</summary>
+    /// <summary>Their belt, what the character holds, and the stash's one line.</summary>
     Belt,
 
     /// <summary>What the mercenary wears.</summary>
     Mercenary,
 
-    /// <summary>What she is after.</summary>
+    /// <summary>What the character is after.</summary>
     Wishes,
 }
 
@@ -46,13 +46,13 @@ internal sealed class ItemsView
     /// <summary>The columns and rows of the inventory's grid, and the columns of a belt.</summary>
     public const int Columns = 10, Rows = 4, BeltColumns = 4;
 
-    /// <summary>The part of the game's inventory panel with her slots.</summary>
-    public static readonly Rectangle HersInGame = new(84, 172, 996, 706);
+    /// <summary>The part of the game's inventory panel with their slots.</summary>
+    public static readonly Rectangle CharacterInGame = new(84, 172, 996, 706);
 
     /// <summary>The part of it with the grid.</summary>
     public static readonly Rectangle BagInGame = new(84, 888, 996, 410);
 
-    /// <summary>The part of the game's mercenary panel shown: the slots, without his numbers.</summary>
+    /// <summary>The part of the game's mercenary panel shown: the slots, without their numbers.</summary>
     public static readonly Rectangle MercenaryInGame = new(84, 172, 996, 573);
 
     // The largest and smallest side of a cell, in the layout's units, and the part of the window's width kept free in the middle.
@@ -61,7 +61,7 @@ internal sealed class ItemsView
 
     private static readonly Point Grid = new(93, 897);
 
-    /// <summary>The game's slots on her panel by its number for the place of the body; the second set's half as large between the others.</summary>
+    /// <summary>The game's slots on their panel by its number for the place of the body; the second set's half as large between the others.</summary>
     public static readonly FrozenDictionary<int, Rectangle> Slots = new Dictionary<int, Rectangle>
     {
         [1] = new(482, 185, 196, 196), [2] = new(718, 353, 98, 98), [3] = new(482, 428, 196, 294), [4] = new(108, 232, 196, 392), [5] = new(860, 232, 196, 392),
@@ -69,7 +69,7 @@ internal sealed class ItemsView
         [11] = new(344, 520, 98, 196), [12] = new(718, 520, 98, 196),
     }.ToFrozenDictionary();
 
-    /// <summary>The mercenary's slots on his.</summary>
+    /// <summary>The mercenary's slots on theirs.</summary>
     public static readonly FrozenDictionary<int, Rectangle> MercenarySlots = new Dictionary<int, Rectangle>
     {
         [1] = new(481, 193, 196, 196), [3] = new(481, 433, 196, 294), [4] = new(108, 336, 196, 392), [5] = new(861, 336, 196, 392),
@@ -95,7 +95,7 @@ internal sealed class ItemsView
     /// <summary>Where the stash's line is; empty without one.</summary>
     public RectangleF Stash { get; private set; }
 
-    /// <summary>Where what she holds is drawn; empty when she holds nothing.</summary>
+    /// <summary>Where what the character holds is drawn; empty when the character holds nothing.</summary>
     public RectangleF InHand { get; private set; }
 
     /// <summary>The zoom of the small text: 1, more where the units are small.</summary>
@@ -117,10 +117,10 @@ internal sealed class ItemsView
             var view = new ItemsView(cell) { Zoom = zoom };
             var rows = view.RowsOf(wishes, width, out var wishHeight);
             var parts = new List<(ItemPanel Panel, Size Size)>();
-            var across = (int)Math.Ceiling(HersInGame.Width * view.Unit);
+            var across = (int)Math.Ceiling(CharacterInGame.Width * view.Unit);
             if (items is not null)
             {
-                parts.Add((ItemPanel.Hers, new Size(across, (int)Math.Ceiling(HersInGame.Height * view.Unit + view.Row))));
+                parts.Add((ItemPanel.Character, new Size(across, (int)Math.Ceiling(CharacterInGame.Height * view.Unit + view.Row))));
                 parts.Add((ItemPanel.Bag, new Size(across, (int)Math.Ceiling(BagInGame.Height * view.Unit + view.Row))));
                 parts.Add((ItemPanel.Belt, new Size(across, (int)Math.Ceiling(cell * Math.Max(1, items.BeltRows)))));
                 if (items.HasMercenary)
@@ -153,7 +153,7 @@ internal sealed class ItemsView
     }
 
     /// <summary>The part of the game's panel a part of the view is, under the row with its title.</summary>
-    public static Rectangle InGame(ItemPanel panel) => panel switch { ItemPanel.Mercenary => MercenaryInGame, ItemPanel.Bag => BagInGame, _ => HersInGame };
+    public static Rectangle InGame(ItemPanel panel) => panel switch { ItemPanel.Mercenary => MercenaryInGame, ItemPanel.Bag => BagInGame, _ => CharacterInGame };
 
     /// <summary>A cell of the inventory's grid, or the cells of an item there.</summary>
     public RectangleF Cells(int x, int y, int width = 1, int height = 1) =>
@@ -198,8 +198,8 @@ internal sealed class ItemsView
     {
         if (items is not null)
         {
-            if (_panels.ContainsKey(ItemPanel.Hers))
-                _spots.AddRange(items.Worn.Where(i => Slots.ContainsKey(i.X)).Select(i => new ItemSpot(Place(ItemPanel.Hers, Slots[i.X]), i, ItemPanel.Hers)));
+            if (_panels.ContainsKey(ItemPanel.Character))
+                _spots.AddRange(items.Worn.Where(i => Slots.ContainsKey(i.X)).Select(i => new ItemSpot(Place(ItemPanel.Character, Slots[i.X]), i, ItemPanel.Character)));
             if (_panels.ContainsKey(ItemPanel.Bag))
                 _spots.AddRange(items.Carried.Select(i => new ItemSpot(Cells(i.X, i.Y, i.Width, i.Height), i, ItemPanel.Bag)));
             if (_panels.ContainsKey(ItemPanel.Mercenary))

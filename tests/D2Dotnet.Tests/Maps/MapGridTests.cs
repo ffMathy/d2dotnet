@@ -78,7 +78,7 @@ public sealed class MapGridTests
     [Fact]
     public void Overlay_AnObjectInTheGamesCollision_BlocksWalking_AUnitDoesNot()
     {
-        // The moor's row 103, open on the map: an object (a 3x1 corpse on a stake) at 57..59, the player herself at 61.
+        // The moor's row 103, open on the map: an object (a 3x1 corpse on a stake) at 57..59, the player themselves at 61.
         var grid = new MapGrid(Town, Moor);
         var cells = new ushort[10];
         cells[2] = cells[3] = cells[4] = CollisionMap.Object;

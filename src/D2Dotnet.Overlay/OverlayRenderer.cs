@@ -12,8 +12,8 @@ namespace D2Dotnet.Overlay;
 /// Draws an <see cref="OverlayScene"/>, in the game's own fonts when given: the text font (Formal436BT,
 /// data/hd/ui/fonts/formal436bt.ttf) and the title font (Exocet, exocetblizzardot-medium.otf). The combined design
 /// (proposals A, B and C): a quest strip along the top, a small chip under it (the quest, the step, life and mana, the
-/// status), a halo round her (life and mana arcs, what she does now above her head), the monsters near her marked, the
-/// last events at the bottom left, and the path as a trail of rings. The skills stand at the right, her items and the
+/// status), a halo round them (life and mana arcs, what the character does now above their head), the monsters near their marked, the
+/// last events at the bottom left, and the path as a trail of rings. The skills stand at the right, their items and the
 /// mercenary's as the game's inventory has them where there is room, with the game's tooltip of the one the user's pointer is on.
 /// Where each card goes, and how large it is drawn, is the <see cref="OverlayLayout"/>'s: round the game's own interface at
 /// every size of the window.
@@ -63,18 +63,11 @@ public sealed partial class OverlayRenderer : IDisposable
         return _fonts.Families.Length > before ? _fonts.Families[^1] : null;
     }
 
-    // The class of the character drawn this frame: the panel's texts, written with "she" and "her", in a man's words for a
-    // man's class (the user, 19 December 2026: "The warlock is always a male character").
-    private Game.CharacterClass? _class;
-
-    private string Say(string text) => Game.Pronouns.Say(text, _class);
-
     /// <summary>Draws <paramref name="scene"/> on <paramref name="g"/>, a surface of <paramref name="size"/> (the client area's).</summary>
     public void Draw(Graphics g, Size size, OverlayScene scene)
     {
         ArgumentNullException.ThrowIfNull(g);
         ArgumentNullException.ThrowIfNull(scene);
-        _class = scene.Character?.Class;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var gold = Color.FromArgb(224, 184, 90);
@@ -107,7 +100,7 @@ public sealed partial class OverlayRenderer : IDisposable
         using var shade = new LinearGradientBrush(new Rectangle(strip.X, 0, strip.Width, strip.Height + 1), Color.FromArgb(120, 10, 8, 6), Color.FromArgb(0, 10, 8, 6), 90f);
         g.FillRectangle(shade, strip);
         using var title = new SolidBrush(gold);
-        g.DrawString(Say(OverlayText.Pretty(q.Act)), _font, title, strip.X + 4, 3);
+        g.DrawString(OverlayText.Pretty(q.Act), _font, title, strip.X + 4, 3);
         var left = strip.X + 4 + (int)g.MeasureString(OverlayText.Pretty(q.Act), _font).Width + 10;
         var right = strip.Right - 4;
         var segment = (right - left - 6 * (q.Done.Count - 1)) / q.Done.Count;
@@ -120,11 +113,11 @@ public sealed partial class OverlayRenderer : IDisposable
         }
     }
 
-    // The tree of tasks, in a card of its own at the top of the screen's middle, under the name of the monster she aims at
-    // (the game writes it there): the quest, then what she is at, outermost first, each a step further in than the one it is
-    // part of, and the step she takes now at its tip; a task's text wraps (up to three lines) rather than being cut. A line
+    // The tree of tasks, in a card of its own at the top of the screen's middle, under the name of the monster the character aims at
+    // (the game writes it there): the quest, then what the character is at, outermost first, each a step further in than the one it is
+    // part of, and the step the character takes now at its tip; a task's text wraps (up to three lines) rather than being cut. A line
     // runs down from each task to the one inside it and turns into it. It grows downwards only, and nothing is placed under it:
-    // in the left card it pushed her life, her facts and the wishes down and up as tasks began and ended (the user, 19 December
+    // in the left card it pushed their life, their facts and the wishes down and up as tasks began and ended (the user, 19 December
     // 2026: "in the center of the screen vertically aligned to the top, leaving space for what monster is being attacked. That way
     // it doesn't cause the rest of the UI to jump").
     private void DrawTasks(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
@@ -139,7 +132,7 @@ public sealed partial class OverlayRenderer : IDisposable
         var y = box.Y + pad - 2;
         var inner = width - 2 * pad;
         using (var brush = new SolidBrush(gold))
-            g.DrawString(Say(quest), _title, brush, new RectangleF(box.X + pad, y, inner, 24), format);
+            g.DrawString(quest, _title, brush, new RectangleF(box.X + pad, y, inner, 24), format);
         y += 24;
         using var taskBrush = new SolidBrush(Color.FromArgb(225, 200, 180, 130));
         using var branch = new Pen(Color.FromArgb(170, 200, 160, 90), 1.5f);
@@ -157,7 +150,7 @@ public sealed partial class OverlayRenderer : IDisposable
                 g.DrawLine(branch, from, mid, x - 3, mid);
             }
 
-            g.DrawString(Say(row.Text), row.IsStep ? _font : _small, row.IsStep ? Brushes.WhiteSmoke : taskBrush,
+            g.DrawString(row.Text, row.IsStep ? _font : _small, row.IsStep ? Brushes.WhiteSmoke : taskBrush,
                 new RectangleF(x, y, inner - row.Indent, row.Height), wrap);
             y += row.Height;
         }
@@ -167,7 +160,7 @@ public sealed partial class OverlayRenderer : IDisposable
     private const int TasksWidth = 560;
 
     // The chip: life and mana side by side, then the character's facts one to a line (level and area, gold, resistances as
-    // four coloured figures), each cut short rather than wrapped. Its height changes only with what she is (the tasks are in
+    // four coloured figures), each cut short rather than wrapped. Its height changes only with what the character is (the tasks are in
     // their own card), so the cards under it stay where they are.
     private void DrawChip(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
     {
@@ -194,14 +187,14 @@ public sealed partial class OverlayRenderer : IDisposable
         using var blue = new SolidBrush(Color.FromArgb(200, 205, 240));
         foreach (var fact in facts)
         {
-            g.DrawString(Say(OverlayText.Pretty(fact)), _small, blue, new RectangleF(box.X + pad, y, inner, 19), format);
+            g.DrawString(OverlayText.Pretty(fact), _small, blue, new RectangleF(box.X + pad, y, inner, 19), format);
             y += 19;
         }
 
         if (scene.Rewards.Length > 0)
         {
             using var owed = new SolidBrush(gold);
-            g.DrawString(Say(scene.Rewards), _small, owed, new RectangleF(box.X + pad, y, inner, 19), format);
+            g.DrawString(scene.Rewards, _small, owed, new RectangleF(box.X + pad, y, inner, 19), format);
             y += 19;
         }
 
@@ -218,12 +211,12 @@ public sealed partial class OverlayRenderer : IDisposable
             {
                 var (all, basic) = (attributes[i].Total, attributes[i].Base);
                 var text = $"{names[i]} {all}";
-                g.DrawString(Say(text), _small, label, x, y);
+                g.DrawString(text, _small, label, x, y);
                 var w = g.MeasureString(text, _small).Width;
                 if (all > basic)
                 {
                     var plus = $"+{all - basic}";
-                    g.DrawString(Say(plus), _small, added, x + w - 4, y);
+                    g.DrawString(plus, _small, added, x + w - 4, y);
                     w += g.MeasureString(plus, _small).Width - 4;
                 }
 
@@ -234,7 +227,7 @@ public sealed partial class OverlayRenderer : IDisposable
             if (character.UnspentStats + character.UnspentSkills > 0)
             {
                 using var gold2 = new SolidBrush(gold);
-                g.DrawString(Say($"Unspent: {character.UnspentStats} stat, {character.UnspentSkills} skill points"), _small, gold2, box.X + pad, y);
+                g.DrawString($"Unspent: {character.UnspentStats} stat, {character.UnspentSkills} skill points", _small, gold2, box.X + pad, y);
                 y += 19;
             }
 
@@ -244,20 +237,20 @@ public sealed partial class OverlayRenderer : IDisposable
             var r = character.Resists;
             int[] resists = [r.Fire, r.Cold, r.Lightning, r.Poison];
             using var resistLabel = new SolidBrush(Color.FromArgb(160, 150, 130));
-            g.DrawString(Say("Resist"), _small, resistLabel, box.X + pad, y);
+            g.DrawString("Resist", _small, resistLabel, box.X + pad, y);
             x = box.X + pad + 62f;
             for (var i = 0; i < 4; i++)
             {
                 var value = resists[i];
                 using var ink = new SolidBrush(value < 0 ? Color.FromArgb(255, 90, 80) : colours[i]);
                 var text = $"{resistNames[i]} {value}";
-                g.DrawString(Say(text), _small, ink, x, y);
+                g.DrawString(text, _small, ink, x, y);
                 x += Math.Max(68, g.MeasureString(text, _small).Width + 8);
             }
         }
     }
 
-    // The skill card in the top right corner: her class's skills with points, by tree (a heading each), every skill's level as
+    // The skill card in the top right corner: their class's skills with points, by tree (a heading each), every skill's level as
     // a bar and its figure, "27 (20 spent)": the points spent in the tree's colour, what items add to them in green.
     private void DrawSkills(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
     {
@@ -276,7 +269,7 @@ public sealed partial class OverlayRenderer : IDisposable
         using var title = new SolidBrush(gold);
         using var added = new SolidBrush(Color.FromArgb(120, 220, 100));
         using var spentInk = new SolidBrush(Color.FromArgb(160, 150, 130));
-        g.DrawString(Say($"Skills · {skills.Sum(s => s.Level)} points spent"), _title, title, box.X + pad, y);
+        g.DrawString($"Skills · {skills.Sum(s => s.Level)} points spent", _title, title, box.X + pad, y);
         y += 22;
         using var nameInk = new SolidBrush(Color.FromArgb(235, 230, 215));
         using var dim = new SolidBrush(Color.FromArgb(55, 255, 255, 255));
@@ -286,7 +279,7 @@ public sealed partial class OverlayRenderer : IDisposable
             using (var dot = new SolidBrush(colour))
             {
                 g.FillEllipse(dot, box.X + pad, y + 7, 7, 7);
-                g.DrawString(Say(treeName), _small, dot, box.X + pad + 12, y + 1);
+                g.DrawString(treeName, _small, dot, box.X + pad + 12, y + 1);
             }
 
             using (var rule = new Pen(Color.FromArgb(60, colour), 1f))
@@ -295,7 +288,7 @@ public sealed partial class OverlayRenderer : IDisposable
             foreach (var skill in tree)
             {
                 const int nameWidth = 150, figure = 102;
-                g.DrawString(Say(OverlayText.Pretty(skill.Skill.ToString())), _small, nameInk, new RectangleF(box.X + pad + 12, y, nameWidth - 12, row), format);
+                g.DrawString(OverlayText.Pretty(skill.Skill.ToString()), _small, nameInk, new RectangleF(box.X + pad + 12, y, nameWidth - 12, row), format);
                 var barX = box.X + pad + nameWidth;
                 var barWidth = width - 2 * pad - nameWidth - figure;
                 var most = (float)Math.Max(20, skills.Max(s => s.Total));
@@ -303,9 +296,9 @@ public sealed partial class OverlayRenderer : IDisposable
                 g.FillRectangle(dim, barX, y + 6, barWidth, 7);
                 g.FillRectangle(fill, barX, y + 6, barWidth * skill.Level / most, 7);
                 g.FillRectangle(added, barX + barWidth * skill.Level / most, y + 6, barWidth * skill.Added / most, 7);
-                g.DrawString(Say($"{skill.Total}"), _small, skill.Added > 0 ? added : skill.Level >= 20 ? title : Brushes.WhiteSmoke, barX + barWidth + 6, y);
+                g.DrawString($"{skill.Total}", _small, skill.Added > 0 ? added : skill.Level >= 20 ? title : Brushes.WhiteSmoke, barX + barWidth + 6, y);
                 if (skill is { Added: > 0, Level: > 0 })
-                    g.DrawString(Say($"({skill.Level} spent)"), _small, spentInk, barX + barWidth + 30, y);
+                    g.DrawString($"({skill.Level} spent)", _small, spentInk, barX + barWidth + 30, y);
                 y += row;
             }
         }
@@ -337,7 +330,7 @@ public sealed partial class OverlayRenderer : IDisposable
     }
 
     // Three lines of the small font.
-    /// <summary>The most levels the panel's tree of tasks shows, the step she takes now included.</summary>
+    /// <summary>The most levels the panel's tree of tasks shows, the step the character takes now included.</summary>
     public const int MostLevels = 10;
 
     private const int TaskLine = 16, StepLine = 19, LevelIndent = 16, Stem = 5, MostLinesEach = 3;
@@ -377,7 +370,7 @@ public sealed partial class OverlayRenderer : IDisposable
         return [tasks[0], null, .. tasks.Skip(tasks.Count - (room - 2))];
     }
 
-    // Round her: life (left) and mana (right) as arcs, and what she does now above her head.
+    // Round them: life (left) and mana (right) as arcs, and what the character does now above their head.
     private void DrawHalo(Graphics g, OverlayScene scene, float scale)
     {
         if (scene.Me is not { } me || scene.Vitals is not { } v)
@@ -390,7 +383,7 @@ public sealed partial class OverlayRenderer : IDisposable
         using var track = new Pen(Color.FromArgb(50, 255, 255, 255), 4f);
         using var life = new Pen(Color.FromArgb(220, 196, 60, 60), 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
         using var mana = new Pen(Color.FromArgb(220, 74, 100, 216), 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-        // Two arcs of 140 degrees from the bottom up: life on her left, mana on her right.
+        // Two arcs of 140 degrees from the bottom up: life on them left, mana on them right.
         g.DrawArc(track, rect, 110, 140);
         g.DrawArc(track, rect, 290, 140);
         if (v.Life > 0)
@@ -404,13 +397,13 @@ public sealed partial class OverlayRenderer : IDisposable
             var at = new PointF(-size.Width / 2, rect.Top - size.Height - 4);
             using var back = new SolidBrush(Color.FromArgb(110, 12, 10, 8));
             g.FillRectangle(back, at.X - 6, at.Y - 1, size.Width + 12, size.Height + 2);
-            g.DrawString(Say(intent), _small, Brushes.White, at);
+            g.DrawString(intent, _small, Brushes.White, at);
         }
 
         g.Restore(state);
     }
 
-    // The monsters near her: a small red ring on each.
+    // The monsters near them: a small red ring on each.
     private static void DrawEnemies(Graphics g, OverlayScene scene, float scale)
     {
         using var mark = new Pen(Color.FromArgb(200, 230, 90, 60), 2f * scale);
@@ -447,7 +440,7 @@ public sealed partial class OverlayRenderer : IDisposable
             using var dot = new SolidBrush(color);
             g.FillEllipse(dot, box.X + pad, y + 5, 8, 8);
             using var ink = new SolidBrush(Color.FromArgb(235, color.R / 2 + 120, color.G / 2 + 120, color.B / 2 + 120));
-            g.DrawString(Say(OverlayText.Words(text)), _small, ink, new RectangleF(box.X + pad + 14, y, textWidth, heights[i]), wrap);
+            g.DrawString(OverlayText.Words(text), _small, ink, new RectangleF(box.X + pad + 14, y, textWidth, heights[i]), wrap);
             y += heights[i] + gap;
         }
     }
@@ -466,12 +459,12 @@ public sealed partial class OverlayRenderer : IDisposable
         g.DrawRectangle(edge, x, y, width, height);
         using var text = new SolidBrush(Color.FromArgb(240, 245, 238, 220));
         using var font = new Font(_small.FontFamily, 10.7f, FontStyle.Regular, GraphicsUnit.Pixel);
-        g.DrawString(Say(label), font, text, x + 4, y);
+        g.DrawString(label, font, text, x + 4, y);
         var percentText = $"{percent}%";
-        g.DrawString(Say(percentText), font, text, x + width - g.MeasureString(percentText, font).Width - 3, y);
+        g.DrawString(percentText, font, text, x + width - g.MeasureString(percentText, font).Width - 3, y);
     }
 
-    // Where she is headed: a small gold ring every third step of the path (three subtiles apart), the destination an
+    // Where the character is headed: a small gold ring every third step of the path (three subtiles apart), the destination an
     // X; the rings fade towards the end so the way reads as a trail.
     private static void DrawRoute(Graphics g, OverlayScene scene, float s)
     {
@@ -493,7 +486,7 @@ public sealed partial class OverlayRenderer : IDisposable
         g.SmoothingMode = SmoothingMode.Default;
     }
 
-    // The teleport path: violet lines from her through each landing, a diamond at each, the last one larger.
+    // The teleport path: violet lines from them through each landing, a diamond at each, the last one larger.
     private static void DrawTeleports(Graphics g, OverlayScene scene, float scale)
     {
         var teleports = scene.Teleports;

@@ -10,7 +10,7 @@ namespace D2Dotnet.Docs.Samples.Roles;
 internal static class TownRoles
 {
     #region IGoldRequests
-    // A purchase she cannot pay: the gold farming is asked for it, and told when it was bought.
+    // A purchase the character cannot pay: the gold farming is asked for it, and told when it was bought.
     public static void AskFor(IGoldRequests gold) => gold.Request(50_000, "a Monarch for Spirit");
     #endregion
 
@@ -43,14 +43,14 @@ internal static class TownRoles
     #endregion
 
     #region HealInTown
-    // An action is a command, sent through Wolverine's bus: her town's healer talked to below 80 %.
+    // An action is a command, sent through Wolverine's bus: their town's healer talked to below 80 %.
     public static Task HealAsync(IMessageBus bus, CancellationToken cancellationToken) =>
         bus.InvokeAsync(new HealInTown(Below: 80), cancellationToken);
     #endregion
 
 
     #region ITownPortalHere
-    // The way out first, then the fight; from town the same portal takes her back.
+    // The way out first, then the fight; from town the same portal takes them back.
     public static async Task WithAWayOutAsync(ITownPortalHere portal, Func<Task> fight, CancellationToken cancellationToken)
     {
         await portal.OpenPortalHereAsync(cancellationToken);
@@ -70,7 +70,7 @@ internal static class TownRoles
     #endregion
 
     #region IItemTransmuter
-    // This very ring, of the ones she carries, with the rest of its craft.
+    // This very ring, of the ones the character carries, with the rest of its craft.
     public static Task<Item> CraftAsync(IItemTransmuter cube, Item ring, IReadOnlyList<Item> others, CancellationToken cancellationToken) =>
         cube.TransmuteItemsAsync([ring, .. others], "a Caster Ring", item => item.Quality == ItemQuality.Crafted, cancellationToken);
     #endregion

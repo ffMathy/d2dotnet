@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Docs.Samples.HowTo;
 
 #region Task
-/// <summary>Cain asked for the gossip of the act, once a visit, when she is rich enough to dawdle.</summary>
+/// <summary>Cain asked for the gossip of the act, once a visit, when the character is rich enough to dawdle.</summary>
 public sealed class ChatWithCain(INpcTalk npcs, HeartbeatPlayer player) : ITownTask
 {
     public const string TaskName = "ChatWithCain";

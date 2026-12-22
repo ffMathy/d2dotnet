@@ -12,15 +12,15 @@ namespace D2Dotnet.Automation.Town;
 // Antidotes, Thawings, BeltLayout, Surplus, the rejuvenations carried and wanted, and the numbers SpareHealing, SpareMana,
 // MinimumSpareMana, MinKeys and Rejuvenations), moved verbatim with their comments. The caster predicate (Sorceress,
 // Necromancer, Warlock: Shop.cs's three copies) became UsesMana here (the profile's since stage 42). The purse is the
-// VendorPanel's (carried and stashed), read the same way. Stage 42: UsesMana is her class's profile's, the belt's columns
+// VendorPanel's (carried and stashed), read the same way. Stage 42: UsesMana is their class's profile's, the belt's columns
 // its BeltLayout (a boss's special potions taking the last column, a mana column kept) and the spares its SpareHealing
 // and SpareMana; the constants below are the numbers the built-in profiles carry.
 
-/// <summary>The default restock plan: her profile's belt layout and potion numbers, by what lies ahead.</summary>
+/// <summary>The default restock plan: their profile's belt layout and potion numbers, by what lies ahead.</summary>
 public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 {
     /// <summary>
-    /// How many healing potions to carry in the inventory besides the belt (the built-in profiles' number): none. She
+    /// How many healing potions to carry in the inventory besides the belt (the built-in profiles' number): none. The character
     /// relies on the belt alone, which every town visit fills (<see cref="BeltNeeds"/>).
     /// </summary>
     public const int SpareHealing = 0;
@@ -38,8 +38,8 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     public const int MinKeys = 6;
 
     /// <summary>The rejuvenation potions to carry (no vendor sells them: made in the Horadric Cube).</summary>
-    // (A belt column of them: they heal at once, which is what keeps her alive where a potion over time gives a fifth of what
-    // she loses; three were made at most, and waited in the inventory for a place the healing potions had taken.)
+    // (A belt column of them: they heal at once, which is what keeps them alive where a potion over time gives a fifth of what
+    // the character loses; three were made at most, and waited in the inventory for a place the healing potions had taken.)
     public const int Rejuvenations = 4;
 
     /// <summary>The most rejuvenations kept however hard the areas are: the belt's column and two inventory rows.</summary>
@@ -49,9 +49,9 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     /// The rejuvenations drunk lately (<see cref="PotionDrinker.RejuvenationsDrunkLately"/>); null: the reserve stays
     /// <see cref="Rejuvenations"/>.
     /// </summary>
-    // (Where the potions over time cannot keep up, a reserve that heals at once, sized by the pace she has used them at, for every
+    // (Where the potions over time cannot keep up, a reserve that heals at once, sized by the pace the character has used them at, for every
     // class: the greater healing potion, the best Act 4's shop sells, gave about 23 a second in the Chaos Sanctuary against 63 to
-    // 284 lost (run2735), and she drank five in 2.5 minutes there and left the game at 33 % with none left, 05:34:51. The cube's
+    // 284 lost (run2735), and the character drank five in 2.5 minutes there and left the game at 33 % with none left, 05:34:51. The cube's
     // recipe, 3 healing, 3 mana and a chipped gem for a rejuvenation (35 %), a standard gem for a full one: cubemain.txt, and
     // windowscentral.com and pcgamer.com's Horadric Cube recipe lists.)
     public Func<int>? DrunkLately { get; init; }
@@ -69,13 +69,13 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     private readonly ICarriedItems _carried;
     private readonly ICharacterProfileProvider _profiles;
 
-    /// <summary>The plan over what <paramref name="reader"/> reads of her and her quests.</summary>
+    /// <summary>The plan over what <paramref name="reader"/> reads of them and their quests.</summary>
     /// <param name="reader">The inventory, the belt and the quests.</param>
-    /// <param name="player">Her, read afresh at a safe point (was the ILegacyTownServices seam's Player until stage 69, step 14).</param>
+    /// <param name="player">Them, read afresh at a safe point (was the ILegacyTownServices seam's Player until stage 69, step 14).</param>
     /// <param name="act">The act's map, for its town (was the seam's Town).</param>
     /// <param name="field">The field's mode: gold farming buys no mana potion (was the seam's NoPotions).</param>
-    /// <param name="carried">What she carries: the Horadric Cube (was the seam's HasItem).</param>
-    /// <param name="profiles">Her class's profile: the belt, the spares, the caster flag (the built-in ones when null).</param>
+    /// <param name="carried">What the character carries: the Horadric Cube (was the seam's HasItem).</param>
+    /// <param name="profiles">Their class's profile: the belt, the spares, the caster flag (the built-in ones when null).</param>
     public ProfileRestockPlan(GameReader reader, HeartbeatPlayer player, IActMap act, FieldMode field, ICarriedItems carried,
         ICharacterProfileProvider? profiles = null)
     {
@@ -88,50 +88,50 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
 
-    // The town of the act she is in: the act's first town level (the Traveler's rule, which Bot.Town forwarded to).
+    // The town of the act the character is in: the act's first town level (the Traveler's rule, which Bot.Town forwarded to).
     private AreaId Town => _act.Act.Levels.First(l => l.Id.IsTown()).Id;
 
-    // Her profile (the class's, read from her each time: a new character may be of another class).
+    // Their profile (the class's, read from them each time: a new character may be of another class).
     private CharacterProfile Profile() => _profiles.For(_player.Player());
 
     int IRestockPlan.SpareHealing => SpareHealingNow();
 
     /// <summary>
-    /// The healing potions carried in the inventory for the mercenary, while one is with her: a belt column's worth, moved
+    /// The healing potions carried in the inventory for the mercenary, while one is with them: a belt column's worth, moved
     /// into the belt as it empties.
     /// </summary>
-    // (Her belt was all there was for both of them: in run2783 (2026-12-15) the Chaos Sanctuary emptied it, "0 healing and 0
-    // rejuvenations in her belt" at 12:09:20 with his life at 46%, and in run2782 he lay at 41% to 7% from 12:04:07 to his
-    // death at 12:04:23 unhealed, the belt refilled with 3 at 12:02:20 and 5 of its healing potions given to him since,
-    // 2 drunk by her. Every class with a mercenary shares the belt with him the same way.)
+    // (Their belt was all there was for both of them: in run2783 (2026-12-15) the Chaos Sanctuary emptied it, "0 healing and 0
+    // rejuvenations in their belt" at 12:09:20 with their life at 46%, and in run2782 they lay at 41% to 7% from 12:04:07 to theirs
+    // death at 12:04:23 unhealed, the belt refilled with 3 at 12:02:20 and 5 of its healing potions given to them since,
+    // 2 drunk by them. Every class with a mercenary shares the belt with them the same way.)
     public const int MercenarySpareHealing = 4;
 
-    // Her profile's spares, and his share while she has a mercenary, dead ones too (his gear still reads as his).
-    // (Alive only, it sold his share while he lay dead: run2859 (2026-12-16) sold 5 Greater Healing potions in Harrogath at
-    // 06:39 while she farmed the gold to bring him back, and on Baal's waves before it he had died twice with "0 healing
-    // and 0 rejuvenations in her belt" to give him.)
+    // Their profile's spares, and their share while the character has a mercenary, dead ones too (their gear still reads as theirs).
+    // (Alive only, it sold their share while they lay dead: run2859 (2026-12-16) sold 5 Greater Healing potions in Harrogath at
+    // 06:39 while the character farmed the gold to bring them back, and on Baal's waves before it they had died twice with "0 healing
+    // and 0 rejuvenations in their belt" to give them.)
     private int SpareHealingNow() =>
         Profile().Belt.SpareHealing + (HasMercenary() ? MercenarySpareHealing : 0)
         + (Profile().Style.Kind == CombatKind.Melee ? MeleeSpareHealing : 0) + DrySpares(PotionType.Healing);
 
     /// <summary>
-    /// The times she fled lately with a kind of potion all gone (<see cref="PotionDrinker.RanDryLately"/>); null: none counted.
+    /// The times the character fled lately with a kind of potion all gone (<see cref="PotionDrinker.RanDryLately"/>); null: none counted.
     /// </summary>
     public Func<PotionType, int>? RanDryLately { get; init; }
 
     /// <summary>The most belt columns' worth of spares added for running dry.</summary>
-    // (Two columns of each, on top of the mercenary's and the small pool's spares, filled her bag with 17 potions: a runeword's
+    // (Two columns of each, on top of the mercenary's and the small pool's spares, filled their bag with 17 potions: a runeword's
     // runes found no room, run3817 20:40-20:45, 21 December 2026.)
     public const int MostDryColumns = 1;
 
     // A column's worth more for each flight with that kind all gone in the last hour, up to MostDryColumns: the spares sized by
-    // what the areas she fights in take, for every class. (Run3815, 21 December 2026: Kessra, a Trap Assassin of level 14
-    // with a belt of two rows, fled Radament's Sewers five times in 15 minutes with "no healing potion left" and her mana
-    // potions gone, a bag of room and 25,000 gold, her spares one column of healing for the mercenary.)
+    // what the areas the character fights in take, for every class. (Run3815, 21 December 2026: Kessra, a Trap Assassin of level 14
+    // with a belt of two rows, fled Radament's Sewers five times in 15 minutes with "no healing potion left" and their mana
+    // potions gone, a bag of room and 25,000 gold, their spares one column of healing for the mercenary.)
     private int DrySpares(PotionType kind) => 4 * Math.Min(MostDryColumns, RanDryLately?.Invoke(kind) ?? 0);
 
     /// <summary>The healing potions a melee build carries in the inventory besides its belt: a belt column's worth.</summary>
-    // (A melee build takes the blows she keeps away from: a Barbarian at level 19 left Tal Rasha's Tombs 11 times in four runs
+    // (A melee build takes the blows the character keeps away from: a Barbarian at level 19 left Tal Rasha's Tombs 11 times in four runs
     // with "no healing potion left" and a full bag of room, run3690-3693 (2026-12-20), the fights not lost but the belt
     // empty. One column more refills the belt once in the field, as the mercenary's share does.)
     public const int MeleeSpareHealing = 4;
@@ -143,10 +143,10 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         + (UsesMana(_player.Player().Class) ? DrySpares(PotionType.Mana) : 0);
 
     /// <summary>
-    /// The mana potions a build that lives on mana carries in the inventory besides its belt while her mana is under
+    /// The mana potions a build that lives on mana carries in the inventory besides its belt while their mana is under
     /// <see cref="SmallPoolMana"/>: a belt column's worth, moved into the belt as it empties.
     /// </summary>
-    // (An Amazon at level 15 with 45 mana, her every arrow of the build paid in mana, emptied her two mana columns in one
+    // (An Amazon at level 15 with 45 mana, them every arrow of the build paid in mana, emptied them two mana columns in one
     // floor of the Halls of the Dead and fought on at 1% mana with plain bolts, a Hollow One given up after 31 s at 97% of
     // its life and the floor left, run3743 23:03-23:04, 20 December 2026. A Sorceress of 200 mana and more never ran dry.)
     public const int SmallPoolSpareMana = 4;
@@ -162,7 +162,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     int IRestockPlan.Rejuvenations => RejuvenationReserve();
 
-    /// <summary>A caster: her class's profile's <see cref="CharacterProfile.UsesMana"/> (stage 42; was Shop.cs's predicate, a Sorceress, a Necromancer or a Warlock).</summary>
+    /// <summary>A caster: their class's profile's <see cref="CharacterProfile.UsesMana"/> (stage 42; was Shop.cs's predicate, a Sorceress, a Necromancer or a Warlock).</summary>
     public bool UsesMana(CharacterClass characterClass) => _profiles.For(characterClass).UsesMana;
 
     /// <summary>
@@ -176,7 +176,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
         // Spares only while LootRoom cells stay free (loot to sell, to wear, to give the mercenary).
         // (Half the loot room, as for mana, and before it: with the loot room whole, the mana spares took the cells and
-        // she went into Nightmare's Dark Wood with no healing potion left, and died to a pack of Brutes.)
+        // the character went into Nightmare's Dark Wood with no healing potion left, and died to a pack of Brutes.)
         var free = InventoryRoom.FreeCellsOf(carried) - LootRoom / 2;
         var spare = Math.Max(0, Math.Min(SpareHealingNow() - carried.Count(i => i.IsHealingPotion), free));
         return (Math.Max(0, room), spare);
@@ -185,7 +185,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     /// <summary>A caster with gold for them whose belt holds fewer mana potions than its mana columns take: a reason to shop.</summary>
     public bool ManaMissing() =>
         UsesMana(_player.Player().Class) && !_field.NoPotions
-        // (The stash's gold too: what she carries is stashed after each visit, so a quick visit bought no mana, out of it
+        // (The stash's gold too: what the character carries is stashed after each visit, so a quick visit bought no mana, out of it
         // five times in 18 minutes of Baal's waves.)
         && Purse() >= 500
         && _reader.ReadInventory().Belt.Items.Count(i => i.IsManaPotion) + Carried().Count(i => i.IsManaPotion)
@@ -193,17 +193,17 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     /// <summary>
     /// Antidotes carried: 2, or 4 (and a belt column) while a boss whose blows poison is still to be killed in this act and
-    /// her poison resistance, less the difficulty's penalty, is below <see cref="AntidoteColumnBelow"/>.
+    /// their poison resistance, less the difficulty's penalty, is below <see cref="AntidoteColumnBelow"/>.
     /// </summary>
     // (With 85 % poison resistance in Normal, the column of antidotes left Sereth one column of healing on the way to
-    // Radament: three packs of Burning Dead Archers drove her out in four minutes, the belt back with "3 AntidotePotion" and
+    // Radament: three packs of Burning Dead Archers drove them out in four minutes, the belt back with "3 AntidotePotion" and
     // no healing, run3736 22:09-22:12, 20 December 2026. An antidote cures and adds 50 % poison resistance for 30 s, up to
-    // the cap of 75 %, Maxroll "Potions"; at the cap it only shortens what poisons her, which her resistance already does.)
+    // the cap of 75 %, Maxroll "Potions"; at the cap it only shortens what poisons them, which their resistance already does.)
     public int Antidotes() =>
         (BossAhead(QuestId.Act1SistersToTheSlaughter, Town == AreaId.RogueEncampment)
          || BossAhead(QuestId.Act2RadamentsLair, Town == AreaId.LutGholein)) && PoisonResistance() < AntidoteColumnBelow ? 4 : 2;
 
-    /// <summary>Her poison resistance, less the difficulty's penalty, under which a poisoning boss ahead gets a column of antidotes.</summary>
+    /// <summary>Their poison resistance, less the difficulty's penalty, under which a poisoning boss ahead gets a column of antidotes.</summary>
     public const int AntidoteColumnBelow = 50;
 
     private int PoisonResistance() =>
@@ -220,7 +220,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     /// What each of the belt's four columns is for, by what lies ahead: healing in the first two, mana in the last one
     /// or two (a caster lives on it: two, the others one); a boss ahead whose blows poison (Andariel, Radament) gets the
     /// last column for antidotes, Duriel for thawing potions, so they are drunk with a key, not from the inventory.
-    /// (Stage 42: the columns are her profile's <see cref="CharacterProfile.Belt"/>: a caster's two healing and two mana,
+    /// (Stage 42: the columns are their profile's <see cref="CharacterProfile.Belt"/>: a caster's two healing and two mana,
     /// the others' three and one, as before.)
     /// </summary>
     /// <remarks>With a rejuvenation carried a column is theirs (<see cref="WithRejuvenations(IReadOnlyList{PotionType}, PotionType?)"/>).</remarks>
@@ -233,17 +233,17 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     }
 
     /// <summary>
-    /// The mana columns of her profile's belt given to healing, learned from how the belt comes back to town
+    /// The mana columns of their profile's belt given to healing, learned from how the belt comes back to town
     /// (<see cref="Observe"/>): 0 at first, never all of them. The character's: kept in <see cref="Folder"/> where set, else
     /// the process's.
     /// </summary>
     public int ManaColumnsSpared { get; private set; }
 
     /// <summary>
-    /// Where what the belt has learned (<see cref="ManaColumnsSpared"/>, <see cref="LessDrunk"/>) is kept for her, so a
+    /// Where what the belt has learned (<see cref="ManaColumnsSpared"/>, <see cref="LessDrunk"/>) is kept for them, so a
     /// restart does not forget it; null: the process's only.
     /// </summary>
-    // (Forgotten at a restart, a Warlock's rejuvenation column was taken from mana on the tie, and he fought Baal with one
+    // (Forgotten at a restart, a Warlock's rejuvenation column was taken from mana on the tie, and they fought Baal with one
     // mana column of four, at 1 to 5% mana, run3650 18:31-18:36, 19 December 2026.)
     public DataFolder? Folder { get; init; }
 
@@ -251,23 +251,23 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     private string? _learnedFor;
 
     /// <summary>
-    /// The potions she drank, counted by the drinker: what <see cref="Observe"/> learns from, where set; else the belt as it
-    /// comes back, which a refill from the bag on the way leaves fuller than what she drank.
+    /// The potions the character drank, counted by the drinker: what <see cref="Observe"/> learns from, where set; else the belt as it
+    /// comes back, which a refill from the bag on the way leaves fuller than what the character drank.
     /// </summary>
     public PotionDrinker? Drinker { get; init; }
 
     // The drinker's count at the last visit.
     private (int Healing, int Mana) _drunkBefore;
 
-    // What was learned of her belt, read once for her.
+    // What was learned of their belt, read once for them.
     private void Learned()
     {
-        if (Folder is null || _player.Player().Name is not { Length: > 0 } her || her == _learnedFor)
+        if (Folder is null || _player.Player().Name is not { Length: > 0 } character || character == _learnedFor)
             return;
-        _learnedFor = her;
+        _learnedFor = character;
         try
         {
-            var file = Folder.PathOf(StoreKey.ForCharacter("belt-learned", her), ".txt");
+            var file = Folder.PathOf(StoreKey.ForCharacter("belt-learned", character), ".txt");
             if (File.Exists(file) && File.ReadAllText(file).Split(' ', StringSplitOptions.RemoveEmptyEntries) is [var spared, var less]
                 && int.TryParse(spared, out var columns))
                 (ManaColumnsSpared, LessDrunk) = (columns, Enum.TryParse<PotionType>(less, out var kind) ? kind : null);
@@ -280,11 +280,11 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     private void Keep()
     {
-        if (Folder is null || _learnedFor is not { } her)
+        if (Folder is null || _learnedFor is not { } character)
             return;
         try
         {
-            DataFolder.WriteAllLines(Folder.PathOf(StoreKey.ForCharacter("belt-learned", her), ".txt"), [$"{ManaColumnsSpared} {LessDrunk?.ToString() ?? "-"}"]);
+            DataFolder.WriteAllLines(Folder.PathOf(StoreKey.ForCharacter("belt-learned", character), ".txt"), [$"{ManaColumnsSpared} {LessDrunk?.ToString() ?? "-"}"]);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -297,8 +297,8 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     /// <summary>
     /// The belt as it came back to town, before it is filled: its mana columns still full while half its healing or more was
-    /// drunk give one of them to healing (one is always kept); its mana under half gives one back. What she drinks decides,
-    /// not her class: a sorceress whose mana comes back on its own (Warmth, items) came back from the Hellforge with
+    /// drunk give one of them to healing (one is always kept); its mana under half gives one back. What the character drinks decides,
+    /// not their class: a sorceress whose mana comes back on its own (Warmth, items) came back from the Hellforge with
     /// 8 Super Mana Potions and no healing one, and left the game for want of healing (run3536 12:54:20, run3534 12:37:23).
     /// </summary>
     /// <param name="belt">The belt on arriving.</param>
@@ -318,7 +318,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         int manaPlanned = layout.Count(t => t == PotionType.Mana) * belt.Rows, healingPlanned = layout.Count(t => t == PotionType.Healing) * belt.Rows;
         // What came back of each kind: what was drunk since the last visit, by the drinker's count, where there is one. (The
         // belt alone tells it wrong once refilled from the bag on the way: a Warlock's mana column came back full after a
-        // trip of drinking mana, his rejuvenations took it, and he fought the Ancients' Way at 1 to 7 % mana with one column
+        // trip of drinking mana, their rejuvenations took it, and they fought the Ancients' Way at 1 to 7 % mana with one column
         // of four, run3644, 17:09 to 17:13 on 19 December 2026.)
         int mana, healing;
         if (Drinker?.DrunkFromBelt is (int healingDrunk, int manaDrunk))
@@ -349,8 +349,8 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     /// <summary>
     /// The layout with a column for rejuvenation potions: the last one of the kind holding the most, of mana when as many hold
-    /// healing as mana. A rejuvenation gives life and mana both (35 %, a full one all; Arreat Summit, "Potions"), and her healing
-    /// is what keeps her alive: a caster's two healing and two mana became one healing beside two mana, and her healing ran out
+    /// healing as mana. A rejuvenation gives life and mana both (35 %, a full one all; Arreat Summit, "Potions"), and their healing
+    /// is what keeps them alive: a caster's two healing and two mana became one healing beside two mana, and their healing ran out
     /// in the Chaos Sanctuary (run2732). As it is when no kind has two.
     /// </summary>
     /// <param name="layout">The four columns.</param>
@@ -361,7 +361,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     /// more (the kind more of which came back to town last time), else as <see cref="WithRejuvenations(IReadOnlyList{PotionType})"/>.
     /// </summary>
     // (Mana's column given up on a tie left a Warlock one column of mana in the Chaos Sanctuary: four potions gone by 15:32,
-    // then a minute at 0 to 5 % mana with no shot, and out of the game, run3638, 19 December 2026. What she drinks decides.)
+    // then a minute at 0 to 5 % mana with no shot, and out of the game, run3638, 19 December 2026. What the character drinks decides.)
     public static PotionType[] WithRejuvenations(IReadOnlyList<PotionType> layout, PotionType? lessDrunk)
     {
         ArgumentNullException.ThrowIfNull(layout);
@@ -437,10 +437,10 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         && RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Count > 0 && (!toBuy || InventoryRoom.FreeCellsOf(Carried()) >= 2);
 
     /// <summary>
-    /// The gems a rejuvenation can be made with: the chipped and standard ones carried, then those in the stash's stacks (she
+    /// The gems a rejuvenation can be made with: the chipped and standard ones carried, then those in the stash's stacks (the character
     /// had nineteen there, and made none for want of a gem); the chipped ones first, and none kept for a base's sockets.
     /// </summary>
-    /// <param name="items">What she owns.</param>
+    /// <param name="items">What the character owns.</param>
     /// <param name="sockets">The gems kept for the cube's socket recipes; null: none is.</param>
     public static IReadOnlyList<Item> RejuvenationGems(IEnumerable<Item> items, Items.ISocketBases? sockets) =>
         items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.StackedStash && (i.IsChippedGem || i.IsStandardGem) && sockets?.KeepsGem(i.Class) != true)

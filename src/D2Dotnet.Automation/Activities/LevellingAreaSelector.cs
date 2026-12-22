@@ -7,7 +7,7 @@ using D2Dotnet.Data;
 namespace D2Dotnet.Automation.Activities;
 
 // Stage 52 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's QuestRunner.GuideAreas, BestLevellingAreas, EasierElsewhere
-// and PalaceOpen (Quests.cs), moved verbatim. The act she is in, her waypoints and the quest list's checks are read
+// and PalaceOpen (Quests.cs), moved verbatim. The act the character is in, their waypoints and the quest list's checks are read
 // through the act's map, the WaypointRegistry and the ILevellingQuests (stage 69, step 17: was the ILegacyLevelling seam);
 // the guide's places are the ILevellingPlan's; the areas too hard to level in are the
 // AreaDifficultyMemory's.
@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Activities;
 /// <summary>Where to level for a level.</summary>
 /// <remarks>
 /// Default <see cref="LevellingAreaSelector"/>: the guides' places (the <see cref="ILevellingPlan"/>'s), else the
-/// act's areas with the highest monster level she can take, else another act's by waypoint. Register one of your
+/// act's areas with the highest monster level the character can take, else another act's by waypoint. Register one of your
 /// own before <c>AddD2Automation</c>, and every consumer takes it.
 /// </remarks>
 /// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="ILevellingAreaSelector"/></example>
@@ -25,8 +25,8 @@ public interface ILevellingAreaSelector
     IReadOnlyList<AreaId> Choose(ActivityContext context, int characterLevel);
 
     /// <summary>
-    /// Waypoint areas of the acts she has reached with monsters below those of <paramref name="tooHard"/> (every one of
-    /// which drove her out), not too hard themselves: the two with the highest monster level, best last.
+    /// Waypoint areas of the acts the character has reached with monsters below those of <paramref name="tooHard"/> (every one of
+    /// which drove them out), not too hard themselves: the two with the highest monster level, best last.
     /// </summary>
     IReadOnlyList<AreaId> EasierThan(IReadOnlyList<AreaId> tooHard, int characterLevel);
 }
@@ -34,7 +34,7 @@ public interface ILevellingAreaSelector
 /// <summary>
 /// The default <see cref="ILevellingAreaSelector"/>: the levelling guides' places (Act 1 Normal's Den of Evil, Tristram or
 /// the Countess's tower; then the <see cref="ILevellingPlan"/>'s), else the act's areas with the highest monster level
-/// she can take, else another act's waypoint areas nearer her level.
+/// the character can take, else another act's waypoint areas nearer their level.
 /// </summary>
 public sealed class LevellingAreaSelector : ILevellingAreaSelector
 {
@@ -47,11 +47,11 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     private readonly ILevellingPlan _plan;
     private readonly AreaDifficultyMemory _memory;
 
-    /// <summary>A selector over <paramref name="plan"/>, reading where she can level.</summary>
+    /// <summary>A selector over <paramref name="plan"/>, reading where the character can level.</summary>
     /// <param name="act">The act's map: its difficulty, its levels and routes.</param>
     /// <param name="traveler">The act's town.</param>
-    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
-    /// <param name="waypoints">The waypoints she has and the acts she has been in.</param>
+    /// <param name="player">Them, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="waypoints">The waypoints the character has and the acts the character has been in.</param>
     /// <param name="quests">Which quests are done.</param>
     /// <param name="data">The levels' acts and monster levels.</param>
     /// <param name="plan">The guide's places.</param>
@@ -71,10 +71,10 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         (_data, _plan, _memory) = (data, plan, memory);
     }
 
-    /// <summary>Whether an area is safe enough for her as she is (null: not known, and then only the act she is in is levelled in).</summary>
+    /// <summary>Whether an area is safe enough for them as the character is (null: not known, and then only the act the character is in is levelled in).</summary>
     public Func<AreaId, bool>? Safe { get; init; }
 
-    /// <summary>What a kill gives her (null: the areas are told apart by their monsters' level alone).</summary>
+    /// <summary>What a kill gives them (null: the areas are told apart by their monsters' level alone).</summary>
     public MonsterExperience? Experience { get; init; }
 
     /// <summary>The kinds of monsters an area is filled with on a difficulty.</summary>
@@ -100,7 +100,7 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     /// <summary>
     /// Whether <paramref name="area"/> is no later than <paramref name="furthest"/>: of an earlier act, or of its act and numbered
     /// no higher (levels.txt numbers each act's areas in the order they are reached). (The user, 15 December 2026: never level
-    /// in a region later than the latest quest in progress; she had walked all Act 5 to the Worldstone Keep for its experience
+    /// in a region later than the latest quest in progress; the character had walked all Act 5 to the Worldstone Keep for its experience
     /// while the rescue on Mount Arreat was open.)
     /// </summary>
     public bool NotPast(AreaId area, AreaId? furthest)
@@ -141,7 +141,7 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         var guided = _plan.Areas(_act.Act.Difficulty, _act.Act.Act, characterLevel)
             .Where(a => _act.Act.FindRoute(_traveler.Town, a) is not null
                         || _act.Act.Levels.Any(l => _waypoints.Has(player, l.Id) && _act.Act.FindRoute(l.Id, a) is not null))
-            // (Baal's throne also while his quest is open: levelling there is his waves only, never his portal.)
+            // (Baal's throne also while their quest is open: levelling there is their waves only, never their portal.)
             .Where(PalaceOpen)
             .Where(a => NotPast(a, furthest))
             .ToList();
@@ -168,7 +168,7 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     }
 
     /// <summary>
-    /// What <paramref name="area"/> gives her when she has been all through it (<see cref="MonsterExperience"/>): its packs with a
+    /// What <paramref name="area"/> gives them when the character has been all through it (<see cref="MonsterExperience"/>): its packs with a
     /// leader (levels.txt, <see cref="LevelInfo.LeaderPacksIn"/>), and its ordinary monsters where those are fought at all
     /// (<see cref="TooLowIn"/>); 0 without the tables.
     /// </summary>
@@ -184,23 +184,23 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     }
 
     /// <summary>
-    /// The experience a minute <paramref name="area"/> gives her, the trip there and back with it: what it gave at this level
+    /// The experience a minute <paramref name="area"/> gives them, the trip there and back with it: what it gave at this level
     /// (<see cref="AreaDifficultyMemory.RateOf"/>), else <see cref="ExperienceOf"/> over the time a trip there takes.
     /// </summary>
-    // (By what a whole area holds, a big one she clears in four minutes went before two small ones of a minute each. 15 December 2026.)
+    // (By what a whole area holds, a big one the character clears in four minutes went before two small ones of a minute each. 15 December 2026.)
     public double PerMinute(AreaId area, int characterLevel) =>
         _memory.RateOf(area) ?? (ExperienceOf(area, characterLevel) / (_memory.TripTo(area) is { } trip && trip > TimeSpan.Zero ? trip : UsualTrip).TotalMinutes);
 
     // A trip where none was made yet: the middle of those of 14 December 2026.
     private static readonly TimeSpan UsualTrip = TimeSpan.FromMinutes(3);
 
-    // A leader and those by it, five kills alike; and the ordinary ones she fights in an area, about (22 to 110 a trip in run 2702
+    // A leader and those by it, five kills alike; and the ordinary ones the character fights in an area, about (22 to 110 a trip in run 2702
     // and 2705). By the ordinary ones alone the Great Marsh passed for two thirds of the Durance of Hate at level 66; measured at
     // each kill there, 14 December 2026: an ordinary one 252 to 874 against 454 to 590, one of a leader's 2,184 against 19,211.
     private const double PackOfALeader = 5, OrdinaryOnes = 60;
 
     /// <summary>
-    /// The ordinary monsters of <paramref name="area"/> when none of them gives her experience worth fighting for
+    /// The ordinary monsters of <paramref name="area"/> when none of them gives their experience worth fighting for
     /// (<see cref="World.MonsterQueries.WorthFightingFor"/>): there only its champions, uniques and bosses are. Empty where one does,
     /// and without the tables.
     /// </summary>
@@ -214,9 +214,9 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
             >= World.MonsterQueries.WorthFightingFor) ? [] : kinds;
     }
 
-    // Those of the act's and of every waypoint area of the acts she has reached that are safe for her, the four whose monsters
-    // give her the most, best last; none that give less than half the best. (Level 65 cleared Act 3's temples, level 54, for
-    // 50,000 to 100,000 experience a minute: eleven levels below her a monster gives a twentieth. Act 4's City of the Damned,
+    // Those of the act's and of every waypoint area of the acts the character has reached that are safe for them, the four whose monsters
+    // give them the most, best last; none that give less than half the best. (Level 65 cleared Act 3's temples, level 54, for
+    // 50,000 to 100,000 experience a minute: eleven levels below them a monster gives a twentieth. Act 4's City of the Damned,
     // level 57, had given 190,000. 14 December 2026.)
     private List<AreaId> MostExperience(List<AreaId> here, int characterLevel)
     {
@@ -258,7 +258,7 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     public TimeSpan NewGameCost { get; init; } = TimeSpan.FromSeconds(45);
 
     // The palace (its harem and cellars) is kept shut by Jerhyn's guards until the Tainted Sun is done: chosen for
-    // levelling before that, she walked into the guards for a minute at a time, again and again (Nightmare, level 49).
+    // levelling before that, the character walked into the guards for a minute at a time, again and again (Nightmare, level 49).
     private static readonly FrozenSet<AreaId> Palace = new HashSet<AreaId>([AreaId.HaremLevel1, AreaId.HaremLevel2, AreaId.PalaceCellarLevel1, AreaId.PalaceCellarLevel2, AreaId.PalaceCellarLevel3]).ToFrozenSet();
 
     private bool PalaceOpen(AreaId area) =>
@@ -266,7 +266,7 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         || _quests.QuestDone(QuestId.Act2TaintedSun);
 
     // Areas left out of levelling: a portal leads to Tristram and to the cows; Andariel's and Mephisto's lairs and the Den of Evil are quest
-    // places. (At 60 she levelled on the Council's side of Mephisto's: he is there again in every game.)
+    // places. (At 60 the character levelled on the Council's side of Mephisto's: they are there again in every game.)
     private static readonly FrozenSet<AreaId> NotForLevelling = new HashSet<AreaId>([AreaId.Tristram, AreaId.MooMooFarm, AreaId.CatacombsLevel4, AreaId.DuranceOfHateLevel3, AreaId.DenOfEvil]).ToFrozenSet();
 
     /// <summary>
@@ -286,9 +286,9 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
             .TakeLast(4)
             .ToList();
 
-        // Another act's waypoint areas with monsters nearer her level (an act left behind gives next to nothing: Act 2's
-        // Maggot Lair at level 33 gave no level in an hour): the waypoint takes her there, and the act's own areas
-        // follow once she stands in it.
+        // Another act's waypoint areas with monsters nearer their level (an act left behind gives next to nothing: Act 2's
+        // Maggot Lair at level 33 gave no level in an hour): the waypoint takes them there, and the act's own areas
+        // follow once the character stands in it.
         var player = _player.Player();
         var elsewhere = _data.Levels
             .Where(l => l.Act != _act.Act.Act && l.Act is { } act && _waypoints.HasBeenInAct(act, _act.Act.Act) && _waypoints.Has(player, l.Id)
@@ -303,7 +303,7 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         return here.Select(l => l.Id).ToList();
     }
 
-    // Waypoint areas (not towns) of the acts she has reached, below the lowest monster level of the areas that drove her
+    // Waypoint areas (not towns) of the acts the character has reached, below the lowest monster level of the areas that drove them
     // out, not too hard themselves: the two with the highest monster level.
     /// <inheritdoc/>
     public IReadOnlyList<AreaId> EasierThan(IReadOnlyList<AreaId> tooHard, int characterLevel)

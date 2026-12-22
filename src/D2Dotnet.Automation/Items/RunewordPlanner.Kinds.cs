@@ -28,7 +28,7 @@ public sealed partial class RunewordPlanner
         if (left is not null && Wanted().FirstOrDefault(w => w.Gain > plan.Gain && (w.Runeword != plan.Runeword || w.ForMercenary != plan.ForMercenary)
                 && Without(owned, w.Runeword.Runes) is not null && Without(left, w.Runeword.Runes) is null) is { } waits
             && KeepsWaiting($"kept|{plan.Runeword.Name}|{plan.ForMercenary}|{waits.Runeword.Name}|{waits.ForMercenary}"))
-            return Because($"the runes {plan.Runeword.Name} would take ({plan.Gain:+0;-0}) are kept for {waits.Runeword.Name} in a {NameOf(waits.Base)} for {(waits.ForMercenary ? "the mercenary" : "her")} ({waits.Gain:+0;-0})");
+            return Because($"the runes {plan.Runeword.Name} would take ({plan.Gain:+0;-0}) are kept for {waits.Runeword.Name} in a {NameOf(waits.Base)} for {(waits.ForMercenary ? "the mercenary" : "them")} ({waits.Gain:+0;-0})");
         return false;
 
         bool Because(string why)
@@ -41,7 +41,7 @@ public sealed partial class RunewordPlanner
 
     private static string NameOf(Item item) => item.Info?.Name ?? item.Class.ToString();
 
-    // The runeword in the best one-handed weapon kind she can hold now, with the best shield of hers or of those her runes make
+    // The runeword in the best one-handed weapon kind the character can hold now, with the best shield of theirs or of those their runes make
     // beside it; null when no such weapon takes it.
     private RunewordPlan? OneHanded(RunewordInfo runeword, IReadOnlyDictionary<ItemId, int> owned, Worn worn)
     {
@@ -65,7 +65,7 @@ public sealed partial class RunewordPlanner
         return known.Plans[runeword.Key] = plan;
     }
 
-    // The one-handed weapon made with the best shield there is for it: one she has, or one her other runes make. Only while the
+    // The one-handed weapon made with the best shield there is for it: one the character has, or one their other runes make. Only while the
     // other hand is taken by a two-handed weapon (else the shield there is stays, and is weighed already).
     private (Item Shield, double Gain)? BesideOne(Item made, RunewordInfo runeword, IReadOnlyDictionary<ItemId, int> owned, Worn worn)
     {
@@ -82,7 +82,7 @@ public sealed partial class RunewordPlanner
         return best;
     }
 
-    // The shields to be had: hers, and the best kind for each shield runeword her runes make.
+    // The shields to be had: theirs, and the best kind for each shield runeword their runes make.
     private IReadOnlyList<(RunewordInfo? Runeword, Item Shield)> Shields(IReadOnlyDictionary<ItemId, int> owned, Worn worn)
     {
         var key = KeyOf(owned, worn);
@@ -104,7 +104,7 @@ public sealed partial class RunewordPlanner
 
     private string KeyOf(IReadOnlyDictionary<ItemId, int> owned, Worn worn)
     {
-        // (Asked for each of some thousand bases by the same look at her.)
+        // (Asked for each of some thousand bases by the same look at them.)
         if (_key is not { } known || !ReferenceEquals(known.Owned, owned) || !ReferenceEquals(known.Worn, worn))
             _key = known = (owned, worn, Written(owned, worn));
         return known.Key;
@@ -116,7 +116,7 @@ public sealed partial class RunewordPlanner
         $"{worn.Player.Class} {worn.Player.Level} {worn.Player.BaseStats.GetValue(StatId.Strength)} {worn.Player.BaseStats.GetValue(StatId.Dexterity)} "
         + $"{worn.Player.GetStat(StatId.StatPoints)} {string.Join(",", worn.Gives.Concat(worn.Hands).Select(i => i.Id.Value))} {string.Join(",", owned.OrderBy(r => r.Key).Select(r => $"{r.Key}{r.Value}"))}";
 
-    // A runeword for a weapon and a shield both (Spirit): what the shield's would take, told once for each Strength she has.
+    // A runeword for a weapon and a shield both (Spirit): what the shield's would take, told once for each Strength the character has.
     private void LogShieldsStrength(Worn worn)
     {
         var strength = worn.Player.BaseStats.GetValue(StatId.Strength) ?? 0;
@@ -126,7 +126,7 @@ public sealed partial class RunewordPlanner
                 .Where(b => _gear.SlotOf(b) == GearSlot.Shield && Fits(plan.Runeword, b) && _gear.IsForClass(b, worn.Player.Class)).ToList();
             if (shields.Count == 0 || shields.Exists(b => _gear.CanWear(worn.Player, b, worn.Gives)) || shields.MinBy(b => GearEvaluator.RequiredStrength(b)) is not { } least)
                 continue;
-            var line = $"{plan.Runeword.Name} in the shield as well as in the weapon would take a {NameOf(least)}: {GearEvaluator.RequiredStrength(least)} Strength and level {least.Info?.RequiredLevel}; she has {strength} and {worn.Player.Level}.";
+            var line = $"{plan.Runeword.Name} in the shield as well as in the weapon would take a {NameOf(least)}: {GearEvaluator.RequiredStrength(least)} Strength and level {least.Info?.RequiredLevel}; the character has {strength} and {worn.Player.Level}.";
             if (line != _strengthTold)
                 Log(_logger, _strengthTold = line);
         }

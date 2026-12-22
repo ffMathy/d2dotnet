@@ -38,7 +38,7 @@ public sealed partial class NpcDialog
     /// <summary>The NPC menu, picked through <paramref name="input"/>.</summary>
     /// <param name="reader">Reads the open menus and the NPCs.</param>
     /// <param name="input">The keys and the clicks.</param>
-    /// <param name="player">Reads the player afresh (where she stands).</param>
+    /// <param name="player">Reads the player afresh (where the character stands).</param>
     /// <param name="clock">The waits.</param>
     /// <param name="heights">The height of each NPC's option learned in earlier runs (trade-heights.txt).</param>
     /// <param name="opener">Opens and closes the dialog (the NpcInteractor; through Lazy, as it is made after this).</param>
@@ -84,7 +84,7 @@ public sealed partial class NpcDialog
 
     /// <summary>
     /// <see cref="ChooseOptionAsync(MonsterId, Func{bool}, double, int, CancellationToken)"/> with a check that waits (Warriv's
-    /// way east: done once she stands in the next act, the closing cinematic skipped while it is looked at), awaited.
+    /// way east: done once the character stands in the next act, the closing cinematic skipped while it is looked at), awaited.
     /// </summary>
     /// <param name="npc">The NPC whose menu it is.</param>
     /// <param name="done">True once the option did what it does, awaited.</param>

@@ -32,7 +32,7 @@ public sealed class TravelEast : QuestActivity
     }
 
     /// <summary>
-    /// The guide's menu offers no way on: only a portal beside him leads there, opened in a game where <c>after</c>'s boss
+    /// The guide's menu offers no way on: only a portal beside them leads there, opened in a game where <c>after</c>'s boss
     /// was killed (Tyrael's red portal to Harrogath). With none standing, the quest is taken up again at once.
     /// </summary>
     public bool OnlyByPortal { get; init; }
@@ -68,9 +68,9 @@ public sealed class TravelEast : QuestActivity
         // Space every 3 seconds while no menu is open (Space only closes panels in the game; Escape would open its menu).
         async Task<bool> ArrivedAsync(CancellationToken cancellationToken) => bot.ReadPlayer()?.Area == nextTown || Services.ReadMenus().LoadingScreen
                           || await Services.WaitThroughCinematicAsync(nextTown, seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false);
-        // Diablo dead, Tyrael opens a red portal beside him to Harrogath, and his menu offers no way east: through the
+        // Diablo dead, Tyrael opens a red portal beside them to Harrogath, and their menu offers no way east: through the
         // portal (3.5 minutes of menu tries got nowhere). Any portal but a town portal near the guide.
-        // (Units are read only near her: from Jamella's she saw neither Tyrael nor his portal, judged there was none, and
+        // (Units are read only near them: from Jamella's the character saw neither Tyrael nor their portal, judged there was none, and
         // killed Diablo once more for it; run3783, 14:36:41, 21 December 2026. So to where the level places the guide first.)
         if (OnlyByPortal && !bot.ReadMonsters().Any(m => m.Class == guide)
             && bot.NpcPresets().Where(p => p.ClassId == (int)guide).Select(p => (Point?)p.Position).FirstOrDefault() is { } home)
@@ -81,7 +81,7 @@ public sealed class TravelEast : QuestActivity
                 && o.Position.DistanceTo(npc.Position) < 15) is { } portal)
         {
             q.Log($"{guide}'s {portal.Class} ({(int)portal.Class}) at {portal.Position}: through it to {nextTown}.");
-            // Walking onto it takes her through; the walk stops the moment the area changes (inside UseObject's walk the
+            // Walking onto it takes them through; the walk stops the moment the area changes (inside UseObject's walk the
             // closing cinematic played out all 7.5 minutes, the area already Harrogath, nothing skipping it).
             bool Through() => bot.ReadPlayer()?.Area == nextTown || Services.ReadMenus().LoadingScreen;
             await Services.Bus.InvokeAsync(new WalkTo(Services.Grid.GridHere(), portal.Position, ArriveWithin: 2, Fight: false, Through), cancellationToken).ConfigureAwait(false);
@@ -99,11 +99,11 @@ public sealed class TravelEast : QuestActivity
         // run3781 and run3782, 21 December 2026; 3.5 minutes of them in Brakka's first.)
         if (bot.ReadPlayer()?.Area != nextTown && !Services.ReadMenus().LoadingScreen && (OnlyByPortal || !await Services.ChooseOptionAsync(guide, ArrivedAsync, settle: 3, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false)))
         {
-            // The guide would not take her: the quest before it is not over in the game's eyes, whatever its log's goal bit
+            // The guide would not take them: the quest before it is not over in the game's eyes, whatever its log's goal bit
             // says (Meshif after Duriel, with Tyrael and Jerhyn not talked to). Taken up again: its try ends with them.
             Services.Reopened.Add(_after);
             q.Log(OnlyByPortal ? $"No portal by {guide} to {nextTown} in this game: {_after} taken up again first."
-                : $"{guide} would not take her to {nextTown}: {_after} taken up again first.");
+                : $"{guide} would not take them to {nextTown}: {_after} taken up again first.");
             throw new NavigationStuckException($"Could not pick {guide}'s way to {nextTown}.");
         }
         await Services.WaitThroughCinematicAsync(nextTown, seconds: 300, cancellationToken: cancellationToken).ConfigureAwait(false);

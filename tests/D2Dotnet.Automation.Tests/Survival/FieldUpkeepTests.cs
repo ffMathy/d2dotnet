@@ -5,9 +5,9 @@ namespace D2Dotnet.Automation.Tests.Survival;
 
 public sealed class FieldUpkeepTests
 {
-    // Four seconds stood for mana five steps from fifteen Doom Knights, immune to her fire: they killed the mercenary, then came for her.
+    // Four seconds stood for mana five steps from fifteen Doom Knights, immune to their fire: they killed the mercenary, then came for them.
     [Fact]
-    public void Her_mana_is_not_waited_for_beside_monsters_she_cannot_hurt()
+    public void Their_mana_is_not_waited_for_beside_monsters_the_character_cannot_hurt()
     {
         Monster knight = new() { Id = new UnitId(1), Class = MonsterId.DoomKnight }, caster = new() { Id = new UnitId(2), Class = MonsterId.StormCaster };
         bool Immune(Monster m) => m.Class == MonsterId.DoomKnight;

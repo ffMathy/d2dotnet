@@ -81,7 +81,7 @@ public sealed class CraftingTests
     }
 
     // A Field Plate is better than the mercenary's bare chest as it is: no craft is needed for that, so it is worth the same to
-    // him as when he wears a plain one.
+    // them as when they wear a plain one.
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Paladin)]
@@ -95,7 +95,7 @@ public sealed class CraftingTests
 
         CraftPlan? Plan(Item[] wears)
         {
-            // (She has her own armour, better than any of these.)
+            // (The character has their own armour, better than any of these.)
             var own = Of("fld", 71) with { Location = ItemLocation.Equipped, Quality = ItemQuality.Magic, Stats = new StatList([new Stat(StatId.Defense, 2000), new Stat(StatId.MaxLife, 500)]) };
             var bank = new Bank(characterClass, [Cube, own, .. wears]) { WithMercenary = true };
             bank.Get<GearEvaluator>().Difficulty = Difficulty.Hell;
@@ -110,7 +110,7 @@ public sealed class CraftingTests
         Assert.Contains(all.Plans, p => p.Recipe.Name == "Caster Amulet");
         var noCube = Weighed(new Bank(Worn("amu", 60), Rune(ItemId.RalRune, 40)));
         Assert.Empty(noCube.Plans);
-        // (Her only Ral is her Leaf's.)
+        // (Them only Ral is their Leaf's.)
         var wanted = Weighed(new Bank(Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40), Rune(ItemId.TirRune, 41)));
         Assert.DoesNotContain(wanted.Plans, p => p.Recipe.Rune == ItemId.RalRune);
     }
@@ -118,23 +118,23 @@ public sealed class CraftingTests
     [GoldenFact]
     public void A_full_stash_changes_nothing_for_gear_of_no_use()
     {
-        Item[] hers = [Cube, Worn("amu", 60) with { Stats = new StatList([new Stat(StatId.MaxLife, 20)]) }, Rune(ItemId.RalRune, 40)];
+        Item[] character = [Cube, Worn("amu", 60) with { Stats = new StatList([new Stat(StatId.MaxLife, 20)]) }, Rune(ItemId.RalRune, 40)];
         var useless = Enumerable.Range(100, 30).Select(n => Magic(n % 2 == 0 ? "amu" : "rin", (uint)n) with { Location = ItemLocation.Stash, Quality = ItemQuality.Normal, Stats = new StatList([new Stat(StatId.LightRadius, 1)]) });
         string Crafts(Item[] items) => string.Join("; ", Weighed(new Bank(items)).Plans.Where(p => p.Recipe.Name.EndsWith("Amulet", StringComparison.Ordinal)));
-        Assert.NotEqual("", Crafts(hers));
-        Assert.Equal(Crafts(hers), Crafts([.. hers, .. useless]));
+        Assert.NotEqual("", Crafts(character));
+        Assert.Equal(Crafts(character), Crafts([.. character, .. useless]));
     }
 
-    // (A_full_stash failed once on a busy machine, 58 % for 56: what this act's monsters do to her was known only once the
+    // (A_full_stash failed once on a busy machine, 58 % for 56: what this act's monsters do to them was known only once the
     // first crafts were weighed, and those stayed as they were.)
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Barbarian)]
-    public void The_crafts_are_the_same_however_late_her_resistances_worth_is_known(CharacterClass characterClass)
+    public void The_crafts_are_the_same_however_late_their_resistances_worth_is_known(CharacterClass characterClass)
     {
-        Item[] hers = [Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40)];
-        var atOnce = Told(Weighed(new Bank(characterClass, hers)));
-        var bank = new Bank(characterClass, hers);
+        Item[] character = [Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40)];
+        var atOnce = Told(Weighed(new Bank(characterClass, character)));
+        var bank = new Bank(characterClass, character);
         bank.Beside.Held = true;
         bank.Get<GearEvaluator>().Difficulty = Difficulty.Hell;
         bank.Get<CraftPlanner>().Refresh();
@@ -145,21 +145,21 @@ public sealed class CraftingTests
         static string Told(CraftPlanner planner) => string.Join("; ", planner.Plans.Select(p => $"{p} {p.Expected:F4}"));
     }
 
-    // (A tenth of a second of every refresh was theirs, in front of her play.)
+    // (A tenth of a second of every refresh was theirs, in front of their play.)
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Barbarian)]
-    public void The_crafts_are_weighed_beside_her_play_once_for_what_she_has(CharacterClass characterClass)
+    public void The_crafts_are_weighed_beside_their_play_once_for_what_the_character_has(CharacterClass characterClass)
     {
-        Item[] hers = [Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40)];
-        var bank = new Bank(characterClass, hers);
+        Item[] character = [Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40)];
+        var bank = new Bank(characterClass, character);
         Weighed(bank);
         var planner = bank.Get<CraftPlanner>();
         var before = planner.Plans;
         Assert.NotEmpty(before);
         bank.Beside.Held = true;
         // (A thing of no use in the stash asks nothing anew.)
-        bank.Game.Inventory = new Inventory { Items = [.. hers, Of("gpv", 41)] };
+        bank.Game.Inventory = new Inventory { Items = [.. character, Of("gpv", 41)] };
         Assert.True(planner.Refresh());
         Assert.Equal(0, bank.Beside.Waiting);
         // A better amulet on: asked once, the last answer told until the new one is there.
@@ -174,7 +174,7 @@ public sealed class CraftingTests
     }
 
     [GoldenFact]
-    public async Task Nothing_is_crafted_by_what_she_wore_before()
+    public async Task Nothing_is_crafted_by_what_the_character_wore_before()
     {
         Item[] all = [Cube with { Position = new Point(0, 0) }, Rune(ItemId.RalRune, 40) with { Position = new Point(2, 0) }, Of("gpv", 41) with { Position = new Point(3, 0) },
             Magic("jew", 42) with { Position = new Point(4, 0) }, Magic("amu", 20) with { Position = new Point(5, 0) }];
@@ -182,12 +182,12 @@ public sealed class CraftingTests
         Weighed(bank);
         bank.Beside.Held = true;
         bank.Game.Inventory = new Inventory { Items = [.. all, Worn("amu", 61) with { Stats = new StatList([new Stat(StatId.MaxLife, 20)]) }] };
-        bank.Cube = _ => throw new InvalidOperationException("Crafted for the amulet she has taken off.");
+        bank.Cube = _ => throw new InvalidOperationException("Crafted for the amulet the character has taken off.");
         Assert.False(await bank.Get<ItemCrafter>().CraftAsync());
     }
 
-    // Run 2723: "a Safety Body for the mercenary ... of a magic Breast Plate", and the Breast Plate she found was sold. Only the
-    // better kinds of one (cubemain's "brs,mag,upg": Breast Plate, Cuirass, Great Hauberk) beat his Ancient Armor.
+    // Run 2723: "a Safety Body for the mercenary ... of a magic Breast Plate", and the Breast Plate the character found was sold. Only the
+    // better kinds of one (cubemain's "brs,mag,upg": Breast Plate, Cuirass, Great Hauberk) beat their Ancient Armor.
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Paladin)]
@@ -216,8 +216,8 @@ public sealed class CraftingTests
         (CraftPlanner Planner, Item[] Items) Planned(int runes, Item[] gems, params Item[] bases)
         {
             var own = Of("fld", 71) with { Location = ItemLocation.Equipped, Quality = ItemQuality.Magic, Stats = new StatList([new Stat(StatId.Defense, 2000), new Stat(StatId.MaxLife, 500)]) };
-            var his = Of("aar", 72) with { Location = ItemLocation.Mercenary, Quality = ItemQuality.Magic, Stats = new StatList([new Stat(StatId.Defense, 240)]) };
-            Item[] items = [Cube, own, his, Magic("jew", 42), .. Enumerable.Range(0, runes).Select(n => Rune(ItemId.EthRune, 50 + (uint)n)), .. gems, .. bases];
+            var them = Of("aar", 72) with { Location = ItemLocation.Mercenary, Quality = ItemQuality.Magic, Stats = new StatList([new Stat(StatId.Defense, 240)]) };
+            Item[] items = [Cube, own, them, Magic("jew", 42), .. Enumerable.Range(0, runes).Select(n => Rune(ItemId.EthRune, 50 + (uint)n)), .. gems, .. bases];
             var bank = new Bank(characterClass, items) { WithMercenary = true };
             return (Weighed(bank), items);
         }
@@ -318,11 +318,11 @@ public sealed class CraftingTests
         var crafted = Magic("rin", 20) with { Quality = ItemQuality.Crafted };
         var rare = crafted with { Id = new UnitId(21), Quality = ItemQuality.Rare };
         var bank = new Bank(Cube, Worn("rin", 61), Worn("rin", 62) with { Stats = new StatList([new Stat(StatId.MaxLife, 60)]) });
-        var (selling, gear, her) = (bank.Get<SellPolicy>(), bank.Get<GearEvaluator>(), bank.Game.Player!);
-        Assert.Equal(selling.WorthSelling([rare], her, []), selling.WorthSelling([crafted], her, []));
-        Assert.False(selling.IsToSell(crafted with { IsIdentified = false }, her, []));
-        Assert.Equal(gear.Score(rare with { IsIdentified = false }, her.Class), gear.Score(crafted with { IsIdentified = false }, her.Class));
-        Assert.Equal(gear.IsWorthPickingUp(rare, her, [], 0), gear.IsWorthPickingUp(crafted, her, [], 0));
+        var (selling, gear, character) = (bank.Get<SellPolicy>(), bank.Get<GearEvaluator>(), bank.Game.Player!);
+        Assert.Equal(selling.WorthSelling([rare], character, []), selling.WorthSelling([crafted], character, []));
+        Assert.False(selling.IsToSell(crafted with { IsIdentified = false }, character, []));
+        Assert.Equal(gear.Score(rare with { IsIdentified = false }, character.Class), gear.Score(crafted with { IsIdentified = false }, character.Class));
+        Assert.Equal(gear.IsWorthPickingUp(rare, character, [], 0), gear.IsWorthPickingUp(crafted, character, [], 0));
         bank.Game.Inventory = new Inventory { Items = [crafted with { IsIdentified = false }] };
         Assert.True(bank.Get<TownSeller>().HasLeftoversToIdentify());
     }
@@ -344,7 +344,7 @@ public sealed class CraftingTests
     private static CraftRecipe Recipe(string name) => Data.CraftRecipes.All.Single(r => r.Name == name);
 
     [GoldenFact]
-    public void The_jewels_on_the_shared_stash_s_pages_count_as_hers()
+    public void The_jewels_on_the_shared_stash_s_pages_count_as_theirs()
     {
         // (19 December 2026: 23 jewels lay on the shared pages, uncounted, while three were wanted and more were picked up.)
         var shared = Enumerable.Range(30, 3).Select(n => Magic("jew", (uint)n) with { Location = ItemLocation.SharedStash }).ToList();

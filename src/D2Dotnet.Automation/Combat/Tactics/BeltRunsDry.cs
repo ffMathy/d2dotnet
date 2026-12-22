@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Combat;
 /// the monsters about, rather than leaving for want of a potion.
 /// </summary>
 // (The belt is refilled on the way only with no monster within 12, and a long fight never has such a moment: a Barbarian
-// left Tal Rasha's Tombs at 35% with "no healing potion left" and 8 spare healing potions in his bag, run3694 02:14:35,
+// left Tal Rasha's Tombs at 35% with "no healing potion left" and 8 spare healing potions in their bag, run3694 02:14:35,
 // 20 December 2026. Moving a row from the bag takes some 300 to 650 ms with the inventory open; leaving brings the level back.)
 public sealed class BeltRunsDry : IFightTactic
 {
@@ -24,7 +24,7 @@ public sealed class BeltRunsDry : IFightTactic
     public static readonly TimeSpan Every = TimeSpan.FromSeconds(4);
 
     /// <summary>Fills the belt through <paramref name="bus"/>'s <see cref="RefillBelt"/>.</summary>
-    /// <param name="reader">Her belt and bag.</param>
+    /// <param name="reader">Their belt and bag.</param>
     /// <param name="bus">The commands.</param>
     /// <param name="clock">The time of the last refill.</param>
     public BeltRunsDry(GameReader reader, IMessageBus bus, IGameClock clock)

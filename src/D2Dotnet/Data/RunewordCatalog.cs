@@ -26,13 +26,13 @@ public sealed class RunewordCatalog(GameDatabase data)
     /// <summary>True for a rune (El to Zod).</summary>
     public static bool IsRune(Item item) => item.Class is >= ItemId.ElRune and <= ItemId.ZodRune;
 
-    /// <summary>The runes she owns and can use: carried, stashed or in the cube (not those in sockets), by kind.</summary>
+    /// <summary>The runes the character owns and can use: carried, stashed or in the cube (not those in sockets), by kind.</summary>
     public static Dictionary<ItemId, int> OwnedRunes(IEnumerable<Item> items) =>
         items
         .Where(i => IsRune(i) && i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash or ItemLocation.Cube)
         .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
 
-    /// <summary>The enabled runewords whose runes she owns, every one as many times as the runes allow at least once.</summary>
+    /// <summary>The enabled runewords whose runes the character owns, every one as many times as the runes allow at least once.</summary>
     public IReadOnlyList<RunewordInfo> Makeable(IReadOnlyDictionary<ItemId, int> owned) =>
         data.Runewords.Where(r => r.Enabled && r.Runes.Count > 0
                                   && r.Runes.GroupBy(x => x).All(g => owned.GetValueOrDefault(g.Key) >= g.Count())).ToList();

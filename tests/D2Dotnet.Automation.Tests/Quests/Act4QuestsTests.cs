@@ -24,7 +24,7 @@ public sealed partial class Act4QuestsTests
     private static readonly Point Star = new(1500, 1500);
 
     [Fact]
-    public async Task Izual_is_found_where_the_plains_place_him_and_Tyrael_told()
+    public async Task Izual_is_found_where_the_plains_place_them_and_Tyrael_told()
     {
         var (bot, services, log) = World();
         bot.MonsterPresets[MonsterId.Izual] = new Point(1300, 1200);
@@ -78,7 +78,7 @@ public sealed partial class Act4QuestsTests
         ], log.Lines);
         Assert.True(bot.HasItem(ItemId.LemRune));
         Assert.Equal(ItemId.ShortSword, bot.Worn());
-        Assert.Null(bot.Store.OldWeapon("Her"));
+        Assert.Null(bot.Store.OldWeapon("Them"));
         Assert.Empty(bot.Clock.Waits);
         Assert.True(quest.IsDone(Context));
     }
@@ -156,15 +156,15 @@ public sealed partial class Act4QuestsTests
     }
 
     [Fact]
-    public void Her_own_weapon_is_worn_again_when_the_forge_took_the_hammer()
+    public void Their_own_weapon_is_worn_again_when_the_forge_took_the_hammer()
     {
         static Item Worn(ItemId item, int hand) => new() { Class = item, Location = ItemLocation.Equipped, Position = new Point(hand, 0) };
         static GearSlot SlotOf(Item item) => item.Class == ItemId.Buckler ? GearSlot.Shield : GearSlot.Weapon;
 
-        Assert.True(QuestWeapons.NeedsHerWeapon([Worn(ItemId.HellforgeHammer, 4)], ItemId.HellforgeHammer, SlotOf));
-        Assert.True(QuestWeapons.NeedsHerWeapon([], ItemId.HellforgeHammer, SlotOf));
-        Assert.True(QuestWeapons.NeedsHerWeapon([Worn(ItemId.Buckler, 5), Worn(ItemId.ShortSword, 11)], ItemId.HellforgeHammer, SlotOf));
-        Assert.False(QuestWeapons.NeedsHerWeapon([Worn(ItemId.GnarledStaff, 4)], ItemId.HellforgeHammer, SlotOf));
+        Assert.True(QuestWeapons.NeedsOwnWeapon([Worn(ItemId.HellforgeHammer, 4)], ItemId.HellforgeHammer, SlotOf));
+        Assert.True(QuestWeapons.NeedsOwnWeapon([], ItemId.HellforgeHammer, SlotOf));
+        Assert.True(QuestWeapons.NeedsOwnWeapon([Worn(ItemId.Buckler, 5), Worn(ItemId.ShortSword, 11)], ItemId.HellforgeHammer, SlotOf));
+        Assert.False(QuestWeapons.NeedsOwnWeapon([Worn(ItemId.GnarledStaff, 4)], ItemId.HellforgeHammer, SlotOf));
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public sealed partial class Act4QuestsTests
     }
 
     [Fact]
-    public async Task A_forge_that_does_not_take_the_strike_is_stuck_with_her_weapon_worn_again()
+    public async Task A_forge_that_does_not_take_the_strike_is_stuck_with_their_weapon_worn_again()
     {
         var (bot, services, _) = World();
         ForgeWorld(bot, smashes: false);
@@ -242,9 +242,9 @@ public sealed partial class Act4QuestsTests
         Assert.Equal(
         [
             "Terror's End: to the Chaos Sanctuary.", "Terror's End: to DiabloSeal3.", "DiabloSeal3 is open.",
-            "Lord De Seis is 5 away: fighting him.", "Terror's End: to DiabloSeal1.", "DiabloSeal1 is open.",
-            "The Infector of Souls is 5 away: fighting him.", "Terror's End: to DiabloSeal5.", "DiabloSeal5 is open.",
-            "The Grand Vizier of Chaos is 5 away: fighting him.", "Diablo killed.", "Looted Diablo: nothing lay there.", "Terror's End: Diablo is dead; to Tyrael for the quest.", "Terror's End: the quest log has not moved on.",
+            "Lord De Seis is 5 away: fighting them.", "Terror's End: to DiabloSeal1.", "DiabloSeal1 is open.",
+            "The Infector of Souls is 5 away: fighting them.", "Terror's End: to DiabloSeal5.", "DiabloSeal5 is open.",
+            "The Grand Vizier of Chaos is 5 away: fighting them.", "Diablo killed.", "Looted Diablo: nothing lay there.", "Terror's End: Diablo is dead; to Tyrael for the quest.", "Terror's End: the quest log has not moved on.",
         ], log.Lines);
         // (No wait after a seal: the watch for its boss begins at once, run2737.)
         Assert.DoesNotContain(bot.Clock.Waits, w => w != "Quest.Counted");
@@ -256,9 +256,9 @@ public sealed partial class Act4QuestsTests
     }
 
     [Fact]
-    public async Task Diablo_lying_dead_when_she_comes_back_ends_the_wait_for_him()
+    public async Task Diablo_lying_dead_when_the_character_comes_back_ends_the_wait_for_them()
     {
-        // (run3780: Diablo died at 3 % while she was in town; back, she waited and hunted the seals for him 14 minutes.)
+        // (run3780: Diablo died at 3 % while the character was in town; back, the character waited and hunted the seals for them 14 minutes.)
         var (bot, services, log) = World();
         SealsWorld(bot);
         bot.OnTopUpMana = _ =>
@@ -271,15 +271,15 @@ public sealed partial class Act4QuestsTests
         await quest.RunAsync(Context);
 
         Assert.DoesNotContain("FightBoss Diablo", bot.Calls);
-        Assert.Contains("Diablo lies dead: killed while she was away.", log.Lines);
+        Assert.Contains("Diablo lies dead: killed while the character was away.", log.Lines);
         Assert.DoesNotContain(log.Lines, l => l.Contains("did not come", StringComparison.Ordinal));
         Assert.Contains("TalkTo Tyrael2 6", bot.Calls);
     }
 
     [Fact]
-    public async Task Diablo_killed_earlier_in_the_game_ends_the_wait_though_his_corpse_is_gone()
+    public async Task Diablo_killed_earlier_in_the_game_ends_the_wait_though_their_corpse_is_gone()
     {
-        // (run3782 14:21: killed on the way round the seals, then waited for at the star 4 minutes, his corpse no longer read.)
+        // (run3782 14:21: killed on the way round the seals, then waited for at the star 4 minutes, their corpse no longer read.)
         var (bot, services, log) = World();
         SealsWorld(bot);
         bot.OnTopUpMana = _ =>
@@ -291,7 +291,7 @@ public sealed partial class Act4QuestsTests
         await new TerrorsEnd(services, new DiabloSealsTactic(services)).RunAsync(Context);
 
         Assert.DoesNotContain("FightBoss Diablo", bot.Calls);
-        Assert.Contains("Diablo lies dead: killed while she was away.", log.Lines);
+        Assert.Contains("Diablo lies dead: killed while the character was away.", log.Lines);
     }
 
     [Fact]
@@ -300,7 +300,7 @@ public sealed partial class Act4QuestsTests
         var (bot, services, log) = World();
         SealsWorld(bot);
         var called = bot.OnUse!;
-        // (Lord De Seis comes out late, by his seal; Diablo only once he is dead.)
+        // (Lord De Seis comes out late, by their seal; Diablo only once they are dead.)
         bot.OnUse = seal =>
         {
             called(seal);
@@ -321,7 +321,7 @@ public sealed partial class Act4QuestsTests
 
         Assert.Contains("Diablo did not come: hunting the seal bosses still alive round the seals.", log.Lines);
         Assert.Equal(40, bot.Clock.Waits.Count(w => w == "TerrorsEndQuest.WaitForDiablo"));
-        // (Not met at his seal when it opened: where Lord De Seis comes out, then his seal.)
+        // (Not met at their seal when it opened: where Lord De Seis comes out, then their seal.)
         Assert.Equal(["WalkTo (7798, 5186) within 8", "WalkTo (1200, 1000) within 8"], bot.Calls.Where(c => c.EndsWith("within 8", StringComparison.Ordinal)));
         Assert.Single(bot.Calls, "FightBoss Lord De Seis");
         Assert.Equal("Proof Diablo killed", bot.Calls[^3]);
@@ -342,7 +342,7 @@ public sealed partial class Act4QuestsTests
     }
 
     [Fact]
-    public async Task A_seal_boss_a_fight_leaves_alive_is_gone_back_to_before_Diablo_is_waited_for_and_named_when_he_stays_so()
+    public async Task A_seal_boss_a_fight_leaves_alive_is_gone_back_to_before_Diablo_is_waited_for_and_named_when_they_stay_so()
     {
         var (bot, services, log) = World();
         SealsWorld(bot);
@@ -351,20 +351,20 @@ public sealed partial class Act4QuestsTests
 
         var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
 
-        Assert.Equal("The Infector of Souls is still alive: Diablo does not come while he is.", stuck.Message);
-        Assert.Equal(2, log.Lines.Count(l => l == "The Infector of Souls is still alive: back to him before Diablo."));
+        Assert.Equal("The Infector of Souls is still alive: Diablo does not come while they are.", stuck.Message);
+        Assert.Equal(2, log.Lines.Count(l => l == "The Infector of Souls is still alive: back to them before Diablo."));
         Assert.DoesNotContain("TerrorsEndQuest.WaitForDiablo", bot.Clock.Waits);
     }
 
     [Fact]
-    public async Task Hurt_she_is_healed_in_town_before_a_seal_that_calls_a_boss_is_opened()
+    public async Task Hurt_the_character_is_healed_in_town_before_a_seal_that_calls_a_boss_is_opened()
     {
         var (bot, services, _) = World();
         SealsWorld(bot);
         bot.Put("MainPlayer", bot.Player() with { Stats = new StatList([new Stat(StatId.Life, 40 * 256), new Stat(StatId.MaxLife, 100 * 256)]) });
         var tactic = new DiabloSealsTactic(services);
         var need = await Assert.ThrowsAsync<NeedTownException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
-        Assert.Equal("40% life, too little for Lord De Seis: healed in town before his seal is opened.", need.Message);
+        Assert.Equal("40% life, too little for Lord De Seis: healed in town before their seal is opened.", need.Message);
         Assert.DoesNotContain(bot.Calls, c => c.StartsWith("UseObject", StringComparison.Ordinal));
         Assert.Equal(1, services.Acts.Sanctuary.HealingTrips);
     }
@@ -379,7 +379,7 @@ public sealed partial class Act4QuestsTests
         {
             called(seal);
             if (seal == ObjectId.DiabloSeal5)
-                throw new NeedTownException("Her belt is empty.");
+                throw new NeedTownException("Their belt is empty.");
         };
         var tactic = new DiabloSealsTactic(services);
         await Assert.ThrowsAsync<NeedTownException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
@@ -402,9 +402,9 @@ public sealed partial class Act4QuestsTests
         Assert.Empty(services.Acts.Sanctuary.Dead);
     }
 
-    // Nightmare's Grand Vizier is immune to fire (monstats.txt's 75, fire enchanted): a Fire Sorceress needs her mercenary.
+    // Nightmare's Grand Vizier is immune to fire (monstats.txt's 75, fire enchanted): a Fire Sorceress needs their mercenary.
     [GoldenFact]
-    public async Task Before_the_Grand_Vizier_she_goes_to_town_for_a_dead_mercenary_twice_at_most()
+    public async Task Before_the_Grand_Vizier_the_character_goes_to_town_for_a_dead_mercenary_twice_at_most()
     {
         var (bot, _, _) = World();
         bot.Database = GoldenGame.Install!.Data;
@@ -418,15 +418,15 @@ public sealed partial class Act4QuestsTests
         for (var trip = 0; trip < 2; trip++)
         {
             var need = await Assert.ThrowsAsync<NeedTownException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
-            Assert.Equal("Only her mercenary can hurt the Grand Vizier of Chaos, and he is not with her: to town for him.", need.Message);
+            Assert.Equal("Only their mercenary can hurt the Grand Vizier of Chaos, and they are not with them: to town for them.", need.Message);
         }
 
         Assert.DoesNotContain("UseObject DiabloSeal5", bot.Calls);
         Assert.Contains("UseObject DiabloSeal1", bot.Calls);
-        // (No gold for him: on without him, rather than to town for ever.)
+        // (No gold for them: on without them, rather than to town for ever.)
         await Assert.ThrowsAsync<NavigationStuckException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
         Assert.Contains("UseObject DiabloSeal5", bot.Calls);
-        Assert.Contains("Only a mercenary can hurt the Grand Vizier of Chaos, and she has none: on without him.", log.Lines);
+        Assert.Contains("Only a mercenary can hurt the Grand Vizier of Chaos, and the character has none: on without them.", log.Lines);
     }
 
     [Fact]
@@ -478,7 +478,7 @@ public sealed partial class Act4QuestsTests
         return (bot, bot.Services(log), log);
     }
 
-    // The Hellforge and Hephasto by it; his fight drops the hammer at her feet; the forge takes the stone, and (with
+    // The Hellforge and Hephasto by it; their fight drops the hammer at their feet; the forge takes the stone, and (with
     // smashes) the strike with the hammer in hand.
     private static void ForgeWorld(FakeQuestBot bot, bool smashes = true)
     {
@@ -507,7 +507,7 @@ public sealed partial class Act4QuestsTests
     // Three of the five seals placed, one of each side (and in sight, idle), the star; each seal opened calls its boss beside it.
     private static void SealsWorld(FakeQuestBot bot)
     {
-        // (Whom her spells do not hurt is not asked: no game's tables here.)
+        // (Whom their spells do not hurt is not asked: no game's tables here.)
         bot.Profile = Profiles.FireSorceress with { Immunity = ImmunityFallback.Default };
         bot.Presets[ObjectId.DiabloSeal1] = new Point(1100, 1000);
         bot.Presets[ObjectId.DiabloSeal5] = new Point(1300, 1000);
@@ -543,10 +543,10 @@ public sealed partial class Act4QuestsTests
     };
 
     [Fact]
-    public void A_seal_boss_immune_to_all_she_casts_and_to_lightning_is_not_fought()
+    public void A_seal_boss_immune_to_all_the_character_casts_and_to_lightning_is_not_fought()
     {
         Assert.True(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(true, 100));
-        Assert.False(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(true, 75)); // (Static Field takes him down, the mercenary kills)
+        Assert.False(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(true, 75)); // (Static Field takes them down, the mercenary kills)
         Assert.False(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(false, 100));
     }
 }

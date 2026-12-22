@@ -17,8 +17,8 @@ background, while you keep your mouse and keyboard.
 <div class="tasks">
 
 - <span>[Make a bot that plays](getting-started.md) Getting started</span>
-- <span>[See what she does](explanation/how-she-plays.md) How she plays</span>
-- <span>[Change how she fights](how-to/attack-strategy.md) Inject an attack strategy</span>
+- <span>[See what the character does](explanation/how-the-character-plays.md) How the character plays</span>
+- <span>[Change how the character fights](how-to/attack-strategy.md) Inject an attack strategy</span>
 - <span>[Play another class](how-to/class-profile.md) Add a class profile</span>
 - <span>[Read the running game](memory.md) Player, monsters, items, stash</span>
 - <span>[Generate a map](maps.md) From its seed alone</span>
@@ -43,6 +43,6 @@ background, while you keep your mouse and keyboard.
 | [`D2Dotnet.Automation`](explanation/layers.md) | The automation: five layers from reading the world to goals, every strategy a role you can replace. |
 | `D2Dotnet.Automation.Windows` | Input to the game as window messages and an in-game hook, never the real mouse or keyboard. |
 | `D2Dotnet.Extensions.DependencyInjection` | `AddD2Automation` and the other registrations. |
-| [`D2Dotnet.Overlay`](overlay.md) | The panel over the game: what she does and why. |
+| [`D2Dotnet.Overlay`](overlay.md) | The panel over the game: what the character does and why. |
 
 Every sample on this site is compiled with the library (`docs/samples` in the repository).

@@ -25,7 +25,7 @@ internal sealed class FakeGame : IGameReadSource
 
     public Inventory Inventory { get; set; } = new();
 
-    /// <summary>The monsters about her (stage 69, step 17: the levelling and the farm runs read them).</summary>
+    /// <summary>The monsters about them (stage 69, step 17: the levelling and the farm runs read them).</summary>
     public List<Monster> Monsters { get; } = [];
 
     /// <summary>The quests (none begun unless set).</summary>
@@ -36,7 +36,7 @@ internal sealed class FakeGame : IGameReadSource
     /// <summary>The menus as they are at each read, instead of <see cref="Menus"/>.</summary>
     public Func<OpenMenus>? ReadMenus { get; set; }
 
-    /// <summary>Her keys.</summary>
+    /// <summary>Their keys.</summary>
     public KeyBindings Keys { get; set; } = new() { Inventory = new KeyBinding(new Key(0x49, 0), default) };
 
     /// <summary>The widgets shown.</summary>
@@ -63,13 +63,13 @@ internal sealed class FakeGame : IGameReadSource
 
     public static MainPlayer Alive(AreaId area, int life = 100) => new()
     {
-        Area = area, IsMainPlayer = true, Name = "Her", Position = new Point(100, 100),
+        Area = area, IsMainPlayer = true, Name = "Them", Position = new Point(100, 100),
         Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100)]),
     };
 
     public static MainPlayer Dead(AreaId area) => Alive(area, life: 0);
 
-    public static PlayerUnit Corpse() => new() { Name = "Her", IsCorpse = true, Position = new Point(102, 100) };
+    public static PlayerUnit Corpse() => new() { Name = "Them", IsCorpse = true, Position = new Point(102, 100) };
 
     public static Item Worn(ItemQuality quality, ItemId item) => new() { Class = item, Quality = quality, Location = ItemLocation.Equipped };
 
@@ -86,7 +86,7 @@ internal sealed class FakeGame : IGameReadSource
             new Lazy<IHurtCheck>(System.Reflection.DispatchProxy.Create<IHurtCheck, NoCombat>));
 
     /// <summary>
-    /// Her read afresh as the library reads her (the <see cref="HeartbeatPlayer"/>), over <paramref name="player"/>
+    /// Their read afresh as the library reads them (the <see cref="HeartbeatPlayer"/>), over <paramref name="player"/>
     /// through a heartbeat with no guard: each read is <paramref name="player"/>'s now.
     /// </summary>
     public static HeartbeatPlayer Heart(Func<MainPlayer> player)
@@ -95,7 +95,7 @@ internal sealed class FakeGame : IGameReadSource
         return new HeartbeatPlayer(state, new Heartbeat([], state));
     }
 
-    // The game state as the heartbeat reads it: her, and nothing else.
+    // The game state as the heartbeat reads it: them, and nothing else.
     private sealed class PlayerState(Func<MainPlayer> player) : IGameState
     {
         public long Generation => 0;

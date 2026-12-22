@@ -19,7 +19,7 @@ public interface IProven
     string Moment { get; }
 }
 
-/// <summary>A command that leaves no item on her cursor and no panel open when it ends, however it ends.</summary>
+/// <summary>A command that leaves no item on their cursor and no panel open when it ends, however it ends.</summary>
 /// <remarks>Its middleware (D2Dotnet.Automation.Items' <c>TidyMiddleware</c>) stows the cursor and closes the panels after the handler. No default: a command implements it.</remarks>
 /// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="ILeavesTidy"/></example>
 public interface ILeavesTidy;
@@ -29,7 +29,7 @@ public interface ILeavesTidy;
 /// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="INeedsStash"/></example>
 public interface INeedsStash;
 
-/// <summary>Thrown when a command is refused before it runs: she is not where it needs her.</summary>
+/// <summary>Thrown when a command is refused before it runs: the character is not where it needs them.</summary>
 /// <param name="why">Why, in a player's words.</param>
 public sealed class CommandRefusedException(string why) : InvalidOperationException(why);
 
@@ -38,7 +38,7 @@ public sealed class CommandRefusedException(string why) : InvalidOperationExcept
 /// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="ITellsPanel"/></example>
 public interface ITellsPanel
 {
-    /// <summary>What she does, in a player's words ("opening the stash").</summary>
+    /// <summary>What the character does, in a player's words ("opening the stash").</summary>
     string Doing { get; }
 }
 

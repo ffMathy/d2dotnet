@@ -6,11 +6,11 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Survival;
 
-/// <summary>What was done to her in a fight: the life lost at each moment, whatever she drank meanwhile.</summary>
+/// <summary>What was done to them in a fight: the life lost at each moment, whatever the character drank meanwhile.</summary>
 /// <param name="Name">What it is taken from.</param>
-/// <param name="Max">Her whole life, in points.</param>
-/// <param name="Start">Her life at the start.</param>
-/// <param name="Near">The monsters within 15 of her.</param>
+/// <param name="Max">Them whole life, in points.</param>
+/// <param name="Start">Their life at the start.</param>
+/// <param name="Near">The monsters within 15 of them.</param>
 /// <param name="Losses">When (seconds from the start) and how much.</param>
 public sealed record LifeTrace(string Name, double Max, double Start, int Near, IReadOnlyList<(double At, double Loss)> Losses)
 {
@@ -52,7 +52,7 @@ public sealed record SimulationResult(SimulationEnd End, double Lowest, IReadOnl
 /// <summary>How a fight ended.</summary>
 public enum SimulationEnd
 {
-    /// <summary>She stood it to the end.</summary>
+    /// <summary>The character stood it to the end.</summary>
     Stood,
 
     /// <summary>Dead.</summary>
@@ -66,7 +66,7 @@ public enum SimulationEnd
 }
 
 /// <summary>
-/// Her life under a trace's blows with a survival policy deciding, without the game: her life, the belt, the potions over time
+/// Their life under a trace's blows with a survival policy deciding, without the game: their life, the belt, the potions over time
 /// as the game gives them (<see cref="PotionsAtWork"/>; doubled by a chance drawn the same for every policy), the delay of a
 /// key, of a portal and of the menu.
 /// </summary>
@@ -82,11 +82,11 @@ public static class SurvivalSimulation
 
     /// <summary>The fight of <paramref name="trace"/> with <paramref name="belt"/> (16 places, the first four the bottom row).</summary>
     /// <param name="policy">What decides.</param>
-    /// <param name="trace">What is done to her.</param>
+    /// <param name="trace">What is done to them.</param>
     /// <param name="belt">The potions, a column four of them.</param>
     /// <param name="portalTakes">The seconds a town portal takes, open and through.</param>
     /// <param name="stay">Never leaves, whatever the policy says: whether leaving was needed.</param>
-    /// <param name="portals">The town portals she can open.</param>
+    /// <param name="portals">The town portals the character can open.</param>
     /// <param name="checkEvery">The seconds from one survival check to the next (0.1 to 0.3 in the logs, more in a long cast or walk).</param>
     public static SimulationResult Run(ISurvivalPolicy policy, LifeTrace trace, IReadOnlyList<ItemId> belt, double portalTakes = 1.8, bool stay = false, int portals = 5, double checkEvery = 0.15)
     {

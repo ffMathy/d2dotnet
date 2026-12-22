@@ -133,7 +133,7 @@ public sealed partial class GameReader
         return units;
     }
 
-    // Of those, the ones that harm her where they stand: a monster's hydras (the Council's, Baal's priests') and the traps.
+    // Of those, the ones that harm them where they stand: a monster's hydras (the Council's, Baal's priests') and the traps.
     internal static readonly FrozenSet<MonsterId> SentryMonsters = new[]
     {
         MonsterId.Hydra, MonsterId.Hydra2, MonsterId.Hydra3, MonsterId.FireboltTrap, MonsterId.HorzMissileTrap, MonsterId.VertMissileTrap,
@@ -141,7 +141,7 @@ public sealed partial class GameReader
     }.ToFrozenSet();
 
     /// <summary>
-    /// The units that harm her where they stand and are never fought: the hydras a monster raises, and the traps; left out of
+    /// The units that harm them where they stand and are never fought: the hydras a monster raises, and the traps; left out of
     /// <see cref="ReadMonsters"/>. Nearest to the player first. None from a recorded source (it keeps none).
     /// </summary>
     // (The user, 17 December 2026: "It's standing directly in them", the Council's hydras in Travincal, which nothing read.)
@@ -157,10 +157,10 @@ public sealed partial class GameReader
 
     /// <summary>
     /// The Assassin's traps standing (Wake of Fire, the sentries, Blade Sentinel), left out of <see cref="ReadMonsters"/> as
-    /// they are never fought: what her trap laying counts before laying more. Nearest to the player first. None from a
+    /// they are never fought: what their trap laying counts before laying more. Nearest to the player first. None from a
     /// recorded source.
     /// </summary>
-    // (Counted from ReadMonsters, which leaves them out, none ever stood: she laid two Wake of Fire traps three times a
+    // (Counted from ReadMonsters, which leaves them out, none ever stood: the character laid two Wake of Fire traps three times a
     // second at Mephisto and fourteen in three seconds at Izual, and ran out of mana in both fights; run3818, 21 December 2026.)
     public IReadOnlyList<Monster> ReadTraps() => Source is not null ? [] : Kept(ref _keptTraps, () => ReadUnitsOf(TrapMonsters));
 
@@ -223,7 +223,7 @@ public sealed partial class GameReader
         var missiles = new List<Missile>();
         // (The game keeps two sets of the six tables: the units its server told it of, and those it made itself. Its own
         // code indexes the second 0x1800 on, six tables. Most missiles of a cast are in the second: until 2026-12-14 only the
-        // first was read, and in all the nights' logs not one of her own hundreds of Meteors, nor any Meteor's flames, was
+        // first was read, and in all the nights' logs not one of their own hundreds of Meteors, nor any Meteor's flames, was
         // ever seen.)
         foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + MissileTable))
                      .Concat(WalkUnitTable(unchecked(Offsets.UnitTable + ClientUnits + MissileTable))))

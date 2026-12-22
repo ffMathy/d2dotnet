@@ -25,19 +25,19 @@ namespace D2Dotnet.Automation.Activities;
 public interface ILevellingProgress
 {
     /// <summary>
-    /// True while levelling: its flights are not the quest's (counted, they raised the level wanted faster than she
+    /// True while levelling: its flights are not the quest's (counted, they raised the level wanted faster than the character
     /// gained levels: 35 wanted at 31 within half an hour).
     /// </summary>
     bool Levelling { get; }
 
-    /// <summary>The area she is levelling in (the one she was going to, not the one she stands in), or null.</summary>
+    /// <summary>The area the character is levelling in (the one the character was going to, not the one the character stands in), or null.</summary>
     AreaId? LevellingIn { get; }
 }
 
 /// <summary>
-/// Levels in the areas the <see cref="ILevellingAreaSelector"/> picks until her level is <see cref="TargetLevel"/>: the
-/// hardest one she is ready for that this game has not explored yet, else the next one up; a new game when all are
-/// explored; points spent as she levels.
+/// Levels in the areas the <see cref="ILevellingAreaSelector"/> picks until their level is <see cref="TargetLevel"/>: the
+/// hardest one the character is ready for that this game has not explored yet, else the next one up; a new game when all are
+/// explored; points spent as the character levels.
 /// </summary>
 public sealed partial class LevellingActivity : IActivity, ILevellingProgress
 {
@@ -45,7 +45,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(_roles.Reporter); init => _steps = value; }
 
@@ -75,7 +75,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
 
     /// <summary>
     /// What is done before the next area once it can be: the quest rewards waiting (the <see cref="Quests.QuestCatalog"/>'s). A goal of
-    /// her level alone has no other place for them, and one with the quests gets to them only when the levelling ends.
+    /// their level alone has no other place for them, and one with the quests gets to them only when the levelling ends.
     /// </summary>
     // (Charsi's imbue waited for hours with the boots for it in the bag: the run was for level 75, 2026-12-14.)
     public Func<IReadOnlyList<IActivity>>? Errands { get; init; }
@@ -108,7 +108,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     /// <inheritdoc/>
     public bool IsDone(ActivityContext context) => (_roles.Reader.ReadMainPlayer()?.Level ?? 0) >= TargetLevel;
 
-    /// <summary>True once her level is <paramref name="level"/> or more (the ReachLevel goal's, stage 59).</summary>
+    /// <summary>True once their level is <paramref name="level"/> or more (the ReachLevel goal's, stage 59).</summary>
     public bool Reached(int level) => (_roles.Reader.ReadMainPlayer()?.Level ?? 0) >= level;
 
     /// <inheritdoc/>
@@ -131,7 +131,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     // Explores the act's levelling areas until the character reaches the level: the hardest one it is ready for that
     // this game has not been explored yet, else the next one up; points are spent as it levels.
     /// <summary>
-    /// Levels until her level is <paramref name="level"/>: a mark at the start of each round (the errands, the choice of an
+    /// Levels until their level is <paramref name="level"/>: a mark at the start of each round (the errands, the choice of an
     /// area, the trip there, the points spent), where it may be stopped cleanly (.claude/rules/flow-and-interrupts.md); the
     /// flight out of it is the levelling's.
     /// </summary>
@@ -167,13 +167,13 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             if (!ready.SequenceEqual(told))
                 Log(_logger, $"Level {characterLevel}: levelling to {level} in {string.Join(", ", ready)}.");
             told = ready;
-            // (Baal's waves are never given up for an easier area: a death there is a try that levels her, as the quest's are,
+            // (Baal's waves are never given up for an easier area: a death there is a try that levels them, as the quest's are,
             // and the Halls of Pain gave a third of what the waves do. 23:09, 15 December 2026, after a death on a pillar.)
             if (ready.Where(a => !_memory.IsTooHard(a, characterLevel) || (a == AreaId.ThroneOfDestruction && _roles.Waves is not null)).ToList() is { Count: > 0 } easier)
                 ready = easier;
             else if (_areas.EasierThan(ready, characterLevel) is { Count: > 0 } elsewhere)
             {
-                // Every one of the act's areas drove her out (Act 4's four, again and again at level 34, and she died in
+                // Every one of the act's areas drove them out (Act 4's four, again and again at level 34, and the character died in
                 // the River of Flame): the waypoint areas of the acts behind with the next lower monster level.
                 Log(_logger, $"Driven out of {string.Join(", ", ready)} while levelling: levelling in {string.Join(", ", elsewhere)} instead.");
                 ready = elsewhere;
@@ -186,7 +186,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             fresh = WorthGoingTo(fresh, ready);
             if (fresh.Count == 0)
             {
-                // The monsters of every levelling area are dead in this game: a new one brings them back. Left from where she
+                // The monsters of every levelling area are dead in this game: a new one brings them back. Left from where the character
                 // stands: it begins in town anyway. (The way to town first, its loading screen of 7 s with it, was 9 of the 70 s
                 // of a round, 20 rounds in half an hour. 14 December 2026.)
                 await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -209,7 +209,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     }
 
     // One trip of a round, as marks between its parts (the way there, the clearing, a lair's boss: .claude/rules/
-    // flow-and-interrupts.md): to the area and through it, its experience counted. drivenOut is set when a danger drove her out
+    // flow-and-interrupts.md): to the area and through it, its experience counted. drivenOut is set when a danger drove them out
     // (out by portal, and the area is done for this game).
     private async Task<bool> TripAsync(AreaId area, int level, CancellationToken cancellationToken)
     {
@@ -229,7 +229,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             if (_roles.Field is { } field)
                 field.Clearing = true;
             // (Not on Baal's waves: a wave is all its monsters, and the next comes only once they are dead. Its ordinary
-            // ones passed by as too low, she stood 4.4 s among wave 5's minions with no input, full life and mana, and
+            // ones passed by as too low, the character stood 4.4 s among wave 5's minions with no input, full life and mana, and
             // drank four rejuvenation potions in 3 s when they struck: run2871, 06:59:57, 16 December 2026.)
             var onWaves = area == AreaId.ThroneOfDestruction && _roles.Waves is not null;
             using var why = onWaves ? null : OnlyThoseWorthIt(area);
@@ -239,7 +239,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                     ? ct => waves.LevelOnWavesAsync(() => _roles.Player.Player().Level >= level, ct)
                     : ct => _roles.Bus.InvokeAsync(new Navigation.ExploreLevel(() => _roles.Player.Player().Level >= level || gone?.Invoke() == true), ct), cancellationToken).ConfigureAwait(false))
                 return true;
-            // (In a boss's lair her boss too, the level reached or not: the Countess's runes. The user, 16 December 2026.)
+            // (In a boss's lair their boss too, the level reached or not: the Countess's runes. The user, 16 December 2026.)
             if (!onWaves && _roles.LairBosses.FirstOrDefault(b => b.Lair == area) is { } lairBoss)
             {
                 await Steps.MarkAsync($"{lairBoss.Name} in {area}", cancellationToken).ConfigureAwait(false);
@@ -261,7 +261,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         }
     }
 
-    // A part of a trip; true when a danger drove her out of the area: out by portal, the retreat awaited, and the area is
+    // A part of a trip; true when a danger drove them out of the area: out by portal, the retreat awaited, and the area is
     // done for this game.
     private async Task<bool> OrDrivenOutAsync(AreaId area, Func<CancellationToken, Task> part, CancellationToken cancellationToken)
     {
@@ -283,12 +283,12 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         return true;
     }
 
-    // A lair's boss found (the level explored until she is seen), fought, and her drop picked up.
+    // A lair's boss found (the level explored until the character is seen), fought, and their drop picked up.
     private async Task KillLairBoss(Farming.BossRunPreset boss, CancellationToken cancellationToken)
     {
         if (_roles.Bosses is null)
             return;
-        var why = $"{boss.Name} lives here: killed too, for her drop";
+        var why = $"{boss.Name} lives here: killed too, for their drop";
         Log(_logger, $"Levelling in {boss.Lair}: {why}.");
         using var told = _roles.Reporter?.Because(why);
         await _roles.Bus.InvokeAsync(new Navigation.ExploreLevel(() => _roles.Reader.ReadMonsters().Any(boss.IsBoss)), cancellationToken).ConfigureAwait(false);
@@ -307,8 +307,8 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         }
     }
 
-    // Where every ordinary monster is too low to give her experience they are passed by, unless they are a danger to her or in
-    // her way: the champions, the uniques with their minions and the bosses stand two and three levels higher and give three and
+    // Where every ordinary monster is too low to give their experience they are passed by, unless they are a danger to them or in
+    // their way: the champions, the uniques with their minions and the bosses stand two and three levels higher and give three and
     // five times as much. (Maxroll's "Experience" page; the user, 14 December 2026: "If the monsters in the safe region chosen
     // are not high enough level, it should skip them and only aim for the champions or bosses that give additional XP.")
     private IDisposable? OnlyThoseWorthIt(AreaId area)
@@ -359,7 +359,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
     // The areas left to explore without those known to give much less than the best of the list does (none left: a new game
-    // brings the best one's monsters back). One she keeps away from sets no measure: no new game would lead to it.
+    // brings the best one's monsters back). One the character keeps away from sets no measure: no new game would lead to it.
     private List<AreaId> WorthGoingTo(List<AreaId> fresh, IReadOnlyList<AreaId> ready)
     {
         if (ready.Where(a => !_roles.Retreat.IsAvoided(a)).Select(a => _memory.RateOf(a)).Max() is not { } best || best <= 0)
@@ -374,10 +374,10 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     private AreaId Best(List<AreaId> fresh) =>
         fresh.Any(a => _memory.RateOf(a) is null) ? fresh.Last(a => _memory.RateOf(a) is null) : fresh.MaxBy(a => _memory.RateOf(a));
 
-    // The experience between two reads of her, and the part of her level it is (0 when they do not show it).
+    // The experience between two reads of them, and the part of their level it is (0 when they do not show it).
     internal static (double Experience, double LevelShare) GainOf(MainPlayer? before, MainPlayer? after)
     {
-        static uint? Of(MainPlayer? her, StatId stat) => her?.GetStat(stat) is { } value ? unchecked((uint)value) : null;
+        static uint? Of(MainPlayer? character, StatId stat) => character?.GetStat(stat) is { } value ? unchecked((uint)value) : null;
         if (Of(before, StatId.Experience) is not { } was || Of(after, StatId.Experience) is not { } now)
             return (0, 0);
         var gained = (double)now - was;
@@ -385,12 +385,12 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     }
 
     /// <summary>
-    /// The experience between two reads of her, and how much of her level that is, as a line of the log; null when one of
+    /// The experience between two reads of them, and how much of their level that is, as a line of the log; null when one of
     /// them shows no experience. (The stats hold where the level began and where the next one does.)
     /// </summary>
     public static string? Gained(MainPlayer? before, MainPlayer? after)
     {
-        static uint? Of(MainPlayer? her, StatId stat) => her?.GetStat(stat) is { } value ? unchecked((uint)value) : null;
+        static uint? Of(MainPlayer? character, StatId stat) => character?.GetStat(stat) is { } value ? unchecked((uint)value) : null;
         if (Of(before, StatId.Experience) is not { } was || Of(after, StatId.Experience) is not { } now)
             return null;
         var line = $"{(long)now - was:+#,0;-#,0;0} experience";

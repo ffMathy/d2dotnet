@@ -13,7 +13,7 @@ using System.Runtime.CompilerServices;
 namespace D2Dotnet.Automation.Interaction;
 
 // Stage 33 of the architecture's migration: the SampleBot's Bot.UseNearbyObjects (Bot.Objects.cs), the chests and shrines near
-// her, with the objects used already (_usedObjects) and the reaches (Bot.ObjectReach, ShrineReach), moved verbatim with
+// them, with the objects used already (_usedObjects) and the reaches (Bot.ObjectReach, ShrineReach), moved verbatim with
 // their comments. The click is the ObjectInteractor's, what a chest drops the LootCollector's. The walk's
 // ShrineAndChestInterjection runs it (stage 69, step 11: through INearbyObjects, which this implements; was the seam
 // ILegacyWalk.UseNearbyObjects, which the bot forwarded here).
@@ -21,14 +21,14 @@ namespace D2Dotnet.Automation.Interaction;
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the retreat is the IWalkState's, the act's map the IActMap
 // (the ActMapCache).
 
-/// <summary>The chests and shrines near her: the chests opened when it is quiet, the shrines that help now used.</summary>
+/// <summary>The chests and shrines near them: the chests opened when it is quiet, the shrines that help now used.</summary>
 public sealed class ShrineUser : INearbyObjects, IObjectReach
 {
     private StepScope? _steps;
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
@@ -45,8 +45,8 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     private readonly HashSet<UnitId> _usedObjects = [];
 
     /// <summary>Chests and shrines used through <paramref name="objects"/>, a chest's drop picked up by <paramref name="loot"/>.</summary>
-    /// <param name="player">Her, read afresh at a safe point.</param>
-    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
+    /// <param name="monsters">The enemies near them.</param>
     /// <param name="walk">The retreat (nothing used while retreating).</param>
     /// <param name="act">The act's map (the level's chests and shrines).</param>
     /// <param name="objects">The click on a chest or shrine.</param>
@@ -77,13 +77,13 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     public int ShrineReach { get; set; } = 30;
 
     /// <summary>
-    /// What the monsters near are to her (null: none at all may be within 8, nor 15 for a chest). With it, a chest is opened
-    /// beside those that are no danger to her while she does.
+    /// What the monsters near are to them (null: none at all may be within 8, nor 15 for a chest). With it, a chest is opened
+    /// beside those that are no danger to them while the character does.
     /// </summary>
     public Engagement? Engagement { get; init; }
 
     /// <summary>
-    /// Breaks the opening of a chest or shrine off (the wait for its lid, and for its drop) when her life falls fast or a
+    /// Breaks the opening of a chest or shrine off (the wait for its lid, and for its drop) when their life falls fast or a
     /// danger comes near (null: never).
     /// </summary>
     public PerilWatch? Peril { get; init; }
@@ -107,12 +107,12 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     // How long after the lid the first item may take to fall, and how long after one no other means that was all.
     // (Of 48 that gave something in run 2660 to 2706 the last lay there after 37 to 56 ms, a hidden stash's after 238 to 270.)
     // (Read again by kind, 290 drops of 14 December 2026: out of a chest, a stash or a body 36 to 56 ms after it opened, every
-    // one of 270; out of the jungle's hidden ones 52 to 512. Each chest that held nothing had her standing the whole 400.)
+    // one of 270; out of the jungle's hidden ones 52 to 512. Each chest that held nothing had their standing the whole 400.)
     private static readonly TimeSpan DropBegins = TimeSpan.FromMilliseconds(120), HiddenDropBegins = TimeSpan.FromMilliseconds(400), DropOver = TimeSpan.FromMilliseconds(150);
 
     private static bool IsHidden(ObjectId chest) => chest.ToString().Contains("StashObject", StringComparison.Ordinal);
 
-    /// <summary>What she is in the field for (null: every chest is opened); see <see cref="FieldMode.LeavesPlainChests"/>.</summary>
+    /// <summary>What the character is in the field for (null: every chest is opened); see <see cref="FieldMode.LeavesPlainChests"/>.</summary>
     public FieldMode? Field { get; init; }
 
     private void Log(string line) => InteractionLog.Line(_logger, line);
@@ -120,8 +120,8 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
     /// <summary>
-    /// True when the shrine helps her now: a blessing (experience, skill, armor, combat, resistances, mana regeneration)
-    /// only when none is on her (a new one replaces the old), but an experience shrine replaces any other; health, mana
+    /// True when the shrine helps them now: a blessing (experience, skill, armor, combat, resistances, mana regeneration)
+    /// only when none is on them (a new one replaces the old), but an experience shrine replaces any other; health, mana
     /// and refill when life or mana is low; never the harmful ones (fire, monster, exploding, poison) or the exchange
     /// and portal ones.
     /// </summary>
@@ -150,7 +150,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     /// Opens the chests within <see cref="ObjectReach"/> when no monster is within 15, and uses the shrines within
     /// <see cref="ShrineReach"/> that help now when no monster is within 8 (with <paramref name="shrinesOnly"/>, the
     /// shrines alone: travelling by teleport still takes them). A shrine's blessing (experience, skill, armor, combat,
-    /// resistances, mana regeneration) only when none is on her (a new one replaces the old), but an experience shrine
+    /// resistances, mana regeneration) only when none is on them (a new one replaces the old), but an experience shrine
     /// replaces any other; health, mana and refill when life or mana is low; never the harmful ones (fire, monster,
     /// exploding, poison) or the exchange and portal ones. What a chest drops is picked up after.
     /// </summary>
@@ -167,9 +167,9 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
 
         // A locked chest only with a key carried (the click uses it); without one it stays for later, not marked used.
         var hasKey = _reader.ReadInventory().KeyCount() > 0;
-        // Only in the level she stands in: the game shows the objects of the level beyond a seam too, and a chest just
-        // over it (the Black Marsh's, a step into the Tamoe Highland) drew her back across, after which the way on to
-        // the next warp was looked for in the level she had left ("Could not find the entrance to PitLevel1", a town
+        // Only in the level the character stands in: the game shows the objects of the level beyond a seam too, and a chest just
+        // over it (the Black Marsh's, a step into the Tamoe Highland) drew them back across, after which the way on to
+        // the next warp was looked for in the level the character had left ("Could not find the entrance to PitLevel1", a town
         // portal and the waypoint, three times over in one run).
         var level = _act.Act[player.Area];
         bool InLevel(Point p) => level.ToLocal(p) is var local && level.Collision?.IsCovered(local.X, local.Y) != false;
@@ -192,8 +192,8 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
             : $"Opening a {((target.InteractType & InteractType.Locked) != 0 ? "locked " : "")}{target.Class}.");
         // That one object (not the nearest of its class), clicked until the game has it open: a click alone was taken for an
         // opened chest, and the drop of one that opened late, or not at all, was never seen (2026-12-14: 169 of 245 chests
-        // of a day's runs gave her nothing). Then the drop waited for, counted from the lid, not from the click.
-        // (2026-12-16: opening chests, monsters took her dangerously low: from the click until the drop is in, a peril breaks
+        // of a day's runs gave their nothing). Then the drop waited for, counted from the lid, not from the click.
+        // (2026-12-16: opening chests, monsters took their dangerously low: from the click until the drop is in, a peril breaks
         // it off, and the fight or the flight comes first.)
         // The opening is a run of the step scope (.claude/rules/flow-and-interrupts.md): the peril is asked at each of its marks and by the
         // wait for the lid, and the opening stops at the next mark once it has said why.

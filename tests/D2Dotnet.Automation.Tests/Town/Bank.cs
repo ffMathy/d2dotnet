@@ -31,7 +31,7 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
     {
         Game.Player = new MainPlayer
         {
-            Class = characterClass, Area = AreaId.RogueEncampment, IsMainPlayer = true, Name = "Her",
+            Class = characterClass, Area = AreaId.RogueEncampment, IsMainPlayer = true, Name = "Them",
             BaseStats = new StatList([new Stat(StatId.Level, 58), new Stat(StatId.Strength, 60), new Stat(StatId.Dexterity, 100)]),
         };
         Game.Inventory = new Inventory { Items = items };
@@ -40,15 +40,15 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
             .AddSingleton<IActMap>(this).AddSingleton(_ => new DataFolder(Files)).AddSingleton<TaskScheduler>(Beside));
     }
 
-    // (What is kept of her across runs: each bank's own.)
+    // (What is kept of them across runs: each bank's own.)
     public string Files { get; init; } = Directory.CreateTempSubdirectory("bank").FullName;
 
     public void Level(int level) => Game.Player = Game.Player! with { BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 60), new Stat(StatId.Dexterity, 100)]) };
 
     public FakeGame Game { get; } = new();
 
-    /// <summary>What is worked out beside her play.</summary>
-    public BesideHerPlay Beside { get; } = new();
+    /// <summary>What is worked out beside their play.</summary>
+    public BesideOwnPlay Beside { get; } = new();
 
     public int DialogsAsked { get; private set; }
 
@@ -179,7 +179,7 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
 
     public int Refusals { get; private set; }
 
-    // A weapon held, clicked on her hand: the one there comes onto the cursor, and her shield into the bag for a two-handed
+    // A weapon held, clicked on their hand: the one there comes onto the cursor, and their shield into the bag for a two-handed
     // one; with no room for it there the game does nothing.
     private void Wear(Item held)
     {

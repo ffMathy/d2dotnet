@@ -113,7 +113,7 @@ public sealed class SurvivalSimulationTests(ITestOutputHelper output)
     private static SimulationResult Play(ISurvivalPolicy policy, LifeTrace trace, IReadOnlyList<ItemId> belt, double portal, double checks, params Score[] scores)
     {
         var result = SurvivalSimulation.Run(policy, trace, belt, portal, checkEvery: checks);
-        // Not needed: the same rules, never leaving, would have stood it (with a tenth of her life to spare).
+        // Not needed: the same rules, never leaving, would have stood it (with a tenth of their life to spare).
         var needless = result.End is SimulationEnd.LeftGame or SimulationEnd.ToTown
             && SurvivalSimulation.Run(policy, trace, belt, portal, stay: true, checkEvery: checks) is { End: SimulationEnd.Stood, Lowest: >= 10 };
         foreach (var score in scores)

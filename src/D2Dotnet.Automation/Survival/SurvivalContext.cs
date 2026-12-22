@@ -4,19 +4,19 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Survival;
 
-/// <summary>Her life (percent) as read at a moment, and what the potion controllers follow beside it when it is known.</summary>
+/// <summary>Their life (percent) as read at a moment, and what the potion controllers follow beside it when it is known.</summary>
 /// <param name="At">When it was read (UTC).</param>
 /// <param name="Life">The life, percent.</param>
 public readonly record struct LifeReading(DateTime At, int Life)
 {
-    /// <summary>Her life in points; null: not known, the percent is taken.</summary>
+    /// <summary>Their life in points; null: not known, the percent is taken.</summary>
     public VitalReading? LifePoints { get; init; }
 
-    /// <summary>Her mana in points; null: not known.</summary>
+    /// <summary>Their mana in points; null: not known.</summary>
     public VitalReading? ManaPoints { get; init; }
 }
 
-/// <summary>When she last drank each kind of potion, and last fled to town; <see cref="DateTime.MinValue"/>: never.</summary>
+/// <summary>When the character last drank each kind of potion, and last fled to town; <see cref="DateTime.MinValue"/>: never.</summary>
 public sealed record SurvivalTimers
 {
     /// <summary>The last potion of any kind (one a second at most).</summary>
@@ -42,7 +42,7 @@ public sealed record SurvivalTimers
 }
 
 /// <summary>
-/// What <see cref="ISurvivalPolicy"/> decides on: her life and mana, what is round her and what she carries, read once
+/// What <see cref="ISurvivalPolicy"/> decides on: their life and mana, what is round them and what the character carries, read once
 /// at a survival check. Pure data: the policy reads nothing else.
 /// </summary>
 public sealed record SurvivalContext
@@ -50,60 +50,60 @@ public sealed record SurvivalContext
     /// <summary>The time of the check (UTC).</summary>
     public required DateTime Now { get; init; }
 
-    /// <summary>Her life, percent (100 when not known).</summary>
+    /// <summary>Their life, percent (100 when not known).</summary>
     public required int Life { get; init; }
 
-    /// <summary>Her mana, percent (100 when not known).</summary>
+    /// <summary>Their mana, percent (100 when not known).</summary>
     public required int Mana { get; init; }
 
-    /// <summary>Her life and mana in points, as read now; null: not known, the percents are taken.</summary>
+    /// <summary>Their life and mana in points, as read now; null: not known, the percents are taken.</summary>
     public LifeReading? Vitals { get; init; }
 
     /// <summary>The potions drunk of late (<see cref="PotionDrinker.Drunk"/>), oldest first.</summary>
     public IReadOnlyList<PotionDrunk> Drunk { get; init; } = [];
 
     /// <summary>
-    /// Her life and mana as read in the last seconds (<see cref="VitalsHistory.Kept"/>), oldest first, this check's reading last.
+    /// Their life and mana as read in the last seconds (<see cref="VitalsHistory.Kept"/>), oldest first, this check's reading last.
     /// </summary>
     public IReadOnlyList<LifeReading> LifeSeen { get; init; } = [];
 
-    /// <summary>Where she is.</summary>
+    /// <summary>Where the character is.</summary>
     public required AreaId Area { get; init; }
 
-    /// <summary>Her position.</summary>
+    /// <summary>Their position.</summary>
     public required Point Position { get; init; }
 
-    /// <summary>Her class.</summary>
+    /// <summary>Their class.</summary>
     public CharacterClass Class { get; init; }
 
     /// <summary>
-    /// True for a build that lives on mana (her profile's <c>UsesMana</c>, stage 41 of the architecture's migration); null: not
+    /// True for a build that lives on mana (their profile's <c>UsesMana</c>, stage 41 of the architecture's migration); null: not
     /// known, the class's built-in profile decides (stage 42).
     /// </summary>
     public bool? UsesMana { get; init; }
 
     /// <summary>
-    /// How her build fights (her profile's); null: not known, the class's built-in profile decides. One that fights from
+    /// How their build fights (their profile's); null: not known, the class's built-in profile decides. One that fights from
     /// afar is not to stand in a ring of monsters, one that fights hand to hand is there by choice.
     /// </summary>
     public CombatKind? Fights { get; init; }
 
     /// <summary>
-    /// True when her weapon fights without her skills here (<see cref="CombatStyle.SwingsWithoutSkills"/>): out of mana she
-    /// fights on with it rather than standing to wait for her mana.
+    /// True when their weapon fights without their skills here (<see cref="CombatStyle.SwingsWithoutSkills"/>): out of mana the character
+    /// fights on with it rather than standing to wait for their mana.
     /// </summary>
     public bool SwingsWithoutMana { get; init; }
 
-    /// <summary>Her states (poisoned, thawing, cursed...).</summary>
+    /// <summary>Their states (poisoned, thawing, cursed...).</summary>
     public IReadOnlyList<StateId> States { get; init; } = [];
 
     /// <summary>The difficulty of the game, or null when not known yet.</summary>
     public Difficulty? Difficulty { get; init; }
 
-    /// <summary>Her poison length reduction, in percent (her stat PoisonLengthReduced).</summary>
+    /// <summary>Their poison length reduction, in percent (their stat PoisonLengthReduced).</summary>
     public int PoisonLengthReduced { get; init; }
 
-    /// <summary>Her poison resistance as her stat has it, before the difficulty's penalty, in percent.</summary>
+    /// <summary>Their poison resistance as their stat has it, before the difficulty's penalty, in percent.</summary>
     public int PoisonResist { get; init; }
 
     /// <summary>True on the way to town (a retreat under way).</summary>
@@ -115,35 +115,35 @@ public sealed record SurvivalContext
     /// <summary>True while gold farming without potions (the cheap ones it bought are drunk; with none left, away).</summary>
     public bool NoPotions { get; init; }
 
-    /// <summary>True in a level fought hit and run from her own standing portal (an act boss's lair, Travincal).</summary>
+    /// <summary>True in a level fought hit and run from their own standing portal (an act boss's lair, Travincal).</summary>
     public bool InHitAndRunLevel { get; init; }
 
     /// <summary>
-    /// How far her own town portal stands, when one stands in this level; read only in a hit-and-run level (null
+    /// How far their own town portal stands, when one stands in this level; read only in a hit-and-run level (null
     /// elsewhere and when none stands).
     /// </summary>
     public double? OwnPortalDistance { get; init; }
 
-    /// <summary>True when one teleport takes her to her own standing portal, and she can cast it; read only in a hit-and-run level.</summary>
+    /// <summary>True when one teleport takes them to their own standing portal, and the character can cast it; read only in a hit-and-run level.</summary>
     public bool OwnPortalOneHopOff { get; init; }
 
     /// <summary>
-    /// Where one blink, the first of at most two, takes her clear of every enemy about (beyond what reaches her for the next
-    /// seconds); null when she has no blink, or no such spot is in reach. Searched only when asked.
+    /// Where one blink, the first of at most two, takes their clear of every enemy about (beyond what reaches them for the next
+    /// seconds); null when the character has no blink, or no such spot is in reach. Searched only when asked.
     /// </summary>
     public Func<Point?> SafeLanding { get; init; } = static () => null;
 
-    /// <summary>The town portals she can open (scrolls and the tome's charges).</summary>
+    /// <summary>The town portals the character can open (scrolls and the tome's charges).</summary>
     public int TownPortals { get; init; }
 
-    /// <summary>The enemies within 45 of her, as far as a monster shoots from, nearest first.</summary>
+    /// <summary>The enemies within 45 of them, as far as a monster shoots from, nearest first.</summary>
     public IReadOnlyList<Monster> Enemies { get; init; } = [];
 
-    /// <summary>Her belt.</summary>
+    /// <summary>Their belt.</summary>
     public Belt Belt { get; init; } = new();
 
     /// <summary>
-    /// The items in her inventory (not the belt's, not the stash's): antidotes and thawing potions are drunk from it, no other.
+    /// The items in their inventory (not the belt's, not the stash's): antidotes and thawing potions are drunk from it, no other.
     /// </summary>
     public IReadOnlyList<Item> Carried { get; init; } = [];
 
@@ -153,9 +153,9 @@ public sealed record SurvivalContext
     /// </summary>
     public Func<Item?> HealingSurplus { get; init; } = static () => null;
 
-    /// <summary>When she last drank each kind.</summary>
+    /// <summary>When the character last drank each kind.</summary>
     public SurvivalTimers Timers { get; init; } = new();
 
-    /// <summary>The enemies within <paramref name="range"/> of her, nearest first.</summary>
+    /// <summary>The enemies within <paramref name="range"/> of them, nearest first.</summary>
     public IEnumerable<Monster> EnemiesWithin(int range) => Enemies.Where(m => Position.DistanceTo(m.Position) <= range);
 }

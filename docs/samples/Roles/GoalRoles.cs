@@ -52,7 +52,7 @@ internal static class GoalRoles
     #endregion
 
     #region IPlaceDanger
-    public static bool MayGo(IPlaceDanger danger, MainPlayer her) => danger.TooDangerous(her, AreaId.ChaosSanctuary, Difficulty.Nightmare) is null;
+    public static bool MayGo(IPlaceDanger danger, MainPlayer character) => danger.TooDangerous(character, AreaId.ChaosSanctuary, Difficulty.Nightmare) is null;
     #endregion
 
     #region IWaitReason
@@ -132,7 +132,7 @@ public sealed class SellEverything(QuestServices services, IMessageBus bus, IFun
 #endregion
 
 #region IGoal
-// Level 30: Normal's quests are the way there, and none is left to do once she is there.
+// Level 30: Normal's quests are the way there, and none is left to do once the character is there.
 public sealed class LevelThirty(QuestCatalog catalog, IGameState state) : IGoal
 {
     public string Name => "level 30";
@@ -183,7 +183,7 @@ public sealed class NoGrinding : IRequiredLevelPolicy
 #endregion
 
 #region IWaveLevelling
-// Levels on Baal's waves until she reaches level 90.
+// Levels on Baal's waves until the character reaches level 90.
 public static class LevelTo90
 {
     public static Task RunAsync(IWaveLevelling waves, Func<int> level, CancellationToken cancellationToken) =>
@@ -204,7 +204,7 @@ public static class PutOffTheRuns
 #endregion
 
 #region ILifeExit
-// Out of the game for her life, unless it came back before the menu's Save and Exit.
+// Out of the game for their life, unless it came back before the menu's Save and Exit.
 public static class LeaveForLife
 {
     public static async Task<bool> RunAsync(ILifeExit exit, CancellationToken cancellationToken) =>

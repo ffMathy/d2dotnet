@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Combat;
 // (Stage 69, step 6: the ILegacyAttack seam retired: the aim and the height are the IScreenAim's, the hover the
 // IUnitTargeter's Hold, the key that selected nothing the SkillKeyBinder's, as the bot forwarded them.)
 
-/// <summary>One cast of a skill at herself, a unit or a spot.</summary>
+/// <summary>One cast of a skill at themselves, a unit or a spot.</summary>
 public sealed class SkillCast
 {
     private readonly ISkillCaster _caster;
@@ -42,7 +42,7 @@ public sealed class SkillCast
         (_caster, _aim, _targeter, _keys, _input, _clock) = (caster, aim, targeter, keys, input, clock);
     }
 
-    /// <summary>Where a cast at a unit is aimed is told through it, when it is an attack (the overlay's lines to her targets); none: not told.</summary>
+    /// <summary>Where a cast at a unit is aimed is told through it, when it is an attack (the overlay's lines to their targets); none: not told.</summary>
     public AttackAims? Aims { get; init; }
 
     /// <summary>The wait after the click: a click during a cast is ignored (the attack's burst's 40 ms plus 50 ms settle).</summary>
@@ -55,7 +55,7 @@ public sealed class SkillCast
         return player.RightSkill == skill || _caster.KeyFor(skill) is not null;
     }
 
-    /// <summary>Casts <paramref name="skill"/> on herself (a buff: aimed at her feet); false when it could not be selected.</summary>
+    /// <summary>Casts <paramref name="skill"/> on themselves (a buff: aimed at their feet); false when it could not be selected.</summary>
     public Task<bool> AtSelfAsync(MainPlayer player, SkillId skill, string why, CancellationToken cancellationToken = default) =>
         AtSpotAsync(player, player.Position, skill, why, cancellationToken);
 

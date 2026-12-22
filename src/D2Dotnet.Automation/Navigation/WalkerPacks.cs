@@ -20,43 +20,43 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>The walker's judgments of the packs on the way: what is passed by, what is a pack where a hop lands.</summary>
 public sealed partial class Walker
 {
-    // The level is only crossed for something in it, and her attacks hardly hurt this one (FieldMode.Passing): not stopped
+    // The level is only crossed for something in it, and their attacks hardly hurt this one (FieldMode.Passing): not stopped
     // for. (The Chaos Sanctuary's Venom Lords to a Fire Sorceress: four fifths resisted, 2,900 life each.)
     private bool PassesBy(MainPlayer me, Monster monster) => Passing && _monsters.Resisted(me, monster) >= MonsterQueries.HardlyHurtFrom;
 
     private bool Passing => Clearing && _fieldMode?.Passing == true;
 
-    // Passing through, and a pack where the next hop lands, immune ones too (they hit as hard, and nothing of hers stops
-    // them: 91% of her life to 19% in 2 s among Doom Knights): is the teleport path laid round those in sight?
+    // Passing through, and a pack where the next hop lands, immune ones too (they hit as hard, and nothing of theirs stops
+    // them: 91% of their life to 19% in 2 s among Doom Knights): is the teleport path laid round those in sight?
     private bool LaidRoundPack(MapGrid grid, WalkSession session) =>
         Passing && TeleportTravel(Player()) && Hopper().CanCrossHiddenWalls && NextTeleport(grid, session) is { } landing && PackToPass(Player(), landing, session.Target)
         && Enemies(Player().Position, 60).ToList() is var pack
-        // (As far round them as PackToPass looks: where they will be as she lands, not where they stand. Laid only 12 round
-        // where they stood, the next landing was still among them, and she hopped in beside a pack of Doom Knights.)
+        // (As far round them as PackToPass looks: where they will be as the character lands, not where they stand. Laid only 12 round
+        // where they stood, the next landing was still among them, and the character hopped in beside a pack of Doom Knights.)
         && _planner.RouteRound(grid, session.Target, pack.Select(m => m.Position).ToList(),
             clearance: Math.Max(12, PackWithin(tripEnds: false) + (int)Math.Ceiling(pack.Max(m => Comes(Player(), m)))));
 
-    // (Not where the trip ends: there she stands among them all the same, and what she can fight is fought from here.)
+    // (Not where the trip ends: there the character stands among them all the same, and what the character can fight is fought from here.)
     private bool PackToPass(MainPlayer me, Point landing, Point target) =>
         Passing && !TripEnds(landing, target, TeleportHop) && Enemies(me.Position, TeleportHop + 20).Count(m => landing.DistanceTo(m.Position) - Comes(me, m) <= PackWithin(tripEnds: false)) >= 2;
 
     /// <summary>
-    /// Which monsters are worth stopping for, and what those where a hop lands are to her (null: the packs are counted, four
+    /// Which monsters are worth stopping for, and what those where a hop lands are to them (null: the packs are counted, four
     /// of any kind).
     /// </summary>
     public Engagement? Engagement { get; init; }
 
 
-    // How far a monster comes in the time a hop takes her to land and look round (her cast, from her faster cast rate, and one
-    // more): the Zealots and Hierophants of Travincal ran 10 in it at her landing, 17 December 2026, 19:31:40, when none were
-    // within 12 of it as she cast, and took her from 100% to 58% in two seconds.
+    // How far a monster comes in the time a hop takes them to land and look round (their cast, from their faster cast rate, and one
+    // more): the Zealots and Hierophants of Travincal ran 10 in it at their landing, 17 December 2026, 19:31:40, when none were
+    // within 12 of it as the character cast, and took them from 100% to 58% in two seconds.
     private double Comes(MainPlayer me, Monster monster) =>
         _monsters.Comes(monster, 2 * me.CastingFrames / 25.0);
 
-    // On her way to something, or after champions and chests: what is no danger is passed by.
+    // On their way to something, or after champions and chests: what is no danger is passed by.
     private bool PassingBy => Engagement is { Purpose: not FieldPurpose.Monsters };
 
-    // After champions and chests she hops past the rest, so more of her mana is for hopping: a quarter is kept for the fight
+    // After champions and chests the character hops past the rest, so more of their mana is for hopping: a quarter is kept for the fight
     // with a leader, whose Fire Balls or Bone Spears it pays for, and one within reach is fought before the next hop.
     private const int HuntingManaKept = 25;
 
@@ -65,14 +65,14 @@ public sealed partial class Walker
         && !Enemies(me.Position, ThreatTracker.FightRange).Any(m => Engagement!.IsWanted(m) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m) && _threats.CanReach(me, m));
 
     /// <summary>
-    /// How many monsters a hop would land her among when they are to be gone round or fought first; 0 when the hop is made. On
-    /// her way to something they are judged by what they can do to her there (passing through, or standing there where the trip
+    /// How many monsters a hop would land them among when they are to be gone round or fought first; 0 when the hop is made. On
+    /// their way to something they are judged by what they can do to them there (passing through, or standing there where the trip
     /// ends), not by their number.
     /// </summary>
-    // Only those the fight from here takes on count as a pack to fight from here: those her skills hurt, not given up, and
-    // in reach from where she stands as the fight itself judges it (ThreatTracker.InReach, AreaClearer's test). (Run2943
+    // Only those the fight from here takes on count as a pack to fight from here: those their skills hurt, not given up, and
+    // in reach from where the character stands as the fight itself judges it (ThreatTracker.InReach, AreaClearer's test). (Run2943
     // 21:17:57, the Tower Cellar: two Ghosts and two Dark Stalkers by the landing, 35 off but 79 steps round a wall; the
-    // fight from here passed them all over as out of reach, they still counted, and she fought "them from here" four times
+    // fight from here passed them all over as out of reach, they still counted, and the character fought "them from here" four times
     // over with not a cast, then hopped among them all the same.) Those left out are gone round, as the immune ones are.
     private int PackAt(MapGrid grid, IReadOnlyList<Point> reach, int sight, int within, int most, bool ends)
     {
@@ -81,21 +81,21 @@ public sealed partial class Walker
             && FightableFromHere(grid, me, m)).ToList();
         if (!PassingBy)
             return there.Count >= most ? there.Count : 0;
-        // (Those that cannot be hurt hurt her all the same.)
+        // (Those that cannot be hurt hurt them all the same.)
         return there.Count > 0 && Engagement!.Landing(me, reach, Enemies(me.Position, sight), ends) is { IsDanger: true } threat
             ? Said(threat, there.Count) : 0;
     }
 
-    // Whether the fight from where she stands reaches it: the same test the fight makes before it takes one on.
+    // Whether the fight from where the character stands reaches it: the same test the fight makes before it takes one on.
     private static bool FightableFromHere(MapGrid grid, MainPlayer me, Monster monster) =>
         ThreatTracker.InReach(grid, me.Position, monster.Position, RangedPositioning.MissileHalfWidth);
 
     private int Said(ThreatReport threat, int count)
     {
-        // (Once for the same threat: its share of her life changes at every look.)
+        // (Once for the same threat: its share of their life changes at every look.)
         var kind = string.Concat(threat.Reason.Where(c => !char.IsDigit(c)));
         if (kind != _lastThreat)
-            Log($"The next landing is {(threat.Grade == ThreatGrade.Deadly ? "deadly" : "dangerous")} for her: {threat.Reason}.");
+            Log($"The next landing is {(threat.Grade == ThreatGrade.Deadly ? "deadly" : "dangerous")} for them: {threat.Reason}.");
         _lastThreat = kind;
         return count;
     }
@@ -119,31 +119,31 @@ public sealed partial class Walker
         };
     }
 
-    // The level she is in is cleared of its monsters (levelling, a quest that asks for it), not crossed or searched.
+    // The level the character is in is cleared of its monsters (levelling, a quest that asks for it), not crossed or searched.
     private bool Clearing => !_walkState.Travelling && (_fieldMode?.Clearing == true || _explorer.Value.ClearingAll);
 
     /// <summary>
     /// True when the monsters within reach are fought before the next hop: gold farming or a level cleared, at the spot
-    /// itself (not on the way to it, <paramref name="travelling"/>), with one she can fight within reach.
+    /// itself (not on the way to it, <paramref name="travelling"/>), with one the character can fight within reach.
     /// </summary>
     public static bool FightsBeforeHopping(bool clearing, bool travelling, bool fightableInReach) => clearing && !travelling && fightableInReach;
 
-    /// <summary>The mana (percent) gold farming, or clearing a level, keeps for its fights: below it she walks instead of blinking.</summary>
+    /// <summary>The mana (percent) gold farming, or clearing a level, keeps for its fights: below it the character walks instead of blinking.</summary>
     public const int FarmingManaKept = 50;
 
     /// <summary>True when the mana left is for fighting, not for travelling: gold farming or clearing a level with less than <see cref="FarmingManaKept"/>.</summary>
     public static bool KeepsManaToFight(bool clearing, int? manaPercent) => clearing && manaPercent < FarmingManaKept;
 
-    /// <summary>True when a hop lands her where the trip ends, within a hop and a half of the target: she stays there.</summary>
+    /// <summary>True when a hop lands them where the trip ends, within a hop and a half of the target: the character stays there.</summary>
     public static bool TripEnds(Point landing, Point target, int hop) => landing.DistanceTo(target) <= hop * 1.5;
 
     /// <summary>
     /// How near a landing the monsters are a pack to fight before the hop: 8 on the way past them, 16 where the trip ends.
     /// (The Chaos Sanctuary's steps, run 2669: "round the 26 monsters in sight", landed 12 from fifteen of them, and that was
-    /// where she was going: cursed, 39% life and out of the game 3 s later.)
+    /// where the character was going: cursed, 39% life and out of the game 3 s later.)
     /// </summary>
     public static int PackWithin(bool tripEnds) => tripEnds ? 16 : 8;
 
-    // Act IV's trapped souls: in the walls, they come after nobody (the monsters she cannot hurt that walk do, and count where she lands).
+    // Act IV's trapped souls: in the walls, they come after nobody (the monsters the character cannot hurt that walk do, and count where the character lands).
     private static bool InTheWall(Monster monster) => monster.Class is MonsterId.TrappedSoul or MonsterId.TrappedSoul2;
 }

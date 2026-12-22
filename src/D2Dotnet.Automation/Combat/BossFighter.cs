@@ -26,7 +26,7 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 69 (step 10): the ILegacyFight seam retired; the fight is the IMonsterFight's (the FightEngine), the picture the
 // ProofTrail's (Bot.Proof forwarded to it).
 
-/// <summary>A boss to fight: how it is told from the others, its name, and her as read when the fight began.</summary>
+/// <summary>A boss to fight: how it is told from the others, its name, and them as read when the fight began.</summary>
 public sealed class BossContext
 {
     /// <summary>The boss told by <paramref name="isBoss"/>, named <paramref name="name"/> in the log.</summary>
@@ -44,7 +44,7 @@ public sealed class BossContext
     /// <summary>Its name, as the log and the pictures say it.</summary>
     public string Name { get; }
 
-    /// <summary>Her, as read when the fight began.</summary>
+    /// <summary>Them, as read when the fight began.</summary>
     public MainPlayer Player { get; }
 }
 
@@ -60,7 +60,7 @@ public interface IBossTactic
     /// <summary>Higher is asked first.</summary>
     int Priority { get; }
 
-    /// <summary>True when this tactic fits the boss and where she is.</summary>
+    /// <summary>True when this tactic fits the boss and where the character is.</summary>
     bool CanUse(BossContext context);
 
     /// <summary>Fights the boss until it is dead; false when it is still alive (or never seen).</summary>
@@ -75,10 +75,10 @@ public sealed class BossFighter : IBossFight
     private readonly ISummonStrategy? _summons;
 
     /// <summary>A boss fighter asking <paramref name="tactics"/>, highest priority first.</summary>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="tactics">The tactics.</param>
-    /// <param name="buffs">Her buffs, put on before the boss (stage 43; none: nothing cast first).</param>
-    /// <param name="summons">Her summons, cast before the boss (stage 43; none: nothing cast first).</param>
+    /// <param name="buffs">Their buffs, put on before the boss (stage 43; none: nothing cast first).</param>
+    /// <param name="summons">Their summons, cast before the boss (stage 43; none: nothing cast first).</param>
     public BossFighter(HeartbeatPlayer player, IEnumerable<IBossTactic> tactics, IBuffStrategy? buffs = null, ISummonStrategy? summons = null)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -96,19 +96,19 @@ public sealed class BossFighter : IBossFight
 
     /// <summary>
     /// The boss (in sight) fought until dead: a fight ends when it is out of sight a moment (Andariel's "lost after
-    /// 0.9 s"), so back to where it was last seen, and again; in an act boss's level with her own town portal standing.
+    /// 0.9 s"), so back to where it was last seen, and again; in an act boss's level with their own town portal standing.
     /// False when it is still alive (or never seen).
     /// </summary>
-    // (Her buffs first, then the tactic's fight nested.)
+    // (Their buffs first, then the tactic's fight nested.)
     public async Task<bool> FightAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default) =>
         // (A run of its own: the step shown before it comes back after it.)
         (await Steps.RunForAsync(ct => FightCoreAsync(isBoss, name, ct), cancellationToken: cancellationToken).ConfigureAwait(false)).Value!;
 
     private async Task<bool> FightCoreAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken)
     {
-        // (Stage 43: her buffs and summons up before the boss, section 6.5's BeforeBoss.)
+        // (Stage 43: their buffs and summons up before the boss, section 6.5's BeforeBoss.)
         await Steps.MarkAsync($"ready for {name}", cancellationToken).ConfigureAwait(false);
-        // Not without her mercenary, when he can be brought back: to town first, and back to the boss after.
+        // Not without their mercenary, when they can be brought back: to town first, and back to the boss after.
         if (!_player.Player().Area.IsTown() && Mercenary?.BringBackBeforeBoss() is { } why)
             throw new NeedTownException($"{why}; {name} is next");
         if (_buffs is not null)
@@ -125,7 +125,7 @@ public sealed class BossFighter : IBossFight
     /// <summary>The step scope its checkpoints are told in; the one from dependency injection shares the panel's tree.</summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
-    /// <summary>Her mercenary, brought back from town before a boss when he is dead (none: fought without asking).</summary>
+    /// <summary>Their mercenary, brought back from town before a boss when they are dead (none: fought without asking).</summary>
     public D2Dotnet.Automation.Town.MercenaryService? Mercenary { get; init; }
 
     private StepScope? _steps;
@@ -141,30 +141,30 @@ public sealed class PlainBossTactic : IBossTactic
 
     /// <summary>The plain fight of a boss.</summary>
     /// <param name="reader">The boss's reads.</param>
-    /// <param name="monsters">Whether it is immune to every skill she has.</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
-    /// <param name="grid">The walkable grid of the level she stands in.</param>
+    /// <param name="monsters">Whether it is immune to every skill the character has.</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="grid">The walkable grid of the level the character stands in.</param>
     /// <param name="bus">The commands' bus: the fight of one monster (FightMonster) and the walk (WalkTo).</param>
     /// <param name="proof">The pictures in the trail.</param>
-    /// <param name="clock">The wait for the guards to come to her.</param>
+    /// <param name="clock">The wait for the guards to come to them.</param>
     /// <param name="logger">The log lines.</param>
-    /// <param name="byMercenary">A boss she cannot hurt left to her mercenary; none: left for another game.</param>
+    /// <param name="byMercenary">A boss the character cannot hurt left to their mercenary; none: left for another game.</param>
     public PlainBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, Wolverine.IMessageBus bus,
         ProofTrail proof, IGameClock clock, ILogger? logger = null, MercenaryBossFight? byMercenary = null) =>
         _rounds = new BossRounds(reader, monsters, player, grid, bus, proof, clock, logger, byMercenary);
 
-    /// <summary>How near a boss's guards are fought, and how near they count as on their way to her.</summary>
+    /// <summary>How near a boss's guards are fought, and how near they count as on their way to them.</summary>
     public const int InReach = 30, Coming = 45;
 
     /// <summary>
-    /// The guards to fight before <paramref name="boss"/>: the monsters <paramref name="within"/> so far of her at <paramref name="me"/> (not the
+    /// The guards to fight before <paramref name="boss"/>: the monsters <paramref name="within"/> so far of them at <paramref name="me"/> (not the
     /// ones <paramref name="leftOut"/>) while there are three or more; none when fewer.
     /// </summary>
-    /// <param name="me">Where she stands.</param>
+    /// <param name="me">Where the character stands.</param>
     /// <param name="boss">The boss.</param>
     /// <param name="monsters">The monsters about.</param>
     /// <param name="leftOut">True for one not to be fought (immune, given up on).</param>
-    /// <param name="within">How near her they count.</param>
+    /// <param name="within">How near them they count.</param>
     public static IReadOnlyList<Monster> GuardsToFight(Point me, Monster boss, IEnumerable<Monster> monsters, Func<Monster, bool> leftOut, int within = InReach)
     {
         ArgumentNullException.ThrowIfNull(boss);
@@ -201,16 +201,16 @@ public sealed class PortalFirstBossTactic : IBossTactic
 
     /// <summary>The fight of a boss with a way out left standing first.</summary>
     /// <param name="reader">The boss's reads.</param>
-    /// <param name="monsters">Whether it is immune to every skill she has.</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
-    /// <param name="grid">The walkable grid of the level she stands in.</param>
+    /// <param name="monsters">Whether it is immune to every skill the character has.</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="grid">The walkable grid of the level the character stands in.</param>
     /// <param name="bus">The commands' bus: the fight of one monster (FightMonster) and the walk (WalkTo).</param>
     /// <param name="proof">The pictures in the trail.</param>
     /// <param name="portals">The town portal opened and left standing.</param>
     /// <param name="hitAndRunAreas">The act bosses' levels (the bot's HitAndRun).</param>
-    /// <param name="clock">The wait for the guards to come to her.</param>
+    /// <param name="clock">The wait for the guards to come to them.</param>
     /// <param name="logger">The log lines.</param>
-    /// <param name="byMercenary">A boss she cannot hurt left to her mercenary; none: left for another game.</param>
+    /// <param name="byMercenary">A boss the character cannot hurt left to their mercenary; none: left for another game.</param>
     public PortalFirstBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, Wolverine.IMessageBus bus,
         ProofTrail proof,
         ITownPortalHere portals, IReadOnlySet<AreaId> hitAndRunAreas, IGameClock clock, ILogger? logger = null, MercenaryBossFight? byMercenary = null)
@@ -241,7 +241,7 @@ public sealed class PortalFirstBossTactic : IBossTactic
         {
             // In an act boss's level: a way out left standing first (as for Duriel and the High Council), to
             // walk into when life runs low and come back with the boss still hurt; opened here, where the boss
-            // is first seen, out of his reach (one cast beside Mephisto had her die on the way to it).
+            // is first seen, out of their reach (one cast beside Mephisto had them die on the way to it).
             if (await _portals.OpenPortalHereAsync(token).ConfigureAwait(false))
                 CombatLog.Line(_logger, $"A town portal standing for the fight with {context.Name}.");
         }, cancellationToken);
@@ -252,7 +252,7 @@ public sealed class PortalFirstBossTactic : IBossTactic
 // opening where the boss is first seen.
 internal sealed class BossRounds
 {
-    // How near a guard left unhurt has to come to be fought again: at her side, where the walls no longer stand between.
+    // How near a guard left unhurt has to come to be fought again: at their side, where the walls no longer stand between.
     // How many guard fights before it is judged whether they are thinning: enough for a breeder or two to fall.
     private const int GuardsJudgedEvery = 6;
 
@@ -300,18 +300,18 @@ internal sealed class BossRounds
         var name = context.Name;
         var guardFights = new Dictionary<UnitId, int>();
         // Guards a fight left unhurt (no shot: a Ghost in the wall, one round a corner): not chosen again while they keep
-        // off her. (Run 2915, the Countess: the same Ghost fought seven times, "round the wall" and "no shot" each time,
-        // 0.3 to 3.5 s a go, and 86 s before the Countess herself.)
+        // off them. (Run 2915, the Countess: the same Ghost fought seven times, "round the wall" and "no shot" each time,
+        // 0.3 to 3.5 s a go, and 86 s before the Countess themselves.)
         var unhurt = new HashSet<UnitId>();
         // When the guards were begun on, and the fights that left one unhurt: told once they are done, so a slow start on
-        // a boss shows whether it was guards she could not shoot. (Since 61b4c2d no Countess guard was fought unhurt twice,
-        // but her guards still took 9 to 61 s a run, 32 s of it in 21 fights with no shot, run2943 19:43-20:19.)
+        // a boss shows whether it was guards the character could not shoot. (Since 61b4c2d no Countess guard was fought unhurt twice,
+        // but their guards still took 9 to 61 s a run, 32 s of it in 21 fights with no shot, run2943 19:43-20:19.)
         DateTimeOffset? guardsBegan = null;
         var (unhurtFights, unhurtTime) = (0, TimeSpan.Zero);
         bool IsBoss(Monster m) => context.IsBoss(m);
-        // (None for one who makes them himself, Blood Raven with her zombies: himself first, or there is no end to them. Nor
-        // does the walk up to him stop for them: it ended at once, round after round, and the fight with it, no shot fired.)
-        // Guards who breed more of themselves, and fewer of them none the wiser for her fights: no end to them, so himself.
+        // (None for one who makes them themselves, Blood Raven with their zombies: themselves first, or there is no end to them. Nor
+        // does the walk up to them stop for them: it ended at once, round after round, and the fight with it, no shot fired.)
+        // Guards who breed more of themselves, and fewer of them none the wiser for their fights: no end to them, so themselves.
         // (Run 3552, Hephasto in Hell: cold-immune Grotesques birthing Wyrms, 49 met and 17 killed in 60 s, driven out six
         // times while still on the guards, Hephasto hardly hit.) Judged on what the fights did, never ahead of them.
         var (guardsAtStart, endless) = (0, false);
@@ -342,8 +342,8 @@ internal sealed class BossRounds
                 // Far off, the game holds the boss without its life (it reads 0%, Andariel seen from the stairs):
                 // up to it first, fighting on the way; only close does 0% mean dead.
                 lastSeen = found.Position;
-                // His guards first, the nearest to her, while three or more of them are about. (Izual was shot at past
-                // twelve of them, who stopped the bolts and closed in: no hurt done to him in 36 s, and out at 29%.)
+                // Their guards first, the nearest to them, while three or more of them are about. (Izual was shot at past
+                // twelve of them, who stopped the bolts and closed in: no hurt done to them in 36 s, and out at 29%.)
                 if (Guards(found) is { Count: > 0 } guards && _selector.Next(_player.Player(), _grid.GridHere(), guards) is { } guard)
                 {
                     if (guardFights.Count == 0)
@@ -355,8 +355,8 @@ internal sealed class BossRounds
                     else if (guardFights.Values.Sum() % GuardsJudgedEvery == 0 && guards.Count >= guardsAtStart && guards.Any(_monsters.IsSummoner))
                     {
                         endless = true;
-                        Log($"{name}'s guards keep coming ({guardsAtStart} when she began, {guards.Count} after {guardFights.Values.Sum()} fights, "
-                            + $"{string.Join(", ", guards.Where(_monsters.IsSummoner).Select(g => g.Class.ToString()).Distinct())} making more): {name} himself now.");
+                        Log($"{name}'s guards keep coming ({guardsAtStart} when the character began, {guards.Count} after {guardFights.Values.Sum()} fights, "
+                            + $"{string.Join(", ", guards.Where(_monsters.IsSummoner).Select(g => g.Class.ToString()).Distinct())} making more): {name} themselves now.");
                         continue;
                     }
                     guardFights[guard.Id] = guardFights.GetValueOrDefault(guard.Id) + 1;
@@ -385,8 +385,8 @@ internal sealed class BossRounds
 
                 if (_player.Player().Position.DistanceTo(found.Position) > 25)
                 {
-                    // Hopped out of his guards, and they on their way to her: let them come, to be shot as they do. (Back
-                    // at them at once, she landed among them again: 100% to 31% in 12 s, one shot fired.)
+                    // Hopped out of their guards, and they on their way to them: let them come, to be shot as they do. (Back
+                    // at them at once, the character landed among them again: 100% to 31% in 12 s, one shot fired.)
                     if (guardFights.Count > 0 && waits < 6 && Guards(found, PlainBossTactic.Coming).Count > 0)
                     {
                         waits++;
@@ -413,32 +413,32 @@ internal sealed class BossRounds
                             continue;
                     }
 
-                    // (Nor any nearer once his guards are in reach: they come to her, she never hops in among them.)
+                    // (Nor any nearer once their guards are in reach: they come to them, the character never hops in among them.)
                     await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), found.Position, 20, Fight: true, Until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && (_player.Player().Position.DistanceTo(b.Position) <= 20 || Guards(b).Count > 0), What: name), cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
                 if (found.LifePercent == 0)
                     break;
-                // Immune to every skill she has (Nightmare's Countess, fire enchanted and magic resistant, hit with the
-                // staff among her pack until she died): her mercenary's, when her build leaves them to him and he lives; else
-                // left for another game, whose roll of her modifiers may differ.
+                // Immune to every skill the character has (Nightmare's Countess, fire enchanted and magic resistant, hit with the
+                // staff among their pack until the character died): their mercenary's, when their build leaves them to them and they live; else
+                // left for another game, whose roll of their modifiers may differ.
                 if (_monsters.IsImmune(_player.Player(), found))
                 {
                     if (_byMercenary?.CanFight(_player.Player()) == true && await _byMercenary.FightAsync(IsBoss, name, cancellationToken).ConfigureAwait(false))
                         continue;
                     _proof.Proof($"{name} immune", true);
                     // (A new game, not a false the caller goes on from, when only a modifier rolled for this game makes it
-                    // so: the Chaos Sanctuary's seals took her back to the same boss try after try in one game; run3819 21:48,
+                    // so: the Chaos Sanctuary's seals took them back to the same boss try after try in one game; run3819 21:48,
                     // 21 December 2026. Not for one immune in every game, as the Grand Vizier of Chaos is to fire: another game
-                    // would bring him back the same.)
+                    // would bring them back the same.)
                     if (_monsters.IsImmuneEveryGame(_player.Player(), found))
                     {
-                        Log($"{name} resists every skill she has in every game (mods [{string.Join(", ", found.Mods)}]), and her mercenary did not kill it.");
+                        Log($"{name} resists every skill the character has in every game (mods [{string.Join(", ", found.Mods)}]), and their mercenary did not kill it.");
                         return false;
                     }
 
-                    throw new TooDangerousException($"{name} resists every skill she has (mods [{string.Join(", ", found.Mods)}]), her mercenary too: a new game, for other modifiers.");
+                    throw new TooDangerousException($"{name} resists every skill the character has (mods [{string.Join(", ", found.Mods)}]), their mercenary too: a new game, for other modifiers.");
                 }
 
                 await _bus.InvokeAsync(new Combat.FightMonster(found.Id, Seconds: 120), cancellationToken).ConfigureAwait(false);
@@ -455,7 +455,7 @@ internal sealed class BossRounds
             }
         }
 
-        // Never seen, he is not known to be dead: the caller looks for him elsewhere, or tries again.
+        // Never seen, they are not known to be dead: the caller looks for them elsewhere, or tries again.
         if (lastSeen is null)
         {
             Log($"{name} was not seen.");

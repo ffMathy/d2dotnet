@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Quests.Act3;
 
 // Stage 56 of the architecture's migration: the SampleBot's Act3.FightCouncil (QuestsAct3.cs) moved verbatim into CouncilTactic,
 // an encounter-specific IBossTactic beside the quests that use it (Khalim's Flail, the Blackened Temple): the bot's calls
-// became the ILegacyQuestSteps and ILegacyActQuests seams' (her portal OpenPortalHere), Bot.Log the quests' logger, Stuck a
+// became the ILegacyQuestSteps and ILegacyActQuests seams' (their portal OpenPortalHere), Bot.Log the quests' logger, Stuck a
 // NavigationStuckException. Departure from section 3's "registers into L3's chain", and why: the quests hold it and ask it
 // themselves, as Act3.FightCouncil was called; in the BossFighter's chain it would be asked by KillBoss after the walk up
 // to the boss, and nothing fights the council through that walk. As an IBossTactic it holds in Travincal and fights until
@@ -52,7 +52,7 @@ public sealed class CouncilTactic : IBossTactic
     {
         var bot = _services;
         var seen = false;
-        // Not in sight and never seen, he may stand elsewhere round the temple: fought on, and not taken for killed.
+        // Not in sight and never seen, they may stand elsewhere round the temple: fought on, and not taken for killed.
         bool Down()
         {
             var there = bot.ReadMonsters().Any(context.IsBoss);
@@ -74,7 +74,7 @@ public sealed class CouncilTactic : IBossTactic
     // How far from the orb the walk first stops: the edge of the temple, where the council comes into sight.
     private const int SeenFrom = 40;
 
-    // How far round her the council is fought.
+    // How far round them the council is fought.
     private const int FightReach = 40;
 
     /// <summary>
@@ -92,15 +92,15 @@ public sealed class CouncilTactic : IBossTactic
         // A way out first, opened before the council is met (as for Duriel): a flight is a walk into it, and the way
         // back keeps what they lost.
         // Up to them, never in among them: first to the temple's edge, where they come into sight, then closer only while none
-        // is. (The walk went on to the orb in their midst, after the portal too: a teleport landed her among sixteen, 100% to
-        // 61% in four seconds, and she left the game; six tries so, Travincal, Hell, 17 December 2026.)
+        // is. (The walk went on to the orb in their midst, after the portal too: a teleport landed them among sixteen, 100% to
+        // 61% in four seconds, and the character left the game; six tries so, Travincal, Hell, 17 December 2026.)
         await bot.WalkAsync(orb, arriveWithin: SeenFrom, until: CouncilNear, what: "the edge of the temple", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!CouncilNear())
             await bot.WalkAsync(orb, arriveWithin: 10, until: CouncilNear, what: "the Compelling Orb", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (CouncilNear() && await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             QuestSteps.Log(_services.Logger, "The High Council near: a town portal left standing for the fight.");
         var pickedUp = false;
-        // Six rounds in a row with no member falling end it (one wandered where she does not reach); a round in which one
+        // Six rounds in a row with no member falling end it (one wandered where the character does not reach); a round in which one
         // falls does not count, so the whole council is fought in one go. (Six rounds in all ended the fight with members
         // still standing, and each try of the Blackened Temple went to Cain and back for a few more, 18 December 2026.)
         var fallen = new HashSet<UnitId>();
@@ -120,7 +120,7 @@ public sealed class CouncilTactic : IBossTactic
             await bot.FightNearbyAsync(FightReach, cancellationToken: cancellationToken).ConfigureAwait(false);
             await bot.PickUpAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             // The council members wander off the temple: the nearest one still standing next, the plain members too (the
-            // quest wants every one of them dead: with only the three named ones sought, she left the rest standing and went
+            // quest wants every one of them dead: with only the three named ones sought, the character left the rest standing and went
             // between Travincal and Cain nineteen times in one game, Hell, 18 December 2026).
             if (bot.ReadMonsters().Where(IsCouncil).MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is not { } member)
             {

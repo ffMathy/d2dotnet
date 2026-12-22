@@ -7,22 +7,22 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Navigation;
 
 // Stage 30 of the architecture's migration: the first of WalkToCore's chores, moved verbatim with its comments: the monsters
-// coming at her along the way ahead, fought first (the River of Flame fix), then the fight on the way (travelling, only
-// what is worth its experience unless she is hemmed in or hurt). Both stay one errand under the one Slow line ("looking
+// coming at them along the way ahead, fought first (the River of Flame fix), then the fight on the way (travelling, only
+// what is worth its experience unless the character is hemmed in or hurt). Both stay one errand under the one Slow line ("looking
 // for a fight on the way") they shared.
-// Stage 69 (step 11): the ILegacyWalk seam is retired: the monsters coming at her are the ThreatTracker's, immune and worth
+// Stage 69 (step 11): the ILegacyWalk seam is retired: the monsters coming at them are the ThreatTracker's, immune and worth
 // their experience the MonsterQueries', given up and hopeless the TargetBlacklist's, the travel flag the IWalkState's, the
 // teleport's rule the walker's TeleportTravel, the ranges ThreatTracker's constants and the fight the INearbyFight's (the
 // AreaClearer, through Lazy: it walks): the same calls in the same order.
 
-/// <summary>The fight on the way: what comes at her along the way ahead first, then what is near.</summary>
+/// <summary>The fight on the way: what comes at them along the way ahead first, then what is near.</summary>
 public sealed class OncomingThreatInterjection : IInterjection
 {
     private StepScope? _steps;
 
     /// <summary>
     /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
-    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
+    /// what the character does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
@@ -37,15 +37,15 @@ public sealed class OncomingThreatInterjection : IInterjection
     private readonly FightLeave? _leave;
 
     /// <summary>Fights by the ClearAround sent on <paramref name="bus"/>.</summary>
-    /// <param name="player">Her, read afresh.</param>
-    /// <param name="monsters">The enemies near her, immune or worth their experience.</param>
-    /// <param name="threats">The monsters coming at her along the way.</param>
-    /// <param name="blacklist">The monsters given up on, and those beyond her.</param>
-    /// <param name="walk">Whether she travels.</param>
+    /// <param name="player">Them, read afresh.</param>
+    /// <param name="monsters">The enemies near them, immune or worth their experience.</param>
+    /// <param name="threats">The monsters coming at them along the way.</param>
+    /// <param name="blacklist">The monsters given up on, and those beyond them.</param>
+    /// <param name="walk">Whether the character travels.</param>
     /// <param name="bus">The commands' bus: the fight on the way.</param>
     /// <param name="clock">The Slow line's time.</param>
     /// <param name="logger">The log lines.</param>
-    /// <param name="leave">Where the fight under way is told to end once she can hop on (null: each fight runs its course).</param>
+    /// <param name="leave">Where the fight under way is told to end once the character can hop on (null: each fight runs its course).</param>
     public OncomingThreatInterjection(HeartbeatPlayer player, MonsterQueries monsters, ThreatTracker threats, TargetBlacklist blacklist, IWalkState walk,
         Wolverine.IMessageBus bus, IGameClock clock, ILogger<OncomingThreatInterjection>? logger = null, FightLeave? leave = null)
     {
@@ -66,23 +66,23 @@ public sealed class OncomingThreatInterjection : IInterjection
     public int Priority => 100;
 
     /// <summary>
-    /// Which monsters are worth stopping for (null: those worth their experience, and all of them when four hem her in).
-    /// With it, what is no danger to her is passed by on her way to something, and fought when it is, or when it blocks her.
+    /// Which monsters are worth stopping for (null: those worth their experience, and all of them when four hem them in).
+    /// With it, what is no danger to them is passed by on their way to something, and fought when it is, or when it blocks them.
     /// </summary>
     public Engagement? Engagement { get; init; }
 
     /// <summary>
-    /// The doors: while one is being opened, only what is at her (within <see cref="AtHer"/>, or what hit her on the way) is
+    /// The doors: while one is being opened, only what is at them (within <see cref="AtCharacter"/>, or what hit them on the way) is
     /// fought, not what waits behind it. Null: every walk step.
     /// </summary>
     public DoorService? Doors { get; init; }
 
-    /// <summary>How near a monster is fought while she opens a door, in subtiles.</summary>
-    public const int AtHer = 5;
+    /// <summary>How near a monster is fought while the character opens a door, in subtiles.</summary>
+    public const int AtCharacter = 5;
 
     /// <summary>
     /// The walk runs the interjections only when fighting and not travelling by teleport; while a door is opened, only with a
-    /// monster at her.
+    /// monster at them.
     /// </summary>
     // (Opening a tomb's door, the fight on the way took the Unravelers and Burning Dead behind it: the map counts a doorway as
     // open, the game's door did not, and five "Could not get closer" took 13 s before the door was opened, a Barbarian in Tal
@@ -93,7 +93,7 @@ public sealed class OncomingThreatInterjection : IInterjection
         if (Doors is not { Opening: true })
             return true;
         var me = _player.Player();
-        return context.Walker.HitWhileWalking || _monsters.Enemies(me.Position, AtHer).Any();
+        return context.Walker.HitWhileWalking || _monsters.Enemies(me.Position, AtCharacter).Any();
     }
 
     /// <inheritdoc/>
@@ -116,8 +116,8 @@ public sealed class OncomingThreatInterjection : IInterjection
         var me = _player.Player();
         // (Or being hurt: what is run past still shoots from behind, the skeleton mages of the Jail.)
         // (Or hit on the way, by whatever it was: one passed over as too low to be worth it hits back all the same.)
-        // (By what they are to her, with an Engagement: a blow or four about her is no reason to stop for what costs her a
-        // twentieth of her life on the way by.)
+        // (By what they are to them, with an Engagement: a blow or four about them is no reason to stop for what costs them a
+        // twentieth of their life on the way by.)
         var passing = Engagement is { Purpose: not FieldPurpose.Monsters };
         var worth = passing ? Engagement!.Choosing(_player.Player, ThreatTracker.FightRange, _time) : static _ => true;
         var hemmed = session.Failures > 0 || (!passing && (_monsters.Enemies(me.Position, 5).Count() >= 4 || me.LifePercent < 75 || walker.HitWhileWalking));
@@ -125,19 +125,19 @@ public sealed class OncomingThreatInterjection : IInterjection
             NavigationLog.Line(_logger, $"Hit while walking (life {me.LifePercent}%): fighting back.");
         walker.HitWhileWalking = false;
         // (Fought for want of the mana to hop, what is on the way is left as soon as there is mana again: the one under way
-        // ends (FightLeave), no next one begins. In the Plains of Despair a potion filled her mana in 3 s, and she fought on for 8 more until she died.)
+        // ends (FightLeave), no next one begins. In the Plains of Despair a potion filled their mana in 3 s, and the character fought on for 8 more until the character died.)
         bool HopsAgain() => _walk.Travelling && walker.TeleportTravel(_player.Player());
         using var left = _walk.Travelling ? _leave?.When(HopsAgain) : null;
         using (new SlowTimer(_time, _logger, "looking for a fight on the way"))
         {
-            // Monsters coming at her from where she is going: fought first and at once, whatever their
-            // level, and from further (25), before they reach her (walked or teleported past, they met her
+            // Monsters coming at them from where the character is going: fought first and at once, whatever their
+            // level, and from further (25), before they reach them (walked or teleported past, they met them
             // head on: a pack of World Killers in the River of Flame).
             var oncoming = _threats.Oncoming(me.Position, session.Target, session.LastPath)
                 .Where(m => worth(m) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m)).Select(m => m.Id).ToHashSet();
             if (oncoming.Count > 0)
             {
-                NavigationLog.Line(_logger, $"{oncoming.Count} coming at her along the way ahead: fighting them first.");
+                NavigationLog.Line(_logger, $"{oncoming.Count} coming at them along the way ahead: fighting them first.");
                 await _bus.InvokeAsync(new Combat.ClearAround(ThreatTracker.OncomingRange, m => oncoming.Contains(m.Id) && worth(m) && !HopsAgain()), cancellationToken).ConfigureAwait(false);
                 me = _player.Player();
             }

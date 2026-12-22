@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Activities;
 /// <summary>
 /// Every reward of the act collected before going on (the quest log says <see cref="QuestStatus.RewardPending"/>):
 /// the giver talked to in the act's town (Kashya, Atma, ...), and Charsi's imbue (Tools of the Trade) given to a normal
-/// item she wears, which comes back rare. From a later act, the towns' waypoints lead back.
+/// item the character wears, which comes back rare. From a later act, the towns' waypoints lead back.
 /// </summary>
 public sealed class RewardsActivity : QuestActivity
 {
@@ -60,8 +60,8 @@ public sealed class RewardsActivity : QuestActivity
         var bot = Services;
         return Givers.Keys.Where(q => q.Act() == _act && !_failed.Contains(q) && !(q == QuestId.Act1ToolsOfTheTrade && NothingToImbue()) && !QuestRewards.IsGivenByTheJourney(q)
                                       && (bot.QuestState(q) & QuestStatus.RewardPending) != 0
-                                      // (Larzuk's sockets keep until she has the base they are for: once given they are gone, and
-                                      // any item without sockets was handed over, her worn helmet first.)
+                                      // (Larzuk's sockets keep until the character has the base they are for: once given they are gone, and
+                                      // any item without sockets was handed over, their worn helmet first.)
                                       && !(q == QuestId.Act5SiegeOnHarrogath && bot.Acts.SocketBases?.ForLarzuk() is null)).ToList();
     }
 
@@ -85,15 +85,15 @@ public sealed class RewardsActivity : QuestActivity
             // item; talking to Larzuk and Anya left them waiting.
             var collected = quest switch
             {
-                // (Not a socketed one: the anvil refuses it. Her worn Hard Leather Armor was taken off, put on the anvil, and
+                // (Not a socketed one: the anvil refuses it. Their worn Hard Leather Armor was taken off, put on the anvil, and
                 // came back as it was, the reward still waiting, at every restart.)
                 QuestId.Act1ToolsOfTheTrade => await Services.AnvilAsync(quest, Givers[quest], "Charsi's imbue",
                     Services.Acts.ImbueBases is not null ? i => i.Id == forCharsi : Imbuable, cancellationToken: cancellationToken).ConfigureAwait(false),
-                QuestId.Act5SiegeOnHarrogath => Services.Acts.SocketBases?.ForLarzuk() is { } forHim
-                    && await Services.AnvilAsync(quest, Givers[quest], "Larzuk's sockets", i => i.Id == forHim.Id, cancellationToken: cancellationToken).ConfigureAwait(false),
+                QuestId.Act5SiegeOnHarrogath => Services.Acts.SocketBases?.ForLarzuk() is { } forThem
+                    && await Services.AnvilAsync(quest, Givers[quest], "Larzuk's sockets", i => i.Id == forThem.Id, cancellationToken: cancellationToken).ConfigureAwait(false),
                 QuestId.Act5BetrayalOfHarrogath => await Services.AnvilAsync(quest, Givers[quest], "Anya's personalizing",
-                    // (Not jewelry: she takes no ring or amulet, as the Lurker Lounge's players found of personalizing, "every piece
-                    // of equipment ... except jewelry". A worn Rare Ring stayed on the cursor over her empty anvil, the reward still
+                    // (Not jewelry: the character takes no ring or amulet, as the Lurker Lounge's players found of personalizing, "every piece
+                    // of equipment ... except jewelry". A worn Rare Ring stayed on the cursor over their empty anvil, the reward still
                     // waiting, run3833 04:52:05-04:52:14, 22 December 2026, as in run3786 and run3791.)
                     i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique && _items.SlotOf(i) is not (GearSlot.Ring or GearSlot.Neck),
                     cancellationToken: cancellationToken).ConfigureAwait(false),
@@ -117,7 +117,7 @@ public sealed class RewardsActivity : QuestActivity
         return ImbueBases.IsPlain(i);
     }
 
-    // Charsi's imbue with no item for it (none carried or worn that she can wear): not travelled to Act 1 for (two
+    // Charsi's imbue with no item for it (none carried or worn that the character can wear): not travelled to Act 1 for (two
     // minutes at every restart, the reward given up there each time).
     private bool NothingToImbue()
     {

@@ -3,8 +3,8 @@ namespace D2Dotnet.Overlay.Contributors;
 // Moved from GoalHost.Run.cs (Overlay.Route and Overlay.Teleports) at stage 68 of the architecture's migration.
 
 /// <summary>
-/// Her way, in the overlay's pixels: the path walked now (set in the last 3 s, or a walk under way), from the step
-/// nearest her on, drawn as a trail of rings; and the teleport path followed now (set in the last 3 s, or ending where the
+/// Their way, in the overlay's pixels: the path walked now (set in the last 3 s, or a walk under way), from the step
+/// nearest them on, drawn as a trail of rings; and the teleport path followed now (set in the last 3 s, or ending where the
 /// walk under way goes), drawn as violet lines from landing to landing.
 /// </summary>
 public sealed class MovementTrace : IOverlayContributor

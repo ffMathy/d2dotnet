@@ -126,7 +126,7 @@ public sealed class GoalRunnerTests
 
         public void Completed(IActivity activity) => log.Add($"done {activity.Title}");
 
-        /// <summary>False: a leaving for her life is called off at the menu (her life came back).</summary>
+        /// <summary>False: a leaving for their life is called off at the menu (their life came back).</summary>
         public bool LifeExitLeaves { get; set; } = true;
 
         public Task<bool> ExitForLifeAsync(string reason, CancellationToken cancellationToken = default)
@@ -305,23 +305,23 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
-    public async Task A_flight_for_her_life_is_told_by_the_exception_not_its_words()
+    public async Task A_flight_for_their_life_is_told_by_the_exception_not_its_words()
     {
         var rig = new Rig();
         var a = rig.Activity("Andariel");
-        a.Runs.Enqueue(() => new NeedTownException("30% life, losing 90 a second: to town to heal.") { ForHerLife = true });
+        a.Runs.Enqueue(() => new NeedTownException("30% life, losing 90 a second: to town to heal.") { ForOwnLife = true });
         a.Runs.Enqueue(() => null);
         await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         Assert.Contains("HealedInTown Andariel", rig.Log);
     }
 
     [Fact]
-    public async Task Dying_on_the_way_to_town_she_is_brought_back_to_life_and_goes_on()
+    public async Task Dying_on_the_way_to_town_the_character_is_brought_back_to_life_and_goes_on()
     {
         // (run3564 21:55:24: the death on the flight to town ended the run from inside the handler.)
         var rig = new Rig();
         var a = rig.Activity("Hephasto");
-        a.Runs.Enqueue(() => new NeedTownException("56% life: to town to heal.") { ForHerLife = true });
+        a.Runs.Enqueue(() => new NeedTownException("56% life: to town to heal.") { ForOwnLife = true });
         a.Runs.Enqueue(() => null);
         var once = true;
         rig.Preparation.RetreatThrows = () =>
@@ -337,11 +337,11 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
-    public async Task Hurt_on_the_way_to_town_she_leaves_the_game()
+    public async Task Hurt_on_the_way_to_town_the_character_leaves_the_game()
     {
         var rig = new Rig();
         var a = rig.Activity("Andariel");
-        a.Runs.Enqueue(() => new NeedTownException("Life is at 30%.") { ForHerLife = true });
+        a.Runs.Enqueue(() => new NeedTownException("Life is at 30%.") { ForOwnLife = true });
         a.Runs.Enqueue(() => null);
         rig.Preparation.RetreatThrows = () => new LowLifeException("Life is at 10%.");
         await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
@@ -351,7 +351,7 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
-    public async Task A_leaving_for_her_life_called_off_at_the_menu_is_not_counted_and_the_activity_goes_on()
+    public async Task A_leaving_for_their_life_called_off_at_the_menu_is_not_counted_and_the_activity_goes_on()
     {
         var rig = new Rig();
         rig.Preparation.LifeExitLeaves = false;
@@ -374,7 +374,7 @@ public sealed class GoalRunnerTests
         a.Runs.Enqueue(() => danger ? new TooDangerousException("Too dangerous here.") : new LowLifeException("Life is at 12%."));
         a.Runs.Enqueue(() => null);
         await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
-        // (Counted once she has left: a leaving for her life may be called off at the menu.)
+        // (Counted once the character has left: a leaving for their life may be called off at the menu.)
         var index = rig.Log.IndexOf(danger ? "exit: Too dangerous here." : "exit: Life is at 12%.");
         Assert.True(index >= 0);
         Assert.Equal("DrivenOut Andariel", rig.Log[index + 1]);
@@ -382,7 +382,7 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
-    public async Task A_death_is_counted_and_she_is_brought_back()
+    public async Task A_death_is_counted_and_the_character_is_brought_back()
     {
         var rig = new Rig();
         var a = rig.Activity("Andariel");
@@ -546,7 +546,7 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
-    public async Task Below_the_level_wanted_she_levels_first_within_its_reason()
+    public async Task Below_the_level_wanted_the_character_levels_first_within_its_reason()
     {
         var rig = new Rig();
         var a = rig.Activity("Andariel");
@@ -560,7 +560,7 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
-    public async Task Dead_when_the_next_is_looked_for_she_is_brought_back_first()
+    public async Task Dead_when_the_next_is_looked_for_the_character_is_brought_back_first()
     {
         var rig = new Rig();
         var a = rig.Activity("Den of Evil");
@@ -572,9 +572,9 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
-    public async Task Sent_to_town_while_the_next_is_looked_for_she_goes_and_the_choice_goes_on()
+    public async Task Sent_to_town_while_the_next_is_looked_for_the_character_goes_and_the_choice_goes_on()
     {
-        // (The quest checks read her, a read beats the survival guard: among 19 monsters it said "to town to heal", unhandled.)
+        // (The quest checks read them, a read beats the survival guard: among 19 monsters it said "to town to heal", unhandled.)
         var rig = new Rig();
         var a = rig.Activity("Den of Evil");
         var heals = 1;

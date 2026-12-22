@@ -107,11 +107,11 @@ public sealed partial class QuestSteps
     /// <summary>To <paramref name="area"/> (waypoint, warps or walking), fighting on the way.</summary>
     public QuestSteps Travel(AreaId area) => Add(ct => _bot.TravelAsync(area, ct));
 
-    /// <summary>To the town of the act she is in.</summary>
+    /// <summary>To the town of the act the character is in.</summary>
     public QuestSteps TravelToTown() => Add(ct => _bot.TravelAsync(_bot.Town, ct));
 
     /// <summary>
-    /// Where the level she is in places <paramref name="objectClass"/> (or the first of <paramref name="others"/> it
+    /// Where the level the character is in places <paramref name="objectClass"/> (or the first of <paramref name="others"/> it
     /// places instead): the target of the steps that follow. Fails when it places none.
     /// </summary>
     public QuestSteps Locate(ObjectId objectClass, params ObjectId[] others) => Do(() => DoLocate([objectClass, .. others]));
@@ -150,7 +150,7 @@ public sealed partial class QuestSteps
     }
 
     /// <summary>
-    /// Each of <paramref name="objects"/> the level places, nearest first from where she stands: walked up to, fought
+    /// Each of <paramref name="objects"/> the level places, nearest first from where the character stands: walked up to, fought
     /// round, clicked until open (<see cref="VisitOptions.Operate"/>), then <paramref name="atEach"/> (the seal's bosses).
     /// Fails when the level places none.
     /// </summary>
@@ -186,7 +186,7 @@ public sealed partial class QuestSteps
     /// <summary>
     /// Into <paramref name="to"/> through the object portal <paramref name="portal"/> (the Arcane Sanctuary's, Horazon's
     /// Journal's red one), walked up to where the level places it; its waypoint taken on arrival with
-    /// <paramref name="takeWaypoint"/>. Nothing when she is already there. Fails when the portal did not take her.
+    /// <paramref name="takeWaypoint"/>. Nothing when the character is already there. Fails when the portal did not take them.
     /// </summary>
     public QuestSteps TakeObjectPortal(ObjectId portal, AreaId to, bool takeWaypoint = false) =>
         Add(ct => DoTakeObjectPortal(portal, to, takeWaypoint, ct));
@@ -210,7 +210,7 @@ public sealed partial class QuestSteps
     });
 
     /// <summary>The weapon a <see cref="Wield"/> replaced worn again.</summary>
-    public QuestSteps PutBackWeapon() => Add("her own weapon back", async _ =>
+    public QuestSteps PutBackWeapon() => Add("their own weapon back", async _ =>
     {
         if (_wield is { } worn)
             await worn.DisposeAsync().ConfigureAwait(false);
@@ -263,7 +263,7 @@ public sealed partial class QuestSteps
         return this;
     }
 
-    // A leaf of the chain: one step with its words (none: the step before it still tells what she does).
+    // A leaf of the chain: one step with its words (none: the step before it still tells what the character does).
     private QuestSteps Add(string doing, Func<CancellationToken, Task> step) => Add(async ct =>
     {
         await _scope.MarkAsync(doing, ct).ConfigureAwait(false);
@@ -301,7 +301,7 @@ public sealed partial class QuestSteps
             throw Fail(failure);
     }
 
-    // Whichever of the located classes the game shows there (the decoy preset may be made the real one), nearest to her.
+    // Whichever of the located classes the game shows there (the decoy preset may be made the real one), nearest to them.
     private ObjectId Shown()
     {
         var (classes, placed, _) = Located();

@@ -10,18 +10,18 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 35 of the architecture's migration: the curse's rule of Bot.Fight's loop (Bot.Fight.cs); whether she hopped for the curse is this tactic's (section 8.3), kept across fights. The
+// Stage 35 of the architecture's migration: the curse's rule of Bot.Fight's loop (Bot.Fight.cs); whether the character hopped for the curse is this tactic's (section 8.3), kept across fights. The
 // curses are the survival policy's (DefaultSurvivalPolicy.DangerousCurses, as Bot.DangerousCurses was), the town the
 // act's (as the Traveler's Town reads it), the time the clock's. Stage 41: the hops away are blinks of the movement's
 // (IMovement.Can(Blink) fleeing, then Move with only a blink, no walk after it as before), not a Teleport by name.
 
-// (Until 2026-12-14 she hopped off any monster within 14, up to eight times a fight for 12 s from the curse's start, and stood
+// (Until 2026-12-14 the character hopped off any monster within 14, up to eight times a fight for 12 s from the curse's start, and stood
 // waiting with none near. Runs 2659 to 2663: 71 hops at 24 mana, 1,700 in all, some seven full pools, not a shot fired
-// meanwhile; in 40 of them a single monster was near, and 22 casts were at the spot she stood on or short of any clear one.)
+// meanwhile; in 40 of them a single monster was near, and 22 casts were at the spot the character stood on or short of any clear one.)
 
 /// <summary>
-/// Cursed with one that multiplies what she takes, three or more monsters on their way to her: one hop right out of them, to
-/// a landing clear of them all. Once a curse; but for that the fight goes on: what cursed her dies by her attacks, not by
+/// Cursed with one that multiplies what the character takes, three or more monsters on their way to them: one hop right out of them, to
+/// a landing clear of them all. Once a curse; but for that the fight goes on: what cursed them dies by their attacks, not by
 /// waiting.
 /// </summary>
 public sealed class CurseEvasion : IFightTactic
@@ -31,10 +31,10 @@ public sealed class CurseEvasion : IFightTactic
     /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
-    /// <summary>How many monsters, and how near, she hops away from while cursed.</summary>
+    /// <summary>How many monsters, and how near, the character hops away from while cursed.</summary>
     public const int Crowd = 3, Near = 14;
 
-    // Not seen cursed for this long (no fight meanwhile), the next time she is it is another curse.
+    // Not seen cursed for this long (no fight meanwhile), the next time the character is it is another curse.
     private static readonly TimeSpan AnotherCurse = TimeSpan.FromSeconds(15);
 
     private readonly MonsterQueries _monsters;
@@ -47,20 +47,20 @@ public sealed class CurseEvasion : IFightTactic
     private readonly TeleportPlanner? _casts;
     private readonly WalkedGround? _walked;
 
-    // When she was last seen cursed, and whether she hopped for that curse.
+    // When the character was last seen cursed, and whether the character hopped for that curse.
     private DateTime _seen = DateTime.MinValue;
     private bool _hopped;
 
-    /// <summary>Teleports once away from a crowd while a dangerous curse is on her.</summary>
-    /// <param name="monsters">The enemies near her.</param>
+    /// <summary>Teleports once away from a crowd while a dangerous curse is on them.</summary>
+    /// <param name="monsters">The enemies near them.</param>
     /// <param name="hazards">The fire on the ground (not hopped into).</param>
     /// <param name="acts">The act's generated map.</param>
-    /// <param name="movement">The blink away (a teleport) and whether she can.</param>
+    /// <param name="movement">The blink away (a teleport) and whether the character can.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The curse's time.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="casts">Where a cast reaches in the window, if known: only landings it does reach.</param>
-    /// <param name="walked">Where she has been, if noted: a landing there before any other.</param>
+    /// <param name="walked">Where the character has been, if noted: a landing there before any other.</param>
     public CurseEvasion(MonsterQueries monsters, HazardService hazards, IActMap acts, IMovement movement, IActivityReporter reporter,
         IGameClock clock, ILogger? logger = null, TeleportPlanner? casts = null, WalkedGround? walked = null)
     {
@@ -108,7 +108,7 @@ public sealed class CurseEvasion : IFightTactic
             return TacticResult.Pass;
         _hopped = true;
         session.CurseHops++;
-        await Steps.MarkAsync($"teleporting out of {close} monsters round her while cursed", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"teleporting out of {close} monsters round them while cursed", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
         CombatLog.Line(_logger, $"Cursed ({string.Join(", ", curses)}) with {close} monsters within {Near}: hopped out of them once, to {to}, {ring.Min(m => m.Position.DistanceTo(to)):0} from the nearest.");

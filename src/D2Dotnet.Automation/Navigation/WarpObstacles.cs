@@ -22,10 +22,10 @@ public enum WarpObstacleOutcome
     /// <summary>Out of the way (or done what could be done): on to the warp's click.</summary>
     Cleared,
 
-    /// <summary>This attempt is over without her through (the next attempt starts).</summary>
+    /// <summary>This attempt is over without them through (the next attempt starts).</summary>
     AttemptOver,
 
-    /// <summary>She is through the warp (into another level): the warp is done.</summary>
+    /// <summary>The character is through the warp (into another level): the warp is done.</summary>
     Entered,
 }
 
@@ -39,16 +39,16 @@ public sealed class WarpContext
         AimAt = warp.Position;
     }
 
-    /// <summary>The level she is in.</summary>
+    /// <summary>The level the character is in.</summary>
     public AreaId Start { get; }
 
-    /// <summary>Where the warp is meant to take her.</summary>
+    /// <summary>Where the warp is meant to take them.</summary>
     public AreaId Destination { get; }
 
     /// <summary>The warp, as the game has it.</summary>
     public LevelWarp Warp { get; }
 
-    /// <summary>The attempt, from 0 (a later one follows a click that took her nowhere).</summary>
+    /// <summary>The attempt, from 0 (a later one follows a click that took their nowhere).</summary>
     public int Attempt { get; }
 
     /// <summary>Where the click aims: the warp's spot, unless something stands on it.</summary>
@@ -126,8 +126,8 @@ public sealed class LeverWarpObstacle : IWarpObstacleHandler
 }
 
 /// <summary>
-/// A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened, then clicked again, which takes her
-/// down (the warp tile under it takes no click). After a click on the warp that took her nowhere: a door on it.
+/// A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened, then clicked again, which takes them
+/// down (the warp tile under it takes no click). After a click on the warp that took their nowhere: a door on it.
 /// </summary>
 public sealed class CoverWarpObstacle : IWarpObstacleHandler
 {
@@ -165,14 +165,14 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
     /// <inheritdoc />
     public int Order => 200;
 
-    // Nearer than this to the cover, she steps off to where a straight walk leads to it (WarpStand).
+    // Nearer than this to the cover, the character steps off to where a straight walk leads to it (WarpStand).
     private const double TooNear = 3.9;
 
     private void Log(string line) => NavigationLog.Line(_logger, line);
 
     /// <summary>
-    /// The steps from <paramref name="me"/> to 5 to 7 off the <paramref name="cover"/>, when she is so near that a click on
-    /// it takes her nowhere; null when she is far enough off already, or there is no way off.
+    /// The steps from <paramref name="me"/> to 5 to 7 off the <paramref name="cover"/>, when the character is so near that a click on
+    /// it takes their nowhere; null when the character is far enough off already, or there is no way off.
     /// </summary>
     public static IReadOnlyList<Point>? StepsOff(MapGrid grid, Point me, Point cover)
     {
@@ -185,8 +185,8 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
     /// <param name="warp">Where the warp is.</param>
     /// <param name="attempt">The attempt (after the first, a door on the warp counts too).</param>
     // A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened, then clicked again, which
-    // takes her down (the warp tile under it takes no click: measured at the Lost City's trap door).
-    // (After a click on the warp that took her nowhere: a door on it clicked instead, the Worldstone Keep's,
+    // takes them down (the warp tile under it takes no click: measured at the Lost City's trap door).
+    // (After a click on the warp that took their nowhere: a door on it clicked instead, the Worldstone Keep's,
     // opened, standing on its entrance.)
     public static GameObject? Cover(IEnumerable<GameObject> objects, Point warp, int attempt)
     {
@@ -224,8 +224,8 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
             await _clock.OpenedAsync(_reader.ReadObjects, o => o.Id == cover.Id, TimeSpan.FromMilliseconds(500), "EnterWarp", cancellationToken).ConfigureAwait(false);
         }
 
-        // Off it first when she opened it from closer than 4, as with a bare warp (see EnterWarpAsync). (The sewers' trap door:
-        // from 3 east of it none of 15 clicks took her in, 8 s each; from 3 west of it the click did. Where she stands
+        // Off it first when the character opened it from closer than 4, as with a bare warp (see EnterWarpAsync). (The sewers' trap door:
+        // from 3 east of it none of 15 clicks took them in, 8 s each; from 3 west of it the click did. Where the character stands
         // counts, not how near: WarpStand.)
         var me = _player.Player().Position;
         if (_grid.GridHere() is var grid && StepsOff(grid, me, cover.Position) is { } off)
@@ -259,7 +259,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
 }
 
 /// <summary>
-/// After a click that took her nowhere, standing on the warp: a few steps off it, below it on the screen, so her own
+/// After a click that took their nowhere, standing on the warp: a few steps off it, below it on the screen, so their own
 /// figure does not cover it.
 /// </summary>
 public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
@@ -286,14 +286,14 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
     public int Order => 300;
 
     /// <summary>
-    /// How near the warp counts as standing on it: 5 at the first click, 7 after one that took her nowhere (a click from that
+    /// How near the warp counts as standing on it: 5 at the first click, 7 after one that took their nowhere (a click from that
     /// spot fails each time: another is wanted).
     /// </summary>
     /// <param name="attempt">The clicks before this one.</param>
     public static int NearerThan(int attempt) => attempt == 0 ? 5 : 7;
 
-    // After a click that took her nowhere, standing on the warp: a few steps off it, below it on the screen, so
-    // her own figure does not cover it (the sewers' stairs down, Nightmare, two minutes of clicks 2 away, and
+    // After a click that took their nowhere, standing on the warp: a few steps off it, below it on the screen, so
+    // their own figure does not cover it (the sewers' stairs down, Nightmare, two minutes of clicks 2 away, and
     // nothing under the cursor anywhere).
     private (MapGrid Grid, IReadOnlyList<Point> Off)? Off(WarpContext context)
     {
@@ -331,7 +331,7 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
 }
 
 /// <summary>
-/// A town portal standing on the warp (hers, cast there when she was driven out): the warp aimed at on its far side.
+/// A town portal standing on the warp (theirs, cast there when the character was driven out): the warp aimed at on its far side.
 /// </summary>
 public sealed class PortalOverWarpObstacle : IWarpObstacleHandler
 {
@@ -367,7 +367,7 @@ public sealed class PortalOverWarpObstacle : IWarpObstacleHandler
     public Task<WarpObstacleOutcome> ClearAsync(WarpContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        // A town portal standing on the warp (hers, cast there when she was driven out: the Worldstone Keep's way down
+        // A town portal standing on the warp (theirs, cast there when the character was driven out: the Worldstone Keep's way down
         // was never under the cursor for a minute, the portal drawn over it): the warp aimed at on its far side.
         if (Portal(context.Warp.Position) is not { } portal)
             return Task.FromResult(WarpObstacleOutcome.Cleared);

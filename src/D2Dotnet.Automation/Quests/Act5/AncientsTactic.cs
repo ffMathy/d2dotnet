@@ -71,7 +71,7 @@ public sealed class AncientsTactic : IBossTactic
             await bot.UseObjectAsync(ObjectId.AncientsAltar, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Their speech, then they come down from their pedestals. The speech is the altar's, not an NPC's dialog, and no
             // flag of the game's shows it: closed as a player closes it, Space first, then Escape (the game's menu it opens
-            // when nothing else is up closed again). (Let run, it held him 32 s at the altar with none awake, and he left,
+            // when nothing else is up closed again). (Let run, it held them 32 s at the altar with none awake, and they left,
             // run3645 17:19:30 to 17:20:02, 19 December 2026.)
             var until = clock.Time.GetUtcNow().AddSeconds(20);
             var keys = new[] { (int)' ', VirtualKeys.Escape };

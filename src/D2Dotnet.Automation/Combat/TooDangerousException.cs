@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Combat;
 // it beside LowLife). No catch changes with it: none of the catches that let an interrupt pass ever saw one (their tries
 // read the game's memory only), and the others name it.
 
-/// <summary>Something too dangerous for the character is near: she leaves the area (see <c>MonsterQueries.IsDeadly</c>).</summary>
+/// <summary>Something too dangerous for the character is near: the character leaves the area (see <c>MonsterQueries.IsDeadly</c>).</summary>
 public sealed class TooDangerousException : AutomationInterruptedException
 {
     /// <summary>Too dangerous, for <paramref name="reason"/>.</summary>

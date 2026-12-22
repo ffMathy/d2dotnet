@@ -2,13 +2,13 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// What was answered last, for the questions asked again and again about the same item or the same her. (Read and replaced whole:
+// What was answered last, for the questions asked again and again about the same item or the same them. (Read and replaced whole:
 // the resistances' worth is worked out on another thread.)
 public sealed partial class GearEvaluator
 {
-    private sealed record Wanted(MainPlayer Her, IReadOnlyList<string> Types);
+    private sealed record Wanted(MainPlayer Character, IReadOnlyList<string> Types);
 
-    private sealed record Weighed(Item Item, MainPlayer Her, IReadOnlyList<Item> Worn, GearNeeds Needs, double? Gain);
+    private sealed record Weighed(Item Item, MainPlayer Character, IReadOnlyList<Item> Worn, GearNeeds Needs, double? Gain);
 
     private Wanted? _wanted;
     private Weighed? _gain;

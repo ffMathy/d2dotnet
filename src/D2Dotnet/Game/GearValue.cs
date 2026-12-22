@@ -35,9 +35,9 @@ public sealed record GearNeeds
     public double ElementPiercePercent { get; init; } = 2;
 
     /// <summary>
-    /// What weapon damage is worth to one whose attacks swing the weapon: her life (a percent of damage is a percent of life, as
-    /// a monster dead that much sooner hurts her that much less), the worth of the weapon the logarithm of its damage times it,
-    /// so twice the damage is worth her life × ln 2. Zero: two points a point of the weapon's average damage, as for a weigher
+    /// What weapon damage is worth to one whose attacks swing the weapon: their life (a percent of damage is a percent of life, as
+    /// a monster dead that much sooner hurts them that much less), the worth of the weapon the logarithm of its damage times it,
+    /// so twice the damage is worth their life × ln 2. Zero: two points a point of the weapon's average damage, as for a weigher
     /// with no attacks to go by.
     /// </summary>
     public double WeaponDamageLife { get; init; }
@@ -71,7 +71,7 @@ public sealed record GearNeeds
 
     /// <summary>
     /// What a percent of life stolen per hit is worth, in life points; null: the usual (2 for a fighter, 0.2 for a caster).
-    /// More for one who drinks no potion and lives by his hits (the mercenary).
+    /// More for one who drinks no potion and lives by their hits (the mercenary).
     /// </summary>
     public double? LifeStealWorth { get; init; }
 }
@@ -97,7 +97,7 @@ public readonly record struct ResistWorth(double Fire, double Cold, double Light
 /// </summary>
 /// <remarks>
 /// A point of the score is about a point of life. The weights: a level of a used skill is what the needs say (its percents
-/// of damage, each a percent of her life); a percent of faster cast rate 1.5 for a caster; resistance 1.2 a point below the cap (fire,
+/// of damage, each a percent of their life); a percent of faster cast rate 1.5 for a caster; resistance 1.2 a point below the cap (fire,
 /// cold, lightning; poison 0.6) and 0.05 above it; defence what the needs say (<see cref="GearNeeds.Defense"/>).
 /// </remarks>
 public static class GearValue
@@ -191,11 +191,11 @@ public static class GearValue
 
     // What a percent more casts a second is worth to a caster.
     // A breakpoint is worth the casts it adds, frame by frame (Breakpoints, the same frames as MainPlayer.CastingFrames):
-    // a Sorceress's 20% (13 frames to 11) adds 18% more casts, her 63% (to 9) 44%. 2.1 a percent keeps her
+    // a Sorceress's 20% (13 frames to 11) adds 18% more casts, their 63% (to 9) 44%. 2.1 a percent keeps them
     // 63%, the guides' aim ("Aim for the 63 or 105% FCR Breakpoint": maxroll.gg's Meteor Sorceress; "Prioritize reaching the
     // Breakpoints at 37% and 63%": its levelling guide), at what it was worth before (1.5 a percent of the rate), and makes
     // the first steps, which a lone runeword or a pair of gloves gives, worth more than their percent: one lost for 45
-    // resistance points (a Peace for her Stealth, live run of 16 December, 17:35, "the outfit +11") costs more than before.
+    // resistance points (a Peace for their Stealth, live run of 16 December, 17:35, "the outfit +11") costs more than before.
     private const double CastSpeedPercent = 2.1;
 
     private static double CastSpeed(CharacterClass characterClass, int percent) =>
@@ -301,7 +301,7 @@ public static class GearValue
             return 0;
         var damage = oneHand ? (info.MinDamage + info.MaxDamage) / 2.0 : (info.TwoHandedMinDamage + info.TwoHandedMaxDamage) / 2.0;
         damage *= 1 + (item.GetStat(StatId.EnhancedDamage) ?? 0) / 100.0;
-        // (Two points a point of damage made 50 points of resistances worth more than a Barbarian's Flail, and he swung a
+        // (Two points a point of damage made 50 points of resistances worth more than a Barbarian's Flail, and they swung a
         // dagger, The Diggler, at 4 to 13 damage; monsters of the Arcane Sanctuary and the Tombs lost nothing in 12 swings,
         // run3683 and run3684, 20 December 2026.)
         return needs.Caster ? damage * 0.1

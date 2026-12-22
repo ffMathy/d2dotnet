@@ -33,13 +33,13 @@ public static class OverlayText
     }
 
     /// <summary>
-    /// What is true now, when the game says more than the step does: the game loading, her dead, or a menu open at the end
-    /// of a walk whose step still names the walk ("walking to Fara (finding the path)" with her shop open: "trading with Fara").
+    /// What is true now, when the game says more than the step does: the game loading, them dead, or a menu open at the end
+    /// of a walk whose step still names the walk ("walking to Fara (finding the path)" with their shop open: "trading with Fara").
     /// </summary>
     /// <param name="step">The step reported.</param>
     /// <param name="menus">The game's menus now.</param>
     /// <param name="loading">Whether an area is loading (<see cref="LoadWatch"/>; the menus' own flag is also up at a teleport).</param>
-    /// <param name="dead">Whether she lies dead.</param>
+    /// <param name="dead">Whether the character lies dead.</param>
     public static string Now(string step, OpenMenus menus, bool loading, bool dead)
     {
         ArgumentNullException.ThrowIfNull(step);
@@ -64,14 +64,14 @@ public static class OverlayText
     }
 
     // A name's trailing number that is the game's, not the player's: "Meshif2" -> "Meshif", "CouncilMember2" ->
-    // "CouncilMember". An area's number is the player's (the floor she is on: "PitLevel1", "TowerCellarLevel4",
+    // "CouncilMember". An area's number is the player's (the floor the character is on: "PitLevel1", "TowerCellarLevel4",
     // "TalRashasTomb3"), so an area's name keeps it.
     private static string DropNameNumbers(string text) =>
         Regex.Replace(text, @"\b([A-Za-z]\w*?[a-z])\d\b",
             m => Enum.TryParse<AreaId>(m.Value, out _) ? m.Value : m.Groups[1].Value);
 
     /// <summary>
-    /// What she does, in a few words: "walking to Point { X = 1, Y = 2 } (picking up) (picking up Gold)" -> "Picking up Gold".
+    /// What the character does, in a few words: "walking to Point { X = 1, Y = 2 } (picking up) (picking up Gold)" -> "Picking up Gold".
     /// </summary>
     public static string Short(string step)
     {
@@ -81,7 +81,7 @@ public static class OverlayText
             .Where(p => !p.StartsWith("input at") && !p.StartsWith("moving to") && !p.Contains("steps left")
                         && !Regex.IsMatch(p, @"^[\d\s,.-]*$")).ToList();
         var head = Regex.Replace(step, @"\s*\(.*$", "");
-        // What she does and what for together ("Walking to Akara: finding the path"), in a player's words: no
+        // What the character does and what for together ("Walking to Akara: finding the path"), in a player's words: no
         // coordinates, no unit ids, names spaced out ("RogueEncampment" -> "Rogue Encampment", "Meshif2" -> "Meshif").
         var text = parts.Count > 0 && head.Length > 0 && !parts[^1].StartsWith(head, StringComparison.OrdinalIgnoreCase)
             ? $"{head}: {parts[^1]}"
@@ -89,7 +89,7 @@ public static class OverlayText
         text = Regex.Replace(text, @"\s*\bat Point \{[^}]*\}", "");
         text = Regex.Replace(text, @"Point \{[^}]*\}", "a spot");
         text = Regex.Replace(text, @"\s\d{4,}\b", "");
-        // (The id of the unit she fights, "fighting DevilkinShaman 284": an offline game numbers its units from 1,
+        // (The id of the unit the character fights, "fighting DevilkinShaman 284": an offline game numbers its units from 1,
         // so it is short.)
         text = Regex.Replace(text, @"(?<=\bfighting [A-Za-z]\w*)\s\d+\b", "", RegexOptions.IgnoreCase);
         text = DropNameNumbers(text);

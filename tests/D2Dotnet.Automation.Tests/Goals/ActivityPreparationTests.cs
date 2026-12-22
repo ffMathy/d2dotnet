@@ -30,7 +30,7 @@ public sealed class ActivityPreparationTests
 {
     private static readonly string[] EveryTry = ["heal below 90", "points", "bind"];
 
-    // With a town visit to come, she is healed after it: its shop trip talks to the healer anyway (run2737).
+    // With a town visit to come, the character is healed after it: its shop trip talks to the healer anyway (run2737).
     private static readonly string[] BeforeVisit = ["points", "bind"];
 
     private static readonly ItemId[] KeptItems =
@@ -68,7 +68,7 @@ public sealed class ActivityPreparationTests
     }
 
     [Fact]
-    public async Task Her_own_weapon_is_worn_again_before_anything_else_is_begun_in_the_field_too()
+    public async Task Their_own_weapon_is_worn_again_before_anything_else_is_begun_in_the_field_too()
     {
         // (The will still in hand after the orb: the walk to Mephisto began in Travincal with it.)
         var rig = new Rig(AreaId.LutGholein);
@@ -76,14 +76,14 @@ public sealed class ActivityPreparationTests
         rig.Bot.MoveTo(AreaId.RockyWaste);
         rig.Bot.Carry(ItemId.GnarledStaff, new UnitId(9));
         rig.Bot.Wear(new UnitId(10), ItemId.KhalimsWill);
-        rig.Bot.Store.RememberOldWeapon("Her", new UnitId(9));
+        rig.Bot.Store.RememberOldWeapon("Them", new UnitId(9));
         rig.Bot.Calls.Clear();
 
         await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
 
         Assert.Equal("WearOldWeapon KhalimsWill 9", rig.Bot.Calls[0]);
         Assert.Equal(ItemId.GnarledStaff, rig.Bot.Worn());
-        Assert.Null(rig.Bot.Store.OldWeapon("Her"));
+        Assert.Null(rig.Bot.Store.OldWeapon("Them"));
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class ActivityPreparationTests
     }
 
     [Fact]
-    public async Task A_boss_s_drop_she_had_to_leave_is_fetched_after_the_town_s_chores_before_anything_else()
+    public async Task A_boss_s_drop_the_character_had_to_leave_is_fetched_after_the_town_s_chores_before_anything_else()
     {
         var rig = new Rig(AreaId.LutGholein);
         rig.Bot.PortalBackTo = AreaId.DurielsLair;
@@ -131,11 +131,11 @@ public sealed class ActivityPreparationTests
         await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
 
         Assert.Equal(["CloseDialog", "calibrate", "portal home", "TravelTo LutGholein", "pick up the corpse"], rig.Bot.Calls.Take(5));
-        Assert.Equal("Started out of town in RockyWaste, and no town portal took her: to LutGholein by waypoint or on foot for the town chores first.", rig.Log.Lines[0]);
+        Assert.Equal("Started out of town in RockyWaste, and no town portal took them: to LutGholein by waypoint or on foot for the town chores first.", rig.Log.Lines[0]);
     }
 
     [Fact]
-    public async Task Hurt_in_the_field_she_goes_home_as_from_any_start_out_of_town()
+    public async Task Hurt_in_the_field_the_character_goes_home_as_from_any_start_out_of_town()
     {
         var rig = new Rig(AreaId.RockyWaste);
         rig.Bot.Put("MainPlayer", rig.Bot.Player() with { Stats = new StatList([new Stat(StatId.Life, 20), new Stat(StatId.MaxLife, 100)]) });
@@ -490,7 +490,7 @@ public sealed class ActivityPreparationTests
 
         public void ForgetPortal() => throw new NotSupportedException();
 
-        // ---- Her waypoints: the fake bot's, the town she stands in recorded ----
+        // ---- Their waypoints: the fake bot's, the town the character stands in recorded ----
 
         public IReadOnlySet<AreaId> Known(MainPlayer player) => Bot.Have;
 

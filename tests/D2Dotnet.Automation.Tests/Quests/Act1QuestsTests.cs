@@ -61,7 +61,7 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
-    public async Task Burial_Grounds_go_where_Blood_Raven_is_placed_fight_her_and_tell_Kashya()
+    public async Task Burial_Grounds_go_where_Blood_Raven_is_placed_fight_them_and_tell_Kashya()
     {
         var (bot, services, log) = World();
         bot.MonsterPresets[MonsterId.BloodRaven] = new Point(1300, 1200);
@@ -154,7 +154,7 @@ public sealed class Act1QuestsTests
             "UseObject PermanentTownPortal", "WaitForArea Tristram 10", "WalkTo (1400, 1400) within 8", "FightNearby 25",
             "UseObject CainGibbet", "TravelTo RogueEncampment",
         ], bot.Calls.TakeLast(6));
-        Assert.True(progress.CairnStonesOpened("Her", Difficulty.Normal));
+        Assert.True(progress.CairnStonesOpened("Them", Difficulty.Normal));
         Assert.Contains("Entering the portal to Tristram.", log.Lines);
         Assert.True(quest.IsDone(Context));
         Assert.All(bot.Clock.Waits, w => Assert.Equal("SearchForCainQuest.OpenThePortal", w));
@@ -197,7 +197,7 @@ public sealed class Act1QuestsTests
         Assert.Contains("TalkTo Akara 4", bot.Calls);
         Assert.True(bot.HasItem(ItemId.KeyToTheCairnStones));
         Assert.Equal("TravelTo RogueEncampment", bot.Calls[^1]);
-        Assert.True(progress.CairnStonesOpened("Her", Difficulty.Normal));
+        Assert.True(progress.CairnStonesOpened("Them", Difficulty.Normal));
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public sealed class Act1QuestsTests
     {
         var (bot, services, _) = World();
         var progress = new MemoryQuestProgress();
-        progress.MarkCairnStonesOpened("Her", Difficulty.Normal, "");
+        progress.MarkCairnStonesOpened("Them", Difficulty.Normal, "");
         CairnWorld(bot, openWithoutKey: true);
 
         await new SearchForCain(services, progress).RunAsync(Context);
@@ -336,7 +336,7 @@ public sealed class Act1QuestsTests
     }
 
     [GoldenFact]
-    public void Travel_East_is_done_once_she_has_been_in_the_next_act()
+    public void Travel_East_is_done_once_the_character_has_been_in_the_next_act()
     {
         var (bot, services, _) = World(data: Data);
         var east = new TravelEast(services, QuestId.Act1SistersToTheSlaughter, MonsterId.Warriv, AreaId.LutGholein);

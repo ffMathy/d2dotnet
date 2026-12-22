@@ -69,7 +69,7 @@ public sealed class StepScopeTests
             stop = true;
             await own.MarkAsync("still fighting", ct);
             after = true;
-        }, () => stop ? "her life falling" : null);
+        }, () => stop ? "their life falling" : null);
 
         Assert.True(result.BrokenOff);
         Assert.False(after);

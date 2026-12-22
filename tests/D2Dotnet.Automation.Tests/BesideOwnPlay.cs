@@ -1,7 +1,7 @@
 namespace D2Dotnet.Automation.Tests;
 
-/// <summary>What the bot works out beside her play, done where it is asked; or, while held, not before the test says so.</summary>
-public sealed class BesideHerPlay : TaskScheduler
+/// <summary>What the bot works out beside their play, done where it is asked; or, while held, not before the test says so.</summary>
+public sealed class BesideOwnPlay : TaskScheduler
 {
     private readonly List<Task> _waiting = [];
 

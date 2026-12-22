@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Survival;
 public sealed class FieldMode
 {
     /// <summary>
-    /// Gold farming: no potion bought or drunk (they cost what the farming earns). Low life or mana sends her to town by
+    /// Gold farming: no potion bought or drunk (they cost what the farming earns). Low life or mana sends them to town by
     /// portal instead (healed there for nothing); close to dying with monsters about, out of the game.
     /// </summary>
     public bool NoPotions { get; set; }
@@ -27,25 +27,25 @@ public sealed class FieldMode
     /// <summary>
     /// What a monster has to be worth stopping for, while a level is gone through for some of them alone: for gold the
     /// champions, uniques and chests (<c>Engagement.IsPrize</c>), for experience those that still give it
-    /// (<c>Engagement.WorthExperience</c>). All others are passed by unless they are a danger to her. Null: no such choice.
+    /// (<c>Engagement.WorthExperience</c>). All others are passed by unless they are a danger to them. Null: no such choice.
     /// It comes before <see cref="Clearing"/>.
     /// </summary>
     public Func<Monster, bool>? OnlyWorth { get; set; }
 
-    /// <summary>True while she is after the experience of some monsters alone: only the sparkling chests are opened on the way.</summary>
+    /// <summary>True while the character is after the experience of some monsters alone: only the sparkling chests are opened on the way.</summary>
     // (A plain one takes 1.2 s, and 450 of 14 December 2026 gave nothing a time in three and else gold, potions and arrows for
-    // the most part: less than the 2,400 experience of those 1.2 s, at 120,000 a minute, is worth to her.)
+    // the most part: less than the 2,400 experience of those 1.2 s, at 120,000 a minute, is worth to them.)
     public bool LeavesPlainChests { get; set; }
 
     /// <summary>
     /// True while something is looked for in a level that is not its monsters (a boss, a quest's object): they are passed by
-    /// unless they are a danger to her.
+    /// unless they are a danger to them.
     /// </summary>
     public bool Searching { get; set; }
 
     /// <summary>
     /// True while a level is crossed for something in it (the seals of the Chaos Sanctuary), <see cref="Clearing"/> for what
-    /// stands in the way: a pack where a hop lands is gone round when there is a way, and what her attacks hardly hurt is not
+    /// stands in the way: a pack where a hop lands is gone round when there is a way, and what their attacks hardly hurt is not
     /// stopped for.
     /// </summary>
     public bool Passing { get; set; }

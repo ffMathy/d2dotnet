@@ -17,7 +17,7 @@ public sealed class SpotLine
     private readonly Func<SkillTraits> _traits;
     private readonly IPlayerGrid _grid;
 
-    /// <summary>The lines over the level she stands in.</summary>
+    /// <summary>The lines over the level the character stands in.</summary>
     /// <param name="traits">Which spells need one.</param>
     /// <param name="grid">The level's collision.</param>
     public SpotLine(Func<SkillTraits> traits, IPlayerGrid grid)

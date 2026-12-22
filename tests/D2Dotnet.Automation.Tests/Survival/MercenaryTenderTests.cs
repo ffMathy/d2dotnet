@@ -13,15 +13,15 @@ namespace D2Dotnet.Automation.Tests.Survival;
 
 /// <summary>
 /// Stage 69 (step 5) of the architecture's migration: the mercenary's potions, the FieldUpkeep's part moved from the SampleBot's
-/// Bot.TendMercenary. Below half his life a potion from her belt (Shift and the belt key); when his life then reads
-/// just as before (a reading stuck at 24% in town once took four rejuvenations), no more potions for him for two minutes.
+/// Bot.TendMercenary. Below half their life a potion from their belt (Shift and the belt key); when their life then reads
+/// just as before (a reading stuck at 24% in town once took four rejuvenations), no more potions for them for two minutes.
 /// </summary>
 public sealed class MercenaryTenderTests
 {
     private const int BeltKey = 0x31;
 
     [Fact]
-    public void A_reading_that_stands_still_after_a_potion_pauses_his_potions_for_two_minutes()
+    public void A_reading_that_stands_still_after_a_potion_pauses_their_potions_for_two_minutes()
     {
         var f = new Fixture();
         f.Mercenary(life: 80);
@@ -32,16 +32,16 @@ public sealed class MercenaryTenderTests
         f.Mercenary(life: 20);
         f.Tend();
         Assert.Equal([BeltKey], f.Input.Keys);
-        Assert.Contains("The mercenary's life is 20%: gave him a SuperHealingPotion from belt column 1.", f.Lines);
+        Assert.Contains("The mercenary's life is 20%: gave them a SuperHealingPotion from belt column 1.", f.Lines);
 
-        // 2 s on, too soon to judge; 5 s on, no monster near him, his life still reads 20%: not trusted, none for two minutes.
+        // 2 s on, too soon to judge; 5 s on, no monster near them, their life still reads 20%: not trusted, none for two minutes.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(2));
         f.Tend();
         Assert.DoesNotContain(f.Lines, l => l.Contains("still reads", StringComparison.Ordinal));
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(3));
         f.Tend();
         Assert.Equal([BeltKey], f.Input.Keys);
-        Assert.Contains("The mercenary's life still reads 20% after a potion: no more potions for him for two minutes.", f.Lines);
+        Assert.Contains("The mercenary's life still reads 20% after a potion: no more potions for them for two minutes.", f.Lines);
 
         // Still within the two minutes.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(97));
@@ -56,7 +56,7 @@ public sealed class MercenaryTenderTests
     }
 
     [Fact]
-    public void A_potion_that_raises_his_life_is_followed_by_the_next_after_two_and_a_half_seconds()
+    public void A_potion_that_raises_their_life_is_followed_by_the_next_after_two_and_a_half_seconds()
     {
         var f = new Fixture();
         f.Mercenary(life: 80);
@@ -78,7 +78,7 @@ public sealed class MercenaryTenderTests
     }
 
     [Fact]
-    public void Hit_for_more_than_the_potion_gave_he_gets_the_next_one()
+    public void Hit_for_more_than_the_potion_gave_they_get_the_next_one()
     {
         var f = new Fixture { Healings = 4 };
         f.Mercenary(life: 80);
@@ -106,9 +106,9 @@ public sealed class MercenaryTenderTests
         Assert.Empty(f.Input.Keys);
     }
 
-    /// <summary>Run 2691: 26% of his life among fifteen Doom Knights, a healing potion of 2% a second, dead 1.7 s later.</summary>
+    /// <summary>Run 2691: 26% of their life among fifteen Doom Knights, a healing potion of 2% a second, dead 1.7 s later.</summary>
     [Fact]
-    public void In_a_pack_he_gets_what_heals_at_once_from_half_his_life_down()
+    public void In_a_pack_they_get_what_heals_at_once_from_half_their_life_down()
     {
         var f = new Fixture { Healings = 1, Rejuvenations = 3 };
         f.Mercenary(life: 80);
@@ -116,14 +116,14 @@ public sealed class MercenaryTenderTests
         f.Pack(5);
         f.Mercenary(life: 45);
         f.Tend();
-        Assert.Contains(f.Lines, l => l.Contains("45%: gave him a RejuvenationPotion", StringComparison.Ordinal));
+        Assert.Contains(f.Lines, l => l.Contains("45%: gave them a RejuvenationPotion", StringComparison.Ordinal));
     }
 
-    /// <summary>The first try of the Chaos Sanctuary: he was given 2 healing and 3 rejuvenations in three minutes, and her healing ran out.</summary>
+    /// <summary>The first try of the Chaos Sanctuary: they were given 2 healing and 3 rejuvenations in three minutes, and their healing ran out.</summary>
     [Fact]
-    public void Two_healing_and_two_rejuvenations_stay_hers_while_her_own_life_is_in_question()
+    public void Two_healing_and_two_rejuvenations_stay_theirs_while_their_own_life_is_in_question()
     {
-        var f = new Fixture { Healings = 2, Rejuvenations = 2, HerLife = 50 };
+        var f = new Fixture { Healings = 2, Rejuvenations = 2, OwnLife = 50 };
         f.Mercenary(life: 80);
         f.Tend();
         f.Pack(5);
@@ -132,22 +132,22 @@ public sealed class MercenaryTenderTests
         Assert.Empty(f.Input.Keys);
     }
 
-    /// <summary>Run2777, 09:05: he lay at 14% to 6% among Doom Knights and Venom Lords for 3.3 s, her life 73%, and got nothing.</summary>
+    /// <summary>Run2777, 09:05: they lay at 14% to 6% among Doom Knights and Venom Lords for 3.3 s, their life 73%, and got nothing.</summary>
     [Fact]
-    public void Below_a_quarter_with_her_life_safe_he_gets_her_second_last_rejuvenation()
+    public void Below_a_quarter_with_their_life_safe_they_get_their_second_last_rejuvenation()
     {
-        var f = new Fixture { Healings = 2, Rejuvenations = 2, HerLife = 73 };
+        var f = new Fixture { Healings = 2, Rejuvenations = 2, OwnLife = 73 };
         f.Mercenary(life: 80);
         f.Tend();
         f.Pack(6);
         f.Mercenary(life: 14);
         f.Tend();
-        Assert.Contains(f.Lines, l => l.Contains("14%: gave him a RejuvenationPotion", StringComparison.Ordinal));
+        Assert.Contains(f.Lines, l => l.Contains("14%: gave them a RejuvenationPotion", StringComparison.Ordinal));
     }
 
-    /// <summary>Run2777, 09:11: 72% still read 1.5 s after a potion among Doom Knights paused his potions; dead 55 s later.</summary>
+    /// <summary>Run2777, 09:11: 72% still read 1.5 s after a potion among Doom Knights paused their potions; dead 55 s later.</summary>
     [Fact]
-    public void A_reading_held_by_a_potion_among_monsters_does_not_pause_his_potions()
+    public void A_reading_held_by_a_potion_among_monsters_does_not_pause_their_potions()
     {
         var f = new Fixture { Healings = 6 };
         f.Mercenary(life: 80);
@@ -165,19 +165,19 @@ public sealed class MercenaryTenderTests
     }
 
     [Fact]
-    public void Her_last_rejuvenation_stays_hers_while_she_is_hurt()
+    public void Their_last_rejuvenation_stays_theirs_while_the_character_is_hurt()
     {
-        var f = new Fixture { Rejuvenations = 1, HerLife = 60 };
+        var f = new Fixture { Rejuvenations = 1, OwnLife = 60 };
         f.Mercenary(life: 80);
         f.Tend();
         f.Pack(5);
         f.Mercenary(life: 20);
         f.Tend();
-        Assert.Contains(f.Lines, l => l.Contains("20%: gave him a SuperHealingPotion", StringComparison.Ordinal));
+        Assert.Contains(f.Lines, l => l.Contains("20%: gave them a SuperHealingPotion", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void Hurt_he_gets_a_healing_potion_while_it_can_still_tell_and_the_next_when_it_has_worked()
+    public void Hurt_they_get_a_healing_potion_while_it_can_still_tell_and_the_next_when_it_has_worked()
     {
         var f = new Fixture { Healings = 4 };
         f.Mercenary(life: 70);
@@ -193,7 +193,7 @@ public sealed class MercenaryTenderTests
     }
 
     [Fact]
-    public void His_death_is_told_with_his_last_readings_and_the_last_potion()
+    public void Their_death_is_told_with_their_last_readings_and_the_last_potion()
     {
         var f = new Fixture();
         foreach (var life in new[] { 80, 45, 20 })
@@ -205,7 +205,7 @@ public sealed class MercenaryTenderTests
 
         f.Mercenary(life: 0);
         f.Tend();
-        Assert.Contains("his life 80% 3.0 s, 45% 2.0 s, 20% 1.0 s before; round him no monster; his last potion 2.0 s before.", Assert.Single(f.Lines, l => l.Contains("died", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Contains("their life 80% 3.0 s, 45% 2.0 s, 20% 1.0 s before; round them no monster; their last potion 2.0 s before.", Assert.Single(f.Lines, l => l.Contains("died", StringComparison.Ordinal)), StringComparison.Ordinal);
     }
 
     private sealed class Fixture : IGameReadSource
@@ -231,19 +231,19 @@ public sealed class MercenaryTenderTests
 
         public List<string> Lines { get; } = [];
 
-        public int HerLife { get; init; } = 100;
+        public int OwnLife { get; init; } = 100;
 
         public int Healings { get; init; } = 3;
 
         public int Rejuvenations { get; init; }
 
-        private MainPlayer Her => new()
+        private MainPlayer Character => new()
         {
-            Area = AreaId.BloodMoor, IsMainPlayer = true, Name = "Her", Position = new Point(100, 100),
-            Stats = new StatList([new Stat(StatId.Life, HerLife), new Stat(StatId.MaxLife, 100)]),
+            Area = AreaId.BloodMoor, IsMainPlayer = true, Name = "Them", Position = new Point(100, 100),
+            Stats = new StatList([new Stat(StatId.Life, OwnLife), new Stat(StatId.MaxLife, 100)]),
         };
 
-        // Three healing potions in her belt (one more than are kept for her), or as a test has it.
+        // Three healing potions in their belt (one more than are kept for them), or as a test has it.
         private Inventory Inventory => new()
         {
             Belt = new Belt
@@ -259,7 +259,7 @@ public sealed class MercenaryTenderTests
             Info = new ItemInfo(kind, ItemKind.Misc, kind.ToString(), "", "", "", "", "", type, 1, 1, 0, 0),
         };
 
-        /// <summary>Doom Knights round him (kept while his life changes).</summary>
+        /// <summary>Doom Knights round them (kept while their life changes).</summary>
         public void Pack(int count) => _pack = [.. Enumerable.Range(0, count).Select(n => new Monster
         {
             Id = new UnitId(100 + (uint)n), Class = MonsterId.DoomKnight, Position = new Point(103, 98 + n), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
@@ -278,11 +278,11 @@ public sealed class MercenaryTenderTests
             });
         }
 
-        public void Tend() => _tender.TendMercenary(Her);
+        public void Tend() => _tender.TendMercenary(Character);
 
         public T Read<T>(string read) => (T)(read switch
         {
-            "MainPlayer" => Her,
+            "MainPlayer" => Character,
             "Monsters" => (object)_monsters.ToList(),
             "Corpses" => new List<Monster>(),
             "Inventory" => Inventory,

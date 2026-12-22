@@ -6,14 +6,14 @@ using Xunit.Abstractions;
 namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
-/// How long the wish list and the outfits keep her standing, on a full stash of her own finds. (Run 2707, 17:51:05, 164 items:
-/// 5.5 s in Kurast Docks, five of them the resistances' worth: her inventory read anew at each of some thousand packs weighed.)
+/// How long the wish list and the outfits keep their standing, on a full stash of their own finds. (Run 2707, 17:51:05, 164 items:
+/// 5.5 s in Kurast Docks, five of them the resistances' worth: their inventory read anew at each of some thousand packs weighed.)
 /// </summary>
 [Collection(nameof(WishTimeTests))]
 [CollectionDefinition(nameof(WishTimeTests), DisableParallelization = true)]
 public sealed class WishTimeTests(ITestOutputHelper output)
 {
-    // All she was seen with in any moment, and the number the run had.
+    // All the character was seen with in any moment, and the number the run had.
     private const int Owned = 164;
 
     private static (GoldenServices Bot, Inventory Full) FullStash(CharacterClass? characterClass = null)
@@ -36,7 +36,7 @@ public sealed class WishTimeTests(ITestOutputHelper output)
     [GoldenTheory]
     [InlineData(null)]
     [InlineData(CharacterClass.Barbarian)]
-    public void The_wishes_over_a_full_stash_do_not_hold_her_up(CharacterClass? characterClass)
+    public void The_wishes_over_a_full_stash_do_not_hold_them_up(CharacterClass? characterClass)
     {
         // (The quickest of some: the first reads the tables, and the machine has other work too, the suites beside this one and
         // the game: some 30 ms on its own.)
@@ -57,7 +57,7 @@ public sealed class WishTimeTests(ITestOutputHelper output)
             return (Math.Round(watch.Elapsed.TotalMilliseconds, 1), bot.Source.Reads.GetValueOrDefault("Inventory") - before);
         }
 
-        // (Beside her play in the bot, where it is asked in a test.)
+        // (Beside their play in the bot, where it is asked in a test.)
         var needs = Timed(() => bot.Get<GearEvaluator>().Gain(full.Items.First(i => i.Location == ItemLocation.Equipped), bot.Player(), []));
         // (So are the crafts: what is in front of it is the asking.)
         bot.Beside.Held = true;
@@ -73,7 +73,7 @@ public sealed class WishTimeTests(ITestOutputHelper output)
         var carried = Timed(() => Assert.Equal(kept, full.Items.Select(i => wishes.For(after.Items.First(a => a.Id == i.Id))?.Kind)));
         output.WriteLine($"{characterClass?.ToString() ?? "as recorded"}, {full.Items.Count} items, in ms (reads of the inventory): the resistances' worth {needs}, the best outfit {best}, the runewords {runewords}, the wishes {first}, again {again}, one carried out of the stash {carried}.");
         Assert.True(carried.Reads <= 2, $"{carried.Reads} reads: all judged anew for one item carried out of the stash");
-        // (Each read of hers takes some 7 ms of the game's memory, which a test does not show: 851 of them were the five seconds.)
+        // (Each read of theirs takes some 7 ms of the game's memory, which a test does not show: 851 of them were the five seconds.)
         Assert.True(needs.Reads <= 1 + needs.Ms / 1000, $"{needs.Reads} reads of the inventory for the resistances");
         // (One read is good for a fifth of a second: an asking slowed by the machine's other work reads again for it, as the
         // resistances' above. 52eae18 read 14 to 23 times with the bot and a build beside it, 11 alone.)

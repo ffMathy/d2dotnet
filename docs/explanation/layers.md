@@ -5,7 +5,7 @@ The automation is five layers in one package. Each uses the ones below it and ne
 
 ```mermaid
 flowchart TD
-    G["Goals: what she is after"] --> A["Activities: quests, town visits, levelling, farming"]
+    G["Goals: what the character is after"] --> A["Activities: quests, town visits, levelling, farming"]
     A --> X["Actions: moving, fighting, surviving, shopping"]
     X --> S["Steps: one click, key or cast"]
     S --> W["World: the game as read, the clock, the heartbeat"]
@@ -41,7 +41,7 @@ flowchart TB
 
     subgraph AUTO["D2Dotnet.Automation (HOW)"]
         AG["GameAgent: the library behind one object, for scripts"]
-        subgraph L5["L5 Goals: what she is after"]
+        subgraph L5["L5 Goals: what the character is after"]
             GR["QuestRunner, GoalRunner"]
             GR --> GL["IGoal,<br/>made by Goals"]
             GR --> SEL["IActivitySelector,<br/>IRequiredLevelPolicy"]
@@ -135,7 +135,7 @@ before it wins. How far that reaches depends on the role, and each interface's r
 - **Most are replaced by their interface**, and every consumer takes yours: the policies, the strategies, the stores.
 - **Some only in part**: a few services use more of a class than its interface has and keep the library's. Registering the
   class itself, made with your parts, reaches those too.
-- **Two are lists**, replaced whole: her ways of moving (`IReadOnlyList<IMobility>`) and what is done round a new game
+- **Two are lists**, replaced whole: their ways of moving (`IReadOnlyList<IMobility>`) and what is done round a new game
   (`IReadOnlyList<IGameLifecycleHandler>`).
 - **Fixed lists live inside one class**: the rules of a fight, the ways out of a stall, the boss tactics, the tasks of a
   town visit. To add to one, register the class that holds it ([`FightEngine`](xref:D2Dotnet.Automation.Combat.FightEngine), [`Walker`](xref:D2Dotnet.Automation.Navigation.Walker), [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter), [`TownRoutine`](xref:D2Dotnet.Automation.Activities.TownRoutine)) with
@@ -149,5 +149,5 @@ implements them with window messages and a hook inside the game, so the game pla
 and keyboard. No code in the repository may call an API that moves the real pointer, types or takes the focus; an analyzer
 fails the build on it.
 
-Units are never searched for on the screen. The unit she acts on is written into the game as the one under the cursor while
+Units are never searched for on the screen. The unit the character acts on is written into the game as the one under the cursor while
 the click goes, so the click lands wherever the cursor is.

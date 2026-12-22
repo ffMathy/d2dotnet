@@ -43,15 +43,15 @@ public sealed class OverlayLayoutTests
 
     internal static OpenMenus Of(string menus) => menus switch { "inventory" => Inventory, "stash" => Stash, "both" => Both, "map" => Map, _ => None };
 
-    // Where she stands with the panels open (her view moves, see WorldMarkers).
-    internal static (int X, int Y) Her(int width, int height, OpenMenus menus) =>
+    // Where the character stands with the panels open (their view moves, see WorldMarkers).
+    internal static (int X, int Y) Character(int width, int height, OpenMenus menus) =>
         (width / 2 + (int)(WorldMarkers.PanelShift(menus) * height * 0.32), (int)(height * 0.46));
 
     [Fact]
     public void A_card_keeps_clear_of_every_companion_s_portrait_in_the_game_s_row()
     {
-        // (A Warlock's Goatman beside her mercenary: the second portrait, 204 units on, was under the character's card,
-        // its name over her strength, 19 December 2026.)
+        // (A Warlock's Goatman beside their mercenary: the second portrait, 204 units on, was under the character's card,
+        // its name over their strength, 19 December 2026.)
         var layout = OverlayLayout.Of(new Size(3840, 2160), companions: 2);
         Rectangle Pixels(Rectangle r) => new((int)(r.X * layout.Scale), (int)(r.Y * layout.Scale), (int)(r.Width * layout.Scale), (int)(r.Height * layout.Scale));
         Assert.True(Pixels(layout.Portraits).Contains(new Rectangle(46 + 204, 41, 118, 172)));
@@ -61,10 +61,10 @@ public sealed class OverlayLayoutTests
 
     [Theory]
     [MemberData(nameof(Windows))]
-    public void No_card_covers_a_part_of_the_game_another_card_or_her(int width, int height, string open)
+    public void No_card_covers_a_part_of_the_game_another_card_or_them(int width, int height, string open)
     {
         var menus = Of(open);
-        var (x, y) = Her(width, height, menus);
+        var (x, y) = Character(width, height, menus);
         var layout = OverlayLayout.Of(new Size(width, height), menus, new D2Dotnet.Point(x, y));
         var game = layout.Taken.ToList();
         var cards = new List<Rectangle>();
@@ -87,7 +87,7 @@ public sealed class OverlayLayoutTests
         Assert.All(cards, c => Assert.True(c is { Left: >= 0, Top: >= 0 } && c.Right <= layout.Width && c.Bottom <= layout.Height, $"{c} outside {layout.Width}x{layout.Height}"));
         if (open is "none" or "map")
         {
-            // With no panel of the game's open what she does always has its place, and every card its own.
+            // With no panel of the game's open what the character does always has its place, and every card its own.
             Assert.NotNull(chip);
             // (800 by 600 with the map's text at the right has no height left for the items under the skills.)
             Assert.True(cards.Count >= (width < 1024 ? 3 : 4), $"{cards.Count} cards");
@@ -121,18 +121,18 @@ public sealed class OverlayLayoutTests
         var folder = Environment.GetEnvironmentVariable("D2DOTNET_OVERLAY_PICTURES");
         using var picture = new Bitmap(width, height, PixelFormat.Format32bppPArgb);
         using var g = Graphics.FromImage(picture);
-        var her = Her(width, height, menus);
+        var character = Character(width, height, menus);
         if (folder is not null)
         {
             g.Clear(Color.FromArgb(255, 52, 46, 38));
-            var layout = OverlayLayout.Of(new Size(width, height), menus, new D2Dotnet.Point(her.X, her.Y));
+            var layout = OverlayLayout.Of(new Size(width, height), menus, new D2Dotnet.Point(character.X, character.Y));
             using var grey = new SolidBrush(Color.FromArgb(255, 105, 105, 105));
             foreach (var part in layout.Taken)
                 g.FillRectangle(grey, (float)(part.X * layout.Scale), (float)(part.Y * layout.Scale), (float)(part.Width * layout.Scale), (float)(part.Height * layout.Scale));
         }
 
         using var renderer = Renderer();
-        renderer.Draw(g, new Size(width, height), Scene(menus, her));
+        renderer.Draw(g, new Size(width, height), Scene(menus, character));
         if (folder is not null)
             picture.Save(Path.Combine(folder, $"{width}x{height}-{open}.png"), ImageFormat.Png);
     }
@@ -144,16 +144,16 @@ public sealed class OverlayLayoutTests
 
     internal static byte[]? GameFont() => GoldenGame.IsInstalled ? GoldenGame.Install!.Files.ReadFile("data/hd/ui/fonts/formal436bt.ttf") : null;
 
-    internal static OverlayScene Scene(OpenMenus menus, (int X, int Y) her)
+    internal static OverlayScene Scene(OpenMenus menus, (int X, int Y) character)
     {
         var now = new DateTime(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc);
         return new OverlayScene
         {
-            Now = now, Quest = "Terror's End", Step = "a Meteor on the Storm Casters", Why = "they stand between her and the last seal (Terror's End)",
-            Vitals = new OverlayVitals(82, 64), Me = her, Menus = menus, Rewards = "Rewards waiting: Larzuk's sockets",
+            Now = now, Quest = "Terror's End", Step = "a Meteor on the Storm Casters", Why = "they stand between them and the last seal (Terror's End)",
+            Vitals = new OverlayVitals(82, 64), Me = character, Menus = menus, Rewards = "Rewards waiting: Larzuk's sockets",
             ActQuests = new ActQuestStrip("Act 4", [true, true, false]),
-            Enemies = [(her.X + 120, her.Y - 60), (her.X + 160, her.Y - 20)],
-            Route = Enumerable.Range(0, 14).Select(i => (her.X + i * 14, her.Y - i * 8)).ToList(),
+            Enemies = [(character.X + 120, character.Y - 60), (character.X + 160, character.Y - 20)],
+            Route = Enumerable.Range(0, 14).Select(i => (character.X + i * 14, character.Y - i * 8)).ToList(),
             Events = Enumerable.Range(0, 5).Select(i => new OverlayEvent(now.AddSeconds(i * 9 - 45), "Killed StormCaster", Color.FromArgb(230, 110, 90))).ToList(),
             Character = new CharacterPanelModel
             {

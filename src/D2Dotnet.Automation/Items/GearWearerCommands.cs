@@ -2,11 +2,11 @@ using D2Dotnet.Automation.Steps.Commands;
 
 namespace D2Dotnet.Automation.Items;
 
-/// <summary>What she carries that is better than what she wears put on, the mercenary's given to him.</summary>
+/// <summary>What the character carries that is better than what the character wears put on, the mercenary's given to them.</summary>
 public sealed record WearUpgrades : ITellsPanel
 {
     /// <inheritdoc/>
-    public string Doing => "putting on her upgrades";
+    public string Doing => "putting on their upgrades";
 }
 
 /// <summary>A weapon and a shield worth more together than one two-handed (or the other way round) put on: true when they were.</summary>

@@ -62,7 +62,7 @@ public sealed partial class GameSessionManager : INewGames
     /// <param name="input">The keys and clicks.</param>
     /// <param name="clock">The waits.</param>
     /// <param name="transitions">The waits for the loading screen and for an area.</param>
-    /// <param name="death">Brings her back to life when she dies as she leaves.</param>
+    /// <param name="death">Brings them back to life when the character dies as the character leaves.</param>
     /// <param name="dialogs">Closes an NPC's dialog before leaving (the NpcInteractor; through Lazy, as it is made after this).</param>
     /// <param name="handlers">What is done before leaving and after entering, by their order.</param>
     /// <param name="panels">Closes the panels before leaving to try again.</param>
@@ -117,7 +117,7 @@ public sealed partial class GameSessionManager : INewGames
     {
         var playOn = difficulty ?? _reader.ReadMapContext()?.Difficulty ?? _entry.HighestOpen();
         var context = new GameLifecycleContext(GameEntryKind.NewGame, playOn);
-        // (Before leaving: her corpse lying in town picked up first.)
+        // (Before leaving: their corpse lying in town picked up first.)
         await Steps.MarkAsync("before leaving the game", cancellationToken).ConfigureAwait(false);
         foreach (var handler in _handlers)
             await handler.BeforeLeavingAsync(context, cancellationToken).ConfigureAwait(false);
@@ -133,7 +133,7 @@ public sealed partial class GameSessionManager : INewGames
         phases.Ended("the menus");
         if (!await _entry.WaitForGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new AutomationStoppedException("The new game did not start.");
-        phases.Ended("until she is in memory");
+        phases.Ended("until the character is in memory");
         await Steps.MarkAsync("the new game loading", cancellationToken).ConfigureAwait(false);
         // The player is in memory before the loading screen goes: wait for it, and for the player to stand in town.
         await _entry.WaitForLoadAsync("GameSession.NewGame", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -167,18 +167,18 @@ public sealed partial class GameSessionManager : INewGames
     }
 
     /// <summary>
-    /// Asked with the game's menu open before Save and Exit for her life: true while she must still leave (null: always).
+    /// Asked with the game's menu open before Save and Exit for their life: true while the character must still leave (null: always).
     /// </summary>
     public Func<bool>? StillLeavingForLife { get; init; }
 
     /// <summary>
-    /// <see cref="ExitAndRetryAsync"/> for her life: with the menu open (the game stopped), her life is looked at once more,
+    /// <see cref="ExitAndRetryAsync"/> for their life: with the menu open (the game stopped), their life is looked at once more,
     /// and the leaving is called off when the potions have brought it back since (<see cref="StillLeavingForLife"/>).
     /// </summary>
     /// <param name="reason">Why, logged first.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    /// <returns>True when she left and is in a new game; false when the leaving was called off, the menu closed.</returns>
-    // (2026-12-16: she left the game for her life, while the potions drunk before it had brought it back up already.)
+    /// <returns>True when the character left and is in a new game; false when the leaving was called off, the menu closed.</returns>
+    // (2026-12-16: the character left the game for their life, while the potions drunk before it had brought it back up already.)
     public async Task<bool> ExitForLifeAsync(string reason, CancellationToken cancellationToken = default)
     {
         Log(_logger, $"{reason} Leaving the game to try again.");
@@ -244,7 +244,7 @@ public sealed partial class GameSessionManager : INewGames
     // Save and Exit; false when stillLeaving, asked with the menu open, called it off (the menu closed again).
     private async Task<bool> LeaveGameAsync(Func<bool>? stillLeaving, CancellationToken cancellationToken)
     {
-        // Tries for up to 45 s: dead as it leaves (a boss's last blow), Escape first brings her back in town; the menu's
+        // Tries for up to 45 s: dead as it leaves (a boss's last blow), Escape first brings them back in town; the menu's
         // button is clicked only once the menu is open. (Into town after a death is a loading screen of 10 s and more,
         // which takes no Escape: three quick tries all went into it, and the bot stopped, twice.)
         var until = Now().AddSeconds(45);
@@ -256,10 +256,10 @@ public sealed partial class GameSessionManager : INewGames
             await _dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMainPlayer() is { } dead && (dead.GetStat(StatId.Life) ?? 0) == 0)
             {
-                // (One Esc and an 8-second wait left her dead three times over, and the bot stopped.)
+                // (One Esc and an 8-second wait left them dead three times over, and the bot stopped.)
                 Log(_logger, "Dead while leaving the game: back in town first.");
                 await _death.ComeBackAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                // (Until she stands alive in town; 1.5 s, the fixed wait it was, caps it: the loading is waited out next.)
+                // (Until the character stands alive in town; 1.5 s, the fixed wait it was, caps it: the loading is waited out next.)
                 await _clock.UntilAsync(() => _reader.ReadMainPlayer() is { } back && (back.GetStat(StatId.Life) ?? 0) > 0,
                     TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit", cancellationToken).ConfigureAwait(false);
             }
@@ -273,7 +273,7 @@ public sealed partial class GameSessionManager : INewGames
             Took("menu open");
             if (left == false)
             {
-                Log(_logger, "Her life came back before the menu's Save and Exit: the leaving called off, on with the game.");
+                Log(_logger, "Their life came back before the menu's Save and Exit: the leaving called off, on with the game.");
                 return false;
             }
 

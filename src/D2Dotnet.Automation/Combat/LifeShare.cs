@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-/// <summary>When a skill that takes a share of the life of everything round her is cast.</summary>
+/// <summary>When a skill that takes a share of the life of everything round them is cast.</summary>
 public sealed record LifeShareOptions
 {
     /// <summary>How far over the difficulty's floor (33% in Nightmare, 50% in Hell) its life has to be.</summary>
@@ -24,13 +24,13 @@ public sealed record LifeShareOptions
 }
 
 // (2026-12-14: every guide has Static Field do the first half of a boss: maxroll's Meteor Sorceress and gamerguides'
-// Diablo. She had the point since level 12 and never cast it. In Nightmare a cast takes an eighth of Diablo's life left,
+// Diablo. The character had the point since level 12 and never cast it. In Nightmare a cast takes an eighth of Diablo's life left,
 // 11,000 of 90,000, where a Fire Ball does 1,500; and what is immune to fire, the Doom Knights and the Grand Vizier of
 // Chaos, has no lightning immunity.)
 
 /// <summary>
-/// The skill of her profile that takes a share of the life of everything round her (the Sorceress's Static Field), cast
-/// where she stands when what it takes off those in its reach each second is more than her best other attack would, until
+/// The skill of their profile that takes a share of the life of everything round them (the Sorceress's Static Field), cast
+/// where the character stands when what it takes off those in its reach each second is more than their best other attack would, until
 /// the difficulty's floor.
 /// </summary>
 public sealed class LifeShare
@@ -66,11 +66,11 @@ public sealed class LifeShare
     /// <param name="data">The skill's share and reach, the difficulty's floor.</param>
     /// <param name="monsters">The enemies about and what they resist.</param>
     /// <param name="acts">The difficulty played.</param>
-    /// <param name="mana">Whether she has the mana.</param>
-    /// <param name="damage">What a cast of it, and of her other attacks, takes off them.</param>
+    /// <param name="mana">Whether the character has the mana.</param>
+    /// <param name="damage">What a cast of it, and of their other attacks, takes off them.</param>
     /// <param name="cast">Whether the skill is on a key.</param>
-    /// <param name="blast">The cast at her own spot.</param>
-    /// <param name="profiles">Her profile: the skill, or none.</param>
+    /// <param name="blast">The cast at their own spot.</param>
+    /// <param name="profiles">Their profile: the skill, or none.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The times of the casts.</param>
     /// <param name="options">When (the defaults when null).</param>
@@ -93,11 +93,11 @@ public sealed class LifeShare
     }
 
     /// <summary>
-    /// How near <paramref name="target"/> she has to be for a cast to take a share of its life, when one would (she has the skill on
+    /// How near <paramref name="target"/> the character has to be for a cast to take a share of its life, when one would (the character has the skill on
     /// a key, the mana, and it is above the difficulty's floor and does not resist it); null when none would.
     /// </summary>
-    /// <param name="player">Her, as just read.</param>
-    /// <param name="target">The one to take it from (a boss nothing else of hers hurts).</param>
+    /// <param name="player">Them, as just read.</param>
+    /// <param name="target">The one to take it from (a boss nothing else of theirs hurts).</param>
     public int? ReachFor(MainPlayer player, Monster target)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -109,15 +109,15 @@ public sealed class LifeShare
         return target.LifePercent > least && _monsters.Resistance(player, target, ResistanceTo(kind.Element)) < 95 ? kind.ReachAt(points.Level) : null;
     }
 
-    /// <summary>Those about her a cast now is worth it for; empty when none is, or she cannot cast it.</summary>
+    /// <summary>Those about them a cast now is worth it for; empty when none is, or the character cannot cast it.</summary>
     public IReadOnlyList<Monster> Worth(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
         if (_profiles.For(player).LifeShare is not { } skill || !player.Skills.TryGetValue(skill, out var points) || points.Level == 0
             || _time.GetUtcNow() < _letBeUntil || !_cast.CanSelect(player, skill) || !_mana.CanCast(player, skill, false) || KindOf(skill) is not { } kind)
             return [];
-        // (The user's rule: only when what it takes off those it reaches is more than her best other attack would take off
-        // them in the same time, both by the one damage estimate that chooses her attacks, SkillOnTarget.)
+        // (The user's rule: only when what it takes off those it reaches is more than their best other attack would take off
+        // them in the same time, both by the one damage estimate that chooses their attacks, SkillOnTarget.)
         var least = FloorOf(_acts.KnownAct?.Difficulty ?? Difficulty.Normal) + _options.OverFloor;
         var reached = _monsters.Enemies(player.Position, kind.ReachAt(points.Level))
             .Where(m => m.LifePercent > least && _monsters.Resistance(player, m, ResistanceTo(kind.Element)) < 95).ToList();
@@ -131,10 +131,10 @@ public sealed class LifeShare
         return share > other.PerSecond ? reached : [];
     }
 
-    // The last weighing, for the log: what a cast would take each second, and her best other attack.
+    // The last weighing, for the log: what a cast would take each second, and their best other attack.
     private (double Share, SkillId Other, double OtherPerSecond) _weighed;
 
-    /// <summary>Casts it where she stands when it is worth it (<see cref="Worth"/>): true when it went.</summary>
+    /// <summary>Casts it where the character stands when it is worth it (<see cref="Worth"/>): true when it went.</summary>
     public async Task<bool> CastAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -144,21 +144,21 @@ public sealed class LifeShare
         if (Worth(player) is not { Count: > 0 } reached)
             return false;
         var first = reached.OrderByDescending(IsBoss).ThenByDescending(m => m.LifePercent).First();
-        var doing = $"{SkillWords.Of(skill)}: taking a share of the life of {(reached.Count == 1 ? "the one beside her" : $"the {reached.Count} round her")}";
+        var doing = $"{SkillWords.Of(skill)}: taking a share of the life of {(reached.Count == 1 ? "the one beside them" : $"the {reached.Count} round them")}";
         // (Every monster within twice the reach, to learn where the cast truly stops hurting: its reach in skills.txt may not
         // be in the game's subtiles. 15 December 2026: 6 of 41 casts took nothing off the one aimed at.) Their lives are read
-        // before the cast: the cast returns once her mana is spent, and the game has taken its share by then (run2782: Doom
+        // before the cast: the cast returns once their mana is spent, and the game has taken its share by then (run2782: Doom
         // Knights read 74% -> 59% before the cast's own "before" was read, and 20 of 53 casts were logged as taking nothing).
         var near = _monsters.Enemies(player.Position, (KindOf(skill)?.ReachAt(player.Skills.TryGetValue(skill, out var points) ? points.Level : 0) ?? 0) * 2).Where(m => m.LifePercent > 0).ToList();
         var went = false;
         await Steps.StepAsync(doing, async ct => went = await _blast.CastAsync(player, skill, player.Position,
-            $"at the {reached.Count} round her, {first.Class} at {first.LifePercent}% life, {_weighed.Share:0} a second against {_weighed.OtherPerSecond:0} by {_weighed.Other}", ct).ConfigureAwait(false),
+            $"at the {reached.Count} round them, {first.Class} at {first.LifePercent}% life, {_weighed.Share:0} a second against {_weighed.OtherPerSecond:0} by {_weighed.Other}", ct).ConfigureAwait(false),
             cancellationToken: cancellationToken).ConfigureAwait(false);
         if (went)
         {
             _last = (_time.GetUtcNow(), near.ToDictionary(m => m.Id, m => m.LifePercent ?? 0),
                 near.ToDictionary(m => m.Id, m => (m.Class, Math.Sqrt(Math.Pow(m.Position.X - player.Position.X, 2) + Math.Pow(m.Position.Y - player.Position.Y, 2)))));
-            // (Read as soon as it lands, before any other skill of hers: what is lost then is this cast's alone.)
+            // (Read as soon as it lands, before any other skill of theirs: what is lost then is this cast's alone.)
             var before = _last.Value.Lives;
             Dictionary<UnitId, int> After() => _monsters.Enemies(player.Position, 40).Where(m => before.ContainsKey(m.Id)).ToDictionary(m => m.Id, m => m.LifePercent ?? 0);
             var landed = await _clock.UntilAsync(() => After() is var a && before.Any(b => a.TryGetValue(b.Key, out var l) && l < b.Value), Landing, "LifeShare.Landing", cancellationToken).ConfigureAwait(false);

@@ -37,10 +37,10 @@ internal sealed class WalkErrands(string spot = "Akara") : ISpotDescriber, ICurs
     public Action? OnDescribe { get; set; }
 
     /// <summary>The roles the walker takes, over <paramref name="movement"/>; <paramref name="walker"/> for the explorer.</summary>
-    /// <param name="movement">Her and the monsters near her.</param>
+    /// <param name="movement">Them and the monsters near them.</param>
     /// <param name="walker">The walker the explorer walks with.</param>
     /// <param name="clock">The threats' and the explorer's times.</param>
-    /// <param name="moves">Her ways of moving, for the teleport's rule (none: she never teleports on the way, as the seam's fakes had it).</param>
+    /// <param name="moves">Their ways of moving, for the teleport's rule (none: the character never teleports on the way, as the seam's fakes had it).</param>
     /// <param name="rest">The rest and the survival check before a hop (none: never).</param>
     /// <param name="field">What the field is played for (none: nothing special).</param>
     public WalkerRoles Roles(MoveWorld movement, Func<Walker> walker, IGameClock clock, IEnumerable<IMobility>? moves = null, IHopRest? rest = null,
@@ -66,7 +66,7 @@ internal sealed class WalkErrands(string spot = "Akara") : ISpotDescriber, ICurs
 
     /// <summary>
     /// The threats on the way over <paramref name="movement"/>'s monsters, every one immune as the threats read them: what
-    /// ends a step early is never there (the seam's fakes' MonsterToFight was false), and those coming at her are the game's.
+    /// ends a step early is never there (the seam's fakes' MonsterToFight was false), and those coming at them are the game's.
     /// </summary>
     public ThreatTracker Threats(MoveWorld movement, TargetBlacklist blacklist, IGameClock clock) =>
         new(movement.Queries(hurts: false), blacklist, movement.Heart, movement, this, clock, RangedPositioning.MissileHalfWidth);

@@ -22,7 +22,7 @@ public class AutomationInterruptedException : Exception
 }
 
 /// <summary>
-/// The automation stops on purpose, with the reason: End was pressed, the game is gone, she is stuck. (Was the SampleBot's
+/// The automation stops on purpose, with the reason: End was pressed, the game is gone, the character is stuck. (Was the SampleBot's
 /// <c>BotStopped</c>.)
 /// </summary>
 public class AutomationStoppedException : AutomationInterruptedException
@@ -56,14 +56,14 @@ public sealed class NotInGameException : AutomationStoppedException
 /// <summary>The character died, here (thrown by <see cref="DeathGuard"/>; was the SampleBot's <c>Died</c>).</summary>
 public sealed class CharacterDiedException : AutomationInterruptedException
 {
-    /// <summary>She died in <paramref name="area"/> at <paramref name="position"/>.</summary>
+    /// <summary>The character died in <paramref name="area"/> at <paramref name="position"/>.</summary>
     public CharacterDiedException(AreaId area, Point position)
         : base($"Died in {area} at {position}.")
     {
         (Area, Position) = (area, position);
     }
 
-    /// <summary>Where she died.</summary>
+    /// <summary>Where the character died.</summary>
     public AreaId Area { get; }
 
     /// <summary>Where in <see cref="Area"/>, in subtiles.</summary>
@@ -84,7 +84,7 @@ public sealed class LowLifeException : AutomationInterruptedException
 }
 
 /// <summary>
-/// An errand in town (healing, selling, repairs): she goes by town portal and comes back (thrown by the survival check
+/// An errand in town (healing, selling, repairs): the character goes by town portal and comes back (thrown by the survival check
 /// and the trips to town to sell or repair; was the SampleBot's <c>NeedTown</c>).
 /// </summary>
 public sealed class NeedTownException : AutomationInterruptedException
@@ -95,12 +95,12 @@ public sealed class NeedTownException : AutomationInterruptedException
     {
     }
 
-    /// <summary>True when her life sends her (to be healed), not an errand (selling, repairs).</summary>
-    public bool ForHerLife { get; init; }
+    /// <summary>True when their life sends them (to be healed), not an errand (selling, repairs).</summary>
+    public bool ForOwnLife { get; init; }
 }
 
 /// <summary>
-/// She could not get past something on the way: no path, or blocked for good (thrown by the walk, stage 30; was
+/// The character could not get past something on the way: no path, or blocked for good (thrown by the walk, stage 30; was
 /// the SampleBot's <c>Stuck</c>).
 /// </summary>
 public sealed class NavigationStuckException : AutomationStoppedException

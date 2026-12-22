@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.World;
 // tests give an act (its difficulty, its levels) without the game's files and map context the ActMapCache generates
 // from; the ActMapCache implements it.
 
-/// <summary>The generated map of the act she is in.</summary>
+/// <summary>The generated map of the act the character is in.</summary>
 /// <remarks>
 /// Default <see cref="ActMapCache"/>: the act generated from the game's seed, once an act. Register one of your own
 /// before <c>AddD2Automation</c>, and every consumer takes it.
@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.World;
 public interface IActMap
 {
     /// <summary>The generated map of the act the player is in, generated again when the act or the game changes.</summary>
-    /// <exception cref="AutomationStoppedException">She is not in a game, or her area is in no act.</exception>
+    /// <exception cref="AutomationStoppedException">The character is not in a game, or their area is in no act.</exception>
     GeneratedAct Act { get; }
 
     /// <summary>The act generated last, without reading the game (null before the first).</summary>

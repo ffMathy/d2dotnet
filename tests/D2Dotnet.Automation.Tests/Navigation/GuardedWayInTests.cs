@@ -8,7 +8,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Navigation;
 
-/// <summary>A way into a level is a landing: what stands round it is judged before she goes to it, and fought from where she is.</summary>
+/// <summary>A way into a level is a landing: what stands round it is judged before the character goes to it, and fought from where the character is.</summary>
 public sealed class GuardedWayInTests
 {
     // (The council by the stairs to the Durance of Hate, 2026-12-14, 19:22:39.)
@@ -16,7 +16,7 @@ public sealed class GuardedWayInTests
     [InlineData(0, ThreatGrade.Danger, 0)] // no more than a danger: taken as before
     [InlineData(2, ThreatGrade.Harmless, 2)] // dead after two fights
     [InlineData(99, ThreatGrade.Deadly, 4)] // still there: the caller takes another place
-    public async Task What_guards_it_is_fought_from_where_she_stands_first(int deadlyFor, ThreatGrade left, int fights)
+    public async Task What_guards_it_is_fought_from_where_the_character_stands_first(int deadlyFor, ThreatGrade left, int fights)
     {
         var (world, errands) = (new MoveWorld(), new WalkErrands());
         var fought = 0;
@@ -36,12 +36,12 @@ public sealed class GuardedWayInTests
     {
         public List<(Point, ThreatStay)> Asked { get; } = [];
 
-        public ThreatReport Assess(MainPlayer her, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay)
+        public ThreatReport Assess(MainPlayer character, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay)
         {
             Asked.Add((spot, stay));
             return new ThreatReport(grade(), 1, 1, 1, "the council");
         }
 
-        public AreaThreat AssessArea(MainPlayer her, AreaId area) => new(ThreatReport.None, ThreatReport.None);
+        public AreaThreat AssessArea(MainPlayer character, AreaId area) => new(ThreatReport.None, ThreatReport.None);
     }
 }

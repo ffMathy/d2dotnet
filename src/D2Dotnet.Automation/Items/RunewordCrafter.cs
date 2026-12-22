@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Items;
 // a base the rune did not go into is the planner's (Refuse). The panels' close, the cursor, Failure and Proof were
 // the bot's (ILegacyTownServices), the TownServiceRoles' since stage 69 (step 14). The log lines go through [LoggerMessage] in the same words.
 
-/// <summary>In town: the runewords her runes make in the bases she has, carried or stashed, made (the runes put in, in order).</summary>
+/// <summary>In town: the runewords their runes make in the bases the character has, carried or stashed, made (the runes put in, in order).</summary>
 public sealed partial class RunewordCrafter
 {
     private readonly GameReader _reader;
@@ -36,7 +36,7 @@ public sealed partial class RunewordCrafter
     /// <param name="bus">The commands' bus: the runes taken from the stash.</param>
     /// <param name="inventory">The inventory panel.</param>
     /// <param name="ui">The panels' clicks (the bot's own).</param>
-    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="roles">The roles that were the SampleBot's (them, the town, what the character carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
     public RunewordCrafter(GameReader reader, IGameClock clock, RunewordPlanner planner, Wolverine.IMessageBus bus, InventoryPanel inventory, GameUi ui,
         TownServiceRoles roles, ILogger<RunewordCrafter>? logger = null)
@@ -53,7 +53,7 @@ public sealed partial class RunewordCrafter
     }
 
     /// <summary>
-    /// In town: every base of hers, carried or on any page of the stash, whose best runeword is worth making gets it: the runes taken from the stash, put in
+    /// In town: every base of theirs, carried or on any page of the stash, whose best runeword is worth making gets it: the runes taken from the stash, put in
     /// in order (a rune picked up and put on the base), then worn by the usual upgrade checks. True when one was made.
     /// </summary>
     internal async Task<bool> MakeAllAsync(CancellationToken cancellationToken = default)
@@ -63,7 +63,7 @@ public sealed partial class RunewordCrafter
         {
             // (Those in the stash too, on any of its pages: a base waits there for its runes.)
             var carried = _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash).ToList();
-            // (A plain one for Larzuk's reward waits for him.)
+            // (A plain one for Larzuk's reward waits for them.)
             var plan = _planner.BestFor(carried.Where(RunewordPlanner.IsPlain))
                 .Where(p => p.Route == SocketRoute.Socketed || (p.Route == SocketRoute.Cube && Cube is not null && !carried.Exists(i => i.Location == ItemLocation.Inventory && i.Class == p.Base.Class && i.Id != p.Base.Id)))
                 .Where(p => !WaitsForBetterBase(p))
@@ -73,11 +73,11 @@ public sealed partial class RunewordCrafter
             // Room in the bag for the base and every rune from the stash at once, before any is taken: else the base went out of
             // the stash and back in at every visit, the runes finding no room after it. (Run3817, 20:40:42, 20:41:41 and
             // 20:45:52, 21 December 2026: a Large Shield for Ancients' Pledge taken and stashed again three times, "No room to
-            // take the Normal RalRune", her bag at 6 cells free: Khalim's Will and the spares.)
+            // take the Normal RalRune", their bag at 6 cells free: Khalim's Will and the spares.)
             if (!RoomFor(plan, _reader.ReadInventory().Items))
             {
                 if (_noRoomSaid.Add(plan.Runeword.Name))
-                    _roles.Proof.Failure($"Runeword: no room in her bag for the {WantedGuard.NameOf(plan.Base)} and the runes of {plan.Runeword.Name} at once ({InventoryRoom.FreeCellsOf(carried.Where(i => i.Location == ItemLocation.Inventory).ToList())} cells free): it waits.");
+                    _roles.Proof.Failure($"Runeword: no room in their bag for the {WantedGuard.NameOf(plan.Base)} and the runes of {plan.Runeword.Name} at once ({InventoryRoom.FreeCellsOf(carried.Where(i => i.Location == ItemLocation.Inventory).ToList())} cells free): it waits.");
                 return made;
             }
 
@@ -85,7 +85,7 @@ public sealed partial class RunewordCrafter
             {
                 if (!await _bus.InvokeAsync<bool>(new TakeFromStash([plan.Base], $"for {plan.Runeword.Name}"), cancellationToken).ConfigureAwait(false))
                 {
-                    _roles.Proof.Failure($"Runeword: no room in her bag for the {WantedGuard.NameOf(plan.Base)} out of the stash: {plan.Runeword.Name} waits.");
+                    _roles.Proof.Failure($"Runeword: no room in their bag for the {WantedGuard.NameOf(plan.Base)} out of the stash: {plan.Runeword.Name} waits.");
                     return made;
                 }
 
@@ -128,7 +128,7 @@ public sealed partial class RunewordCrafter
         return InventoryRoom.FitsLaidOut(bag, taken);
     }
 
-    // A runeword her runes make once is not put in a poor base when a shop here sells a far better one (see
+    // A runeword their runes make once is not put in a poor base when a shop here sells a far better one (see
     // RunewordPlanner.BetterBaseToWaitFor): the runes cannot be had back. Said once a runeword and base.
     private bool WaitsForBetterBase(RunewordPlan plan)
     {
@@ -136,7 +136,7 @@ public sealed partial class RunewordCrafter
             return false;
         if (_toldWaiting.Add($"{plan.Runeword.Name}|{plan.Base.Class}"))
             Log(_logger, $"Runeword: {plan.Runeword.Name} waits for a better base: a {WantedGuard.NameOf(better.Base)} would add {better.Gain:0}, "
-                         + $"the {WantedGuard.NameOf(plan.Base)} she has {plan.Gain:0}, and her runes make it only once.");
+                         + $"the {WantedGuard.NameOf(plan.Base)} the character has {plan.Gain:0}, and their runes make it only once.");
         return true;
     }
 

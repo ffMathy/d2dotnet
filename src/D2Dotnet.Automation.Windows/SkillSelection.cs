@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Windows;
 
 // Moved verbatim from the SampleBot's SkillBinder (SkillBinder.cs) at stage 69 (step 5) of the architecture's migration, with its
 // comments: Open, FindIcons and MakeLeftAttack. What they asked of the bot is given to it: the window, the input, the
-// reader, her (Player), the panels closed, the clock. Its lines go through ILogger in the same words. Departure: the 2 s
+// reader, them (Player), the panels closed, the clock. Its lines go through ILogger in the same words. Departure: the 2 s
 // deadlines read the clock's time (the system's in the bot, as DateTime.UtcNow was). The icons are found in pictures of
 // the window (GameScreen.Capture), which is why this is the Windows side's; the clicks go through IGameInput.AimAt (the
 // hook tells the game), never the real pointer.
@@ -42,7 +42,7 @@ public sealed partial class SkillSelection : ISkillSelection
     /// <param name="window">The game's window: its client area and its pictures.</param>
     /// <param name="input">The aim and the clicks.</param>
     /// <param name="reader">Whether the selection is open.</param>
-    /// <param name="player">Her, read anew (her left skill).</param>
+    /// <param name="player">Them, read anew (them left skill).</param>
     /// <param name="panels">Closes the open panels.</param>
     /// <param name="clock">The waits.</param>
     /// <param name="logger">Where its lines go.</param>
@@ -164,7 +164,7 @@ public sealed partial class SkillSelection : ISkillSelection
     }
 
     /// <summary>
-    /// Makes the plain attack the left skill when it is not (it was Throw, and in town a click on her corpse threw instead
+    /// Makes the plain attack the left skill when it is not (it was Throw, and in town a click on their corpse threw instead
     /// of picking it up: "Not in town", and the bot stopped): the left skill's selection opened, its icons found in a
     /// picture of it, and each clicked in turn until the left skill reads Attack. True when it does.
     /// </summary>

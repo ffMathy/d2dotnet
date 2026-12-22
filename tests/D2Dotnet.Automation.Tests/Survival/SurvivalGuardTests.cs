@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Survival;
 
 /// <summary>
-/// No wait leaves her without her potions and the flight rules: whatever the bot waits for, her life is looked at meanwhile.
+/// No wait leaves them without their potions and the flight rules: whatever the bot waits for, their life is looked at meanwhile.
 /// (Travincal, 2026-12-14, 19:22:39: 5.6 s in the wait after a click on the stairs, 80% to dead, a rejuvenation in the belt.)
 /// </summary>
 public sealed class SurvivalGuardTests
@@ -25,8 +25,8 @@ public sealed class SurvivalGuardTests
     [InlineData("a blocking one")]
     [InlineData("until something")]
     [InlineData("short ones, the game read between")]
-    [InlineData("short ones, her read between")]
-    public Task Her_life_falling_in_a_wait_is_drunk_for_within_300_ms(string kind) => Task.Run(async () =>
+    [InlineData("short ones, their read between")]
+    public Task Their_life_falling_in_a_wait_is_drunk_for_within_300_ms(string kind) => Task.Run(async () =>
     {
         // (The quickest of some: a loaded machine's timers come late now and then, a wait without the guard never drinks.)
         var quickest = TimeSpan.MaxValue;
@@ -62,7 +62,7 @@ public sealed class SurvivalGuardTests
                     await clock.DelayAsync(TimeSpan.FromMilliseconds(25), "Test");
                 break;
             default:
-                while (begun.Elapsed < over && f.Her.Player().Area == AreaId.BloodMoor)
+                while (begun.Elapsed < over && f.Character.Player().Area == AreaId.BloodMoor)
                     await clock.DelayAsync(TimeSpan.FromMilliseconds(25), "Test");
                 break;
         }
@@ -72,7 +72,7 @@ public sealed class SurvivalGuardTests
     }
 
     [Fact]
-    public Task A_flight_ends_the_wait_and_is_not_thrown_again_on_her_way_out() => Task.Run(async () =>
+    public Task A_flight_ends_the_wait_and_is_not_thrown_again_on_their_way_out() => Task.Run(async () =>
     {
         await using var f = new Fixture();
         var clock = f.Services.GetRequiredService<GameClock>();
@@ -105,7 +105,7 @@ public sealed class SurvivalGuardTests
         Assert.True(begun.Elapsed < TimeSpan.FromSeconds(1), $"out after {begun.Elapsed}");
     });
 
-    /// <summary>A belt key between a click's press and its release, with Shift held, gives her potion to the mercenary.</summary>
+    /// <summary>A belt key between a click's press and its release, with Shift held, gives their potion to the mercenary.</summary>
     [Fact]
     public Task Nothing_is_drunk_while_an_input_is_being_sent_nor_in_town() => Task.Run(async () =>
     {
@@ -127,7 +127,7 @@ public sealed class SurvivalGuardTests
     });
 
     // The bot's flow busy without a wait or a read (a path searched): no beat, so only the survival watch looks.
-    // (run2948 01:31:57; runs 2948-2950: up to 924 ms between two looks at her life while the bot searched a path.)
+    // (run2948 01:31:57; runs 2948-2950: up to 924 ms between two looks at their life while the bot searched a path.)
     private static void BusyWithoutABeat(TimeSpan over)
     {
         var begun = Stopwatch.StartNew();
@@ -139,7 +139,7 @@ public sealed class SurvivalGuardTests
         f.Game.Reader, new Lazy<InstrumentedGameInput?>(() => f.Services.GetRequiredService<IGameInput>() as InstrumentedGameInput), f.Services.GetRequiredService<IGameClock>());
 
     [Fact]
-    public Task While_the_bot_is_busy_without_a_beat_the_watch_drinks_for_her_within_300_ms() => Task.Run(async () =>
+    public Task While_the_bot_is_busy_without_a_beat_the_watch_drinks_for_them_within_300_ms() => Task.Run(async () =>
     {
         await using var f = new Fixture();
         using var watch = Watch(f);
@@ -192,7 +192,7 @@ public sealed class SurvivalGuardTests
 
         public ServiceProvider Services { get; }
 
-        public HeartbeatPlayer Her => Services.GetRequiredService<HeartbeatPlayer>();
+        public HeartbeatPlayer Character => Services.GetRequiredService<HeartbeatPlayer>();
 
         public KeysSent Input { get; } = new();
 
@@ -209,7 +209,7 @@ public sealed class SurvivalGuardTests
         public ValueTask DisposeAsync() => Services.DisposeAsync();
     }
 
-    // Drinks from the first column below half her life, once a second.
+    // Drinks from the first column below half their life, once a second.
     private sealed class Policy : ISurvivalPolicy
     {
         public SurvivalDecision? Says { get; set; }

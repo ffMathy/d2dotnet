@@ -29,7 +29,7 @@ public sealed class PoisonDrainTests
         var level = data.Levels.Find(AreaId.ChaosSanctuary)!.MonsterLevelIn(Difficulty.Nightmare);
         var knight = strength.Of(MonsterId.OblivionKnight, Difficulty.Nightmare, level, MonsterType.Normal)!.PoisonPerSecond;
         var andariel = strength.Of(MonsterId.Andariel, Difficulty.Nightmare, 0, MonsterType.Normal)!.PoisonPerSecond;
-        Assert.InRange(knight, 6.5, 7); // (6.84 a second, before her resistance)
+        Assert.InRange(knight, 6.5, 7); // (6.84 a second, before their resistance)
         Assert.InRange(andariel, 15.5, 16); // (15.8)
         Assert.Equal(0, strength.Of(MonsterId.DoomKnight, Difficulty.Nightmare, level, MonsterType.Normal)!.PoisonPerSecond);
     }

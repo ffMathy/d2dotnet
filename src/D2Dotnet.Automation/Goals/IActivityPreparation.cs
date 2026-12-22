@@ -21,10 +21,10 @@ public interface IActivityPreparation
     /// <summary>A run of a goal begins: the first look at the game (the aim, a start out of town) is taken again.</summary>
     void BeginRun();
 
-    /// <summary>Her level as the memory has it (no safe point), or null when she is not read.</summary>
+    /// <summary>Their level as the memory has it (no safe point), or null when the character is not read.</summary>
     int? ReadLevel();
 
-    /// <summary>Her level, read anew (a safe point: the heartbeat's guards run).</summary>
+    /// <summary>Their level, read anew (a safe point: the heartbeat's guards run).</summary>
     int Level();
 
     /// <summary>A try of <paramref name="activity"/> begins (the panel's title, the potions rule, the input hook's tally).</summary>
@@ -37,7 +37,7 @@ public interface IActivityPreparation
     /// </summary>
     Task PrepareAsync(IActivity activity, bool choresDone, CancellationToken cancellationToken = default);
 
-    /// <summary>Levels in the act's wilderness until her level is <paramref name="level"/>.</summary>
+    /// <summary>Levels in the act's wilderness until their level is <paramref name="level"/>.</summary>
     Task LevelUpAsync(int level, CancellationToken cancellationToken = default);
 
     /// <summary><paramref name="activity"/> starts (its proof and title).</summary>

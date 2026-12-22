@@ -77,9 +77,9 @@ hand-write in an action what a marker covers.
 |---|---|---|
 | `ITellsPanel` (`Doing`, in a player's words) | the panel's task opened before, closed in `Finally` | `CommandMiddleware.TaskTree` |
 | `ITimed` (`Budget`) | "Slow: ... took N ms (budget M)" in the log | `CommandMiddleware.Timing` |
-| `IInTown` / `IOutOfTown` | refused at once with the reason (`CommandRefusedException`) when she is not where it needs her | `CommandMiddleware.InTownOnly` / `OutOfTownOnly` |
+| `IInTown` / `IOutOfTown` | refused at once with the reason (`CommandRefusedException`) when the character is not where it needs them | `CommandMiddleware.InTownOnly` / `OutOfTownOnly` |
 | `IProven` (`Moment`) | a key moment (a screenshot) when it starts and when it is over | `CommandMiddleware.Proof` |
-| `ILeavesTidy` | her cursor emptied and the panels closed when it ends, however it ends | `Items.TidyMiddleware` |
+| `ILeavesTidy` | their cursor emptied and the panels closed when it ends, however it ends | `Items.TidyMiddleware` |
 | `INeedsStash` | the stash opened before; refused (`CommandRefusedException`) when it will not open | `Town.StashMiddleware` |
 | `IBreakable<T>` (`BreakOff`, `BrokenOff`) | its own run of the step scope: every checkpoint inside asks the rule, and a break-off ends it with `BrokenOff(why)` | its handler, through `StepScope.RunForAsync` (Wolverine's middleware has no "around" that can catch and return) |
 | `IRetried` (`MostAttempts`, `Taken(result)`) | run again until the result shows the game took it, at most so many times | an `After` middleware throws `NotTakenException`; Wolverine's own retry policy repeats it inline (its docs: `InvokeAsync` applies Retry and Retry with Cooldown) |

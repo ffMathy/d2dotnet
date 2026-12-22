@@ -24,21 +24,21 @@ namespace D2Dotnet.Extensions.DependencyInjection;
 // its tactics in their order and the boss fight, as the SampleBot's Bot.Combat.cs built them.
 public static partial class AutomationServiceCollectionExtensions
 {
-    // What the best healing potion in her belt gives her a second.
-    // The life her belt's rejuvenation potions give back at once (their share of her most life, by the tables), read once a
+    // What the best healing potion in their belt gives them a second.
+    // The life their belt's rejuvenation potions give back at once (their share of them most life, by the tables), read once a
     // second at most, as HealingOf.
     private static Func<MainPlayer, double> RejuvenationReserveOf(IServiceProvider sp)
     {
         var (reader, effects, time) = (sp.Get<GameReader>(), new PotionEffects(sp.Get<GameDatabase>()), sp.Get<IGameClock>().Time);
         Tuple<DateTimeOffset, double>? known = null;
-        return her =>
+        return character =>
         {
             var now = time.GetUtcNow();
             if (Volatile.Read(ref known) is { } before && (now - before.Item1).Duration() < TimeSpan.FromSeconds(1))
                 return before.Item2;
-            var most = her.GetStat(StatId.MaxLife) ?? 0;
+            var most = character.GetStat(StatId.MaxLife) ?? 0;
             var reserve = reader.ReadInventory().Belt.Items.Where(i => i.IsRejuvenationPotion)
-                .Sum(i => (effects.Of(i.Class, her.Class)?.AtOnce ?? 0) * most / 100.0);
+                .Sum(i => (effects.Of(i.Class, character.Class)?.AtOnce ?? 0) * most / 100.0);
             Volatile.Write(ref known, Tuple.Create(now, reserve));
             return reserve;
         };
@@ -48,23 +48,23 @@ public static partial class AutomationServiceCollectionExtensions
     {
         var (reader, effects) = (sp.Get<GameReader>(), new PotionEffects(sp.Get<GameDatabase>()));
         // (Read once a second at most: an area is weighed pack by pack, and an act's areas one after another. Read for each, the
-        // 740 packs of Act 3 had her stand 5 s by the stash, her inventory some 7 ms to read: run 2707. Asked on another thread too, so kept whole.)
+        // 740 packs of Act 3 had them stand 5 s by the stash, their inventory some 7 ms to read: run 2707. Asked on another thread too, so kept whole.)
         var time = sp.Get<IGameClock>().Time;
         Tuple<DateTimeOffset, CharacterClass, double>? known = null;
-        return her =>
+        return character =>
         {
             var now = time.GetUtcNow();
-            if (Volatile.Read(ref known) is { } before && before.Item2 == her.Class && (now - before.Item1).Duration() < TimeSpan.FromSeconds(1))
+            if (Volatile.Read(ref known) is { } before && before.Item2 == character.Class && (now - before.Item1).Duration() < TimeSpan.FromSeconds(1))
                 return before.Item3;
-            var best = reader.ReadInventory().Belt.Items.Where(i => i.IsHealingPotion).Select(i => effects.Of(i.Class, her.Class)?.Rate ?? 0).DefaultIfEmpty(0).Max();
-            Volatile.Write(ref known, Tuple.Create(now, her.Class, best));
+            var best = reader.ReadInventory().Belt.Items.Where(i => i.IsHealingPotion).Select(i => effects.Of(i.Class, character.Class)?.Rate ?? 0).DefaultIfEmpty(0).Max();
+            Volatile.Write(ref known, Tuple.Create(now, character.Class, best));
             return best;
         };
     }
 
     private static IServiceCollection AddCombat(this IServiceCollection services)
     {
-        // What the monsters near her are: enemies, worth their experience, immune, deadly, summoners (stage 47: the curses she
+        // What the monsters near them are: enemies, worth their experience, immune, deadly, summoners (stage 47: the curses the character
         // cast count in their resistances).
         services.TryAddSingleton(sp => new MonsterQueries(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IActMap>(), sp.Late<IHurtCheck>())
         {
@@ -74,13 +74,13 @@ public static partial class AutomationServiceCollectionExtensions
         });
         // What is round a spot, for the lines of a death or a big blow.
         services.TryAddSingleton(sp => new SceneDescriber(sp.Get<GameReader>(), sp.Get<MonsterQueries>()));
-        // The monsters that threaten her walk.
+        // The monsters that threaten them walk.
         services.TryAddSingleton(sp => new ThreatTracker(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(),
             sp.Get<IWalkState>(), sp.Get<IGameClock>(), RangedPositioning.MissileHalfWidth)
         {
-            Worth = her => sp.Get<Engagement>().Choice(her, ThreatTracker.FightRange),
+            Worth = character => sp.Get<Engagement>().Choice(character, ThreatTracker.FightRange),
         });
-        // What monsters are to her, by the game's tables and her own stats, and which of them are worth stopping for.
+        // What monsters are to them, by the game's tables and their own stats, and which of them are worth stopping for.
         services.TryAddSingleton(sp => new MonsterStrength(sp.Get<GameDatabase>()));
         services.TryAddSingleton(sp => new MonsterExperience(sp.Get<GameDatabase>()));
         services.TryAddSingleton<ThreatOptions>();
@@ -90,7 +90,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<ICharacterProfileProvider>(), HealingOf(sp), sp.Get<ThreatOptions>())
             { Measured = sp.Get<FoughtPlaces>().Measured, StrikeShare = sp.Get<StrikeShares>().Of });
         services.TryAddSingleton(sp => new Engagement(sp.Get<IThreatAssessment>(), sp.Get<MonsterQueries>(), sp.Get<FieldMode>(), sp.Get<IWalkState>()));
-        // The fire on the ground and the lightning; where she stands for a clear shot.
+        // The fire on the ground and the lightning; where the character stands for a clear shot.
         services.TryAddSingleton(sp => new HazardService(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMovement>(),
             sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<HazardService>(), sp.Get<ICharacterProfileProvider>())
         {
@@ -98,7 +98,7 @@ public static partial class AutomationServiceCollectionExtensions
             Monsters = sp.Get<MonsterQueries>(),
             Difficulty = () => sp.Get<IActMap>().KnownAct?.Difficulty ?? Difficulty.Normal,
         });
-        // How far she casts: the reach of the skill she would use, from the game's tables (the attack asked late: it is made after the fight's parts).
+        // How far the character casts: the reach of the skill the character would use, from the game's tables (the attack asked late: it is made after the fight's parts).
         services.TryAddSingleton(sp =>
         {
             var attack = sp.Late<IAttackStrategy>();
@@ -109,22 +109,22 @@ public static partial class AutomationServiceCollectionExtensions
             };
         });
         services.TryAddSingleton(sp => new RangedPositioning(sp.Get<HazardService>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>()) { Reach = sp.Get<CastReach>() });
-        // The clear of the enemies near her, the summoners first.
+        // The clear of the enemies near them, the summoners first.
         services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Logger = sp.Log<SummonersFirstSelector>(), Reach = sp.Get<RaiserReach>(), Blasts = sp.Get<SkillCooldowns>(), Shots = sp.Get<ShotsInFlight>() });
         services.TryAddSingleton(sp => new AreaClearer(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<ITargetSelector>(), sp.Get<HeartbeatPlayer>(),
             sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<IActivityReporter>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Mercenary = sp.GetService<MercenaryState>(), Movement = sp.Get<IMovement>(), Logger = sp.Log<AreaClearer>(), Clock = sp.Get<IGameClock>(), Reach = sp.Get<CastReach>() });
         services.TryAddRole<INearbyFight, AreaClearer>();
 
-        // One cast at herself, a unit or a spot (a buff, a curse, a summon, a trap; stage 43), and a curse cast from the
+        // One cast at themselves, a unit or a spot (a buff, a curse, a summon, a trap; stage 43), and a curse cast from the
         // weapon swap's charges (stage 47: the Amazon's Wand of Lower Resistance).
         services.TryAddSingleton(sp => new SkillCast(sp.Get<ISkillCaster>(), sp.Get<IScreenAim>(), sp.Get<IUnitTargeter>(), sp.Get<SkillKeyBinder>(), sp.Get<IGameInput>(),
             sp.Get<IGameClock>()) { Aims = sp.Get<AttackAims>() });
-        // Where each attack is aimed, told for the overlay's lines to her targets.
+        // Where each attack is aimed, told for the overlay's lines to their targets.
         services.TryAddSingleton(sp => new AttackAims(sp.Get<IAutomationEvents>(), () => sp.Get<GameDatabase>().SkillTraits));
         services.TryAddSingleton(sp => new WeaponSwapCast(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameInput>(), sp.Get<ISkillHotkeys>(),
             sp.Get<ISkillCaster>(), sp.Get<SkillCast>(), sp.Get<IGameClock>(), sp.Log<WeaponSwapCast>()));
 
-        // Her profile's buffs and summons, kept up (stage 43), and its fight buffs, cast round her before an attack (the
+        // Their profile's buffs and summons, kept up (stage 43), and its fight buffs, cast round them before an attack (the
         // Druid's Hurricane; stage 48).
         services.TryAddSingleton<IBuffStrategy>(sp => new ProfileBuffs(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<IGameClock>(),
             sp.Get<IActivityReporter>(), sp.Log<ProfileBuffs>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>() });
@@ -132,10 +132,10 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<SkillCast>(), sp.Get<IActivityReporter>(), sp.Log<ProfileSummons>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>() });
         services.TryAddSingleton(sp => new FightBuffs(sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<IGameClock>().Time, sp.Get<IActivityReporter>(), sp.Log<FightBuffs>(),
             sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>() });
-        // A corpse among the monsters blown up before an attack, and beside one her attacks do not hurt (stage 45).
+        // A corpse among the monsters blown up before an attack, and beside one their attacks do not hurt (stage 45).
         services.TryAddSingleton(sp => new CorpseExplosionFollowUp(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(),
             sp.Get<IActivityReporter>(), sp.Log<CorpseExplosionFollowUp>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>() });
-        // The Sorceress's Meteor, beside her attacks and at a pack where a teleport lands (the walk's IPackOpener).
+        // The Sorceress's Meteor, beside their attacks and at a pack where a teleport lands (the walk's IPackOpener).
         services.TryAddSingleton(sp => new SorceressMeteorTactics(sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<IScreenAim>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<MonsterMotionTracker>(),
             sp.Log<SorceressMeteorTactics>()) { Cooldowns = sp.Get<SkillCooldowns>(), Line = sp.Get<SpotLine>(), Aims = sp.Get<AttackAims>() });
@@ -182,12 +182,12 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<IAttackStrategy, SkillTableAttack>();
         services.TryAddRole<IHurtCheck, SkillTableAttack>();
 
-        // What she does against a monster immune to her attack: her profile's fallbacks, with the mana for them, a corpse beside
+        // What the character does against a monster immune to their attack: their profile's fallbacks, with the mana for them, a corpse beside
         // the target, the curse on the weapon swap.
         services.TryAddSingleton<IImmunityPolicy>(sp =>
         {
             var (mana, swap) = (sp.Get<SkillMana>(), sp.Get<WeaponSwapCast>());
-            return new ProfileImmunityPolicy((her, skill) => mana.CanCast(her, skill, false), sp.Get<ICharacterProfileProvider>(),
+            return new ProfileImmunityPolicy((character, skill) => mana.CanCast(character, skill, false), sp.Get<ICharacterProfileProvider>(),
                 sp.Get<CorpseExplosionFollowUp>().TakeCorpseNear, (_, skill) => swap.OnSwap(skill));
         });
 
@@ -204,7 +204,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp =>
         {
             var (planner, movement) = (sp.Get<TeleportPlanner>(), sp.Get<IMovement>());
-            return new RaiserReach(sp.Get<MonsterQueries>(), sp.Get<HazardService>(), her => movement.Can(MobilityKind.Blink, new MoveContext(her)), planner.Reaches) { Reach = sp.Get<CastReach>(), Generation = sp.Get<GameStateGeneration>(), Log = sp.Log<RaiserReach>() is { } log ? line => log.LogInformation("{Line}", line) : null };
+            return new RaiserReach(sp.Get<MonsterQueries>(), sp.Get<HazardService>(), character => movement.Can(MobilityKind.Blink, new MoveContext(character)), planner.Reaches) { Reach = sp.Get<CastReach>(), Generation = sp.Get<GameStateGeneration>(), Log = sp.Log<RaiserReach>() is { } log ? line => log.LogInformation("{Line}", line) : null };
         });
         services.TryAddRole<IMonsterFight, FightEngine>();
 

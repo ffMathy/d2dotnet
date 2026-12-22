@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Town;
 
 // Moved verbatim at stage 69 (step 14) of the architecture's migration from the SampleBot's TownChores (SellLootHereAsync, which
 // the repairs asked through ILegacyTownServices.SellLootToSmithAsync, and SellInOpenShopAsync, which the town chores'
-// SellAsync calls too). What they asked of the bot is given to it: the reader, her (Bot.Player, which beats the
+// SellAsync calls too). What they asked of the bot is given to it: the reader, them (Bot.Player, which beats the
 // heartbeat), the sell policy and the gear rules (what the mercenary would wear better), the purse, the inventory panel
 // (where an item is), the cursor put back and the failures pictured. The visit's panels' clicks are passed in (the GameUi
 // the town chores clicked through). The log lines go through ILogger in the same words; the waits are the town's
@@ -63,7 +63,7 @@ public sealed partial class LootSale
     /// <summary>Items sold through the open shop.</summary>
     /// <param name="reader">The inventory, the gold and the mercenary read.</param>
     /// <param name="clock">The waits.</param>
-    /// <param name="player">Her, read afresh at a safe point (what she sells).</param>
+    /// <param name="player">Them, read afresh at a safe point (what the character sells).</param>
     /// <param name="selling">What is sold.</param>
     /// <param name="rules">What the mercenary would wear better (kept from the sale).</param>
     /// <param name="shops">The purse, before and after the sale.</param>
@@ -91,7 +91,7 @@ public sealed partial class LootSale
 
     /// <summary>
     /// Sells, in the open shop, the carried loot the rules sell, but nothing the mercenary would wear better (the visit's
-    /// sale comes after his gear is seen to); the gold it brought.
+    /// sale comes after their gear is seen to); the gold it brought.
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
@@ -157,8 +157,8 @@ public sealed partial class LootSale
                 clicks++;
                 clicked = _clock.Time.GetTimestamp();
                 ui.ClickLeftPanel(ShopDropPoint);
-                // (Sold once it is gone from her: in hand no more, nor back in her bag. Her gold going up said it before, and a
-                // Key sold for next to nothing read as refused and was clicked back into her bag, run3679 23:33:24.)
+                // (Sold once it is gone from them: in hand no more, nor back in their bag. Their gold going up said it before, and a
+                // Key sold for next to nothing read as refused and was clicked back into their bag, run3679 23:33:24.)
                 sold = await WaitAsync(() => OnCursor() is null && (_reader.ReadInventory().Gold > gold || Full(gold) || Gone(item)), 0.7, cancellationToken).ConfigureAwait(false);
             }
 
@@ -210,14 +210,14 @@ public sealed partial class LootSale
     // The clicks on the shop with one item in hand.
     private const int DropClicks = 4;
 
-    // A purse as full as her level lets it be (10,000 a level) takes no more gold: the item gone is all there is to see.
+    // A purse as full as their level lets it be (10,000 a level) takes no more gold: the item gone is all there is to see.
     private bool Full(int gold) => gold >= _player.Player().Level * 10_000;
 
     private IReadOnlyList<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 
     private IReadOnlyList<Item> Equipped() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
 
-    // Gone from her: neither in hand, nor in her bag or belt (sold: the shop has it).
+    // Gone from them: neither in hand, nor in their bag or belt (sold: the shop has it).
     private bool Gone(Item item) => _reader.ReadInventory().Items.All(i => i.Id != item.Id);
 
     private Item? OnCursor() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);

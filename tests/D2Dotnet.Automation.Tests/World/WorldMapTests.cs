@@ -9,13 +9,13 @@ using Microsoft.Extensions.Time.Testing;
 namespace D2Dotnet.Automation.Tests.World;
 
 /// <summary>
-/// The act's map and the grid of her level (stage 69 of the architecture's migration: Bot.Act and Bot.GridHere moved into
+/// The act's map and the grid of their level (stage 69 of the architecture's migration: Bot.Act and Bot.GridHere moved into
 /// ActMapCache and WorldGrid): an act generated only on a new act, seed or difficulty; the game's live collision read at
 /// most every 500 ms, and each room that differs from the map logged once.
 /// </summary>
 public sealed class WorldMapTests
 {
-    // The game as the act map and the grid read it: where she is, and the rooms loaded round her.
+    // The game as the act map and the grid read it: where the character is, and the rooms loaded round them.
     private sealed class MapWorld : IGameReadSource
     {
         public MapContext? Map { get; set; }

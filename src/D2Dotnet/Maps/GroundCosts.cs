@@ -4,7 +4,7 @@ namespace D2Dotnet.Maps;
 /// <param name="What">What it is, in a player's words ("the poison cloud"): patches of the same thing do not add up.</param>
 /// <param name="At">Its middle.</param>
 /// <param name="Reach">How far from it (subtiles) it costs the most.</param>
-/// <param name="PerStep">What each step in it costs, in steps she would rather walk elsewhere.</param>
+/// <param name="PerStep">What each step in it costs, in steps the character would rather walk elsewhere.</param>
 public readonly record struct DearPatch(string What, Point At, int Reach, float PerStep);
 
 /// <summary>

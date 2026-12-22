@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Diagnostics;
 
 /// <summary>
 /// Names a spot as a player would: what is there (an NPC, an object, an item on the ground, a monster), else what the
-/// map has near it (a way to another level, an NPC's or object's place), else the level she is going through.
+/// map has near it (a way to another level, an NPC's or object's place), else the level the character is going through.
 /// </summary>
 public sealed class SpotDescriber : ISpotDescriber
 {
@@ -35,8 +35,8 @@ public sealed class SpotDescriber : ISpotDescriber
         var reader = _reader;
         try
         {
-            // (Her mercenary follows her, so he stands by where she goes: he names the spot only when nothing else there does.
-            // The walk up to Lam Esen's tome read "walking to her mercenary", 17 December 2026.)
+            // (Their mercenary follows them, so they stand by where the character goes: they name the spot only when nothing else there does.
+            // The walk up to Lam Esen's tome read "walking to their mercenary", 17 December 2026.)
             var monsters = reader.ReadMonsters().Where(m => m.Position.DistanceTo(at) <= 4).ToList();
             if (monsters.Where(m => !m.IsMercenary).MinBy(m => m.Position.DistanceTo(at)) is { } who)
                 return who.IsFriendlyNpc ? who.Class.ToString() : $"{(who.Type == MonsterType.Normal ? "" : who.Type + " ")}{who.Class}";
@@ -46,7 +46,7 @@ public sealed class SpotDescriber : ISpotDescriber
                     .MinBy(i => i.Position.DistanceTo(at)) is { } item)
                 return item.Class == ItemId.Gold ? "gold on the ground" : $"a {item.Quality} {item.Class} on the ground";
             if (monsters.Any(m => m.IsMercenary))
-                return "her mercenary";
+                return "their mercenary";
             // The map: a way to another level, an NPC's or object's place, near the spot or else the nearest named one.
             var me = reader.ReadMainPlayer();
             if (me is not null && _act.Act.Levels.FirstOrDefault(l => l.Id == me.Area) is { } level)

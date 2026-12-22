@@ -77,8 +77,8 @@ public sealed class SorceressProfileTests
     {
         Assert.Equal(OldAttackSkills, Sorceress.Skills.Attacks);
         Assert.Equal(OldAttackSkills, SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress));
-        // (Stage 43's behaviour: commit: Frozen Armor, her buff, bound after the attacks.)
-        // (And Static Field, cast since 2026-12-14; Lower Resist from her weapon swap's wand, for fire immunes, since 2026-12-16.)
+        // (Stage 43's behaviour: commit: Frozen Armor, their buff, bound after the attacks.)
+        // (And Static Field, cast since 2026-12-14; Lower Resist from their weapon swap's wand, for fire immunes, since 2026-12-16.)
         Assert.Equal(OldAttackSkills.Append(SkillId.FrozenArmor).Append(SkillId.LowerResist).Append(SkillId.StaticField), Sorceress.SkillsToBind());
     }
 
@@ -131,7 +131,7 @@ public sealed class SorceressProfileTests
         Assert.Equal(RangedPositioning.MissileHalfWidth, Sorceress.Style.MissileHalfWidth, 3);
         Assert.True(Sorceress.Style.MeleeIsFallback);
         Assert.True(Sorceress.UsesMana);
-        // (Stage 43's behaviour: commit: Frozen Armor kept up, her one buff.)
+        // (Stage 43's behaviour: commit: Frozen Armor kept up, them one buff.)
         Assert.Equal([new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)], Sorceress.Buffs);
         Assert.Empty(Sorceress.Summons);
         Assert.Equal("Fire Sorceress", Sorceress.Build);
@@ -204,13 +204,13 @@ public sealed class SorceressProfileTests
         Assert.Same(blizzard, provider.For(CharacterClass.Sorceress));
         Assert.Same(blizzard, provider.For(Player(CharacterClass.Sorceress)));
         Assert.Same(Sorceress, CharacterProfileProvider.Default.For(CharacterClass.Sorceress));
-        // (Stage 45: the other classes keep theirs: the Paladin his Hammerdin, the Necromancer her Bone Necromancer, a class
+        // (Stage 45: the other classes keep theirs: the Paladin their Hammerdin, the Necromancer their Bone Necromancer, a class
         // with no build of its own its generic one.)
         Assert.Same(Profiles.Hammerdin, provider.For(CharacterClass.Paladin));
         Assert.Same(Profiles.BoneNecro, provider.For(CharacterClass.Necromancer));
-        // (Stage 46: the Barbarian his War Cry Barbarian.)
+        // (Stage 46: the Barbarian their War Cry Barbarian.)
         Assert.Same(Profiles.WarCryBarb, provider.For(CharacterClass.Barbarian));
-        // (Stage 48: the Druid his Wind Druid; stage 49: the Assassin her Trap Assassin; stage 50: the Warlock his Abyss
+        // (Stage 48: the Druid their Wind Druid; stage 49: the Assassin their Trap Assassin; stage 50: the Warlock their Abyss
         // Warlock, and only a class the library has no name for plays a generic profile.)
         Assert.Same(Profiles.WindDruid, provider.For(CharacterClass.Druid));
         Assert.Same(Profiles.Trapsin, provider.For(CharacterClass.Assassin));
@@ -231,7 +231,7 @@ public sealed class SorceressProfileTests
         new() { Name = name, Class = characterClass };
 
     [Fact]
-    public async Task A_game_scope_holds_her_class_difficulty_seed_and_profile()
+    public async Task A_game_scope_holds_their_class_difficulty_seed_and_profile()
     {
         await using var container = Container();
         var factory = container.GetRequiredService<GameScopeFactory>();
@@ -252,8 +252,8 @@ public sealed class SorceressProfileTests
         await using var container = Container(s => s.AddCharacterProfile(Sorceress with { Build = "Test build" }));
         var factory = container.GetRequiredService<GameScopeFactory>();
         using var first = factory.Create(1, Player(CharacterClass.Sorceress), Difficulty.Normal);
-        // (Stage 46: a Druid, as the Barbarian has a build of his own since; stage 48: an Assassin, as the Druid has one;
-        // stage 49: a Warlock, as the Assassin has one; stage 50: every class has one, the Warlock his Abyss Warlock.)
+        // (Stage 46: a Druid, as the Barbarian has a build of their own since; stage 48: an Assassin, as the Druid has one;
+        // stage 49: a Warlock, as the Assassin has one; stage 50: every class has one, the Warlock their Abyss Warlock.)
         using var second = factory.Create(2, Player(CharacterClass.Warlock), Difficulty.Hell);
         Assert.NotSame(first.Character, second.Character);
         Assert.Equal("Test build", first.Profile.Build);

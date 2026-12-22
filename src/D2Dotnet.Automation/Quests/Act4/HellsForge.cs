@@ -18,7 +18,7 @@ namespace D2Dotnet.Automation.Quests.Act4;
 
 /// <summary>
 /// Hell's Forge: Mephisto's Soulstone from Cain, Hephasto the Armorer killed at the Hellforge in the River of Flame for
-/// his Hellforge Hammer, the stone set on the forge and smashed with the hammer in hand (gems fall, picked up), then
+/// their Hellforge Hammer, the stone set on the forge and smashed with the hammer in hand (gems fall, picked up), then
 /// Cain told.
 /// </summary>
 public sealed class HellsForge(QuestServices services) : QuestActivity(services)
@@ -47,7 +47,7 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         {
             q.Log("Hell's Forge: Mephisto's Soulstone from Cain.");
             await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
-            // (None from him: it lies on the forge already, after a trip to town in this game; seen to there.)
+            // (None from them: it lies on the forge already, after a trip to town in this game; seen to there.)
             await bot.TalkToAsync(MonsterId.DeckardCain4, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
@@ -60,7 +60,7 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         if (!bot.HasItem(ItemId.MephistosSoulstone) && !StoneIsSet())
             throw new NavigationStuckException("Cain gave no Mephisto's Soulstone.");
 
-        // Hephasto guards the forge; his hammer falls with him.
+        // Hephasto guards the forge; their hammer falls with them.
         for (var round = 0; round < 4 && !bot.HasItem(ItemId.HellforgeHammer); round++)
         {
             await bot.Bus.InvokeAsync<bool>(new Combat.FightBoss(m => m.IsEnemy && m.Class == MonsterId.Hephasto, "Hephasto"), cancellationToken).ConfigureAwait(false);
@@ -109,8 +109,8 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         q.Log("Hell's Forge: the soulstone is smashed.");
 
         // The reward, once a difficulty: a rune and four gems, thrown out by the forge only when the stone's souls have
-        // risen, seconds after the quest log says it is done. (Nightmare's was left lying: she was off 2 s after the strike.)
-        // (Fought meanwhile: she stood still in the pack round the forge until it fell. A rune that lay there before is not it.)
+        // risen, seconds after the quest log says it is done. (Nightmare's was left lying: the character was off 2 s after the strike.)
+        // (Fought meanwhile: the character stood still in the pack round the forge until it fell. A rune that lay there before is not it.)
         var smashed = Services.Clock.Time.GetUtcNow();
         bool RewardLies() => RunesLying(forge).Any(r => !lying.Contains(r));
         while (!RewardLies() && Services.Clock.Time.GetUtcNow() - smashed < RewardWait)
@@ -129,7 +129,7 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         bot.Proof("the forge's reward");
     }
 
-    // Before the blow that smashes it, what could take her from the reward or leave it lying: the monsters about, little
+    // Before the blow that smashes it, what could take them from the reward or leave it lying: the monsters about, little
     // life or mana, no room for a rune and four gems.
     private async Task ReadyForTheRewardAsync(CancellationToken cancellationToken)
     {

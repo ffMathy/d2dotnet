@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Tests.Characters;
 /// <summary>
 /// Stage 50 of the architecture's migration: <see cref="Profiles.AbyssWarlock"/>, the Warlock's build. Its decisions: Miasma Bolt
 /// thrown from afar, Miasma Chains from its first point at 12, Abyss from its first at 30 (cast once, then the others while
-/// it cools down); Blade Warp on the way to 18 (her blink, MovementTests); after the respec at 40 in Nightmare her best demon
+/// it cools down); Blade Warp on the way to 18 (their blink, MovementTests); after the respec at 40 in Nightmare their best demon
 /// kept up, one at a time; the bind list; the belt, mana, mercenary and immunity (a magic immune left to the mercenary); the
 /// points and stats level by level. The live run is the stage's deferred check.
 /// </summary>
@@ -23,11 +23,11 @@ public sealed class AbyssWarlockProfileTests
 
     private static GameDatabase Data => GoldenGame.Install!.Data;
 
-    private static MainPlayer Her(int level = 10, AreaId area = AreaId.BloodMoor, params (SkillId Skill, int Points)[] skills) => new()
+    private static MainPlayer Character(int level = 10, AreaId area = AreaId.BloodMoor, params (SkillId Skill, int Points)[] skills) => new()
     {
         Class = CharacterClass.Warlock,
         IsMainPlayer = true,
-        Name = "Her",
+        Name = "Them",
         Area = area,
         Position = new Point(100, 100),
         Stats = new StatList([new Stat(StatId.Level, level)]),
@@ -62,25 +62,25 @@ public sealed class AbyssWarlockProfileTests
     }
 
     [Fact]
-    public void She_throws_miasma_bolt_then_miasma_chains_from_12_then_abyss_from_30()
+    public void The_character_throws_miasma_bolt_then_miasma_chains_from_12_then_abyss_from_30()
     {
         Assert.Equal(CombatKind.Ranged, Warlock.Style.Kind);
         Assert.True(Warlock.Style.MeleeIsFallback);
         Assert.Equal(20, Warlock.Style.CastRange);
         Assert.Equal([SkillId.MiasmaBolt], Warlock.Skills.Attacks);
         // Before Miasma Chains: the base table.
-        Assert.Same(Warlock, Warlock.AsPlayed(Her(11, skills: [(SkillId.MiasmaBolt, 11)])));
+        Assert.Same(Warlock, Warlock.AsPlayed(Character(11, skills: [(SkillId.MiasmaBolt, 11)])));
         // From its first point: the chains, Miasma Bolt behind them.
-        var chains = Warlock.AsPlayed(Her(12, skills: [(SkillId.MiasmaBolt, 11), (SkillId.MiasmaChains, 1)]));
+        var chains = Warlock.AsPlayed(Character(12, skills: [(SkillId.MiasmaBolt, 11), (SkillId.MiasmaChains, 1)]));
         Assert.Equal([SkillId.MiasmaChains, SkillId.MiasmaBolt], chains.Skills.Attacks);
         Assert.Equal((CombatKind.Ranged, 20), (chains.Style.Kind, chains.Style.CastRange));
         // From Abyss's first point: Abyss first.
-        var abyss = Warlock.AsPlayed(Her(30, skills: [(SkillId.MiasmaChains, 17), (SkillId.Abyss, 1)]));
+        var abyss = Warlock.AsPlayed(Character(30, skills: [(SkillId.MiasmaChains, 17), (SkillId.Abyss, 1)]));
         Assert.Equal([SkillId.Abyss, SkillId.MiasmaChains, SkillId.MiasmaBolt], abyss.Skills.Attacks);
-        // The provider gives the phase she plays.
+        // The provider gives the phase the character plays.
         Assert.Equal([SkillId.MiasmaChains, SkillId.MiasmaBolt],
-            CharacterProfileProvider.Default.For(Her(12, skills: [(SkillId.MiasmaChains, 1)])).Skills.Attacks);
-        // The ranged tactics are hers in every phase.
+            CharacterProfileProvider.Default.For(Character(12, skills: [(SkillId.MiasmaChains, 1)])).Skills.Attacks);
+        // The ranged tactics are theirs in every phase.
         var ranged = new ForCombatKinds(new NoTactic(), CharacterProfileProvider.Default, ForCombatKinds.RangedKinds);
         Assert.True(ranged.AppliesTo(Warlock));
         Assert.True(ranged.AppliesTo(chains));
@@ -101,18 +101,18 @@ public sealed class AbyssWarlockProfileTests
     }
 
     [Fact]
-    public void Every_skill_she_casts_is_bound_the_attacks_of_every_phase_and_her_demons()
+    public void Every_skill_the_character_casts_is_bound_the_attacks_of_every_phase_and_their_demons()
     {
         Assert.Equal(
             [SkillId.TomeOfTownPortal, SkillId.MiasmaBolt, SkillId.MiasmaChains, SkillId.Abyss, SkillId.SummonDefiler, SkillId.SummonTainted,
                 SkillId.SummonGoatman],
             SkillTableAttack.SkillsToBind(Warlock, []));
-        // Blade Warp with her ways of moving.
+        // Blade Warp with their ways of moving.
         Assert.Contains(SkillId.BladeWarp, SkillTableAttack.SkillsToBind(Warlock, [SkillId.Teleport, SkillId.BladeWarp]));
     }
 
     [Fact]
-    public void She_takes_the_act_2_might_mercenary_drinks_mana_and_leaves_a_magic_immune_to_him()
+    public void The_character_takes_the_act_2_might_mercenary_drinks_mana_and_leaves_a_magic_immune_to_them()
     {
         Assert.True(Warlock.UsesMana);
         Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], Warlock.Belt.Columns());
@@ -121,7 +121,7 @@ public sealed class AbyssWarlockProfileTests
         Assert.Equal(AreaId.LutGholein, Warlock.Mercenary.HireIn);
         Assert.Equal((null, null, true), (Warlock.Immunity.Secondary, Warlock.Immunity.AtCorpse, Warlock.Immunity.Mercenary));
         Assert.Empty(Warlock.Immunity.Skills);
-        // A Blade Warp keeps the mana for one of each of her attacks.
+        // A Blade Warp keeps the mana for one of each of their attacks.
         Assert.Equal([SkillId.MiasmaChains, SkillId.MiasmaBolt], Warlock.MobilityManaReserve);
         Assert.Empty(Warlock.OwnGroundFire);
         // Today's gear numbers, belt, caster flag and mercenary for a Warlock, kept.
@@ -132,7 +132,7 @@ public sealed class AbyssWarlockProfileTests
     }
 
     [GoldenFact]
-    public void Her_attacks_are_magic_and_blade_warp_is_her_class_skill_from_18_after_echoing_strike()
+    public void Their_attacks_are_magic_and_blade_warp_is_their_class_skill_from_18_after_echoing_strike()
     {
         var traits = Data.SkillTraits;
         foreach (var skill in new[] { SkillId.MiasmaBolt, SkillId.MiasmaChains, SkillId.Abyss })
@@ -142,30 +142,30 @@ public sealed class AbyssWarlockProfileTests
         Assert.True(traits.Find(SkillId.MiasmaChains)!.Pierces);
         Assert.True(traits.Find(SkillId.Abyss)!.Pierces);
         Assert.All(new[] { SkillId.MiasmaBolt, SkillId.MiasmaChains, SkillId.Abyss }, s => Assert.True(traits.Find(s)!.Area));
-        // Blade Warp: hers, from 18, after Echoing Strike (after Levitate), with a melee weapon.
+        // Blade Warp: theirs, from 18, after Echoing Strike (after Levitate), with a melee weapon.
         var warp = Data.Skills.Find(SkillId.BladeWarp)!;
         Assert.Equal("war", warp.CharacterClass);
         Assert.Equal(18, warp.RequiredLevel);
         Assert.Equal(["mele"], WeaponSkills.WeaponsFor(Data, SkillId.BladeWarp));
-        // No fire of hers stays burning on the ground.
-        var hers = new[] { SkillId.MiasmaBolt, SkillId.MiasmaChains, SkillId.Abyss };
-        Assert.DoesNotContain(Data.Missiles.Values, m => m.IsGroundFire && traits.OwnersOf(m.Name).Overlaps(hers));
+        // No fire of theirs stays burning on the ground.
+        var character = new[] { SkillId.MiasmaBolt, SkillId.MiasmaChains, SkillId.Abyss };
+        Assert.DoesNotContain(Data.Missiles.Values, m => m.IsGroundFire && traits.OwnersOf(m.Name).Overlaps(character));
     }
 
     // ---- The demons ----
 
     [Fact]
-    public void One_demon_is_kept_up_the_best_she_has_points_in()
+    public void One_demon_is_kept_up_the_best_the_character_has_points_in()
     {
-        // Before the respec she has none.
-        Assert.Empty(ProfileSummons.Due(Warlock, Her(30, skills: [(SkillId.MiasmaChains, 17)]), [], enemyNear: false, BuffMoment.Lapsed, _ => true));
+        // Before the respec the character has none.
+        Assert.Empty(ProfileSummons.Due(Warlock, Character(30, skills: [(SkillId.MiasmaChains, 17)]), [], enemyNear: false, BuffMoment.Lapsed, _ => true));
         // A Goatman only: the Goatman.
-        var goat = Her(40, skills: [(SkillId.SummonGoatman, 1)]);
+        var goat = Character(40, skills: [(SkillId.SummonGoatman, 1)]);
         Assert.Equal([(SkillId.SummonGoatman, 1)], ProfileSummons.Due(Warlock, goat, [], false, BuffMoment.Lapsed, _ => true).Select(d => (d.Spec.Skill, d.Missing)));
         // All three: the Defiler, one of them.
-        var all = Her(40, skills: [(SkillId.SummonGoatman, 1), (SkillId.SummonTainted, 1), (SkillId.SummonDefiler, 1)]);
+        var all = Character(40, skills: [(SkillId.SummonGoatman, 1), (SkillId.SummonTainted, 1), (SkillId.SummonDefiler, 1)]);
         Assert.Equal([(SkillId.SummonDefiler, 1)], ProfileSummons.Due(Warlock, all, [], false, BuffMoment.Lapsed, _ => true).Select(d => (d.Spec.Skill, d.Missing)));
-        // Any one of her demons standing near: none cast (a second would send the first away).
+        // Any one of their demons standing near: none cast (a second would send the first away).
         foreach (var kind in new[] { MonsterId.WarlockGoatman, MonsterId.WarlockTainted, MonsterId.WarlockDefiler })
         {
             var demon = Demon(9, kind, new Point(103, 100));
@@ -180,7 +180,7 @@ public sealed class AbyssWarlockProfileTests
         Assert.Single(ProfileSummons.Due(Warlock, all, [], true, BuffMoment.BeforeBoss, _ => true));
         Assert.Empty(ProfileSummons.Due(Warlock, all with { Area = AreaId.RogueEncampment }, [], false, BuffMoment.Lapsed, _ => true));
         Assert.Empty(ProfileSummons.Due(Warlock, all, [], false, BuffMoment.Lapsed, _ => false));
-        // The skill cast is the one she can cast: without the Defiler's mana, none (the spec is the Defiler's).
+        // The skill cast is the one the character can cast: without the Defiler's mana, none (the spec is the Defiler's).
         Assert.Empty(ProfileSummons.Due(Warlock, all, [], false, BuffMoment.Lapsed, s => s != SkillId.SummonDefiler));
     }
 
@@ -200,10 +200,10 @@ public sealed class AbyssWarlockProfileTests
     {
         var respec = Warlock.Plan!.Respec!;
         Assert.Equal(QuestId.Act1DenOfEvil, respec.Reward);
-        Assert.False(respec.Holds(Her(39), Difficulty.Nightmare));
-        Assert.True(respec.Holds(Her(40), Difficulty.Nightmare));
-        Assert.False(respec.Holds(Her(40), Difficulty.Normal));
-        Assert.False(respec.Holds(Her(70), Difficulty.Hell));
+        Assert.False(respec.Holds(Character(39), Difficulty.Nightmare));
+        Assert.True(respec.Holds(Character(40), Difficulty.Nightmare));
+        Assert.False(respec.Holds(Character(40), Difficulty.Normal));
+        Assert.False(respec.Holds(Character(70), Difficulty.Hell));
         var plan = Warlock.Plan!;
         Assert.Same(plan, plan.Current(Difficulty.Nightmare, _ => false));
         Assert.Same(plan.AfterRespec, plan.Current(Difficulty.Nightmare, d => d == Difficulty.Nightmare));
@@ -213,12 +213,12 @@ public sealed class AbyssWarlockProfileTests
     // ---- The gear ----
 
     [GoldenFact]
-    public void Her_gear_is_weighed_as_a_caster_s_and_no_weapon_is_wanted()
+    public void Their_gear_is_weighed_as_a_caster_s_and_no_weapon_is_wanted()
     {
         var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
         Assert.True(gear.NeedsOf(CharacterClass.Warlock).Caster);
-        Assert.Empty(gear.WeaponsWanted(Her(12, skills: [(SkillId.MiasmaChains, 1)])));
-        Assert.Empty(gear.WeaponsWanted(Her(40, skills: [(SkillId.Abyss, 10)])));
+        Assert.Empty(gear.WeaponsWanted(Character(12, skills: [(SkillId.MiasmaChains, 1)])));
+        Assert.Empty(gear.WeaponsWanted(Character(40, skills: [(SkillId.Abyss, 10)])));
     }
 
     // ---- The points, spent level by level ----
@@ -226,44 +226,44 @@ public sealed class AbyssWarlockProfileTests
     /// <summary>
     /// A new Warlock's skill points, one a level, the Den of Evil's at 3, Radament's at 15, Izual's two at 21, Nightmare's
     /// Den of Evil at 33, Radament's at 36 and Izual's two at 39, spent as the plan asks (a point the game refuses, a skill at
-    /// the most her level allows, waits, as the panel's click does), then the reset at 40 and the plan after it. Read with the
+    /// the most their level allows, waits, as the panel's click does), then the reset at 40 and the plan after it. Read with the
     /// game's skill table.
     /// </summary>
     [GoldenFact]
-    public void The_skill_points_go_as_the_guide_levels_her_with_miasma_then_abyss_then_the_demons_and_sigils()
+    public void The_skill_points_go_as_the_guide_levels_them_with_miasma_then_abyss_then_the_demons_and_sigils()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         var data = bot.Get<GameDatabase>();
         var before = CharacterBuild.From(Warlock.Plan!);
         var after = CharacterBuild.From(Warlock.Plan!.AfterRespec!);
-        var her = Her(1);
+        var character = Character(1);
         var unspent = 0;
         var atLevel = new Dictionary<int, IReadOnlyDictionary<SkillId, SkillPoints>>();
         var left = new Dictionary<int, int>();
         for (var level = 2; level <= 41; level++)
         {
-            her = her with { Stats = new StatList([new Stat(StatId.Level, level)]) };
+            character = character with { Stats = new StatList([new Stat(StatId.Level, level)]) };
             unspent += level switch { 3 or 15 or 33 or 36 => 2, 21 or 39 => 3, _ => 1 };
             if (level == 40)
             {
                 // Akara's reset in Nightmare: every point back (39 levels, the two Dens of Evil, the two Radaments' and the
                 // two Izuals' two).
                 Assert.Equal(1, unspent);
-                her = her with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
+                character = character with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
                 unspent = 47;
             }
 
             var build = level >= 40 ? after : before;
-            while (unspent > 0 && bot.Points.NextSkill(build, her) is { } skill)
+            while (unspent > 0 && bot.Points.NextSkill(build, character) is { } skill)
             {
-                var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
+                var points = character.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
                 // (The game takes a skill's points one a level from its required one: never a point it would refuse.)
                 Assert.True(points < level - data.Skills.Find(skill)!.RequiredLevel + 1, $"At level {level} the spender chose a point the game refuses: {skill} at {points}.");
-                her = her with { Skills = her.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
+                character = character with { Skills = character.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
                 unspent--;
             }
 
-            atLevel[level] = her.Skills;
+            atLevel[level] = character.Skills;
             left[level] = unspent;
         }
 
@@ -313,11 +313,11 @@ public sealed class AbyssWarlockProfileTests
     }
 
     [GoldenFact]
-    public void Her_stats_go_to_dexterity_at_6_strength_at_7_and_8_and_from_19_the_rest_vitality_and_48_strength_35_dexterity_after_the_respec()
+    public void Their_stats_go_to_dexterity_at_6_strength_at_7_and_8_and_from_19_the_rest_vitality_and_48_strength_35_dexterity_after_the_respec()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         var before = CharacterBuild.From(Warlock.Plan!);
-        MainPlayer With(int level, int strength, int dexterity) => Her(level) with
+        MainPlayer With(int level, int strength, int dexterity) => Character(level) with
         {
             BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, dexterity),
                 new Stat(StatId.Vitality, 25), new Stat(StatId.Energy, 20)]),

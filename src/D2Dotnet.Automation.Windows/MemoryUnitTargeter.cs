@@ -31,7 +31,7 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
     /// <param name="memory">Writes the hovered unit into the game (the hook's <see cref="InputHook.Memory"/>).</param>
     /// <param name="hoverAddress">The game's hovered-unit record (<see cref="HoverAddress"/>).</param>
     /// <param name="window">The game's window, which projects the unit's spot on the screen.</param>
-    /// <param name="playerPosition">Where she stands now (read afresh at each call).</param>
+    /// <param name="playerPosition">Where the character stands now (read afresh at each call).</param>
     /// <param name="clock">The waits.</param>
     public MemoryUnitTargeter(IGameInput input, IProcessMemoryWriter memory, nuint hoverAddress, GameWindow window,
         Func<Point> playerPosition, IGameClock clock)
@@ -53,11 +53,11 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
     }
 
     /// <summary>
-    /// While she casts (a Teleport's landing still under way), how long her cast lasts by her faster cast rate (her
-    /// breakpoint's frames, <see cref="D2Dotnet.Game.MainPlayer.CastingFrames"/>); null when she is not casting. The game takes no click while
-    /// she casts, so a click waits until she is out of the cast's mode, for at most that long. Null: not looked at.
+    /// While the character casts (a Teleport's landing still under way), how long their cast lasts by their faster cast rate (them
+    /// breakpoint's frames, <see cref="D2Dotnet.Game.MainPlayer.CastingFrames"/>); null when the character is not casting. The game takes no click while
+    /// the character casts, so a click waits until the character is out of the cast's mode, for at most that long. Null: not looked at.
     /// </summary>
-    // (83 first clicks at the Forgotten Tower's door took her nowhere, made just after the Teleport there with her still in
+    // (83 first clicks at the Forgotten Tower's door took their nowhere, made just after the Teleport there with them still in
     // the cast's mode (10), about 2 s lost at each Countess run, runs 2929 to 2939.)
     public Func<TimeSpan?>? CastUnderWay { get; init; }
 

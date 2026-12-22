@@ -54,17 +54,6 @@ public sealed class FoundationServicesTests
         Assert.Matches(@"^\[\d\d:\d\d:\d\d\] walking to Akara\r?\n$", output.ToString());
     }
 
-    [Theory]
-    [InlineData(Game.CharacterClass.Druid, "he drank his potion, the Fallen at him")]
-    [InlineData(Game.CharacterClass.Assassin, "she drank her potion, the Fallen at her")]
-    public void The_log_speaks_of_the_character_by_its_class(Game.CharacterClass @class, string written)
-    {
-        var output = new StringWriter();
-        var log = new ActivityLog(new ActivityReporter(), new AutomationEventBus(), output) { About = () => @class };
-        log.Write("she drank her potion, the Fallen at her");
-        Assert.EndsWith(written, output.ToString().TrimEnd(), StringComparison.Ordinal);
-    }
-
     [Fact]
     public async Task The_library_loggers_write_to_the_log_from_Information_up()
     {
@@ -81,7 +70,7 @@ public sealed class FoundationServicesTests
     }
 
     [Fact]
-    public async Task Her_life_seen_is_one_a_provider()
+    public async Task Their_life_seen_is_one_a_provider()
     {
         // (Stage 69, step 7: was Bot.Vitals, one a bot.)
         await using var provider = Provider(new StringWriter());
@@ -89,7 +78,7 @@ public sealed class FoundationServicesTests
     }
 
     [Fact]
-    public async Task Her_curses_and_the_monsters_given_up_on_are_one_a_provider()
+    public async Task Their_curses_and_the_monsters_given_up_on_are_one_a_provider()
     {
         // (Stage 69, step 9: were Bot.CurseMarks and Bot.Blacklist, one a bot.)
         await using var provider = Provider(new StringWriter());
@@ -99,7 +88,7 @@ public sealed class FoundationServicesTests
     }
 
     [Fact]
-    public async Task Her_flinches_the_monsters_motion_and_her_weapon_s_skills_are_one_a_provider()
+    public async Task Their_flinches_the_monsters_motion_and_their_weapon_s_skills_are_one_a_provider()
     {
         // (Stage 69, step 10: were Bot.Flinches, the attack's one motion tracker and Bot.WeaponSkills, one a bot; the
         // weapon's skills over the game's reader and data.)

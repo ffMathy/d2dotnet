@@ -21,7 +21,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 /// <summary>
-/// The bot's run as the Generic Host's background service: the library attaches the game and brings her into one, the run
+/// The bot's run as the Generic Host's background service: the library attaches the game and brings them into one, the run
 /// the options ask for is played, and the host stops. The exit code: 0 done, 1 not started (no game, another bot running,
 /// no hook) or stopped by the host (Ctrl+C), 2 stopped or fled, 4 hung (no heartbeat for five minutes: the library ends it).
 /// </summary>
@@ -89,7 +89,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
             return 1;
 
         var quests = provider.GetRequiredService<QuestRunner>();
-        // The scope of the game she is in: her class read, her profile chosen. Each new game opens its own.
+        // The scope of the game the character is in: their class read, their profile chosen. Each new game opens its own.
         provider.GetRequiredService<CurrentGame>().OpenGameScope();
         // Every clock wait of this flow is a safe point of the bot's heartbeat; then the watchers start on it.
         using var safePoints = provider.GetRequiredService<IGameClock>().BeatOn(provider.GetRequiredService<WaitHeartbeat>());
@@ -102,7 +102,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         var commands = new GameCommandRunner(GameCommands.All());
         var session = GameSession.From(provider, Console.Out);
         var command = options.Run is { Length: > 0 } named ? commands.Find(named) : null;
-        // (A D2_RUN naming no command is said once and the normal run played: an exit had the supervisor start her 30 times.)
+        // (A D2_RUN naming no command is said once and the normal run played: an exit had the supervisor start their 30 times.)
         if (options.Run is { Length: > 0 } unknown && command is null)
             log.Activity.Write(commands.RefusedForTheNormalRun(unknown));
 
@@ -123,7 +123,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         // (No pause before the start: it was for letting go of the mouse, and the game plays in the background, unfocused,
         // the mouse the user's; 3 s at every start and every swap, 19 December 2026.)
         Console.WriteLine($"Seed 0x{context.Seed:X8}, {context.Difficulty}. Starting; the game can stay in the background and unfocused, and you keep the mouse.");
-        // D2_HANG=<seconds>: she stands that long sending and logging nothing, to prove the watchers; debug only.
+        // D2_HANG=<seconds>: the character stands that long sending and logging nothing, to prove the watchers; debug only.
         if (options.HangSeconds is { } hangSeconds)
         {
             log.Reporter.Step = $"a hang provoked for {hangSeconds} s (D2_HANG)";
@@ -143,7 +143,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
                 await provider.GetRequiredService<IPointSpender>().SpendPointsAsync(cancellationToken: cancellationToken);
             else
             {
-                // Her corpse first, wherever an earlier run left it.
+                // Their corpse first, wherever an earlier run left it.
                 await provider.GetRequiredService<DeathRecovery>().RecoverAtStartAsync(cancellationToken: cancellationToken);
                 provider.GetRequiredService<CorpseRecovery>().RememberGear();
                 if (command is not ({ } script, { } scriptArguments))
@@ -173,7 +173,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         }
     }
 
-    // --plan: who she is, every activity of the run with its state, the quest log, the next pick and where she would level; 0.
+    // --plan: who the character is, every activity of the run with its state, the quest log, the next pick and where the character would level; 0.
     private static int PrintPlan(IServiceProvider provider, QuestRunner quests, MapContext context)
     {
         var (reader, levels, asked) = (provider.GetRequiredService<GameReader>(), provider.GetRequiredService<D2Dotnet.Data.GameDatabase>().Levels, provider.GetRequiredService<ActivityContext>());

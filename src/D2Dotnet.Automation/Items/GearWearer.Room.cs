@@ -9,14 +9,14 @@ namespace D2Dotnet.Automation.Items;
 public sealed partial class GearWearer
 {
     /// <summary>
-    /// What she wears that comes off when <paramref name="upgrade"/> goes on in place of <paramref name="replaced"/>: with it,
-    /// for a two-handed weapon her shield, and for a shield her two-handed weapon (the game puts that one in the bag by itself,
+    /// What the character wears that comes off when <paramref name="upgrade"/> goes on in place of <paramref name="replaced"/>: with it,
+    /// for a two-handed weapon their shield, and for a shield them two-handed weapon (the game puts that one in the bag by itself,
     /// and refuses the swap when it has no room there).
     /// </summary>
     /// <param name="rules">The gear rules: what slot each takes.</param>
     /// <param name="upgrade">What is put on.</param>
     /// <param name="replaced">What is in its slot, or null.</param>
-    /// <param name="equipped">What she wears.</param>
+    /// <param name="equipped">What the character wears.</param>
     public static IReadOnlyList<Item> ComesOff(GearEvaluator rules, Item upgrade, Item? replaced, IEnumerable<Item> equipped)
     {
         ArgumentNullException.ThrowIfNull(rules);
@@ -55,9 +55,9 @@ public sealed partial class GearWearer
         _group.Clear();
     }
 
-    // Room in the bag for what `room` asks: with too little, what she keeps goes to the stash, then the loot is sold, then the
+    // Room in the bag for what `room` asks: with too little, what the character keeps goes to the stash, then the loot is sold, then the
     // rest of the gear goes to the stash too; never the items of `swap`. False when there is still too little: nothing is put on.
-    // (14 December 2026: her two-handed Spirit made, two helms in the bag and no place for the shield: the game refused it.)
+    // (14 December 2026: them two-handed Spirit made, two helms in the bag and no place for the shield: the game refused it.)
     private async Task<bool> MakeRoomAsync(GameUi ui, IReadOnlyList<Item> swap, IReadOnlyList<Item> off, Func<bool> room, CancellationToken cancellationToken)
     {
         if (room())
@@ -73,7 +73,7 @@ public sealed partial class GearWearer
             await _bus.InvokeAsync(new SellLoot(), cancellationToken).ConfigureAwait(false);
             await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
-        // (Still too little: what else she carries parked in the stash for the swap, carried again after it.)
+        // (Still too little: what else the character carries parked in the stash for the swap, carried again after it.)
         if (!room())
             await _bus.InvokeAsync<bool>(new ParkInStash(off.Count == 0 ? swap : off, keep), cancellationToken).ConfigureAwait(false);
 

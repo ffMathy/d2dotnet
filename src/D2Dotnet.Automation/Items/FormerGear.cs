@@ -6,11 +6,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Items;
 
 /// <summary>
-/// The weapon, shield and runewords she wore and has just replaced: not sold but kept in the stash, one for each slot (the
-/// better one), until she has gained two levels with what took their place. The weighing may be wrong, or be put right, and
-/// what is kept is then worn again like any upgrade. (14 December 2026: her Leaf staff was sold the moment a dagger and a
-/// shield were weighed better; her monsters took 1.4 times the attacks from then on.) A
-/// runeword armour or helm worth less than half of what replaced it needs no such proof; a weapon or a shield always does (her
+/// The weapon, shield and runewords the character wore and has just replaced: not sold but kept in the stash, one for each slot (the
+/// better one), until the character has gained two levels with what took their place. The weighing may be wrong, or be put right, and
+/// what is kept is then worn again like any upgrade. (14 December 2026: their Leaf staff was sold the moment a dagger and a
+/// shield were weighed better; their monsters took 1.4 times the attacks from then on.) A
+/// runeword armour or helm worth less than half of what replaced it needs no such proof; a weapon or a shield always does (them
 /// two-rune wand was sold 17 seconds after the Spirit that was only a stopgap went on).
 /// </summary>
 /// <remarks>
@@ -31,9 +31,9 @@ public sealed partial class FormerGear
     private readonly ILogger _logger;
     private (string Of, List<Kept> Kept)? _kept;
 
-    /// <summary>The former gear of her that <paramref name="player"/> reads.</summary>
-    /// <param name="gear">The slots, and what an item is worth to her.</param>
-    /// <param name="player">Her: whose gear it is, and her level.</param>
+    /// <summary>The former gear of them that <paramref name="player"/> reads.</summary>
+    /// <param name="gear">The slots, and what an item is worth to them.</param>
+    /// <param name="player">Them: whose gear it is, and their level.</param>
     /// <param name="folder">The folder of the file; null: forgotten with the bot.</param>
     /// <param name="logger">The log lines.</param>
     public FormerGear(GearEvaluator gear, Func<MainPlayer> player, DataFolder? folder = null, ILogger<FormerGear>? logger = null)
@@ -44,9 +44,9 @@ public sealed partial class FormerGear
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>What she took off for <paramref name="on"/>: kept from now on, when it is a weapon, a shield or a runeword worth it.</summary>
+    /// <summary>What the character took off for <paramref name="on"/>: kept from now on, when it is a weapon, a shield or a runeword worth it.</summary>
     /// <param name="off">What came off.</param>
-    /// <param name="on">What she wears instead.</param>
+    /// <param name="on">What the character wears instead.</param>
     public void Replaced(IEnumerable<Item> off, Item on)
     {
         ArgumentNullException.ThrowIfNull(off);
@@ -68,11 +68,11 @@ public sealed partial class FormerGear
             kept.RemoveAll(k => k.Item == RunewordPlanner.Fingerprint(item));
             kept.Add(new Kept(slot, player.Level, worth, false, RunewordPlanner.Fingerprint(item)));
             Save(player, kept);
-            Log(_logger, $"The {item.Info?.Name ?? item.Class.ToString()} she wore is kept until she has gained {LevelsOfProof} levels without it.");
+            Log(_logger, $"The {item.Info?.Name ?? item.Class.ToString()} the character wore is kept until the character has gained {LevelsOfProof} levels without it.");
         }
     }
 
-    /// <summary>True for what she wore before and keeps for now: neither sold nor dropped.</summary>
+    /// <summary>True for what the character wore before and keeps for now: neither sold nor dropped.</summary>
     public bool Holds(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);

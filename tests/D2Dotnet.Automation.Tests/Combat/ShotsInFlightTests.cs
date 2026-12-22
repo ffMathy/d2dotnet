@@ -17,7 +17,7 @@ public sealed partial class FightEngineTests
     private static Gun Armed(CharacterClass who, SkillId skill, int points = 4)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Roles.Her = f.Roles.Her with
+        f.Roles.Character = f.Roles.Character with
         {
             Class = who,
             Stats = new StatList([new Stat(StatId.Life, 500), new Stat(StatId.MaxLife, 500), new Stat(StatId.Level, 65), new Stat(StatId.Mana, 500), new Stat(StatId.MaxMana, 500),
@@ -33,7 +33,7 @@ public sealed partial class FightEngineTests
     private static Monster Taking(Gun gun, SkillId skill, double casts, uint id, Point at)
     {
         var full = Left(Foe(id, at, MonsterId.Skeleton), 100);
-        var percent = (int)Math.Round(100 * casts * gun.On.DamageTo(gun.F.Roles.Her, skill, full) / gun.On.LifeLeft(gun.F.Roles.Her, full)!.Value);
+        var percent = (int)Math.Round(100 * casts * gun.On.DamageTo(gun.F.Roles.Character, skill, full) / gun.On.LifeLeft(gun.F.Roles.Character, full)!.Value);
         Assert.InRange(percent, 1, 100);
         return Left(full, percent);
     }
@@ -41,9 +41,9 @@ public sealed partial class FightEngineTests
     private static Missile Missile(Gun gun, SkillId skill, uint id, Point at) =>
         new() { Id = new UnitId(id), Class = 1, Name = gun.F.Data.SkillTraits.Find(skill)!.Missiles[0], Position = at, Velocity = 20 };
 
-    private static void Pay(Gun gun, int mana) => gun.F.Roles.Her = gun.F.Roles.Her with
+    private static void Pay(Gun gun, int mana) => gun.F.Roles.Character = gun.F.Roles.Character with
     {
-        Stats = new StatList([.. gun.F.Roles.Her.Stats.Where(s => s.Id != StatId.Mana), new Stat(StatId.Mana, (gun.F.Roles.Her.GetStat(StatId.Mana) ?? 0) - mana)]),
+        Stats = new StatList([.. gun.F.Roles.Character.Stats.Where(s => s.Id != StatId.Mana), new Stat(StatId.Mana, (gun.F.Roles.Character.GetStat(StatId.Mana) ?? 0) - mana)]),
     };
 
     [GoldenTheory]
@@ -56,28 +56,28 @@ public sealed partial class FightEngineTests
         var f = gun.F;
         var foe = Taking(gun, skill, 1.5, 1, new Point(125, 100));
         f.World.Monsters.Add(foe);
-        gun.Shots.Aimed(f.Roles.Her, skill, foe, foe.Position, starts: true);
-        gun.Shots.Look(f.Roles.Her);
-        Assert.False(gun.Shots.Enough(f.Roles.Her, foe)); // none has left
+        gun.Shots.Aimed(f.Roles.Character, skill, foe, foe.Position, starts: true);
+        gun.Shots.Look(f.Roles.Character);
+        Assert.False(gun.Shots.Enough(f.Roles.Character, foe)); // none has left
         f.World.Missiles.Add(Missile(gun, skill, 1, new Point(103, 100)));
-        gun.Shots.Look(f.Roles.Her);
-        Assert.Equal(gun.On.DamageTo(f.Roles.Her, skill, foe), gun.Shots.Expected(f.Roles.Her, foe), 3);
-        Assert.False(gun.Shots.Enough(f.Roles.Her, foe)); // it takes two
+        gun.Shots.Look(f.Roles.Character);
+        Assert.Equal(gun.On.DamageTo(f.Roles.Character, skill, foe), gun.Shots.Expected(f.Roles.Character, foe), 3);
+        Assert.False(gun.Shots.Enough(f.Roles.Character, foe)); // it takes two
         // The same missile, flown on, is no second shot.
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(300));
         f.World.Missiles[0] = Missile(gun, skill, 1, new Point(108, 100));
-        gun.Shots.Look(f.Roles.Her);
-        Assert.False(gun.Shots.Enough(f.Roles.Her, foe));
+        gun.Shots.Look(f.Roles.Character);
+        Assert.False(gun.Shots.Enough(f.Roles.Character, foe));
         f.World.Missiles.Add(Missile(gun, skill, 2, new Point(103, 100)));
-        gun.Shots.Look(f.Roles.Her);
-        Assert.True(gun.Shots.Enough(f.Roles.Her, foe));
+        gun.Shots.Look(f.Roles.Character);
+        Assert.True(gun.Shots.Enough(f.Roles.Character, foe));
         // Both gone and it stands there still: it is shot at again.
         f.World.Missiles.Clear();
-        gun.Shots.Look(f.Roles.Her);
+        gun.Shots.Look(f.Roles.Character);
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(100));
-        gun.Shots.Look(f.Roles.Her);
-        Assert.Equal(0, gun.Shots.Expected(f.Roles.Her, foe));
-        Assert.False(gun.Shots.Enough(f.Roles.Her, foe));
+        gun.Shots.Look(f.Roles.Character);
+        Assert.Equal(0, gun.Shots.Expected(f.Roles.Character, foe));
+        Assert.False(gun.Shots.Enough(f.Roles.Character, foe));
     }
 
     [GoldenFact]
@@ -87,42 +87,42 @@ public sealed partial class FightEngineTests
         var f = gun.F;
         var foe = Taking(gun, SkillId.FireBall, 1.5, 1, new Point(125, 100));
         f.World.Monsters.Add(foe);
-        var one = gun.On.DamageTo(f.Roles.Her, SkillId.FireBall, foe);
-        gun.Shots.Aimed(f.Roles.Her, SkillId.FireBall, foe, foe.Position, starts: true);
-        Pay(gun, (int)Math.Ceiling(f.Mana.ManaCostOf(f.Roles.Her, SkillId.FireBall)));
-        gun.Shots.Look(f.Roles.Her);
-        Assert.Equal(one, gun.Shots.Expected(f.Roles.Her, foe), 3);
+        var one = gun.On.DamageTo(f.Roles.Character, SkillId.FireBall, foe);
+        gun.Shots.Aimed(f.Roles.Character, SkillId.FireBall, foe, foe.Position, starts: true);
+        Pay(gun, (int)Math.Ceiling(f.Mana.ManaCostOf(f.Roles.Character, SkillId.FireBall)));
+        gun.Shots.Look(f.Roles.Character);
+        Assert.Equal(one, gun.Shots.Expected(f.Roles.Character, foe), 3);
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(80));
         f.World.Missiles.Add(Missile(gun, SkillId.FireBall, 1, new Point(103, 100)));
-        gun.Shots.Look(f.Roles.Her);
-        Assert.Equal(one, gun.Shots.Expected(f.Roles.Her, foe), 3);
+        gun.Shots.Look(f.Roles.Character);
+        Assert.Equal(one, gun.Shots.Expected(f.Roles.Character, foe), 3);
         // Mana spent on getting somewhere else is no shot.
         Pay(gun, 60);
-        f.Roles.Her = f.Roles.Her with { Position = new Point(80, 100) };
+        f.Roles.Character = f.Roles.Character with { Position = new Point(80, 100) };
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(280));
-        gun.Shots.Look(f.Roles.Her);
-        Assert.Equal(one, gun.Shots.Expected(f.Roles.Her, foe), 3);
+        gun.Shots.Look(f.Roles.Character);
+        Assert.Equal(one, gun.Shots.Expected(f.Roles.Character, foe), 3);
         // Still flying long after it should have hit: it went past.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(3));
-        gun.Shots.Look(f.Roles.Her);
-        Assert.Equal(0, gun.Shots.Expected(f.Roles.Her, foe));
+        gun.Shots.Look(f.Roles.Character);
+        Assert.Equal(0, gun.Shots.Expected(f.Roles.Character, foe));
     }
 
     [GoldenFact]
-    public void A_blast_coming_down_counts_for_who_stands_there_but_not_for_one_at_her()
+    public void A_blast_coming_down_counts_for_who_stands_there_but_not_for_one_at_them()
     {
         var gun = Armed(CharacterClass.Sorceress, SkillId.FireBall);
         var f = gun.F;
         var there = Taking(gun, SkillId.FireBall, 0.5, 1, new Point(120, 100));
         var gone = there with { Id = new UnitId(2), Position = new Point(128, 100) };
         gun.Blasts.Cast(SkillId.Meteor, there.Position);
-        Assert.True(gun.Shots.Enough(f.Roles.Her, there));
-        Assert.False(gun.Shots.Enough(f.Roles.Her, gone));
+        Assert.True(gun.Shots.Enough(f.Roles.Character, there));
+        Assert.False(gun.Shots.Enough(f.Roles.Character, gone));
         var close = there with { Id = new UnitId(3), Position = new Point(104, 100) };
         gun.Blasts.Cast(SkillId.Meteor, close.Position);
-        Assert.False(gun.Shots.Enough(f.Roles.Her, close));
+        Assert.False(gun.Shots.Enough(f.Roles.Character, close));
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(2.5));
-        Assert.False(gun.Shots.Enough(f.Roles.Her, there));
+        Assert.False(gun.Shots.Enough(f.Roles.Character, there));
     }
 
     // 302% of a Mauler's life was on its way in a Meteor it walked out from under (2026-12-14), and 100 to 105% of a Council Member's did not do.
@@ -140,18 +140,18 @@ public sealed partial class FightEngineTests
         off = off with { Position = new Point(120, 100) };
         motion.Read([off, stays]);
         gun.Blasts.Cast(SkillId.Meteor, off.Position);
-        Assert.True(shots.Enough(f.Roles.Her, stays));
-        Assert.False(shots.Enough(f.Roles.Her, off));
+        Assert.True(shots.Enough(f.Roles.Character, stays));
+        Assert.False(shots.Enough(f.Roles.Character, off));
         var just = Taking(gun, SkillId.FireBall, 0.99, 3, new Point(130, 100));
-        shots.Aimed(f.Roles.Her, SkillId.FireBall, just, just.Position, starts: true);
+        shots.Aimed(f.Roles.Character, SkillId.FireBall, just, just.Position, starts: true);
         f.World.Missiles.Add(Missile(gun, SkillId.FireBall, 1, new Point(103, 100)));
-        shots.Look(f.Roles.Her);
-        Assert.True(shots.Expected(f.Roles.Her, just) >= gun.On.LifeLeft(f.Roles.Her, just)!.Value * 0.95);
-        Assert.False(shots.Enough(f.Roles.Her, just));
+        shots.Look(f.Roles.Character);
+        Assert.True(shots.Expected(f.Roles.Character, just) >= gun.On.LifeLeft(f.Roles.Character, just)!.Value * 0.95);
+        Assert.False(shots.Enough(f.Roles.Character, just));
     }
 
     [GoldenFact]
-    public async Task With_enough_on_its_way_another_is_shot_at_and_with_none_about_she_waits_for_them()
+    public async Task With_enough_on_its_way_another_is_shot_at_and_with_none_about_the_character_waits_for_them()
     {
         var gun = Armed(CharacterClass.Sorceress, SkillId.FireBall);
         var f = gun.F;
@@ -160,32 +160,32 @@ public sealed partial class FightEngineTests
         var other = Left(Foe(2, new Point(112, 110), MonsterId.Skeleton), 100);
         f.World.Monsters.AddRange([foe, other]);
         Assert.Equal(TacticResult.Pass, await rule.TryAsync(f.Context(foe)));
-        gun.Shots.Aimed(f.Roles.Her, SkillId.FireBall, foe, foe.Position, starts: true);
+        gun.Shots.Aimed(f.Roles.Character, SkillId.FireBall, foe, foe.Position, starts: true);
         f.World.Missiles.Add(Missile(gun, SkillId.FireBall, 1, new Point(103, 100)));
         Assert.Equal(TacticVerdict.End, (await rule.TryAsync(f.Context(foe))).Verdict);
-        Assert.Equal(other, new SummonersFirstSelector(f.Monsters) { Shots = gun.Shots }.Next(f.Roles.Her, Open(), [foe, other]));
-        // Dead of it while she shot at the other: told, as the fight with it was over.
+        Assert.Equal(other, new SummonersFirstSelector(f.Monsters) { Shots = gun.Shots }.Next(f.Roles.Character, Open(), [foe, other]));
+        // Dead of it while the character shot at the other: told, as the fight with it was over.
         f.World.Missiles.Clear();
         f.World.Monsters.Remove(foe);
-        gun.Shots.Look(f.Roles.Her);
+        gun.Shots.Look(f.Roles.Character);
         Assert.Contains(f.Lines.Lines, l => l.StartsWith("Skeleton 1: killed after ", StringComparison.Ordinal));
         // Alone, it is waited for.
         f.World.Monsters.Clear();
         var last = foe with { Id = new UnitId(5) };
         f.World.Monsters.Add(last);
-        gun.Shots.Aimed(f.Roles.Her, SkillId.FireBall, last, last.Position, starts: true);
+        gun.Shots.Aimed(f.Roles.Character, SkillId.FireBall, last, last.Position, starts: true);
         f.World.Missiles.Add(Missile(gun, SkillId.FireBall, 9, new Point(103, 100)));
         Assert.Equal(TacticResult.Handled, await rule.TryAsync(f.Context(last)));
         // It lived: told too, and shot at again.
         f.World.Missiles.Clear();
         f.World.Monsters[0] = Left(last, 5);
-        gun.Shots.Look(f.Roles.Her);
+        gun.Shots.Look(f.Roles.Character);
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(100));
         Assert.Equal(TacticResult.Pass, await rule.TryAsync(f.Context(f.World.Monsters[0])));
         // (Told so only once its life has had the time to show what hit it: half of those told at once were dead a moment later.)
         Assert.DoesNotContain(f.Lines.Lines, l => l.Contains("lived through", StringComparison.Ordinal));
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(400));
-        gun.Shots.Look(f.Roles.Her);
+        gun.Shots.Look(f.Roles.Character);
         Assert.Contains(f.Lines.Lines, l => l.StartsWith("Skeleton 5 lived through what was to kill it", StringComparison.Ordinal)
             && l.Contains("FireBall: last seen 3 of 20 on its way, 17 from where it was aimed, 17 from its target, which is 0 from there", StringComparison.Ordinal));
     }
@@ -194,7 +194,7 @@ public sealed partial class FightEngineTests
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress, SkillId.FireBall, MonsterId.SlimePrince, 1)]
     [InlineData(CharacterClass.Amazon, SkillId.FireArrow, MonsterId.Skeleton, 2)]
-    public async Task One_her_shots_go_through_is_left_until_it_moves(CharacterClass who, SkillId skill, MonsterId kind, int shots)
+    public async Task One_their_shots_go_through_is_left_until_it_moves(CharacterClass who, SkillId skill, MonsterId kind, int shots)
     {
         var gun = Armed(who, skill, 20);
         var f = gun.F;
@@ -204,14 +204,14 @@ public sealed partial class FightEngineTests
         void Fly(uint id, int end)
         {
             f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
-            gun.Shots.Aimed(f.Roles.Her, skill, foe, foe.Position, starts: true);
+            gun.Shots.Aimed(f.Roles.Character, skill, foe, foe.Position, starts: true);
             f.World.Missiles.Add(Missile(gun, skill, id, new Point(103, 100)));
-            gun.Shots.Look(f.Roles.Her);
+            gun.Shots.Look(f.Roles.Character);
             f.World.Missiles[0] = Missile(gun, skill, id, new Point(end, 100));
-            gun.Shots.Look(f.Roles.Her);
+            gun.Shots.Look(f.Roles.Character);
             f.World.Missiles.Clear();
             f.Clock.Fake.Advance(TimeSpan.FromSeconds(3));
-            gun.Shots.Look(f.Roles.Her);
+            gun.Shots.Look(f.Roles.Character);
         }
 
         // Gone at it: it has hit, whatever the life says.
@@ -239,10 +239,10 @@ public sealed partial class FightEngineTests
         var foe = Left(Foe(1, new Point(112, 100), MonsterId.Skeleton), 100);
         f.World.Monsters.Add(foe);
         SkillId[] both = [SkillId.FireBall, SkillId.FireBolt];
-        Assert.Equal(SkillId.FireBall, plain.Best(f.Roles.Her, SkillId.FireBolt, foe, both));
+        Assert.Equal(SkillId.FireBall, plain.Best(f.Roles.Character, SkillId.FireBolt, foe, both));
         var on = new SkillOnTarget(f.Data, f.Monsters, () => Difficulty.Nightmare);
-        var economy = new SkillEconomy(on, f.Monsters, f.Mana) { OnItsWay = (her, m) => on.LifeLeft(her, m)!.Value * 0.99 };
-        Assert.Equal(SkillId.FireBolt, economy.Best(f.Roles.Her, SkillId.FireBall, foe, both));
+        var economy = new SkillEconomy(on, f.Monsters, f.Mana) { OnItsWay = (character, m) => on.LifeLeft(character, m)!.Value * 0.99 };
+        Assert.Equal(SkillId.FireBolt, economy.Best(f.Roles.Character, SkillId.FireBall, foe, both));
     }
 
     // "The one that's emitting frozen bolts must be of a separate type" (2026-12-14): frozenorb and frozenorbbolt are.
@@ -256,27 +256,27 @@ public sealed partial class FightEngineTests
         var beside = foe with { Id = new UnitId(2), Position = new Point(110, 104) };
         var far = foe with { Id = new UnitId(3), Position = new Point(150, 100) };
         f.World.Monsters.AddRange([foe, beside, far]);
-        gun.Shots.Aimed(f.Roles.Her, SkillId.FrozenOrb, foe, foe.Position, starts: true);
+        gun.Shots.Aimed(f.Roles.Character, SkillId.FrozenOrb, foe, foe.Position, starts: true);
         f.World.Missiles.Add(Missile(gun, SkillId.FrozenOrb, 1, new Point(101, 100)));
-        gun.Shots.Look(f.Roles.Her);
-        var bolt = gun.On.DamageOfAHit(f.Roles.Her, SkillId.FrozenOrb, foe);
-        var whole = gun.Shots.Expected(f.Roles.Her, foe);
-        Assert.Equal(gun.On.DamageTo(f.Roles.Her, SkillId.FrozenOrb, foe), whole, 3);
+        gun.Shots.Look(f.Roles.Character);
+        var bolt = gun.On.DamageOfAHit(f.Roles.Character, SkillId.FrozenOrb, foe);
+        var whole = gun.Shots.Expected(f.Roles.Character, foe);
+        Assert.Equal(gun.On.DamageTo(f.Roles.Character, SkillId.FrozenOrb, foe), whole, 3);
         Assert.InRange(whole / bolt, 4, 12);
-        Assert.InRange(gun.Shots.Expected(f.Roles.Her, beside) / bolt, 2, 8);
-        Assert.Equal(0, gun.Shots.Expected(f.Roles.Her, far));
+        Assert.InRange(gun.Shots.Expected(f.Roles.Character, beside) / bolt, 2, 8);
+        Assert.Equal(0, gun.Shots.Expected(f.Roles.Character, far));
         // Less and less is to come as it flies; its bolts beside it are no second Orb.
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(800));
         f.World.Missiles[0] = Missile(gun, SkillId.FrozenOrb, 1, new Point(109, 100));
         f.World.Missiles.Add(new Missile { Id = new UnitId(2), Class = 2, Name = "frozenorbbolt", Position = new Point(103, 100), Velocity = 18 });
-        gun.Shots.Look(f.Roles.Her);
-        Assert.InRange(gun.Shots.Expected(f.Roles.Her, foe), bolt * 0.5, whole - 1);
+        gun.Shots.Look(f.Roles.Character);
+        Assert.InRange(gun.Shots.Expected(f.Roles.Character, foe), bolt * 0.5, whole - 1);
         // Burst early on a wall: what it had not sent out never comes, and soon nothing does.
         f.World.Missiles.Clear();
-        gun.Shots.Look(f.Roles.Her);
-        Assert.True(gun.Shots.Expected(f.Roles.Her, foe) > 0);
+        gun.Shots.Look(f.Roles.Character);
+        Assert.True(gun.Shots.Expected(f.Roles.Character, foe) > 0);
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.1));
-        gun.Shots.Look(f.Roles.Her);
-        Assert.Equal(0, gun.Shots.Expected(f.Roles.Her, foe));
+        gun.Shots.Look(f.Roles.Character);
+        Assert.Equal(0, gun.Shots.Expected(f.Roles.Character, foe));
     }
 }

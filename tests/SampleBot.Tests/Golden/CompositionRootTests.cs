@@ -32,7 +32,7 @@ public sealed class CompositionRootTests
         // (Disposed asynchronously: the commands' bus is among what is made, and stops only so.)
         await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         var failed = new List<string>();
-        // (The scoped ones, the class's profile, from the scope of the game she is in.)
+        // (The scoped ones, the class's profile, from the scope of the game the character is in.)
         var current = provider.GetRequiredService<CurrentGame>();
         current.OpenGameScope();
         Assert.NotNull(current.Profile);
@@ -113,7 +113,7 @@ public sealed class CompositionRootTests
     public async Task The_watchers_are_the_survival_watch_the_watchdog_the_hang_probe_the_idle_log_and_the_trail()
     {
         await using var provider = GoldenServices.RegistrationsAt(GoldenMoments.All[0]).AddGameWatchers().AddProofTrail(o => o.Enabled = true).BuildServiceProvider();
-        // (The survival watch first: its own thread looks at her life while the flow is busy, cfcfbab3.)
+        // (The survival watch first: its own thread looks at their life while the flow is busy, cfcfbab3.)
         Assert.Equal([typeof(D2Dotnet.Automation.Survival.SurvivalWatch), typeof(Watchdog), typeof(HangProbe), typeof(IdleMonitor), typeof(ProofTrailWatcher)],
             provider.GetRequiredService<GameWatchers>().Watchers.Select(w => w.GetType()));
         var options = provider.GetRequiredService<ProofTrailOptions>();

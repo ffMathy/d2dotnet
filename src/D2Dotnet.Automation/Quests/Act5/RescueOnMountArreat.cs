@@ -52,7 +52,7 @@ public sealed class RescueOnMountArreat : QuestActivity
             cages.Remove(cage);
             q.Log($"Rescue on Mount Arreat: to the cage at {cage} ({cages.Count} left after it).");
             await bot.GoToAsync(cage, arriveWithin: 8, "a cage of the Barbarians", cancellationToken: cancellationToken).ConfigureAwait(false);
-            // Its guards first: a cage opened among them is a fight with her back to the bars.
+            // Its guards first: a cage opened among them is a fight with them back to the bars.
             await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
             var near = bot.ReadObjects().Where(o => o.Class == ObjectId.CagedWussie && o.IsSelectable && o.Position.DistanceTo(cage) <= 12).ToList();
             foreach (var each in near)

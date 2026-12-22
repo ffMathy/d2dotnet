@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Items.Packing;
 internal readonly record struct ItemMove(Item Item, (int X, int Y) To);
 
 /// <summary>
-/// Her bag and her stash's pages packed (<see cref="GridPacker"/>) for the sizes of what she finds: where an item goes, what
+/// Their bag and their stash's pages packed (<see cref="GridPacker"/>) for the sizes of what the character finds: where an item goes, what
 /// is moved to make room for it, and what is worth moving for room alone. The cube and the tomes keep to the bag's right edge.
 /// </summary>
 internal static class ItemPacking
@@ -87,7 +87,7 @@ internal static class ItemPacking
     private static FindSizes Sizes(string grid)
     {
         using var file = typeof(ItemPacking).Assembly.GetManifestResourceStream("D2Dotnet.Automation.Items.Packing.find-sizes.csv")
-            ?? throw new InvalidOperationException("The sizes of her finds are missing from the assembly.");
+            ?? throw new InvalidOperationException("The sizes of their finds are missing from the assembly.");
         using var reader = new StreamReader(file);
         var sizes = new List<(int, int, int)>();
         while (reader.ReadLine() is { } line)

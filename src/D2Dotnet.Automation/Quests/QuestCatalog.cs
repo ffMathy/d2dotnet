@@ -18,7 +18,7 @@ namespace D2Dotnet.Automation.Quests;
 // GameAgent read it. Departures from section 9's sketch, and why: one list for every difficulty (the bot does every quest
 // on each, so ForDifficulty gives the same list whatever the difficulty); the respec, the rewards and the waypoints keep
 // their places in the acts' lists (after the Den of Evil, at each act's end) instead of coming first, since the selector
-// takes the first that is due and moving them would change what she does next.
+// takes the first that is due and moving them would change what the character does next.
 
 /// <summary>Which quests a goal asks for.</summary>
 public enum QuestScope
@@ -31,13 +31,13 @@ public enum QuestScope
 }
 
 /// <summary>
-/// Every quest and errand the bot knows, in the order she does them: the acts one after another (the Den of Evil ... the
+/// Every quest and errand the bot knows, in the order the character does them: the acts one after another (the Den of Evil ... the
 /// Eve of Destruction), and the way on to the next difficulty.
 /// </summary>
 public sealed class QuestCatalog
 {
     // The quests that open the way on: each act's boss and what leads to it (the Horadric Staff and its pieces, the
-    // Summoner and his sanctuary, Khalim's Will, the council that guards the orb). The rest are side quests.
+    // Summoner and their sanctuary, Khalim's Will, the council that guards the orb). The rest are side quests.
     private static readonly FrozenSet<QuestId> Required =
     new HashSet<QuestId>([
         QuestId.Act1SistersToTheSlaughter,
@@ -51,7 +51,7 @@ public sealed class QuestCatalog
     private readonly Dictionary<QuestScope, NextDifficulty> _next = [];
 
     /// <summary>
-    /// A catalogue of <paramref name="activities"/>, in the order she does them; the next difficulty through
+    /// A catalogue of <paramref name="activities"/>, in the order the character does them; the next difficulty through
     /// <paramref name="services"/>.
     /// </summary>
     public QuestCatalog(IReadOnlyList<IActivity> activities, QuestServices services)
@@ -75,13 +75,13 @@ public sealed class QuestCatalog
             .. Act5Quests.All(services, items),
         ], services);
 
-    /// <summary>Every quest and errand, in the order she does them.</summary>
+    /// <summary>Every quest and errand, in the order the character does them.</summary>
     public IReadOnlyList<IActivity> All { get; }
 
     /// <summary>The errands that take the quests' rewards, an act each, in order.</summary>
     public IReadOnlyList<IActivity> Rewards => All.OfType<RewardsActivity>().ToList();
 
-    /// <summary>The difficulty she plays now.</summary>
+    /// <summary>The difficulty the character plays now.</summary>
     public Difficulty Difficulty => _services.Difficulty;
 
     /// <summary>True for a quest that opens the way on (an act boss, or what leads to one).</summary>

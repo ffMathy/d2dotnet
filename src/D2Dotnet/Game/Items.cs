@@ -239,8 +239,8 @@ public sealed record Item
     public bool IsPotion => IsHealingPotion || IsManaPotion || IsRejuvenationPotion;
 
     /// <summary>
-    /// True for what she has to use: in her bag, her own stash or its stacks, or on the shared stash's pages (offline, all
-    /// of the account's characters reach those). Not what she wears, her belt, a shop's or the ground's.
+    /// True for what the character has to use: in their bag, their own stash or its stacks, or on the shared stash's pages (offline, all
+    /// of the account's characters reach those). Not what the character wears, their belt, a shop's or the ground's.
     /// </summary>
     public bool IsOwned => Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash or ItemLocation.SharedStash;
 
@@ -340,7 +340,7 @@ public sealed record Inventory
     /// </summary>
     /// <param name="item">An item, most often one on the ground.</param>
     // (Brakka clicked a second Wirt's Leg nine times at Wirt's body in every Tristram game, run3661 21:04:56-21:05:01,
-    // 19 December 2026: the game refused each, his own leg in his bag.)
+    // 19 December 2026: the game refused each, their own leg in their bag.)
     public bool HoldsAnother(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);

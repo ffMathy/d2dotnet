@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Farming;
 public sealed class FarmRoles
 {
     /// <summary>The roles every farm run asks.</summary>
-    /// <param name="reader">Her, her gold and the monsters as the memory has them (no safe point).</param>
+    /// <param name="reader">Them, their gold and the monsters as the memory has them (no safe point).</param>
     /// <param name="act">The act's map: the difficulty played and which act it is.</param>
     /// <param name="traveler">The travel, and the act's town.</param>
     /// <param name="explorer">The level explored.</param>
@@ -37,7 +37,7 @@ public sealed class FarmRoles
     /// <summary>The commands' bus: the journeys, the exploring and the pick-up are sent on it.</summary>
     public required Wolverine.IMessageBus Bus { get; init; }
 
-    /// <summary>Her, her gold and the monsters as the memory has them (no safe point).</summary>
+    /// <summary>Them, their gold and the monsters as the memory has them (no safe point).</summary>
     public GameReader Reader { get; }
 
     /// <summary>The act's map: the difficulty played and which act it is.</summary>

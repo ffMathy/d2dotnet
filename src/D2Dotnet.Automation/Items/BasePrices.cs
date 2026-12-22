@@ -3,11 +3,11 @@ using D2Dotnet.Data;
 namespace D2Dotnet.Automation.Items;
 
 /// <summary>
-/// What a runeword's base may cost: what the runeword is worth to her, never a share of her purse; and about what a shop
-/// asks for one, to know beforehand whether her gold reaches.
+/// What a runeword's base may cost: what the runeword is worth to them, never a share of their purse; and about what a shop
+/// asks for one, to know beforehand whether their gold reaches.
 /// </summary>
-// (Until 2026-12-14 a base had to fit in 15% of her gold like any other find, and a round of the shops asked for 5,000 of
-// that: 33,334 gold, for a Broad Sword of about 1,000 that makes a Spirit. With 27,000 she went without and said nothing.)
+// (Until 2026-12-14 a base had to fit in 15% of their gold like any other find, and a round of the shops asked for 5,000 of
+// that: 33,334 gold, for a Broad Sword of about 1,000 that makes a Spirit. With 27,000 the character went without and said nothing.)
 public static class BasePrices
 {
     /// <summary>
@@ -16,7 +16,7 @@ public static class BasePrices
     /// </summary>
     public const int GoldPerPoint = 100;
 
-    /// <summary>The gain from which a base is worth its own trip, and gold farmed for it: 30, some 5% of her life.</summary>
+    /// <summary>The gain from which a base is worth its own trip, and gold farmed for it: 30, some 5% of their life.</summary>
     public const double ClearlyBetter = 30;
 
     // The prices paid in runs 262 to 2687 (a Gnarled Staff of 766 in the tables for 689 to 1,762, a Spetum of 1,672 for 1,505

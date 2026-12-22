@@ -8,7 +8,7 @@ public class GearValueTests
 
     private static Item Gear(params Stat[] stats) => new() { Id = new UnitId(++_ids), IsIdentified = true, Stats = new StatList(stats) };
 
-    // A fire Sorceress: Meteor and Fire Ball maxed, Teleport one point; her fire spells are skill tab 3.
+    // A fire Sorceress: Meteor and Fire Ball maxed, Teleport one point; their fire spells are skill tab 3.
     private static readonly GearNeeds FireSorceress = new()
     {
         Class = CharacterClass.Sorceress,
@@ -35,7 +35,7 @@ public class GearValueTests
     [Fact]
     public void Resistance_TheDifficultysPenalty_CountsAgainstIt()
     {
-        // At 75 lightning from gear: worth nothing more in Normal, but in Hell (-100) she is at -25 and wants it all.
+        // At 75 lightning from gear: worth nothing more in Normal, but in Hell (-100) the character is at -25 and wants it all.
         var worn = new List<Item> { Gear(new Stat(StatId.LightningResist, 75)) };
         var more = Gear(new Stat(StatId.LightningResist, 30));
         var hell = FireSorceress with { Difficulty = Difficulty.Hell };
@@ -45,7 +45,7 @@ public class GearValueTests
     }
 
     [Fact]
-    public void SingleSkill_CountsOnlyForSkillsSheUses()
+    public void SingleSkill_CountsOnlyForSkillsTheCharacterUses()
     {
         var iceBolt = Gear(new Stat(StatId.SingleSkill, 3, (ushort)SkillId.IceBolt));
         var meteor = Gear(new Stat(StatId.SingleSkill, 3, (ushort)SkillId.Meteor));
@@ -55,7 +55,7 @@ public class GearValueTests
     }
 
     [Fact]
-    public void SkillTab_CountsOnlyForHerPage()
+    public void SkillTab_CountsOnlyForOwnPage()
     {
         var fire = Gear(new Stat(StatId.AddSkillTab, 2, 3));
         var cold = Gear(new Stat(StatId.AddSkillTab, 2, 5));
@@ -65,12 +65,12 @@ public class GearValueTests
     }
 
     [Fact]
-    public void ClassSkills_CountForEverySkillSheUses_NotForAnotherClass()
+    public void ClassSkills_CountForEverySkillTheCharacterUses_NotForAnotherClass()
     {
-        var hers = Gear(new Stat(StatId.AddClassSkills, 1, (ushort)CharacterClass.Sorceress));
+        var character = Gear(new Stat(StatId.AddClassSkills, 1, (ushort)CharacterClass.Sorceress));
         var paladins = Gear(new Stat(StatId.AddClassSkills, 1, (ushort)CharacterClass.Paladin));
 
-        Assert.Equal(25, GearValue.Alone(hers, FireSorceress));
+        Assert.Equal(25, GearValue.Alone(character, FireSorceress));
         Assert.Equal(0, GearValue.Alone(paladins, FireSorceress));
     }
 
@@ -98,9 +98,9 @@ public class GearValueTests
     }
 
     [Fact]
-    public void ElementSkills_CountAsHerElementsPage_NotEverySkill()
+    public void ElementSkills_CountAsOwnElementsPage_NotEverySkill()
     {
-        // +3 to Fire Skills: three levels of her fire spells (25 a level), not of Teleport too.
+        // +3 to Fire Skills: three levels of their fire spells (25 a level), not of Teleport too.
         Assert.Equal(75, GearValue.Alone(Gear(new Stat(StatId.FireSkills, 3, 1)), FireSorceress));
         Assert.Equal(0, GearValue.Alone(Gear(new Stat(StatId.FireSkills, 3, 1)), FireSorceress with { SpellElement = Element.Cold }));
     }

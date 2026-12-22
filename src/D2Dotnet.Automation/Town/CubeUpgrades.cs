@@ -36,7 +36,7 @@ public sealed partial class CubeUpgrades
     /// <summary>The crafts worth making, whose perfect gem is made up to; null: none is.</summary>
     public Items.CraftPlanner? Crafts { get; init; }
 
-    /// <summary>What she wants now: the runes of a runeword aimed at are left. Null: <see cref="Reserve"/> of each alone.</summary>
+    /// <summary>What the character wants now: the runes of a runeword aimed at are left. Null: <see cref="Reserve"/> of each alone.</summary>
     public Items.IWishList? Wishes { get; init; }
 
     private readonly GameReader _reader;
@@ -49,7 +49,7 @@ public sealed partial class CubeUpgrades
     /// <param name="reader">The runes and gems carried and stashed.</param>
     /// <param name="cube">The Horadric Cube.</param>
     /// <param name="bus">The commands' bus, to take the inputs out of the stash.</param>
-    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="roles">The roles that were the SampleBot's (them, the town, what the character carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
     public CubeUpgrades(GameReader reader, ITransmuter cube, Wolverine.IMessageBus bus, TownServiceRoles roles, ILogger<CubeUpgrades>? logger = null)
     {
@@ -68,8 +68,8 @@ public sealed partial class CubeUpgrades
     public static int StashFreeCells(IEnumerable<Item> items) =>
         100 - items.Where(i => i.Location == ItemLocation.Stash).Sum(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1));
 
-    /// <summary>The free cells of all the stash's pages, her own and the shared ones.</summary>
-    /// <param name="inventory">All she has.</param>
+    /// <summary>The free cells of all the stash's pages, their own and the shared ones.</summary>
+    /// <param name="inventory">All the character has.</param>
     public static int FreeCells(Inventory inventory)
     {
         ArgumentNullException.ThrowIfNull(inventory);
@@ -78,11 +78,11 @@ public sealed partial class CubeUpgrades
     }
 
     /// <summary>
-    /// Whether combining runes and gems makes room she lacks: fewer than <see cref="FullBelow"/> cells free on all the pages
+    /// Whether combining runes and gems makes room the character lacks: fewer than <see cref="FullBelow"/> cells free on all the pages
     /// together, and a rune or a gem on one of them. (Those on the stash's own tabs for them take no cell: 17 seconds at the
     /// cube with 272 cells free on the shared pages and no rune on any page; run 2712, 20:49:49 on 14 December 2026.)
     /// </summary>
-    /// <param name="inventory">All she has.</param>
+    /// <param name="inventory">All the character has.</param>
     public static bool IsCrowded(Inventory inventory) => FreeCells(inventory) < FullBelow
         && inventory.Items.Any(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && Recipes.Any(r => r.Main == i.Class));
 

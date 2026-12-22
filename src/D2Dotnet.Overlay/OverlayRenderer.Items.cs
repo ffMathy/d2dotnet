@@ -7,7 +7,7 @@ using D2Dotnet.Data;
 
 namespace D2Dotnet.Overlay;
 
-// Her items as pictures where the game's inventory has them (the ItemsView says where), and the game's tooltip of the one
+// Their items as pictures where the game's inventory has them (the ItemsView says where), and the game's tooltip of the one
 // the user's pointer is on. The parts are drawn once into pictures that are only copied each frame, until something on
 // them, the window or the room for them changes; the tooltip likewise.
 public sealed partial class OverlayRenderer
@@ -148,7 +148,7 @@ public sealed partial class OverlayRenderer
     {
         using (var head = new SolidBrush(Color.FromArgb(190, 12, 10, 8)))
             g.FillRectangle(head, box.X, box.Y, box.Width, view.Row);
-        Write(g, panel switch { ItemPanel.Bag => "In her bag (not worn)", ItemPanel.Mercenary => "Worn by the mercenary", _ => "Worn by her" }, gold, box.X + 6, box.Y, view.Zoom);
+        Write(g, panel switch { ItemPanel.Bag => "In their bag (not worn)", ItemPanel.Mercenary => "Worn by the mercenary", _ => "Worn by them" }, gold, box.X + 6, box.Y, view.Zoom);
         var part = ItemsView.InGame(panel);
         var room = view.Place(panel, part);
         if (Art?.Of(panel == ItemPanel.Mercenary ? "panel/hireling/hirelingpanel" : "panel/inventory/background") is { } ground)
@@ -258,7 +258,7 @@ public sealed partial class OverlayRenderer
             g.FillRectangle(ground, box);
         using (var edge = new Pen(Lines))
             g.DrawRectangle(edge, box.X, box.Y, box.Width - 1, box.Height - 1);
-        Write(g, "What she is after", gold, box.X + 6 * view.Zoom, box.Y + 3 * view.Zoom, view.Zoom);
+        Write(g, "What the character is after", gold, box.X + 6 * view.Zoom, box.Y + 3 * view.Zoom, view.Zoom);
         foreach (var row in view.Wishes)
         {
             foreach (var (at, text) in row.Name)
@@ -297,7 +297,7 @@ public sealed partial class OverlayRenderer
                 foreach (var piece in made.Pieces)
                 {
                     using var brush = new SolidBrush(piece.Ink);
-                    _letters.Draw(ink, Say(piece.Text), brush, piece.X, piece.Y, made.Em);
+                    _letters.Draw(ink, piece.Text, brush, piece.X, piece.Y, made.Em);
                 }
             }
 
@@ -317,8 +317,8 @@ public sealed partial class OverlayRenderer
         using var font = new Font(_small.FontFamily, _small.Size * zoom, _small.Style, GraphicsUnit.Pixel);
         using var shade = new SolidBrush(Color.FromArgb(220, 0, 0, 0));
         using var ink = new SolidBrush(colour);
-        g.DrawString(Say(text), font, shade, x + 1, y + 1, StringFormat.GenericTypographic);
-        g.DrawString(Say(text), font, ink, x, y, StringFormat.GenericTypographic);
+        g.DrawString(text, font, shade, x + 1, y + 1, StringFormat.GenericTypographic);
+        g.DrawString(text, font, ink, x, y, StringFormat.GenericTypographic);
     }
 
     private float WidthOf(string text)

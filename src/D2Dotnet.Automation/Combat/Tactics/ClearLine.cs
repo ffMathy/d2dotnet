@@ -35,7 +35,7 @@ public sealed class ClearLine : IFightTactic
     private readonly ILogger _logger;
 
     /// <summary>Clears the line to the target.</summary>
-    /// <param name="monsters">The enemies near her, and the one in the way.</param>
+    /// <param name="monsters">The enemies near them, and the one in the way.</param>
     /// <param name="positioning">The way to a clear shot.</param>
     /// <param name="attack">The class's attack (and whether it stops at the first hit).</param>
     /// <param name="walk">The walk.</param>
@@ -70,8 +70,8 @@ public sealed class ClearLine : IFightTactic
         // Another monster in the line (Blood Raven's zombies, a shaman's Fallen): a bolt would hit it instead. Step
         // to where the line is free; with no such place near, or after a few tries, clear the way by hitting the
         // one in front.
-        // (Only for a target that matters more than the one in front, or when that one takes no harm from her: one plain
-        // monster is as good as the next. In the Chaos Sanctuary, 2026-12-14, she stepped about 15 times in 80 s for a
+        // (Only for a target that matters more than the one in front, or when that one takes no harm from them: one plain
+        // monster is as good as the next. In the Chaos Sanctuary, 2026-12-14, the character stepped about 15 times in 80 s for a
         // line past one plain monster to another behind it, not casting, the pack closing in.)
         if (_attack.StopsAtFirstHit(player, monster)
             && _monsters.Enemies(player.Position, 40).ToList() is var around
@@ -86,10 +86,10 @@ public sealed class ClearLine : IFightTactic
                 return TacticResult.Handled;
             }
 
-            // (Never one that none of her attacks hurts: the Chaos Sanctuary, 2026-12-14 12:10:01, the staff at a Doom Knight, 3 s
-            // in the middle of his pack, 69% life to 58%. Another target, or on.)
+            // (Never one that none of their attacks hurts: the Chaos Sanctuary, 2026-12-14 12:10:01, the staff at a Doom Knight, 3 s
+            // in the middle of their pack, 69% life to 58%. Another target, or on.)
             if (_monsters.IsImmune(player, blocker))
-                return TacticResult.End("one she cannot hurt in the way");
+                return TacticResult.End("one the character cannot hurt in the way");
 
             session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
             await _attack.AttackAsync(player, blocker, cancellationToken: cancellationToken).ConfigureAwait(false);

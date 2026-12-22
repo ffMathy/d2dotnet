@@ -11,13 +11,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// Her mercenary below half his life in the middle of a pack: she teleports clear of them all, which takes him along (the
-/// game puts him beside her where she lands), and the fight starts anew from there.
+/// Their mercenary below half their life in the middle of a pack: the character teleports clear of them all, which takes them along (the
+/// game puts them beside them where the character lands), and the fight starts anew from there.
 /// </summary>
-// (The Chaos Sanctuary, 2026-12-14, 12:24:46: one monster near her, eleven Doom Knights round him; he fell from 45% to nothing
-// in 4 s while she shot from afar and walked to a shrine. Every such death is 30,720 gold at her level. Maxroll's mercenary guide: her
-// Teleport takes him to where she lands; by players' reports a very short one does not call off one already fighting, so the
-// hop goes the farthest there is, and the line says where he was after it.)
+// (The Chaos Sanctuary, 2026-12-14, 12:24:46: one monster near them, eleven Doom Knights round them; they fell from 45% to nothing
+// in 4 s while the character shot from afar and walked to a shrine. Every such death is 30,720 gold at their level. Maxroll's mercenary guide: them
+// Teleport takes them to where the character lands; by players' reports a very short one does not call off one already fighting, so the
+// hop goes the farthest there is, and the line says where they were after it.)
 public sealed class MercenaryRescue : IFightTactic
 {
     private StepScope? _steps;
@@ -25,10 +25,10 @@ public sealed class MercenaryRescue : IFightTactic
     /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
-    /// <summary>The life (percent) he is taken out below, how many round him are a pack, and how near they count.</summary>
+    /// <summary>The life (percent) they are taken out below, how many round them are a pack, and how near they count.</summary>
     public const int Below = 50, Pack = 4, Round = 8;
 
-    // Beside her after the hop, and the time between two hops; longer after one that left him where he was.
+    // Beside them after the hop, and the time between two hops; longer after one that left them where they were.
     private const int Beside = 10;
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(4), AfterLeft = TimeSpan.FromSeconds(20);
 
@@ -42,15 +42,15 @@ public sealed class MercenaryRescue : IFightTactic
     private readonly WalkedGround? _walked;
     private DateTime _notBefore = DateTime.MinValue;
 
-    /// <summary>Takes him along through <paramref name="movement"/>.</summary>
+    /// <summary>Takes them along through <paramref name="movement"/>.</summary>
     /// <param name="reader">The mercenary.</param>
-    /// <param name="monsters">The enemies round him and her.</param>
+    /// <param name="monsters">The enemies round them and them.</param>
     /// <param name="movement">The hop.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The time between two hops.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="casts">Where a cast reaches in the window, if known.</param>
-    /// <param name="walked">Where she has been, if noted: a landing there before any other.</param>
+    /// <param name="walked">Where the character has been, if noted: a landing there before any other.</param>
     public MercenaryRescue(GameReader reader, MonsterQueries monsters, IMovement movement, IActivityReporter reporter, IGameClock clock, ILogger? logger = null,
         TeleportPlanner? casts = null, WalkedGround? walked = null)
     {
@@ -80,14 +80,14 @@ public sealed class MercenaryRescue : IFightTactic
                 _walked is null ? null : p => _walked.Since(player.Area, p)) is not { } to)
             return TacticResult.Pass;
         _notBefore = now + Between;
-        await Steps.MarkAsync($"teleporting her mercenary out of {pack} monsters round him", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"teleporting their mercenary out of {pack} monsters round them", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
         var off = Mercenary() is { } after ? after.Position.DistanceTo(to) : (double?)null;
         if (off is not <= Beside)
             _notBefore = now + AfterLeft;
-        CombatLog.Line(_logger, $"Teleported out for the mercenary (his life {mercenary.LifePercent}%, {pack} monsters round him): "
-                                + (off is { } steps ? steps <= Beside ? "he came along." : $"he is {steps:0} steps from her still." : "he is out of sight."));
+        CombatLog.Line(_logger, $"Teleported out for the mercenary (their life {mercenary.LifePercent}%, {pack} monsters round them): "
+                                + (off is { } steps ? steps <= Beside ? "they came along." : $"they are {steps:0} steps from them still." : "they are out of sight."));
         return TacticResult.End("the mercenary out of the pack");
     }
 

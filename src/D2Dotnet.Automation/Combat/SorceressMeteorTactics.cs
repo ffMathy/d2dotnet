@@ -7,14 +7,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 // Stage 36 of the architecture's migration: the Meteor of the SampleBot's ClassCombat (Combat.cs), moved verbatim with its
-// comments: MeteorFits (the choice's rule, here Allows), MeteorOnHerself and MeteorAtMercenary (before the aim of each
+// comments: MeteorFits (the choice's rule, here Allows), MeteorOnCharacter and MeteorAtMercenary (before the aim of each
 // attack, here BeforeAttack), MeteorAt (ICombat.MeteorAt, the walk's Meteor where a teleport lands: here the IPackOpener),
 // CastMeteor. The motion tracker is the attack's (SkillTableAttack.Motion), as ClassCombat held one for
 // both. The times are the clock's (the system's in the bot, so the same as DateTime.UtcNow).
 // (Stage 62: BeforeAttackAsync and OpenOnPackAsync, the Meteor's select and its wait for the cast awaited.)
 // (Stage 69, step 6: the ILegacyAttack seam retired: the aim is the IScreenAim's, the key that selected nothing the
 // SkillKeyBinder's, as the bot forwarded them.)
-// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether she has a skill's mana is the
+// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether the character has a skill's mana is the
 // SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>
@@ -41,13 +41,13 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     /// <summary>Where the game casts a Meteor at all (null: anywhere).</summary>
     public SpotLine? Line { get; init; }
 
-    /// <summary>Where each cast is aimed is told through it (the overlay's lines to her targets); none: not told.</summary>
+    /// <summary>Where each cast is aimed is told through it (the overlay's lines to their targets); none: not told.</summary>
     public AttackAims? Aims { get; init; }
 
     /// <summary>The Meteor's rules.</summary>
-    /// <param name="monsters">The monsters near her and their fire resistance.</param>
-    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
-    /// <param name="mana">Whether she has a skill's mana.</param>
+    /// <param name="monsters">The monsters near them and their fire resistance.</param>
+    /// <param name="player">Them, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="mana">Whether the character has a skill's mana.</param>
     /// <param name="aim">The aim.</param>
     /// <param name="keys">Binds the keys again when one did not select its skill.</param>
     /// <param name="caster">The Meteor selected by its key.</param>
@@ -137,11 +137,11 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     }
 
     /// <inheritdoc/>
-    /// <remarks>Nothing: the Meteor at her own feet and on her mercenary's spot are the <see cref="CrowdBlast"/>'s.</remarks>
+    /// <remarks>Nothing: the Meteor at their own feet and on their mercenary's spot are the <see cref="CrowdBlast"/>'s.</remarks>
     public Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default) => Task.FromResult(false);
 
     /// <inheritdoc/>
-    /// <remarks>A Meteor at the spot (a pack where a teleport would land), when she has it; false when none was cast.</remarks>
+    /// <remarks>A Meteor at the spot (a pack where a teleport would land), when the character has it; false when none was cast.</remarks>
     public async Task<bool> OpenOnPackAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);

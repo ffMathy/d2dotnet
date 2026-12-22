@@ -17,13 +17,13 @@ namespace D2Dotnet.Data;
 /// </remarks>
 public sealed class MonsterExperience
 {
-    // What is left of 256 for a monster 5 levels below her and less, 6, 7, 8, 9, and 10 and more.
+    // What is left of 256 for a monster 5 levels below them and less, 6, 7, 8, 9, and 10 and more.
     private static readonly ImmutableArray<int> Below = [256, 207, 159, 110, 61, 13];
 
-    // The same above her, which counts under level 25 only.
+    // The same above them, which counts under level 25 only.
     private static readonly ImmutableArray<int> Above = [256, 225, 174, 92, 38, 5];
 
-    // The gap that costs nothing; the level from which a higher monster gives the share her level is of its.
+    // The gap that costs nothing; the level from which a higher monster gives the share their level is of its.
     private const int FreeGap = 5, GrownUp = 25;
 
     private readonly GameDatabase _data;
@@ -49,7 +49,7 @@ public sealed class MonsterExperience
     /// <param name="type">Normal, or one of the elite kinds.</param>
     /// <param name="difficulty">The difficulty.</param>
     /// <param name="areaLevel">The level of the area's monsters in it (<see cref="LevelInfo.MonsterLevelIn"/>); 0: the monster's own.</param>
-    /// <param name="level">Her level.</param>
+    /// <param name="level">Their level.</param>
     public double Of(MonsterId monster, MonsterType type, Difficulty difficulty, int areaLevel, int level)
     {
         if (_data.Monsters.Find(monster) is not { } info || !_tables.Value.Rows.TryGetValue(info.Code, out var row))
@@ -83,16 +83,16 @@ public sealed class MonsterExperience
     }
 
     /// <summary>
-    /// What a kill is worth beside that of an ordinary monster of her own level: 1 for that one, 0.05 for one ten levels below
-    /// her, three times as much for a champion and five times for a unique or its minions, by the level each stands at.
+    /// What a kill is worth beside that of an ordinary monster of their own level: 1 for that one, 0.05 for one ten levels below
+    /// them, three times as much for a champion and five times for a unique or its minions, by the level each stands at.
     /// </summary>
     /// <param name="type">Normal, or one of the elite kinds.</param>
     /// <param name="monsterLevel">The level of the area's ordinary monsters, or a boss's own.</param>
-    /// <param name="level">Her level.</param>
+    /// <param name="level">Their level.</param>
     public static double Worth(MonsterType type, int monsterLevel, int level) => Share(type) * GapShare(level, Math.Min(99, monsterLevel + More(type)));
 
     /// <summary>The share of a monster's experience that is left for the gap between the two levels.</summary>
-    /// <param name="level">Her level.</param>
+    /// <param name="level">Their level.</param>
     /// <param name="monsterLevel">The monster's, with what its kind adds.</param>
     public static double GapShare(int level, int monsterLevel)
     {
@@ -104,7 +104,7 @@ public sealed class MonsterExperience
     }
 
     /// <summary>The share that is left from level 70 on, whatever the monster (experience.txt's ExpRatio).</summary>
-    /// <param name="level">Her level.</param>
+    /// <param name="level">Their level.</param>
     public double LateShare(int level)
     {
         var table = _tables.Value.Experience;

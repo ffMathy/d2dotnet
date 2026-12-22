@@ -37,7 +37,7 @@ public sealed class WallsProbe : LiveProbeCommand
     public override string Name => "re walls";
 
     /// <inheritdoc />
-    public override string Usage => ": the collision flags round her, a character a subtile, the level's flag counts, and a screenshot";
+    public override string Usage => ": the collision flags round them, a character a subtile, the level's flag counts, and a screenshot";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)
@@ -102,7 +102,7 @@ public sealed class MercsProbe : LiveProbeCommand
     public override string Name => "re mercs";
 
     /// <inheritdoc />
-    public override string Usage => ": every hireling the reader lists, and who owns the items worn by someone else than her";
+    public override string Usage => ": every hireling the reader lists, and who owns the items worn by someone else than them";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)
@@ -126,7 +126,7 @@ public sealed class CursorProbe : LiveProbeCommand
     public override string Name => "re cursor";
 
     /// <inheritdoc />
-    public override string Usage => ": the pointers of her inventory record that lead to an item unit (the one held on the cursor among them)";
+    public override string Usage => ": the pointers of their inventory record that lead to an item unit (the one held on the cursor among them)";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)
@@ -230,7 +230,7 @@ public sealed class LevelsProbe : LiveProbeCommand
     public override string Name => "re levels";
 
     /// <inheritdoc />
-    public override string Usage => ": pointers to level structs in her level and the act misc, and the levels' chain";
+    public override string Usage => ": pointers to level structs in their level and the act misc, and the levels' chain";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)
@@ -277,14 +277,14 @@ public sealed class LevelRoomsProbe : LiveProbeCommand
     public override string Name => "re level-rooms";
 
     /// <inheritdoc />
-    public override string Usage => ": pointers in her level and her map room to things shaped like a map room, and the rooms' lists";
+    public override string Usage => ": pointers in their level and their map room to things shaped like a map room, and the rooms' lists";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)
     {
         var (reader, process, output) = (game.Reader, game.Process, context.Output);
         // The player's level (room2 +0x90): pointers in its first 0x400 bytes to something shaped like a map room (tile
-        // position and size at +0x60/+0x68 inside the level's bounds); and in her room2, pointers to other such rooms.
+        // position and size at +0x60/+0x68 inside the level's bounds); and in their room2, pointers to other such rooms.
         var me = reader.ReadPlayers().First(p => p.IsMainPlayer);
         var room1 = process.ReadPointer(process.ReadPointer(me.Address + 0x38) + 0x20);
         var room2 = process.ReadPointer(room1 + 0x18);
@@ -333,7 +333,7 @@ public sealed class Room2Probe : LiveProbeCommand
     public override string Name => "re room2";
 
     /// <inheritdoc />
-    public override string Usage => ": her map room's first bytes and where its pointers lead (the preset data)";
+    public override string Usage => ": their map room's first bytes and where its pointers lead (the preset data)";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)
@@ -371,7 +371,7 @@ public sealed class RoomProbe : LiveProbeCommand
     public override string Name => "re room";
 
     /// <inheritdoc />
-    public override string Usage => ": the pointers of her room whose target holds her position as (x, y, width, height)";
+    public override string Usage => ": the pointers of their room whose target holds their position as (x, y, width, height)";
 
     /// <inheritdoc />
     protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)

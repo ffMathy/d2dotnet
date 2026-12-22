@@ -3,30 +3,30 @@ using D2Dotnet.Data;
 namespace D2Dotnet.Overlay;
 
 /// <summary>
-/// What she has on her and the mercenary wears, as the game lays it out: each item a picture at its own place, with all there
+/// What the character has on them and the mercenary wears, as the game lays it out: each item a picture at its own place, with all there
 /// is to tell of it for when the user's pointer is on it.
 /// </summary>
 public sealed record ItemsPanelModel
 {
-    /// <summary>What she wears, each at its place of the body (<see cref="ItemIcon.X"/>: the game's number for it).</summary>
+    /// <summary>What the character wears, each at its place of the body (<see cref="ItemIcon.X"/>: the game's number for it).</summary>
     public IReadOnlyList<ItemIcon> Worn { get; init; } = [];
 
-    /// <summary>What she carries, each at its cell of the inventory's grid.</summary>
+    /// <summary>What the character carries, each at its cell of the inventory's grid.</summary>
     public IReadOnlyList<ItemIcon> Carried { get; init; } = [];
 
-    /// <summary>What is in her belt, each at its column and its row from the bottom.</summary>
+    /// <summary>What is in their belt, each at its column and its row from the bottom.</summary>
     public IReadOnlyList<ItemIcon> Belt { get; init; } = [];
 
-    /// <summary>The rows her belt has.</summary>
+    /// <summary>The rows their belt has.</summary>
     public int BeltRows { get; init; } = 1;
 
     /// <summary>What the mercenary wears, each at its place of the body.</summary>
     public IReadOnlyList<ItemIcon> Mercenary { get; init; } = [];
 
-    /// <summary>True when she has a mercenary.</summary>
+    /// <summary>True when the character has a mercenary.</summary>
     public bool HasMercenary { get; init; }
 
-    /// <summary>What she holds on the cursor, or null.</summary>
+    /// <summary>What the character holds on the cursor, or null.</summary>
     public ItemIcon? InHand { get; init; }
 
     /// <summary>What the stash's tabs hold, each kind once (as far as the game has read them).</summary>
@@ -55,7 +55,7 @@ public sealed record ItemIcon(ItemDescription About, ItemPicture? Picture, int X
     /// <summary>What sits in its sockets, as pictures, in <see cref="ItemDescription.Socketed"/>'s order; null for one without.</summary>
     public IReadOnlyList<ItemPicture?> Socketed { get; init; } = [];
 
-    /// <summary>Where it is, for a person to read ("in her bag, to be identified in town", "worn by the mercenary").</summary>
+    /// <summary>Where it is, for a person to read ("in their bag, to be identified in town", "worn by the mercenary").</summary>
     public string Where { get; init; } = "";
 
     /// <summary>What is in it (the Horadric Cube's contents), each kind once.</summary>

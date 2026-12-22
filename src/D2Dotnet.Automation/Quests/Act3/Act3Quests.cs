@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Quests.Act3;
 // Stage 56 of the architecture's migration: Act 3's part of the SampleBot's QuestRunner.Quests (Quests.cs), in its order: Khalim's
 // eye, brain and heart from their chests, the Gidbinn to Ormus, Lam Esen's Tome to Alkor, the Golden Bird, the flail from
 // the High Council (and with it the Blackened Temple), Khalim's Will transmuted and the Compelling Orb smashed with it,
-// Mephisto in the Durance of Hate, the act's rewards and waypoints, and his Hell Gate to Act 4. The CompleteAct goal of
+// Mephisto in the Durance of Hate, the act's rewards and waypoints, and their Hell Gate to Act 4. The CompleteAct goal of
 // stage 59 builds on it.
 
 /// <summary>Act 3's quests and errands, in the order the bot does them.</summary>
@@ -34,7 +34,7 @@ public static class Act3Quests
             new GoldenBird(services),
             new KhalimsFlail(services, council),
             // (The Will made before the council's quest: the four parts in one item free three cells, room the cube's
-            // rejuvenations want; with six free none was made, and the council drove her out four times, 18 December 2026.)
+            // rejuvenations want; with six free none was made, and the council drove them out four times, 18 December 2026.)
             new TransmuteKhalimsWill(services),
             new BlackenedTemple(services, council),
             new CompellingOrb(services),

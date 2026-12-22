@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.Activities;
 // panels of the visit under way, give it to the routine. A role, so the routine's tests and the golden town visits run a
 // profile without the game's clicks.
 
-/// <summary>The town as a visit finds it and leaves it: whether she is there, her corpse there, and the close of a visit.</summary>
+/// <summary>The town as a visit finds it and leaves it: whether the character is there, their corpse there, and the close of a visit.</summary>
 /// <remarks>
 /// The default is private to <see cref="TownTasks"/>, over <see cref="D2Dotnet.Automation.Town.TownVisitEnds"/>; a
 /// <see cref="TownRoutine"/> of your own is given one of its own.
@@ -13,10 +13,10 @@ namespace D2Dotnet.Automation.Activities;
 /// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="IVisitedTown"/></example>
 public interface IVisitedTown
 {
-    /// <summary>True when she stands in the town of her act.</summary>
+    /// <summary>True when the character stands in the town of their act.</summary>
     bool InTown { get; }
 
-    /// <summary>True when her corpse lies in town (a run stopped while she was dead).</summary>
+    /// <summary>True when their corpse lies in town (a run stopped while the character was dead).</summary>
     bool CorpseInTown { get; }
 
     /// <summary>Ends a visit, whatever happened in it: the dialog closed, the panels closed, the cursor cleared.</summary>

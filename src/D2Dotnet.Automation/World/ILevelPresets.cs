@@ -26,9 +26,9 @@ public interface ILevelPresets
     /// <summary>The NPCs <paramref name="area"/> places (monstats.txt's row, or its row count plus a super unique's, and where, in the world).</summary>
     IReadOnlyList<(int ClassId, Point Position)> NpcPresets(AreaId area);
 
-    /// <summary>True when <paramref name="area"/>, a level of the act she is in, places an object of <paramref name="objectClass"/>.</summary>
+    /// <summary>True when <paramref name="area"/>, a level of the act the character is in, places an object of <paramref name="objectClass"/>.</summary>
     bool LevelPlaces(AreaId area, ObjectId objectClass);
 
-    /// <summary>Every place <paramref name="area"/> (a level of the act she is in) puts an object of <paramref name="objectClass"/>, in the world.</summary>
+    /// <summary>Every place <paramref name="area"/> (a level of the act the character is in) puts an object of <paramref name="objectClass"/>, in the world.</summary>
     IReadOnlyList<Point> PresetPositions(AreaId area, ObjectId objectClass);
 }

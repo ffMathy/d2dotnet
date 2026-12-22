@@ -10,7 +10,7 @@ namespace D2Dotnet.Automation.Movement;
 
 // Stage 28 of the architecture's migration: the SampleBot's Bot.Teleport.cs's TeleportTo and TimedTeleport, with the hop
 // telemetry (_lastHopEnd, _lastCastStart, _hopGapMs, _failedHopMs, _failedHops) and Bot.Walk's line that sums a trip's
-// hops up, moved verbatim with their comments. CastMs is CastTiming's (550 ms, as before; since stage 41 her faster cast
+// hops up, moved verbatim with their comments. CastMs is CastTiming's (550 ms, as before; since stage 41 their faster cast
 // rate's breakpoint, CastTiming.For). Departures: the times come
 // from the clock's TimeProvider (the system's in the bot, so the same), and the log lines go through [LoggerMessage] in
 // the same words.
@@ -25,7 +25,7 @@ namespace D2Dotnet.Automation.Movement;
 public sealed class TeleportMobility : CastBlinkMobility
 {
     /// <summary>Teleport cast through <paramref name="caster"/>, the click through <paramref name="input"/>.</summary>
-    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="player">Them, read afresh at a safe point.</param>
     /// <param name="mana">The mana rule of the casts.</param>
     /// <param name="skillKeys">The skill keys, bound again when a key did not select its skill.</param>
     /// <param name="aim">The aim at the window.</param>
@@ -63,11 +63,11 @@ public sealed class TeleportMobility : CastBlinkMobility
 
     /// <summary>
     /// Teleports to the point (a Sorceress with Teleport on a skill key and the mana for it): Teleport selected as the
-    /// right skill, the cursor on the point, a right click. True once she has moved; false when she cannot cast it or
+    /// right skill, the cursor on the point, a right click. True once the character has moved; false when the character cannot cast it or
     /// did not move. Fleeing, the mana kept for the fight is spent on it too (see <see cref="SkillMana.CanCast"/>).
     /// </summary>
     /// <param name="point">Where to.</param>
-    /// <param name="quick">Travelling: a cast that has not moved her in 0.8 s failed (else 1.5 s).</param>
+    /// <param name="quick">Travelling: a cast that has not moved them in 0.8 s failed (else 1.5 s).</param>
     /// <param name="raw">The cursor where the point is, on screen or not (else brought closer when off screen).</param>
     /// <param name="fleeing">Out of a danger: the mana kept for the fight spent on it too.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
@@ -75,11 +75,11 @@ public sealed class TeleportMobility : CastBlinkMobility
         CancellationToken cancellationToken = default) => CastToAsync(point, quick, raw, fleeing, cancellationToken);
 
     /// <summary>
-    /// A teleport on a trip, its time added up: the cast (one that moved her) to <paramref name="ms"/>, the casts that
+    /// A teleport on a trip, its time added up: the cast (one that moved them) to <paramref name="ms"/>, the casts that
     /// did not, and the gap since the last one ended (what the walk did between the hops).
     /// </summary>
     /// <param name="to">The landing.</param>
-    /// <param name="ms">The trip's time in casts that moved her, added to.</param>
+    /// <param name="ms">The trip's time in casts that moved them, added to.</param>
     /// <param name="raw">The cursor where the landing is, on screen or not.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public Task<bool> TimedTeleportAsync(Point to, TripCastTime ms, bool raw = false, CancellationToken cancellationToken = default) =>

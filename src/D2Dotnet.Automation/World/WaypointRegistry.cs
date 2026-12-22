@@ -7,13 +7,13 @@ namespace D2Dotnet.Automation.World;
 
 // Stage 32 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's waypoint knowledge (Bot.Waypoints.cs:
 // KnownWaypoints, HasWaypoint, HasBeenInAct, WaypointsOf, RememberWaypoint and the forgetting of one that
-// did not take her; Bot.cs:551-618 before the split), moved verbatim with its comments over the IWaypointStore
+// did not take them; Bot.cs:551-618 before the split), moved verbatim with its comments over the IWaypointStore
 // (waypoints-<character>[-<difficulty>].txt). The record is kept per difficulty, loaded again when the difficulty read
 // changes, as it was.
 
 /// <summary>
 /// The waypoints the character has: what memory says (it can miss them: Reign of the Warlock does not list the
-/// activated ones), and what the bot saw her activate or use, kept per difficulty.
+/// activated ones), and what the bot saw their activate or use, kept per difficulty.
 /// </summary>
 /// <remarks>
 /// Default <see cref="WaypointRegistry"/>, over the <see cref="D2Dotnet.Automation.Persistence.IWaypointStore"/>.
@@ -29,7 +29,7 @@ public interface IWaypointRegistry
     bool Has(MainPlayer player, AreaId area);
 
     /// <summary>
-    /// True once she has been in <paramref name="act"/>: she stands in it or a later one (<paramref name="current"/>), or
+    /// True once the character has been in <paramref name="act"/>: the character stands in it or a later one (<paramref name="current"/>), or
     /// the bot has a waypoint of it on record (towns are recorded on every visit).
     /// </summary>
     bool HasBeenInAct(ActId act, ActId current);
@@ -40,7 +40,7 @@ public interface IWaypointRegistry
     /// <summary>Records the waypoint (kept in the store at once).</summary>
     void Remember(AreaId area);
 
-    /// <summary>Takes the waypoint off the record (it did not take her: not activated after all); true when it was on it.</summary>
+    /// <summary>Takes the waypoint off the record (it did not take them: not activated after all); true when it was on it.</summary>
     bool Forget(AreaId area);
 }
 
@@ -61,7 +61,7 @@ public sealed class WaypointRegistry : IWaypointRegistry
     /// <param name="reader">The difficulty played (the record is per difficulty).</param>
     /// <param name="data">The levels' acts and waypoint columns.</param>
     /// <param name="store">Where the record is kept between runs.</param>
-    /// <param name="player">Her read (her name, for the store).</param>
+    /// <param name="player">Their read (their name, for the store).</param>
     public WaypointRegistry(GameReader reader, GameDatabase data, IWaypointStore store, Func<MainPlayer> player)
     {
         ArgumentNullException.ThrowIfNull(reader);

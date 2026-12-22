@@ -4,10 +4,10 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Data;
 
 /// <summary>
-/// What a vendor asks for one of his goods, worked out as the game does from its tables: the item's <c>cost</c> (for armour
+/// What a vendor asks for one of their goods, worked out as the game does from its tables: the item's <c>cost</c> (for armour
 /// by its defence of the most it can have), what its quality and affixes add (magicprefix and magicsuffix's
 /// <c>multiply</c> and <c>add</c>, each bonus stat's in itemstatcost.txt, a skill's in skills.txt), the vendor's
-/// <c>sell mult</c> and the quest rewards that lower it (npc.txt), the stack, and her reduced prices.
+/// <c>sell mult</c> and the quest rewards that lower it (npc.txt), the stack, and their reduced prices.
 /// </summary>
 /// <remarks>
 /// The game shows the price of plain goods (potions, scrolls, keys) in the shop's own text, but draws a weapon's or
@@ -44,8 +44,8 @@ public sealed class ShopPrices
     /// </summary>
     /// <param name="item">One of the open shop's goods.</param>
     /// <param name="vendor">The vendor selling it.</param>
-    /// <param name="quests">Her quests' state: a reward had lowers some vendors' prices.</param>
-    /// <param name="reducedPricesPercent">Her own "reduces all vendor prices" (StatId.ReducePrices).</param>
+    /// <param name="quests">Their quests' state: a reward had lowers some vendors' prices.</param>
+    /// <param name="reducedPricesPercent">Their own "reduces all vendor prices" (StatId.ReducePrices).</param>
     public int? Price(Item item, MonsterId vendor, IReadOnlyDictionary<QuestId, QuestStatus> quests, int reducedPricesPercent = 0)
     {
         ArgumentNullException.ThrowIfNull(item);

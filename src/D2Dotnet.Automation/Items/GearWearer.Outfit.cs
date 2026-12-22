@@ -4,8 +4,8 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// The best outfit of all she has put on: what of it lies in the stash taken out, then each piece in an order the game allows
-// (a ring's Strength before the sword it lets her hold, the weapon before the shield).
+// The best outfit of all the character has put on: what of it lies in the stash taken out, then each piece in an order the game allows
+// (a ring's Strength before the sword it lets their hold, the weapon before the shield).
 public sealed partial class GearWearer
 {
     // A trip to the stash is worth what a runeword worth making is.
@@ -23,7 +23,7 @@ public sealed partial class GearWearer
         var on = best.Pieces.Where(p => p.Location != ItemLocation.Equipped).ToList();
         if (on.Count == 0)
             return;
-        // (What lies in the stash needs a place in the bag first. 2026-12-14: she came to town because the bag was full, so that
+        // (What lies in the stash needs a place in the bag first. 2026-12-14: the character came to town because the bag was full, so that
         // neither the sword nor the shield found one, and the outfit was told, and left, at every visit: run 2712, three times.)
         _group = best.Pieces.Select(p => p.Id).ToHashSet();
         var stashed = on.Where(i => i.Location != ItemLocation.Inventory).ToList();
@@ -43,7 +43,7 @@ public sealed partial class GearWearer
         if (shield is not null && on.TrueForAll(p => _rules.SlotOf(p) != GearSlot.Shield) && best.OffHandWeapon is null
             && !await MakeRoomAsync(ui, on, [shield], () => Fits([.. Carried().Where(i => !best.Holds(i.Id))], [shield]), cancellationToken).ConfigureAwait(false))
             return;
-        // (Told once it is in her bag: what stays in the stash is not worn.)
+        // (Told once it is in their bag: what stays in the stash is not worn.)
         if (stashed.Count > 0 && !await _bus.InvokeAsync<bool>(new TakeFromStash(stashed, "to wear"), cancellationToken).ConfigureAwait(false))
             return;
 

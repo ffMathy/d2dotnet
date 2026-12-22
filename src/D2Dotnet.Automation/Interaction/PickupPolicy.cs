@@ -45,17 +45,17 @@ public readonly record struct PickupDecision(PickupVerdict Verdict)
     public static PickupDecision Of(bool take) => take ? Take : Leave;
 }
 
-/// <summary>What the pick-up knows when it looks at an item: her, what she carries, her mercenary.</summary>
-/// <param name="Player">Her.</param>
-/// <param name="Inventory">What she carries, wears and has on the ground round her.</param>
-/// <param name="Mercenary">Her mercenary, when one is about.</param>
+/// <summary>What the pick-up knows when it looks at an item: them, what the character carries, their mercenary.</summary>
+/// <param name="Player">Them.</param>
+/// <param name="Inventory">What the character carries, wears and has on the ground round them.</param>
+/// <param name="Mercenary">Their mercenary, when one is about.</param>
 public sealed record PickupContext(MainPlayer Player, Inventory Inventory, Monster? Mercenary);
 
 /// <summary>Pick it up off the ground? Pure: today's IsWanted (Bot.cs:3588-3662) without its side effect.
 /// NeedsRoom is returned, and the town-trip check decides on the selling trip.</summary>
 /// <remarks>
 /// Default <see cref="DefaultPickupPolicy"/>, over the <see cref="D2Dotnet.Automation.Items.IItemEvaluator"/> (what
-/// is worth it) and the <see cref="D2Dotnet.Automation.Town.IRestockPlan"/> (the potions she wants). Register one
+/// is worth it) and the <see cref="D2Dotnet.Automation.Town.IRestockPlan"/> (the potions the character wants). Register one
 /// of your own before <c>AddD2Automation</c>, and every consumer takes it.
 /// </remarks>
 /// <example><code source="../../../docs/samples/Roles/InteractionRoles.cs" region="IPickupPolicy"/></example>
@@ -79,7 +79,7 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
     private readonly FieldMode _field;
 
     /// <summary>A pick-up over the gear rules, the belt's layout and the field's mode.</summary>
-    /// <param name="items">What an item is worth to her and her mercenary, and whether it is worn.</param>
+    /// <param name="items">What an item is worth to them and their mercenary, and whether it is worn.</param>
     /// <param name="restock">The belt's layout (what each of its columns is for).</param>
     /// <param name="field">Gold farming's no-potion rule.</param>
     public DefaultPickupPolicy(IItemEvaluator items, IRestockPlan restock, FieldMode field)
@@ -90,18 +90,18 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         (_items, _restock, _field) = (items, restock, field);
     }
 
-    /// <summary>What she wants now: picked up whatever it sells for, and worth a trip to make room for. Null: the gear rules alone.</summary>
+    /// <summary>What the character wants now: picked up whatever it sells for, and worth a trip to make room for. Null: the gear rules alone.</summary>
     public IWishList? Wishes { get; init; }
 
-    /// <summary>What each potion gives, to leave one far weaker than those of its kind she carries.</summary>
+    /// <summary>What each potion gives, to leave one far weaker than those of its kind the character carries.</summary>
     public PotionEffects Potions { get; init; } = PotionEffects.BuiltIn;
 
     /// <summary>The hunt for gold (null: none): late in one, or with the bag nearly full, magic items to sell are left lying.</summary>
     public GoldHunt? Hunt { get; init; }
 
     /// <summary>
-    /// The gold her named purchases want, already times what is missing over (null: none). While what she holds covers it and
-    /// <see cref="SellPolicy.SellingBelowGold"/>, a find kept only to be sold is worth nothing to her.
+    /// The gold their named purchases want, already times what is missing over (null: none). While what the character holds covers it and
+    /// <see cref="SellPolicy.SellingBelowGold"/>, a find kept only to be sold is worth nothing to them.
     /// </summary>
     public Func<int>? GoldWanted { get; init; }
 
@@ -110,8 +110,8 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
     /// <summary>Told once when magic items begin to be left lying, and why.</summary>
     public ILogger? Logger { get; init; }
 
-    // Only for the vendor: a magic or plain one to wear, that nobody needs. One for a slot she has nothing in is wanted, and
-    // one better than what she wears is the wish list's (asked first); a charm, a jewel, a base for a runeword, a rare, a set one and a unique
+    // Only for the vendor: a magic or plain one to wear, that nobody needs. One for a slot the character has nothing in is wanted, and
+    // one better than what the character wears is the wish list's (asked first); a charm, a jewel, a base for a runeword, a rare, a set one and a unique
     // are not asked about.
     private bool OnlySells(Item item, MainPlayer player, List<Item> equipped) =>
         item.Quality is ItemQuality.Magic or ItemQuality.Normal or ItemQuality.Superior && _items.SlotOf(item) is var slot and not GearSlot.None && !_items.IsBase(item)
@@ -123,7 +123,7 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         if (Hunt is null || why is null)
             return false;
         if (!Hunt.SaidNoMagic && Logger is { } logger)
-            InteractionLog.Line(logger, $"Magic items are left lying now, {why}: only gold, rare, set and unique items, and what she needs.");
+            InteractionLog.Line(logger, $"Magic items are left lying now, {why}: only gold, rare, set and unique items, and what the character needs.");
         Hunt.SaidNoMagic = true;
         return true;
     }
@@ -144,7 +144,7 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
             return PickupDecision.Leave;
         if (item.Class == ItemId.Gold)
             return PickupDecision.Take;
-        // (Gold covers what she wants: an unidentified magic one for a slot she has filled is taken only to be sold. Run2727,
+        // (Gold covers what the character wants: an unidentified magic one for a slot the character has filled is taken only to be sold. Run2727,
         // 2.2 million gold: a magic maul, two-handed sword, great helm and throwing spear each cost a trip by portal of 24 s
         // and sold for 655 to 5,641. Gold falling under the goal brings the sale back; an empty slot still takes them.)
         if (item.Quality == ItemQuality.Magic && !item.IsIdentified && !_items.IsBase(item)
@@ -153,7 +153,7 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
             && Wishes?.For(item) is null)
         {
             if (!_saidRich && Logger is { } said)
-                InteractionLog.Line(said, $"Magic finds for a slot she has filled are left lying now: her {held:N0} gold covers what she wants to buy.");
+                InteractionLog.Line(said, $"Magic finds for a slot the character has filled are left lying now: their {held:N0} gold covers what the character wants to buy.");
             _saidRich = true;
             return PickupDecision.Leave;
         }
@@ -167,11 +167,11 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
             return PickupDecision.Leave;
         // Always a free 2 by 4 block left for a really big item or a treasure (InventoryRoom.FitsFind; the next town visit
         // makes it again, see InventoryPacker.KeepReserveAsync). (A small one, 2 cells or fewer, such as a charm: also when the
-        // block is already gone. A small charm with 8 cells free sent her to town mid-Countess.)
+        // block is already gone. A small charm with 8 cells free sent them to town mid-Countess.)
         var fits = InventoryRoom.FitsFind(inventory.Items, item, valuable: false);
         if (item.IsPotion)
         {
-            // Healing and mana potions for the belt only (the user's rule: she relies on the belt, which every town visit
+            // Healing and mana potions for the belt only (the user's rule: the character relies on the belt, which every town visit
             // fills, and the inventory is for loot). A potion picked up goes into the belt by itself: into a column of its
             // kind with room, else into an empty column. One is left lying when the belt has neither, or when it would take
             // a column beyond its kind's in the layout: a belt all mana left nothing to heal with at the Countess, and one
@@ -182,9 +182,9 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
             var ofKind = columns.Where(column => column.Count > 0 && InventoryRoom.FitsColumn(column[0], kind)).ToList();
             var roomInKind = ofKind.Any(column => column.Count < belt.Rows);
             var emptyColumn = columns.Any(column => column.Count == 0);
-            // (Not one that gives less than half of the strongest of its kind she carries: a Healing Potion picked up in Hell
-            // went into a column above the Super ones she buys, and with the Supers given to the mercenary, the best she could
-            // drink gave 15 a second when she needed 112; she died, run2946 00:42:55.)
+            // (Not one that gives less than half of the strongest of its kind the character carries: a Healing Potion picked up in Hell
+            // went into a column above the Super ones the character buys, and with the Supers given to the mercenary, the best the character could
+            // drink gave 15 a second when the character needed 112; the character died, run2946 00:42:55.)
             if (!item.IsRejuvenationPotion && Potions.AmountOf(item.Class) is { } gives
                 && belt.Items.Concat(inventory.Items.Where(i => i.Location == ItemLocation.Inventory))
                     .Where(i => i.IsPotion && !i.IsRejuvenationPotion && i.IsManaPotion == item.IsManaPotion)

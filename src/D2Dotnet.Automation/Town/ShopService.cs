@@ -17,10 +17,10 @@ namespace D2Dotnet.Automation.Town;
 /// <summary>Buying from the act's vendors: the purse, the shops opened, and the buys.</summary>
 public sealed class ShopService : INpcMenu
 {
-    /// <summary>Gold kept back from potions and bases for repairs: what her repairs have cost (<see cref="RepairCosts"/>).</summary>
+    /// <summary>Gold kept back from potions and bases for repairs: what their repairs have cost (<see cref="RepairCosts"/>).</summary>
     public int RepairReserve => Costs?.Reserve() ?? 0;
 
-    /// <summary>What her repairs cost, as the smith has charged them (none: nothing is kept back).</summary>
+    /// <summary>What their repairs cost, as the smith has charged them (none: nothing is kept back).</summary>
     public RepairCosts? Costs { get; init; }
 
     private readonly NpcDialog _dialog;
@@ -33,8 +33,8 @@ public sealed class ShopService : INpcMenu
     /// <param name="dialog">The NPC's menu.</param>
     /// <param name="vendor">The shop over the bot's own panels' clicks.</param>
     /// <param name="vendorOn">The shop over a given GameUi (a town visit's).</param>
-    /// <param name="reader">The monsters and the mercenary's gear read (whether he is dead, for a hireling's menu).</param>
-    /// <param name="mercenary">What the town visits last knew of the mercenary (his death seen, a resurrection failed or done).</param>
+    /// <param name="reader">The monsters and the mercenary's gear read (whether they are dead, for a hireling's menu).</param>
+    /// <param name="mercenary">What the town visits last knew of the mercenary (their death seen, a resurrection failed or done).</param>
     public ShopService(NpcDialog dialog, VendorPanel vendor, Func<GameUi, VendorPanel> vendorOn, GameReader reader, MercenaryState mercenary)
     {
         ArgumentNullException.ThrowIfNull(dialog);
@@ -49,8 +49,8 @@ public sealed class ShopService : INpcMenu
     public VendorPanel On(GameUi ui) => _vendorOn(ui);
 
     /// <summary>
-    /// The gold she can spend: carried and stashed (the game pays a vendor, the smith's repairs included, from the stash
-    /// once what she carries runs out: no trip to the stash for it).
+    /// The gold the character can spend: carried and stashed (the game pays a vendor, the smith's repairs included, from the stash
+    /// once what the character carries runs out: no trip to the stash for it).
     /// </summary>
     public int Purse() => _vendor.Purse();
 
@@ -122,9 +122,9 @@ public sealed class ShopService : INpcMenu
     /// <summary>The town's smith (Charsi, Fara, Hratli, Halbu, Larzuk; Larzuk out of town, the old switch's default).</summary>
     public static MonsterId SmithIn(AreaId town) => TownNpcs.Of(town)?.Smith ?? MonsterId.Larzuk;
 
-    // Whether her mercenary is dead, for a hireling's menu: alive when one is read now, else what the bot last knew of
-    // him (his death seen, a resurrection failed or done, one seen alive: the town visit's HireMercenary looks for him for
-    // up to 5 s before any shop). Not known at all (a new process that has seen none yet): dead when he wears gear (a
+    // Whether their mercenary is dead, for a hireling's menu: alive when one is read now, else what the bot last knew of
+    // them (their death seen, a resurrection failed or done, one seen alive: the town visit's HireMercenary looks for them for
+    // up to 5 s before any shop). Not known at all (a new process that has seen none yet): dead when they wear gear (a
     // mercenary there is), else none hired. (Shop.MercenaryDead, moved to the bot's ILegacyTownServices.MercenaryDead at
     // stage 38, and here, verbatim, at stage 69 step 14.)
     private bool MercenaryDead() =>
@@ -133,7 +133,7 @@ public sealed class ShopService : INpcMenu
 
     private static bool IsScroll(ItemId item) => item is ItemId.ScrollOfTownPortal or ItemId.ScrollOfIdentify;
 
-    // What she cannot play without, bought before the gold kept for repairs: the scrolls, and her bow's arrows or bolts
-    // (Sereth's first bow, 113 gold kept for repairs and no arrows bought: she swung the bow at Fallen, run3732 20:23).
+    // What the character cannot play without, bought before the gold kept for repairs: the scrolls, and their bow's arrows or bolts
+    // (Sereth's first bow, 113 gold kept for repairs and no arrows bought: the character swung the bow at Fallen, run3732 20:23).
     private static bool IsEssential(ItemId item) => IsScroll(item) || item is ItemId.Arrows or ItemId.Bolts;
 }

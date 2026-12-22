@@ -27,7 +27,7 @@ namespace D2Dotnet.Automation.Town;
 
 /// <summary>
 /// The trips to town that something seen on the way starts: to sell when a valuable find has no room, for repairs when
-/// her gear is nearly or quite broken. Each throws the <see cref="NeedTownException"/> when the trip is the activity's
+/// their gear is nearly or quite broken. Each throws the <see cref="NeedTownException"/> when the trip is the activity's
 /// to make, or goes and comes back itself (the selling trip, by town portal).
 /// </summary>
 public sealed partial class TownTripCheck
@@ -50,19 +50,19 @@ public sealed partial class TownTripCheck
 
     private DateTime _nextSellingTrip = DateTime.MinValue;
 
-    // What she still carried after the last selling trip: kept, not for sale.
+    // What the character still carried after the last selling trip: kept, not for sale.
     private HashSet<UnitId> _keptAtLastTrip = [];
     private DateTime _nextRepairTrip = DateTime.MinValue;
     private DateTime _nextBrokenCheck = DateTime.MinValue;
     private readonly HashSet<UnitId> _brokenSentToTown = [];
 
     /// <summary>The town trips, by town portal through <paramref name="portals"/>.</summary>
-    /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
+    /// <param name="player">Them, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
     /// <param name="act">The act's map (its town).</param>
     /// <param name="walk">The retreat (no trip while retreating).</param>
     /// <param name="field">The no-potion rule (gold farming sells whenever the room runs out).</param>
     /// <param name="repairs">Whether a repairs trip pays.</param>
-    /// <param name="reader">What she carries and wears.</param>
+    /// <param name="reader">What the character carries and wears.</param>
     /// <param name="portals">The scrolls carried.</param>
     /// <param name="bus">The commands' bus: the portal home and back, and the selling visit in town.</param>
     /// <param name="clock">The times between trips.</param>
@@ -89,22 +89,22 @@ public sealed partial class TownTripCheck
     public IReadOnlySet<AreaId> BossLevels { get; init; } = new HashSet<AreaId>();
 
     /// <summary>
-    /// The least the loot she carries should bring (<see cref="SellPolicy.WorthSelling"/>) for a trip to sell it: half a
-    /// minute there and back. Of the 82 trips of runs 25 to 2676, one in five brought nothing at all: what she carried was
-    /// all kept, and the item she went for lay there still.
+    /// The least the loot the character carries should bring (<see cref="SellPolicy.WorthSelling"/>) for a trip to sell it: half a
+    /// minute there and back. Of the 82 trips of runs 25 to 2676, one in five brought nothing at all: what the character carried was
+    /// all kept, and the item the character went for lay there still.
     /// </summary>
     public const int WorthATrip = 1_300;
 
-    /// <summary>What the loot she carries would bring; null: each trip is taken to pay.</summary>
+    /// <summary>What the loot the character carries would bring; null: each trip is taken to pay.</summary>
     public SellPolicy? Selling { get; init; }
 
-    /// <summary>What she wants now: worth a trip that makes any room for it. Null: the bases, unique and set items alone.</summary>
+    /// <summary>What the character wants now: worth a trip that makes any room for it. Null: the bases, unique and set items alone.</summary>
     public IWishList? Wishes { get; init; }
 
     private readonly HashSet<UnitId> _leftFor = [];
 
-    // What she carries is worth the trip; for a runeword's base, a unique or a set item, anything that makes room for it is:
-    // a sale, or a treasure for the stash. (Such a find does not come again, whatever the rest brings: with her pack full of
+    // What the character carries is worth the trip; for a runeword's base, a unique or a set item, anything that makes room for it is:
+    // a sale, or a treasure for the stash. (Such a find does not come again, whatever the rest brings: with their pack full of
     // treasures kept, worth nothing to a vendor, the next one was left lying.)
     private bool Pays(Item item)
     {
@@ -119,7 +119,7 @@ public sealed partial class TownTripCheck
                 : worth >= WorthATrip)
             return true;
         if (_leftFor.Add(item.Id))
-            Log(_logger, $"No room for the {item.Quality} {item.Class}, and the loot she carries would bring only about {worth:N0} gold: left lying, no trip to sell.");
+            Log(_logger, $"No room for the {item.Quality} {item.Class}, and the loot the character carries would bring only about {worth:N0} gold: left lying, no trip to sell.");
         return false;
     }
 
@@ -129,22 +129,22 @@ public sealed partial class TownTripCheck
 
     /// <summary>
     /// A valuable item with no room for it (the pick-up's NeedsRoom): to town to sell by town portal and back, once in
-    /// a while. True when she is back and the item fits now; false when no trip is due (the item is left); throws the
-    /// <see cref="NeedTownException"/> when she could not go and come back by the portal.
+    /// a while. True when the character is back and the item fits now; false when no trip is due (the item is left); throws the
+    /// <see cref="NeedTownException"/> when the character could not go and come back by the portal.
     /// </summary>
     public async Task<bool> NoRoomForAsync(Item item, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(item);
         // In town already: no trip to town to be made for it, the visit's own room-making is where room comes from. (A
-        // Bardiche on the Rogue Encampment's ground sent her "to town to sell" from town 300 times in 76 s, and the bot
+        // Bardiche on the Rogue Encampment's ground sent them "to town to sell" from town 300 times in 76 s, and the bot
         // stopped, run3772 10:30:24-10:31:40, 21 December 2026.)
         if (_player.Player().Area.IsTown())
             return false;
         if (item.Quality is not (ItemQuality.Unique or ItemQuality.Set) && !item.IsQuestItem && BossLevels.Contains(_player.Player().Area))
             return false;
-        // A potion, a scroll or a small gem is never worth the half minute there and back, whatever else she could sell: town has
+        // A potion, a scroll or a small gem is never worth the half minute there and back, whatever else the character could sell: town has
         // them for next to nothing, and the next chest drops another. (Run 2716, 21:46:03: to town for an antidote.)
-        // (Plain arrows and bolts too: every act's shop sells them. A stack of Bolts sent her out of the Tal Rasha's Tomb she
+        // (Plain arrows and bolts too: every act's shop sells them. A stack of Bolts sent them out of the Tal Rasha's Tomb the character
         // farmed gold in, and sold for 7 gold, the game lost with the portal back among five monsters; run3777 11:50:02-11:50:23,
         // 21 December 2026.)
         if (KeepPolicy.IsSupply(item) || item.IsAntidotePotion || item.IsThawingPotion || item.IsType(ItemTypeCode.StaminaPotion)
@@ -158,7 +158,7 @@ public sealed partial class TownTripCheck
             && CarriedIds().Any(id => !_keptAtLastTrip.Contains(id)) && Pays(item))
         {
             _nextSellingTrip = Now().AddMinutes(5);
-            // To town to sell and straight back through the portal, picking up on where she was (the old way, a town
+            // To town to sell and straight back through the portal, picking up on where the character was (the old way, a town
             // errand, began the quest over: the waypoint, the level explored again from its first room).
             // (Stage 64: awaited; the pick-up's choice of item, which asks this, is a loop now, not a LINQ filter.)
             if (await SellingTripAsync($"No room for the {item.Quality} {item.Class}", item, cancellationToken).ConfigureAwait(false))
@@ -171,7 +171,7 @@ public sealed partial class TownTripCheck
 
     /// <summary>
     /// By town portal to town, the loot sold (see <see cref="TownVisitProfile.Selling"/>), and back through the same portal.
-    /// True when she is back where she was; false when she did not get to town (nothing changed). Stuck in town (the portal
+    /// True when the character is back where the character was; false when the character did not get to town (nothing changed). Stuck in town (the portal
     /// back failed): a town errand, so the quest goes on from town.
     /// </summary>
     public Task<bool> SellingTripAsync(string why, CancellationToken cancellationToken = default) => SellingTripAsync(why, null, cancellationToken);
@@ -200,7 +200,7 @@ public sealed partial class TownTripCheck
         {
             int width = find.Info?.InventoryWidth ?? 1, height = find.Info?.InventoryHeight ?? 1;
             Log(_logger, $"The sale left no room for the {find.Quality} {find.Class} ({width}x{height}): making it.");
-            await Steps.MarkAsync("making room for what she came to town for", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync("making room for what the character came to town for", cancellationToken).ConfigureAwait(false);
             // (Kept items too for a quest item, as the pick-up itself makes room: InventoryKeeper.)
             await _bus.InvokeAsync(new Items.MakeRoom(width, height, DropKept: find.IsQuestItem, KeepPotions: true), cancellationToken).ConfigureAwait(false);
             if (!InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
@@ -209,17 +209,17 @@ public sealed partial class TownTripCheck
 
         _keptAtLastTrip = CarriedIds();
         if (!await _bus.InvokeAsync<bool>(new TakePortalBack(area), cancellationToken).ConfigureAwait(false))
-            throw new NeedTownException($"{why}: sold, but the portal back to {area} did not take her.");
+            throw new NeedTownException($"{why}: sold, but the portal back to {area} did not take them.");
         Log(_logger, $"Back in {area} after selling: picking up on.");
         return true;
     }
 
     /// <summary>
-    /// In town before she goes out again: what she carries identified and sold or stashed, when there is no more room for two
+    /// In town before the character goes out again: what the character carries identified and sold or stashed, when there is no more room for two
     /// large finds (a suit of armour beside the 2 by 4 block kept free), and some of it is not identified yet or the sale is
     /// worth it. What the last sale left does not count. Nothing to be done out of town.
     /// </summary>
-    // (2026-12-14, 23:22:56: a new round begun with four pieces not even identified; three seconds into her best area there was
+    // (2026-12-14, 23:22:56: a new round begun with four pieces not even identified; three seconds into their best area there was
     // no room for a rune, back to town, and the area lost. Not at every round: they last 80 s, and this visit 20.)
     public Task EmptyTheBagAsync(CancellationToken cancellationToken = default) => EmptyTheBagCore(cancellationToken);
 
@@ -235,7 +235,7 @@ public sealed partial class TownTripCheck
         if (!loot.Exists(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique)
             && selling.WorthSelling(loot, _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]) < WorthATrip)
             return;
-        Log(_logger, "What she carries sold or stashed before she goes out again.");
+        Log(_logger, "What the character carries sold or stashed before the character goes out again.");
         await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Selling), cancellationToken).ConfigureAwait(false);
         _keptAtLastTrip = CarriedIds();
     }
@@ -251,7 +251,7 @@ public sealed partial class TownTripCheck
     private HashSet<UnitId> CarriedIds() =>
         [.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id)];
 
-    /// <summary>To town for repairs when her gear is nearly broken and the gold is there (throws the NeedTown).</summary>
+    /// <summary>To town for repairs when their gear is nearly broken and the gold is there (throws the NeedTown).</summary>
     public void RepairTripIfDue()
     {
         // (Moved from ExploreLevel, verbatim.)
@@ -265,10 +265,10 @@ public sealed partial class TownTripCheck
     }
 
     /// <summary>
-    /// Something she wears broke (it does nothing until repaired): to town for the smith (throws the NeedTown), at most
+    /// Something the character wears broke (it does nothing until repaired): to town for the smith (throws the NeedTown), at most
     /// every two minutes, once per item.
     /// </summary>
-    // Something she wears broke (it does nothing until repaired): to town for the smith, at most every two minutes.
+    // Something the character wears broke (it does nothing until repaired): to town for the smith, at most every two minutes.
     public void RepairWhenBroken(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -276,16 +276,16 @@ public sealed partial class TownTripCheck
             return;
         _nextBrokenCheck = Now().AddSeconds(10);
         // (Not an ethereal one: no smith repairs it, as LowestDurability and the repair know; Sereth's ethereal Heavy Boots sent
-        // her out of the Maggot Lair to town and straight back, run3744 23:12:37, 20 December 2026.)
+        // them out of the Maggot Lair to town and straight back, run3744 23:12:37, 20 December 2026.)
         if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken && !i.IsEthereal) is not { } broken
             || !_repairs.Value.RepairsAffordable())
             return;
         // (Once per item: a smith that would not repair it, then a trip for it every two minutes, out of Baal's waves
-        // five times; the town visit wears another instead, or she goes on without it.)
+        // five times; the town visit wears another instead, or the character goes on without it.)
         if (!_brokenSentToTown.Add(broken.Id))
             return;
         _nextBrokenCheck = Now().AddMinutes(2);
-        throw new NeedTownException($"Her {broken.Class} is broken: to town to repair it.");
+        throw new NeedTownException($"Their {broken.Class} is broken: to town to repair it.");
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging;
 
 /// <summary>
 /// The library as the SampleBot plays with it: every role is <c>AddD2Automation</c>'s; what is registered here is the
-/// SampleBot's choice, its goal (every quest of the difficulty), gold farmed when she is broke, the Countess runs for a
+/// SampleBot's choice, its goal (every quest of the difficulty), gold farmed when the character is broke, the Countess runs for a
 /// runeword's runes, and the few settings it starts from.
 /// </summary>
 internal static class SampleBotServices
@@ -30,17 +30,17 @@ internal static class SampleBotServices
     /// <summary>Adds the library's roles and the SampleBot's choices; the attached game and its data are the caller's.</summary>
     /// <param name="services">Where they are added.</param>
     /// <param name="hellRespec">The Sorceress's Hell respec to Frozen Orb and Fire Ball.</param>
-    /// <param name="thisDifficultyOnly">Every quest of the difficulty she plays, and then stop, not on to the next one.</param>
+    /// <param name="thisDifficultyOnly">Every quest of the difficulty the character plays, and then stop, not on to the next one.</param>
     public static IServiceCollection AddSampleBot(this IServiceCollection services, bool hellRespec = false, bool thisDifficultyOnly = false) => (hellRespec ? services.AddCharacterProfile(Profiles.OrbFireSorceress) : services)
         // Every clock wait on the bot's thread a safe point of its heartbeat (stage 23), so End, a death, an arrival and a
         // stall are noticed during a long wait too, within ClockOptions.BeatEvery.
-        .AddSingleton(new ClockOptions { BeatOnWait = true, BeatEvery = TimeSpan.FromMilliseconds(50) }) // (her life looked at every 50 ms in a wait: SurvivalCheck.AtLeastEvery)
+        .AddSingleton(new ClockOptions { BeatOnWait = true, BeatEvery = TimeSpan.FromMilliseconds(50) }) // (their life looked at every 50 ms in a wait: SurvivalCheck.AtLeastEvery)
         // The click points of each kind of unit and the Trade heights of each NPC's menu, with Akara's measured 166 before any
         // is learned (Cancel or Akara below 130, Talk at 142 to 154).
         .AddSingleton<ILearnedClickStore>(sp => new LearnedClickFileStore(sp.GetRequiredService<DataFolder>(),
             new Dictionary<MonsterId, int> { [MonsterId.Akara] = 166 }))
         // Broke: gold farmed before anything else. Countess runs (three at a time) for a runeword worth having whose missing
-        // runes she drops often, right after Akara's respec; a base from the shops of the difficulty below.
+        // runes the character drops often, right after Akara's respec; a base from the shops of the difficulty below.
         .AddSingleton(sp => PlacedActivity.First(new GoldFarmRun(sp.GetRequiredService<FarmRoles>(), sp.GetRequiredService<HeartbeatPlayer>(),
             sp.GetRequiredService<IWaypointRegistry>(), sp.GetRequiredService<Wolverine.IMessageBus>(), sp.GetRequiredService<FarmingMode>(), sp.GetRequiredService<GameDatabase>(),
             sp.GetRequiredService<IFundsRequests>(),

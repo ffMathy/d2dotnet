@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Combat;
 // with their comments: the attack's burst notes a flinch, the step back (Kite) asks for one lately. The times are the
 // TimeProvider's (the system's in the bot, so the same as DateTime.UtcNow).
 
-/// <summary>When she was last seen flinching from a hit (mode 4, get hit): a hit-locked caster casts nothing.</summary>
+/// <summary>When the character was last seen flinching from a hit (mode 4, get hit): a hit-locked caster casts nothing.</summary>
 public sealed class FlinchWatch
 {
     private readonly TimeProvider _time;
@@ -16,7 +16,7 @@ public sealed class FlinchWatch
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
-    /// <summary>When she was last seen flinching from a hit (mode 4, get hit): a hit-locked caster casts nothing.</summary>
+    /// <summary>When the character was last seen flinching from a hit (mode 4, get hit): a hit-locked caster casts nothing.</summary>
     public DateTime LastFlinch { get; set; } = DateTime.MinValue;
 
     /// <summary>Notes a flinch now when <paramref name="player"/> is in mode 4 (get hit).</summary>
@@ -27,7 +27,7 @@ public sealed class FlinchWatch
             LastFlinch = Now();
     }
 
-    /// <summary>True when she flinched in the last 2 seconds (this read noted first).</summary>
+    /// <summary>True when the character flinched in the last 2 seconds (this read noted first).</summary>
     public bool FlinchedLately(MainPlayer player)
     {
         Note(player);

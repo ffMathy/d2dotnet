@@ -4,18 +4,18 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
 
-/// <summary>What a cast of hers does to one target, for choosing between two elements.</summary>
+/// <summary>What a cast of theirs does to one target, for choosing between two elements.</summary>
 public static class AttackWorth
 {
     /// <summary>
     /// The damage of a cast of <paramref name="skill"/> at one that resists <paramref name="resistance"/> percent of its
-    /// element: by her points in it, its synergies and the masteries that add to its element's damage.
+    /// element: by their points in it, its synergies and the masteries that add to its element's damage.
     /// </summary>
     /// <param name="damage">What skills.txt says a level is worth.</param>
-    /// <param name="player">Her, with her points.</param>
+    /// <param name="player">Them, with their points.</param>
     /// <param name="skill">The skill.</param>
     /// <param name="hits">How many times a cast hits one target.</param>
-    /// <param name="resistance">What is left of the target's resistance to it for her, in percent (<see cref="MonsterQueries.Resistance(MainPlayer, Monster, StatId)"/>).</param>
+    /// <param name="resistance">What is left of the target's resistance to it for them, in percent (<see cref="MonsterQueries.Resistance(MainPlayer, Monster, StatId)"/>).</param>
     public static double Of(SkillDamage damage, MainPlayer player, SkillId skill, double hits, int resistance)
     {
         ArgumentNullException.ThrowIfNull(damage);

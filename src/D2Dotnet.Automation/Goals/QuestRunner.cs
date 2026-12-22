@@ -24,7 +24,7 @@ public sealed partial class QuestRunner
 
     /// <summary>A run of <paramref name="goal"/>.</summary>
     /// <param name="runner">Runs the goal's activities, with its interrupt handlers.</param>
-    /// <param name="goal">What she is after; with <see cref="Goals.CompleteEachDifficulty"/>, each difficulty in turn.</param>
+    /// <param name="goal">What the character is after; with <see cref="Goals.CompleteEachDifficulty"/>, each difficulty in turn.</param>
     /// <param name="catalog">The quests, and the way on to the next difficulty.</param>
     /// <param name="activities">Every activity of the goal, in its order (the catalogue's with what is placed beside them).</param>
     /// <param name="preparation">What comes before each try: begun anew each difficulty; the last rewards collected.</param>
@@ -86,7 +86,7 @@ public sealed partial class QuestRunner
 
         Log(_logger, $"Every quest the bot knows is done ({string.Join(", ", Activities.Select(IdOf))}).");
 
-        // The difficulty's end: Tyrael and his red portal, then the next difficulty (Normal, Nightmare, Hell), from its
+        // The difficulty's end: Tyrael and their red portal, then the next difficulty (Normal, Nightmare, Hell), from its
         // first quest. (Stage 58: the library's Quests.Act5.NextDifficulty, moved verbatim; Hell's end returns. Stage 69:
         // the catalogue's.)
         if (!await next.AdvanceAsync(cancellationToken).ConfigureAwait(false))

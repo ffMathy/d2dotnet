@@ -11,15 +11,15 @@ namespace D2Dotnet.Automation.Combat;
 // (Bot.Fight.cs), moved verbatim with its comments; the door found is the tick's (FightContext.ClosedDoor), for
 // LineOfSight: a door that could not be tried blocks the line there, as the old loop's local did.
 
-/// <summary>A closed door on the line to the target, or beside her while her moves get no shot: opened first.</summary>
+/// <summary>A closed door on the line to the target, or beside them while their moves get no shot: opened first.</summary>
 public sealed class DoorOnLine : IFightTactic
 {
     private StepScope? _steps;
     private readonly GameReader _reader;
     private readonly DoorService _doors;
 
-    /// <summary>Opens a door between her and the target through <paramref name="doors"/>.</summary>
-    /// <param name="reader">The doors beside her.</param>
+    /// <summary>Opens a door between them and the target through <paramref name="doors"/>.</summary>
+    /// <param name="reader">The doors beside them.</param>
     /// <param name="doors">The door on the line, and its opening.</param>
     public DoorOnLine(GameReader reader, DoorService doors)
     {
@@ -35,7 +35,7 @@ public sealed class DoorOnLine : IFightTactic
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     /// <summary>
-    /// The closed door between her and the target this tick (on the line, or beside her while her moves get no shot),
+    /// The closed door between them and the target this tick (on the line, or beside them while their moves get no shot),
     /// null when none; kept as the tick's <see cref="FightContext.ClosedDoor"/>.
     /// </summary>
     public GameObject? Find(FightContext context)
@@ -44,9 +44,9 @@ public sealed class DoorOnLine : IFightTactic
         var session = context.Session;
         var (player, monster) = (context.Player, context.Target);
         // A closed door on the line (the walking grid counts doors in sight as open): opened first, if it opens,
-        // else the line is blocked (bolts burst on it: 19 casts at a ghoul behind one emptied her mana).
+        // else the line is blocked (bolts burst on it: 19 casts at a ghoul behind one emptied their mana).
         var closedDoor = _doors.ClosedDoorOnLine(player.Position, monster.Position);
-        // Or one beside her while her moves get no shot: the walk to a clear shot goes through its doorway (the
+        // Or one beside them while their moves get no shot: the walk to a clear shot goes through its doorway (the
         // grid counts doors in sight as open) without the door being on the straight line (Tal Rasha's tombs: half
         // a minute pressed against it).
         if (closedDoor is null && session.MovesWithoutAttack >= 1)

@@ -8,12 +8,12 @@ namespace D2Dotnet.Automation.Items;
 // The gold side of the hunt for bases: what one may cost, what is kept for one, and the gold farmed for one.
 public sealed partial class BaseHunter
 {
-    // How long the base wanted stands before it is weighed again (half a second, at every visit and every look at her gold).
+    // How long the base wanted stands before it is weighed again (half a second, at every visit and every look at their gold).
     private static readonly TimeSpan WantedStands = TimeSpan.FromMinutes(5);
 
     private ((RunewordPlan Plan, int Gold)? Base, DateTime At, Difficulty Difficulty)? _wanted;
 
-    // What one of a kind was asked for in a shop when her gold did not reach: a better guess than the tables'.
+    // What one of a kind was asked for in a shop when their gold did not reach: a better guess than the tables'.
     private readonly Dictionary<ItemId, int> _asked = [];
 
     // What gold was last asked for, as the funds' requests name it.
@@ -23,12 +23,12 @@ public sealed partial class BaseHunter
     public IGoldRequests? Funds { get; init; }
 
     /// <summary>
-    /// The gold kept for the base of a weapon, shield or armour clearly better than hers (the repair reserve with it); 0 when
-    /// no shop she reaches can have one, or they were asked for it of late for nothing.
+    /// The gold kept for the base of a weapon, shield or armour clearly better than theirs (the repair reserve with it); 0 when
+    /// no shop the character reaches can have one, or they were asked for it of late for nothing.
     /// </summary>
     public int GoldKept() => WantedBase()?.Gold ?? 0;
 
-    // The base most worth its price of the runewords clearly better than what she has, and the gold it takes.
+    // The base most worth its price of the runewords clearly better than what the character has, and the gold it takes.
     private (RunewordPlan Plan, int Gold)? WantedBase()
     {
         if (_wanted is { } kept && UtcNow - kept.At < WantedStands && kept.Difficulty == _rules.Difficulty)
@@ -51,7 +51,7 @@ public sealed partial class BaseHunter
 
     private int PriceAtMost(RunewordPlan plan) => _asked.TryGetValue(plan.Base.Class, out var asked) ? asked : plan.Base.Info is { } kind ? BasePrices.AtMost(kind) : 0;
 
-    // Her gold (carried and stashed) from which it can be bought: the repair reserve stays, and nothing is bought below two.
+    // Their gold (carried and stashed) from which it can be bought: the repair reserve stays, and nothing is bought below two.
     private int NeededFor(RunewordPlan plan) => Math.Max(Kept * 2, PriceAtMost(plan) + Kept);
 
     // Whether the vendor can have the base as the runeword needs it.
@@ -67,13 +67,13 @@ public sealed partial class BaseHunter
     {
         if (_roles.Field.Farming)
             return;
-        Log(_logger, $"A {Words(wanted.Plan)} would do much for her ({wanted.Plan.Gain:+0}, worth up to {BasePrices.Worth(wanted.Plan.Gain):N0} gold), "
-                     + $"but a shop can ask {PriceAtMost(wanted.Plan):N0} for it and {Kept:N0} stay for repairs: she has {gold:N0} of {wanted.Gold:N0}.");
+        Log(_logger, $"A {Words(wanted.Plan)} would do much for them ({wanted.Plan.Gain:+0}, worth up to {BasePrices.Worth(wanted.Plan.Gain):N0} gold), "
+                     + $"but a shop can ask {PriceAtMost(wanted.Plan):N0} for it and {Kept:N0} stay for repairs: the character has {gold:N0} of {wanted.Gold:N0}.");
         _askedFor = $"a {Words(wanted.Plan)}";
         Funds?.Request(wanted.Gold, _askedFor);
     }
 
-    // The best bases of the open shop tried in turn, each for what its runeword is worth at most. One her gold does not reach
+    // The best bases of the open shop tried in turn, each for what its runeword is worth at most. One their gold does not reach
     // is remembered by its price, and gold farmed for the next like it.
     private async Task<bool> BuyBaseAsync(GameUi ui, MonsterId vendor, IEnumerable<RunewordPlan> plans, CancellationToken cancellationToken)
     {
@@ -88,7 +88,7 @@ public sealed partial class BaseHunter
             {
                 _asked[plan.Base.Class] = price;
                 _wanted = null;
-                Log(_logger, $"{vendor} has a {Words(plan)} for {price:N0} gold, which it is worth ({plan.Gain:+0}); she has {purse:N0}, {Kept:N0} of it for repairs.");
+                Log(_logger, $"{vendor} has a {Words(plan)} for {price:N0} gold, which it is worth ({plan.Gain:+0}); the character has {purse:N0}, {Kept:N0} of it for repairs.");
                 if (!plan.ForMercenary && plan.Gain >= BasePrices.ClearlyBetter)
                     AskForGold((plan, NeededFor(plan)), purse);
                 continue;

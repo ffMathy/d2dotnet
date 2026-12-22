@@ -1,7 +1,7 @@
 namespace D2Dotnet.Automation.Diagnostics;
 
 /// <summary>
-/// The time a part of her work takes, with that of the parts inside it apart ("picking up on the way took 39 s" was a trip
+/// The time a part of their work takes, with that of the parts inside it apart ("picking up on the way took 39 s" was a trip
 /// to town to sell within it): each ends with its own time, and adds its whole to the one round it.
 /// </summary>
 public sealed class SpentTime : IDisposable

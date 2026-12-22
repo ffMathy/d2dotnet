@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Navigation;
 public sealed class WalkSession
 {
     /// <summary>A walk to <paramref name="target"/>, where <paramref name="what"/> is (for the panel).</summary>
-    /// <param name="target">Where she walks to.</param>
+    /// <param name="target">Where the character walks to.</param>
     /// <param name="what">What is there, by name ("Akara", "on through the Black Marsh").</param>
     /// <param name="outer">The walk this one is made inside (a pick-up on the way), if any.</param>
     public WalkSession(Point target, string what, WalkSession? outer = null)
@@ -18,7 +18,7 @@ public sealed class WalkSession
         (Target, What, Outer) = (target, what, outer);
     }
 
-    /// <summary>Where she walks to.</summary>
+    /// <summary>Where the character walks to.</summary>
     public Point Target { get; }
 
     /// <summary>What is there, by name, for the panel.</summary>
@@ -30,10 +30,10 @@ public sealed class WalkSession
     /// <summary>The walk in words: "walking to Akara", but "walking on through KurastDocks" when no place has a name there.</summary>
     public string Words => What.StartsWith("on through ", StringComparison.Ordinal) ? $"walking {What}" : $"walking to {What}";
 
-    /// <summary>The way ahead: the path walked now, or the teleport path while she hops (monsters coming at her along it).</summary>
+    /// <summary>The way ahead: the path walked now, or the teleport path while the character hops (monsters coming at them along it).</summary>
     public IReadOnlyList<Point>? Path { get; set; }
 
-    /// <summary>The path found last (kept for 1.5 s while she is still on it, instead of searching again at each step).</summary>
+    /// <summary>The path found last (kept for 1.5 s while the character is still on it, instead of searching again at each step).</summary>
     public IReadOnlyList<Point>? LastPath { get; set; }
 
     /// <summary>When <see cref="LastPath"/> was found.</summary>
@@ -45,20 +45,20 @@ public sealed class WalkSession
     /// <summary>What the dangerous ground on <see cref="LastPath"/> cost when it was last weighed: weighed again only when it costs more.</summary>
     internal float Weighed { get; set; }
 
-    // The steps left on foot before the hop that left her with more of them.
+    // The steps left on foot before the hop that left them with more of them.
     private int? _stepsBefore;
 
     /// <summary>
-    /// True between the hops of a way over a wall or the lava: where she stands now she has farther to go on foot than before
-    /// she hopped, so the rest of the hops are made, whatever mana is to be kept for the fights. (Run 2667, the River of Flame
-    /// at half her mana: one hop of two, the walk back round for want of the mana, the hop again, for two minutes.)
+    /// True between the hops of a way over a wall or the lava: where the character stands now the character has farther to go on foot than before
+    /// the character hopped, so the rest of the hops are made, whatever mana is to be kept for the fights. (Run 2667, the River of Flame
+    /// at half their mana: one hop of two, the walk back round for want of the mana, the hop again, for two minutes.)
     /// </summary>
     public bool Crossing { get; private set; }
 
-    /// <summary>She hopped along the teleport path, from where <paramref name="stepsLeft"/> were left on foot.</summary>
+    /// <summary>The character hopped along the teleport path, from where <paramref name="stepsLeft"/> were left on foot.</summary>
     public void Hopped(int stepsLeft) => _stepsBefore ??= stepsLeft;
 
-    /// <summary>The way on foot from where she is now has <paramref name="steps"/>.</summary>
+    /// <summary>The way on foot from where the character is now has <paramref name="steps"/>.</summary>
     public void OnFoot(int steps)
     {
         Crossing = _stepsBefore is { } before && steps > before + 10;
@@ -66,20 +66,20 @@ public sealed class WalkSession
             _stepsBefore = null;
     }
 
-    /// <summary>Her hops and her steps on foot undid one another: the rest of this walk is on foot, and kept to.</summary>
+    /// <summary>Their hops and their steps on foot undid one another: the rest of this walk is on foot, and kept to.</summary>
     internal bool KeepsToFoot { get; set; }
 
     /// <summary>Whether the moves of this walk undo one another.</summary>
     internal ToAndFro ToAndFro { get; } = new();
 
-    /// <summary>The steps in a row that did not get her on (10 and she is stuck).</summary>
+    /// <summary>The steps in a row that did not get them on (10 and the character is stuck).</summary>
     public int Failures { get; set; }
 
     /// <summary>The teleportation pads stepped on in this walk (<see cref="TeleportPads"/>), by their places.</summary>
     public HashSet<Point> PadsUsed { get; } = [];
 
     /// <summary>
-    /// The spots she teleported over a wall the map does not show from (stage 31: was WalkToCore's local, read by the
+    /// The spots the character teleported over a wall the map does not show from (stage 31: was WalkToCore's local, read by the
     /// HiddenWallStuckHandler): landing on the wrong side of it, the path led round and back to the same spot.
     /// </summary>
     public IList<Point> OverWalls { get; } = new List<Point>();

@@ -29,7 +29,7 @@ public interface IQuestProgressStore
 /// <summary>
 /// Akara's respec kept per character: a capability of the registered <see cref="IQuestProgressStore"/>, asked of it when it has
 /// it. (Kept per difficulty only, the respec a Sorceress had used in Nightmare put a new Warlock on the plan after it in
-/// Normal: his skill points saved for Miasma Chains, which his level held at 12, three points unspent in Act 4, 19 December
+/// Normal: their skill points saved for Miasma Chains, which their level held at 12, three points unspent in Act 4, 19 December
 /// 2026.)
 /// </summary>
 /// <remarks>Default: <see cref="QuestProgressFileStore"/>.</remarks>

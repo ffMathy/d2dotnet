@@ -15,8 +15,8 @@ using D2Dotnet.Automation.Navigation;
 namespace D2Dotnet.Automation.Tests.Items;
 
 /// <summary>
-/// A level of a skill weighed by the damage it adds, from skills.txt: her staff and the dagger and shield that replaced it on
-/// 14 December 2026 (run 2684), with all she wore.
+/// A level of a skill weighed by the damage it adds, from skills.txt: their staff and the dagger and shield that replaced it on
+/// 14 December 2026 (run 2684), with all the character wore.
 /// </summary>
 public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
 {
@@ -36,10 +36,10 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     [GoldenFact]
-    public void A_level_of_her_fire_skills_is_worth_the_damage_it_adds_and_a_synergy_s_nothing()
+    public void A_level_of_their_fire_skills_is_worth_the_damage_it_adds_and_a_synergy_s_nothing()
     {
-        var needs = Gear().NeedsOf(Her());
-        // Three levels of them all: 39% more damage of her two attacks, at 630 life the worth of as many percent of it.
+        var needs = Gear().NeedsOf(Character());
+        // Three levels of them all: 39% more damage of them two attacks, at 630 life the worth of as many percent of it.
         var damage = new SkillDamage(Data);
         double More(SkillId attack) => Math.Log(damage.At(attack, 23, PointsOf) / damage.At(attack, 20, PointsOf));
         var mastery = Math.Log((100.0 + damage.Mastery(SkillId.FireMastery, 10)) / (100 + damage.Mastery(SkillId.FireMastery, 7)));
@@ -50,16 +50,16 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     [GoldenFact]
-    public void Her_staff_is_better_than_the_dagger_and_shield_it_was_sold_for()
+    public void Their_staff_is_better_than_the_dagger_and_shield_it_was_sold_for()
     {
         var gear = Gear();
         Item[] pair = [Diggler(), Rhyme()];
-        Assert.True(gear.GainOf([Leaf()], Her(), [.. Rest(), .. pair]) > 30);
-        Assert.Empty(gear.PairOfHands(Her(), [.. Rest(), Leaf()], pair));
+        Assert.True(gear.GainOf([Leaf()], Character(), [.. Rest(), .. pair]) > 30);
+        Assert.Empty(gear.PairOfHands(Character(), [.. Rest(), Leaf()], pair));
     }
 
     [GoldenFact]
-    public async Task She_wants_a_Leaf_again_by_herself()
+    public async Task The_character_wants_a_Leaf_again_by_themselves()
     {
         await using var host = Host(out _, out _);
         var planner = host.GetRequiredService<RunewordPlanner>();
@@ -68,7 +68,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(planner.WantedAmong(Sold), p => p is { Runeword.Name: "Leaf", ForMercenary: false, Gain: > 30 });
     }
 
-    /// <summary>The weighing of every base for every runeword, with her 110 runes: by the memory it takes, which no other program on the machine changes.</summary>
+    /// <summary>The weighing of every base for every runeword, with their 110 runes: by the memory it takes, which no other program on the machine changes.</summary>
     [GoldenFact]
     public async Task The_runeword_bases_are_weighed_each_once()
     {
@@ -84,16 +84,16 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 40_000_000);
     }
 
-    /// <summary>A shield worn only by the Strength the staff in her hands gives is none to take the staff off for.</summary>
+    /// <summary>A shield worn only by the Strength the staff in their hands gives is none to take the staff off for.</summary>
     [GoldenFact]
     public void What_the_item_taken_off_gives_meets_no_requirement()
     {
         var gear = Gear();
         Item[] pair = [Of("dir", ItemQuality.Magic), Rhyme()];
         var staff = Of("cst", ItemQuality.Magic, new Stat(StatId.Strength, 30));
-        Assert.Equal(2, gear.PairOfHands(Her(), [staff], pair).Count);
-        // (The tower shield asks for 75 Strength: 50 of her own and the staff's 30.)
-        var weaker = Her() with
+        Assert.Equal(2, gear.PairOfHands(Character(), [staff], pair).Count);
+        // (The tower shield asks for 75 Strength: 50 of their own and the staff's 30.)
+        var weaker = Character() with
         {
             Stats = new StatList([new Stat(StatId.Level, 64), new Stat(StatId.Strength, 80)]),
             BaseStats = new StatList([new Stat(StatId.Level, 64), new Stat(StatId.Strength, 50), new Stat(StatId.Dexterity, 25)]),
@@ -106,7 +106,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var unique = Data.UniqueItems.First(u => Data.FindItem(u.Code) is { RequiredLevel: < 5, RequiredStrength: < 30 } && u.RequiredLevel is > 10 and < 60);
         var item = Of(unique.Code, ItemQuality.Unique) with { FileIndex = unique.Index };
-        MainPlayer At(int level) => Her() with { Stats = new StatList([new Stat(StatId.Level, level)]), BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 80), new Stat(StatId.Dexterity, 80)]) };
+        MainPlayer At(int level) => Character() with { Stats = new StatList([new Stat(StatId.Level, level)]), BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 80), new Stat(StatId.Dexterity, 80)]) };
         Assert.False(Gear().CanWear(At(unique.RequiredLevel - 1), item));
         Assert.True(Gear().CanWear(At(unique.RequiredLevel), item));
         Assert.False(Gear().CanWear(At(unique.RequiredLevel), item with { Stats = new StatList([new Stat(StatId.LevelRequire, 5)]) }));
@@ -114,7 +114,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
 
     /// <summary>12:23 on 14 December 2026: 27,000 gold, a Spirit worth +239, and no round of the shops, with not a word of it.</summary>
     [GoldenFact]
-    public async Task A_base_costs_what_its_kind_costs_and_her_gold_is_asked_for_when_it_does_not_reach()
+    public async Task A_base_costs_what_its_kind_costs_and_their_gold_is_asked_for_when_it_does_not_reach()
     {
         // (Prices paid in the runs' logs: 1,762 for a Gnarled Staff, 1,760 for a Spetum, 2,990 for a Full Helm; 5,000 for a staff with skills.)
         Assert.InRange(BasePrices.AtMost(Data.FindItem("cst")!), 5_000, 7_000);
@@ -130,7 +130,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     [GoldenFact]
-    public async Task Gold_is_farmed_for_a_base_she_cannot_pay()
+    public async Task Gold_is_farmed_for_a_base_the_character_cannot_pay()
     {
         await using var host = Host(out var game, out _, s => s.AddSingleton<IActMap>(new LutGholein()).AddSingleton<IWaypointRegistry>(new Acts()));
         game.Inventory = game.Inventory with { Gold = 1_500 };
@@ -170,9 +170,9 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
     private static IEnumerable<ItemInfo> Sold =>
         TownNpcs.All.SelectMany(t => t.GearShops).Distinct().SelectMany(v => Data.ShopSupply.SoldBy(v, Difficulty.Nightmare)).DistinctBy(k => k.Id);
 
-    private static int PointsOf(SkillId skill) => Her().Skills.TryGetValue(skill, out var points) ? points.Level : 0;
+    private static int PointsOf(SkillId skill) => Character().Skills.TryGetValue(skill, out var points) ? points.Level : 0;
 
-    // Her in town at 10:44, the dagger and shield on, with the runes she had and a mercenary of hers.
+    // Them in town at 10:44, the dagger and shield on, with the runes the character had and a mercenary of theirs.
     private static ServiceProvider Host(out FakeGame game, out FakeClock clock, Action<IServiceCollection>? mine = null)
     {
         uint id = 5000;
@@ -180,7 +180,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
             (ItemId.TirRune, 6), (ItemId.IthRune, 6), (ItemId.EldRune, 5), (ItemId.AmnRune, 4), (ItemId.ShaelRune, 4), (ItemId.SolRune, 3), (ItemId.HelRune, 3), (ItemId.DolRune, 1), (ItemId.IoRune, 1)];
         game = new FakeGame
         {
-            Player = Her(),
+            Player = Character(),
             Inventory = new Inventory
             {
                 Items = [.. Rest(), Diggler(), Rhyme(), .. runes.SelectMany(r => Enumerable.Range(0, r.Count).Select(_ =>
@@ -209,9 +209,9 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
         return gear;
     }
 
-    private static MainPlayer Her() => new()
+    private static MainPlayer Character() => new()
     {
-        Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Her",
+        Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Them",
         Stats = new StatList([new Stat(StatId.Level, 64)]),
         BaseStats = new StatList([new Stat(StatId.Level, 64), new Stat(StatId.Strength, 80), new Stat(StatId.Dexterity, 25), new Stat(StatId.MaxLife, 630)]),
         Skills = new Dictionary<SkillId, SkillPoints>
@@ -234,7 +234,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
         Id = new UnitId(++_ids), Location = ItemLocation.Equipped,
     };
 
-    // Her staff as the game had it: the runeword's and the base's own levels.
+    // Their staff as the game had it: the runeword's and the base's own levels.
     private static Item Leaf()
     {
         var made = Made("Leaf", "cst", GemSlot.Weapon);
@@ -245,7 +245,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
 
     private static Item Rhyme() => Made("Rhyme", "tow", GemSlot.Shield);
 
-    // What else she wore.
+    // What else the character wore.
     private static List<Item> Rest() =>
     [
         Of("tgl", ItemQuality.Unique, new(StatId.ManaRecoveryBonus, 25), new(StatId.Defense, 24), new(StatId.FasterCastRate, 20), new(StatId.FireSkills, 1, 1)),

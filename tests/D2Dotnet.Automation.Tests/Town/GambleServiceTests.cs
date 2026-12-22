@@ -6,7 +6,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Town;
 
-/// <summary>The gambling's rule: when she gambles, at whose menu row, and what of the gambler's goods pays for her.</summary>
+/// <summary>The gambling's rule: when the character gambles, at whose menu row, and what of the gambler's goods pays for them.</summary>
 public sealed class GambleServiceTests
 {
     private static GameDatabase Data => GoldenGame.Install!.Data;
@@ -16,7 +16,7 @@ public sealed class GambleServiceTests
     [InlineData(1_000_000, false, false)]
     [InlineData(999_999, false, false)]
     [InlineData(3_200_000, true, false)]
-    public void She_gambles_only_above_the_gold_kept_and_while_saving_up_for_nothing(int gold, bool savingUp, bool gambles) =>
+    public void The_character_gambles_only_above_the_gold_kept_and_while_saving_up_for_nothing(int gold, bool savingUp, bool gambles) =>
         Assert.Equal(gambles, GambleService.WorthAVisit(gold, new GamblingOptions().KeepGold, savingUp));
 
     [Fact]
@@ -58,10 +58,10 @@ public sealed class GambleServiceTests
     public void Amulets_circlets_and_rings_are_gambled_for_any_class_and_no_weapon_or_armour(CharacterClass characterClass)
     {
         var gear = new GearEvaluator(Data, _ => null);
-        var her = Her(characterClass, 69);
+        var character = Character(characterClass, 69);
         var goods = new[] { Goods(ItemId.Ring), Goods(ItemId.Diadem), Goods(ItemId.Amulet), Goods(ItemId.ShortSword), Goods(ItemId.QuiltedArmor) };
 
-        var chosen = GambleService.Choose(gear, her, [], goods).Select(g => g.Class).ToList();
+        var chosen = GambleService.Choose(gear, character, [], goods).Select(g => g.Class).ToList();
 
         Assert.Equal([ItemId.Amulet, ItemId.Diadem, ItemId.Ring], chosen);
     }
@@ -72,7 +72,7 @@ public sealed class GambleServiceTests
         var gear = new GearEvaluator(Data, _ => null);
         var worn = new[] { Worn(ItemId.Amulet, ItemQuality.Unique) with { Info = Data.Items.Find(ItemId.Amulet) } };
 
-        var chosen = GambleService.Choose(gear, Her(CharacterClass.Necromancer, 69), worn, [Goods(ItemId.Amulet), Goods(ItemId.Ring)]).Select(g => g.Class);
+        var chosen = GambleService.Choose(gear, Character(CharacterClass.Necromancer, 69), worn, [Goods(ItemId.Amulet), Goods(ItemId.Ring)]).Select(g => g.Class);
 
         Assert.Equal([ItemId.Ring], chosen);
     }
@@ -81,14 +81,14 @@ public sealed class GambleServiceTests
     [InlineData(MonsterId.Guard, ItemId.Pike)]
     [InlineData(MonsterId.Rogue2, ItemId.ShortBow)]
     [InlineData(MonsterId.Act5Hireling2Hand, ItemId.ShortSword)]
-    public void The_mercenary_is_gambled_for_in_his_own_slots_by_his_hireling_kind(MonsterId kind, ItemId weapon)
+    public void The_mercenary_is_gambled_for_in_their_own_slots_by_their_hireling_kind(MonsterId kind, ItemId weapon)
     {
         var gear = new GearEvaluator(Data, _ => null);
         var stash = new GearStashPolicy(gear, new SellPolicy(Data, gear));
-        var him = Him(kind);
+        var them = Them(kind);
         var goods = new[] { Goods(ItemId.Helm), Goods(ItemId.LeatherArmor), Goods(weapon), Goods(ItemId.Ring), Goods(ItemId.Amulet) };
 
-        var chosen = GambleService.ChooseForMercenary(stash, him, [], goods).Select(g => g.Class).ToHashSet();
+        var chosen = GambleService.ChooseForMercenary(stash, them, [], goods).Select(g => g.Class).ToHashSet();
 
         Assert.Equal(new[] { ItemId.Helm, ItemId.LeatherArmor, weapon }.Order(), chosen.Order());
     }
@@ -105,12 +105,12 @@ public sealed class GambleServiceTests
             Stats = new StatList([new Stat(StatId.LifeSteal, 8), new Stat(StatId.FireResist, 30)]),
         };
 
-        var chosen = GambleService.ChooseForMercenary(stash, Him(MonsterId.Guard), [unique, armour], [Goods(ItemId.Helm), Goods(ItemId.LeatherArmor), Goods(ItemId.Pike)]);
+        var chosen = GambleService.ChooseForMercenary(stash, Them(MonsterId.Guard), [unique, armour], [Goods(ItemId.Helm), Goods(ItemId.LeatherArmor), Goods(ItemId.Pike)]);
 
         Assert.Equal([ItemId.Pike], chosen.Select(g => g.Class));
     }
 
-    private static Monster Him(MonsterId kind) => new()
+    private static Monster Them(MonsterId kind) => new()
     {
         Id = new UnitId(9), Class = kind,
         Stats = new StatList([new Stat(StatId.Level, 70), new Stat(StatId.Strength, 150), new Stat(StatId.Dexterity, 150), new Stat(StatId.Life, Monster.FullLife)]),
@@ -122,9 +122,9 @@ public sealed class GambleServiceTests
     private static Item Goods(ItemId id) =>
         new() { Id = new UnitId(1000 + (uint)id), Class = id, Quality = ItemQuality.Normal, Info = Data.Items.Find(id), Location = ItemLocation.Vendor };
 
-    private static MainPlayer Her(CharacterClass characterClass, int level) => new()
+    private static MainPlayer Character(CharacterClass characterClass, int level) => new()
     {
-        Class = characterClass, IsMainPlayer = true, Name = "Her",
+        Class = characterClass, IsMainPlayer = true, Name = "Them",
         BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 60), new Stat(StatId.Dexterity, 60)]),
     };
 }

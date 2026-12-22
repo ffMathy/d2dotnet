@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Quests.Act3;
 
 /// <summary>
 /// The Guardian: Mephisto in the Durance of Hate's third level. With a blink that crosses the water, the moat trick
-/// (<see cref="MephistoMoatTactic"/>); otherwise (or when he will not be lured) the plain fight.
+/// (<see cref="MephistoMoatTactic"/>); otherwise (or when they will not be lured) the plain fight.
 /// </summary>
 public sealed class TheGuardian : QuestActivity
 {
@@ -44,7 +44,7 @@ public sealed class TheGuardian : QuestActivity
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) => _plain.IsDone(context);
 
-    /// <summary>Mephisto, as the moat trick and the plain fight tell him.</summary>
+    /// <summary>Mephisto, as the moat trick and the plain fight tell them.</summary>
     public static BossContext Mephisto(MainPlayer player) =>
         new(m => m.IsEnemy && m.Class == MonsterId.Mephisto, "Mephisto", player);
 
@@ -70,8 +70,8 @@ public sealed class TheGuardian : QuestActivity
     }
 
     /// <summary>
-    /// Mephisto killed: by the moat trick where she can, else (or when he will not be lured) the plain fight;
-    /// true when the moat trick fought him. Also the Hell Gate's, in a game where he lives again.
+    /// Mephisto killed: by the moat trick where the character can, else (or when they will not be lured) the plain fight;
+    /// true when the moat trick fought them. Also the Hell Gate's, in a game where they live again.
     /// </summary>
     /// <param name="q">The quest's context.</param>
     /// <param name="cancellationToken">Stops it.</param>
@@ -106,14 +106,14 @@ public sealed class TheGuardian : QuestActivity
     }
 }
 
-/// <summary>To Act 4 through the Hell Gate that opens by Mephisto's bridge once he is dead.</summary>
+/// <summary>To Act 4 through the Hell Gate that opens by Mephisto's bridge once they are dead.</summary>
 public sealed class HellGate : QuestActivity
 {
     // Mephisto's fight, for a game where the gate is closed; null: the gate only taken where it stands.
     private readonly TheGuardian? _guardian;
 
     /// <summary>
-    /// The way through <paramref name="services"/>; in a game where Mephisto lives again (the gate closed), he is killed by
+    /// The way through <paramref name="services"/>; in a game where Mephisto lives again (the gate closed), they are killed by
     /// <paramref name="guardian"/>'s fight first.
     /// </summary>
     public HellGate(QuestServices services, TheGuardian guardian)
@@ -155,18 +155,18 @@ public sealed class HellGate : QuestActivity
         q.Log("To the Pandemonium Fortress through the Hell Gate.");
         await bot.TravelAsync(AreaId.DuranceOfHateLevel3, cancellationToken).ConfigureAwait(false);
         // (Through only on a read of another area or the loading screen: a read that found no player counted as through, and
-        // she pressed Space for a cinematic in Durance 3 until the stuck watch stopped her, 18 December 2026.)
+        // the character pressed Space for a cinematic in Durance 3 until the stuck watch stopped them, 18 December 2026.)
         bool Through() => bot.ReadPlayer() is { } p && (p.Area != AreaId.DuranceOfHateLevel3 || Services.ReadMenus().LoadingScreen);
         string Seen() => $"area {bot.ReadPlayer()?.Area.ToString() ?? "unread"}, loading screen {Services.ReadMenus().LoadingScreen}, " +
                          $"gates {string.Join(", ", bot.ReadObjects().Where(o => o.Class == ObjectId.HellGate).Select(o => $"at {o.Position} mode {o.Mode}"))}";
-        // Up to it until in sight (walking onto it takes her through: the act's closing cinematic then plays).
+        // Up to it until in sight (walking onto it takes them through: the act's closing cinematic then plays).
         if (bot.PresetPosition(ObjectId.HellGate) is { } gate)
         {
             await bot.WalkAsync(gate, arriveWithin: 8, until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), what: "the Hell Gate", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
-        // The gate stands (open, mode 2) once Mephisto is dead, also in a later game after the quest is done (run3396: her
-        // click on it took her through, Mephisto not killed in that game). Should none be there, he is killed first (the
-        // bridge and the portal rise when he dies: Diablo Wiki, Durance of Hate).
+        // The gate stands (open, mode 2) once Mephisto is dead, also in a later game after the quest is done (run3396: them
+        // click on it took them through, Mephisto not killed in that game). Should none be there, they are killed first (the
+        // bridge and the portal rise when they die: Diablo Wiki, Durance of Hate).
         bool GateInSight() => bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate);
         q.Log($"By the Hell Gate's place: {Seen()}.");
         if (!Through() && !GateInSight() && _guardian is not null)
@@ -179,8 +179,8 @@ public sealed class HellGate : QuestActivity
             }
         }
 
-        // (The loading flag also comes up for a moment at a click or a teleport: taken for the gate, she pressed Space beside it
-        // for five minutes, 19 December 2026. So the wait through the cinematic ends when she has stood in the Durance with
+        // (The loading flag also comes up for a moment at a click or a teleport: taken for the gate, the character pressed Space beside it
+        // for five minutes, 19 December 2026. So the wait through the cinematic ends when the character has stood in the Durance with
         // the flag down for 75 frames of the game (3 s), and the gate is clicked again.)
         for (var attempt = 1; ; attempt++)
         {
@@ -188,7 +188,7 @@ public sealed class HellGate : QuestActivity
                 await bot.UseObjectAsync(ObjectId.HellGate, until: Through, cancellationToken: cancellationToken).ConfigureAwait(false);
             q.Log($"At the Hell Gate (attempt {attempt}): {Seen()}.");
             if (!Through())
-                throw new NavigationStuckException("The Hell Gate could not be taken: none open where she stands.");
+                throw new NavigationStuckException("The Hell Gate could not be taken: none open where the character stands.");
             var stillHere = 0;
             bool NotTaken() => bot.ReadPlayer() is { Area: AreaId.DuranceOfHateLevel3 } && !Services.ReadMenus().LoadingScreen ? ++stillHere >= 75 : (stillHere = 0) > 0;
             if (await Services.Acts.Cinematics.WaitThroughCinematicAsync(AreaId.PandemoniumFortress, seconds: 300, done: NotTaken, cancellationToken: cancellationToken).ConfigureAwait(false)
@@ -196,7 +196,7 @@ public sealed class HellGate : QuestActivity
                 break;
             if (attempt >= 3)
                 throw new NavigationStuckException("Could not take the Hell Gate.");
-            q.Log("Not through the Hell Gate: the loading flag came and went with her still in the Durance; clicking it again.");
+            q.Log("Not through the Hell Gate: the loading flag came and went with them still in the Durance; clicking it again.");
             bool NotTakenYet() => bot.ReadPlayer() is { Area: AreaId.DuranceOfHateLevel3 } && !Services.ReadMenus().LoadingScreen;
         }
 

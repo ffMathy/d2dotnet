@@ -20,7 +20,7 @@ namespace D2Dotnet.Automation.Goals;
 /// <param name="After">The catalogue activity it comes right after; null for first of all.</param>
 public sealed record PlacedActivity(IActivity Activity, Func<IActivity, bool>? After = null)
 {
-    /// <summary><paramref name="activity"/> before every quest (the gold farming while she is broke).</summary>
+    /// <summary><paramref name="activity"/> before every quest (the gold farming while the character is broke).</summary>
     public static PlacedActivity First(IActivity activity) => new(activity);
 
     /// <summary><paramref name="activity"/> right after the first catalogue activity <paramref name="after"/> accepts.</summary>
@@ -61,7 +61,7 @@ public static class Goals
         return new CompleteGameGoal(upTo, scope, catalog, extras?.ToList() ?? []);
     }
 
-    /// <summary>Every quest of <paramref name="scope"/> on the difficulty she plays, with <paramref name="extras"/> in their places.</summary>
+    /// <summary>Every quest of <paramref name="scope"/> on the difficulty the character plays, with <paramref name="extras"/> in their places.</summary>
     public static IGoal CompleteDifficulty(QuestScope scope, QuestCatalog catalog, IEnumerable<PlacedActivity>? extras = null)
     {
         ArgumentNullException.ThrowIfNull(catalog);
@@ -69,7 +69,7 @@ public static class Goals
     }
 
     /// <summary>
-    /// Every quest of <paramref name="scope"/> on the difficulty she plays, with <paramref name="extras"/> in their places,
+    /// Every quest of <paramref name="scope"/> on the difficulty the character plays, with <paramref name="extras"/> in their places,
     /// and then, run by a <see cref="QuestRunner"/>, the same on the next difficulty, until Hell's are done. The goal
     /// <c>AddD2Automation</c> registers when there is no other.
     /// </summary>
@@ -94,7 +94,7 @@ public static class Goals
             PlacedActivity.Place(catalog.ForAct(act, scope), extras));
     }
 
-    /// <summary>Her level up to <paramref name="level"/>, by the levelling of <paramref name="levelling"/>.</summary>
+    /// <summary>Their level up to <paramref name="level"/>, by the levelling of <paramref name="levelling"/>.</summary>
     public static IGoal ReachLevel(int level, LevellingActivity levelling)
     {
         ArgumentNullException.ThrowIfNull(levelling);
@@ -127,7 +127,7 @@ public static class Goals
     internal static string ActName(ActId act) => $"Act {(int)act + 1}";
 }
 
-// Every quest of the scope on the difficulty she plays, the extras in their places; then the next difficulty, when there
+// Every quest of the scope on the difficulty the character plays, the extras in their places; then the next difficulty, when there
 // is one up to upTo (null: none, the difficulty alone). NextDifficulty's Readiness is Ready only when every quest of the
 // scope is done (section 9: being last is not its guard).
 internal sealed class CompleteGameGoal(Difficulty? upTo, QuestScope scope, QuestCatalog catalog, IReadOnlyList<PlacedActivity> extras, bool onToNext = false) : IGoal
@@ -161,7 +161,7 @@ internal sealed class ActivitiesGoal(string name, IReadOnlyList<IActivity> activ
     public IEnumerable<IActivity> Candidates(ActivityContext context) => activities;
 }
 
-// The levelling to a level as an activity of its own: done once she is at the level.
+// The levelling to a level as an activity of its own: done once the character is at the level.
 internal sealed class ReachLevelActivity(int level, LevellingActivity levelling) : IActivity
 {
     public string Title => $"Levelling to {level}";

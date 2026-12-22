@@ -18,7 +18,7 @@ public sealed class QuestRewardsTests
     }
 
     [Fact]
-    public async Task Qual_Kehk_s_three_runes_have_room_and_the_one_at_her_feet_is_picked_up()
+    public async Task Qual_Kehk_s_three_runes_have_room_and_the_one_at_their_feet_is_picked_up()
     {
         var (bot, services, log) = World();
         bot.Carry(ItemId.TalRune);

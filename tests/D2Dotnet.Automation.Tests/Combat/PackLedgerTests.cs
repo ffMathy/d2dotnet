@@ -7,7 +7,7 @@ using Xunit;
 
 namespace D2Dotnet.Automation.Tests.Combat;
 
-/// <summary>What a pack was said to take beside what it took: every fall of her life counted, whatever came back meanwhile.</summary>
+/// <summary>What a pack was said to take beside what it took: every fall of their life counted, whatever came back meanwhile.</summary>
 public class PackLedgerTests
 {
     private static readonly DateTimeOffset Start = new(2026, 12, 14, 22, 0, 0, TimeSpan.Zero);
@@ -19,7 +19,7 @@ public class PackLedgerTests
     public PackLedgerTests() => _ledger = new PackLedger(new Lazy<IThreatAssessment>(new Says()), _lines);
 
     [Fact]
-    public void Each_fall_of_her_life_counts_and_what_a_potion_gives_back_is_not_taken_off()
+    public void Each_fall_of_their_life_counts_and_what_a_potion_gives_back_is_not_taken_off()
     {
         Beat(1000, Monsters(3, striking: 1));
         Beat(800, Monsters(3, striking: 1));
@@ -42,13 +42,13 @@ public class PackLedgerTests
     }
 
     [Fact]
-    public void The_blow_that_kills_her_belongs_to_the_pack_and_is_told_once()
+    public void The_blow_that_kills_their_belongs_to_the_pack_and_is_told_once()
     {
         Beat(1000, Monsters(8, striking: 8));
         Beat(0, Monsters(8, striking: 8));
         Beat(0, Monsters(8, striking: 8));
         var line = Assert.Single(_lines.Logged);
-        Assert.Contains("she died", line, StringComparison.Ordinal);
+        Assert.Contains("the character died", line, StringComparison.Ordinal);
         Assert.Contains("Was: 1000 life", line, StringComparison.Ordinal);
     }
 
@@ -107,7 +107,7 @@ public class PackLedgerTests
         Assert.Equal((AreaId.BloodMoor, 500.0, 100.0), fought[^1]);
         Assert.Equal(2, fought.Count);
 
-        // She died of it, and killed none.
+        // The character died of it, and killed none.
         Beat(1000, Monsters(3, striking: 1));
         Beat(0, Monsters(3, striking: 1));
         Assert.Equal((AreaId.BloodMoor, 500.0, 1000.0), fought[^1]);
@@ -123,7 +123,7 @@ public class PackLedgerTests
     }
 
     [Fact]
-    public void Those_she_left_behind_are_not_killed()
+    public void Those_the_character_left_behind_are_not_killed()
     {
         Beat(1000, Monsters(4, striking: 0));
         Beat(1000, [], x: 160);
@@ -152,9 +152,9 @@ public class PackLedgerTests
         Assert.Contains("MaxLife=1000", Assert.Single(_lines.All, l => l.StartsWith("Pack met by", StringComparison.Ordinal)), StringComparison.Ordinal);
     }
 
-    // (Durance of Hate, 14 December 2026, 23:57:49: a doll burst beside her, and no shot of hers in the log.)
+    // (Durance of Hate, 14 December 2026, 23:57:49: a doll burst beside them, and no shot of theirs in the log.)
     [Fact]
-    public void Who_was_about_one_that_blew_up_beside_her_is_told()
+    public void Who_was_about_one_that_blew_up_beside_them_is_told()
     {
         Monster doll = Monsters(1, striking: 0)[0], mercenary = doll with { Id = new UnitId(9), Class = MonsterId.Guard, Position = new Point(105, 100), Mode = 4 };
         var ledger = new PackLedger(new Lazy<IThreatAssessment>(new Says()), _lines)
@@ -165,7 +165,7 @@ public class PackLedgerTests
             ledger.Note(_now += TimeSpan.FromMilliseconds(100), new MainPlayer { Area = AreaId.BloodMoor, Position = new Point(100, 100), Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 1000)]) }, () => all);
         Look(1000, doll, mercenary);
         Look(830, mercenary);
-        Assert.Equal("Blown up beside her, 170 of her life: Zombie 3 off, about it the mercenary 2 from it, striking, fireball 1 from it.", Assert.Single(_lines.All, l => l.StartsWith("Blown", StringComparison.Ordinal)));
+        Assert.Equal("Blown up beside them, 170 of their life: Zombie 3 off, about it the mercenary 2 from it, striking, fireball 1 from it.", Assert.Single(_lines.All, l => l.StartsWith("Blown", StringComparison.Ordinal)));
         Look(600, mercenary);
         Assert.Single(_lines.All, l => l.StartsWith("Blown", StringComparison.Ordinal));
     }
@@ -184,9 +184,9 @@ public class PackLedgerTests
 
     private sealed class Says : IThreatAssessment
     {
-        public ThreatReport Assess(MainPlayer her, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => new(ThreatGrade.Danger, 0.5, 50, 10, "a pack");
+        public ThreatReport Assess(MainPlayer character, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => new(ThreatGrade.Danger, 0.5, 50, 10, "a pack");
 
-        public AreaThreat AssessArea(MainPlayer her, AreaId area) => new(ThreatReport.None, ThreatReport.None);
+        public AreaThreat AssessArea(MainPlayer character, AreaId area) => new(ThreatReport.None, ThreatReport.None);
     }
 
     private sealed class Lines : ILogger<PackLedger>

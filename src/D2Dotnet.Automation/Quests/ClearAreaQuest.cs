@@ -25,7 +25,7 @@ public class ClearAreaQuest : QuestActivity
     private readonly string? _superUnique;
 
     /// <summary>
-    /// <paramref name="area"/> cleared for <paramref name="quest"/>, at any level she has, or
+    /// <paramref name="area"/> cleared for <paramref name="quest"/>, at any level the character has, or
     /// <paramref name="boss"/> (or the super unique named <paramref name="superUnique"/>, by superuniques.txt) killed in
     /// it; then back to <paramref name="giver"/>.
     /// </summary>

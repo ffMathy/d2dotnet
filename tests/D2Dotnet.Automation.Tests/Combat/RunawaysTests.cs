@@ -24,7 +24,7 @@ public sealed partial class FightEngineTests
     private static Chase Chasing(CharacterClass who)
     {
         var f = new Fixture();
-        f.Roles.Her = f.Roles.Her with { Class = who };
+        f.Roles.Character = f.Roles.Character with { Class = who };
         var motion = new MonsterMotionTracker(f.Clock.Time);
         var away = new Runaways(f.Reader, f.Clock.Time);
         return new Chase(f, motion, away, new TargetBlacklist(f.Clock) { RanOff = away.Away }, new LetThemRun(away, motion, CharacterProfileProvider.Default));
@@ -33,7 +33,7 @@ public sealed partial class FightEngineTests
     [Theory]
     [InlineData(CharacterClass.Sorceress, 20)]
     [InlineData(CharacterClass.Barbarian, 10)]
-    public async Task One_that_runs_out_of_her_reach_is_left_alone_until_it_is_back(CharacterClass who, int reach)
+    public async Task One_that_runs_out_of_their_reach_is_left_alone_until_it_is_back(CharacterClass who, int reach)
     {
         var chase = Chasing(who);
         var foe = Foe(1, new Point(100 + reach - 2, 100));
@@ -45,16 +45,16 @@ public sealed partial class FightEngineTests
         Assert.True(chase.List.GivenUp(foe.Id));
         await chase.At(foe with { Position = new Point(100 + reach - 4, 100) });
         Assert.False(chase.List.GivenUp(foe.Id));
-        // Back by her own steps counts as well.
+        // Back by their own steps counts as well.
         await chase.At(foe with { Position = new Point(100 + reach + 5, 100) });
         Assert.True(chase.List.GivenUp(foe.Id));
-        chase.F.Roles.Her = chase.F.Roles.Her with { Position = new Point(112, 100) };
+        chase.F.Roles.Character = chase.F.Roles.Character with { Position = new Point(112, 100) };
         chase.F.Clock.Fake.Advance(TimeSpan.FromSeconds(0.2));
         Assert.False(chase.List.GivenUp(foe.Id));
     }
 
     [Fact]
-    public async Task One_that_stands_far_off_or_comes_or_was_left_behind_by_her_is_fought()
+    public async Task One_that_stands_far_off_or_comes_or_was_left_behind_by_them_is_fought()
     {
         var chase = Chasing(CharacterClass.Sorceress);
         var foe = Foe(1, new Point(130, 100));
@@ -62,23 +62,23 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await chase.At(foe));
         Assert.Equal(TacticResult.Pass, await chase.At(foe with { Position = new Point(125, 100) }));
         Assert.Equal(TacticResult.Pass, await chase.At(foe with { Position = new Point(115, 100) }));
-        // She hops out of the pack: it did not run.
-        chase.F.Roles.Her = chase.F.Roles.Her with { Position = new Point(85, 100) };
+        // The character hops out of the pack: it did not run.
+        chase.F.Roles.Character = chase.F.Roles.Character with { Position = new Point(85, 100) };
         Assert.Equal(TacticResult.Pass, await chase.At(foe with { Position = new Point(115, 100) }));
         Assert.False(chase.List.GivenUp(foe.Id));
-        // It wanders off far away, or she hops from it and it strays a step: no runaway either.
-        chase.F.Roles.Her = chase.F.Roles.Her with { Position = new Point(60, 100) };
+        // It wanders off far away, or the character hops from it and it strays a step: no runaway either.
+        chase.F.Roles.Character = chase.F.Roles.Character with { Position = new Point(60, 100) };
         Assert.Equal(TacticResult.Pass, await chase.At(foe with { Position = new Point(116, 100) }));
         Assert.Equal(TacticResult.Pass, await chase.At(foe with { Position = new Point(118, 100) }));
         Assert.False(chase.List.GivenUp(foe.Id));
-        chase.F.Roles.Her = chase.F.Roles.Her with { Position = new Point(85, 100) };
+        chase.F.Roles.Character = chase.F.Roles.Character with { Position = new Point(85, 100) };
         // Running, seen so far off only: not run after at all.
         Assert.Equal(TacticResult.Pass, await chase.At(Foe(2, new Point(110, 100))));
         Assert.Equal(TacticVerdict.End, (await chase.At(Foe(2, new Point(114, 100)))).Verdict);
     }
 
     [Fact]
-    public async Task A_boss_with_a_name_is_gone_after_wherever_he_runs()
+    public async Task A_boss_with_a_name_is_gone_after_wherever_they_run()
     {
         var chase = Chasing(CharacterClass.Sorceress);
         var boss = Foe(1, new Point(115, 100)) with { Type = MonsterType.SuperUnique };

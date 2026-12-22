@@ -19,7 +19,7 @@ public sealed class MeleePositioning : IPositioning
     /// <summary>How far a spot is looked for along the way to the target, in steps.</summary>
     public const int MaxWay = 40;
 
-    /// <summary>Her reach, in subtiles.</summary>
+    /// <summary>Their reach, in subtiles.</summary>
     public int ReachOf(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);

@@ -9,7 +9,7 @@ using Wolverine;
 namespace D2Dotnet.Automation.Tests.Steps;
 
 /// <summary>
-/// The commands' bus (the spike of the proposal to send her actions as commands, 18 December 2026): the handler runs in
+/// The commands' bus (the spike of the proposal to send their actions as commands, 18 December 2026): the handler runs in
 /// the sender's flow, the markers' middleware runs around it, and an interrupt reaches the sender as thrown.
 /// </summary>
 public sealed class CommandsTests

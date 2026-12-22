@@ -28,8 +28,8 @@ public interface ITraveler
     Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Goes to <paramref name="target"/> in her level as a traveller (by teleport where she can, past the packs; fighting
-    /// only what hems her in), until within <paramref name="arriveWithin"/> or <paramref name="until"/> holds.
+    /// Goes to <paramref name="target"/> in their level as a traveller (by teleport where the character can, past the packs; fighting
+    /// only what hems them in), until within <paramref name="arriveWithin"/> or <paramref name="until"/> holds.
     /// </summary>
     // (Stage 69, step 15: the SampleBot's Bot.GoToAsync, which the quests asked through ILegacyQuestSteps.)
     Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default);

@@ -20,7 +20,7 @@ namespace D2Dotnet.Automation.Diagnostics.Recording;
 /// The bot's threads only hand the values over: they go into a bounded queue, and a background thread of its own
 /// serializes and writes them, so the bot never waits for the disk. A full queue drops what comes (counted, and the
 /// count written down) rather than hold the bot up. A part read again unchanged is not written again (the overlay reads
-/// her life ten times a second). Recordings older than two days are deleted, and all of them stay within
+/// their life ten times a second). Recordings older than two days are deleted, and all of them stay within
 /// <see cref="Budget"/> (the oldest go first); a recording that reaches it stops.
 /// </remarks>
 public sealed class SnapshotRecorder : IGameReadObserver, IDisposable

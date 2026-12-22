@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Steps;
 public interface ISkillSelection
 {
     /// <summary>
-    /// Makes the plain attack the left skill when it is not (a click on her corpse with Throw on the left throws instead of
+    /// Makes the plain attack the left skill when it is not (a click on their corpse with Throw on the left throws instead of
     /// picking it up). True when the left skill is Attack.
     /// </summary>
     bool MakeLeftAttack();

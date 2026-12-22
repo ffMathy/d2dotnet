@@ -25,7 +25,7 @@ public sealed class StashPackingTests
     private static GameDatabase Data => GoldenGame.Install!.Data;
 
     [GoldenFact]
-    public async Task With_her_own_tab_and_the_first_page_full_the_next_of_five_pages_is_used_and_nothing_sold()
+    public async Task With_their_own_tab_and_the_first_page_full_the_next_of_five_pages_is_used_and_nothing_sold()
     {
         var bank = new Bank([Unique("plt", 7, 0, 0, ItemLocation.Inventory), .. Full(ItemLocation.Stash, 0), .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2),
             .. Full(ItemLocation.SharedStash, 3)]);
@@ -73,7 +73,7 @@ public sealed class StashPackingTests
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Barbarian)]
-    public async Task What_she_will_wear_in_a_few_levels_takes_the_place_of_a_treasure_nobody_wants(CharacterClass characterClass)
+    public async Task What_the_character_will_wear_in_a_few_levels_takes_the_place_of_a_treasure_nobody_wants(CharacterClass characterClass)
     {
         var crown = Of("crn", 7, new Stat(StatId.Defense, 45), new Stat(StatId.LevelRequire, 62 - Data.FindItem("crn")!.RequiredLevel), new Stat(StatId.LightningResist, 40),
             new Stat(StatId.FireResist, 40), new Stat(StatId.MaxLife, 40)) with { Quality = ItemQuality.Rare, Location = ItemLocation.Inventory };
@@ -87,7 +87,7 @@ public sealed class StashPackingTests
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Barbarian)]
-    public async Task She_leaves_with_charms_and_tools_alone(CharacterClass characterClass)
+    public async Task The_character_leaves_with_charms_and_tools_alone(CharacterClass characterClass)
     {
         Item Carry(ItemId kind, uint id, int x, int y) => new()
         {
@@ -102,7 +102,7 @@ public sealed class StashPackingTests
     [GoldenFact]
     public async Task A_base_in_the_stash_is_taken_out_for_its_runeword()
     {
-        // The staff on the third shared page, its runes in her own tab: both into the bag (no stacks here).
+        // The staff on the third shared page, its runes in their own tab: both into the bag (no stacks here).
         var staff = Of("sst", 7, new Stat(StatId.NumSockets, 2)) with { IsSocketed = true, Location = ItemLocation.SharedStash, Page = 3, Position = new Point(4, 4) };
         Item Rune(ItemId kind, uint id, int x) => new()
         {
@@ -157,7 +157,7 @@ public sealed class StashPackingTests
         return new Item { Id = new UnitId(id), Class = info.Id, Info = info, Quality = ItemQuality.Normal, IsIdentified = true, Stats = new StatList(stats) };
     }
 
-    // (None she can wear, now or soon: kept for what it is worth.)
+    // (None the character can wear, now or soon: kept for what it is worth.)
     private static Item Unique(string code, uint id, int x, int y, ItemLocation location, params Stat[] more) =>
         Of(code, id, [new(StatId.LevelRequire, 90), new(StatId.Durability, 24), new(StatId.MaxDurability, 24), .. more.Any(s => s.Id == StatId.Defense) ? more : [new Stat(StatId.Defense, 3), .. more]])
             with { Quality = ItemQuality.Unique, Location = location, Position = new Point(x, y) };

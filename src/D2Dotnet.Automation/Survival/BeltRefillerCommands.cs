@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Steps.Commands;
 
 namespace D2Dotnet.Automation.Survival;
 
-/// <summary>The belt's empty places filled from the potions in her bag: how many were moved.</summary>
+/// <summary>The belt's empty places filled from the potions in their bag: how many were moved.</summary>
 public sealed record RefillBelt : ITellsPanel
 {
     /// <inheritdoc/>
