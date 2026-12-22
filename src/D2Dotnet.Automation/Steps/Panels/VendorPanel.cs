@@ -273,11 +273,16 @@ public sealed partial class VendorPanel
         int? tab = null;
         // (Each purchase: from its click to the gold going down, and from the click before it.)
         var paid = new List<string>();
+        // The gold left once the purchase before is paid: a scroll can be in its tome before the gold goes down, and the
+        // purse read then still holds it (Thornwyn clicked a second Scroll of Town Portal with 2 gold left, 1.5 s for
+        // nothing, run3847 08:34:17).
+        int? leftAfterPaid = null;
+        int Left() => leftAfterPaid is { } left ? Math.Min(left, Purse()) : Purse();
         for (var i = 0; i < count; i++)
         {
             // Gold kept for repairs (potions bought at every visit of a long Act 4 struggle left their 17 gold, and a
             // broken shield).
-            if (Purse() < keepGold)
+            if (Left() < keepGold)
                 break;
             if (_reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is not { } goods)
                 break;
@@ -286,9 +291,10 @@ public sealed partial class VendorPanel
             // Identify, scrolls, a potion and a key, 1.7 s each, none taken.) Its price is the one worked out from the game's
             // tables, for a tome or a key too, not only the table cost of a potion or scroll: Thornwyn, a Druid with 47 gold,
             // clicked a Tome of Identify and a key at each visit, 1.5 s each, none taken (run3846 07:45:34, 07:51:00).
-            if ((WorkedOutPrice(goods) ?? MostItCosts(goods)) is { } cost && cost > Purse())
+            var price = WorkedOutPrice(goods) ?? MostItCosts(goods);
+            if (price is { } cost && cost > Left())
             {
-                LogTooDear(_logger, item, cost, Purse());
+                LogTooDear(_logger, item, cost, Left());
                 break;
             }
 
@@ -316,6 +322,7 @@ public sealed partial class VendorPanel
                 break;
             }
             bought++;
+            leftAfterPaid = price is { } paidFor ? gold - paidFor : null;
         }
 
         if (bought > 0)
