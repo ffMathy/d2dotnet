@@ -178,42 +178,42 @@ public sealed partial class RestockService
                              + $" ({string.Join(", ", goods.Take(12).Select(g => g.Class))}); room {room}, spare {spare}.");
             else
                 _without.Of.UnionWith(new[] { ItemId.AntidotePotion, ItemId.ThawingPotion }.Where(p => goods.TrueForAll(g => g.Class != p)).Select(p => (vendor, p)));
-            // The strongest kind whose potions for this visit cost at most a fifth of their gold, by the game's prices.
+            // The strongest kind whose potions for this visit cost at most a third of their gold, by the game's prices: those that are
+            // missing, not a whole belt of them.
+            // (Priced as a whole belt and all spares against a fifth, the three potions missing between two rounds with Diablo were
+            // Light ones, 9 life a second against the 60 to 150 their lightning takes, with 5,977 gold and Greater ones at 250;
+            // run3879 22:24:02, 22 December 2026.)
             // (A tenth bought Minor Healing Potions, 6 a second, for a belt emptied on the way to Radament: sixteen Light ones
             // at 75 gold asked for 12,000 gold and the character had some 9,000; driven out at 47 % life with "the best the character can drink
-            // heals 6 a second", run3738 22:25-22:26, 20 December 2026. A fifth still keeps Hell's Greater potions, 4,000 a
-            // visit, to a purse of 20,000.)
+            // heals 6 a second", run3738 22:25-22:26, 20 December 2026. A third still keeps a whole belt of Hell's Greater potions, 4,000 a
+            // visit, to a purse of 12,000.)
             // (Greater potions at every visit took 80,000 gold in a few hours. A fixed 20,000 gold before the best kind took
             // the second-best wherever a shop sells several, whatever they cost against their gold: Light potions at 75 gold
             // passed over with 15,000. Akara in Normal sells Minor ones only, misc.txt's AkaraMin.)
             var purse = _shops.Purse();
             var (quests, reduced) = (_reader.ReadQuests(), _reader.ReadMainPlayer()?.GetStat(StatId.ReducePrices) ?? 0);
-            // (Each kind priced by its own count: the belt's slots for it, and the spares for healing. Priced by both kinds' count
+            // (Each kind priced by its own count: what the belt lacks of it, and the spares for healing. Priced by both kinds' count
             // together, 16, a Light Mana Potion asked for 12,000 gold and Sereth, with 6,000, bought Minor ones, run3739 22:37.)
-            var layoutNow = _plan.BeltLayout();
-            var beltSlots = _reader.ReadInventory().Belt.Rows;
+            // What fills the belt, column by column (a column begun with more of its kind, an empty one with the layout's
+            // kind), less what the character carries for it: the whole belt, and nothing over for the inventory.
+            var layout = _plan.BeltLayout();
+            // (The belt as it is now: what the claims below put in it is not bought again.)
+            int Lacking(PotionType type) => Math.Max(0, BeltNeeds.Of(_reader.ReadInventory().Belt, layout).GetValueOrDefault(type) - Carried().Count(i => InventoryRoom.FitsColumn(i, type)));
             ItemId Kind(PotionType type, ItemId none)
             {
-                var bought = Math.Max(VendorPanel.FillFrom, layoutNow.Count(t => t == type) * beltSlots + (type == PotionType.Healing ? spare : 0));
+                var bought = Lacking(type) + (type == PotionType.Healing ? spare : 0);
                 var kinds = goods.Where(g => g.IsPotionOf(type)).GroupBy(g => g.Class).OrderBy(k => k.Key).ToList();
                 if (kinds.Count == 0)
                     return none;
                 // (Gold farming: the cheapest kind, minor potions cost a few gold.)
                 if (_roles.Field.NoPotions)
                     return kinds[0].Key;
-                var affordable = kinds.LastOrDefault(k => _reader.Database.ShopPrices.Price(k.First(), vendor, quests, reduced) is { } price
-                                                          && (long)price * bought <= purse / 5);
-                return (affordable ?? kinds[0]).Key;
+                return kinds[StrongestFor([.. kinds.Select(k => _reader.Database.ShopPrices.Price(k.First(), vendor, quests, reduced))], bought, purse)].Key;
             }
 
             Phase("reading the goods");
             var healing = Kind(PotionType.Healing, ItemId.MinorHealingPotion);
             var mana = Kind(PotionType.Mana, ItemId.MinorManaPotion);
-            // What fills the belt, column by column (a column begun with more of its kind, an empty one with the layout's
-            // kind), less what the character carries for it: the whole belt, and nothing over for the inventory.
-            var layout = _plan.BeltLayout();
-            // (The belt as it is now: what the claims below put in it is not bought again.)
-            int Lacking(PotionType type) => Math.Max(0, BeltNeeds.Of(_reader.ReadInventory().Belt, layout).GetValueOrDefault(type) - Carried().Count(i => InventoryRoom.FitsColumn(i, type)));
             // The belt first, then the tomes (a way back to town, identifying), then spares with what gold is left.
             // (A kind's columns with one click, when no column empty for another kind would be filled with it.)
             int Fills(PotionType type) => BeltFill.Slots(_reader.ReadInventory().Belt, layout, type);
@@ -305,6 +305,19 @@ public sealed partial class RestockService
 
         if (ShopService.ScrollVendor(_roles.Town) != vendor)
             await BuyScrollsAsync(ui, ShopService.ScrollVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // Which of a shop's kinds of a potion, by their prices from the weakest to the strongest, is bought: the strongest of which so
+    // many cost at most a third of the gold, else the weakest.
+    internal static int StrongestFor(IReadOnlyList<int?> prices, int count, int gold)
+    {
+        for (var i = prices.Count - 1; i > 0; i--)
+        {
+            if (prices[i] is { } price && (long)price * Math.Max(1, count) <= gold / 3)
+                return i;
+        }
+
+        return 0;
     }
 
     // Room for so many antidotes or thawing potions, with four cells left free for loot.

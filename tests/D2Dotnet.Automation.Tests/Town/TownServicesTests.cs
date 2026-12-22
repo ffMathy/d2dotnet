@@ -70,6 +70,16 @@ public sealed class TownServicesTests
         Assert.Equal("Healing Healing Mana Thawing", string.Join(" ", plan.BeltLayout()));
     }
 
+    // (Three missing beside Diablo with 5,977 gold: Light ones were bought, priced as a whole belt; run3879 22:24:02.)
+    [Theory]
+    [InlineData(3, 5977, 3)]
+    [InlineData(11, 5977, 2)]
+    [InlineData(11, 3000, 1)]
+    [InlineData(11, 300, 0)]
+    [InlineData(0, 100, 0)]
+    public void The_strongest_potion_is_bought_whose_missing_ones_cost_a_third_of_the_gold(int missing, int gold, int kind) =>
+        Assert.Equal(kind, RestockService.StrongestFor([30, 75, 125, 250], missing, gold));
+
     // (Nine mana potions bought for the cube counted as the trip's eight spares, and the cube took them all: Thornwyn was out of
     // mana three and a half minutes later, run3858 17:08:58-17:12:02, 22 December 2026.)
     [Fact]
