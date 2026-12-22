@@ -37,7 +37,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The survival check: the policy's decision, acted on, over the context read at each check.
         services.TryAddSingleton(sp => new SurvivalContextReader(sp.Get<GameReader>(), sp.Get<RetreatOptions>(), sp.Get<CurrentGame>().ProfileOf, sp.Get<IActMap>(),
             sp.Get<Retreat>(), sp.Get<FieldMode>(), sp.Get<TownPortalService>(), sp.Get<MonsterQueries>(), sp.Get<IRestockPlan>())
-            { HeldUp = sp.Get<HeldUpWatch>(), SafeLanding = SafeLandingOf(sp) });
+            { HeldUp = sp.Get<HeldUpWatch>(), SafeLanding = SafeLandingOf(sp), SkillMana = sp.Get<SkillMana>() });
         services.TryAddSingleton(sp => new SurvivalCheck(sp.Get<ISurvivalPolicy>(), sp.Get<PotionDrinker>(), sp.Get<VitalsHistory>(), sp.Get<SurvivalContextReader>(),
             sp.ReadCharacter(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()) { Threats = sp.Get<IThreatAssessment>(), Movement = new(() => sp.Get<IMovement>()) });
         // Their life looked at on a thread of its own while the bot's flow is busy without a beat (a path searched): started with the

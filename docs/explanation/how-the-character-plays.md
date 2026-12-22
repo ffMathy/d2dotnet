@@ -166,7 +166,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   on it as a melee build's blows are. In Normal the character fights on so, and waits for their mana only past Normal, where a swing
   of theirs does too little; there the character waits only with nothing near. Among monsters with no mana potion left and a
   weapon that does not fight on (or a pack of three or more, which a caster does not walk into to swing), the character goes to
-  town by portal for more, at most once a minute, and comes back through it with what the character killed still dead. An empty
+  town by portal for more, at most once a minute, and comes back through it with what the character killed still dead. Out of
+  mana means one cast of their cheapest attack or none, not only a nearly empty pool: a small pool runs dry well above it. An empty
   mana column is refilled from their spares at once, as an empty healing one is.
 - **Only potions worth a belt slot**: one that heals less than half of the strongest of its kind the character carries (a Healing
   Potion beside Super ones) is left on the ground.

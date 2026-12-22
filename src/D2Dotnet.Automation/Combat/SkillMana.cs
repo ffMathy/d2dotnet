@@ -46,6 +46,21 @@ public sealed class SkillMana
     }
 
     /// <summary>
+    /// How many casts of the cheapest attack the character plays now (their profile's table, as played with their points) their
+    /// mana pays for; null when one of those attacks costs nothing or none is played.
+    /// </summary>
+    /// <param name="player">Them.</param>
+    public int? CastsLeft(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var played = _profileOf(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Level : 0);
+        if (played.Count == 0)
+            return null;
+        var cheapest = played.Min(s => ManaCostOf(player, s));
+        return cheapest <= 0 ? null : (int)((player.GetStat(StatId.Mana) ?? 0) / cheapest);
+    }
+
+    /// <summary>
     /// True when the player has the skill and the mana for it at its current level (mana is in whole points). A skill
     /// the player has at level 0 counts as level 1: a new Sorceress's Fire Bolt reads 0 and is cast. Teleport also
     /// leaves the mana for one Fire Ball and one Meteor (those the character has): hops spent their mana, and the character met Diablo at 2%.

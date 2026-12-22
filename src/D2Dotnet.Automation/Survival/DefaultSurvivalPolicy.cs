@@ -375,7 +375,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         var mana = ManaDemand(c);
         // A caster nearly out of mana cannot fight back at all: mana before healing while life holds (at 1% mana with
         // life near 70% the character drank healing, walked up to the High Council without a spell, and died).
-        var dry = fighting && c.Mana < ManaFirstBelow;
+        var dry = fighting && (c.Mana < ManaFirstBelow || c.OutOfMana);
         if (dry && caster && c.Life >= 50 && Choose(c, _mana, PotionType.Mana, mana) is { } first)
             return first;
         if (Choose(c, _life, PotionType.Healing, life) is { } healing)
@@ -400,7 +400,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // in this wait 24 s among them, 55% to dead, no potion drunk.)
         // (Not one whose weapon fights on here: a Warlock of level 3 stood 25 s in the Den of Evil for mana, run3608 19
         // December 2026, whose dagger killed a Fallen a round.)
-        if (c.Mana < 5 && !c.Retreating && !c.SwingsWithoutMana && !c.EnemiesWithin(20).Any())
+        if (c.OutOfMana && !c.Retreating && !c.SwingsWithoutMana && !c.EnemiesWithin(20).Any())
             return new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {c.Mana}% and no mana potion is left: waiting for it to come back.") { Need = PotionType.Mana };
         // Among them with none to cast and nothing to drink for it, one whose weapon does not fight on here: to town by portal
         // for mana potions, what was killed staying dead, not stood among them unable to fight back. Not twice within a minute,
@@ -409,7 +409,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // the game left and the Sewers came back whole, five tries in 15 minutes.)
         // (A weapon that fights on fights one at a time: a build from afar does not walk into a pack to swing. Run3816,
         // 19:47:20-19:47:26: at 1 mana among 5 to 9 Burning Dead in Tal Rasha's Tomb, "not walking into them", no swing.)
-        if (c.Mana < 5 && !c.Retreating && (!c.SwingsWithoutMana || c.Fights is not CombatKind.Melee && c.EnemiesWithin(20).Count() >= DryAmongPack)
+        // (Out of mana is one cast of their cheapest attack or none, not only under 5%: Thornwyn, a Druid of level 6 with 30
+        // mana, stood at 3 and 4 (13%, one Firestorm) among 7 in the Dark Wood, five shooting from beyond their reach, life
+        // 96% to 26% in five seconds, and the game was left, run3847 08:45:03-12, 22 December 2026.)
+        if (c.OutOfMana && !c.Retreating && (!c.SwingsWithoutMana || c.Fights is not CombatKind.Melee && c.EnemiesWithin(20).Count() >= DryAmongPack)
             && c.EnemiesWithin(20).Any()
             && (PortalClose(c) || c.TownPortals > 0 && c.Now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1)))
             return new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {c.Mana}%, no mana potion left and {c.EnemiesWithin(20).Count()} monsters about: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true };

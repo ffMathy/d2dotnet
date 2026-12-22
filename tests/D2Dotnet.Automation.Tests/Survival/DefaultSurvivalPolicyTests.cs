@@ -435,6 +435,25 @@ public sealed class DefaultSurvivalPolicyTests
     }
 
     [Fact]
+    public void One_cast_left_is_out_of_mana_whatever_the_share_of_a_small_pool()
+    {
+        // Thornwyn, a Druid of level 6 with 30 mana, at 4 (13%, one Firestorm) among 7 in the Dark Wood (run3847 08:45).
+        var oneCast = Context(life: 90, mana: 13, enemies: [Foe(12), Foe(14), Foe(16)]) with
+        {
+            Class = CharacterClass.Druid, UsesMana = true, Fights = CombatKind.Ranged, SwingsWithoutMana = true, TownPortals = 2, CastsLeft = 1,
+        };
+        Assert.True(oneCast.OutOfMana);
+        Assert.Equal(new SurvivalDecision(SurvivalAction.Retreat, "Mana is at 13%, no mana potion left and 3 monsters about: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true },
+            Policy.Evaluate(oneCast));
+        // Two casts or more, or an attack that costs nothing: the share decides, as before.
+        Assert.False((oneCast with { CastsLeft = 2 }).OutOfMana);
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(oneCast with { CastsLeft = 2 }));
+        Assert.False((oneCast with { CastsLeft = null }).OutOfMana);
+        // None near: waiting for it to come back (out of a pool of 30, not only under 5%).
+        Assert.Equal(SurvivalAction.WaitForMana, Policy.Evaluate(oneCast with { SwingsWithoutMana = false, Enemies = [Foe(22)] }).Action);
+    }
+
+    [Fact]
     public void Gold_farming_without_potions_goes_to_town_to_heal()
     {
         var farming = Context(life: 45) with { NoPotions = true, TownPortals = 1 };

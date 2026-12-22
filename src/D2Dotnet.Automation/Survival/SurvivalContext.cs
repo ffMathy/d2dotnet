@@ -94,6 +94,18 @@ public sealed record SurvivalContext
     /// </summary>
     public bool SwingsWithoutMana { get; init; }
 
+    /// <summary>
+    /// How many casts of their cheapest attack their mana pays for (<see cref="Combat.SkillMana.CastsLeft"/>); null when not known
+    /// or an attack costs nothing.
+    /// </summary>
+    public int? CastsLeft { get; init; }
+
+    /// <summary>
+    /// True when their mana cannot fight a fight: under 5% of it, or one cast of their cheapest attack or none (a pool of 30
+    /// is 13% at 4 mana, one Firestorm).
+    /// </summary>
+    public bool OutOfMana => Mana < 5 || CastsLeft <= 1;
+
     /// <summary>Their states (poisoned, thawing, cursed...).</summary>
     public IReadOnlyList<StateId> States { get; init; } = [];
 

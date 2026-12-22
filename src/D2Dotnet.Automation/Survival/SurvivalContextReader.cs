@@ -55,6 +55,9 @@ public sealed class SurvivalContextReader
     /// <summary>Whether something holds the bot up; null: never asked.</summary>
     public HeldUpWatch? HeldUp { get; init; }
 
+    /// <summary>The skills' mana costs, for the casts their mana pays for; none: not counted.</summary>
+    public Combat.SkillMana? SkillMana { get; init; }
+
     /// <summary>Where a blink (of two at most) takes their clear of the enemies given, from where the character stands (null: the character has none).</summary>
     public Func<MainPlayer, IReadOnlyList<Monster>, Point?>? SafeLanding { get; init; }
 
@@ -82,6 +85,7 @@ public sealed class SurvivalContextReader
             States = player.States,
             Difficulty = _actMap.KnownAct?.Difficulty,
             SwingsWithoutMana = _profileOf(player).Style.SwingsWithoutSkills(_actMap.KnownAct?.Difficulty),
+            CastsLeft = SkillMana?.CastsLeft(player),
             PoisonLengthReduced = player.GetStat(StatId.PoisonLengthReduced) ?? 0,
             PoisonResist = player.GetStat(StatId.PoisonResist) ?? 0,
             Retreating = _retreat.Retreating,
