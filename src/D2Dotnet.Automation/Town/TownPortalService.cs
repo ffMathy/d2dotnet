@@ -158,6 +158,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
         var fromThere = there == destination ? 0 : RouteLength(there, destination) ?? int.MaxValue;
         var fromTown = RouteLength(Town, destination) ?? int.MaxValue;
+        // (By waypoint from town where one leads nearer, counted as a level itself: back through the portal to the Flayer Jungle,
+        // three levels from the Ruined Temple, with the Kurast Bazaar's waypoint theirs, one from it; home again and there by the
+        // waypoint, 13 s for nothing, run3867 18:50:59-18:51:12, 22 December 2026.)
+        if (_roles.LeftByWaypoint?.Invoke(destination) is { } left && left < fromTown)
+            fromTown = left + 1;
         bool Standing() => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal);
         // Out of sight from where the visit ended (the game shows only what is near): back to where the character came out of it.
         // (Lut Gholein's bank, run 2653: "the portal back did not take them", and the way through two levels again.)

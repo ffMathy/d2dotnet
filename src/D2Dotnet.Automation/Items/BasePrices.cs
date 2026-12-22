@@ -30,6 +30,14 @@ public static class BasePrices
     /// <summary>The most gold a base may cost whose runeword gains <paramref name="gain"/>.</summary>
     public static int Worth(double gain) => (int)Math.Min(gain * GoldPerPoint, 100_000);
 
+    /// <summary>What a shop asks for one at least: a plain one.</summary>
+    /// <param name="kind">The base item.</param>
+    public static int AtLeast(ItemInfo kind)
+    {
+        ArgumentNullException.ThrowIfNull(kind);
+        return (int)(kind.Cost * 9L / 10);
+    }
+
     /// <summary>What a shop asks for one at most, sockets and skills on it included.</summary>
     /// <param name="kind">The base item.</param>
     public static int AtMost(ItemInfo kind)

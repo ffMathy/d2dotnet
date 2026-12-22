@@ -13,7 +13,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   the character walks first to the nearest level that has one when that and the waypoint leave at least two levels fewer to walk,
   out from town and home to it alike.
   With town portal scrolls to spare, the character also goes by way of town, a portal home and a waypoint on, when that leaves
-  at least two levels fewer to walk: from the bottom of a dungeon, not up through all of it again.
+  at least two levels fewer to walk: from the bottom of a dungeon, not up through all of it again. In town, a waypoint that
+  leads as near as the portal the character left standing is taken instead of it.
 - **Teleportation pads**: where no walk leads to where the character is going but the level has pads (the Arcane Sanctuary's), the character
   walks to the pad nearest their goal of those the character can reach, steps on it, and looks for the way again from where it
   leaves them, a pad the character used on that walk not taken again; so a character who cannot teleport reaches Horazon's Journal.
@@ -208,7 +209,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   counted) for them and their mercenary; what the character keeps, sells, buys, gambles and crafts all asks it.
 - Runewords from the runes the character has, with bases bought or hunted, the guides' picks for their build first (Stealth, Lore,
   Spirit for a Sorceress; each class's from its levelling guides). Runes a better runeword needs are kept for it, and a
-  base a shop sells far better is waited for, each for an hour at most: then what the character can make now is made; crafts and rejuvenations made in the Horadric Cube;
+  base a shop sells far better is waited for, each for an hour at most: then what the character can make now is made. No trip is made
+  to another town for a base that costs more than its runeword is worth or the character can pay; crafts and rejuvenations made in the Horadric Cube;
   rings, amulets and circlets gambled once gold dwarfs their needs.
 - **The stash as a buffer**: an outfit's pieces come out of the stash all at once or not at all; when the bag lacks room,
   what the character carries (charms too) is parked in the stash for the swap and carried again once what came off is stored,

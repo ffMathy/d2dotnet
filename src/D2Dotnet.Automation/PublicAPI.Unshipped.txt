@@ -263,3 +263,6 @@ D2Dotnet.Automation.Survival.PotionDrinker.DryFile.init -> void
 D2Dotnet.Automation.Navigation.TownPortalHomeLeg.Waypoints.get -> D2Dotnet.Automation.Navigation.WaypointTraveler?
 D2Dotnet.Automation.Navigation.TownPortalHomeLeg.Waypoints.init -> void
 D2Dotnet.Automation.Navigation.WaypointTraveler.ByTown(D2Dotnet.AreaId area) -> D2Dotnet.Automation.Navigation.WaypointChoice?
+D2Dotnet.Automation.Town.TownPortalRoles.LeftByWaypoint.get -> System.Func<D2Dotnet.AreaId, int?>?
+D2Dotnet.Automation.Town.TownPortalRoles.LeftByWaypoint.init -> void
+static D2Dotnet.Automation.Items.BasePrices.AtLeast(D2Dotnet.Data.ItemInfo! kind) -> int

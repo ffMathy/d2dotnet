@@ -100,6 +100,9 @@ public sealed class TownPortalRoles
     /// <summary>True when a waypoint the character has is in the level or in one next to it: the way back over the ground is short; never when not given.</summary>
     public Func<AreaId, bool> WaypointNear { get; init; } = static _ => false;
 
+    /// <summary>The levels left to walk to one by the waypoint to take towards it from here (the WaypointTraveler's WaypointTowards); null when none is worth it, or not given.</summary>
+    public Func<AreaId, int?>? LeftByWaypoint { get; init; }
+
     /// <summary>Whether a teleport from the first point lands at the second in this window (the TeleportPlanner's Reaches); none does when not given.</summary>
     public Func<Point, Point, bool> Reaches { get; init; } = static (_, _) => false;
 

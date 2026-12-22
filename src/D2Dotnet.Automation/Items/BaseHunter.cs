@@ -477,6 +477,11 @@ public sealed partial class BaseHunter
         var asked = vendors.Distinct().Where(v => _seen.SellsPlain(v, difficulty)).ToList();
         var plans = _runewords.WantedAmong(asked.SelectMany(v => _data.ShopSupply.SoldBy(v, difficulty))).Where(Worth).ToList();
         all.AddRange(plans.Where(p => p.Route != SocketRoute.Socketed && all.TrueForAll(a => a.Runeword != p.Runeword)));
+        // (Never for one that even plain costs more than its runeword is worth to them or their gold reaches: nothing would be bought.
+        // Thornwyn went from Kurast to Fara and back, 34 s, for a Splint Mail of 15,489 gold in the tables whose Stealth was worth
+        // 1,197 to the mercenary, run3867 18:50:25-18:50:59, 22 December 2026.)
+        bool Affordable(RunewordPlan p) => p.Base.Info is not { } kind || BasePrices.AtLeast(kind) <= Math.Min(BasePrices.Worth(p.Gain), gold - Kept);
+        plans.RemoveAll(p => !Affordable(p));
         var round = new Dictionary<MonsterId, IReadOnlyList<string>>();
         foreach (var vendor in asked)
         {

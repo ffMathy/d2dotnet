@@ -154,6 +154,21 @@ public sealed class TownPortalTests
         Assert.Equal([source.Token], legacy.Tokens);
     }
 
+    // (Run3867 18:50:59, 22 December 2026: back to the Flayer Jungle, three levels from the Ruined Temple, with the Kurast
+    // Bazaar's waypoint one level from it.)
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public async Task The_portal_back_is_left_when_a_waypoint_leads_as_near(int? leftByWaypoint, bool taken)
+    {
+        var (service, _, game) = Make();
+        game.LeftByWaypoint = leftByWaypoint;
+        game.Objects.Add(Portal(1, new Point(100, 104), "Ayla"));
+        service.Tracker.Remember(AreaId.BlackMarsh);
+        Assert.Equal(taken, await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.DarkWood), service, default));
+    }
+
     [Fact]
     public async Task A_portal_not_worth_taking_is_forgotten()
     {
@@ -341,7 +356,7 @@ public sealed class TownPortalTests
         var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
             new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), legacy,
             new HazardService(reader, heart, legacy, new NoMovement(), reporter, clock),
-            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, Threats = threats };
+            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, LeftByWaypoint = _ => game.LeftByWaypoint, Threats = threats };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, new NoMovement(), roles);
         return (service, legacy, game);
@@ -363,6 +378,8 @@ public sealed class TownPortalTests
         public bool Clearing { get; set; }
 
         public bool WaypointNear { get; set; }
+
+        public int? LeftByWaypoint { get; set; }
 
         public GameReader Reader { get; }
 

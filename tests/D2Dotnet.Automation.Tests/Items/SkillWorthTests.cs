@@ -120,6 +120,8 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.InRange(BasePrices.AtMost(Data.FindItem("cst")!), 5_000, 7_000);
         Assert.InRange(BasePrices.AtMost(Data.FindItem("spt")!), 1_760, 6_000);
         Assert.InRange(BasePrices.AtMost(Data.FindItem("bsd")!), 1_029, 4_000);
+        // (A Splint Mail for a Stealth worth 1,197 to the mercenary: not even a plain one is to be had for that.)
+        Assert.InRange(BasePrices.AtLeast(Data.FindItem("spl")!), 12_000, 15_489);
         Assert.Equal((800, 23_900), (BasePrices.Worth(8), BasePrices.Worth(239)));
 
         await using var host = Host(out _, out _);

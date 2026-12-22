@@ -200,6 +200,15 @@ public sealed class SocketRoutesTests
         Assert.Contains(chance.All, p => p.Runeword.Name == "Spirit");
         Assert.All(chance.Asked.Keys, v => Assert.Contains(Data.ShopSupply.SoldBy(v, Difficulty.Nightmare), k => k.MaxSockets >= 4));
 
+        // (None is asked for a kind that even plain costs more than its runeword is worth: Fara was gone to for a Splint Mail of
+        // 15,489 gold with 1,197 to spend on it, run3867 18:50, 22 December 2026.)
+        Assert.All(chance.Asked.Values.SelectMany(k => k), k =>
+        {
+            var (kind, runeword) = (k[..k.IndexOf(" for ", StringComparison.Ordinal)], k[(k.IndexOf(" for ", StringComparison.Ordinal) + 5)..]);
+            var gain = chance.All.Where(p => p.Runeword.Name == runeword).Max(p => p.Gain);
+            Assert.Contains(vendors.SelectMany(v => Data.ShopSupply.SoldBy(v, Difficulty.Nightmare)), b => b.Name == kind && BasePrices.AtLeast(b) <= BasePrices.Worth(gain));
+        });
+
         var waiting = new FakeGame { Player = Character(), Inventory = game.Inventory };
         waiting.Quests[QuestId.Act5SiegeOnHarrogath] = QuestStatus.RewardPending;
         await using var after = Host(waiting, _ => { });
