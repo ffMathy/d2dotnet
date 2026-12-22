@@ -10,7 +10,7 @@ public sealed class PlaceVerdict
     private readonly Lazy<(Element Element, int Has, int Wanted)?> _lacking;
 
     /// <summary>A verdict whose <see cref="Lacking"/> is worked out when it is asked for: that is many fights more.</summary>
-    /// <param name="lifeShare">The share of them whole life the worst pack there takes in a fight, their potions counted.</param>
+    /// <param name="lifeShare">The share of their whole life the worst pack there takes in a fight, their potions counted.</param>
     /// <param name="lacking">The resistance that would help them most.</param>
     public PlaceVerdict(double lifeShare, Func<(Element Element, int Has, int Wanted)?> lacking)
     {
@@ -18,7 +18,7 @@ public sealed class PlaceVerdict
         _lacking = new(lacking);
     }
 
-    /// <summary>The share of them whole life the worst pack there takes in a fight, their potions counted.</summary>
+    /// <summary>The share of their whole life the worst pack there takes in a fight, their potions counted.</summary>
     public double LifeShare { get; }
 
     /// <summary>Which monsters make the place so dangerous, and how (the threat assessment's reason); null when not known.</summary>
@@ -59,7 +59,7 @@ public sealed class PlaceDanger : IPlaceDanger
     // 2700 to 2831, 15 December 2026, said against what they took: said under 30 %, 1 in 10 took over 3 %; said 60 to 99 %, over
     // 21 %; 100 to 150, 23 %; 150 to 200, 24 %; 200 to 400, 28 %, and 3 of 312 over 70 %; said over 400 %, 48 %, and 46 of 1,315
     // over 70 %. At 60 % the rescue of Mount Arreat's soldiers waited for levels on a pack of Siege Beasts said to take 76 %, and
-    // the character levelled in the River of Flame, whose monsters give their nothing.)
+    // the character levelled in the River of Flame, whose monsters give them nothing.)
     public const double TooMuch = 2.0;
 
     /// <summary>The same for a place none of whose packs the character has fought yet (<see cref="Fought"/>).</summary>

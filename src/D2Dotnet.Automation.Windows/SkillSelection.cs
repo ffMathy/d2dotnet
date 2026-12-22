@@ -42,7 +42,7 @@ public sealed partial class SkillSelection : ISkillSelection
     /// <param name="window">The game's window: its client area and its pictures.</param>
     /// <param name="input">The aim and the clicks.</param>
     /// <param name="reader">Whether the selection is open.</param>
-    /// <param name="player">Them, read anew (them left skill).</param>
+    /// <param name="player">Them, read anew (their left skill).</param>
     /// <param name="panels">Closes the open panels.</param>
     /// <param name="clock">The waits.</param>
     /// <param name="logger">Where its lines go.</param>

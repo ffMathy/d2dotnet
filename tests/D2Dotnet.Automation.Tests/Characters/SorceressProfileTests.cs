@@ -131,7 +131,7 @@ public sealed class SorceressProfileTests
         Assert.Equal(RangedPositioning.MissileHalfWidth, Sorceress.Style.MissileHalfWidth, 3);
         Assert.True(Sorceress.Style.MeleeIsFallback);
         Assert.True(Sorceress.UsesMana);
-        // (Stage 43's behaviour: commit: Frozen Armor kept up, them one buff.)
+        // (Stage 43's behaviour: commit: Frozen Armor kept up, their one buff.)
         Assert.Equal([new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)], Sorceress.Buffs);
         Assert.Empty(Sorceress.Summons);
         Assert.Equal("Fire Sorceress", Sorceress.Build);

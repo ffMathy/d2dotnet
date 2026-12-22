@@ -35,7 +35,7 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
 
     /// <summary>
     /// True for a quest that closes with the journey to the next act, not with a talk: Sisters to the Slaughter waits on
-    /// Warriv until they take their east (the TravelEast quest does it). A talk with them left it waiting 30 s for every
+    /// Warriv until they take them east (the TravelEast quest does it). A talk with them left it waiting 30 s for every
     /// character that killed Andariel (Brakka, Sereth: "The Act1SistersToTheSlaughter reward could not be collected",
     /// run3735 21:57:35, 20 December 2026), and the journey closed it.
     /// </summary>

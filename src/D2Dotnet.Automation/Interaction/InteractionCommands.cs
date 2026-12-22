@@ -38,7 +38,7 @@ public sealed record PickUpNearby(int Range = 15);
 /// <summary>The quest items left lying about (in town, by the stash or the cube) picked up again.</summary>
 public sealed record RecoverQuestItems;
 
-/// <summary>The shrines, chests and other objects worth it near their used.</summary>
+/// <summary>The shrines, chests and other objects worth it near them used.</summary>
 /// <param name="ShrinesOnly">Only the shrines.</param>
 public sealed record UseNearbyObjects(bool ShrinesOnly = false);
 

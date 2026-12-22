@@ -19,7 +19,7 @@ public sealed class NavigationMemory
     /// <summary>
     /// How often a failed seam was walked again as the only way left (by act seed, from and to): at most
     /// <see cref="OnlyWayRetryLimit"/> times. (Run3759 02:27-02:29: to and fro at the River of Flame's edge marked the one seam
-    /// into the Chaos Sanctuary failed; with no route left, every waypoint back to the river sent their home by portal, twenty
+    /// into the Chaos Sanctuary failed; with no route left, every waypoint back to the river sent them home by portal, twenty
     /// times, until the travel's step limit stopped the bot.)
     /// </summary>
     public Dictionary<(uint Seed, AreaId From, AreaId To), int> OnlyWayRetries { get; } = [];

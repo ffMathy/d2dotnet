@@ -132,10 +132,10 @@ public sealed class Kite : IFightTactic
         // 95 % to 44 %, the Chaos Sanctuary, run3586 22:34:38-22:34:41.)
         var rested = bossNear.Count > 0 || session.Attacks > session.AttacksAtKite
                      || Now() - session.LastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
-        // A step back that got their nowhere (hemmed in, a narrow corridor): no more of them this fight, the character fights.
+        // A step back that got them nowhere (hemmed in, a narrow corridor): no more of them this fight, the character fights.
         if (session.KiteFrom is { } kitedFrom && session.Kites < kiteLimit && kitedFrom.DistanceTo(player.Position) < 3 && danger)
         {
-            Log($"The last step back from {name} got their nowhere: fighting from here instead.");
+            Log($"The last step back from {name} got them nowhere: fighting from here instead.");
             session.Kites = kiteLimit;
             session.KiteFrom = null;
         }
@@ -234,7 +234,7 @@ public sealed class Kite : IFightTactic
     // drainer, 11 from a boss, else 8), plus what one on its way runs in `seconds` (their next cast: clear of them as it goes,
     // not only of where they stood). Null when there is no such place within reach.
     // With a hop, the spot is looked for as far as one hop reaches: within the walker's 14 steps four Doom Knights running up
-    // left only a spot 2 steps off, walked to, "got their nowhere", and the character fought hemmed in from 100 % to 41 % in 2 s (the Chaos
+    // left only a spot 2 steps off, walked to, "got them nowhere", and the character fought hemmed in from 100 % to 41 % in 2 s (the Chaos
     // Sanctuary, run3584 22:14:31-22:14:33).
     private IReadOnlyList<Point>? Away(MapGrid grid, MainPlayer player, Monster target, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss, double seconds, bool hop, bool shot)
     {

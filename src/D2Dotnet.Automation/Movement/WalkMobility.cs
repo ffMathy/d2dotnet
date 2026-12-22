@@ -25,7 +25,7 @@ namespace D2Dotnet.Automation.Movement;
 
 /// <summary>
 /// On foot (.claude/rules/class-profiles.md): always there. Along a path a tile ahead at a time (force move), or
-/// straight at a spot; a step that does not move their ends early.
+/// straight at a spot; a step that does not move them ends early.
 /// </summary>
 public sealed partial class WalkMobility : IMobility, IStraightWalk
 {
@@ -40,7 +40,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     /// <summary>Subtiles in a tile: how far ahead on the path each move aims.</summary>
     public const int TileSubtiles = 5;
 
-    // The point of the path the character aims at: the farthest of the next TileSubtiles whose straight line from their crosses nothing
+    // The point of the path the character aims at: the farthest of the next TileSubtiles whose straight line from them crosses nothing
     // that blocks walking, else the next one. (A point five on, round a wall's corner, sent the click across it: the game's
     // own short path found no way and the character stood, "Walk stalled ... the game's flags on the way: 1090 90 15 10", a minute and
     // two tries of the Prison of Ice by the Frigid Highlands' waypoint, run3832 04:00:01-04:01:09, 22 December 2026.)
@@ -193,7 +193,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         (Route, RouteAt) = (path, Now());
         var last = Math.Min(upTo, path.Count - 1);
         var start = _player.Player().Position;
-        // A goal already within reach of their counts as reached before a move, and the step ends at once with no move and
+        // A goal already within reach of them counts as reached before a move, and the step ends at once with no move and
         // no wait: round a corner (no clear line for the move on) the walk looked again from the same spot for five
         // minutes, Catacombs Level 2, run3671 22:21-22:26 ("moving to (22662,6529), 23 steps left, at (22664,6532)").
         // So the goal is the first point of the path farther on than that.

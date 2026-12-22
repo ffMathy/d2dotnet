@@ -122,7 +122,7 @@ public sealed class MonsterQueries
 
     /// <summary>
     /// The least a kill has to be worth beside one of their own level (<see cref="MonsterExperience.Worth"/>) to be fought for: an
-    /// ordinary monster eight levels below their gives 0.43 of that, one nine below 0.24 and one ten below 0.05.
+    /// ordinary monster eight levels below them gives 0.43 of that, one nine below 0.24 and one ten below 0.05.
     /// </summary>
     public const double WorthFightingFor = 0.4;
 
@@ -207,7 +207,7 @@ public sealed class MonsterQueries
     private const int LightningEnchanted = (int)MonsterMod.LightningEnchanted;
 
     /// <summary>The level below which deadly monsters are left alone.</summary>
-    public const int DeadlyBelowLevel = 13; // (no longer acted on: nothing foreseen makes their leave or wait, 17 December 2026)
+    public const int DeadlyBelowLevel = 13; // (no longer acted on: nothing foreseen makes them leave or wait, 17 December 2026)
 
     /// <summary>
     /// A monster's resistance: its class's for the difficulty (monstats.txt), with its unique modifiers (magic

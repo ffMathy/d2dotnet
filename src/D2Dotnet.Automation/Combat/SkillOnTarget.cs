@@ -180,7 +180,7 @@ public sealed class SkillOnTarget
     }
 
     /// <summary>
-    /// Them whole attack rating, as the character screen has it: dexterity times 5 less 35, their class's bonus (charstats.txt's
+    /// Their whole attack rating, as the character screen has it: dexterity times 5 less 35, their class's bonus (charstats.txt's
     /// ToHitFactor), their items' rating, raised by their items' and the skill's percent.
     /// </summary>
     public double AttackRating(MainPlayer player, int skillPercent = 0)

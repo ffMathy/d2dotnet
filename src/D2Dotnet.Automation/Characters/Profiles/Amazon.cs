@@ -18,7 +18,7 @@ public static partial class Profiles
     /// (Stage 47 of the architecture's migration. Departures from the guide, and why: the attack table is today's list shape by
     /// phase (the table takes the strongest the character has 4 points in, or as many as the best has, of those their weapon casts), so
     /// before Exploding Arrow their javelins throw Poison Javelin and a bow shoots Fire Arrow; the weapon the character wants is the one
-    /// them first attack with points is cast with (GearEvaluator.WeaponsWanted: a bow for Fire Arrow at 2 to 5 and Exploding
+    /// their first attack with points is cast with (GearEvaluator.WeaponsWanted: a bow for Fire Arrow at 2 to 5 and Exploding
     /// Arrow, javelins for Poison Javelin and Lightning Fury, each once it is an attack the character plays: 4 points, or as many as the
     /// one the character has most in), so a found bow replaces the javelins at 2 and javelins come back once Poison Javelin is played,
     /// only when found or bought; Charged Strike, a melee strike, is not cast (the profile's style is one per
@@ -39,7 +39,7 @@ public static partial class Profiles
         Skills = new SkillTable([SkillId.PoisonJavelin, SkillId.FireArrow, SkillId.MagicArrow]),
         Phases =
         [
-            // From them first point in Exploding Arrow (12): a bow, the arrow that bursts where it hits.
+            // From their first point in Exploding Arrow (12): a bow, the arrow that bursts where it hits.
             new CombatPhase(SkillId.ExplodingArrow, new CombatStyle(CombatKind.Ranged, CastRange: 20, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.ExplodingArrow, SkillId.FireArrow, SkillId.MagicArrow])),
             // From the respec (Lightning Fury, 38): javelins, the bolts that split at every monster hit.

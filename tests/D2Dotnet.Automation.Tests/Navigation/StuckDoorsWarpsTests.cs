@@ -265,7 +265,7 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public void After_a_click_that_took_their_nowhere_five_from_the_warp_is_too_near()
+    public void After_a_click_that_took_them_nowhere_five_from_the_warp_is_too_near()
     {
         var f = new Fixture();
         var off = f.Obstacles().OfType<StandingOnWarpObstacle>().Single();

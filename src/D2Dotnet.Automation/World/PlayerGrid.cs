@@ -54,7 +54,7 @@ public sealed class PlayerGrid : IPlayerGrid
     }
 
     /// <summary>
-    /// What the dangerous ground near their costs a path (<see cref="Combat.HazardService.Costs"/>), weighed in every search over
+    /// What the dangerous ground near them costs a path (<see cref="Combat.HazardService.Costs"/>), weighed in every search over
     /// <see cref="GridHere"/>'s grid: walks, approaches, kites, landings; null: not weighed.
     /// </summary>
     public Func<MainPlayer, GroundCosts?>? Costs { get; init; }

@@ -59,13 +59,13 @@ public sealed class AvoidRetaliation : IFightTactic
         // One that throws lightning when hit (Lightning Enchanted, a scarab's charged bolts): a few steps off first, to
         // 10 or more with a clear shot, so the bolts its hits let loose spread out before they reach them (at most 3
         // times a fight: the beetles follow).
-        // Not when it cannot be done: pinned by others at arm's length, or the last step off did not get their anywhere
+        // Not when it cannot be done: pinned by others at arm's length, or the last step off did not get them anywhere
         // (the narrow tunnels, monsters on every side: the character stepped and stepped and was hit meanwhile): the character fights
         // from where the character stands instead.
         if (MonsterQueries.ShocksWhenHit(monster) && session.ShockSteps < 3 && player.Position.DistanceTo(monster.Position) < 8
             && (_monsters.Enemies(player.Position, 3).Any(m => m.Id != monster.Id) || session.ShockFrom is { } from && from.DistanceTo(player.Position) < 3))
         {
-            Log($"{name} throws lightning when hit, but the character cannot get off it ({(session.ShockFrom is null ? "pinned by others" : "the last step got their nowhere")}): fighting from here.");
+            Log($"{name} throws lightning when hit, but the character cannot get off it ({(session.ShockFrom is null ? "pinned by others" : "the last step got them nowhere")}): fighting from here.");
             session.ShockSteps = 3;
         }
 

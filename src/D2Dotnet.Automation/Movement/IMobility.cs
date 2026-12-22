@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Movement;
 /// waited on briefly, and on foot it is a straight run, not a walk along the paths.
 /// </param>
 /// <param name="Quick">
-/// A cast that has not moved their soon failed (a teleport's 0.8 s, else 1.5); null: as <paramref name="Fleeing"/> says.
+/// A cast that has not moved them soon failed (a teleport's 0.8 s, else 1.5); null: as <paramref name="Fleeing"/> says.
 /// </param>
 /// <param name="Straight">
 /// On foot, a straight run at the spot (force move), not a walk along the level's paths; null: as
@@ -25,7 +25,7 @@ public readonly record struct MoveContext(MainPlayer Player, bool Fleeing = fals
     // (Stage 29 of the architecture's migration: the fight's copies of "teleport, else walk" cast quick without fleeing (the step
     // back from a pack, the way to a clear shot) and run straight without fleeing; fleeing alone said both before.)
 
-    /// <summary>True when a cast that has not moved their soon failed.</summary>
+    /// <summary>True when a cast that has not moved them soon failed.</summary>
     public bool IsQuick => Quick ?? Fleeing;
 
     /// <summary>True when on foot it is a straight run, not a walk along the paths.</summary>

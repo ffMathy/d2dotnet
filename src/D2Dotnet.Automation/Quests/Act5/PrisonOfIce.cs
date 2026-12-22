@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Quests.Act5;
 // ILegacyActQuests.ProofQuestLog.
 
 /// <summary>
-/// Prison of Ice: Anya frozen in the Frozen River found (them first word asks for Malah's thawing potion), the potion
+/// Prison of Ice: Anya frozen in the Frozen River found (their first word asks for Malah's thawing potion), the potion
 /// fetched from Malah, Anya thawed with it, and Malah told: their Scroll of Resistance (read for +10 to every
 /// resistance, by the town's routine).
 /// </summary>

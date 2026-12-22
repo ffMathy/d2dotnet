@@ -17,7 +17,7 @@ public static partial class Profiles
     /// <remarks>
     /// (Stage 48 of the architecture's migration. Departures from the guide, and why: the attack table is today's list shape by
     /// phase (the table takes the strongest the character has 4 points in, or as many as the best has; in a pack the first that hits
-    /// an area), so Firestorm leads with Molten Boulder after it, then from them first point in Fissure, Fissure; Molten
+    /// an area), so Firestorm leads with Molten Boulder after it, then from their first point in Fissure, Fissure; Molten
     /// Boulder's fire is all that is counted of it (skills.txt's EType), so it is no answer to a fire immune, which is left
     /// to the mercenary as the guide's "skip"; Volcano's one point at 38 is in the plan, not cast (the reset comes at
     /// once); the cast range of each phase is a third
@@ -40,7 +40,7 @@ public static partial class Profiles
         Skills = new SkillTable([SkillId.Firestorm, SkillId.MoltenBoulder]),
         Phases =
         [
-            // From them first point in Fissure (12): the ground split under the target, eruptions all round it; Firestorm
+            // From their first point in Fissure (12): the ground split under the target, eruptions all round it; Firestorm
             // and Molten Boulder behind it (the cheapest for a weak monster).
             new CombatPhase(SkillId.Fissure, new CombatStyle(CombatKind.Ranged, CastRange: 12, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.Fissure, SkillId.Firestorm, SkillId.MoltenBoulder])),
@@ -48,7 +48,7 @@ public static partial class Profiles
             new CombatPhase(SkillId.Tornado, new CombatStyle(CombatKind.Ranged, CastRange: 12, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.Tornado])),
         ],
-        // Cyclone Armor (it soaks fire, cold and lightning damage) from them first point in it, after the respec.
+        // Cyclone Armor (it soaks fire, cold and lightning damage) from their first point in it, after the respec.
         Buffs = [new BuffSpec(SkillId.CycloneArmor, StateId.CycloneArmor)],
         // Hurricane (a storm of cold round them, for seconds) as a fight begins.
         FightBuffs = [new BuffSpec(SkillId.Hurricane, StateId.Hurricane)],

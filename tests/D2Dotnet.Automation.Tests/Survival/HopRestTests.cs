@@ -98,7 +98,7 @@ public sealed class HopRestTests
     [Fact]
     public async Task What_does_not_rise_with_no_potion_for_it_is_not_waited_for_again_until_something_changes()
     {
-        // No potion, and nothing that gives life back: given up on in a moment (what is round their looked at again), and
+        // No potion, and nothing that gives life back: given up on in a moment (what is round them looked at again), and
         // before the next hops not waited for.
         Assert.True(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Assert.InRange(Waited, 1, 2.5);

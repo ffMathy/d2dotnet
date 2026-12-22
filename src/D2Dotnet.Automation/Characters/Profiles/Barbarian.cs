@@ -34,7 +34,7 @@ public static partial class Profiles
         // with 4 points, or as many as the best has).
         Skills = new SkillTable([SkillId.WarCry, SkillId.Bash]),
         // The shouts kept up: Battle Command first (a skill more for Battle Orders), Battle Orders (life, mana and stamina,
-        // theirs and their mercenary's), Shout (defense); each from them first point in it.
+        // theirs and their mercenary's), Shout (defense); each from their first point in it.
         Buffs =
         [
             new BuffSpec(SkillId.BattleCommand, StateId.BattleCommand), new BuffSpec(SkillId.BattleOrders, StateId.BattleOrders),

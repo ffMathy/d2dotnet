@@ -219,7 +219,7 @@ public sealed class BoneNecroProfileTests
         var dry = new ProfileImmunityPolicy((_, s) => s != SkillId.CorpseExplosion, null, (_, _) => { asked = true; return corpse; });
         Assert.Equal(ImmunityPlan.Mercenary, dry.Plan(context, target));
         Assert.False(asked);
-        // Before them first point in it (level 16): the curse, then the mercenary.
+        // Before their first point in it (level 16): the curse, then the mercenary.
         Assert.Equal(new ImmunityPlan(ImmunityAction.Cast, SkillId.AmplifyDamage, IsCurse: true),
             policy.Plan(Context(Character(16, skills: [(SkillId.AmplifyDamage, 1), (SkillId.Teeth, 10)]), target), target));
         // The other builds never ask for a corpse.

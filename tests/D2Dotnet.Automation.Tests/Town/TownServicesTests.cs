@@ -160,7 +160,7 @@ public sealed class TownServicesTests
         Assert.Equal(2, plan.BeltLayout().Count(t => t == PotionType.Mana));
         Assert.Null(plain.LessDrunk);
 
-        // A restart: a new plan over the same folder knows it from them first visit on, nothing drunk yet.
+        // A restart: a new plan over the same folder knows it from their first visit on, nothing drunk yet.
         var restarted = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { Folder = folder };
         restarted.Observe(full);
         Assert.Equal(PotionType.Healing, restarted.LessDrunk);

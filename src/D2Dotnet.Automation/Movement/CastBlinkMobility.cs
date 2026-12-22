@@ -158,7 +158,7 @@ public abstract partial class CastBlinkMobility : IMobility
     /// Fleeing, the mana kept for the fight is spent on it too (see <see cref="SkillMana.CanCast"/>).
     /// </summary>
     /// <param name="point">Where to.</param>
-    /// <param name="quick">Travelling: a cast that has not moved their soon failed (<see cref="MoveWait"/>).</param>
+    /// <param name="quick">Travelling: a cast that has not moved them soon failed (<see cref="MoveWait"/>).</param>
     /// <param name="raw">The cursor where the point is, on screen or not (else brought closer when off screen).</param>
     /// <param name="fleeing">Out of a danger: the mana kept for the fight spent on it too.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
@@ -277,7 +277,7 @@ public abstract partial class CastBlinkMobility : IMobility
             }
 
             // Struck meanwhile, the cast is broken off; or the click did nothing at all (the character only stands). Once more at
-            // once, the aim and the skill as they are, and waited for anew: walking from a champion beside their instead cost
+            // once, the aim and the skill as they are, and waited for anew: walking from a champion beside them instead cost
             // their life, and a landing was left out of the path for a blow that broke the cast off.
             if (!struck && !acted && Now() < lost)
                 continue;

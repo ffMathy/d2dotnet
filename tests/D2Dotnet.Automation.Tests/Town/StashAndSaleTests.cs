@@ -176,7 +176,7 @@ public sealed class StashAndSaleTests
         Assert.False(former.Holds(better));
     }
 
-    /// <summary>Them two-handed Spirit made, two helms in the bag and no place for their shield: the game refused the swap (14 December 2026, 13:11:09).</summary>
+    /// <summary>Their two-handed Spirit made, two helms in the bag and no place for their shield: the game refused the swap (14 December 2026, 13:11:09).</summary>
     [GoldenTheory]
     [InlineData(false)]
     [InlineData(true)]

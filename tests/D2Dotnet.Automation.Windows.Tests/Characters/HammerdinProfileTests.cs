@@ -87,7 +87,7 @@ public sealed class HammerdinProfileTests
     }
 
     [Fact]
-    public void The_aura_is_held_again_out_of_town_when_it_is_not_them_right_skill_and_the_character_can_select_it()
+    public void The_aura_is_held_again_out_of_town_when_it_is_not_their_right_skill_and_the_character_can_select_it()
     {
         var character = Character(8, skills: [(SkillId.Might, 1), (SkillId.HolyFire, 3), (SkillId.Zeal, 1)]);
         Assert.Equal(SkillId.HolyFire, ProfileBuffs.AuraDue(Hammerdin, character with { RightSkill = SkillId.Zeal }, _ => true));

@@ -243,7 +243,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     // do nothing until it is over), and left out of the choice until it is, so the next burst is of a skill the character can cast.
 
     // When each skill with a cooldown was last cast (by the tactics that cast one of their own too, when shared with them).
-    /// <summary>When each skill the game makes their wait for was cast last; given, shared with the tactics that cast one of their own.</summary>
+    /// <summary>When each skill the game makes them wait for was cast last; given, shared with the tactics that cast one of their own.</summary>
     public SkillCooldowns Casts { get; init; }
 
     /// <summary>The aim ahead of targets on the move; none: every cast goes at the target itself.</summary>
@@ -428,7 +428,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 _flinches.Note(me);
                 // Past the deadline: back to the fight's checks only while a cast is under way (they then overlap it),
                 // at most 600 ms later. (Ended on the deadline with them already standing, the checks before the next
-                // burst left their idle about 250 ms, some 2,000 times a night.)
+                // burst left them idle about 250 ms, some 2,000 times a night.)
                 if (Now() >= deadline && (!me.IsIdle || Now() >= deadline.AddMilliseconds(600)))
                     return;
                 await _upkeep.Value.DrinkIfNeededAsync(me, cancellationToken).ConfigureAwait(false);
@@ -500,7 +500,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     }
 
     // A skill that reaches the target from where the character stands, rather than a walk closer to cast the best one: the walk is time
-    // the character does not shoot, and a monster that comes at their meets them on the way. The best one when it reaches, when none
+    // the character does not shoot, and a monster that comes at them meets them on the way. The best one when it reaches, when none
     // other does, or when the target is beyond their build's range anyway (a walk is needed whatever the character casts). Of those that
     // reach, the first in the order of worth, if it does at least half of what the best does to this one.
     // (Hephasto in Hell, 18 December 2026, runs 3549-3550: hopped 20 away from them, the character walked back to 13 for a Frozen Orb,
@@ -609,7 +609,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // A weak target (a normal monster or a minion more than 5 levels under them, little experience): the cheapest
             // skill with points that hurts it (Fire Bolt rather than Fire Ball): mana saved for what is a danger.
             // (Not one it resists more than half of: run 2628, a Burning Dead in Nightmare, 75% fire resistance, 13 s of
-            // Fire Bolts with 181 mana to spare for 15% of its life, its pack at their meanwhile.)
+            // Fire Bolts with 181 mana to spare for 15% of its life, its pack at them meanwhile.)
             if (target is { Type: MonsterType.Normal or MonsterType.Minion } && !_monsters.GivesExperience(player, target)
                 // (Nor one that raises the others: 17.5 s and 10 attacks, Fire Bolts among them, for half an Unraveler's life.)
                 && !_monsters.IsSummoner(target)
@@ -642,7 +642,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         ArgumentNullException.ThrowIfNull(target);
         if (TableOf(player) is not { Count: > 0 } table)
             return true;
-        // (Stage 47: the skills their weapon casts. None of them at all, at level 1 before them first point or with a weapon
+        // (Stage 47: the skills their weapon casts. None of them at all, at level 1 before their first point or with a weapon
         // for none: the character swings or throws with the left skill, which this table does not judge; before, every monster was
         // "immune to every attack" to a new build at level 1.)
         var character = table.Where(s => player.Skills.ContainsKey(s) && WeaponCasts(s)).ToList();

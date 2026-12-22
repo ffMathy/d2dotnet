@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.World;
 
 /// <summary>
 /// The walkable grid of the player's level, made once per level, with the game's own collision of the rooms loaded
-/// round their laid over it.
+/// round them laid over it.
 /// </summary>
 public sealed partial class WorldGrid : IWalkableGround
 {
@@ -79,7 +79,7 @@ public sealed partial class WorldGrid : IWalkableGround
             .Select(p => grid.LiveFlags(p) is { } f ? f.ToString("X", System.Globalization.CultureInfo.InvariantCulture) : "?"));
     }
 
-    // The game's own collision of the rooms loaded round their laid over the generated map (twice a second at most):
+    // The game's own collision of the rooms loaded round them laid over the generated map (twice a second at most):
     // where the generator is wrong (a row of the Durance of Hate's first level the map holds open is a wall in the
     // game; the character walked into it for five minutes) the walk goes by what is really there. A room that differs is logged
     // once, with the subtiles.

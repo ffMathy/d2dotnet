@@ -41,7 +41,7 @@ public static partial class Profiles
         Skills = new SkillTable([SkillId.FireBlast]),
         Phases =
         [
-            // From them first point in Wake of Fire (12): two of its traps laid by the target (their waves of fire roll out at
+            // From their first point in Wake of Fire (12): two of its traps laid by the target (their waves of fire roll out at
             // what comes), Fire Blast thrown while they burn (LayTraps).
             new CombatPhase(SkillId.WakeOfFire, new CombatStyle(CombatKind.Trapper, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true) { Traps = 2 },
                 new SkillTable([SkillId.WakeOfFire, SkillId.FireBlast])),
@@ -50,7 +50,7 @@ public static partial class Profiles
             new CombatPhase(SkillId.LightningSentry, new CombatStyle(CombatKind.Trapper, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.LightningSentry, SkillId.ChargedBoltSentry])),
         ],
-        // Burst of Speed (the character runs and strikes faster) from them first point in it, at 6, and after the respec.
+        // Burst of Speed (the character runs and strikes faster) from their first point in it, at 6, and after the respec.
         Buffs = [new BuffSpec(SkillId.BurstOfSpeed, StateId.Quickness)],
         Plan = new BuildPlan(
             // Energy to 35 with the points of levels 2 and 3 (Fire Blast's mana); Strength as the gear asks (20 is their start),

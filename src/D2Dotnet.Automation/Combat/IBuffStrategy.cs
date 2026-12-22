@@ -109,7 +109,7 @@ public sealed class ProfileBuffs : IBuffStrategy
 
     /// <summary>
     /// The aura <paramref name="profile"/> holds that is not held on <paramref name="player"/>: the best the character has points in
-    /// (<see cref="CharacterProfile.AuraFor"/>), out of town, not them right skill now, and one the character can select now
+    /// (<see cref="CharacterProfile.AuraFor"/>), out of town, not their right skill now, and one the character can select now
     /// (<paramref name="canSelect"/>: its key). Null when there is none to hold. (Stage 44 of the architecture's migration: a
     /// Paladin's aura is up only while it is the right skill, so it is held again after an attack took the button.)
     /// </summary>
@@ -188,17 +188,17 @@ public sealed class ProfileBuffs : IBuffStrategy
         var name = SkillWords.Of(aura);
         var held = false;
         await Steps.StepAsync($"holding {name}", async ct => held = await _cast.HoldAsync(me, aura, ct).ConfigureAwait(false),
-            $"{name} is their aura, up only while it is them right skill", cancellationToken).ConfigureAwait(false);
+            $"{name} is their aura, up only while it is their right skill", cancellationToken).ConfigureAwait(false);
         if (held)
         {
             if (_auraHeld != aura)
-                CombatLog.Line(_logger, $"{name} held as their aura ({(moment == BuffMoment.Lapsed ? "it was off them right button" : Words(moment))}).");
+                CombatLog.Line(_logger, $"{name} held as their aura ({(moment == BuffMoment.Lapsed ? "it was off their right button" : Words(moment))}).");
             _auraHeld = aura;
         }
         else
         {
             _notBefore[aura] = _time.GetUtcNow() + RetryAfter;
-            CombatLog.Line(_logger, $"{name} could not be made them right skill: not tried again for {RetryAfter.TotalSeconds:0} s.");
+            CombatLog.Line(_logger, $"{name} could not be made their right skill: not tried again for {RetryAfter.TotalSeconds:0} s.");
         }
     }
 

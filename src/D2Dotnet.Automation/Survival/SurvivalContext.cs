@@ -140,7 +140,7 @@ public sealed record SurvivalContext
     public bool OwnPortalOneHopOff { get; init; }
 
     /// <summary>
-    /// Where one blink, the first of at most two, takes their clear of every enemy about (beyond what reaches them for the next
+    /// Where one blink, the first of at most two, takes them clear of every enemy about (beyond what reaches them for the next
     /// seconds); null when the character has no blink, or no such spot is in reach. Searched only when asked.
     /// </summary>
     public Func<Point?> SafeLanding { get; init; } = static () => null;

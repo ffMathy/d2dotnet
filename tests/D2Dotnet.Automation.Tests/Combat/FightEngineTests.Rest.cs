@@ -186,7 +186,7 @@ public sealed partial class FightEngineTests
         var walk = Assert.Single(f.Fight.Walks);
         Assert.InRange(walk.DistanceTo(Here), 4, 6.5);
         Assert.Contains("closer to the Zombie, still out of range", f.Reporter.Told);
-        // (The fake never moves them.) The second walk that got their nowhere: a teleport towards it, 6 or more from it.
+        // (The fake never moves them.) The second walk that got them nowhere: a teleport towards it, 6 or more from it.
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         var hop = Assert.Single(f.Movement.Blinks);
         Assert.True(hop.Quick && !hop.Fleeing && hop.Point.DistanceTo(target.Position) >= 6);
@@ -316,7 +316,7 @@ public sealed partial class FightEngineTests
         Assert.True(move.To.DistanceTo(new Point(102, 100)) >= 8 && move.To.DistanceTo(new Point(100, 102)) >= 8);
         Assert.True(move.Quick == true && move.Straight == true && !move.Fleeing);
         Assert.Contains("stepping back from the Zombie", f.Reporter.Told);
-        // (The fake moves never move them.) A step back that got their nowhere: no more of them this fight (6 with Teleport
+        // (The fake moves never move them.) A step back that got them nowhere: no more of them this fight (6 with Teleport
         // and no boss about), the character fights from here.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(2));
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
@@ -836,7 +836,7 @@ public sealed partial class FightEngineTests
         }
     }
 
-    // The walk up to their ends once Andariel's guards are in reach. With Blood Raven's, who are left for them, it ended at each
+    // The walk up to them ends once Andariel's guards are in reach. With Blood Raven's, who are left for them, it ended at each
     // step: twelve rounds gone in no time, and the quest without a shot at them.
     [GoldenFact]
     public async Task A_boss_who_makes_their_guards_is_walked_up_to_past_them()

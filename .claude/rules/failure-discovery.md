@@ -1,7 +1,7 @@
 # Find failures within minutes, not hours
 
 The user, 19 December 2026, after a new Barbarian ran into the Sisters' Burial Grounds and back to town 28 times in an
-hour (theirs never-hired mercenary taken for dead) while nobody looked: "Why did it take so long to discover and fix this?
+hour (their never-hired mercenary taken for dead) while nobody looked: "Why did it take so long to discover and fix this?
 Correct the cause of that and improve checking."
 
 Why it went unseen: the loop watch looked only for errors, deaths, stops and restarts, and this loop had none (every try

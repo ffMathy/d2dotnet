@@ -19,7 +19,7 @@ public interface IHopRest
     /// <summary>
     /// Waits for life and mana enough to hop on, drinking for it, while no monster is near; true when the character waited (what is
     /// round them is to be looked at again before the hop), false at once when there is nothing to wait for, or when the last
-    /// wait left their short: the character hops on as the character is.
+    /// wait left them short: the character hops on as the character is.
     /// </summary>
     /// <param name="hop">The blink the character travels by.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
@@ -66,7 +66,7 @@ public sealed partial class HopRest : IHopRest
     private double _lifeStill = -1;
     private double _manaStill = -1;
 
-    // The last rest left their short: the next hop is made as the character is, what is round their looked at again first.
+    // The last rest left them short: the next hop is made as the character is, what is round them looked at again first.
     private bool _onAsTheCharacterIs;
 
     /// <summary>The rest before a hop.</summary>
@@ -181,7 +181,7 @@ public sealed partial class HopRest : IHopRest
 
         var filled = !LifeShort(me) && !ManaShort(me, hop);
         Log(_logger, $"{(filled ? "Filled up" : came ? "Broke off filling up" : "Nothing more to fill up with")} before the next hop: life {me.LifePercent}%, mana {me.ManaPercent}%, in {(Now() - started).TotalSeconds:F1} s.");
-        // (Still short with the wait at its end, or nothing to drink: on all the same, once what came about their meanwhile and
+        // (Still short with the wait at its end, or nothing to drink: on all the same, once what came about them meanwhile and
         // where the hop lands are looked at again. The look before the wait is up to 20 s old.)
         _onAsTheCharacterIs = !filled && !came;
         return true;

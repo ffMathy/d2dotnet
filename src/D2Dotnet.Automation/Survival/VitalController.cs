@@ -200,7 +200,7 @@ public sealed class VitalController
         return worst;
     }
 
-    // The game's own forecast of where the potions take their tells what they have left: it shows a potion that gives double.
+    // The game's own forecast of where the potions take them tells what they have left: it shows a potion that gives double.
     // (Only of a potion known to be drunk: the mana potion's state stays on long after, and with it no mana potion was drunk at
     // 1% before the High Council.)
     // The most a potion is seen to give over what the tables say: the game's forecast showed one giving double.

@@ -310,7 +310,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 return;
 
             // (From the walk to it until it is in the bag, a peril breaks the pick-up off: the fight or the flight comes
-            // first. 2026-12-16: picking up gold, monsters took their dangerously low, looked at only before each item.) The
+            // first. 2026-12-16: picking up gold, monsters took them dangerously low, looked at only before each item.) The
             // pick-up is a run of the step scope (.claude/rules/flow-and-interrupts.md): the peril is asked at each of its marks and by the
             // walk to the item, and the pick-up stops at the next mark once it has said why.
             var quest = QuestItems.Contains(item.Class) || item.IsQuestItem;
@@ -438,7 +438,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     private static readonly TimeSpan ClickLost = TimeSpan.FromMilliseconds(100);
 
     // How long a walk to an item may bring them no nearer to it before it is left: a cap on a wait whose end the game cannot
-    // tell (a stalled walk keeps their idle; the walk's own "going round" took 2 s each time there).
+    // tell (a stalled walk keeps them idle; the walk's own "going round" took 2 s each time there).
     private static readonly TimeSpan NoNearerFor = TimeSpan.FromSeconds(4);
 
     private bool Lies(Item item) => _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground);

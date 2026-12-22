@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Quests.Act5;
 // became the seams' (Session.StartFromCharacterSelection and NewGameOn ILegacyActQuests', bot.Act.Difficulty its
 // Difficulty), Bot.Log the quests' logger, BotStopped the AutomationStoppedException it names. Departures, and why: its
 // Readiness is Ready only once every quest it is given is done (section 9: being last is not its guard, a blocked quest
-// must never let their move on with that quest undone), which QuestRunner.Run had by running it only after its goal was
+// must never let them move on with that quest undone), which QuestRunner.Run had by running it only after its goal was
 // achieved (and runs the next difficulty's quests by calling Advance and itself again; stage 59's CompleteGame goal has it
 // among its candidates).
 

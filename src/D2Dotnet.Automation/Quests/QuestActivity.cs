@@ -73,7 +73,7 @@ public sealed partial class QuestServices
     /// <param name="walker">The walk with the fight on the way.</param>
     /// <param name="grid">The walkable grid of their level.</param>
     /// <param name="explorer">The level explored.</param>
-    /// <param name="fight">The monsters about their fought (the AreaClearer's).</param>
+    /// <param name="fight">The monsters about them fought (the AreaClearer's).</param>
     /// <param name="bosses">A boss fought until dead.</param>
     /// <param name="objects">An object clicked (the ObjectInteractor's).</param>
     /// <param name="presets">Where the levels place objects and monsters (the act's map).</param>
@@ -134,7 +134,7 @@ public sealed partial class QuestServices
     /// <summary>The level explored.</summary>
     public ILevelExplorer Explorer { get; }
 
-    /// <summary>The monsters about their fought.</summary>
+    /// <summary>The monsters about them fought.</summary>
     public INearbyFight Fight { get; }
 
     /// <summary>A boss fought until dead.</summary>

@@ -480,7 +480,7 @@ public sealed class MovementTests
         Assert.True(await leap.LeapToAsync(new Point(130, 100)));
         Assert.Equal(["first move leaping", "aim 105,100"], legacy.Calls);
         Assert.Single(input.Clicks);
-        // A leap that does not move their fails; none is cast in a town or where there is no landing.
+        // A leap that does not move them fails; none is cast in a town or where there is no landing.
         input.OnRightClick = null;
         Assert.False(await leap.LeapToAsync(new Point(140, 100)));
         legacy.Area = AreaId.RogueEncampment;

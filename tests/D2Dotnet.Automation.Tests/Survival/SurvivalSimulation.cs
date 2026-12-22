@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Tests.Survival;
 
 /// <summary>What was done to them in a fight: the life lost at each moment, whatever the character drank meanwhile.</summary>
 /// <param name="Name">What it is taken from.</param>
-/// <param name="Max">Them whole life, in points.</param>
+/// <param name="Max">Their whole life, in points.</param>
 /// <param name="Start">Their life at the start.</param>
 /// <param name="Near">The monsters within 15 of them.</param>
 /// <param name="Losses">When (seconds from the start) and how much.</param>

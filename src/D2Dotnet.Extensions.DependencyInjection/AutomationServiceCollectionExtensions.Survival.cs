@@ -151,7 +151,7 @@ public static partial class AutomationServiceCollectionExtensions
         new CorpsePickupHandler(sp.Get<CorpseRecovery>(), sp.Get<GameReader>(), sp.Late<ITraveler>(), sp.Log<CorpsePickupHandler>()),
     ];
 
-    // Where a blink (of two at most) takes their clear of them all: for a class with one, their Teleport's cast reaching it, out of
+    // Where a blink (of two at most) takes them clear of them all: for a class with one, their Teleport's cast reaching it, out of
     // the fire on the ground (the hop away of the survival policy).
     private static Func<MainPlayer, IReadOnlyList<Monster>, Point?> SafeLandingOf(IServiceProvider sp) => (character, enemies) =>
     {

@@ -107,7 +107,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     // How long after the lid the first item may take to fall, and how long after one no other means that was all.
     // (Of 48 that gave something in run 2660 to 2706 the last lay there after 37 to 56 ms, a hidden stash's after 238 to 270.)
     // (Read again by kind, 290 drops of 14 December 2026: out of a chest, a stash or a body 36 to 56 ms after it opened, every
-    // one of 270; out of the jungle's hidden ones 52 to 512. Each chest that held nothing had their standing the whole 400.)
+    // one of 270; out of the jungle's hidden ones 52 to 512. Each chest that held nothing had them standing the whole 400.)
     private static readonly TimeSpan DropBegins = TimeSpan.FromMilliseconds(120), HiddenDropBegins = TimeSpan.FromMilliseconds(400), DropOver = TimeSpan.FromMilliseconds(150);
 
     private static bool IsHidden(ObjectId chest) => chest.ToString().Contains("StashObject", StringComparison.Ordinal);
@@ -192,8 +192,8 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
             : $"Opening a {((target.InteractType & InteractType.Locked) != 0 ? "locked " : "")}{target.Class}.");
         // That one object (not the nearest of its class), clicked until the game has it open: a click alone was taken for an
         // opened chest, and the drop of one that opened late, or not at all, was never seen (2026-12-14: 169 of 245 chests
-        // of a day's runs gave their nothing). Then the drop waited for, counted from the lid, not from the click.
-        // (2026-12-16: opening chests, monsters took their dangerously low: from the click until the drop is in, a peril breaks
+        // of a day's runs gave them nothing). Then the drop waited for, counted from the lid, not from the click.
+        // (2026-12-16: opening chests, monsters took them dangerously low: from the click until the drop is in, a peril breaks
         // it off, and the fight or the flight comes first.)
         // The opening is a run of the step scope (.claude/rules/flow-and-interrupts.md): the peril is asked at each of its marks and by the
         // wait for the lid, and the opening stops at the next mark once it has said why.

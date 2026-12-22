@@ -134,7 +134,7 @@ public sealed partial class ThreatAssessment
                 made.AddRange(target.Parts(blow).Select(p => (p.Of, p.Points * hits)));
             }
 
-            // A wall raised round their holds them until the character has broken through it: its life by their best attack on it.
+            // A wall raised round them holds them until the character has broken through it: its life by their best attack on it.
             var holds = move.Summons is { } wall && _strength.Of(wall, difficulty, 0, MonsterType.Normal) is { Life: > 0 } bones
                 ? _options.AttackSeconds * Math.Ceiling(bones.Life / Math.Max(1, BestOn(character, new Monster { Id = new UnitId(2), Class = wall, Position = character.Position }).Damage)) + _options.PerKillSeconds
                 : 0;

@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Combat;
 /// </summary>
 /// <remarks>
 /// For an encounter whose ground is its point: the moat trick, where Mephisto stands stuck across the water. Walking
-/// closer to them took their round the wall into their Blood Lords and the Council's hydras, and the character died (Durance of Hate
+/// closer to them took them round the wall into their Blood Lords and the Council's hydras, and the character died (Durance of Hate
 /// Level 3, Hell, 18 December 2026, 07:06:37; 29 tries, then levelling). One holder at a time, the bot's own flow.
 /// </remarks>
 public sealed class HeldGround

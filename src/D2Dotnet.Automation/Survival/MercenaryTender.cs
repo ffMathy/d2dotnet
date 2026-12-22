@@ -153,7 +153,7 @@ public sealed partial class MercenaryTender
         var belt = _reader.ReadInventory().Belt;
         var healing = belt.Items.Count(i => i.IsHealingPotion);
         var pack = life < 50 ? _monsters.Enemies(mercenary.Position, PackWithin).Count() : 0;
-        // (Their own come first: two healing and two rejuvenations stay in the belt for their whatever their life. In the first try of
+        // (Their own come first: two healing and two rejuvenations stay in the belt for them whatever their life. In the first try of
         // the Chaos Sanctuary they were given 2 healing and 3 rejuvenations in under three minutes, and their healing ran out.)
         // (None for them at all where the character themselves has needed them lately, their reserve grown above its base by their own drinks: in
         // the Chaos Sanctuary, run2735, they were given 3 rejuvenations and 14 healing potions while the character drank 15 and left the game

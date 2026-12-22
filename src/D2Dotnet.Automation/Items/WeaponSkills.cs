@@ -144,7 +144,7 @@ public sealed class WeaponSkills
     /// <summary>
     /// Of the weapon types <paramref name="wanted"/>, those the character can shoot with: a type that shoots no ammunition, or one
     /// whose ammunition the character owns (carried, worn, in a stash or the cube). A bow without arrows shoots nothing: Sereth wore
-    /// them first bow with 26 gold, no arrows and none the character could buy, swung it at Fallen for nothing, earned nothing and
+    /// their first bow with 26 gold, no arrows and none the character could buy, swung it at Fallen for nothing, earned nothing and
     /// fled game after game (run3731-run3733, 20 December 2026); without arrows the javelins the character had are worth more.
     /// </summary>
     public static IReadOnlyList<string> Shootable(GameDatabase data, IReadOnlyList<string> wanted, IEnumerable<Item> items)

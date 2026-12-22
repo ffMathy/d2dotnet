@@ -44,11 +44,11 @@ public static partial class Profiles
         Skills = new SkillTable([SkillId.MiasmaBolt]),
         Phases =
         [
-            // From them first point in Miasma Chains (12): bolts that leap from monster to monster, Miasma Bolt behind them
+            // From their first point in Miasma Chains (12): bolts that leap from monster to monster, Miasma Bolt behind them
             // (the cheapest for a weak monster).
             new CombatPhase(SkillId.MiasmaChains, new CombatStyle(CombatKind.Ranged, CastRange: 20, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.MiasmaChains, SkillId.MiasmaBolt])),
-            // From them first point in Abyss (30): a rift at the target that pulls the pack in and bursts, once it has its
+            // From their first point in Abyss (30): a rift at the target that pulls the pack in and bursts, once it has its
             // points; Miasma Chains and Miasma Bolt while it cools down.
             new CombatPhase(SkillId.Abyss, new CombatStyle(CombatKind.Ranged, CastRange: 20, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.Abyss, SkillId.MiasmaChains, SkillId.MiasmaBolt])),

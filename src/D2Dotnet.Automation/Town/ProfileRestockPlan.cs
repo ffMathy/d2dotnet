@@ -146,7 +146,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     /// The mana potions a build that lives on mana carries in the inventory besides its belt while their mana is under
     /// <see cref="SmallPoolMana"/>: a belt column's worth, moved into the belt as it empties.
     /// </summary>
-    // (An Amazon at level 15 with 45 mana, them every arrow of the build paid in mana, emptied them two mana columns in one
+    // (An Amazon at level 15 with 45 mana, them every arrow of the build paid in mana, emptied their two mana columns in one
     // floor of the Halls of the Dead and fought on at 1% mana with plain bolts, a Hollow One given up after 31 s at 97% of
     // its life and the floor left, run3743 23:03-23:04, 20 December 2026. A Sorceress of 200 mana and more never ran dry.)
     public const int SmallPoolSpareMana = 4;

@@ -12,7 +12,7 @@ namespace D2Dotnet.Overlay;
 /// Draws an <see cref="OverlayScene"/>, in the game's own fonts when given: the text font (Formal436BT,
 /// data/hd/ui/fonts/formal436bt.ttf) and the title font (Exocet, exocetblizzardot-medium.otf). The combined design
 /// (proposals A, B and C): a quest strip along the top, a small chip under it (the quest, the step, life and mana, the
-/// status), a halo round them (life and mana arcs, what the character does now above their head), the monsters near their marked, the
+/// status), a halo round them (life and mana arcs, what the character does now above their head), the monsters near them marked, the
 /// last events at the bottom left, and the path as a trail of rings. The skills stand at the right, their items and the
 /// mercenary's as the game's inventory has them where there is room, with the game's tooltip of the one the user's pointer is on.
 /// Where each card goes, and how large it is drawn, is the <see cref="OverlayLayout"/>'s: round the game's own interface at
@@ -383,7 +383,7 @@ public sealed partial class OverlayRenderer : IDisposable
         using var track = new Pen(Color.FromArgb(50, 255, 255, 255), 4f);
         using var life = new Pen(Color.FromArgb(220, 196, 60, 60), 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
         using var mana = new Pen(Color.FromArgb(220, 74, 100, 216), 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-        // Two arcs of 140 degrees from the bottom up: life on them left, mana on them right.
+        // Two arcs of 140 degrees from the bottom up: life on their left, mana on their right.
         g.DrawArc(track, rect, 110, 140);
         g.DrawArc(track, rect, 290, 140);
         if (v.Life > 0)

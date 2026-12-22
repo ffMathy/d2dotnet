@@ -10,7 +10,7 @@ public sealed partial class GearWearer
 {
     /// <summary>
     /// What the character wears that comes off when <paramref name="upgrade"/> goes on in place of <paramref name="replaced"/>: with it,
-    /// for a two-handed weapon their shield, and for a shield them two-handed weapon (the game puts that one in the bag by itself,
+    /// for a two-handed weapon their shield, and for a shield their two-handed weapon (the game puts that one in the bag by itself,
     /// and refuses the swap when it has no room there).
     /// </summary>
     /// <param name="rules">The gear rules: what slot each takes.</param>
@@ -57,7 +57,7 @@ public sealed partial class GearWearer
 
     // Room in the bag for what `room` asks: with too little, what the character keeps goes to the stash, then the loot is sold, then the
     // rest of the gear goes to the stash too; never the items of `swap`. False when there is still too little: nothing is put on.
-    // (14 December 2026: them two-handed Spirit made, two helms in the bag and no place for the shield: the game refused it.)
+    // (14 December 2026: their two-handed Spirit made, two helms in the bag and no place for the shield: the game refused it.)
     private async Task<bool> MakeRoomAsync(GameUi ui, IReadOnlyList<Item> swap, IReadOnlyList<Item> off, Func<bool> room, CancellationToken cancellationToken)
     {
         if (room())

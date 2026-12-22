@@ -58,7 +58,7 @@ public sealed class SurvivalContextReader
     /// <summary>The skills' mana costs, for the casts their mana pays for; none: not counted.</summary>
     public Combat.SkillMana? SkillMana { get; init; }
 
-    /// <summary>Where a blink (of two at most) takes their clear of the enemies given, from where the character stands (null: the character has none).</summary>
+    /// <summary>Where a blink (of two at most) takes them clear of the enemies given, from where the character stands (null: the character has none).</summary>
     public Func<MainPlayer, IReadOnlyList<Monster>, Point?>? SafeLanding { get; init; }
 
     // The read of a check (stage 24's SurvivalContextOf, without the life seen and the times: the check adds them).

@@ -57,7 +57,7 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
     /// breakpoint's frames, <see cref="D2Dotnet.Game.MainPlayer.CastingFrames"/>); null when the character is not casting. The game takes no click while
     /// the character casts, so a click waits until the character is out of the cast's mode, for at most that long. Null: not looked at.
     /// </summary>
-    // (83 first clicks at the Forgotten Tower's door took their nowhere, made just after the Teleport there with them still in
+    // (83 first clicks at the Forgotten Tower's door took them nowhere, made just after the Teleport there with them still in
     // the cast's mode (10), about 2 s lost at each Countess run, runs 2929 to 2939.)
     public Func<TimeSpan?>? CastUnderWay { get; init; }
 

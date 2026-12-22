@@ -284,7 +284,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     }
 
     // Their runes and what is worn, read again after a fifth of a second (as the outfits are): the wish list asks about every item
-    // the character has, one after another, and each question read them whole inventory anew, some 7 ms of it with a full stash (run 2707).
+    // the character has, one after another, and each question read their whole inventory anew, some 7 ms of it with a full stash (run 2707).
     private (Dictionary<ItemId, int> Owned, Worn Worn) Look()
     {
         var now = UtcNow;
@@ -352,7 +352,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
             // run for an Io for another in a Bone Visage, +50.)
             forMercenary = forMercenary && !worn.OfMercenary.Any(m => m.Runeword == runeword && m.Slot == _gear.MercenarySlotOf(socketed, mercenary!.Class));
             var (character, frees) = WantedByCharacter(runeword, socketed, worn);
-            // (What the character lacks for it costs what the points would be worth to their elsewhere. 2026-12-14: Strength within 40 was all
+            // (What the character lacks for it costs what the points would be worth to them elsewhere. 2026-12-14: Strength within 40 was all
             // that was asked, and the runes of their Spirit went into a Battle Sword the character had not the Dexterity for.)
             var lacks = character ? InReach(socketed, worn) : null;
             character = lacks is not null;
@@ -385,7 +385,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         return best;
     }
 
-    // The best of what the character has for the other hand with the runeword made: a pair clearly better than them two-handed weapon.
+    // The best of what the character has for the other hand with the runeword made: a pair clearly better than their two-handed weapon.
     private (Item Partner, double Gain)? Paired(Item made, UnitId @base, MainPlayer player, List<Item> equipped, List<Item> hands)
     {
         var slot = _gear.SlotOf(made);

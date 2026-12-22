@@ -369,7 +369,7 @@ public static partial class AutomationServiceCollectionExtensions
         }
 
         // A flow that hangs cannot be stopped from inside (its guards run at its beats, and it gives none): the process ends,
-        // with exit code HungExitCode, so a supervisor starts the bot again rather than leave their standing for hours.
+        // with exit code HungExitCode, so a supervisor starts the bot again rather than leave them standing for hours.
         services.GetRequiredService<IAutomationEvents>().Subscribe<FlowHung>(_ => Environment.Exit(HungExitCode));
 
         return heartbeat;

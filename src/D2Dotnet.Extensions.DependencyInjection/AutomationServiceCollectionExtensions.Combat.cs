@@ -25,7 +25,7 @@ namespace D2Dotnet.Extensions.DependencyInjection;
 public static partial class AutomationServiceCollectionExtensions
 {
     // What the best healing potion in their belt gives them a second.
-    // The life their belt's rejuvenation potions give back at once (their share of them most life, by the tables), read once a
+    // The life their belt's rejuvenation potions give back at once (their share of their most life, by the tables), read once a
     // second at most, as HealingOf.
     private static Func<MainPlayer, double> RejuvenationReserveOf(IServiceProvider sp)
     {

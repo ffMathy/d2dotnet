@@ -68,7 +68,7 @@ public sealed class MoveIntoReach : IFightTactic
         var (player, target, session) = (context.Player, context.Target, context.Session);
         if (positioning.HasShot(player, target, context.Grid))
             return TacticResult.Pass;
-        // Two walks that moved their nowhere (here or in Approach): once, no third walk but the swing, which walks in itself with the
+        // Two walks that moved them nowhere (here or in Approach): once, no third walk but the swing, which walks in itself with the
         // target hovered, the game's own pathing round what blocks them. (Approach handed over to the swing, and this walk failed
         // again first and gave the target up before a swing: a Siege Beast and Imps 3 to 5 off, run3710 17:43-17:49.)
         if (session.ApproachFailures == 2)

@@ -56,7 +56,7 @@ public sealed record ThreatOptions
     public int RoundCharacter { get; init; } = 8;
 
     /// <summary>
-    /// The share of them whole life a blow has to take to stop their cast (the game's twelfth), and the seconds it costs: hit
+    /// The share of their whole life a blow has to take to stop their cast (the game's twelfth), and the seconds it costs: hit
     /// recovery of 9 to 15 frames. Enough of them and the character is held where the character stands.
     /// </summary>
     public (double Share, double Seconds) Flinch { get; init; } = (1 / 12.0, 0.45);

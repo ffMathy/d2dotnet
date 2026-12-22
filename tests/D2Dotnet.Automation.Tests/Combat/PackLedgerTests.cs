@@ -42,7 +42,7 @@ public class PackLedgerTests
     }
 
     [Fact]
-    public void The_blow_that_kills_their_belongs_to_the_pack_and_is_told_once()
+    public void The_blow_that_kills_them_belongs_to_the_pack_and_is_told_once()
     {
         Beat(1000, Monsters(8, striking: 8));
         Beat(0, Monsters(8, striking: 8));

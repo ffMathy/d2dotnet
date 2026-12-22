@@ -56,7 +56,7 @@ internal static class WorldRoles
     #endregion
 
     #region IThreatAssessment
-    // Whether the monsters within 15 of their let them stand there and read the map.
+    // Whether the monsters within 15 of them let them stand there and read the map.
     public static bool CanStandHere(IThreatAssessment threats, IGameState state) =>
         threats.Assess(state.Player, state.Player.Position,
             [.. state.Monsters.Where(m => m.IsEnemy && m.Position.DistanceTo(state.Player.Position) < 15)], ThreatStay.Resting).Grade == ThreatGrade.Harmless;

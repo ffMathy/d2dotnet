@@ -60,7 +60,7 @@ public sealed partial class AreaArrivalGuard : IHeartbeatGuard
     // verbatim, its line through ILogger in the same words.
 
     /// <summary>
-    /// The time from arriving in an area to them first move there (a walk step or a teleport), logged once an area: the
+    /// The time from arriving in an area to their first move there (a walk step or a teleport), logged once an area: the
     /// first call after an arrival logs it and clears <see cref="ArrivedAt"/>.
     /// </summary>
     /// <param name="area">The area the character moves in.</param>

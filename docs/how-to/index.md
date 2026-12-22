@@ -29,7 +29,7 @@ Each guide does one thing, starts from a working bot, and shows code that is com
 
 </div>
 
-## Direct their yourself
+## Direct the character yourself
 
 <div class="guides">
 

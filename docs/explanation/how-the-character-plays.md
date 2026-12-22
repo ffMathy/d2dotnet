@@ -55,7 +55,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 Every monster, pack and area is judged against their own stats by the game's tables: harmless, a nuisance, a danger or
 deadly. Packs are measured as the character fights them (what they took, how often each kind strikes), and what was said of a place
 is held against what it really took on their last tries there. A place is shut only after several tries prove it too much.
-What is foreseen never makes their leave or turn back: not a lightning-enchanted monster judged deadly to fight, not a way
+What is foreseen never makes them leave or turn back: not a lightning-enchanted monster judged deadly to fight, not a way
 into an area still guarded after the character fought at it. The character leaves on what is really taken from them, when their potions cannot
 keep up with it.
 Monsters immune to all their skills get a Lower Resist first where their build carries one (a Sorceress, from Nightmare and
@@ -120,7 +120,7 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   looks for another.
 - **Out of a crowd their potions cannot keep up with**: the character teleports out of a pack that would empty their life within five
   seconds, its blows weighed against what their healing potions give a second, with the rejuvenation potions in their belt
-  counted as life the character still has, so a full belt keeps their fighting where an empty one takes them out; and only while their life
+  counted as life the character still has, so a full belt keeps them fighting where an empty one takes them out; and only while their life
   is really falling at that pace (what the character lost in the last three seconds would empty it within ten), not while the character holds. Wherever the character
   teleports out of monsters (a pack, a curse, their mercenary's rescue, those the character cannot hurt), the character lands clear of where
   each of them will be once the character has landed and cast, by how fast each one runs, not of where it stands now; only when no
@@ -138,7 +138,7 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   in among: then the character hops clear of them and opens another; when their steps
   bring them no nearer to it (it stands beyond a wall), the character opens a new one where the character stands and goes into that one.
   Their tome of town portals is filled again on every visit to town where it holds fewer than 8. With no portal at all the character
-  runs back to town; when that walk gets their nowhere, the character leaves the game, and the new one starts in town.
+  runs back to town; when that walk gets them nowhere, the character leaves the game, and the new one starts in town.
 
 ## How the character stays alive
 

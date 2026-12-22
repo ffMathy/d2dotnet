@@ -18,8 +18,8 @@ public sealed partial class GameEntry
 {
     /// <summary>
     /// At the character selection, makes a new offline character <paramref name="name"/> of <paramref name="class"/>: the
-    /// Offline tab, Create New, the class, the name typed, Create; true once the character stands in them first game (a new character has
-    /// Normal only, and Create takes their straight in).
+    /// Offline tab, Create New, the class, the name typed, Create; true once the character stands in their first game (a new character has
+    /// Normal only, and Create takes them straight in).
     /// </summary>
     /// <remarks>
     /// The positions are the HD layouts': Create New 636 left of the right edge and 1815 down (the selection's background 801

@@ -114,7 +114,7 @@ public sealed class DeathNovaDodge : IFightTactic
         return await _movement.MoveToAsync(spot, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
     }
 
-    // (Six a fight: a pack of them all dying apart would otherwise keep their stepping instead of shooting.)
+    // (Six a fight: a pack of them all dying apart would otherwise keep them stepping instead of shooting.)
     // (Twelve: with the margin the character no longer lands inside the reach and steps again for the same one.)
     private const int MostSteps = 12;
 

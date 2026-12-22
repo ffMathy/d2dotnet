@@ -57,7 +57,7 @@ public sealed class RunewordKindsTests
     [GoldenFact]
     public void Runes_a_better_runeword_waits_for_are_not_used_up()
     {
-        // Them only Amn: Spirit's, not Strength's (Amn Tir) in an axe.
+        // Their only Amn: Spirit's, not Strength's (Amn Tir) in an axe.
         ItemId[] runes = [.. Spirit, ItemId.TirRune];
         Item[] worn = [Plain("axe", 1)];
         var barbarian = Character(CharacterClass.Barbarian, 120);

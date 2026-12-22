@@ -267,7 +267,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // True when the mercenary by them is of the kind: by the aura state it puts on them (Holy Freeze puts none on them:
     // then neither of the Nightmare guard's others, Might or Thorns). Only out of town: auras do nothing in town (four
     // were hired in a row there, each "not of the kind", none with any aura).
-    /// <summary>True when the auras on their say the mercenary beside them is of <paramref name="kind"/> on <paramref name="difficulty"/>.</summary>
+    /// <summary>True when the auras on them say the mercenary beside them is of <paramref name="kind"/> on <paramref name="difficulty"/>.</summary>
     public static bool IsKind(MainPlayer player, MercenaryKind kind, Difficulty difficulty)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -509,7 +509,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         || Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is not { Died: { } died } life
         || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter || gold >= ResurrectionCostAtMost() + GoldForThem();
 
-    // The gold the character keeps for a swap of a mercenary of the wrong kind: a new hire and theirs first resurrections.
+    // The gold the character keeps for a swap of a mercenary of the wrong kind: a new hire and their first resurrections.
     private const int SwapGold = 10_000;
 
     /// <summary>Where their kind is kept between runs of the bot (a dead one's kind cannot be seen); none: this run only.</summary>

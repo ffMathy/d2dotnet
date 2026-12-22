@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Tests.Characters;
 
 /// <summary>
 /// Stage 49 of the architecture's migration: <see cref="Profiles.Trapsin"/>, the Assassin's build. Its decisions: Fire Blast thrown
-/// from afar, then from them first point in Wake of Fire two of its traps laid by the target with Fire Blast thrown while they
+/// from afar, then from their first point in Wake of Fire two of its traps laid by the target with Fire Blast thrown while they
 /// burn, then after the respec at 38 in Nightmare five Lightning Sentries and a wait by them; Burst of Speed kept up; the
 /// bind list; the belt, mana, mercenary and immunity (a Death Sentry by a corpse, Lower Resist from the swap, the
 /// mercenary); the points and stats level by level. The live run is the stage's deferred check.
@@ -176,7 +176,7 @@ public sealed class TrapsinProfileTests
     // ---- Burst of Speed ----
 
     [Fact]
-    public void Burst_of_speed_is_kept_up_from_them_first_point_out_of_town()
+    public void Burst_of_speed_is_kept_up_from_their_first_point_out_of_town()
     {
         Assert.Empty(ProfileBuffs.Due(Assassin, Character(5, skills: [(SkillId.FireBlast, 4)]), _ => true));
         var quick = Character(6, skills: [(SkillId.FireBlast, 4), (SkillId.BurstOfSpeed, 1)]);

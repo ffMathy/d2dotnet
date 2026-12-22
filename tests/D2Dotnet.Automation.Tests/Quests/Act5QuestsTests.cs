@@ -603,7 +603,7 @@ public sealed class Act5QuestsTests
     }
 
     // Baal on their throne with their portal there (shut until they leave); with a leader, a wave's super unique beside the
-    // spot the character waits at. Them first fight there kills the wave and (unless not) sends Baal through their portal; the portal
+    // spot the character waits at. Their first fight there kills the wave and (unless not) sends Baal through their portal; the portal
     // takes them to the chamber, where Baal is found and killed, which moves the quest log on.
     private static void ThroneWorld(FakeQuestBot bot, bool leader, bool baalLeaves = true)
     {

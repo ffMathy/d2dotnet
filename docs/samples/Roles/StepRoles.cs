@@ -73,7 +73,7 @@ internal static class StepRoles
     #endregion
 
     #region ISkillSelection
-    // Them left button a plain attack, as the pick-up of a corpse wants it.
+    // Their left button a plain attack, as the pick-up of a corpse wants it.
     public static bool PlainLeftButton(ISkillSelection skills) => skills.MakeLeftAttack();
     #endregion
 

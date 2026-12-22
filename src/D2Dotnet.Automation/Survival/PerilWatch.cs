@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Survival;
 // break-off (.claude/rules/flow-and-interrupts.md): at each of the action's marks, and in the long steps between them that
 // take a stop condition (the walk to an item, the wait for a chest's lid), it is asked whether their life fell fast or the
 // action's own threat came near; once it says so, the action stops at its next mark and the fight (or the flight) takes over.
-// (2026-12-16: picking up gold and opening chests, the character let monsters take their dangerously low: the pick-up only looked at
+// (2026-12-16: picking up gold and opening chests, the character let monsters take them dangerously low: the pick-up only looked at
 // the monsters before each item, not while it walked to it and waited for the click.) Until 16 December 2026 the check
 // ran at each heartbeat and cancelled a token linked to the action's (PerilScope); marks replaced the token.
 

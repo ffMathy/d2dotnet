@@ -107,7 +107,7 @@ public sealed partial class StashService
         // (Runes are looked for in their own stash: no page others put their own on.)
         var shared = LibraryStashPanel.StackTab(item) is null;
         var found = RoomFor(item, shared);
-        // (A treasure of no use to their takes no cell of the room kept for parking: the stash stays as full as before, a
+        // (A treasure of no use to them takes no cell of the room kept for parking: the stash stays as full as before, a
         // worse one making way or this one sold.)
         if (found is not null && IsUnwanted(item) && _items.IsTreasure(item) && FreeCells() - Cells(item) < ParkingReserve)
             found = null;

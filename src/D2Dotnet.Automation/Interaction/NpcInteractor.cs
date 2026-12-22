@@ -21,7 +21,7 @@ namespace D2Dotnet.Automation.Interaction;
 // Steps.Panels.INpcDialogOpener, which this implements (stage 69, step 6: was the ILegacyNpcDialog seam the bot forwarded
 // here; a panel may not call up into L3), and so does the new-game path (Session.GameSessionManager, was ILegacySession);
 // the waypoints' CloseDialog still came through ILegacyNavigation then (this travels, the travel takes waypoints, a waypoint
-// that did not take their closes the dialog).
+// that did not take them closes the dialog).
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the click on
 // an NPC the IUnitClicks' ClickAsync (the UnitRef the bot made of the seam's arguments), the failure the ProofTrail's; the
 // waypoints close a dialog through INpcDialogOpener (Lazy), which this implements.
@@ -226,7 +226,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
             // is under the cursor (a click on the ground beside them walks instead).
             // The click once the character stands: the walk up ends with them still in their stride and its last move key on its way, and
             // a click then was not taken (run2943: 6 of some 55 first clicks after a walk-up, Lysander, Fara, Drognan, Elzix,
-            // Greiz, each with their standing 2 away afterwards in their town stance, not walked up, no menu; the next click, from
+            // Greiz, each with them standing 2 away afterwards in their town stance, not walked up, no menu; the next click, from
             // where the character stood, opened it at once; the same at Akara, Kashya, Charsi, Drehya, Malah, Larzuk... in the runs
             // before). The character stands a frame or two after the walk; StopCap caps it.
             await Steps.MarkAsync($"clicking {npc}", cancellationToken).ConfigureAwait(false);

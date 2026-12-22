@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Persistence;
 /// </summary>
 /// <param name="reader">The game's memory.</param>
 /// <param name="state">The reads of this moment, shared with the heartbeat: their name taken from the read already made.</param>
-// (Read anew at each question it was them whole record from memory for every foe of every threat judged: 13 reads of them for one
+// (Read anew at each question it was their whole record from memory for every foe of every threat judged: 13 reads of them for one
 // heartbeat, PlayerHeartbeatGoldenTests, 16 December 2026.)
 public sealed class PlayingCharacter(GameReader reader, World.CachedGameState state)
 {

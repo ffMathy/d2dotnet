@@ -162,7 +162,7 @@ public sealed class CrowdBlast : IAttackTactics
         if (await AfterHopAsync(player, skill, near, cancellationToken).ConfigureAwait(false) is { } followed)
             return followed;
 
-        // (Not with a boss about: the fight steps away from those beside their instead. A Meteor's cast beside a Doom Knight,
+        // (Not with a boss about: the fight steps away from those beside them instead. A Meteor's cast beside a Doom Knight,
         // Infector of Souls on their way, was their last.)
         if (!_monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)
             && ClosingIn(player, near).ToList() is var closing && closing.Count >= _options.Crowd
@@ -273,7 +273,7 @@ public sealed class CrowdBlast : IAttackTactics
     }
 
     /// <summary>
-    /// Before a blink to <paramref name="landing"/>: with those chasing their fast enough to be at the landing by the time a blast
+    /// Before a blink to <paramref name="landing"/>: with those chasing them fast enough to be at the landing by the time a blast
     /// cast there now comes down (or while it still rains there), it is cast there first, so they walk into it; otherwise
     /// nothing, and the blast follows the landing (<see cref="CrowdBlastOptions.AfterHop"/>). True when one was cast.
     /// </summary>

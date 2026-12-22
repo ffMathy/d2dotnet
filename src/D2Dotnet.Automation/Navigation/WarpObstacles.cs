@@ -48,7 +48,7 @@ public sealed class WarpContext
     /// <summary>The warp, as the game has it.</summary>
     public LevelWarp Warp { get; }
 
-    /// <summary>The attempt, from 0 (a later one follows a click that took their nowhere).</summary>
+    /// <summary>The attempt, from 0 (a later one follows a click that took them nowhere).</summary>
     public int Attempt { get; }
 
     /// <summary>Where the click aims: the warp's spot, unless something stands on it.</summary>
@@ -127,7 +127,7 @@ public sealed class LeverWarpObstacle : IWarpObstacleHandler
 
 /// <summary>
 /// A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened, then clicked again, which takes them
-/// down (the warp tile under it takes no click). After a click on the warp that took their nowhere: a door on it.
+/// down (the warp tile under it takes no click). After a click on the warp that took them nowhere: a door on it.
 /// </summary>
 public sealed class CoverWarpObstacle : IWarpObstacleHandler
 {
@@ -172,7 +172,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
 
     /// <summary>
     /// The steps from <paramref name="me"/> to 5 to 7 off the <paramref name="cover"/>, when the character is so near that a click on
-    /// it takes their nowhere; null when the character is far enough off already, or there is no way off.
+    /// it takes them nowhere; null when the character is far enough off already, or there is no way off.
     /// </summary>
     public static IReadOnlyList<Point>? StepsOff(MapGrid grid, Point me, Point cover)
     {
@@ -186,7 +186,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
     /// <param name="attempt">The attempt (after the first, a door on the warp counts too).</param>
     // A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened, then clicked again, which
     // takes them down (the warp tile under it takes no click: measured at the Lost City's trap door).
-    // (After a click on the warp that took their nowhere: a door on it clicked instead, the Worldstone Keep's,
+    // (After a click on the warp that took them nowhere: a door on it clicked instead, the Worldstone Keep's,
     // opened, standing on its entrance.)
     public static GameObject? Cover(IEnumerable<GameObject> objects, Point warp, int attempt)
     {
@@ -259,7 +259,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
 }
 
 /// <summary>
-/// After a click that took their nowhere, standing on the warp: a few steps off it, below it on the screen, so their own
+/// After a click that took them nowhere, standing on the warp: a few steps off it, below it on the screen, so their own
 /// figure does not cover it.
 /// </summary>
 public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
@@ -286,13 +286,13 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
     public int Order => 300;
 
     /// <summary>
-    /// How near the warp counts as standing on it: 5 at the first click, 7 after one that took their nowhere (a click from that
+    /// How near the warp counts as standing on it: 5 at the first click, 7 after one that took them nowhere (a click from that
     /// spot fails each time: another is wanted).
     /// </summary>
     /// <param name="attempt">The clicks before this one.</param>
     public static int NearerThan(int attempt) => attempt == 0 ? 5 : 7;
 
-    // After a click that took their nowhere, standing on the warp: a few steps off it, below it on the screen, so
+    // After a click that took them nowhere, standing on the warp: a few steps off it, below it on the screen, so
     // their own figure does not cover it (the sewers' stairs down, Nightmare, two minutes of clicks 2 away, and
     // nothing under the cursor anywhere).
     private (MapGrid Grid, IReadOnlyList<Point> Off)? Off(WarpContext context)

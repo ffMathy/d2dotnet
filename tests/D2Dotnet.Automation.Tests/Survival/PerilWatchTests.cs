@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Survival;
 
-// (2026-12-16: picking up gold and opening chests, monsters took their dangerously low: the chores looked at the monsters only
+// (2026-12-16: picking up gold and opening chests, monsters took them dangerously low: the chores looked at the monsters only
 // before each item.)
 public sealed class PerilWatchTests
 {

@@ -99,7 +99,7 @@ public sealed class BackToTheWall : IFightTactic
             if (moves.Count == 0 && !moves.Told)
             {
                 moves.Told = true;
-                CombatLog.Line(_logger, $"No wall within {Within} to back to: {around.Count} about them, {here} of 24 cells round their open.");
+                CombatLog.Line(_logger, $"No wall within {Within} to back to: {around.Count} about them, {here} of 24 cells round them open.");
             }
 
             return TacticResult.Pass;
@@ -109,7 +109,7 @@ public sealed class BackToTheWall : IFightTactic
         moves.Last = now;
         await Steps.MarkAsync($"to the wall, out of the open among {around.Count}", cancellationToken).ConfigureAwait(false);
         await _movement.MoveAsync(new MoveRequest(spot.At) { Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
-        CombatLog.Line(_logger, $"Back to the wall: {around.Count} about them in the open ({here} of 24 cells round their open), "
+        CombatLog.Line(_logger, $"Back to the wall: {around.Count} about them in the open ({here} of 24 cells round them open), "
             + $"to a spot {player.Position.DistanceTo(spot.At):F1} off with {spot.Open} open.");
         return TacticResult.Handled;
     }

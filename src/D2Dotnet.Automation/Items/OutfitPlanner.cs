@@ -170,7 +170,7 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         return default;
     }
 
-    /// <summary>The best outfit for their of <paramref name="items"/> (all the character owns: worn, carried, stashed, charms among them).</summary>
+    /// <summary>The best outfit for them of <paramref name="items"/> (all the character owns: worn, carried, stashed, charms among them).</summary>
     /// <param name="player">Them.</param>
     /// <param name="items">The items; those not theirs to wear are passed over.</param>
     /// <param name="levelsAhead">As the character will be so many levels on, the points of those levels, and those the character has not spent, in what the gear asks.</param>

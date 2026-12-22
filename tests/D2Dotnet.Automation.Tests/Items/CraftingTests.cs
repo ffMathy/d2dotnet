@@ -110,7 +110,7 @@ public sealed class CraftingTests
         Assert.Contains(all.Plans, p => p.Recipe.Name == "Caster Amulet");
         var noCube = Weighed(new Bank(Worn("amu", 60), Rune(ItemId.RalRune, 40)));
         Assert.Empty(noCube.Plans);
-        // (Them only Ral is their Leaf's.)
+        // (Their only Ral is their Leaf's.)
         var wanted = Weighed(new Bank(Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40), Rune(ItemId.TirRune, 41)));
         Assert.DoesNotContain(wanted.Plans, p => p.Recipe.Rune == ItemId.RalRune);
     }

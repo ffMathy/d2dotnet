@@ -192,7 +192,7 @@ public sealed class WarpTraveler
     private async Task EnterWarpCoreAsync(Point around, AreaId destination, Point? entry, CancellationToken cancellationToken)
     {
         var start = Player().Area;
-        // Where a click took their nowhere: the next one is from another spot. (Run3756 01:13:04-12: five clicks on the stairs
+        // Where a click took them nowhere: the next one is from another spot. (Run3756 01:13:04-12: five clicks on the stairs
         // up from the Flayer Dungeon's third level, each from the same ledge 7 off and behind its wall, none walked by the
         // game; to town and back by waypoint for it.)
         var nowhereFrom = new List<Point>();
@@ -215,7 +215,7 @@ public sealed class WarpTraveler
             var warp = entry is { } e && warps.Count > 1
                 ? warps.OrderByDescending(w => w.Position.DistanceTo(e)).First()
                 : warps.MinBy(w => w.Position.DistanceTo(around));
-            // To 5 to 7 of it, not onto it: a click within 3 of a warp took their nowhere (42 first clicks of 139 in a day,
+            // To 5 to 7 of it, not onto it: a click within 3 of a warp took them nowhere (42 first clicks of 139 in a day,
             // every one from 3 or nearer, then 8 s waited; from 4 to 8 away every one took them in).
             // And with a straight walk to it (WarpStand): the game's own walk to what is clicked goes round no corner.
             // (Already 5 to 7 off with no straight line by the map: clicked from here. The walk to another spot of the band
@@ -239,7 +239,7 @@ public sealed class WarpTraveler
             }
 
             // Still far, with no way of 300 steps found (the maze of the Jail's third level, its stairs 75 off behind walls):
-            // the whole walk there, as far as it goes, before any click. A click from 75 off took their nowhere twelve times
+            // the whole walk there, as far as it goes, before any click. A click from 75 off took them nowhere twelve times
             // in a row, each time to town and back by waypoint (run3623, 19 December 2026).
             if (Player().Position.DistanceTo(warp.Position) > FarFromWarp)
             {
@@ -286,12 +286,12 @@ public sealed class WarpTraveler
             var box = _data.Warps.Find(warp.Class)?.Selection;
             var aimAt = context.AimAt;
 
-            // The click after one that took their nowhere is the same one, from further off (StandingOnWarpObstacle), the monsters
+            // The click after one that took them nowhere is the same one, from further off (StandingOnWarpObstacle), the monsters
             // close by fought and their life looked at before it: it is where the character stands that fails it (WarpStand). (Clicks aimed elsewhere from where the character stood: 23 of 27
-            // took their nowhere, 3 s each: the aim is the game's hovered unit, not the spot. At the stairs to the Sewers'
+            // took them nowhere, 3 s each: the aim is the game's hovered unit, not the spot. At the stairs to the Sewers'
             // third level, 5 from them, the character stood in an archer's fire through them: 100% to 25% in 12 s.)
             var before = Player().Position;
-            // (Their mode at the click, for the clicks that take their nowhere: 83 first clicks at the Forgotten Tower's door,
+            // (Their mode at the click, for the clicks that take them nowhere: 83 first clicks at the Forgotten Tower's door,
             // each from 8 off just after a teleport, runs 2929 to 2934.)
             var modeAtClick = Player().Mode;
             await Steps.MarkAsync($"clicking the way into {Name(destination)}", cancellationToken).ConfigureAwait(false);
@@ -332,7 +332,7 @@ public sealed class WarpTraveler
 
     private void LogOther(AreaId destination) => LogOther(_logger, Player().Area, destination);
 
-    // "That warp led to X, not Y.": a warp (or what was over it) that took their elsewhere.
+    // "That warp led to X, not Y.": a warp (or what was over it) that took them elsewhere.
     internal static void LogOther(ILogger logger, AreaId now, AreaId destination) =>
         NavigationLog.Line(logger, $"That warp led to {now}, not {destination}.");
 }

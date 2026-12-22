@@ -409,7 +409,7 @@ public sealed class RouteLeg : ITravelLeg
                 var home = await _bus.InvokeAsync<bool>(new TakePortalHome($"no way on foot into {state.NameOf(step.To.Id)}: a town portal, to go round another way"), cancellationToken).ConfigureAwait(false);
                 if (!home)
                     ExceptionDispatchInfo.Throw(stuck);
-                // Not back through it: it leads to where the character was stuck (at 09:44 the portal took their straight back
+                // Not back through it: it leads to where the character was stuck (at 09:44 the portal took them straight back
                 // into the Durance, and the same no-path ended the game).
                 _portals.ForgetPortal();
             }

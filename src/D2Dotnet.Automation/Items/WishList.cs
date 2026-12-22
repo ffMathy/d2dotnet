@@ -388,7 +388,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
             .Append(character.BaseStats.GetValue(StatId.Dexterity) ?? 0).Max();
 
     // Whether the character can have what the item asks by then: the points that may go to gear for Strength and Dexterity together (as
-    // many as the outfits count on), and the Dexterity their build gives their anyway.
+    // many as the outfits count on), and the Dexterity their build gives them anyway.
     private bool InReach(Item item, Now now)
     {
         var (strength, dexterity) = (now.Character.BaseStats.GetValue(StatId.Strength) ?? 0, now.Character.BaseStats.GetValue(StatId.Dexterity) ?? 0);

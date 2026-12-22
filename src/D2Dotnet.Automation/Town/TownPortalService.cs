@@ -311,7 +311,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _tracker.Remember(area);
     }
 
-    // (None with an act boss there: they are worn down through the portal, and walks after their anyway. None either where the
+    // (None with an act boss there: they are worn down through the portal, and walks after them anyway. None either where the
     // fight with them is no danger to them: five monsters said to take 3 % of their life closed the Disused Reliquary to them, the
     // rest of their best area with it, 2026-12-14, 23:23:04.)
     private int BesetAt(Point portal)
@@ -741,7 +741,7 @@ public sealed record TakePortalBack(AreaId Destination) : ITellsPanel, ITimed
 /// <summary>Runs <see cref="TakePortalHome"/> and <see cref="TakePortalBack"/>.</summary>
 public static class TownPortalTripHandler
 {
-    /// <summary>Takes their home.</summary>
+    /// <summary>Takes them home.</summary>
     /// <param name="command">The command.</param>
     /// <param name="portals">The town portals.</param>
     /// <param name="cancellationToken">The host's token.</param>

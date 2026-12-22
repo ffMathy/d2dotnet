@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Items;
 
 /// <summary>A whole outfit: everything worn at once, weighed together.</summary>
-/// <param name="Pieces">What is worn, in the order it can be put on in (a ring's Strength before the sword it lets their hold).</param>
+/// <param name="Pieces">What is worn, in the order it can be put on in (a ring's Strength before the sword it lets them hold).</param>
 /// <param name="Worth">What it is worth together, in about points of life (see <see cref="GearValue"/>).</param>
 public sealed record Outfit(IReadOnlyList<Item> Pieces, double Worth)
 {

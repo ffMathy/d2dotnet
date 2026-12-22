@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Items;
 
 // The best outfit of all the character has put on: what of it lies in the stash taken out, then each piece in an order the game allows
-// (a ring's Strength before the sword it lets their hold, the weapon before the shield).
+// (a ring's Strength before the sword it lets them hold, the weapon before the shield).
 public sealed partial class GearWearer
 {
     // A trip to the stash is worth what a runeword worth making is.

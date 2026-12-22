@@ -20,7 +20,7 @@ public sealed record MoveRequest(Point To)
     /// <summary>Out of a danger: the fight's mana spent too, the cast waited on briefly, a straight run on foot.</summary>
     public bool Fleeing { get; init; }
 
-    /// <summary>A cast that has not moved their soon failed (null: as <see cref="Fleeing"/> says).</summary>
+    /// <summary>A cast that has not moved them soon failed (null: as <see cref="Fleeing"/> says).</summary>
     public bool? Quick { get; init; }
 
     /// <summary>On foot a straight run, not a walk along the paths (null: as <see cref="Fleeing"/> says).</summary>

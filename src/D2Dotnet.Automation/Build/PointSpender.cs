@@ -134,7 +134,7 @@ public sealed partial class PointSpender : IPointSpender
                 continue;
             if ((player.BaseStats.GetValue(stat) ?? 0) < upTo)
                 return stat;
-            // (The game checks an item's Strength against them whole Strength, gear counted: points of their own only for what
+            // (The game checks an item's Strength against their whole Strength, gear counted: points of their own only for what
             // the gear does not give. Before, the worn items' needs were held against their own Strength alone: 142 of their
             // own and 24 from gear at level 79, 166, ten past even a Spirit Monarch's 156. The guides: Gamer Guides' "Stat
             // Points" and Spirit pages, icy-veins' Sorceress gear pages, read 2026-12-16: 156 for the Monarch, gear counted.)

@@ -28,7 +28,7 @@ internal sealed class ToAndFro
     public bool Moved(Point at)
     {
         if (_ends.Count > 0 && _ends[^1].DistanceTo(at) <= SameSpot)
-            return false; // (a move that got their nowhere is the stuck handlers')
+            return false; // (a move that got them nowhere is the stuck handlers')
         _again = _ends.Any(p => p.DistanceTo(at) <= SameSpot) ? _again + 1 : 0;
         if (_again < MostMoves)
         {

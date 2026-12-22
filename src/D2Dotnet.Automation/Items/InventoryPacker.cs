@@ -43,7 +43,7 @@ public sealed partial class InventoryPacker
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>What the character carries, for seeing why a shop sells their nothing (no room, a full belt...).</summary>
+    /// <summary>What the character carries, for seeing why a shop sells them nothing (no room, a full belt...).</summary>
     public void LogCarried()
     {
         var carried = Carried();

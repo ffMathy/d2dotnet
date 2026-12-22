@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
 /// Stage 35 of the architecture's migration: which rule of the fight loop fires on a tick. At each recorded fight, for the
-/// monsters nearest them (as recorded, and with their cursed by Amplify Damage, the curse's rule), the first tick of a
+/// monsters nearest them (as recorded, and with them cursed by Amplify Damage, the curse's rule), the first tick of a
 /// fight of each runs the <see cref="FightEngine"/>'s tactics as the bot builds them (Bot.Combat.cs), over the replayed
 /// game, with the moves and teleports kept rather than made; the rest of the old loop (the SampleBot's LegacyFightTail)
 /// stands in as "the rest". The golden file <c>FightTactics.txt</c> holds the tactic that handled the tick, what it made

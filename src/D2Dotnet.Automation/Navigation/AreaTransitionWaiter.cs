@@ -24,7 +24,7 @@ public interface IAreaTransitionWaiter
     /// <summary>
     /// Until the character leaves <paramref name="start"/> (or <paramref name="seconds"/> pass; a loading screen keeps it going).
     /// With <paramref name="stillFor"/>: also over once the character has stood still in the same spot that long with no loading
-    /// screen (a click that took their nowhere).
+    /// screen (a click that took them nowhere).
     /// </summary>
     Task WaitWhileInAsync(AreaId start, int seconds, double? stillFor = null, CancellationToken cancellationToken = default);
 
@@ -58,7 +58,7 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
     }
 
     /// <summary>
-    /// The enemies near them: with any within 10, a click that has not set them off in 0.4 s has taken their nowhere, and the character sees to
+    /// The enemies near them: with any within 10, a click that has not set them off in 0.4 s has taken them nowhere, and the character sees to
     /// them instead (null: the full time is waited whoever is there).
     /// </summary>
     public Lazy<MonsterQueries>? Monsters { get; init; }
@@ -70,7 +70,7 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
     // After a warp's click: until the player is out of the level, a loading screen (however long) not counting as
     // the click having failed (it was taken for one after 8 seconds, and the warp clicked again mid-load).
     // Until the character leaves the area (or the time is up). With stillFor: also over once the character has stood still, in the same spot,
-    // that long with no loading screen: a click that took their nowhere (8 s waited for nothing, each time).
+    // that long with no loading screen: a click that took them nowhere (8 s waited for nothing, each time).
     /// <inheritdoc />
     public async Task WaitWhileInAsync(AreaId start, int seconds, double? stillFor = null, CancellationToken cancellationToken = default)
     {

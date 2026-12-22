@@ -40,7 +40,7 @@ public sealed partial class GearStrengthGoal
         if (slot == GearSlot.None || RunewordPlanner.IsPlanned(item) || gear.ShortOf(player, item, equipped) is not { Strength: > 0, Dexterity: 0 } lacks
             || lacks.Total > GearEvaluator.PointsToCome(player, GearEvaluator.LevelsForABase))
             return;
-        // (Them whole Strength, gear counted, as the game checks it: PointSpender holds this against the same.)
+        // (Their whole Strength, gear counted, as the game checks it: PointSpender holds this against the same.)
         var has = player.GetStat(StatId.Strength) ?? 0;
         if (has + lacks.Strength > StrengthWanted && gear.Gain(item, player, equipped) is { } gain && gain >= Math.Max(8, lacks.Total * gear.PointWorth(player)))
         {

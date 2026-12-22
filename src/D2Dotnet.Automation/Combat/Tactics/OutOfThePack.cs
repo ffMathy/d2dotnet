@@ -77,7 +77,7 @@ public sealed class OutOfThePack : IFightTactic
 
     private const int Farther = 4;
 
-    // The will-o'-wisps: their lightning reaches their wherever the character hops to.
+    // The will-o'-wisps: their lightning reaches them wherever the character hops to.
     private static bool IsWisp(MonsterId kind) => kind.ToString().TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9')
         is "Gloam" or "SwampGhost" or "BurningSoul" or "BlackSoul";
 
@@ -111,7 +111,7 @@ public sealed class OutOfThePack : IFightTactic
     }
 
     /// <summary>
-    /// What the crowd round their takes a second, from the game's tables (null: only the counts above decide). A crowd that takes
+    /// What the crowd round them takes a second, from the game's tables (null: only the counts above decide). A crowd that takes
     /// half of the life the character has in the time a hop out takes is left at once, their life full or not, before it is at work.
     /// </summary>
     // (The Chaos Sanctuary, run2739 06:37:38: 18 within 1 to 5, the pack's forecast 1080 a second against their 814 life, a

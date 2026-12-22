@@ -217,7 +217,7 @@ public sealed partial class HazardService
     private bool _stepping;
     private (DateTime Since, int? Life, Hazard Hazard)? _standing;
 
-    // How long the character stood in it and the life it cost (with whatever else hit their meanwhile), logged once the character is out: to be
+    // How long the character stood in it and the life it cost (with whatever else hit them meanwhile), logged once the character is out: to be
     // compared from run to run.
     private void NoteStanding(MainPlayer player, Hazard? under)
     {

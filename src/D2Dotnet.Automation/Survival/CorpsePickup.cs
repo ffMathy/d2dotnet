@@ -107,7 +107,7 @@ public sealed partial class CorpsePickup : ICorpsePickup
                 }
             }
 
-            // (From the third try, found on the screen: the hooked click left it lying under their five times over, two
+            // (From the third try, found on the screen: the hooked click left it lying under them five times over, two
             // runs in a row, and the bot stopped.)
             Log(_logger, $"Corpse: try {attempt + 1}, {_player().Position.DistanceTo(corpse.Position):F1} away{(attempt == 4 ? ", searched for on the screen" : "")}.; skills: left {_player().LeftSkill}, right {_player().RightSkill}.");
             if (attempt == 0)

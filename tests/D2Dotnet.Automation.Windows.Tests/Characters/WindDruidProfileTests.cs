@@ -128,7 +128,7 @@ public sealed class WindDruidProfileTests
     // ---- Cyclone Armor and Hurricane ----
 
     [Fact]
-    public void Cyclone_armor_is_kept_up_from_them_first_point_and_hurricane_is_not_cast_on_the_way()
+    public void Cyclone_armor_is_kept_up_from_their_first_point_and_hurricane_is_not_cast_on_the_way()
     {
         Assert.Empty(ProfileBuffs.Due(Druid, Character(20, skills: [(SkillId.Fissure, 9)]), _ => true));
         var windy = Character(38, skills: [(SkillId.CycloneArmor, 14), (SkillId.Hurricane, 9), (SkillId.Tornado, 15)]);
@@ -138,7 +138,7 @@ public sealed class WindDruidProfileTests
     }
 
     [Fact]
-    public void Hurricane_is_due_in_a_fight_from_them_first_point_while_it_is_not_round_them()
+    public void Hurricane_is_due_in_a_fight_from_their_first_point_while_it_is_not_round_them()
     {
         var windy = Character(38, skills: [(SkillId.CycloneArmor, 14), (SkillId.Hurricane, 9), (SkillId.Tornado, 15)]);
         Assert.Equal(SkillId.Hurricane, FightBuffs.Due(Druid, windy, _ => true)?.Skill);

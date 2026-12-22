@@ -13,7 +13,7 @@ public static class TownTaskNames
     /// <summary>Their corpse lying in town picked up (a run stopped while the character was dead).</summary>
     public const string PickUpCorpse = nameof(PickUpCorpse);
 
-    /// <summary>What the character carries logged (for seeing why a shop sells their nothing).</summary>
+    /// <summary>What the character carries logged (for seeing why a shop sells them nothing).</summary>
     public const string LogCarried = nameof(LogCarried);
 
     /// <summary>Quest items left in the stash or cube taken out.</summary>

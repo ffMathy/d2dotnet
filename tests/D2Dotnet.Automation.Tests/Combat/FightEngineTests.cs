@@ -552,10 +552,10 @@ public sealed partial class FightEngineTests
         Assert.True(to.DistanceTo(beetle.Position) >= 10);
         Assert.Equal(Here, context.Session.ShockFrom);
         Assert.Contains("keeping off the line of the Dung Soldier's lightning", f.Reporter.Told);
-        // The step got their nowhere (the character still stands where it started): the character fights from here, no more steps this fight.
+        // The step got them nowhere (the character still stands where it started): the character fights from here, no more steps this fight.
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
         Assert.Equal(3, context.Session.ShockSteps);
-        Assert.Contains("DungSoldier throws lightning when hit, but the character cannot get off it (the last step got their nowhere): fighting from here.", f.Lines.Lines);
+        Assert.Contains("DungSoldier throws lightning when hit, but the character cannot get off it (the last step got them nowhere): fighting from here.", f.Lines.Lines);
     }
 
     [Fact]

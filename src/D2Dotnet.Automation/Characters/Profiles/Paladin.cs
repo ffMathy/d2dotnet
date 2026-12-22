@@ -14,7 +14,7 @@ public static partial class Profiles
     /// <remarks>
     /// (Stage 44 of the architecture's migration. Departures from section 6.1's sketch, and why: the attack table is today's shape,
     /// a list strongest first (the hammers have no points before the respec, Zeal and Sacrifice none after it, so the list
-    /// picks the right one), with the hammers' standing in a <see cref="CombatPhase"/> from them first point in Blessed
+    /// picks the right one), with the hammers' standing in a <see cref="CombatPhase"/> from their first point in Blessed
     /// Hammer; the auras are a list held on the right button between attacks (the left skill cannot be set without the
     /// screen yet, so Zeal and the hammers are cast with the right button and the aura is down while they are); the character lives
     /// on mana after the respec (a hammer costs 5 or more), so <see cref="CharacterProfile.UsesMana"/> is true and the belt
@@ -30,7 +30,7 @@ public static partial class Profiles
         // Before the respec: in melee, swinging with Zeal (Sacrifice before it), at a reach of 3.
         Style = new CombatStyle(CombatKind.Melee, CastRange: 3, MissileHalfWidth: 0) { AttackRange = 3 },
         Skills = new SkillTable([SkillId.Zeal, SkillId.Sacrifice]),
-        // After it (them first point in Blessed Hammer): standing where the hammers spiral round them onto the target
+        // After it (their first point in Blessed Hammer): standing where the hammers spiral round them onto the target
         // (HammerPositioning), the hammers first; the ranged tactics are off for a stationary build.
         Phases =
         [

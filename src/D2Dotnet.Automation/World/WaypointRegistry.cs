@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.World;
 
 /// <summary>
 /// The waypoints the character has: what memory says (it can miss them: Reign of the Warlock does not list the
-/// activated ones), and what the bot saw their activate or use, kept per difficulty.
+/// activated ones), and what the bot saw them activate or use, kept per difficulty.
 /// </summary>
 /// <remarks>
 /// Default <see cref="WaypointRegistry"/>, over the <see cref="D2Dotnet.Automation.Persistence.IWaypointStore"/>.

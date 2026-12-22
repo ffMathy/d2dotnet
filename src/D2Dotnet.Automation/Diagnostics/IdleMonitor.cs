@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Diagnostics;
 
 /// <summary>
 /// Logs every stretch of more than 100 ms in which the character stands doing nothing (neutral: not walking, casting or hit)
-/// once it ends, with how long and the steps the bot was in meanwhile: where the bot keeps their waiting. Since stage
+/// once it ends, with how long and the steps the bot was in meanwhile: where the bot keeps them waiting. Since stage
 /// 15 the line also names the clock's waits the bot's thread (the one that starts the log: the GoalHost's flow, as
 /// <see cref="GameWatchers.Start"/> runs there) stood in meanwhile, with the method that waited and how long it asked
 /// for ("waits: Shop.ChooseOption, 300 ms"). Moved from Bot.StartIdleLog.

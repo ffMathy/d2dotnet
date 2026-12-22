@@ -35,7 +35,7 @@ internal sealed class HazardPrice(Func<Difficulty> difficulty)
     public float PerStep(MissileHazard hazard, MainPlayer character)
     {
         var (level, through) = (LevelOf(character), Through(hazard.Resistance, character));
-        // One crossing takes one burst of what is coming down, or leaves their poisoned once: spread over the steps across it.
+        // One crossing takes one burst of what is coming down, or leaves them poisoned once: spread over the steps across it.
         var across = 2 * hazard.Reach + 1;
         var lost = hazard.Kind == MissileHazardKind.Falling
             ? hazard.Damage.PerHit(level) / across
@@ -45,7 +45,7 @@ internal sealed class HazardPrice(Func<Difficulty> difficulty)
 
     /// <summary>A corpse about to blow up, the same.</summary>
     /// <remarks>
-    /// The measured one: four undead Stygian Dolls dying beside their took 58% of their life within a second (run 2697, the Durance
+    /// The measured one: four undead Stygian Dolls dying beside them took 58% of their life within a second (run 2697, the Durance
     /// of Hate); the Arreat Summit has 11 to 19% of a monster's life for a Fire Enchanted one.
     /// </remarks>
     public float OfBlast(int reach, MainPlayer character) => Steps(0.15 * (character.GetStat(StatId.MaxLife) ?? 0) / (2 * reach + 1), character);

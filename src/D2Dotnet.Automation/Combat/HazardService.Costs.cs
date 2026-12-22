@@ -19,7 +19,7 @@ public sealed partial class HazardService
     private DateTime _explosiveSeen = DateTime.MinValue;
 
     /// <summary>
-    /// What the dangerous ground near their costs a path, in steps the character would rather walk: by what it would take of their life, at
+    /// What the dangerous ground near them costs a path, in steps the character would rather walk: by what it would take of their life, at
     /// their resistances and their speed (a harmless flicker next to nothing, a deadly wall a long way round), the most in it and
     /// less over the subtiles round it. Null when there is none, and in town.
     /// </summary>

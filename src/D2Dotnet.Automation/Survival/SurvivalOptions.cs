@@ -17,7 +17,7 @@ public sealed record LifeByDifficulty(int Normal, int Nightmare, int Hell)
 
 /// <summary>
 /// What <see cref="DefaultSurvivalPolicy"/> reckons with: the potion controllers of their life and mana, how long each way out
-/// takes, and what monsters may do to them that they have not done yet. No level of life makes their leave by itself: the character leaves
+/// takes, and what monsters may do to them that they have not done yet. No level of life makes them leave by itself: the character leaves
 /// when what the character has cannot keep their life above <see cref="HardestBlow"/> for as long as the way out takes.
 /// </summary>
 public sealed record SurvivalOptions

@@ -172,7 +172,7 @@ public sealed class JavazonProfileTests
         Assert.True(SwapCurses.Keeps(Zon, Character(20), most));
         Assert.False(SwapCurses.Keeps(Zon, Character(20), other));
         Assert.False(SwapCurses.Keeps(Profiles.WarCryBarb, Character(20), most));
-        // (The Sorceress too since 2026-12-16: a Lower Resist wand is them first answer to a fire immune.)
+        // (The Sorceress too since 2026-12-16: a Lower Resist wand is their first answer to a fire immune.)
         Assert.True(SwapCurses.Keeps(Profiles.FireSorceress, Character(20), most));
     }
 
@@ -261,7 +261,7 @@ public sealed class JavazonProfileTests
     }
 
     [GoldenFact]
-    public void The_weapon_the_character_wants_is_the_one_them_first_attack_with_points_is_cast_with()
+    public void The_weapon_the_character_wants_is_the_one_their_first_attack_with_points_is_cast_with()
     {
         var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
         Assert.Contains("miss", gear.WeaponsWanted(Character(3, (SkillId.FireArrow, 3))));

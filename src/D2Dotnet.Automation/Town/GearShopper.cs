@@ -177,7 +177,7 @@ public sealed partial class GearShopper
     {
         ArgumentNullException.ThrowIfNull(ui);
         var changed = false;
-        // (No purse threshold: a bow without arrows shoots nothing. Sereth bought them first bow at 20:11 with some 400 gold
+        // (No purse threshold: a bow without arrows shoots nothing. Sereth bought their first bow at 20:11 with some 400 gold
         // left and was refused arrows below 500, so the character swung their bow at Fallen for nothing (run3731, 20 December 2026). A
         // stack costs a few gold; gold out of the stash first, as for the gear.)
         var items = _reader.ReadInventory().Items;

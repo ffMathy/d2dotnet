@@ -177,7 +177,7 @@ public sealed partial class Walker : IWalker
     /// </summary>
     public bool HitWhileWalking { get; set; }
 
-    /// <summary>What the dangerous ground near their costs a path, as <see cref="Combat.HazardService.Costs"/> gives it; null: not looked at.</summary>
+    /// <summary>What the dangerous ground near them costs a path, as <see cref="Combat.HazardService.Costs"/> gives it; null: not looked at.</summary>
     public Func<MainPlayer, GroundCosts?>? Costs { get; init; }
 
     /// <summary>Notes that the character was hit on the way: the walk fights back after this step.</summary>
@@ -514,7 +514,7 @@ public sealed partial class Walker : IWalker
                 if (fight && TeleportTravel(Player()) && path.Count > 8
                     && (Hopper().CanCrossHiddenWalls && NextTeleport(grid, session) is { } next ? [next] : path.Skip(6).Take(TeleportHop).ToList()) is var reach
                     // (Clearing a level, every landing is a place the character fights at: two about it are shot from here. The Chaos
-                    // Sanctuary, run 2670: them first hop in it landed within 8 of a unique Oblivion Knight and theirs three.)
+                    // Sanctuary, run 2670: their first hop in it landed within 8 of a unique Oblivion Knight and theirs three.)
                     // (Only passing through, what the character lands beside on the way is left behind by the next hop, not fought.)
                     // (Where the trip ends the character stands among those about it, not hops past them: there the pack counts from
                     // further off, below, and is fought from here.)

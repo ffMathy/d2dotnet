@@ -50,7 +50,7 @@ public sealed class ClassChecksItemsTownTests
         Assert.Equal(OldCaster(characterClass), needs.Caster);
         Assert.Equal(OldLifePerVitality(characterClass), needs.LifePerVitality);
         Assert.Equal(OldManaPerEnergy(characterClass), needs.ManaPerEnergy);
-        // Old: Fire for a Sorceress, them first page's weight for "+N to Fire Skills"; nothing for the others.
+        // Old: Fire for a Sorceress, their first page's weight for "+N to Fire Skills"; nothing for the others.
         Assert.Equal(characterClass == CharacterClass.Sorceress ? Element.Fire : null, needs.SpellElement);
         Assert.Equal(characterClass == CharacterClass.Sorceress ? needs.SkillTabs.GetValueOrDefault((int)characterClass * 3) : 0, needs.ElementSkills);
     }

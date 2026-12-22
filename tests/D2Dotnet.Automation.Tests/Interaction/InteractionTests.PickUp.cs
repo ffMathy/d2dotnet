@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Interaction;
 
 // A click on an item that did nothing: 14 times in runs 2658 to 2665, nearly all straight after the teleport onto the item,
-// and each left their standing 2 s.
+// and each left them standing 2 s.
 public sealed partial class InteractionTests
 {
     // (Clicked only once their cast is over: the click through memory waits it out now, MemoryUnitTargeter.CastUnderWay,

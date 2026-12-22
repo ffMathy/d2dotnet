@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Combat;
 /// gives back is not taken off. It only reads and tells; nothing asks it.
 /// </summary>
 /// <remarks>
-/// A pack is those that were near their together (within <see cref="ThreatTracker.FightRange"/>), as many as there were at the most
+/// A pack is those that were near them together (within <see cref="ThreatTracker.FightRange"/>), as many as there were at the most
 /// while one of them still was: it is over when others alone are there, when nobody has been for <see cref="Quiet"/>, when the character
 /// leaves the level, and when the character dies. (Counted until nobody was near, one "pack" was 148 monsters in 79 s of hopping, and
 /// what was said of it was said of 16, 14 December 2026, 22:54:58.) Who hit them the
@@ -66,7 +66,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
     /// </summary>
     public Func<string>? Doing { get; init; }
 
-    /// <summary>After the stop key, before the death (which ends the beat): the blow that killed their belongs to the pack.</summary>
+    /// <summary>After the stop key, before the death (which ends the beat): the blow that killed them belongs to the pack.</summary>
     public int Order => DeathGuard.DefaultOrder - 10;
 
     /// <inheritdoc/>

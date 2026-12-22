@@ -39,7 +39,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
     public void A_level_of_their_fire_skills_is_worth_the_damage_it_adds_and_a_synergy_s_nothing()
     {
         var needs = Gear().NeedsOf(Character());
-        // Three levels of them all: 39% more damage of them two attacks, at 630 life the worth of as many percent of it.
+        // Three levels of them all: 39% more damage of their two attacks, at 630 life the worth of as many percent of it.
         var damage = new SkillDamage(Data);
         double More(SkillId attack) => Math.Log(damage.At(attack, 23, PointsOf) / damage.At(attack, 20, PointsOf));
         var mastery = Math.Log((100.0 + damage.Mastery(SkillId.FireMastery, 10)) / (100 + damage.Mastery(SkillId.FireMastery, 7)));

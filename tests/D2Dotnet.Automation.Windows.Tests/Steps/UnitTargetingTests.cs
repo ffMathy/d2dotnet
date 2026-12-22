@@ -98,7 +98,7 @@ public sealed class UnitTargetingTests
     }
 
     // A slow computer: the portal takes none of the first clicks, then one does it. (Counted, not timed: the test machine is slow too.)
-    // (83 first clicks at the Forgotten Tower's door took their nowhere, made with them still in the Teleport's cast; before, the
+    // (83 first clicks at the Forgotten Tower's door took them nowhere, made with them still in the Teleport's cast; before, the
     // pick-up alone waited it out: 14 lost clicks on items in runs 2658 to 2665.)
     [Fact]
     public async Task A_click_waits_until_their_cast_is_over_and_no_longer_than_it_lasts()

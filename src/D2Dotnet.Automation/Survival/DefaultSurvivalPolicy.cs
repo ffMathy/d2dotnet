@@ -70,7 +70,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     // shortened by their poison length reduction less the difficulty's penalty, 40 in Nightmare and 100 in Hell, at most 75 % (a
     // reduction below zero lengthens it; Maxroll's "Poison Damage", the 75 % cap also Lurker Lounge). 0 when the character is not poisoned.
 
-    // What the poison on their takes a second after their resistance: the strongest of those near them that poison (only one is
+    // What the poison on them takes a second after their resistance: the strongest of those near them that poison (only one is
     // known to have struck; monsters' poisons add up, Maxroll "Poison Damage"), their resistance less the difficulty's penalty,
     // 40 in Nightmare and 100 in Hell, at most 75 % (Maxroll "Resistances"). 0 when not poisoned or not known.
     internal double PoisonDrain(SurvivalContext c)
@@ -241,7 +241,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
                 : new SurvivalDecision(SurvivalAction.LeaveGame, $"A boss near, {what}: the way to their portal is too long{Rejuvenations(c)}.");
         }
 
-        // The next second may be their last: what hits their takes more than the character has before any potion over time acts.
+        // The next second may be their last: what hits them takes more than the character has before any potion over time acts.
         // (A rejuvenation is drunk while there is still the time to leave once it shows, should it not be enough.)
         if (LifeAfter(v, Seconds(_options.QuitTakes + _options.RejuvenationShows), threat.Loss, best) < threat.Blow && Rejuvenate(what) is { } drink)
             return drink;
@@ -303,7 +303,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         double loss = _options.ExpectedLoss.For(c.Difficulty), blow = _options.HardestBlow.For(c.Difficulty);
         var why = "";
         // Cursed with one that multiplies what the character takes, and a monster close.
-        // (Only those within 10 count to the crowd: the user saw their leave cursed with the pack far off, every monster about
+        // (Only those within 10 count to the crowd: the user saw them leave cursed with the pack far off, every monster about
         // counted as if it could strike through the curse.)
         var close = around.Where(m => c.Position.DistanceTo(m.Position) <= CurseReach).ToList();
         if (c.States.Any(DangerousCurses.Contains) && close.Count > 0 && CurseMarginFor(close) is > 0 and var margin)

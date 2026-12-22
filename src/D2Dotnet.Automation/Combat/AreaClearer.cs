@@ -76,7 +76,7 @@ public sealed class AreaClearer : INearbyFight
     /// <summary>
     /// How the character gets clear of monsters none of their skills hurt when nothing else is left to fight (null: the character stays where the character is).
     /// </summary>
-    // (Run2879, 08:58:14 to 08:58:32, the Throne of Destruction: Doom Knights immune to their stood on them, no fight was picked
+    // (Run2879, 08:58:14 to 08:58:32, the Throne of Destruction: Doom Knights immune to them stood on them, no fight was picked
     // with them, and the character stood among them 18 s with no input, 85% to 37% life, until the character left the game.)
     public D2Dotnet.Automation.Movement.IMovement? Movement { get; init; }
 
@@ -189,7 +189,7 @@ public sealed class AreaClearer : INearbyFight
     }
 
 
-    // How many fights, with a hop between two, one that comes to blow up at their gets in one go.
+    // How many fights, with a hop between two, one that comes to blow up at them gets in one go.
     private const int MostBurstFights = 6;
 
     // The search for a fight over which its parts are logged: a diagnostic's threshold, not a timing of the game.

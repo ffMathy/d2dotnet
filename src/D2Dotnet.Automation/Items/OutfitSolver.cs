@@ -38,7 +38,7 @@ internal sealed record OutfitProblem
     /// <summary>The choices of each place, an empty one among them.</summary>
     public required IReadOnlyList<IReadOnlyList<OutfitChoice>> Places { get; init; }
 
-    /// <summary>What is on their whatever the character wears (charms).</summary>
+    /// <summary>What is on them whatever the character wears (charms).</summary>
     public GearTotals Always { get; init; }
 
     /// <summary>The worth of what counts over the whole outfit.</summary>
