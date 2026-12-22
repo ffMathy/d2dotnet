@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Build;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
@@ -23,8 +24,15 @@ public static partial class AutomationServiceCollectionExtensions
         // The profile of each class (the built-in ones, and those registered to replace them), and the game she is in: its
         // scope (opened after each entry) and the profile she plays with.
         services.AddCharacterProfiles();
-        services.TryAddSingleton(sp => new CurrentGame(sp.GetService<GameScopeFactory>(), sp.Get<GameReader>(), sp.Get<ICharacterProfileProvider>(),
-            sp.ReadHer(), sp.Log<CurrentGame>()));
+        services.TryAddSingleton(sp =>
+        {
+            var game = new CurrentGame(sp.GetService<GameScopeFactory>(), sp.Get<GameReader>(), sp.Get<ICharacterProfileProvider>(),
+                sp.ReadHer(), sp.Log<CurrentGame>());
+            // The log speaks of the character of the game's scope: "he" for a male class.
+            if (sp.GetService<ActivityLog>() is { } log)
+                log.About = () => game.GameScope?.Character is { IsSet: true } character ? character.Class : null;
+            return game;
+        });
 
         // What the bot thinks of items (stage 39: the library's GearEvaluator; stage 40: the build's skills and the attack
         // skills from the class's profile). (Its difficulty and runeword bases are set when an act's map is generated.)

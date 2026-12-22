@@ -54,6 +54,17 @@ public sealed class FoundationServicesTests
         Assert.Matches(@"^\[\d\d:\d\d:\d\d\] walking to Akara\r?\n$", output.ToString());
     }
 
+    [Theory]
+    [InlineData(Game.CharacterClass.Druid, "he drank his potion, the Fallen at him")]
+    [InlineData(Game.CharacterClass.Assassin, "she drank her potion, the Fallen at her")]
+    public void The_log_speaks_of_the_character_by_its_class(Game.CharacterClass @class, string written)
+    {
+        var output = new StringWriter();
+        var log = new ActivityLog(new ActivityReporter(), new AutomationEventBus(), output) { About = () => @class };
+        log.Write("she drank her potion, the Fallen at her");
+        Assert.EndsWith(written, output.ToString().TrimEnd(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task The_library_loggers_write_to_the_log_from_Information_up()
     {

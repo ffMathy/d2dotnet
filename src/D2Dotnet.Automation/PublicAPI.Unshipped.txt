@@ -233,3 +233,5 @@ D2Dotnet.Automation.Combat.CastReach.Mana.get -> D2Dotnet.Automation.Combat.Skil
 D2Dotnet.Automation.Combat.CastReach.Mana.init -> void
 static D2Dotnet.Automation.Combat.TrapPlacement.Missing(D2Dotnet.SkillId skill, D2Dotnet.Point target, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters, int count, int reach) -> int
 static D2Dotnet.Automation.Combat.TrapPlacement.Reach(D2Dotnet.Data.GameDatabase! data, D2Dotnet.SkillId skill) -> int
+D2Dotnet.Automation.Diagnostics.ActivityLog.About.get -> System.Func<D2Dotnet.Game.CharacterClass?>!
+D2Dotnet.Automation.Diagnostics.ActivityLog.About.set -> void

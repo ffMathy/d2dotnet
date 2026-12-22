@@ -1,3 +1,5 @@
+using D2Dotnet.Game;
+
 namespace D2Dotnet.Automation.Diagnostics;
 
 // Moved verbatim from the SampleBot's static Bot.Log at stage 69 (step 1) of the architecture's migration: the reporter's
@@ -27,10 +29,19 @@ public sealed class ActivityLog
         (_reporter, _events, _output) = (reporter, events, output);
     }
 
+    /// <summary>
+    /// The class of the character the lines are about, asked at each line (null, the default: none known yet). A line is
+    /// written of a woman ("she", "her") and put in a man's words for a male class (<see cref="Pronouns.Say"/>), as the
+    /// overlay's texts are.
+    /// </summary>
+    // (The user, 22 December 2026, of a Druid's log saying "she": "Stop referring to a male character as she.")
+    public Func<CharacterClass?> About { get; set; } = () => null;
+
     /// <summary>Logs <paramref name="message"/>.</summary>
     /// <param name="message">The line, in a player's words.</param>
     public void Write(string message)
     {
+        message = Pronouns.Say(message, About());
         // (Stage 14: the time of the line is the reporter's, the overlay takes the line from the event bus.)
         _reporter.Logged();
         _events.Publish(new LogWritten(message));
