@@ -14,8 +14,9 @@ Infector of Souls) are dead. The sanctuary's layout differs per game, and a seal
    ([`FieldMode.Clearing`](xref:D2Dotnet.Automation.Survival.FieldMode)): what is in reach is fought before the next hop, and half the mana is kept. Teleporting
    to the nearest seal took them through the middle, with 32 to 47 monsters awake at once.
 3. **A side at a time**, with their mana at 70% first: Lord De Seis's seal, the Infector of Souls's two, then the Grand Vizier of
-   Chaos's two. At each seal the character clears round it, clicks it until it is open, and watches five seconds, within 60 subtiles,
-   for a boss. One second within 45 missed Lord De Seis.
+   Chaos's two. At each seal the character clears round it, clicks it until it is open, and at the seal that
+   calls the side's boss (the game gives each of those an opening of its own) watches up to five seconds, within 60 subtiles,
+   for them; from the other seal of a side the character walks on at once. One second within 45 missed Lord De Seis.
 4. **Each seal boss** is fought with the [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter), then what is left of their pack, then the loot. One still alive
    after the fight is gone back to, twice at most, before Diablo is waited for.
 5. **The Grand Vizier is fire enchanted**: +75 fire resistance on a kind that resists 60% of fire in Normal and 75% in Nightmare,

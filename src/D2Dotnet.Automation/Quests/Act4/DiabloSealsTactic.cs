@@ -39,7 +39,9 @@ public sealed class DiabloSealsTactic : IBossTactic
     public static readonly IReadOnlyList<ObjectId> Seals =
         [ObjectId.DiabloSeal1, ObjectId.DiabloSeal2, ObjectId.DiabloSeal3, ObjectId.DiabloSeal4, ObjectId.DiabloSeal5];
 
-    private sealed record Side(int Boss, string Name, ImmutableArray<ObjectId> Seals)
+    // Caller: the seal of the side that brings its boss out (objects.txt's OperateFn: 54, 55 and 56, one for each boss; the two others
+    // share 52, the opening alone).
+    private sealed record Side(int Boss, string Name, ObjectId Caller, ImmutableArray<ObjectId> Seals)
     {
         /// <summary>Where the boss comes out, by the layout of its seal's preset; null: at the seal.</summary>
         public Lair? Lair { get; init; }
@@ -59,9 +61,9 @@ public sealed class DiabloSealsTactic : IBossTactic
     // Grand Vizier of Chaos, who is immune to fire from Nightmare on and is taken with all else dead.
     private static readonly ImmutableArray<Side> Sides =
     [
-        new(37, "Lord De Seis", [ObjectId.DiabloSeal3]) { Lair = new Lair(7773, new Point(7771, 5196), new Point(7798, 5186)) },
-        new(36, "the Infector of Souls", [ObjectId.DiabloSeal1, ObjectId.DiabloSeal2]),
-        new(38, "the Grand Vizier of Chaos", [ObjectId.DiabloSeal4, ObjectId.DiabloSeal5]),
+        new(37, "Lord De Seis", ObjectId.DiabloSeal3, [ObjectId.DiabloSeal3]) { Lair = new Lair(7773, new Point(7771, 5196), new Point(7798, 5186)) },
+        new(36, "the Infector of Souls", ObjectId.DiabloSeal1, [ObjectId.DiabloSeal1, ObjectId.DiabloSeal2]),
+        new(38, "the Grand Vizier of Chaos", ObjectId.DiabloSeal5, [ObjectId.DiabloSeal4, ObjectId.DiabloSeal5]),
     ];
 
     // Back to town for their mercenary twice a game at most: a third time they are not to be had (no gold).
@@ -222,10 +224,16 @@ public sealed class DiabloSealsTactic : IBossTactic
                 .VisitAllPresets(shut, async (seal, ct) =>
                 {
                     Progress.Open.Add(seal);
-                    await OffTheSealAsync(seal, ct).ConfigureAwait(false);
-                    await FightSealBossesAsync(ct).ConfigureAwait(false);
+                    // (Nobody comes out at the seal that calls none: on at once. DiabloSeal2 was stepped off, a portal opened and its boss
+                    // watched for 5 s, 37 times in the logs up to run3874, and not one came.)
+                    if (seal == side.Caller)
+                    {
+                        await OffTheSealAsync(seal, ct).ConfigureAwait(false);
+                        await FightSealBossesAsync(ct).ConfigureAwait(false);
+                    }
+
                     // (Not met at their seal: where they come out.)
-                    if (side.Lair is { } lair && !Progress.Dead.Contains(side.Boss) && !Progress.Alive.Contains(side.Boss)
+                    if (seal == side.Caller && side.Lair is { } lair && !Progress.Dead.Contains(side.Boss) && !Progress.Alive.Contains(side.Boss)
                         && bot.PresetPosition(seal) is { } at)
                     {
                         Log($"{Titled(side.Name)} did not come to their seal: to where they come out.");
@@ -304,6 +312,9 @@ public sealed class DiabloSealsTactic : IBossTactic
         Progress.HealingTrips++;
         throw new NeedTownException($"{life}% life, too little for {side.Name}: healed in town before their seal is opened.");
     }
+
+    /// <summary>The seals that bring a boss out.</summary>
+    internal static IReadOnlyList<ObjectId> Callers => [.. Sides.Select(s => s.Caller)];
 
     /// <summary>A seal boss none of their attacks hurt and immune to lightning as well is not fought.</summary>
     internal static bool NotToFight(bool immuneToCharacter, int lightningResisted) => immuneToCharacter && lightningResisted >= 100;

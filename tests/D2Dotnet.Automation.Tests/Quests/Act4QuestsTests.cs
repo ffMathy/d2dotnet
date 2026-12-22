@@ -255,6 +255,38 @@ public sealed partial class Act4QuestsTests
         Assert.False(bot.Field.Passing);
     }
 
+    [GoldenFact]
+    public void The_seals_that_call_a_boss_are_those_with_an_opening_of_their_own_in_the_game_s_table()
+    {
+        var objects = GoldenGame.Install!.Data.Objects;
+        ObjectId[] seals = [ObjectId.DiabloSeal1, ObjectId.DiabloSeal2, ObjectId.DiabloSeal3, ObjectId.DiabloSeal4, ObjectId.DiabloSeal5];
+        Assert.Equal(seals.GroupBy(s => objects.Find(s)!.OperateFn).Where(g => g.Count() == 1).SelectMany(g => g).Order(), DiabloSealsTactic.Callers.Order());
+    }
+
+    [Fact]
+    public async Task A_seal_that_calls_no_boss_is_walked_on_from_at_once()
+    {
+        var (bot, services, _) = World();
+        SealsWorld(bot);
+        bot.Presets[ObjectId.DiabloSeal2] = new Point(1110, 1000);
+        bot.Show([.. bot.ReadObjects(), new GameObject { Id = new UnitId(54), Class = ObjectId.DiabloSeal2, Position = new Point(1110, 1000) }]);
+        var called = bot.OnUse!;
+        bot.OnUse = seal =>
+        {
+            bot.Put("Monsters", new List<Monster>());
+            if (seal != ObjectId.DiabloSeal2)
+                called(seal);
+        };
+        bot.OnTopUpMana = _ =>
+        {
+            if (bot.Calls.Contains("Proof the seals open"))
+                bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Diablo, Star, id: 99) });
+        };
+        Assert.True(await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player())));
+        Assert.Contains("UseObject DiabloSeal2", bot.Calls);
+        Assert.DoesNotContain("TerrorsEndQuest.FightSealBosses", bot.Clock.Waits);
+    }
+
     [Fact]
     public async Task Diablo_lying_dead_when_the_character_comes_back_ends_the_wait_for_them()
     {
