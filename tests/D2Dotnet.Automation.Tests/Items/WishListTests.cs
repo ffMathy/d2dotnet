@@ -6,6 +6,7 @@ using D2Dotnet.Automation.Tests.Architecture;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Town;
 using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -84,6 +85,21 @@ public sealed class WishListTests
         Assert.Equal(stacked ? 4 : 2, gems.Count(g => wishes.For(g) is not null));
         Assert.Equal(WishKind.Key, wishes.Reasons[twelve.Id].Kind);
         Assert.False(wishes.Reasons.ContainsKey(five.Id));
+    }
+
+    // (Sold at half their price for a gold hunt and bought again right after it: run3870 20:07:51-20:10:09, 22 December 2026.)
+    [GoldenFact]
+    public void A_gold_hunt_keeps_the_spare_potions_carried_and_wants_no_more_of_them()
+    {
+        var carried = Of("hp3", 60) with { Location = ItemLocation.Inventory };
+        var lying = Of("hp3", 61) with { Location = ItemLocation.Ground };
+        var bank = new Bank(carried, Of("cap", 62) with { Location = ItemLocation.Mercenary }); // (a mercenary: a column of spares for them)
+        var wishes = bank.Get<IWishList>();
+        Assert.NotNull(wishes.For(lying));
+        bank.Get<FieldMode>().NoPotions = true;
+        bank.Get<D2Dotnet.Automation.World.IGameClock>().Sleep(TimeSpan.FromSeconds(1), "test"); // (the bag is read anew)
+        Assert.Equal(WishKind.Supply, wishes.For(carried)?.Kind);
+        Assert.Null(wishes.For(lying));
     }
 
     [GoldenFact]

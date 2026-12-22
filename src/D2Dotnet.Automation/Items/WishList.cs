@@ -276,7 +276,10 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
             if (item.Location == ItemLocation.Belt)
                 return new Wish(WishKind.Supply, "drunk from the belt");
             var forCube = now.ForCube.Value;
-            var spare = _of.Field.NoPotions ? 0 : item.IsHealingPotion ? plan.SpareHealing : plan.SpareMana;
+            // (A gold hunt takes no more of them, and keeps those already carried: five healing and four mana potions sold at half
+            // their price for a hunt, and twelve bought again right after it, run3870 20:07:51-20:10:09, 22 December 2026. What a
+            // find needs their room for they give way to all the same: WantedGuard.IsSparePotion.)
+            var spare = _of.Field.NoPotions && item.Location != ItemLocation.Inventory ? 0 : item.IsHealingPotion ? plan.SpareHealing : plan.SpareMana;
             if (AmongTheBest(i => item.IsHealingPotion ? i.IsHealingPotion : i.IsManaPotion, spare + forCube))
                 return new Wish(WishKind.Supply, forCube > 0 ? "for a rejuvenation potion from the Horadric Cube" : "a spare for the belt");
             return null;
