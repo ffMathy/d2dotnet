@@ -962,8 +962,8 @@ public sealed class LevellingFundsFarmingTests
 
         private FarmRoles Roles => new(_game.Reader, this, this, this, this, this) { Bus = RecordingBus.Over(this) };
 
-        public GoldFarmRun GoldFarm(GameDatabase data, IFundsRequests funds, ILogger<GoldFarmRun>? logger = null, GoldHunt? hunt = null) =>
-            new(Roles, FakeGame.Heart(() => Me), this, RecordingBus.Over(this), new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt };
+        public GoldFarmRun GoldFarm(GameDatabase data, IFundsRequests funds, ILogger<GoldFarmRun>? logger = null, GoldHunt? hunt = null, Func<bool>? bossWaits = null) =>
+            new(Roles, FakeGame.Heart(() => Me), this, RecordingBus.Over(this), new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt, BossWaits = bossWaits };
 
         public BossRun Countess(IGameClock clock, BossRunState state, ILogger<BossRun>? logger = null) =>
             new(Roles, this, this, clock, BossRuns.CountessForRunewordRunes, state, logger: logger);
@@ -1052,6 +1052,27 @@ public sealed class LevellingFundsFarmingTests
         void IWaypointRegistry.Remember(AreaId area) => throw new NotSupportedException("The farm runs record no waypoint.");
 
         bool IWaypointRegistry.Forget(AreaId area) => throw new NotSupportedException("The farm runs forget no waypoint.");
+    }
+
+    // (Diablo left at 55 % for the tombs' gold, run3881 22:47:33, 22 December 2026.)
+    [Fact]
+    public void A_boss_the_portal_leads_back_to_comes_before_gold()
+    {
+        var bot = new FakeFarming { GoldHeld = 3_300, Me = Character(27) };
+        var funds = new FundsRequests(0) { Held = () => (bot.GoldHeld, 10_000_000) };
+        var waits = true;
+        var run = bot.GoldFarm(new GameDatabase(new NoFiles()), funds, bossWaits: () => waits);
+        funds.Request(9_554, "a mercenary");
+        Assert.True(run.IsDone(Context()));
+        Assert.False(funds.Farming);
+        Assert.NotNull(funds.Open);
+        // The boss done with: the gold it still waits for.
+        waits = false;
+        Assert.False(run.IsDone(Context()));
+
+        // Nothing left for potions: farmed for, boss or not.
+        var poor = new FakeFarming { GoldHeld = 900, Me = Character(27) };
+        Assert.False(poor.GoldFarm(new GameDatabase(new NoFiles()), new FundsRequests(0) { Held = () => (poor.GoldHeld, 10_000_000) }, bossWaits: () => true).IsDone(Context()));
     }
 
     [Fact]

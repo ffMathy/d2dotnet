@@ -326,3 +326,5 @@ D2Dotnet.Automation.World.MonsterQueries.CagedBy(D2Dotnet.Point at) -> D2Dotnet.
 D2Dotnet.Automation.World.MonsterQueries.ConjuredWalls(D2Dotnet.Point from, int range) -> System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>!
 D2Dotnet.Automation.Combat.AreaClearer.Raisers.get -> D2Dotnet.Automation.Combat.RaiserReach?
 D2Dotnet.Automation.Combat.AreaClearer.Raisers.init -> void
+D2Dotnet.Automation.Farming.GoldFarmRun.BossWaits.get -> System.Func<bool>?
+D2Dotnet.Automation.Farming.GoldFarmRun.BossWaits.init -> void

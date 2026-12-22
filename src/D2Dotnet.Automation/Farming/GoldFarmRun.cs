@@ -122,6 +122,12 @@ public sealed partial class GoldFarmRun : IFundsActivity
     /// <summary>What a town visit needs of their gold: under it the character is broke whatever <see cref="GoldFarmOptions.StartBelow"/> says, and is farmed for twice it.</summary>
     public Upkeep? Upkeep { get; init; }
 
+    /// <summary>
+    /// Whether a boss's level is gone back to through the portal left standing (null: never). No hunt begins then while the character
+    /// has <see cref="GoldFarmOptions.StartBelow"/> or more: the boss keeps the life it lost only as long as this game lasts.
+    /// </summary>
+    public Func<bool>? BossWaits { get; init; }
+
     private readonly FarmRoles _roles;
     private readonly HeartbeatPlayer _player;
     private readonly IWaypointRegistry _waypoints;
@@ -188,6 +194,11 @@ public sealed partial class GoldFarmRun : IFundsActivity
         if (_roles.Reader.ReadMainPlayer() is not { } player || player.Level < _options.FromLevel)
             return true;
         var gold = Gold();
+        // (Home from Diablo at 55 % by portal, with 10,450 gold: the mercenary brought back and the belt filled took all but 3,300,
+        // less than the next visit needs, and the character went off to the tombs for 22,062, five seals and half of Diablo's life
+        // lost with the game; run3881 22:47:33, 22 December 2026. What a request waits for is farmed for after the boss.)
+        if (!_funds.Farming && gold >= _options.StartBelow && BossWaits?.Invoke() == true)
+            return true;
         // Broke: what the character pays for then is the repairs and potions.
         // (Under their upkeep the shops sell them no potions: run 3552, 2,752 gold in Hell, farming only under 1,000, and an empty belt.)
         var upkeep = Upkeep?.Gold() ?? 0;
