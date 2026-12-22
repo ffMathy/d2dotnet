@@ -1,3 +1,4 @@
+using D2Dotnet.Maps;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
@@ -38,6 +39,22 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
 
     /// <summary>Subtiles in a tile: how far ahead on the path each move aims.</summary>
     public const int TileSubtiles = 5;
+
+    // The point of the path she aims at: the farthest of the next TileSubtiles whose straight line from her crosses nothing
+    // that blocks walking, else the next one. (A point five on, round a wall's corner, sent the click across it: the game's
+    // own short path found no way and she stood, "Walk stalled ... the game's flags on the way: 1090 90 15 10", a minute and
+    // two tries of the Prison of Ice by the Frigid Highlands' waypoint, run3832 04:00:01-04:01:09, 22 December 2026.)
+    private Point AimAlong(IReadOnlyList<Point> path, int at, int last, Point here)
+    {
+        var grid = _grid.GridHere();
+        for (var k = Math.Min(at + TileSubtiles, last); k > at + 1; k--)
+        {
+            if (grid.IsLineClear(here, path[k], CollisionMap.BlockWalking))
+                return path[k];
+        }
+
+        return path[Math.Min(at + 1, last)];
+    }
 
     /// <summary>Subtiles between the points the bot moves to.</summary>
     public const int StepLength = 10;
@@ -203,7 +220,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                 // runs on while the walk looks round between steps (the last move aimed at this goal, 4 off: she
                 // stopped there whenever the look took longer, half a second standing a step).
                 if (last < path.Count - 1 && path[Math.Min(last + StepLength, path.Count - 1)] is var on
-                    && _grid.GridHere().IsLineClear(player.Position, on))
+                    && _grid.GridHere().IsLineClear(player.Position, on, CollisionMap.BlockWalking))
                 {
                     _aim.Aim(player.Position, on, aimHeight: 0);
                     _input.Press(_keys().ForceMove);
@@ -248,11 +265,11 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             {
                 var panel = _reader.ReadMenus().IsAnyPanelOpen;
                 // (Why she stood: logged to find the cause of these stalls.)
-                Log(_logger, $"Walk stalled at {player.Position} (mode {player.Mode}) aiming at {path[Math.Min(at + TileSubtiles, last)]}: "
-                    + $"walkable {_grid.GridHere().IsWalkable(path[Math.Min(at + TileSubtiles, last)])}, panel {panel}, "
+                Log(_logger, $"Walk stalled at {player.Position} (mode {player.Mode}) aiming at {AimAlong(path, at, last, player.Position)}: "
+                    + $"walkable {_grid.GridHere().IsWalkable(AimAlong(path, at, last, player.Position))}, panel {panel}, "
                     + $"monsters within 3: {_monsters.Enemies(player.Position, 3).Count()}, objects within 3: "
                     + $"{string.Join("/", _reader.ReadObjects().Where(o => o.Position.DistanceTo(player.Position) <= 3).Select(o => o.Class))}, "
-                    + $"the game's flags on the way: {_grid.StallFlags(player.Position, path[Math.Min(at + TileSubtiles, last)])}.");
+                    + $"the game's flags on the way: {_grid.StallFlags(player.Position, AimAlong(path, at, last, player.Position))}.");
                 Log(_logger, $"Walk stalled: {stallInput(player)}.");
                 if (panel)
                     _panels.ClosePanels();
@@ -264,7 +281,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                 return false;
             }
 
-            _aim.Aim(player.Position, path[Math.Min(at + TileSubtiles, last)], aimHeight: 0);
+            _aim.Aim(player.Position, AimAlong(path, at, last, player.Position), aimHeight: 0);
             _input.Press(_keys().ForceMove);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "FollowPath", cancellationToken).ConfigureAwait(false);
         }
