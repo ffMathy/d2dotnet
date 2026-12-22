@@ -33,7 +33,7 @@ public sealed partial class Cinematics : ICinematics
     // run3675, run3699, run3735, run3814, run3817 and run3853, "Hold any button to skip" standing there from the first press
     // on. Which button they take is not known: each is tried, and the line at the end tells which was held last.)
     private const int SpacesFirst = 3;
-    private static readonly int[] OtherKeys = [VirtualKeys.Return, VirtualKeys.Escape, Space];
+    private static readonly IReadOnlyList<int> OtherKeys = [VirtualKeys.Return, VirtualKeys.Escape, Space];
 
     private readonly GameReader _reader;
     private readonly IGameInput _input;
@@ -90,7 +90,7 @@ public sealed partial class Cinematics : ICinematics
                 // (Held: the act's cinematics in this version skip only for a held key, "Hold any button to skip"; a press every
                 // 3 s let the Act 5 one play five minutes, Harrogath, 19 December 2026.)
                 // (Escape only under the loading flag, up all through such a film: in the game it would open the menu.)
-                var key = holds < SpacesFirst ? Space : OtherKeys[(holds - SpacesFirst) % OtherKeys.Length];
+                var key = holds < SpacesFirst ? Space : OtherKeys[(holds - SpacesFirst) % OtherKeys.Count];
                 if (key == VirtualKeys.Escape && !menus.LoadingScreen)
                     key = Space;
                 if (_input is IKeyHold hold)
