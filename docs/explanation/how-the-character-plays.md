@@ -4,8 +4,8 @@ What the library's defaults do in the game, and why. Every rule here is a role w
 [The layers](layers.md)); the numbers are options records, learned in play and from the guides named beside them in the
 code.
 
-These pages say "the character" for the character, as the bot's own is a Sorceress; a Barbarian, Paladin, Necromancer, Druid or
-Warlock is "they", and the overlay speaks of them so.
+These pages, like the overlay and the log, speak of the character in neutral words, whatever the class: "the character",
+"they", "their".
 
 ## Where the character goes
 
@@ -45,7 +45,9 @@ Warlock is "they", and the overlay speaks of them so.
   item table's prices. Potions are bought with any gold beyond what their repairs cost, of the strongest kind the shop sells whose potions for the visit cost at most a fifth of their gold. A build that lives on mana carries four mana potions beside the belt while their mana is under 100. Their mercenary is brought back only with that much left
   over (and when they are dead before a boss and the character has their price, the character goes to town for them before the boss, however short their last life was, unless they died again on the way since such a trip in the last ten minutes: then the character fights the boss without them), and potions and scrolls are bought by their table price, not by a price read from the shop. What a vendor asks
   for a piece of gear is worked out as the game does it, from its tables: the item's worth, what its quality, affixes and
-  bonuses add, the vendor's own rate and the quest rewards that lower it; each purchase checks it against the gold paid.
+  bonuses add, the vendor's own rate and the quest rewards that lower it; each purchase checks it against the gold paid. An empty
+  gear slot sends the character to the smith only while their gold reaches the least that the goods they want there cost the
+  last time they looked.
 - **Runs** for a runeword's runes (the Countess), put off while the character is short of the level they ask.
 
 ## How the character judges danger

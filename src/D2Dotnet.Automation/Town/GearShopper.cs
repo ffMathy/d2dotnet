@@ -28,6 +28,9 @@ public sealed partial class GearShopper
     private readonly IItemEvaluator _rules;
     private readonly ShopService _shops;
     private readonly GoldService _gold;
+
+    // The least the goods wanted at each smith cost when last seen (the process's: a base's price only rises with the difficulty).
+    private readonly Dictionary<MonsterId, int> _cheapest = [];
     private readonly GearWearer _wearer;
     private readonly WeaponSkills _weapons;
     private readonly TownServiceRoles _roles;
@@ -87,6 +90,15 @@ public sealed partial class GearShopper
             return false;
         await _roles.Bus.InvokeAsync(new BringGoldWithinReach(5000), cancellationToken).ConfigureAwait(false);
         var smith = ShopService.SmithIn(_roles.Town);
+        // Not to the smith while all the gold the character has is below the least the wanted goods cost there last time (the
+        // table's price of a base is its least; a shop's prices only rise with the difficulty): a Druid of level 3 with 26 gold
+        // went to Charsi each visit, 3.4 s, to read a Sash at 64 or more (run3846 07:45:44-48, 22 December 2026).
+        if (_cheapest.TryGetValue(smith, out var least) && _shops.Purse() < least)
+        {
+            LogTooPoor(_logger, smith, _shops.Purse(), least);
+            return false;
+        }
+
         if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure($"Could not open {smith}'s shop to buy gear.");
@@ -117,6 +129,11 @@ public sealed partial class GearShopper
                 }
             }
 
+            // The least the goods wanted here cost, for the next visit's purse.
+            var wantedGoods = goods.Where(g => _rules.CanWear(player, g) && (weaponWanted && Fits(g) || empty.Contains(_rules.SlotOf(g))))
+                .Select(g => g.Info?.Cost ?? 0).Where(c => c > 0).ToList();
+            if (wantedGoods.Count > 0)
+                _cheapest[smith] = wantedGoods.Min();
             foreach (var slot in empty)
             {
                 var best = goods.Where(g => _rules.SlotOf(g) == slot && _rules.CanWear(player, g)
@@ -206,6 +223,9 @@ public sealed partial class GearShopper
     private IReadOnlyList<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 
     private IReadOnlyList<Item> Equipped() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Not to {Smith} for gear: {Purse:N0} gold, and what is wanted there costs {Least:N0} or more.")]
+    private static partial void LogTooPoor(ILogger logger, MonsterId smith, int purse, int least);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);
