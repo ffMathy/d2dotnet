@@ -117,7 +117,7 @@ public static partial class AutomationServiceCollectionExtensions
             new CrossActLeg(sp.Get<GameDatabase>(), sp.Get<IActMap>(), sp.Get<WaypointTraveler>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<CrossActLeg>()),
             new ArcaneSanctuaryLeg(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IActMap>(), sp.Get<IMessageBus>(), sp.Get<IAreaTransitionWaiter>()),
             new ActivatePassingWaypointLeg(sp.Get<IWaypointActivation>()),
-            new TownPortalHomeLeg(sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<TownPortalHomeLeg>()),
+            new TownPortalHomeLeg(sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<TownPortalHomeLeg>()) { Waypoints = sp.Get<WaypointTraveler>() },
             new PortalBackLeg(sp.Get<IMessageBus>()),
             new WaypointShortcutLeg(sp.Get<WaypointTraveler>()),
             new RouteLeg(sp.Get<IActMap>(), sp.Get<SeamCrosser>(), sp.Get<WarpTraveler>(), sp.Get<NavigationMemory>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<RouteLeg>()) { Waypoints = sp.Get<WaypointTraveler>() },

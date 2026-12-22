@@ -249,6 +249,25 @@ public sealed class TravelerTests
         Assert.Equal(["StonyField -> RogueEncampment by town portal."], f.PortalLines.Lines);
     }
 
+    // (From Khalim's Brain up three levels of the Flayer Dungeon on foot, the Flayer Jungle's waypoint theirs; run3865, 22 December 2026.)
+    [Theory]
+    [InlineData(AreaId.BloodMoor, AreaId.DarkWood, 10, false, true)]    // 4 levels on foot, none by the Dark Wood's waypoint
+    [InlineData(AreaId.BloodMoor, AreaId.BlackMarsh, 3, false, true)]   // 5 levels, 1
+    [InlineData(AreaId.BloodMoor, AreaId.BlackMarsh, 2, false, false)]  // the scrolls kept for flight
+    [InlineData(AreaId.BloodMoor, AreaId.BlackMarsh, 10, true, false)]  // fleeing: not on to anywhere
+    [InlineData(AreaId.StonyField, AreaId.BlackMarsh, 10, false, false)] // no two levels saved
+    public async Task On_to_another_level_by_way_of_town_when_a_waypoint_saves_two_levels(AreaId here, AreaId to, int scrolls, bool retreating, bool taken)
+    {
+        var f = new Fixture();
+        f.Movement.Area = here;
+        f.Navigation.Retreating = retreating;
+        f.Portals.Scrolls = scrolls;
+        f.Registry.Areas.UnionWith([AreaId.ColdPlains, AreaId.DarkWood]);
+        var leg = new TownPortalHomeLeg(f.Navigation, f.Navigation, f.Portals, RecordingBus.Over(f.Portals), f.PortalLines) { Waypoints = f.Waypoints };
+        Assert.Equal(taken, await leg.TryTravelAsync(f.State(to)));
+        Assert.Equal(taken, f.Portals.Calls.Any(c => c.StartsWith("home: on to", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public async Task The_portal_back_is_asked_for_the_journey_s_end()
     {

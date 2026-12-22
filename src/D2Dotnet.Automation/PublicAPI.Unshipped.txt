@@ -260,3 +260,6 @@ D2Dotnet.Automation.Combat.AreaClearer.BringBack.init -> void
 D2Dotnet.Automation.Town.MercenaryService.BringBackAgainstImmunes() -> string?
 D2Dotnet.Automation.Survival.PotionDrinker.DryFile.get -> string?
 D2Dotnet.Automation.Survival.PotionDrinker.DryFile.init -> void
+D2Dotnet.Automation.Navigation.TownPortalHomeLeg.Waypoints.get -> D2Dotnet.Automation.Navigation.WaypointTraveler?
+D2Dotnet.Automation.Navigation.TownPortalHomeLeg.Waypoints.init -> void
+D2Dotnet.Automation.Navigation.WaypointTraveler.ByTown(D2Dotnet.AreaId area) -> D2Dotnet.Automation.Navigation.WaypointChoice?

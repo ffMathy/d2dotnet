@@ -172,7 +172,10 @@ public sealed class ActivatePassingWaypointLeg : ITravelLeg
     }
 }
 
-/// <summary>To town from more than a level away: a town portal is quicker than any walk (a few scrolls kept for flight).</summary>
+/// <summary>
+/// To town from more than a level away: a town portal is quicker than any walk (a few scrolls kept for flight). And on the way to
+/// another level, when a waypoint taken from town leaves at least two levels fewer to walk (<see cref="WaypointTraveler.ByTown"/>).
+/// </summary>
 public sealed class TownPortalHomeLeg : ITravelLeg
 {
     private readonly StepScope _steps = new();
@@ -199,6 +202,9 @@ public sealed class TownPortalHomeLeg : ITravelLeg
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>The waypoints, for the way to another level by town; null: only town itself is gone to by portal.</summary>
+    public WaypointTraveler? Waypoints { get; init; }
+
     /// <summary>The scrolls kept for flight: no portal home to save a walk with fewer.</summary>
     public const int KeptForFlight = 3;
 
@@ -211,6 +217,16 @@ public sealed class TownPortalHomeLeg : ITravelLeg
     {
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);
+        if (area != state.Town && !_walk.Retreating && _portals.ScrollsCarried() >= KeptForFlight && Waypoints?.ByTown(area) is { } by)
+        {
+            NavigationLog.Line(_logger, $"{here} -> {area} by town portal and the waypoint to {by.Area}: {by.Left} levels to walk from there, {by.Walking} on foot.");
+            if (!await _bus.InvokeAsync<bool>(new TakePortalHome($"on to {state.NameOf(area)} by way of town: a portal and a waypoint are quicker than the walk"), cancellationToken).ConfigureAwait(false))
+                return false;
+            // (Not back through the portal just come by: it leads where the walk is longer.)
+            _portals.ForgetPortal();
+            return true;
+        }
+
         // To town from more than a level away: a town portal is quicker than any walk (a few scrolls kept for flight).
         if (area != state.Town || _walk.Retreating || (_act.Act.FindRoute(here, area)?.Count ?? int.MaxValue) <= 1 || _portals.ScrollsCarried() < KeptForFlight)
             return false;

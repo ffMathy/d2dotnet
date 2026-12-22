@@ -170,13 +170,7 @@ public sealed class WaypointTraveler : IWaypointActivation
         var toWaypoint = player.Position.DistanceTo(waypoint);
         // The activated waypoints are not in memory's list (Reign of the Warlock): the bot's own record of them counts.
         var walking = act.FindRoute(player.Area, area)?.Count ?? int.MaxValue;
-        var best = player.AvailableWaypoints.Concat(_registry.Known(player)).Distinct()
-            .Where(w => w != player.Area && act.Find(w) is not null && !_memory.FailedWaypoints.Contains(w)
-                && !(act.FindRoute(w, area) is { Count: > 0 } way && _memory.StuckWarps.Contains((act.Seed, w, way[0].To.Id))))
-            .Select(w => (Area: w, Left: act.FindRoute(w, area)?.Count ?? int.MaxValue))
-            .Where(w => w.Left != int.MaxValue)
-            .OrderBy(w => w.Left)
-            .FirstOrDefault();
+        var best = Nearest(player, player.Area, area);
         if (best.Area == default || best.Left > walking - 2)
             return null;
         // Only a waypoint close enough for what it saves: 60 subtiles, and 60 more for each level saved past two (a
@@ -184,6 +178,38 @@ public sealed class WaypointTraveler : IWaypointActivation
         if (!player.Area.IsTown() && toWaypoint > 60 + 60 * Math.Max(0, walking - best.Left - 2))
             return null;
         return new WaypointChoice(best.Area, best.Left, walking);
+    }
+
+    // The waypoint the character has, other than that of <paramref name="from"/>, with the fewest levels left to walk to <paramref name="area"/>.
+    private (AreaId Area, int Left) Nearest(MainPlayer player, AreaId from, AreaId area)
+    {
+        var act = _act.Act;
+        return player.AvailableWaypoints.Concat(_registry.Known(player)).Distinct()
+            .Where(w => w != from && act.Find(w) is not null && !_memory.FailedWaypoints.Contains(w)
+                && !(act.FindRoute(w, area) is { Count: > 0 } way && _memory.StuckWarps.Contains((act.Seed, w, way[0].To.Id))))
+            .Select(w => (Area: w, Left: act.FindRoute(w, area)?.Count ?? int.MaxValue))
+            .Where(w => w.Left != int.MaxValue)
+            .OrderBy(w => w.Left)
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// The levels left to walk to <paramref name="area"/> by a town portal home and a waypoint from town, and those on foot from here,
+    /// when the way by town leaves at least two fewer. Null when it does not, in town, or with a waypoint to take where the character
+    /// is (<see cref="WaypointTowards"/>).
+    /// </summary>
+    /// <param name="area">Where the character is going.</param>
+    // (From Khalim's Brain at the bottom of the Flayer Dungeon to the Sewers, Thornwyn set off on foot up three levels, past what was
+    // left of an immune pack, with the Flayer Jungle's waypoint theirs and 10 scrolls, run3865 18:35:56, 22 December 2026.)
+    public WaypointChoice? ByTown(AreaId area)
+    {
+        var player = Player();
+        var act = _act.Act;
+        if (player.Area.IsTown() || area.IsTown() || act.Find(area) is null || act.Find(player.Area) is null || WaypointTowards(area) is not null
+            || act.FindRoute(player.Area, area)?.Count is not { } walking)
+            return null;
+        var best = Nearest(player, player.Area, area);
+        return best.Area == default || best.Left > walking - 2 ? null : new WaypointChoice(best.Area, best.Left, walking);
     }
 
     /// <summary>

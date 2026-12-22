@@ -12,6 +12,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **The quickest way there**: a waypoint the character has is taken whenever it saves walking, and where their own level has none,
   the character walks first to the nearest level that has one when that and the waypoint leave at least two levels fewer to walk,
   out from town and home to it alike.
+  With town portal scrolls to spare, the character also goes by way of town, a portal home and a waypoint on, when that leaves
+  at least two levels fewer to walk: from the bottom of a dungeon, not up through all of it again.
 - **Teleportation pads**: where no walk leads to where the character is going but the level has pads (the Arcane Sanctuary's), the character
   walks to the pad nearest their goal of those the character can reach, steps on it, and looks for the way again from where it
   leaves them, a pad the character used on that walk not taken again; so a character who cannot teleport reaches Horazon's Journal.
