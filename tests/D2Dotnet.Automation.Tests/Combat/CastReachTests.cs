@@ -34,6 +34,10 @@ public sealed class CastReachTests
         Assert.Equal(20, CastReach.Of(traits.Find(SkillId.FireBall), 20));
         Assert.Equal(20, CastReach.Of(traits.Find(SkillId.BoneSpear), 20));
         Assert.Equal(20, CastReach.Of(traits.Find(SkillId.Meteor), 20));
+        // The boulder, not its coming up out of the ground (3 for 5 frames: a reach of 3).
+        Assert.Equal((8, 50), (traits.Find(SkillId.MoltenBoulder)!.MissileVelocity, traits.Find(SkillId.MoltenBoulder)!.MissileFrames));
+        Assert.Equal(18, CastReach.Of(traits.Find(SkillId.MoltenBoulder), 20));
+        Assert.Equal(14, CastReach.Of(traits.Find(SkillId.Firestorm), 20));
     }
 
     [Fact]

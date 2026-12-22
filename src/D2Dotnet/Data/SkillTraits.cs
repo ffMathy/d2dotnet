@@ -129,6 +129,9 @@ public sealed partial class SkillTraits
     /// <summary>missiles.txt's <c>pSrvHitFunc</c> of a missile that bursts into others all round it at the end of its way (a Frozen Orb).</summary>
     public const int BurstHitFunction = 29;
 
+    /// <summary>missiles.txt's <c>pSrvHitFunc</c> of a missile that becomes another at the end of its way, <c>HitSubMissile1</c> (a Molten Boulder coming out of the ground).</summary>
+    public const int BecomesHitFunction = 48;
+
     /// <summary>missiles.txt's <c>CollideType</c> of a missile that runs along the ground, stopped by what cannot be walked on.</summary>
     public const int GroundCollision = 8;
 
@@ -172,6 +175,10 @@ public sealed partial class SkillTraits
             var made = missileColumns.Select(c => skills.GetString(row, c)).Where(m => m.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             var rows = made.Select(missiles.Find).OfType<MissileRow>().ToList();
             var pierces = rows.Any(m => !m.DiesOnHit || m.HitFunction == ChainHitFunction);
+            // (The one that crosses the ground: a Molten Boulder's first missile, the boulder coming up, moves 3 for 5 frames, and the
+            // boulder it becomes 8 for 50. Taken for its flight, the first gave the skill a reach of 3, and a Druid walked at Diablo
+            // for it between two Fissures, 10 times in 34 s; run3882 23:01:58, 22 December 2026.)
+            var flier = missiles.Flier(rows.FirstOrDefault(m => m.Velocity > 0));
             var area = rows.Any(m => m.SubMissiles.Count > 0 || m.HitFunction is ExplodeHitFunction or ChainHitFunction);
             _traits.TryAdd(skill, new SkillTrait(skill, ElementOf(element >= 0 ? skills.GetString(row, element) : ""), made, pierces, area)
             {
@@ -181,9 +188,9 @@ public sealed partial class SkillTraits
                 Held = repeat >= 0 && skills.GetInt32(row, repeat) > 0,
                 StartMana = startMana >= 0 ? skills.GetInt32(row, startMana) : 0,
                 Spray = rows.Select(missiles.SprayOf).FirstOrDefault(s => s is not null),
-                MissileVelocity = rows.Select(m => m.Velocity).FirstOrDefault(v => v > 0),
-                MissileFrames = rows.FirstOrDefault(m => m.Velocity > 0)?.Range ?? 0,
-                AlongTheGround = rows.FirstOrDefault(m => m.Velocity > 0)?.Collides == GroundCollision && !(line >= 0 && skills.GetInt32(row, line) > 0),
+                MissileVelocity = flier?.Velocity ?? 0,
+                MissileFrames = flier?.Range ?? 0,
+                AlongTheGround = flier?.Collides == GroundCollision && !(line >= 0 && skills.GetInt32(row, line) > 0),
             });
             foreach (var missile in missiles.Tree(made))
                 Owners(missile).Add(skill);
@@ -258,6 +265,10 @@ public sealed partial class SkillTraits
         public IEnumerable<MissileRow> All => _byName.Values;
 
         public MissileRow? Find(string name) => _byName.GetValueOrDefault(name);
+
+        // What a missile that becomes another at its end is once it has.
+        public MissileRow? Flier(MissileRow? first) =>
+            first is { HitFunction: BecomesHitFunction } && Find(first.Bursts) is { Velocity: > 0 } next && next != first ? next : first;
 
         // (A burst is a missile to every so many of the 64 directions: hit parameter 4, 16 of them.)
         public MissileSpray? SprayOf(MissileRow row) => row.DoFunction == SprayFunction && Find(row.Sends) is { } bolt

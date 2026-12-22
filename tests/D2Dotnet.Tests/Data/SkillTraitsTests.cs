@@ -82,6 +82,28 @@ public sealed class SkillTraitsTests
         Assert.Null(db.SkillTraits.Find(SkillId.FireBall));
     }
 
+    // (A Molten Boulder's first missile only comes up out of the ground: taken for its flight, its reach was 3; run3882, 22 December 2026.)
+    [Fact]
+    public void AMissileThatBecomesAnother_FliesAsThatOne()
+    {
+        var db = new GameDatabase(SyntheticGame.Files()
+            .Add("data/global/excel/skills.txt",
+                "skill\t*Id\tcharclass\tEType\tsrvmissile\n" +
+                "Molten Boulder\t229\tdru\tfire\temerge\n" +
+                "Fire Bolt\t36\tsor\tfire\tbolt\n")
+            .Add("data/global/excel/missiles.txt",
+                "Missile\tId\tVel\tRange\tpSrvHitFunc\tHitSubMissile1\n" +
+                "emerge\t1\t3\t5\t48\tboulder\n" +
+                "boulder\t2\t8\t50\t47\tfire\n" +
+                "fire\t3\t\t37\t\t\n" +
+                "bolt\t4\t20\t30\t29\tboulder\n"));
+        var boulder = db.SkillTraits.Find(SkillId.MoltenBoulder)!;
+        Assert.Equal((8, 50), (boulder.MissileVelocity, boulder.MissileFrames));
+        // What bursts into others at its end has its own flight.
+        var bolt = db.SkillTraits.Find(SkillId.FireBolt)!;
+        Assert.Equal((20, 30), (bolt.MissileVelocity, bolt.MissileFrames));
+    }
+
     [Fact]
     public void Rules_ReadCollideKill_TheChain_TheExplosion_AndSubMissiles()
     {
