@@ -242,6 +242,24 @@ public sealed class Act5QuestsTests
     }
 
     [Fact]
+    public async Task Anya_is_talked_to_again_on_the_spot_until_the_red_portal_is_there()
+    {
+        var (bot, services, _) = World();
+        var talks = 0;
+        bot.OnTalk = _ =>
+        {
+            if (++talks == 3)
+                bot.Show(new GameObject { Id = new UnitId(61), Class = ObjectId.PermanentTownPortal, Position = new Point(1010, 1000) });
+        };
+        bot.PortalsTo[ObjectId.PermanentTownPortal] = AreaId.NihlathaksTemple;
+
+        await new BetrayalOfHarrogath(services).RunAsync(Context);
+
+        Assert.Equal(["TravelTo Harrogath", "TalkTo Drehya 6", "TalkTo Drehya 6", "TalkTo Drehya 6", "UseObject PermanentTownPortal", "TravelTo HallsOfVaught"],
+            bot.Calls.Take(6));
+    }
+
+    [Fact]
     public async Task The_Betrayal_stops_when_Anya_opens_no_red_portal()
     {
         var (bot, services, _) = World();

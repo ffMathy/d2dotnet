@@ -24,6 +24,9 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
     /// <inheritdoc/>
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.Drehya];
 
+    // Anya's speeches before the portal (three seen), the click that ends the last, and one to spare.
+    private const int MostTalks = 5;
+
     /// <inheritdoc/>
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
@@ -39,11 +42,18 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
             // No way on foot from Harrogath: the red portal to their temple, which Anya opens by them once the character is told
             // in town (the travel stopped with "No route from Harrogath to HallsOfVaught").
             await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
-            await bot.TalkToAsync(MonsterId.Drehya, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-            // (Waited for, not read once at the speech's end: three tries in the game the character freed Anya in found none, run3786
-            // 15:13:51-15:14:08, and the next game's first did. The cap: the game tells nothing of a portal to come.)
-            if (!bot.ReadObjects().Any(o => o.IsRedPortal)
-                && !await bot.Clock.UntilAsync(() => bot.ReadObjects().Any(o => o.IsRedPortal), TimeSpan.FromSeconds(8), "Betrayal.RedPortal", cancellationToken).ConfigureAwait(false))
+            // Just freed, Anya has several speeches: thanks, their gift, then Nihlathak's deal, and only after that one is the portal there.
+            // Talked to again on the spot until it is. (Waited for 8 s beside them after one talk, the quest was begun again twice, with a
+            // walk to the shop between: run3884 23:57:41-23:58:27, and run3786 15:13:51-15:14:08.)
+            bool Portal() => bot.ReadObjects().Any(o => o.IsRedPortal);
+            for (var talk = 0; talk < MostTalks && !Portal(); talk++)
+            {
+                await bot.TalkToAsync(MonsterId.Drehya, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (The cap: the game tells nothing of a portal to come.)
+                await bot.Clock.UntilAsync(Portal, TimeSpan.FromSeconds(1), "Betrayal.RedPortal", cancellationToken).ConfigureAwait(false);
+            }
+
+            if (!Portal())
                 throw new NavigationStuckException("Anya opened no red portal to Nihlathak's Temple.");
             q.Log("Betrayal of Harrogath: through Anya's red portal to Nihlathak's Temple.");
             bool through = default;
