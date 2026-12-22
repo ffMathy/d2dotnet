@@ -203,10 +203,18 @@ public sealed class WarpTraveler
             var warps = _reader.ReadWarps().Where(w => w.Position.DistanceTo(around) <= 40).ToList();
             if (warps.Count == 0)
             {
-                // Not loaded yet: up to the map's spot, where it is.
-                if (grid.FindPathTo(Player().Position, p => p.DistanceTo(around) <= 4, maxLength: 400) is { Count: > 1 } toSpot)
+                // Not loaded yet, or no longer (a fight on the way drove the character back from it): towards the map's spot, as near
+                // as the floor goes, until the game has loaded it. (Asked for floor within 4 of the spot, there was none by a tomb of
+                // the Canyon of the Magi, its spot 8 deep in the rock: the five tries were gone in 0.1 s, 100 from the tomb with a way
+                // of 73 steps to it, the waypoint back barred as one to a stuck warp, and the bot stopped; run3860 17:32:23,
+                // 22 December 2026, and run3688 and run3697 before it.)
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, around, ArriveWithin: 4, Fight: true,
+                    Until: () => _reader.ReadWarps().Any(w => w.Position.DistanceTo(around) <= 40), What: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
+                if (Player().Area != start)
                 {
-                    await _bus.InvokeAsync(new Navigation.WalkTo(grid, toSpot[^1], ArriveWithin: 1, Fight: true), cancellationToken).ConfigureAwait(false);
+                    if (Player().Area != destination)
+                        LogOther(destination);
+                    return;
                 }
 
                 continue;

@@ -259,6 +259,44 @@ public sealed class TravelerTests
         Assert.Equal(["back towards StonyField"], f.Portals.Calls);
     }
 
+    // (A tomb of the Canyon of the Magi: its spot 8 deep in the rock, its way in dropped out of the game's units by a fight on the way;
+    // five tries in 0.1 s without a step, and the bot stopped: run3860 17:32:23, 22 December 2026.)
+    [Golden.GoldenFact]
+    public async Task A_way_in_not_loaded_whose_spot_lies_in_rock_is_walked_towards_until_the_game_has_loaded_it()
+    {
+        var f = new Fixture();
+        var spot = new Point(20, 100);
+        var cells = new ushort[200 * 200];
+        for (var y = 0; y < 200; y++)
+            for (var x = 0; x < 30; x++)
+                cells[y * 200 + x] = CollisionMap.BlockPlayer;
+        f.Movement.Grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        var walks = new List<Point>();
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is not WalkTo walk)
+                return null;
+            walks.Add(walk.Target);
+            f.Movement.At = new Point(36, 100);
+            if (f.World.Warps.Count == 0)
+                f.World.Warps.Add(new LevelWarp(new UnitId(5), 40, new Point(31, 100)));
+            return null;
+        });
+        f.Navigation.OnClick = _ =>
+        {
+            f.Movement.Area = AreaId.DenOfEvil;
+            return true;
+        };
+        var warps = new WarpTraveler(f.Movement.Heart, f.Movement,
+            new AroundClearer(f.Navigation, f.Movement.Heart, new Lazy<D2Dotnet.Automation.Survival.IFieldUpkeep>(f.Movement), f.Movement.Monsters, bus),
+            f.Navigation, f.Navigation.Proof, bus, f.World.Reader, Golden.GoldenGame.Install!.Data, f.Transitions, new ActivityReporter(f.Clock.Time), []);
+
+        await warps.EnterWarpAsync(spot, AreaId.DenOfEvil);
+
+        Assert.Equal(spot, walks[0]);
+        Assert.Equal(AreaId.DenOfEvil, f.Movement.Area);
+    }
+
     [Fact]
     public void A_seam_no_walk_crosses_is_noted_and_gone_round()
     {
