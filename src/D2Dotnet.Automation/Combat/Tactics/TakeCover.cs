@@ -30,7 +30,7 @@ public sealed class TakeCover : IFightTactic
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     /// <summary>From how many shooters with a clear line to them the character takes cover.</summary>
-    public const int Shooters = 3;
+    public const int Shooters = Combat.Shooters.Many;
 
     /// <summary>How far the character goes for cover: a few steps, in a straight walk.</summary>
     public const int Within = 10;
@@ -39,7 +39,8 @@ public sealed class TakeCover : IFightTactic
     public static readonly TimeSpan Holds = TimeSpan.FromSeconds(5);
 
     // Their life fallen by this many points within Over, or below Low: the character is losing, and cover is worth the steps.
-    private const int Fallen = 15, Low = 60;
+    internal const int Fallen = 15;
+    private const int Low = 60;
     private static readonly TimeSpan Over = TimeSpan.FromSeconds(3);
 
     // Not again within Between, and no spot with an enemy nearer than Clear (a melee one would be on them at once).
@@ -50,9 +51,7 @@ public sealed class TakeCover : IFightTactic
     private static readonly TimeSpan Look = TimeSpan.FromMilliseconds(200);
 
     private readonly MonsterQueries _monsters;
-    private readonly MonsterStrength _strength;
-    private readonly GameDatabase _data;
-    private readonly IActMap _acts;
+    private readonly Combat.Shooters _shooters;
     private readonly IMovement _movement;
     private readonly IGameClock _clock;
     private readonly IActivityReporter _reporter;
@@ -79,7 +78,7 @@ public sealed class TakeCover : IFightTactic
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_monsters, _strength, _data, _acts, _movement, _clock, _reporter) = (monsters, strength, data, acts, movement, clock, reporter);
+        (_monsters, _shooters, _movement, _clock, _reporter) = (monsters, new Combat.Shooters(strength, data, acts), movement, clock, reporter);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -143,13 +142,8 @@ public sealed class TakeCover : IFightTactic
     private bool Losing(DateTime now, int life) =>
         life < Low || Vitals is { } vitals && vitals.HighestWithin(now, Over, life) - life >= Fallen;
 
-    private IEnumerable<Monster> Shooting(MainPlayer player)
-    {
-        var difficulty = _acts.KnownAct?.Difficulty ?? Difficulty.Normal;
-        var areaLevel = _data.Levels.Find(player.Area)?.MonsterLevelIn(difficulty) ?? 0;
-        return _monsters.Enemies(player.Position, MonsterStrength.ShotReach)
-            .Where(m => _strength.Of(m.Class, difficulty, areaLevel, m.Type) is { } might && might.Reach > MonsterStrength.SwingReach);
-    }
+    private IEnumerable<Monster> Shooting(MainPlayer player) =>
+        _monsters.Enemies(player.Position, MonsterStrength.ShotReach).Where(m => _shooters.Shoots(m, player.Area));
 
     /// <summary>
     /// The spot within <see cref="Within"/> that the fewest of <paramref name="shooters"/> have a clear line to, at most a third of

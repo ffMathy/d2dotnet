@@ -241,3 +241,15 @@ D2Dotnet.Automation.Survival.SurvivalContextReader.SkillMana.get -> D2Dotnet.Aut
 D2Dotnet.Automation.Survival.SurvivalContextReader.SkillMana.init -> void
 D2Dotnet.Automation.Interaction.Cinematics.Logger.get -> Microsoft.Extensions.Logging.ILogger!
 D2Dotnet.Automation.Interaction.Cinematics.Logger.init -> void
+const D2Dotnet.Automation.Combat.Shooters.Many = 3 -> int
+D2Dotnet.Automation.Combat.Approach.Shooters.get -> D2Dotnet.Automation.Combat.Shooters?
+D2Dotnet.Automation.Combat.Approach.Shooters.init -> void
+D2Dotnet.Automation.Combat.LineOfSight.Shooters.get -> D2Dotnet.Automation.Combat.Shooters?
+D2Dotnet.Automation.Combat.LineOfSight.Shooters.init -> void
+D2Dotnet.Automation.Combat.LineOfSight.Vitals.get -> D2Dotnet.Automation.Survival.VitalsHistory?
+D2Dotnet.Automation.Combat.LineOfSight.Vitals.init -> void
+D2Dotnet.Automation.Combat.Shooters
+D2Dotnet.Automation.Combat.Shooters.NoneComes(D2Dotnet.Game.Monster! target, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! others, D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Combat.Shooters.Shooters(D2Dotnet.Data.MonsterStrength! strength, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.IActMap! acts) -> void
+D2Dotnet.Automation.Combat.Shooters.Shoots(D2Dotnet.Game.Monster! monster, D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Combat.Shooters.ToWalkUpTo(D2Dotnet.Game.Monster! target, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! others, D2Dotnet.AreaId area) -> bool

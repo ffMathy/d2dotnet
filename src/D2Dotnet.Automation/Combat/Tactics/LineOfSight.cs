@@ -60,6 +60,12 @@ public sealed class LineOfSight : IFightTactic
     /// </summary>
     public IGameClock? Clock { get; init; }
 
+    /// <summary>Which of them shoot, and so never come round the wall (null: not known, all are waited for).</summary>
+    public Shooters? Shooters { get; init; }
+
+    /// <summary>Their life of late: a hold in which it falls is over (null: the hold lasts <see cref="WaitRound"/>).</summary>
+    public Survival.VitalsHistory? Vitals { get; init; }
+
     /// <summary>How long the character holds their ground for a crowd round the wall to come to them, before the target is given up.</summary>
     // (Given up at once, the fight came to nothing and the walk went on into the crowd: five Scarabs round the bend of the
     // Maggot Lair's tunnel, "no shot after 0,1 s" for each, the walk stalled on them three times and the game left, run3745
@@ -117,10 +123,13 @@ public sealed class LineOfSight : IFightTactic
         // Never round the wall into a crowd (MonsterQueries.Crowding): where the walk leads (8 steps on), the target is given
         // up and the fight comes to them.
         var ahead = path[Math.Min(8, path.Count - 1)];
-        if (_monsters.Crowding(ahead, id) is { Count: > 0 } crowd)
+        // (A few that only shoot are no crowd to keep out of: round the wall to them. Three holds of 4 s one after the other at two
+        // Bone Archers in the Jail, full life and mana, and not one came round, run3853 16:06:10-22, 22 December 2026.)
+        if (_monsters.Crowding(ahead, id) is { Count: > 0 } crowd && Shooters?.ToWalkUpTo(monster, crowd, player.Area) != true)
         {
-            // Held where the character is, for them to come round into their line; given up only when they do not.
-            if (Clock is { } clock && clock.Time.GetUtcNow().UtcDateTime is var now)
+            // Held where the character is, for them to come round into their line; given up only when they do not. (Not for
+            // those that only shoot: they never come.)
+            if (Shooters?.NoneComes(monster, crowd, player.Area) != true && Clock is { } clock && clock.Time.GetUtcNow().UtcDateTime is var now)
             {
                 if (!ReferenceEquals(_waiting.Fight, session))
                 {
@@ -128,7 +137,12 @@ public sealed class LineOfSight : IFightTactic
                     Log($"Round the wall to {name}: {crowd.Count + 1} monsters where the way leads ({ahead}); holding here up to {WaitRound.TotalSeconds:F0} s for them to come round.");
                 }
 
-                if (now - _waiting.Since < WaitRound && now < session.Deadline)
+                // (Hit while standing there, by those that do not come: 100 % to 69 % in one hold under four Burning Dead
+                // Archers in the Sewers, run3853 16:26:27-31.)
+                var hit = player.LifePercent is { } life && Vitals is { } vitals && vitals.HighestWithin(now, now - _waiting.Since, life) - life >= TakeCover.Fallen;
+                if (hit)
+                    Log($"Holding for {name} to come round costs life ({player.LifePercent}% now): no longer.");
+                if (!hit && now - _waiting.Since < WaitRound && now < session.Deadline)
                 {
                     session.MovesWithoutAttack--;
                     await Steps.MarkAsync($"letting {session.Said} come round the wall", cancellationToken).ConfigureAwait(false);

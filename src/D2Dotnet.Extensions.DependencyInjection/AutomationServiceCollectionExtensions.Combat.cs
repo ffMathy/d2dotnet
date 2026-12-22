@@ -110,6 +110,8 @@ public static partial class AutomationServiceCollectionExtensions
         });
         services.TryAddSingleton(sp => new RangedPositioning(sp.Get<HazardService>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>()) { Reach = sp.Get<CastReach>() });
         // The clear of the enemies near them, the summoners first.
+        // Which monsters shoot from afar, and so never come to the character: one answer for the tactics that wait, walk up or hide.
+        services.TryAddSingleton(sp => new Shooters(sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), sp.Get<IActMap>()));
         services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Logger = sp.Log<SummonersFirstSelector>(), Reach = sp.Get<RaiserReach>(), Blasts = sp.Get<SkillCooldowns>(), Shots = sp.Get<ShotsInFlight>() });
         services.TryAddSingleton(sp => new AreaClearer(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<ITargetSelector>(), sp.Get<HeartbeatPlayer>(),
             sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<IActivityReporter>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Mercenary = sp.GetService<MercenaryState>(), Movement = sp.Get<IMovement>(), Logger = sp.Log<AreaClearer>(), Clock = sp.Get<IGameClock>(), Reach = sp.Get<CastReach>() });
@@ -231,6 +233,7 @@ public static partial class AutomationServiceCollectionExtensions
         var (walking, acts, attack, positioning, mana, cast) = (sp.Get<IStraightWalk>(), sp.Get<IActMap>(), sp.Get<IAttackStrategy>(), sp.Get<RangedPositioning>(),
             sp.Get<SkillMana>(), sp.Get<SkillCast>());
         var raisers = sp.Get<RaiserReach>();
+        var shooters = sp.Get<Shooters>();
         var (swap, hop) = (sp.Get<WeaponSwapCast>(), sp.Get<TeleportPlanner>().Options.Hop);
         return
         [
@@ -255,8 +258,8 @@ public static partial class AutomationServiceCollectionExtensions
             // (Out of the lines of a pack that shoots, for every class: ten Burning Dead Archers drove an Amazon out of the
             // Sewers four times, run3736-3737, 20 December 2026.)
             new TakeCover(monsters, sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), acts, movement, clock, reporter, sp.Log<TakeCover>()) { Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() },
-            new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()) { Clock = sp.Get<IGameClock>(), Steps = sp.Get<StepScope>(), Ground = sp.Get<HeldGround>() }, profiles, ForCombatKinds.RangedKinds),
-            new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Blacklist = sp.Get<TargetBlacklist>(), Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>(), Clock = clock, Positioning = positioning, Ground = sp.Get<HeldGround>(), Profiles = profiles },
+            new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()) { Shooters = shooters, Vitals = sp.Get<VitalsHistory>(), Clock = sp.Get<IGameClock>(), Steps = sp.Get<StepScope>(), Ground = sp.Get<HeldGround>() }, profiles, ForCombatKinds.RangedKinds),
+            new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Shooters = shooters, Blacklist = sp.Get<TargetBlacklist>(), Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>(), Clock = clock, Positioning = positioning, Ground = sp.Get<HeldGround>(), Profiles = profiles },
             new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles) { Steps = sp.Get<StepScope>() },
             new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()) { Steps = sp.Get<StepScope>(), Teleport = sp.Get<TeleportOptions>() }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new BackToTheWall(monsters, movement, reporter, clock, sp.Log<BackToTheWall>()) { Steps = sp.Get<StepScope>() }, profiles, CombatKind.Melee),

@@ -83,6 +83,9 @@ public sealed class Approach : IFightTactic
     /// </summary>
     public ICharacterProfileProvider? Profiles { get; init; }
 
+    /// <summary>Which of them shoot: a few that only shoot are walked up to, not kept out of as a crowd (null: not known).</summary>
+    public Shooters? Shooters { get; init; }
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
@@ -136,7 +139,8 @@ public sealed class Approach : IFightTactic
             // (Not for one who fights at arm's length: a crowd is where their blows land. A War Cry Barbarian gave up twenty
             // Devilkins and Bone Mages in the Barracks in a quarter of a minute, "not walking into them", while they stood
             // round them, cursed them and killed their mercenary, and they left the game at 52%, run3665 21:32:15-21:32:33.)
-            if (Profiles?.For(player).Style.Kind != CombatKind.Melee && _monsters.Crowding(closer, id) is { Count: > 0 } others)
+            if (Profiles?.For(player).Style.Kind != CombatKind.Melee && _monsters.Crowding(closer, id) is { Count: > 0 } others
+                && Shooters?.ToWalkUpTo(monster, others, player.Area) != true)
             {
                 // A spot in range and clear of them instead, once a target: the High Council stood together behind the
                 // hydras, every way closer led into them, and each was given up unshot, 70 s and not one killed, six times
