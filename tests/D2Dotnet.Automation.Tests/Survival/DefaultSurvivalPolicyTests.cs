@@ -382,6 +382,20 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(lair with { Life = 45, Belt = BeltOf(Rejuvenation) }).Action);
     }
 
+    // (Run3876, 22 December 2026: the game left at 52 % life, Diablo at 55 % and the seals open.)
+    [Fact]
+    public void Beside_a_boss_the_way_home_is_taken_while_the_game_can_still_be_left_on_it()
+    {
+        SurvivalContext Lair(int life) => Falling(Context(life: life, enemies: [Foe(8, MonsterType.Unique, MonsterId.Diablo)], area: AreaId.ChaosSanctuary) with
+        {
+            Difficulty = Difficulty.Normal, InHitAndRunLevel = true, OwnPortalDistance = 20, TownPortals = 5,
+        }, 28);
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(Lair(52)).Action);
+        // No time left to leave it later: at once; and on the way too.
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(Lair(24)).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(Lair(24) with { Retreating = true }).Action);
+    }
+
     [Fact]
     public void An_antidote_when_poisoned_or_beside_a_boss_that_poisons_and_a_thawing_potion_beside_Duriel()
     {

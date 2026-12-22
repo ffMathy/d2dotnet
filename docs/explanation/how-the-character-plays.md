@@ -172,6 +172,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   still live to leave the game from where the character lands: lower than that, the character leaves the game at once. Out of potions the character
   teleports clear all the same: leaving would bring the whole level back. When only a poison's seconds still to come
   would bring them down, the character goes to town by portal to be cured instead of leaving: what the character killed stays dead.
+- **Home from a boss, not out of the game**: leaving would give the boss all their life back. So the character sets off for
+  town while there is still time to leave the game on the way, and leaves only when the next second may be the last.
 - **A belt shared by what the character drinks**: the potions the character drinks between two visits to town are counted by kind (the belt
   alone would not tell, as it is topped up from the bag on the way). When the character drank no mana while their healing ran out, one
   of their mana columns holds healing potions from then on (one mana column always stays); when the character drinks most of their mana,
