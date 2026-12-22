@@ -295,6 +295,17 @@ public sealed class GoalRunnerTests
         Assert.Empty(rig.Reporter.Reasons);
     }
 
+    // (Baal's quest counted during the chores, and started all the same as the last of its goal, run3885.)
+    [Fact]
+    public async Task The_last_activity_done_meanwhile_is_not_started_after_the_chores()
+    {
+        var rig = new Rig();
+        var last = rig.Activity("Eve of Destruction");
+        rig.Preparation.OnPrepare = (_, _) => last.Done = true;
+        await rig.Runner.RunAsync(new FakeGoal(last), rig.Context);
+        Assert.Equal(["try Eve of Destruction", "prepare Eve of Destruction"], rig.Log);
+    }
+
     [Fact]
     public async Task An_errand_goes_to_town_and_back_to_the_same_activity()
     {

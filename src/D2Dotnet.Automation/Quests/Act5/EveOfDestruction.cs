@@ -43,6 +43,10 @@ public sealed class EveOfDestruction : QuestActivity
     // How long the worldstone's breaking may take after Baal's death before the character gives up waiting in the chamber.
     private static readonly TimeSpan WorldstoneBreaks = TimeSpan.FromSeconds(40);
 
+    // A cap on the wait for the quest log in town, which ends as the quest shows there: up to seven seconds after the character was home
+    // (home at 00:28:50, "None" still at 00:28:53, "RewardGranted" by 00:29:00, and a fourth try begun meanwhile, run3885, 23 December 2026).
+    private static readonly TimeSpan CountedInTown = TimeSpan.FromSeconds(20);
+
     /// <inheritdoc/>
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
@@ -87,7 +91,7 @@ public sealed class EveOfDestruction : QuestActivity
         {
             q.Log("Eve of Destruction: Baal is dead and the quest log has not moved on: home, where the game counts it.");
             if (await bot.Bus.InvokeAsync<bool>(new Town.TakePortalHome("home after Baal, for the quest to be counted"), cancellationToken).ConfigureAwait(false))
-                await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
+                await bot.Clock.UntilAsync(() => IsDone(q.Context), CountedInTown, "Quest.Counted", cancellationToken).ConfigureAwait(false);
         }
 
         q.Log(IsDone(q.Context) ? $"{Quest}: the goal is met." : $"{Quest}: the quest log has not moved on.");

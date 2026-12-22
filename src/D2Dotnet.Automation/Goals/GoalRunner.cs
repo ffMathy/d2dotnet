@@ -246,7 +246,10 @@ public sealed partial class GoalRunner
                 // picked before them (run2254 at 02:30 and run2403 at 03:04: "Gold farming first: a mercenary", then
                 // Khalim's Will all the same, and a death at the High Council). (Their round is not walked again for it:
                 // run2449's second took 95 s, two more failed repairs among them.)
-                if (Next(goal, context) is { } first && first.Activity != activity)
+                // Nor one the game has counted while they ran, with nothing left after it to put first: Baal dead and the quest log some
+                // seconds behind, a fourth try walked to an empty chamber (run3885 00:28:53-00:31, 23 December 2026).
+                var first = Next(goal, context);
+                if (first is null ? activity.IsDone(context) : first.Activity != activity)
                 {
                     choresDone = true;
                     continue;
