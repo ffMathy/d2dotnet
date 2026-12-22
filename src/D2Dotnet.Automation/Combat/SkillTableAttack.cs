@@ -162,6 +162,20 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     // Their class's table, from the profile (empty: no table).
     private IReadOnlyList<SkillId> TableOf(MainPlayer player) => _profiles.For(player).Skills.Attacks;
 
+    // The attacks for this target: the table's, or the ones kept in reserve when none of the table's hurts it and one of those does.
+    // (The Grand Vizier of Chaos and six Storm Casters, immune to a Druid's fire, left to a mercenary who died in 8 s, run3871
+    // 20:29:20-20:30:19, 22 December 2026.)
+    private IReadOnlyList<SkillId> TableAt(MainPlayer player, Monster? target)
+    {
+        var skills = _profiles.For(player).Skills;
+        return target is not null && skills.Reserve.Count > 0 && !AnyHurts(player, target, skills.Attacks) && AnyHurts(player, target, skills.Reserve)
+            ? skills.Reserve : skills.Attacks;
+    }
+
+    private bool AnyHurts(MainPlayer player, Monster target, IEnumerable<SkillId> skills) =>
+        skills.Any(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0 && WeaponCasts(s)
+            && (!TryResistance(s, out var element) || _monsters.Resistance(player, target, element) < 95));
+
     // Skills that land where they are aimed, go through monsters or jump between them.
     private static readonly FrozenSet<SkillId> PassOver =
     new HashSet<SkillId>([
@@ -173,6 +187,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // (Stage 48: the Wind Druid's Firestorm and Molten Boulder roll on through what they hit, Fissure erupts where it is
         // cast, Tornado goes on through monsters: missiles.txt's, which SkillTraitsTests hold.)
         SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.Fissure, SkillId.Tornado,
+        // (The Druid's Arctic Blast streams through everything before them.)
+        SkillId.ArcticBlast,
         // (Stage 49: the trap Assassin's Fire Blast flies to where it is aimed and bursts there: missiles.txt's, which
         // SkillTraitsTests hold.)
         SkillId.FireBlast,
@@ -198,6 +214,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // (Stage 48: the Wind Druid's leveling skills are fire, as skills.txt's EType has them; Molten Boulder's physical
         // part is not counted.)
         [SkillId.Firestorm] = StatId.FireResist, [SkillId.MoltenBoulder] = StatId.FireResist, [SkillId.Fissure] = StatId.FireResist,
+        [SkillId.ArcticBlast] = StatId.ColdResist,
         // (Stage 49: the trap Assassin's Fire Blast and Wake of Fire are fire, their sentries lightning, as skills.txt's EType
         // has them; the traps are judged by CanHurt and the immunity, never chosen by Choose.)
         [SkillId.FireBlast] = StatId.FireResist, [SkillId.WakeOfFire] = StatId.FireResist,
@@ -398,6 +415,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
             using var release = new Released(() => held?.Dispose());
             AimAt(player);
+            // A stream (Arctic Blast) goes on while the button is held: held for the burst, the aim following the target.
+            var streaming = _reader.Database.SkillTraits.Find(chosen) is { Held: true } ? _input as IButtonHold : null;
+            using var button = streaming?.HoldRight();
             // Nothing at arm's length when the burst starts: it stops once something steps up (Andariel closing in),
             // for the fight to step back from it.
             var clearAtStart = !_monsters.Enemies(player.Position, 3).Any();
@@ -406,7 +426,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             while (true)
             {
                 Shots?.Aimed(player, chosen, aim, lead?.At ?? aim.Position);
-                _input.RightClickStandingStill();
+                if (streaming is not null)
+                    streaming.FollowHeld();
+                else
+                    _input.RightClickStandingStill();
                 if (lead is not null)
                     Lead?.Shot(aim, chosen, lead);
                 await _clock.DelayAsync(CastClick, "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
@@ -568,7 +591,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         var laps = System.Diagnostics.Stopwatch.StartNew();
         _chooseLaps = "";
         void Lap(string part) => _chooseLaps += $"{part} {laps.ElapsedMilliseconds} ms, ";
-        if (TableOf(player) is { Count: > 0 } table)
+        if (TableAt(player, target) is { Count: > 0 } table)
         {
             var usable = table
                 .Select((skill, order) => (Skill: skill, Order: order))
@@ -651,7 +674,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
-        if (TableOf(player) is not { Count: > 0 } table)
+        if (TableAt(player, target) is not { Count: > 0 } table)
             return true;
         // (Stage 47: the skills their weapon casts. None of them at all, at level 1 before their first point or with a weapon
         // for none: the character swings or throws with the left skill, which this table does not judge; before, every monster was
@@ -667,7 +690,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         ArgumentNullException.ThrowIfNull(monster);
         // (The attacks the character plays with, as Choose has them: at least 4 points, or as many as the best. A point on the way to
         // another skill is no attack.)
-        var character = TableOf(player).Where(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0 && WeaponCasts(s)).ToList();
+        var character = TableAt(player, monster).Where(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0 && WeaponCasts(s)).ToList();
         var least = Math.Min(4, character.Select(s => (int)player.Skills[s].Level).DefaultIfEmpty(0).Max());
         return character.Where(s => player.Skills[s].Level >= least).Select(s => TryResistance(s, out var element) ? _monsters.Resistance(player, monster, element) : 0).DefaultIfEmpty(0).Min();
     }

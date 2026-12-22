@@ -26,7 +26,8 @@ background. A click on a clip opens it as video.</sub>
   places safe for them (Baal's waves, once the character reaches them; the Countess too, for their runes, where the character levels in the
   Tower Cellar).
 - **Judges** every monster, pack and area against their own stats by the game's tables, learns from what packs really took,
-  and leaves the monsters immune to them to their mercenary (after a Lower Resist from their wand, where their build has one).
+  and leaves the monsters immune to them to their mercenary (after a Lower Resist from their wand, or fought with a skill of another
+  element, where their build has one).
 - **Fights** with the skill that does most to each target, area skills where a pack will be, cooldowns and cast times read
   from the game.
 - **Stays alive**: their life looked at every 50 ms in every wait, potions by what the character loses a second, and any pick-up or

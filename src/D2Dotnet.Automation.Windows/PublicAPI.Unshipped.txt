@@ -28,3 +28,5 @@ const D2Dotnet.Automation.Windows.GameRecording.RequestFileName = "dump-recordin
 override D2Dotnet.Automation.Windows.GameRecording.Start() -> void
 static D2Dotnet.Automation.Windows.WindowsGameInputServiceCollectionExtensions.AddGameRecording(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<D2Dotnet.Automation.Windows.GameRecordingOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 D2Dotnet.Automation.Windows.WindowMessageInput.HoldKey(int virtualKey, System.TimeSpan length) -> void
+D2Dotnet.Automation.Windows.WindowMessageInput.FollowHeld() -> void
+D2Dotnet.Automation.Windows.WindowMessageInput.HoldRight() -> System.IDisposable!

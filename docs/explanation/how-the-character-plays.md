@@ -70,7 +70,8 @@ What is foreseen never makes them leave or turn back: not a lightning-enchanted 
 into an area still guarded after the character fought at it. The character leaves on what is really taken from them, when their potions cannot
 keep up with it.
 Monsters immune to all their skills get a Lower Resist first where their build carries one (a Sorceress, from Nightmare and
-level 30, from a wand on their weapon swap: it breaks an immunity just over 100), then are left to their mercenary: the character comes up near enough for them to fight them (they
+level 30, from a wand on their weapon swap: it breaks an immunity just over 100). A build with a point in a skill of another
+element kept for them (a fire Druid's Arctic Blast, held on them as a stream) fights them with that. The rest are left to their mercenary: the character comes up near enough for them to fight them (they
 follows them) and keeps clear of their reach. Only those the character could reach count: one round a wall, which they would not go
 to either, is not waited for, nor held as a pack to fight where their next hop lands. When the mercenary does not get them within
 seconds they are left behind for a minute, not waited for again. A boss immune to all their skills whom their mercenary

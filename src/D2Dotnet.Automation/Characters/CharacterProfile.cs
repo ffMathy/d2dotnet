@@ -84,8 +84,15 @@ public sealed record SkillTable(IReadOnlyList<SkillId> Attacks)
         return most <= 0 ? [] : [.. Attacks.Where(s => points(s) >= Math.Min(4, most))];
     }
 
+    /// <summary>
+    /// Attacks of another element kept for the monsters none of <see cref="Attacks"/> hurts, strongest first: a point in one is
+    /// enough to finish what is immune to the rest, and too weak for anything else. None: such a monster is their
+    /// <see cref="CharacterProfile.Immunity"/>'s.
+    /// </summary>
+    public IReadOnlyList<SkillId> Reserve { get; init; } = [];
+
     /// <summary>Every skill of the table.</summary>
-    public IEnumerable<SkillId> All => Attacks;
+    public IEnumerable<SkillId> All => Attacks.Concat(Reserve);
 
     /// <summary>
     /// For a build of two elements: how many times its damage a cast of each skill deals to one target (a Frozen Orb's bolts;

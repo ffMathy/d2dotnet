@@ -49,6 +49,21 @@ internal static class StepRoles
     }
     #endregion
 
+    #region IButtonHold
+    // A stream of cold held on a spot for a second where the input can hold a button; one click where it cannot.
+    public static async Task StreamAt(IGameInput input, (int X, int Y) spot, CancellationToken cancellationToken)
+    {
+        input.AimAtWorld(spot);
+        if (input is IButtonHold hold)
+        {
+            using var held = hold.HoldRight();
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+        }
+        else
+            input.RightClickStandingStill();
+    }
+    #endregion
+
     #region IKeysBeside
     // A belt's first column drunk now, beside a cast under way where the input allows it; as any key where it does not.
     public static void DrinkFirstColumn(IGameInput input)

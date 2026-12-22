@@ -84,6 +84,8 @@ public sealed class SkillMana
         var reserve = !fleeing && _mobilities().Any(m => m.RequiredSkills.Contains(skill))
             ? _profileOf(player).MobilityManaReserve.Sum(s => ManaCostOf(player, s))
             : 0;
-        return _data.Skills.Find(skill) is not { } info || mana >= info.ManaCost(Math.Max(1, (int)points.Level)) + reserve;
+        // (One that is held costs little a frame, but the game starts it only with its startmana.)
+        return _data.Skills.Find(skill) is not { } info
+            || mana >= Math.Max(info.ManaCost(Math.Max(1, (int)points.Level)), _data.SkillTraits.Find(skill)?.StartMana ?? 0) + reserve;
     }
 }

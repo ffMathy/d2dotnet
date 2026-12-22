@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Steps;
 /// that sends it, and moves the generation on once it is sent. (Moved with <see cref="IGameInput"/> into the
 /// library at stage 17; the input counts stay where they were taken, in the input that sends, so they count as before.)
 /// </summary>
-public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration generation) : IGameInput, IKeysBeside, IKeyHold
+public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration generation) : IGameInput, IKeysBeside, IKeyHold, IButtonHold
 {
     private int _underWay;
 
@@ -135,6 +135,39 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
     /// <summary>Holds the key through the gate when the input it forwards to offers it (<see cref="IKeyHold"/>); otherwise presses it.</summary>
     public void HoldKey(int virtualKey, TimeSpan length) =>
         Sent(() => { if (input is IKeyHold hold) hold.HoldKey(virtualKey, length); else input.PressKey(virtualKey); });
+
+    /// <summary>Holds the right button through the gate when the input it forwards to offers it (<see cref="IButtonHold"/>); otherwise clicks it once.</summary>
+    public IDisposable HoldRight()
+    {
+        if (input is not IButtonHold hold)
+        {
+            RightClickStandingStill();
+            return new LetGo(() => { });
+        }
+
+        IDisposable? held = null;
+        Sent(() => held = hold.HoldRight());
+        // (Let go of whatever else is held back: a button left down keeps the game from taking the next click.)
+        return new LetGo(() =>
+        {
+            using var gate = Enter();
+            held?.Dispose();
+        });
+    }
+
+    /// <summary>The aim followed by the button held, or one more click when the input it forwards to holds none.</summary>
+    public void FollowHeld()
+    {
+        if (input is IButtonHold hold)
+            Sent(hold.FollowHeld);
+        else
+            RightClickStandingStill();
+    }
+
+    private sealed class LetGo(Action release) : IDisposable
+    {
+        public void Dispose() => release();
+    }
 
     public T Peek<T>((int X, int Y) screen, Func<T> read)
     {

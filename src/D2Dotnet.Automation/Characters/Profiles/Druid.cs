@@ -37,7 +37,9 @@ public static partial class Profiles
         // only without a castable skill.
         Style = new CombatStyle(CombatKind.Ranged, CastRange: 8, MissileHalfWidth: 0.75, MeleeIsFallback: true),
         // Firestorm (three waves of fire along the ground), Molten Boulder (it rolls through a pack, a trail of fire behind).
-        Skills = new SkillTable([SkillId.Firestorm, SkillId.MoltenBoulder]),
+        // Arctic Blast for what fire does not hurt (the Grand Vizier of Chaos and the Storm Casters, run3871): skills.txt's 32 to
+        // 64 at level 1, in 32nds a frame, about 37 cold damage a second to everything in its stream, for some 9 mana.
+        Skills = new SkillTable([SkillId.Firestorm, SkillId.MoltenBoulder]) { Reserve = [SkillId.ArcticBlast] },
         Phases =
         [
             // From their first point in Fissure (12): the ground split under the target, eruptions all round it; Firestorm
@@ -46,7 +48,7 @@ public static partial class Profiles
             // before, no boss could be kept 11 away and still be shot at, so the character stepped back from none: 103 s at
             // arm's length of Izual, 1757 life lost (run3869 19:34:04-19:35:46, 22 December 2026).
             new CombatPhase(SkillId.Fissure, new CombatStyle(CombatKind.Ranged, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true),
-                new SkillTable([SkillId.Fissure, SkillId.Firestorm, SkillId.MoltenBoulder])),
+                new SkillTable([SkillId.Fissure, SkillId.Firestorm, SkillId.MoltenBoulder]) { Reserve = [SkillId.ArcticBlast] }),
             // From the respec (Tornado, 38): the whirlwinds that go on through every monster (75 frames at 8, 28 far; cast from
             // where Fissure was).
             new CombatPhase(SkillId.Tornado, new CombatStyle(CombatKind.Ranged, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true),
@@ -65,12 +67,14 @@ public static partial class Profiles
                 new StatTarget(StatId.Strength, 43) { FromLevel = 22 }, new StatTarget(StatId.Strength, 47) { FromLevel = 26 },
             ],
             RestOfTheStats: StatId.Vitality,
-            // Firestorm from 2 (the Den of Evil's point too) to 5, Molten Boulder at 6 and 7, Firestorm to 9 at 11, Fissure a
-            // point a level from 12 to 15 at 26 (the quests' points to Firestorm, 12), Firestorm 14 (Nightmare's Den of Evil
-            // and 27), Fissure to 19 (28 to 31), Firestorm to 20 (32 to 37), Volcano at 38.
+            // Firestorm from 2 (the Den of Evil's point too) to 5, Molten Boulder at 6 and 7, Firestorm to 9 at 11, one point in
+            // Arctic Blast at 12 (beside the guide: the one answer to a fire immune), Fissure a point a level from 13 to 15 at 26
+            // (the quests' points it cannot take to Firestorm, 11), Firestorm 14 (to 29), Fissure to 19 (33), Firestorm after it (19
+            // at 37), Volcano last.
             Skills:
             [
-                new(SkillId.Firestorm, 5), new(SkillId.MoltenBoulder, 2), new(SkillId.Firestorm, 9), new(SkillId.Fissure, 15),
+                new(SkillId.Firestorm, 5), new(SkillId.MoltenBoulder, 2), new(SkillId.Firestorm, 9), new(SkillId.ArcticBlast, 1),
+                new(SkillId.Fissure, 15),
                 new(SkillId.Firestorm, 14), new(SkillId.Fissure, 19), new(SkillId.Firestorm, 20), new(SkillId.Volcano, 1),
             ])
         {

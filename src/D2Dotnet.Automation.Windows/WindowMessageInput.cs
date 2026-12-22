@@ -27,7 +27,7 @@ namespace D2Dotnet.Automation.Windows;
 /// </remarks>
 public sealed partial class WindowMessageInput(
     GameWindow window, IInputHook hook, IGameClock clock, IActivityReporter reporter, InputStats inputs,
-    ILogger<WindowMessageInput>? logger = null) : IGameInput, IKeysBeside, IKeyHold
+    ILogger<WindowMessageInput>? logger = null) : IGameInput, IKeysBeside, IKeyHold, IButtonHold
 {
     private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
 
@@ -149,6 +149,45 @@ public sealed partial class WindowMessageInput(
             HoldShift(false);
         }
     });
+
+    /// <summary>The right button down, standing still (Shift held for the press only: a belt key meanwhile is the character's own), up when disposed.</summary>
+    public IDisposable HoldRight()
+    {
+        Borrowed(_aim, () =>
+        {
+            HoldShift(true);
+            try
+            {
+                Key(Interop.VkShift, down: true);
+                var at = Where();
+                Send(MouseMove, ShiftKey, at);
+                Settle(at);
+                Send(RightDown, RightButton | ShiftKey, at);
+                Key(Interop.VkShift, down: false);
+                Flush(); // while the hook still holds Shift
+            }
+            finally
+            {
+                HoldShift(false);
+            }
+        });
+        return new HeldRight(this);
+    }
+
+    public void FollowHeld() => Borrowed(_aim, () => Send(MouseMove, RightButton, Where()));
+
+    private sealed class HeldRight(WindowMessageInput input) : IDisposable
+    {
+        private bool _up;
+
+        public void Dispose()
+        {
+            if (_up)
+                return;
+            _up = true;
+            input.Borrowed(input._aim, () => input.Send(RightUp, 0, input.Where()));
+        }
+    }
 
     public void ShiftPressKey(int virtualKey) => Borrowed(_aim, () =>
     {

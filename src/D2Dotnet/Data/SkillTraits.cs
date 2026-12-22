@@ -88,6 +88,15 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
     /// </summary>
     public TimeSpan Cooldown { get; init; }
 
+    /// <summary>
+    /// True when it goes on for as long as the button is held (skills.txt's <c>repeat</c>: Inferno, Arctic Blast, Blade Fury): a
+    /// click alone gives a moment of it.
+    /// </summary>
+    public bool Held { get; init; }
+
+    /// <summary>The mana the game asks before it starts one that is held (skills.txt's <c>startmana</c>); 0 for most skills.</summary>
+    public int StartMana { get; init; }
+
     /// <summary>The resistance that stops it (the stat of <see cref="Element"/>), or null when it has no element.</summary>
     public StatId? Resistance => Element switch
     {
@@ -148,6 +157,8 @@ public sealed partial class SkillTraits
         var element = skills.GetColumnIndex("EType");
         var line = skills.GetColumnIndex("LineOfSight");
         var delay = skills.FindColumn("localdelay", "delay");
+        var repeat = skills.GetColumnIndex("repeat");
+        var startMana = skills.GetColumnIndex("startmana");
         var missileColumns = SkillMissileColumns.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
         var synergyColumns = SynergyColumns.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
         var synergies = new List<(SkillId Skill, string[] Names)>();
@@ -167,6 +178,8 @@ public sealed partial class SkillTraits
                 AtItsSpot = TimeSpan.FromMilliseconds(40 * rows.Where(m => m.Velocity == 0 && m.SubMissiles.Count > 0 && m.Range >= 10).Select(m => m.Range).DefaultIfEmpty(0).Max()),
                 NeedsLine = line >= 0 && skills.GetInt32(row, line) > 0,
                 Cooldown = TimeSpan.FromMilliseconds(40 * (delay >= 0 && !skills.IsEmpty(row, delay) ? skills.GetInt32(row, delay) : 0)),
+                Held = repeat >= 0 && skills.GetInt32(row, repeat) > 0,
+                StartMana = startMana >= 0 ? skills.GetInt32(row, startMana) : 0,
                 Spray = rows.Select(missiles.SprayOf).FirstOrDefault(s => s is not null),
                 MissileVelocity = rows.Select(m => m.Velocity).FirstOrDefault(v => v > 0),
                 MissileFrames = rows.FirstOrDefault(m => m.Velocity > 0)?.Range ?? 0,

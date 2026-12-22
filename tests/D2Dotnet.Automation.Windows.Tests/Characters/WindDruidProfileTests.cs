@@ -82,7 +82,7 @@ public sealed class WindDruidProfileTests
     public void Every_skill_the_character_casts_is_bound_the_attacks_of_every_phase_cyclone_armor_and_hurricane()
     {
         Assert.Equal(
-            [SkillId.TomeOfTownPortal, SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.Fissure, SkillId.Tornado, SkillId.CycloneArmor, SkillId.Hurricane],
+            [SkillId.TomeOfTownPortal, SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.ArcticBlast, SkillId.Fissure, SkillId.Tornado, SkillId.CycloneArmor, SkillId.Hurricane],
             SkillTableAttack.SkillsToBind(Druid, []));
         // The builds before have no fight buff: their bind lists are as they were.
         foreach (var other in Profiles.Builtin.Values.Where(p => p != Druid))
@@ -267,19 +267,20 @@ public sealed class WindDruidProfileTests
         Assert.Equal(0, left[5]);
         Assert.Equal(2, At(7, SkillId.MoltenBoulder));
         Assert.Equal(9, At(11, SkillId.Firestorm));
-        // Fissure a point a level from 12 (as many as their level allows), to 15 at 26; the quests' points it cannot take go
-        // on to Firestorm at once (Radament's at 15, Izual's two at 21), the guide's own way, none kept waiting.
-        Assert.Equal(1, At(12, SkillId.Fissure));
+        // One point in Arctic Blast at 12, for what fire does not hurt. Fissure from 13 (as many as their level allows, Radament's
+        // point at 15 with them), to 15 at 26; Izual's two at 21, which it cannot take, go on to Firestorm at once.
+        Assert.Equal((1, 0), (At(12, SkillId.ArcticBlast), At(12, SkillId.Fissure)));
+        Assert.Equal((1, 4), (At(13, SkillId.Fissure), At(15, SkillId.Fissure)));
         Assert.Equal(9, At(20, SkillId.Fissure));
-        Assert.Equal(10, At(20, SkillId.Firestorm));
+        Assert.Equal(9, At(20, SkillId.Firestorm));
         Assert.Equal(0, left[20]);
         Assert.Equal(15, At(26, SkillId.Fissure));
-        Assert.Equal(12, At(26, SkillId.Firestorm));
+        Assert.Equal(11, At(26, SkillId.Firestorm));
         Assert.Equal(0, left[26]);
-        // Firestorm to 14, Fissure to 19, Firestorm to 20 by 37: every point spent, none in Volcano before the reset.
-        Assert.Equal(14, At(28, SkillId.Firestorm));
-        Assert.Equal(19, At(32, SkillId.Fissure));
-        Assert.Equal(20, At(37, SkillId.Firestorm));
+        // Firestorm to 14, Fissure to 19, Firestorm to 19 by 37: every point spent, none in Volcano before the reset.
+        Assert.Equal(14, At(29, SkillId.Firestorm));
+        Assert.Equal(19, At(33, SkillId.Fissure));
+        Assert.Equal(19, At(37, SkillId.Firestorm));
         Assert.Equal((2, 19), (At(37, SkillId.MoltenBoulder), At(37, SkillId.Fissure)));
         Assert.Equal(0, left[37]);
 

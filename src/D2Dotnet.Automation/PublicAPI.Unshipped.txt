@@ -287,3 +287,10 @@ D2Dotnet.Automation.Steps.Panels.QuestLogProof.TakeAsync(string! moment, System.
 override D2Dotnet.Automation.Quests.Act3.GoldenBird.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
 D2Dotnet.Automation.Farming.GoldFarmOptions.BelowCharacterInNormal.get -> int
 D2Dotnet.Automation.Farming.GoldFarmOptions.BelowCharacterInNormal.set -> void
+D2Dotnet.Automation.Characters.SkillTable.Reserve.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Characters.SkillTable.Reserve.init -> void
+D2Dotnet.Automation.Steps.IButtonHold
+D2Dotnet.Automation.Steps.IButtonHold.FollowHeld() -> void
+D2Dotnet.Automation.Steps.IButtonHold.HoldRight() -> System.IDisposable!
+D2Dotnet.Automation.Steps.InstrumentedGameInput.FollowHeld() -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.HoldRight() -> System.IDisposable!

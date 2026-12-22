@@ -1006,8 +1006,26 @@ public sealed partial class FightEngineTests
     }
 
     /// <summary>The clicks, counted.</summary>
-    private sealed class Clicks : IGameInput
+    private sealed class Clicks : IGameInput, IButtonHold
     {
+        /// <summary>How often the right button was held, and let go of.</summary>
+        public (int Down, int Up) Held { get; private set; }
+
+        public IDisposable HoldRight()
+        {
+            Held = (Held.Down + 1, Held.Up);
+            return new LetGo(() => Held = (Held.Down, Held.Up + 1));
+        }
+
+        public void FollowHeld()
+        {
+        }
+
+        private sealed class LetGo(Action release) : IDisposable
+        {
+            public void Dispose() => release();
+        }
+
         public int RightClicks { get; private set; }
 
         /// <summary>What a cast does (nothing, when null).</summary>

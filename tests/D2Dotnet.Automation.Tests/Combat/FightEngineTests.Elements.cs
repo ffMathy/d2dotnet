@@ -192,6 +192,53 @@ public sealed partial class FightEngineTests
         Assert.Equal(80, AttackOf(f).Attack.Resisted(f.Roles.Character, venomLord));
     }
 
+    // ---- An attack kept for the immune ----
+
+    // (The Grand Vizier of Chaos and six Storm Casters, immune to a Druid's fire, run3871, 22 December 2026.)
+    private static (SkillTableAttack Attack, Clicks Input) Druid(Fixture f, params (SkillId, int)[] skills)
+    {
+        f.Roles.Character = With(f, skills) with { Class = CharacterClass.Druid };
+        var input = new Clicks();
+        return (new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), input,
+            f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: new CharacterProfileProvider([Profiles.WindDruid])), input);
+    }
+
+    [GoldenFact]
+    public void One_point_in_Arctic_Blast_is_cast_at_what_fire_does_not_hurt_and_at_nothing_else()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var (attack, _) = Druid(f, (SkillId.Fissure, 12), (SkillId.Firestorm, 12), (SkillId.MoltenBoulder, 2), (SkillId.ArcticBlast, 1));
+        var (immune, other) = (Resisting(1, new Point(110, 100), fire: 125), Resisting(2, new Point(110, 100), fire: 0));
+        Assert.Equal(SkillId.ArcticBlast, attack.Choose(f.Roles.Character, immune));
+        Assert.True(attack.CanHurt(f.Roles.Character, immune));
+        Assert.NotEqual(SkillId.ArcticBlast, attack.Choose(f.Roles.Character, other));
+        Assert.NotEqual(SkillId.ArcticBlast, attack.Choose(f.Roles.Character));
+        var (without, _) = Druid(f, (SkillId.Fissure, 12), (SkillId.Firestorm, 12));
+        Assert.False(without.CanHurt(f.Roles.Character, immune));
+    }
+
+    [GoldenFact]
+    public async Task A_stream_is_held_for_the_burst_and_let_go_of()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var immune = Resisting(1, new Point(110, 100), fire: 125);
+        f.World.Monsters.Add(immune);
+        var (attack, input) = Druid(f, (SkillId.Fissure, 12), (SkillId.ArcticBlast, 1));
+        await attack.AttackAsync(f.Roles.Character, immune);
+        Assert.Equal((1, 1), input.Held);
+        Assert.Equal(0, input.RightClicks);
+    }
+
+    [GoldenTheory]
+    [InlineData(SkillId.ArcticBlast, true, 6)]
+    [InlineData(SkillId.Inferno, true, 6)]
+    [InlineData(SkillId.Fissure, false, 0)]
+    public void The_table_says_which_skills_are_held(SkillId skill, bool held, int startMana)
+    {
+        var trait = GoldenGame.Install!.Data.SkillTraits.Find(skill)!;
+        Assert.Equal((held, startMana), (trait.Held, trait.StartMana));
+    }
+
     // ---- Along the ground ----
 
     // A ledge (not to be walked on, though every arrow flies over it) between the character at (100, 100) and what stands at (110, 100).
