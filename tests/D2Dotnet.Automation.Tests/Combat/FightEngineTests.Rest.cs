@@ -326,6 +326,22 @@ public sealed partial class FightEngineTests
         Assert.Single(f.Fight.Walks);
     }
 
+    // (run3894 07:53:10, 23 December 2026: one Hungry Dead kept a Necromancer with no mana from Blood Raven, whom the wand hurt.)
+    [Fact]
+    public async Task A_caster_down_to_their_weapon_walks_past_one_plain_monster_but_not_into_a_pack()
+    {
+        var f = new Fixture();
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Profiles = CharacterProfileProvider.Default };
+        var foe = Foe(1, new Point(130, 100));
+        FightContext Dry() => new(f.Context(foe).Session, f.Roles.Character, foe, f.Roles.GridHere) { Reach = CastReach.Least };
+        f.World.Monsters.Add(Foe(2, new Point(108, 104)));
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(Dry()));
+        Assert.Single(f.Fight.Walks);
+        f.World.Monsters.AddRange([Foe(3, new Point(109, 96)), Foe(4, new Point(109, 103))]);
+        Assert.Equal(TacticVerdict.End, (await tactic.TryAsync(Dry())).Verdict);
+        Assert.Single(f.Fight.Walks);
+    }
+
     // (run3667 21:48:48-21:49:00, 19 December 2026: a Barbarian walked 12 s after a Dark Shaman that kept away, the pack a
     // step off unhit, their weapon's reach of 3 finding none of it.)
     [Fact]

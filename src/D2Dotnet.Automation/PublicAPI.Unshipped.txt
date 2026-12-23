@@ -344,3 +344,5 @@ D2Dotnet.Automation.World.TargetBlacklist.TakeUpAgain(D2Dotnet.Game.UnitId id) -
 D2Dotnet.Automation.Combat.Runaways.GoneAfter(D2Dotnet.Game.UnitId id) -> void
 D2Dotnet.Automation.World.TargetBlacklist.GoneAfter.get -> System.Action<D2Dotnet.Game.UnitId>?
 D2Dotnet.Automation.World.TargetBlacklist.GoneAfter.init -> void
+D2Dotnet.Automation.Combat.LetThemRun.Boss.get -> System.Func<D2Dotnet.MonsterId, bool>?
+D2Dotnet.Automation.Combat.LetThemRun.Boss.init -> void

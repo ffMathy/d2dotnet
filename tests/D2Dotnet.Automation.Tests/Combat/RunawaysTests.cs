@@ -98,4 +98,16 @@ public sealed partial class FightEngineTests
         await chase.At(boss);
         Assert.Equal(TacticResult.Pass, await chase.At(boss with { Position = new Point(130, 100) }));
     }
+
+    // (Blood Raven, a plain unique in memory: given up as "ran off" four times, run3894, 23 December 2026.)
+    [Fact]
+    public async Task A_boss_by_the_games_table_is_run_after_too()
+    {
+        var chase = Chasing(CharacterClass.Sorceress);
+        chase = chase with { Rule = new LetThemRun(chase.Away, chase.Motion, CharacterProfileProvider.Default) { Boss = c => c == MonsterId.BloodRaven } };
+        var boss = Foe(1, new Point(115, 100)) with { Type = MonsterType.Unique, Class = MonsterId.BloodRaven };
+        await chase.At(boss);
+        Assert.Equal(TacticResult.Pass, await chase.At(boss with { Position = new Point(130, 100) }));
+        Assert.False(chase.List.GivenUp(boss.Id));
+    }
 }

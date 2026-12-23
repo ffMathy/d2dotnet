@@ -261,7 +261,7 @@ public static partial class AutomationServiceCollectionExtensions
             new PressingAttacker(monsters, attack, clock),
             new ForCombatKinds(new ToTheRaiser(monsters, raisers, attack, movement, reporter, sp.Log<ToTheRaiser>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
             new DoorOnLine(sp.Get<GameReader>(), sp.Get<DoorService>()) { Steps = sp.Get<StepScope>() },
-            new LetThemRun(sp.Get<Runaways>(), sp.Get<MonsterMotionTracker>(), profiles),
+            new LetThemRun(sp.Get<Runaways>(), sp.Get<MonsterMotionTracker>(), profiles) { Boss = c => sp.Get<GameDatabase>().Monsters.Find(c)?.IsBoss == true },
             // (Out of the lines of a pack that shoots, for every class: ten Burning Dead Archers drove an Amazon out of the
             // Sewers four times, run3736-3737, 20 December 2026.)
             new TakeCover(monsters, sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), acts, movement, clock, reporter, sp.Log<TakeCover>()) { Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() },

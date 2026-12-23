@@ -146,7 +146,11 @@ public sealed class Approach : IFightTactic
             // (Not for one who fights at arm's length: a crowd is where their blows land. A War Cry Barbarian gave up twenty
             // Devilkins and Bone Mages in the Barracks in a quarter of a minute, "not walking into them", while they stood
             // round them, cursed them and killed their mercenary, and they left the game at 52%, run3665 21:32:15-21:32:33.)
+            // (Nor, for one down to their weapon, are one or two plain ones a crowd: it is what the character fights them with, one at a time.
+            // Out of mana at 97 % life, one Hungry Dead beside the way kept Osmund from Blood Raven, "no shot" round after round and home
+            // to town, though seven swings of the wand had just taken a tenth of the boss's life; run3894 07:53:10, 23 December 2026.)
             if (Profiles?.For(player).Style.Kind != CombatKind.Melee && _monsters.Crowding(closer, id) is { Count: > 0 } others
+                && !(castRange <= CastReach.Least && others.Count < Survival.DefaultSurvivalPolicy.DryAmongPack && others.All(m => m.Type == MonsterType.Normal))
                 && Shooters?.ToWalkUpTo(monster, others, player.Area) != true)
             {
                 // A spot in range and clear of them instead, once a target: the High Council stood together behind the

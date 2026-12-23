@@ -34,6 +34,11 @@ public sealed class LetThemRun : IFightTactic
     // Where the target was first seen since the character last hopped, and the character.
     private (UnitId Id, Point At, Point Character)? _seen;
 
+    /// <summary>Which classes are bosses of their own, by the game's table, never let go either (null: the act bosses alone).</summary>
+    // (Blood Raven, who the game holds as a plain unique, was given up as "ran off" at 58 and 48 % of their life, the character at 97 %, and
+    // four times the character went to town and came back for the rest; run3894 07:42:49 to 07:53:12, 23 December 2026.)
+    public Func<MonsterId, bool>? Boss { get; init; }
+
     /// <summary>The rule.</summary>
     /// <param name="runaways">Those that ran.</param>
     /// <param name="motion">Which way each goes.</param>
@@ -55,7 +60,7 @@ public sealed class LetThemRun : IFightTactic
     {
         ArgumentNullException.ThrowIfNull(context);
         var (player, monster) = (context.Player, context.Target);
-        if (monster.Type == MonsterType.SuperUnique || DefaultSurvivalPolicy.ActBosses.Contains(monster.Class))
+        if (monster.Type == MonsterType.SuperUnique || DefaultSurvivalPolicy.ActBosses.Contains(monster.Class) || Boss?.Invoke(monster.Class) == true)
             return new(TacticResult.Pass);
         var reach = _profiles.For(player).Style.Kind == CombatKind.Melee ? MeleeReach : context.Reach;
         var off = player.Position.DistanceTo(monster.Position);

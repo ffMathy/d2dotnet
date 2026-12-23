@@ -402,6 +402,7 @@ public sealed partial class GameDatabase
         int code = t.GetRequiredColumnIndex("Id"), nameKey = t.GetColumnIndex("NameStr");
         int ai = t.GetColumnIndex("AI"), spawn = t.GetColumnIndex("spawn"), explodes = t.GetColumnIndex("deathDmg"), killable = t.GetColumnIndex("killable");
         var skills = Enumerable.Range(1, 8).Select(n => t.GetColumnIndex("Skill" + n)).Where(c => c >= 0).ToArray();
+        var boss = t.FindColumn("boss");
         var elements = Enumerable.Range(1, 3).Select(n => t.GetColumnIndex($"El{n}Type")).Where(c => c >= 0).ToArray();
         // (Poison from its skills and their missiles too: skills.txt's and missiles.txt's EType pois and ELen, frames.)
         var poisonOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -440,6 +441,7 @@ public sealed partial class GameDatabase
                 AiParameters = AiParameters.From([.. aiParameters.Select(c => c < 0 ? 0 : t.GetInt32(r, c))]),
                 Spawn = spawned,
                 IsSummoner = spawned.Length > 0 || skills.Any(c => SummoningSkills.Contains(t.GetString(r, c))),
+                IsBoss = boss >= 0 && t.GetInt32(r, boss) != 0,
                 ExplodesOnDeath = t.GetInt32(r, explodes) != 0,
                 Killable = killable < 0 || t.GetInt32(r, killable) != 0,
                 DrainsMana = elements.Any(c => t.GetString(r, c) == "mana"),

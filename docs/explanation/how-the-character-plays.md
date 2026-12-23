@@ -199,6 +199,7 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   mana means one cast of the cheapest attack that hurts any of those near, or none, not only a nearly empty pool: a small pool runs dry well above it. An empty
   mana column is refilled from their spares at once, as an empty healing one is. A build that lives on mana with under 100 of it
   always carries four mana potions beside the belt, also when the bag is short of room for loot.
+  With no scroll for a portal, the character fights the boss with the weapon, past one or two plain monsters on the way.
   Having to flee with a kind of potion all gone adds a belt column more of it to the spares for the next hour, a restart or not.
 - **Only potions worth a belt slot**: one that heals less than half of the strongest of its kind the character carries (a Healing
   Potion beside Super ones) is left on the ground.
