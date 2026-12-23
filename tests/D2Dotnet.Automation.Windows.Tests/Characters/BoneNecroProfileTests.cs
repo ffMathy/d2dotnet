@@ -248,32 +248,32 @@ public sealed class BoneNecroProfileTests
     // ---- The respec ----
 
     [Fact]
-    public void The_respec_is_asked_from_26_in_nightmare_only_the_den_of_evil_asked_last()
+    public void The_respec_is_asked_from_24_in_normal_only_the_den_of_evil_asked_last()
     {
         var respec = Necro.Plan!.Respec!;
         Assert.Equal(QuestId.Act1DenOfEvil, respec.Reward);
-        Assert.False(respec.Holds(Character(30), Difficulty.Normal));
-        Assert.False(respec.Holds(Character(25), Difficulty.Nightmare));
-        Assert.True(respec.Holds(Character(26), Difficulty.Nightmare));
-        Assert.True(respec.Holds(Character(40), Difficulty.Nightmare));
+        Assert.False(respec.Holds(Character(23), Difficulty.Normal));
+        Assert.True(respec.Holds(Character(24), Difficulty.Normal));
+        Assert.True(respec.Holds(Character(30), Difficulty.Normal));
+        Assert.False(respec.Holds(Character(40), Difficulty.Nightmare));
         Assert.False(respec.Holds(Character(70), Difficulty.Hell));
 
         QuestId? asked = null;
-        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Character(30), Difficulty.Normal, q => (asked = q) is not null));
+        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Character(23), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Null(asked);
-        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Character(26), Difficulty.Nightmare, _ => false));
-        Assert.True(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Character(26), Difficulty.Nightmare, q => (asked = q) is not null));
+        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Character(24), Difficulty.Normal, _ => false));
+        Assert.True(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Character(24), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Equal(QuestId.Act1DenOfEvil, asked);
     }
 
     [Fact]
-    public void Their_points_follow_the_plan_after_the_respec_once_it_was_used_in_nightmare()
+    public void Their_points_follow_the_plan_after_the_respec_once_it_was_used_in_normal()
     {
         var plan = Necro.Plan!;
         var after = plan.AfterRespec!;
-        Assert.Same(plan, plan.Current(Difficulty.Normal, d => d == Difficulty.Normal));
-        Assert.Same(plan, plan.Current(Difficulty.Nightmare, _ => false));
-        Assert.Same(after, plan.Current(Difficulty.Nightmare, d => d == Difficulty.Nightmare));
+        Assert.Same(plan, plan.Current(Difficulty.Normal, _ => false));
+        Assert.Same(after, plan.Current(Difficulty.Normal, d => d == Difficulty.Normal));
+        Assert.Same(after, plan.Current(Difficulty.Nightmare, _ => false));
         Assert.Same(after, plan.Current(Difficulty.Hell, _ => false));
     }
 
@@ -282,7 +282,7 @@ public sealed class BoneNecroProfileTests
     /// <summary>
     /// A new Necromancer's skill points, one a level, the Den of Evil's at 5, Radament's at 15 and Izual's two at 21, spent
     /// at each level as the plan asks (a point the game refuses, a skill at the most their level allows, waits, as the
-    /// panel's click does), then the reset at 26 and the plan after it. Read with the game's skill table (the skills each
+    /// panel's click does), then the reset at 24 and the plan after it. Read with the game's skill table (the skills each
     /// needs first, the level each asks).
     /// </summary>
     [GoldenFact]
@@ -299,14 +299,14 @@ public sealed class BoneNecroProfileTests
         {
             character = character with { Stats = new StatList([new Stat(StatId.Level, level)]) };
             unspent += level switch { 5 or 15 => 2, 21 => 3, _ => 1 };
-            if (level == 26)
+            if (level == 24)
             {
-                // Akara's reset: every point back (25 levels, the Den of Evil's, Radament's and Izual's two).
+                // Akara's reset: every point back (23 levels, the Den of Evil's, Radament's and Izual's two).
                 character = character with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
-                unspent = 29;
+                unspent = 27;
             }
 
-            var build = level >= 26 ? after : before;
+            var build = level >= 24 ? after : before;
             while (unspent > 0 && bot.Points.NextSkill(build, character) is { } skill)
             {
                 var points = character.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
@@ -338,17 +338,16 @@ public sealed class BoneNecroProfileTests
         Assert.Equal(1, At(17, SkillId.CorpseExplosion));
         Assert.Equal((1, 3), (At(18, SkillId.BoneSpear), At(20, SkillId.BoneSpear)));
         Assert.Equal(4, At(21, SkillId.CorpseExplosion));
-        Assert.Equal(8, At(25, SkillId.CorpseExplosion));
+        Assert.Equal(6, At(23, SkillId.CorpseExplosion));
 
-        // After the reset at 26: Corpse Explosion 10, Bone Spear and Bone Prison at their most for 26, the skills they
-        // need on the way, the golem, Amplify Damage and the rest into Bone Wall: every point spent.
-        Assert.Equal(10, At(26, SkillId.CorpseExplosion));
-        Assert.Equal(9, At(26, SkillId.BoneSpear));
-        Assert.Equal(3, At(26, SkillId.BonePrison));
-        Assert.Equal((1, 1, 1, 1), (At(26, SkillId.Teeth), At(26, SkillId.BoneArmor), At(26, SkillId.ClayGolem), At(26, SkillId.AmplifyDamage)));
-        Assert.Equal(3, At(26, SkillId.BoneWall));
-        Assert.Equal(0, At(26, SkillId.IronMaiden));
-        Assert.Equal(29, atLevel[26].Values.Sum(p => p.Level));
+        // After the reset at 24: Corpse Explosion 6, Bone Spear and Bone Prison at their most for 24, the skills they need on
+        // the way, the golem, the two curses and the rest into Bone Wall: every point spent.
+        Assert.Equal(6, At(24, SkillId.CorpseExplosion));
+        Assert.Equal((7, 1), (At(24, SkillId.BoneSpear), At(24, SkillId.BonePrison)));
+        Assert.Equal((1, 1, 1), (At(24, SkillId.Teeth), At(24, SkillId.BoneArmor), At(24, SkillId.ClayGolem)));
+        Assert.Equal((1, 1), (At(24, SkillId.AmplifyDamage), At(24, SkillId.IronMaiden)));
+        Assert.Equal(8, At(24, SkillId.BoneWall));
+        Assert.Equal(27, atLevel[24].Values.Sum(p => p.Level));
         // Then Bone Spear a point a level.
         Assert.Equal(13, At(30, SkillId.BoneSpear));
     }
@@ -373,7 +372,7 @@ public sealed class BoneNecroProfileTests
         Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(17, 40, 35)));
 
         var after = CharacterBuild.From(Necro.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(26, 160, 25)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(26, 160, 35)));
     }
 
     // ---- The gear ----

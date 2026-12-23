@@ -9,8 +9,8 @@ public static partial class Profiles
     /// <summary>
     /// A Bone Necromancer, levelled as the guides have it (section 6.2's row, from Maxroll's Necromancer leveling guide, read
     /// 2026-12-11): Teeth from 2, Clay Golem at 6, Amplify Damage, Iron Maiden, Bone Armor at 14, Bone Wall, Corpse Explosion
-    /// at 17 and Bone Spear from 18; at 26 on reaching Nightmare the Den of Evil's reset into Corpse Explosion, Bone Spear and
-    /// Bone Prison, then Bone Spear, Bone Prison, Bone Wall and Teeth maxed. Bone Armor and the Clay Golem kept up; a corpse
+    /// at 17 and Bone Spear from 18; at 24 the Den of Evil's reset into Corpse Explosion, Bone Spear and
+    /// Bone Prison (the guide's comes on reaching Nightmare), then Bone Spear, Bone Prison, Bone Wall and Teeth maxed. Bone Armor and the Clay Golem kept up; a corpse
     /// among the monsters blown up before each attack. [Preview] until a live run proves it (stage 45's deferred check).
     /// </summary>
     /// <remarks>
@@ -19,8 +19,8 @@ public static partial class Profiles
     /// with no boss skill of its own; Bone Prison and Bone Wall are in the plan (Bone Prison is the guide's, and needs Bone
     /// Wall) but are not cast: a wall round a boss is a placement no role makes yet; Iron Maiden and Amplify Damage are in
     /// the plan as the guide's, Amplify cast only at a monster their attacks do not hurt (the immunity's curse), Iron Maiden
-    /// on bosses; the respec's skill numbers are what level 26 allows (Bone Spear 9
-    /// is its most at 26, Bone Prison 3 its most), so the reset's points are spent at once.)
+    /// on bosses; the respec's points beyond what level 24 allows (Bone Spear 7,
+    /// Bone Prison 1) go into Bone Wall, so they are spent at once.)
     /// </remarks>
     public static CharacterProfile BoneNecro { get; } = new()
     {
@@ -68,20 +68,22 @@ public static partial class Profiles
                 new(SkillId.BoneSpear, 20), new(SkillId.CorpseExplosion, 20),
             ])
         {
-            // At 26, on reaching Nightmare: the Den of Evil's reset (Nightmare's Akara).
-            Respec = new RespecTrigger(QuestId.Act1DenOfEvil, Stat: null, Above: 0) { AtLevel = 26, OnlyOn = Difficulty.Nightmare },
+            // At 24 in Normal, where Bone Prison opens: the Den of Evil's reset (Normal's Akara; free, and else never used). Teeth has done
+            // its work by then, and eight points of Bone Spear do half as much again as three with the rest in Corpse Explosion. (The guides
+            // reset on reaching Nightmare. Osmund had Diablo to kill first, who leaves no corpses to blow up: 10 % of Diablo's life a
+            // round at three points of Bone Spear, run3925 15:23-15:24, 23 December 2026; the Ancients and Baal come after.)
+            Respec = new RespecTrigger(QuestId.Act1DenOfEvil, Stat: null, Above: 0) { AtLevel = 24, OnlyOn = Difficulty.Normal },
             AfterRespec = new BuildPlan(
-                // Strength as the gear asks (their start of 15, then what the worn gear and a clear upgrade ask); the rest
-                // Vitality.
-                Stats: [new StatTarget(StatId.Strength, 15)],
+                // Strength as the gear asks (their start of 15, then what the worn gear and a clear upgrade ask), the Energy they
+                // had; the rest Vitality.
+                Stats: [new StatTarget(StatId.Strength, 15), new StatTarget(StatId.Energy, 35)],
                 RestOfTheStats: StatId.Vitality,
-                // At 26: Corpse Explosion 10, Bone Spear 9 and Bone Prison 3 (their most at 26; Teeth, Bone Armor and Bone
-                // Wall on the way), the Clay Golem and Amplify Damage 1, the rest of the 29 (Bone Spear can take no more)
-                // into Bone Wall, a synergy of Bone Spear's; then Bone Spear, Bone Prison, Bone Wall and Teeth maxed.
+                // At 24: Corpse Explosion 6 (a blast 6.5 steps wide catches a pack), the Clay Golem, Amplify Damage and Iron Maiden 1,
+                // Bone Spear 7 and Bone Prison 1 (their most at 24; Teeth, Bone Armor and Bone Wall on the way), the rest of the
+                // points into Bone Wall, a synergy of Bone Spear's; then Bone Spear, Bone Prison, Bone Wall and Teeth maxed.
                 Skills:
                 [
-                    new(SkillId.CorpseExplosion, 10), new(SkillId.BoneSpear, 9), new(SkillId.BonePrison, 3),
-                    new(SkillId.ClayGolem, 1), new(SkillId.AmplifyDamage, 1), new(SkillId.BoneWall, 3),
+                    new(SkillId.CorpseExplosion, 6), new(SkillId.ClayGolem, 1), new(SkillId.AmplifyDamage, 1), new(SkillId.IronMaiden, 1),
                     new(SkillId.BoneSpear, 20), new(SkillId.BonePrison, 20), new(SkillId.BoneWall, 20), new(SkillId.Teeth, 20),
                 ]),
         },
