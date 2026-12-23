@@ -382,6 +382,23 @@ public sealed class TownPortalTests
         Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
     }
 
+    // (At their own portal, the step out of the beam took the time of the click home: run3969 00:46:37, 24 December 2026.)
+    [Fact]
+    public async Task The_way_home_through_a_portal_that_stands_already_is_the_way_out_of_the_lightning()
+    {
+        var movement = new Stepping();
+        var (service, legacy, game) = Make(movement: movement);
+        legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.BlackMarsh, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+        game.Player = FakeGame.Alive(AreaId.BlackMarsh);
+        var at = game.Player.Position;
+        game.Objects.Add(Portal(50, new Point(at.X + 2, at.Y), game.Player.Name) with { Mode = 1 });
+        game.Monsters = [Monster(1, MonsterId.Diablo, MonsterType.Unique) with { Position = new Point(at.X - 10, at.Y) }];
+        game.Missiles = () => [new Missile { Id = new UnitId(1), Name = "diablight", Position = at, Element = "ltng", Velocity = 20 }];
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Empty(movement.Escapes);
+        Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
+    }
+
     [Fact]
     public async Task No_scroll_and_no_portal_standing_is_no_way_home()
     {

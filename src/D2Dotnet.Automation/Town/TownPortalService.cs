@@ -227,7 +227,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             Log(_logger, $"To their town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
             if (here.Position.DistanceTo(standing.Position) > 8)
                 await _roles.Teleport.Value.TeleportToAsync(standing.Position, quick: false, fleeing: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (await EnterTownPortalAsync(here.Area, reach: 45, openAnother: book is not null, which: null, cancellationToken).ConfigureAwait(false))
+            if (await EnterTownPortalAsync(here.Area, reach: 45, openAnother: book is not null, which: null, stepAside: false, cancellationToken).ConfigureAwait(false))
             {
                 // (Where in town it stands, as for one opened anew: without it the way back was "none in sight", and Duriel was gone to
                 // by the waypoint and the tomb, 50 s each time; run3906 09:55:22-09:57:47, 23 December 2026.)
@@ -301,7 +301,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
         var beset = BesetAt(Player().Position);
         await Steps.MarkAsync("through the town portal", cancellationToken).ConfigureAwait(false);
-        if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, cancellationToken).ConfigureAwait(false))
+        if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, stepAside: true, cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure("Could not go through the town portal.");
             return false;
@@ -434,15 +434,18 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // then waited 4 s and came at it from another side (5 to 9 s from the cast to town). A second click on a portal is
     // harmless. Logs how long each part took, and the portal's modes.
     public Task<bool> EnterTownPortalAsync(AreaId from, int reach = 12, CancellationToken cancellationToken = default) =>
-        EnterTownPortalAsync(from, reach, openAnother: false, which: null, cancellationToken);
+        EnterTownPortalAsync(from, reach, openAnother: false, which: null, stepAside: true, cancellationToken);
 
     // openAnother: the character can open a portal of their own where the character stands, so a crowd between them and this one is not fought
     // through: false at once, and the caller opens one at their feet. (Run 2786, the Chaos Sanctuary: blocked 26 off by
     // Doom Knights, three rounds of "clearing the way" and 84 clicks in 9 s, life 73% -> 4%, the mercenary dead and the
     // game left; a new portal rises in about a second.)
     // which: the portal to go into among those standing (the one just opened); null: the nearest of theirs.
+    // stepAside: out of lightning while it rises, a second and more after its cast. Not on the way to one that stood before: it counts as rising
+    // for a while after it lets them in, and the way through it is the way out of the lightning. (At their portal, Diablo at 64 %, the
+    // step aside took the time of the click that led home, and the game was left at 43 %; run3969 00:46:37, 24 December 2026.)
     private async Task<bool> EnterTownPortalAsync(AreaId from, int reach, bool openAnother,
-        Func<GameObject, bool>? which, CancellationToken cancellationToken)
+        Func<GameObject, bool>? which, bool stepAside, CancellationToken cancellationToken)
     {
         var started = Now();
         var deadline = started.AddSeconds(8);
@@ -504,7 +507,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             if (portal.Mode != 1)
                 open ??= Now();
             // (A step aside while it rises may take them farther off than the reach: the portal is the one meant all the same.)
-            else if (await OutOfLightningAsync(cancellationToken).ConfigureAwait(false))
+            else if (stepAside && await OutOfLightningAsync(cancellationToken).ConfigureAwait(false))
             {
                 reach = Math.Max(reach, 45);
                 continue;
