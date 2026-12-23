@@ -174,7 +174,8 @@ public sealed class ClassChecksItemsTownTests
                 var oldWanted = characterClass == CharacterClass.Sorceress && energy > 45 && completed;
                 // (Stage 44: the Hammerdin asks at 19 in Normal whatever their Energy; the character is 30 here.)
                 // (The Trap Assassin asks from 24 in Normal whatever their Energy, for Lightning Sentry: the character is 30 here.)
-                var expected = characterClass is CharacterClass.Paladin or CharacterClass.Assassin ? completed : oldWanted;
+                // (The bone Necromancer from 24 in Normal too, for Bone Spear before Diablo.)
+                var expected = characterClass is CharacterClass.Paladin or CharacterClass.Assassin or CharacterClass.Necromancer ? completed : oldWanted;
                 Assert.Equal(expected, D2Dotnet.Automation.Activities.RespecActivity.Wanted(profile, With(characterClass, energy), Difficulty.Normal, _ => completed));
             }
         }
