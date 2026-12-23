@@ -233,7 +233,7 @@ public sealed partial class HeartbeatTests
             if (++checks == 2)
                 source.Player = Alive(AreaId.ColdPlains); // seen at the next generation, the next poll's
             return there;
-        }, TimeSpan.FromSeconds(5), "the Cold Plains");
+        }, TimeSpan.FromMinutes(1), "the Cold Plains"); // (a cap only: a busy CI machine stood still past 5 s between two polls)
         Assert.True(met);
         Assert.Equal(3, checks);
 
