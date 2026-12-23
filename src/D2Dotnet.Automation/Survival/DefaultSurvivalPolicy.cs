@@ -233,12 +233,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             && LifeAfter(v, WayToTown(c), Math.Max(threat.Loss, losing), best) > 0)
             return new SurvivalDecision(SurvivalAction.Retreat, $"A boss near, {what}, shut in by a Bone Prison: to town through the portal between its bars (the boss stays hurt).");
         if (bossLoss is { } hard && !finishing && (c.OwnPortalDistance <= 400 || c.TownPortals > 0)
-            && LifeAfter(v, WayToTown(c), hard / 100.0 * v.Max, best) is var afterWay && afterWay < v.Max * _options.BossBlow / 100)
+            && LifeAfterButABlow(v, WayToTown(c), hard / 100.0 * v.Max, best, v.Max * _options.BossBlow / 100) is var afterWay && afterWay < v.Max * _options.BossBlow / 100)
         {
             // (What the rule weighed, to be held against what the next seconds took: it sent them to town from every seal boss at
             // 65 to 73 %, run2773 08:01:46 and 08:03:03, and no seal boss died.)
             what += string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                $" (weighed: the way to town {WayToTown(c):0.0} s, {Math.Max(Math.Max(v.Loss, v.Burst), hard / 100.0 * v.Max):0} a second over it (seen {v.Loss:0}, burst {v.Burst:0}, the boss {hard / 100.0 * v.Max:0}), {afterWay:0} left after it, {v.Max * _options.BossBlow / 100:0} kept)");
+                $" (weighed: the way to town {WayToTown(c):0.0} s, {Math.Max(v.Loss, hard / 100.0 * v.Max):0} a second over it (seen {v.Loss:0}, burst {v.Burst:0}, the boss {hard / 100.0 * v.Max:0}), {afterWay:0} left after it, {v.Max * _options.BossBlow / 100:0} kept)");
             // (A rejuvenation in the belt first, whatever their life: it heals at once, and the walk to town gives the boss the time
             // to heal. run2777 09:12:31: to town at 61 % from a seal boss with 4 rejuvenations in the belt; no seal boss died at
             // 65-73 % either, run2773.)
@@ -303,6 +303,13 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     private double LifeAfter(VitalDemand v, double seconds, double expectedLoss, double best) =>
         v.Points + v.Working.In(seconds) + Math.Max(0, best - v.Working.Rate) * Math.Max(0, seconds - Seconds(_options.Life.Onset))
         - Math.Max(Math.Max(Math.Max(v.Loss, v.Burst), expectedLoss) * seconds, v.Burst);
+
+    // The same with one blow kept back at its end: the worst second of late is that blow, not the rate of all the way too, and what it is more
+    // than the blow kept is taken off.
+    // (Counted as both, one burst of 108 sent the character home from Duriel at 63 % after two attacks, 94 left of the 95 kept, and each such
+    // trip took 35 s for 3 to 5 % of its life; run3955 21:53:32, 23 December 2026.)
+    private double LifeAfterButABlow(VitalDemand v, double seconds, double expectedLoss, double best, double blow) =>
+        LifeAfter(v with { Burst = 0 }, seconds, expectedLoss, best) - Math.Max(0, v.Burst - blow);
 
     // The most the character is given a second with one more of the belt's potions at work; 0 with none.
     private double BestHealing(SurvivalContext c, VitalDemand v) =>
