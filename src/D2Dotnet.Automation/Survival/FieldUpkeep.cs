@@ -101,12 +101,17 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
     /// Mana up to <paramref name="percent"/> before something that needs a lot of it (the teleports of Mephisto's moat
     /// trick): mana potions drunk from the belt 3 seconds apart, else waited for while no monster is within 15;
     /// up to 30 seconds. With no mana potion in the belt and more wanted than comes back by itself in that time, not waited
-    /// for at all. True when it got there.
+    /// for at all. True when it got there. The belt is filled from the bag first, while no monster is near: what comes is met with all
+    /// the potions carried at hand.
     /// </summary>
     /// <param name="percent">The mana (percent) wanted.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task<bool> TopUpManaAsync(int percent, CancellationToken cancellationToken = default)
     {
+        // (Osmund met Diablo with one healing potion in the belt and nine in the bag, and was driven home 14 s later: the refill on the way
+        // had found no quiet moment since the last seal; run3929 16:19:05-16:19:19, 23 December 2026.)
+        if (!Threats.Disturbed(_monsters, _player(), 12))
+            await _bus.InvokeAsync<int>(new RefillBelt(), cancellationToken).ConfigureAwait(false);
         var deadline = DateTime.UtcNow.AddSeconds(30);
         while (DateTime.UtcNow < deadline && (_player().ManaPercent ?? 100) < percent)
         {
