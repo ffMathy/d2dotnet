@@ -338,3 +338,6 @@ D2Dotnet.Automation.Combat.SkillCooldowns.StateShown.init -> void
 const D2Dotnet.Automation.Interaction.DefaultPickupPolicy.WorthCarrying = 60 -> int
 D2Dotnet.Automation.Interaction.DefaultPickupPolicy.VisitNeeds.get -> System.Func<int>?
 D2Dotnet.Automation.Interaction.DefaultPickupPolicy.VisitNeeds.init -> void
+D2Dotnet.Automation.Navigation.LevelExplorer.TakeUpAgain.get -> System.Action<D2Dotnet.Game.UnitId>?
+D2Dotnet.Automation.Navigation.LevelExplorer.TakeUpAgain.init -> void
+D2Dotnet.Automation.World.TargetBlacklist.TakeUpAgain(D2Dotnet.Game.UnitId id) -> void

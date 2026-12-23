@@ -72,6 +72,9 @@ public sealed class TargetBlacklist
     /// <summary>Gives up on the monster for <paramref name="time"/> (the fight's minute).</summary>
     public void GiveUp(UnitId id, TimeSpan time) => _givenUp[id] = Now().Add(time);
 
+    /// <summary>The monster is no longer given up on: the character goes to it from another side.</summary>
+    public void TakeUpAgain(UnitId id) => _givenUp.Remove(id);
+
     /// <summary>Notes a give-up on one of the kind that left it unhurt; the times so far in the area.</summary>
     public int NoteUnhurt(AreaId area, MonsterId kind)
     {

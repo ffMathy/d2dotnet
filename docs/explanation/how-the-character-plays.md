@@ -42,6 +42,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   opens once Diablo is dead in the same game: after the kill the character always goes to them, and in a game without that portal
   the character kills Diablo again rather than ask Tyrael's menu, which never offers the way. What the
   monsters of a quest's place are foreseen to do to them is said in the log and never holds it back: only their real tries do.
+- **A level to clear of every monster** (the Den of Evil): with every room looked at, the character goes back to each monster seen
+  alive and not seen dead, those in plain sight that could not be reached before too, twice at most for each.
 - **Short of gold for a town visit** (their repairs and a belt of potions), the character also picks up plain weapons and armour
   that sell for the price of a potion, as long as the bag keeps its free block, and sells them at the next visit.
 - **The mercenary the build plans**: one of another act or another kind is swapped at a town visit once the gold covers the

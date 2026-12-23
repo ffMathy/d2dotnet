@@ -149,7 +149,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Late<TownTripCheck>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<LevelExplorer>())
         {
             Steps = sp.Get<StepScope>(),
-            Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), LeftAlone = sp.Get<TargetBlacklist>().GivenUp,
+            Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), LeftAlone = sp.Get<TargetBlacklist>().GivenUp, TakeUpAgain = sp.Get<TargetBlacklist>().TakeUpAgain,
             Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization, Memory = sp.Get<NavigationMemory>(),
         });
         services.TryAddRole<ILevelExplorer, LevelExplorer>();

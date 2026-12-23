@@ -139,7 +139,7 @@ public sealed class LevelExplorer : ILevelExplorer
     private async Task ExploreCore(Func<bool>? until, CancellationToken cancellationToken)
     {
         ClearingAll = until is null;
-        _seenAlive.Clear();
+        _unseen.Forget();
         // (Looked through for something, a boss or a quest's object, not for its monsters: those are passed by unless they are
         // a danger. Levelling and a hunt for gold say so themselves.)
         var searches = until is not null && Field is { Clearing: false, OnlyWorth: null, Searching: false };
@@ -293,42 +293,43 @@ public sealed class LevelExplorer : ILevelExplorer
 
     // Every monster seen alive while a whole level is cleared, by where it was last seen: one gone out of sight was not
     // seen to die. (Hell's Den of Evil, run2910 13:36: explored, nothing in sight at the end, the quest not done.)
-    private readonly Dictionary<UnitId, (MonsterId Class, Point At)> _seenAlive = [];
+    private readonly UnseenMonsters _unseen = new();
 
     /// <summary>Forgets the monsters seen alive: a unit id of the old game is another unit in the new one.</summary>
-    public void ForgetGame() => _seenAlive.Clear();
+    public void ForgetGame() => _unseen.Forget();
+
+    // The most walks back in one pass over the level: past it the quest log is asked, and the level gone over again.
     private const int MostGoneBackTo = 12;
 
-    private void Remember(Point here)
-    {
-        foreach (var m in Enemies(here, 200))
-            _seenAlive[m.Id] = (m.Class, m.Position);
-    }
+    // (Not those none of their skills hurts and in sight: those were left to the mercenary where the character met them.)
+    private void Remember(Point here) => _unseen.Look(here, Enemies(here, 200), _monsters.Read());
 
-    // Back to where each monster seen alive was last seen, while it is not seen there or dead: the level is cleared only so.
+    // Back to each monster seen alive and not seen dead, those in sight that were given up on too: the level is cleared only so.
     private async Task BackToTheUnseen(MapGrid grid, AreaId area, CancellationToken cancellationToken)
     {
+        Remember(Player().Position);
+        Log($"{area}: explored; {_unseen.Count} monsters seen alive were not seen dying"
+            + (_unseen.Count > 0 ? $": {string.Join(", ", _unseen.Left.Take(8).Select(e => $"{e.Class} at {e.At}"))}." : "."));
         for (var tries = 0; tries < MostGoneBackTo; tries++)
         {
             var here = Player().Position;
             Remember(here);
-            var inSight = Enemies(here, 200).Select(m => m.Id).ToHashSet();
-            // (Out of sight now and so not seen dead; those in sight the fight just passed by.)
-            var lost = _seenAlive.Where(e => !inSight.Contains(e.Key) && here.DistanceTo(e.Value.At) > 30).ToList();
-            if (tries == 0)
-                Log($"{area}: explored; {lost.Count} monsters seen alive went out of sight unseen dying"
-                    + (lost.Count > 0 ? $": {string.Join(", ", lost.Take(8).Select(e => $"{e.Value.Class} at {e.Value.At}"))}." : "."));
-            if (lost.Count == 0)
+            if (_unseen.Next(here) is not { } left)
                 break;
-            var (id, (kind, at)) = lost.MinBy(e => here.DistanceTo(e.Value.At));
-            _seenAlive.Remove(id);
-            Log($"{area}: back to where a {kind} was last seen, {here.DistanceTo(at):F0} away.");
+            var (id, kind, at) = left;
+            var inSight = Enemies(here, 200).FirstOrDefault(m => m.Id == id);
+            if (inSight is not null && _monsters.IsImmune(Player(), inSight))
+                continue;
+            Log($"{area}: back to {(inSight is null ? $"where a {kind} was last seen" : $"the {kind} left alive")}, {here.DistanceTo(at):F0} away.");
+            // (Given up on where the character stood: looked at anew from the place gone to.)
+            TakeUpAgain?.Invoke(id);
+            var spot = inSight is null ? null : SpotToFightFrom(grid, here, at);
             NavigationStuckException? stuck = null;
             try
             {
-                using (Steps.Task($"back to where a {kind} was last seen"))
+                using (Steps.Task(inSight is null ? $"back to where a {kind} was last seen" : $"back to the {kind} left alive"))
                 {
-                    await _bus.InvokeAsync(new Navigation.WalkTo(grid, at, ArriveWithin: 8, Fight: true), cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Navigation.WalkTo(grid, spot ?? at, ArriveWithin: spot is null ? 8 : 3, Fight: true), cancellationToken).ConfigureAwait(false);
                     await _bus.InvokeAsync(new Combat.ClearAround(ThreatTracker.FightRange), cancellationToken).ConfigureAwait(false);
                 }
             }
@@ -341,8 +342,11 @@ public sealed class LevelExplorer : ILevelExplorer
                 Log($"{stall.Message} Skipping the {kind}.");
         }
 
-        _seenAlive.Clear();
+        _unseen.Forget();
     }
+
+    /// <summary>Takes a monster given up on up again, once the character goes back to it (<see cref="TargetBlacklist.TakeUpAgain"/>).</summary>
+    public Action<UnitId>? TakeUpAgain { get; init; }
 
     // The nearest the character came for in sight that the character has not gone to twice already (one that cannot be fought from there either).
     private Monster? Wanted(Point here, Dictionary<UnitId, int> goneTo) =>

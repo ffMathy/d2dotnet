@@ -68,6 +68,9 @@ public sealed class MonsterQueries
         return monster.Mode is 2 or 15;
     }
 
+    /// <summary>Every monster the game holds, the dead too.</summary>
+    internal IReadOnlyList<Monster> Read() => [.. _reader.ReadMonsters()];
+
     /// <summary>The enemies within <paramref name="range"/> of <paramref name="from"/>, nearest first.</summary>
     public IEnumerable<Monster> Enemies(Point from, int range)
     {
