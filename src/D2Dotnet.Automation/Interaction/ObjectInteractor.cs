@@ -185,7 +185,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
                 {
                     // (From where, beside where the clicks that do nothing are made from: a Casket's did nothing eight times from 4 away
                     // and opened from the next side, run3907 10:09:24-10:18:40, 23 December 2026.)
-                    Log($"The {target.Class} answered a click from {OffsetFrom(before, target)} of it (try {attempt + 1}, click {click + 1}).");
+                    Log($"The {target.Class} answered a click from {OffsetFrom(before, target)} of it (try {attempt + 1}, click {click + 1}, {(Now() - began).TotalMilliseconds:0} ms after it).");
                     return true;
                 }
                 // (What the click met, to tell why it did nothing.)
