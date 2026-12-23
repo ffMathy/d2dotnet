@@ -364,3 +364,12 @@ const D2Dotnet.Automation.Town.ProfileRestockPlan.TinyPoolCasts = 12 -> int
 D2Dotnet.Automation.Town.ProfileRestockPlan.CastsOfAFullPool.get -> System.Func<D2Dotnet.Game.MainPlayer!, int?>?
 D2Dotnet.Automation.Town.ProfileRestockPlan.CastsOfAFullPool.init -> void
 D2Dotnet.Automation.Combat.SkillMana.CastsOfAFullPool(D2Dotnet.Game.MainPlayer! player) -> int?
+D2Dotnet.Automation.Characters.SummonSpec.Shields.get -> bool
+D2Dotnet.Automation.Characters.SummonSpec.Shields.init -> void
+D2Dotnet.Automation.Combat.SummonAtTheBoss
+const D2Dotnet.Automation.Combat.SummonAtTheBoss.Beside = 6 -> int
+const D2Dotnet.Automation.Combat.SummonAtTheBoss.Within = 16 -> int
+D2Dotnet.Automation.Combat.SummonAtTheBoss.Order.get -> int
+D2Dotnet.Automation.Combat.SummonAtTheBoss.SummonAtTheBoss(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Routines.StepScope! steps, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.SummonAtTheBoss.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+static readonly D2Dotnet.Automation.Combat.SummonAtTheBoss.Every -> System.TimeSpan

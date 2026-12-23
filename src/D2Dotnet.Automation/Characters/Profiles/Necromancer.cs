@@ -34,7 +34,7 @@ public static partial class Profiles
         // Bone Armor (it soaks melee damage) from their point at 14; the Clay Golem (they slow what they hit and hold them
         // off them) from 6.
         Buffs = [new BuffSpec(SkillId.BoneArmor, StateId.BoneArmor)],
-        Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem] }],
+        Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem], Shields = true }],
         Plan = new BuildPlan(
             // Strength as the gear asks (15 is their start); Energy to 35 with the points of levels 2 and 3 (Teeth's mana);
             // Strength to 25 at 12 and 13 and to 47 from 17 (the guide's bursts for Stealth's and Ancient's Pledge's

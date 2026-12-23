@@ -1,0 +1,91 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Steps.Routines;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// A summon that shields (<see cref="SummonSpec.Shields"/>) cast right beside the boss fought whenever none of it stands there: the boss
+/// strikes at it, not at the character. The game keeps one, so the one left behind comes with the cast.
+/// </summary>
+// (Osmund's Clay Golem stood with Andariel's guards, alive and out of sight, while Andariel came for the character: 84 % of their life to
+// 51 % in 5 s, four casts thrown and driven to town; run3902 08:48:49-08:48:57, 23 December 2026. The guide: "Summon Clay Golems close to
+// dangerous enemies to act as a meat shield", and against act bosses one next to them again and again;
+// maxroll.gg/d2/guides/necromancer-leveling, read 23 December 2026. skills.txt: petmax 1, no delay.)
+public sealed class SummonAtTheBoss : IFightTactic
+{
+    private readonly GameReader _reader;
+    private readonly SkillMana _mana;
+    private readonly SkillCast _cast;
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly TimeProvider _time;
+    private readonly StepScope _steps;
+    private readonly ILogger _logger;
+    private DateTimeOffset _last = DateTimeOffset.MinValue;
+
+    /// <summary>The least time between two casts: a cap on the cast itself and the summon's rising, before which it is not read beside the boss.</summary>
+    public static readonly TimeSpan Every = TimeSpan.FromSeconds(2);
+
+    /// <summary>How near the boss (subtiles) a summon holds it.</summary>
+    public const int Beside = 6;
+
+    /// <summary>How far off (subtiles) a boss is met this way: where a cast at its feet still lands in the window.</summary>
+    public const int Within = 16;
+
+    /// <summary>Casts the summon through <paramref name="cast"/>.</summary>
+    /// <param name="reader">The summons standing.</param>
+    /// <param name="mana">Whether the mana is there.</param>
+    /// <param name="cast">The cast.</param>
+    /// <param name="profiles">Which summons shield.</param>
+    /// <param name="clock">The time of the last cast.</param>
+    /// <param name="steps">The step told.</param>
+    /// <param name="logger">The log lines.</param>
+    public SummonAtTheBoss(GameReader reader, SkillMana mana, SkillCast cast, ICharacterProfileProvider profiles, IGameClock clock, StepScope steps, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(cast);
+        ArgumentNullException.ThrowIfNull(profiles);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(steps);
+        (_reader, _mana, _cast, _profiles, _time, _steps) = (reader, mana, cast, profiles, clock.Time, steps);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    // (Before the walk away from a boss: with the summon in its face the walk is one the boss does not follow.)
+    public int Order => 580;
+
+    /// <inheritdoc/>
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var (player, boss) = (context.Player, context.Target);
+        if (boss.Type is not (MonsterType.Unique or MonsterType.SuperUnique) || player.Position.DistanceTo(boss.Position) > Within
+            || _profiles.For(player).Summons.FirstOrDefault(s => s.Shields && player.Level >= s.From) is not { } shield
+            || _time.GetUtcNow() - _last < Every
+            || !_mana.CanCast(player, shield.Skill) || !_cast.CanSelect(player, shield.Skill)
+            || _reader.ReadMonsters().Any(m => m.IsPet && shield.Units.Contains(m.Class) && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(boss.Position) <= Beside)
+            || !context.Grid.IsLineClear(player.Position, boss.Position))
+            return TacticResult.Pass;
+        _last = _time.GetUtcNow();
+        var name = SkillWords.Of(shield.Skill);
+        await _steps.MarkAsync($"casting {name} beside {context.Session.Said}", cancellationToken).ConfigureAwait(false);
+        if (!await _cast.AtSpotAsync(player, SpotBeside(context.Grid, player.Position, boss.Position), shield.Skill, "SummonAtTheBoss", cancellationToken).ConfigureAwait(false))
+            return TacticResult.Pass;
+        CombatLog.Line(_logger, $"{name} cast beside {boss.Class}, to hold it.");
+        return TacticResult.Handled;
+    }
+
+    // Two subtiles from the boss on the character's side, between the two; where no ground is, at its feet.
+    private static Point SpotBeside(Maps.MapGrid grid, Point me, Point boss)
+    {
+        var between = new Point(boss.X + 2 * Math.Sign(me.X - boss.X), boss.Y + 2 * Math.Sign(me.Y - boss.Y));
+        return grid.IsWalkable(between) ? between : boss;
+    }
+}

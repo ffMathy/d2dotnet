@@ -315,6 +315,12 @@ public sealed record SummonSpec(SkillId Skill, int Count = 1, int From = 1)
     /// </summary>
     public IReadOnlyList<SkillId> OrElse { get; init; } = [];
 
+    /// <summary>
+    /// True for a summon that takes a boss's blows for the character, of which the game keeps one (skills.txt's <c>petmax</c>): it is cast
+    /// right beside the boss whenever none stands there (<see cref="Combat.SummonAtTheBoss"/>).
+    /// </summary>
+    public bool Shields { get; init; }
+
     /// <summary>The skill and the ones cast instead of it, in order.</summary>
     public IEnumerable<SkillId> AllSkills => OrElse.Prepend(Skill);
 }
