@@ -664,7 +664,7 @@ public sealed class MovementTests
         };
         var spot = new Point(legacy.At.X + 2, legacy.At.Y);
         Assert.True(await walk.MoveToAsync(new MoveContext(legacy.Player(), Straight: true), spot));
-        Assert.Equal(spot, legacy.At);
+        Assert.True(legacy.At.DistanceTo(spot) <= 1);
     }
 
     // ---- Stage 61: the moves are asynchronous, their token passed down to the waits ----

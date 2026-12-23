@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
 
@@ -10,6 +11,9 @@ namespace D2Dotnet.Automation.Combat;
 public sealed class PressingAttacker : IFightTactic
 {
     private static readonly HammerPositioning Hammers = new();
+
+    // So many on the hammers' way from here are worth more than a step for a shot at one.
+    private const int PackOnTheWay = 2;
 
     private readonly MonsterQueries _monsters;
     private readonly IAttackStrategy _attack;
@@ -39,6 +43,19 @@ public sealed class PressingAttacker : IFightTactic
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
         var (player, monster) = (context.Player, context.Target);
+        var hammers = Profiles?.For(player).Style.Kind == CombatKind.Stationary;
+        // Hammers from here already come to several of a pack: thrown where the character stands, whoever the target is, before any step
+        // toward it. (Ten Venom Lords of the Infector of Souls about them, 5.3 s of steps for a shot at one and not a hammer thrown, 40 % of
+        // their life left: run3965 00:02:50-56, 24 December 2026.)
+        if (hammers && !HammerPositioning.Passes(player.Position, monster.Position, context.Grid)
+            && _monsters.Enemies(player.Position, HammerPositioning.HitRange)
+                .Where(m => !_monsters.IsImmune(player, m) && HammerPositioning.Passes(player.Position, m.Position, context.Grid))
+                .OrderBy(m => m.Position.DistanceTo(player.Position)).Take(PackOnTheWay).ToList() is { Count: PackOnTheWay } pack)
+        {
+            await AttackAsync(session, player, pack[0], cancellationToken).ConfigureAwait(false);
+            return TacticResult.Handled;
+        }
+
         // Hit at arm's length by another (a pack pinning them in a doorway while the character moved for a shot at a shaman
         // behind it, their mana full and their life going): the one beside them first, before any walking for the target.
         if (player.Position.DistanceTo(monster.Position) > 3
@@ -47,19 +64,24 @@ public sealed class PressingAttacker : IFightTactic
             // One the hammers pass by from here becomes the target, for the step onto their way (MoveIntoReach): cast where the character stood
             // for a Horadrim Ancient further off, 29 of them hit nothing in 30 s; run3960 22:55:13-22:55:43, 23 December 2026. Once each: one that
             // cannot be stepped round is cast at all the same.
-            if (Profiles?.For(player).Style.Kind == CombatKind.Stationary && !Hammers.HasShot(player, pressing, context.Grid)
+            if (hammers && !Hammers.HasShot(player, pressing, context.Grid)
                 && session.HandedOverTo.Add(pressing.Id))
             {
                 session.Another = pressing;
                 return TacticResult.End("another in range");
             }
 
-            session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
-            await _attack.AttackAsync(player, pressing, cancellationToken: cancellationToken).ConfigureAwait(false);
-            session.Attacks++;
+            await AttackAsync(session, player, pressing, cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }
 
         return TacticResult.Pass;
+    }
+
+    private async Task AttackAsync(FightSession session, MainPlayer player, Monster at, CancellationToken cancellationToken)
+    {
+        session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
+        await _attack.AttackAsync(player, at, cancellationToken: cancellationToken).ConfigureAwait(false);
+        session.Attacks++;
     }
 }

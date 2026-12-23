@@ -325,14 +325,19 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         bool There(Point at) => at.DistanceTo(point) <= within;
         var start = _player.Player().Position;
         var (began, stoodAt) = (Now(), start);
-        // (A cap on a run that ends on their place. Three subtiles take a third of a second; hit again and again on the way, one took 2.6 s with
-        // a pack about them, run3965 00:00:11.)
-        var deadline = Now().AddSeconds(within == 0 ? 1 : 2.5);
+        // (A cap on a run that ends on their place. Three subtiles take a third of a second; round and round the spot, none ended on it and
+        // each took 2.6 s with a pack about them, run3965 00:00:11, 00:02:52, 00:04:02.)
+        var shortStep = within == 0;
+        var deadline = Now().AddSeconds(shortStep ? 0.6 : 2.5);
+        List<Point> seen = [start];
         HashSet<UnitId> cleared = [];
         while (Now() < deadline)
         {
             var player = _player.Player();
-            if (There(player.Position) || (player.Position != start && player.Position == stoodAt && !player.IsInAction && player.Position.DistanceTo(point) < 2))
+            if (player.Position != seen[^1])
+                seen.Add(player.Position);
+            // (Beside it is there too: the game walks on to the spot aimed at.)
+            if (There(player.Position) || (shortStep && player.Position != start && player.Position.DistanceTo(point) < 2))
                 return true;
             // Not a subtile moved in the last 0.4 s of pressing (against a wall the map does not show, a monster in the way):
             // given up, not pressed for the whole 2.5 s (4.5 s stood "round the wall" in a fight, twice over).
@@ -361,7 +366,9 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             await _clock.UntilAsync(() => There(_player.Player().Position), TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
         }
 
-        return _player.Player().Position.DistanceTo(point) < start.DistanceTo(point) - 2;
+        if (shortStep)
+            Log(_logger, $"The short step to {point} did not get there: from {string.Join(" to ", seen)}, their mode {_player.Player().Mode}.");
+        return _player.Player().Position.DistanceTo(point) < start.DistanceTo(point) - (shortStep ? 0 : 2);
     }
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;

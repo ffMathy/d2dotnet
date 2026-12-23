@@ -96,6 +96,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(["attack 2"], attack.Attacks);
     }
 
+    // (Ten Venom Lords about them, 5.3 s of steps for a shot at one and not a hammer thrown: run3965 00:02:50, 24 December 2026.)
+    [Fact]
+    public async Task With_several_on_the_hammers_way_they_are_thrown_from_there_whoever_the_target_is()
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var attack = new KeptAttack();
+        var tactic = new PressingAttacker(f.Monsters, attack, f.Clock) { Profiles = hammers };
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        var target = Foe(1, new Point(x + 5, y + 5));
+        f.World.Monsters.AddRange([target, Foe(2, new Point(x - 2, y)), Foe(3, new Point(x + 3, y - 3)), Foe(4, new Point(x + 1, y + 3))]);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(["attack 2"], attack.Attacks);
+    }
+
     // (Diablo's Bone Prison: run3877 22:03:18, 22 December 2026.)
     [Fact]
     public async Task Shut_in_by_a_bone_prison_its_nearest_piece_is_broken_and_none_of_it_is_an_enemy()
