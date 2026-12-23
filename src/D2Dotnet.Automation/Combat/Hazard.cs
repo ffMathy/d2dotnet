@@ -36,6 +36,12 @@ internal sealed record Hazard(string Name, Point At, int Reach, HazardWords Word
     /// </summary>
     public int Sight { get; init; }
 
+    /// <summary>Where it comes next, for a stream a monster breathes (<see cref="MissileHazardKind.Sweeping"/>): on from it, away from the breather.</summary>
+    public IReadOnlyList<Point> Ahead { get; init; } = [];
+
+    /// <summary>True for a stream a monster breathes: over in a second, and aimed anew at the next one.</summary>
+    public bool Sweeps { get; init; }
+
     // What InFire counts as in it.
     private const int Flame = 3;
 
@@ -45,6 +51,8 @@ internal sealed record Hazard(string Name, Point At, int Reach, HazardWords Word
     public IEnumerable<Point> Cover()
     {
         yield return At;
+        foreach (var next in Ahead)
+            yield return next;
         for (var ring = Reach - Flame; ring > 0; ring -= Flame)
         {
             var points = ring <= Flame ? 8 : 12;
@@ -89,8 +97,43 @@ internal sealed class HazardReader
             return missile.IsGroundFire && Hurts(missile, player)
                 ? new Hazard(missile.Name ?? $"missile {missile.Class}", missile.Position, 3, HazardWords.Of(Element.Fire, MissileHazardKind.Lingering)) { PerStep = Unknown } : null;
         return Table.Find(name) is { } hazard && Matters(hazard, player) && Hurts(missile, player)
-            ? new Hazard(name, missile.Position, hazard.Reach, HazardWords.Of(hazard.Element, hazard.Kind)) { PerStep = _price.PerStep(hazard, player) } : null;
+            ? new Hazard(name, missile.Position, hazard.Reach, HazardWords.Of(hazard.Element, hazard.Kind))
+            {
+                PerStep = _price.PerStep(hazard, player), Sweeps = hazard.Kind == MissileHazardKind.Sweeping,
+                Ahead = hazard.Kind == MissileHazardKind.Sweeping ? AheadOf(name, missile.Position) : [],
+            }
+            : null;
     }
+
+    // A stream's farthest reach looked at (some live on until they hit something).
+    private const int LongestStream = 25;
+
+    // How far apart the points that cover a stream's way lie: each covers 3 round it.
+    private const int StreamStep = 3;
+
+    // The rest of a stream's way: from its breather through this flame of it, to where its flames end. The breather is the nearest
+    // monster that makes such flames, one in the act of it first; none within its reach, or the flame still on them: not known.
+    // (Only the flames in the air were stepped out of, 4 steps on along the same stream, and the next flame was on them: 60 times in
+    // Osmund's fights with Venom Lords, 0.9 s in the fire each time and 350 % of their life in all; runs 3900-3922, 23 December 2026.)
+    private List<Point> AheadOf(string name, Point at)
+    {
+        var shot = _reader.Database.Missiles.Values.FirstOrDefault(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (shot is not { Velocity: > 0, Frames: > 0 } || _monsters() is not { } monsters)
+            return [];
+        var reach = Math.Min(LongestStream, CastReach.FlightOf(shot.Velocity, shot.Frames));
+        var casters = Table.MonstersOf(name);
+        var from = monsters.Enemies(at, (int)Math.Ceiling(reach)).Where(m => casters.Contains(m.Class))
+            .OrderBy(m => Breathes(m) ? 0 : 1).ThenBy(m => m.Position.DistanceTo(at)).FirstOrDefault()?.Position;
+        if (from is not { } mouth || mouth.DistanceTo(at) is not (>= 2 and var off))
+            return [];
+        var ahead = new List<Point>();
+        for (var d = off + StreamStep; d <= reach; d += StreamStep)
+            ahead.Add(new Point(mouth.X + (int)Math.Round((at.X - mouth.X) * d / off), mouth.Y + (int)Math.Round((at.Y - mouth.Y) * d / off)));
+        return ahead;
+    }
+
+    // Casting or using a skill of its own (the game's monster modes: 7 a cast, 8 to 11 its skills, 14 one of a sequence).
+    private static bool Breathes(Monster monster) => monster.Mode is 7 or 8 or 9 or 10 or 11 or 14;
 
     // How far round a hydra or a trap the character keeps off: its bolts come at them from wherever the character stands in its sight, so this does not
     // take them out of them; it keeps them from standing on it, in the thick of every one it shoots.

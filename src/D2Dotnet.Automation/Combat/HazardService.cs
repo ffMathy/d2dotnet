@@ -92,7 +92,7 @@ public sealed partial class HazardService
     /// </summary>
     public IReadOnlyList<Point> GroundFire() => Cover(Hazards(_player.Player()));
 
-    private static List<Point> Cover(IReadOnlyList<Hazard> hazards) => hazards.SelectMany(h => h.Cover()).ToList();
+    private static List<Point> Cover(IReadOnlyList<Hazard> hazards) => hazards.SelectMany(h => h.Cover()).Distinct().ToList();
 
     // (45: what a hop of theirs reaches, and the ground round where it ends. At 20 a landing beyond was chosen blind.)
     private const int SeenWithin = 45;
@@ -175,7 +175,8 @@ public sealed partial class HazardService
         if (_stepsOut.Count(s => s.From.DistanceTo(player.Position) <= 8) >= 2)
         {
             _stepsOut.Clear();
-            _through = Now() + BackAndForth;
+            // (A stream breathed at them is aimed anew each second: a shot in between, not five seconds of standing in it.)
+            _through = Now() + (under.Sweeps ? BetweenStreams : BackAndForth);
             Log($"Into {under.Words.The} again and again: on through it.");
             return false;
         }
@@ -211,6 +212,9 @@ public sealed partial class HazardService
     }
 
     private static readonly TimeSpan BackAndForth = TimeSpan.FromSeconds(5);
+
+    // How long a stream is stood in after two steps out of one: a cast's time.
+    private static readonly TimeSpan BetweenStreams = TimeSpan.FromMilliseconds(600);
 
     private readonly List<(Point From, DateTime At)> _stepsOut = [];
     private DateTime _through = DateTime.MinValue;

@@ -133,6 +133,21 @@ public sealed partial class CombatTests
         Assert.True(to.Value.X > 96); // (in sight of them, not behind the wall)
     }
 
+    // Stepped out along the stream, the next flame was on them (runs 3900-3922, 23 December 2026).
+    [GoldenTheory]
+    [InlineData(CharacterClass.Necromancer)]
+    [InlineData(CharacterClass.Barbarian)]
+    public async Task Out_of_a_stream_a_monster_breathes_the_step_is_off_its_line(CharacterClass characterClass)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f.Player, characterClass, SkillId.Zeal);
+        f.World.Monsters.Add(Foe(1, new Point(90, 100), kind: MonsterId.VenomLord));
+        f.World.Missiles.Add(Named("fetishinferno1", new Point(94, 100)));
+        Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player)); // (on its way, the first flame still 6 off)
+        var to = Assert.Single(f.Movement.Escapes);
+        Assert.True(Math.Abs(to.Y - 100) >= 4 || to.X >= 110, $"{to} is on the stream's line");
+    }
+
     [Fact]
     public async Task Put_back_into_the_same_patch_twice_the_character_goes_on_through_it()
     {

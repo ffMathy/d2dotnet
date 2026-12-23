@@ -235,7 +235,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
 - **A new game only when still needed**: with the game's menu open (the game stands still), their life is looked at once
   more before Save and Exit; when their potions have brought it back since, the menu closes and the character plays on.
 - Fire, poison and storms on the ground are walked round, never into; so are the hydras a monster raises (the Council's in
-  Travincal) and the traps, which are never fought but never stood on either. Caught by a hydra, the character steps out beyond the
+  Travincal) and the traps, which are never fought but never stood on either. A stream of fire a monster breathes
+  (a Venom Lord's, a shaman's) is stepped out of sideways, off the line it comes along. Caught by a hydra, the character steps out beyond the
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
 - **Diablo's seals on foot**: before a seal's boss and their pack come out, the character walks off the seal to their own town portal
   when one stands near, or opens one where the character waits, so that running from the pack is a trip to town and back in the same
