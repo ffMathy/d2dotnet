@@ -108,37 +108,6 @@ public sealed class WarCryBarbProfileTests
         Assert.All(new[] { Profiles.FireSorceress, Profiles.Hammerdin, Profiles.BoneNecro }, p => Assert.Equal(AreaId.LutGholein, p.Mercenary.HireIn));
     }
 
-    // ---- The Fire Rogue ----
-
-    private static Monster Rogue(MonsterId kind = MonsterId.Rogue2) => new()
-    {
-        Id = new UnitId(9),
-        Class = kind,
-        Position = new Point(100, 100),
-        Stats = new StatList([new Stat(StatId.Life, 100)]),
-    };
-
-    private static Missile Arrow(string name, string element, Point at) => new() { Id = new UnitId(50), Name = name, Element = element, Position = at };
-
-    [Fact]
-    public void A_rogue_s_kind_is_told_by_the_arrows_they_shoot()
-    {
-        Assert.True(MercenaryService.IsRogue(MercenaryKind.Act1Fire));
-        Assert.False(MercenaryService.IsRogue(MercenaryKind.Act2Defensive));
-        Assert.False(MercenaryService.IsRogue(MercenaryKind.Act2Offensive));
-        var by = new Point(102, 100);
-        Assert.True(MercenaryService.IsRogueKind(Rogue(), [Arrow("firearrow", "fire", by)], MercenaryKind.Act1Fire));
-        Assert.False(MercenaryService.IsRogueKind(Rogue(), [Arrow("coldarrow", "cold", by)], MercenaryKind.Act1Fire));
-        // Not shooting yet, a plain arrow, or arrows far from them (not theirs): not told.
-        Assert.Null(MercenaryService.IsRogueKind(Rogue(), [], MercenaryKind.Act1Fire));
-        Assert.Null(MercenaryService.IsRogueKind(Rogue(), [Arrow("arrow", "", by)], MercenaryKind.Act1Fire));
-        Assert.Null(MercenaryService.IsRogueKind(Rogue(), [Arrow("firearrow", "fire", new Point(130, 100))], MercenaryKind.Act1Fire));
-        // A burning missile that is no arrow (a monster's fire): not theirs.
-        Assert.Null(MercenaryService.IsRogueKind(Rogue(), [Arrow("firebolt", "fire", by)], MercenaryKind.Act1Fire));
-        // Another act's mercenary is not a Rogue of any kind.
-        Assert.False(MercenaryService.IsRogueKind(Rogue(MonsterId.Guard), [Arrow("firearrow", "fire", by)], MercenaryKind.Act1Fire));
-    }
-
     // ---- The respec ----
 
     [Fact]

@@ -330,6 +330,10 @@ public sealed partial class GameReader
                 // This excludes good NPCs but includes mercenaries.
                 if (IgnoredMonsters.Contains(monsterClass) && (stats.GetValue(StatId.Experience) ?? 0) <= 0)
                     continue;
+                // (A mercenary another was hired over stays in the table for minutes, alive and nowhere: taken for the one who
+                // follows, that one's death would go unseen. Run3950 20:41:20, 23 December 2026.)
+                if (position is { X: 0, Y: 0 } && (stats.GetValue(StatId.Experience) ?? 0) > 0)
+                    continue;
 
                 (isCorpse ? dead : living).Add(new Monster
                 {
@@ -350,6 +354,27 @@ public sealed partial class GameReader
         }
 
         return (NearestFirst(living, m => m.Position, origin), NearestFirst(dead, m => m.Position, origin));
+    }
+
+    /// <summary>
+    /// The skills of a monster in sight (a mercenary's: which aura, which arrows), as the game holds them for any unit; empty for
+    /// one not there, or with none.
+    /// </summary>
+    /// <param name="monster">Its id.</param>
+    public IReadOnlyDictionary<SkillId, SkillPoints> ReadSkillsOf(UnitId monster)
+    {
+        if (Source is { } source)
+            return source.Read<IReadOnlyDictionary<SkillId, SkillPoints>>("SkillsOf");
+        foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + MonsterTable)))
+        {
+            unchecked
+            {
+                if (Process.ReadUInt32(unit + 0x08) == monster.Value)
+                    return Observed("SkillsOf", Process.ReadPointer(unit + 0x100) is var list and not 0 ? ReadSkills(list) : System.Collections.Frozen.FrozenDictionary<SkillId, SkillPoints>.Empty);
+            }
+        }
+
+        return System.Collections.Frozen.FrozenDictionary<SkillId, SkillPoints>.Empty;
     }
 
     // The unit data's type flag.

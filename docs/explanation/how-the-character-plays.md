@@ -53,7 +53,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **The mercenary the build plans**: one of another act or another kind is swapped at a town visit once the gold covers the
   new one's price, a first resurrection and the next potions, 10,000 at most. The old one's gear
   comes off first and the new one wears it. A mercenary under two thirds of the character's level is swapped the same
-  way, in Act 1 too. One brought back in town is given what waited for them in the stash.
+  way, in Act 1 too. Which kind one is shows in their own skills the moment they are hired: not the one wanted, and the
+  hireling's next is taken at once, up to four and while the gold lasts. One brought back in town is given what waited for them in the stash.
 - **A barrel in the way**, such as one behind a narrow door, is broken as soon as the character walks against it.
 - **Monsters none of their skills hurts**, standing in the way with the mercenary dead: the character goes to town and brings the
   mercenary back, once in ten minutes at most and when the gold is there, and leaves those monsters to them.

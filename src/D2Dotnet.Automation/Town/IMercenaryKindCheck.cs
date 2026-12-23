@@ -13,6 +13,6 @@ namespace D2Dotnet.Automation.Town;
 /// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="IMercenaryKindCheck"/></example>
 public interface IMercenaryKindCheck
 {
-    /// <summary>Out of town, with the mercenary beside them for a while: whether they are of the class's kind (cheap; called often).</summary>
+    /// <summary>Whether the mercenary is of the class's kind (cheap; called often).</summary>
     void CheckMercenaryKind();
 }

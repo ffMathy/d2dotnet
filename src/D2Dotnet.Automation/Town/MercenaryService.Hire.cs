@@ -117,13 +117,14 @@ public sealed partial class MercenaryService
         // (Except one of another act's hirelings: their helm and armour come off first, and the new one wears them again; kept
         // for their gear, Sereth's Act 1 Rogue followed them through Act 2 and died at every try for Radament, 20 December 2026.)
         var otherAct = hired && HirelingOf(kind) is { } wanted
-                       && _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is { } follows && follows.Class != wanted;
+                       && Living() is { } follows && follows.Class != wanted;
+        CheckMercenaryKind();
         // (A geared one of the wrong kind of their plan's own hirelings too, their gear taken off first and worn again by the next:
         // Sereth's Act 2 Guard was a Defiance one, never swapped for their plan's Blessed Aim as they wore gear, while their attack
         // rating of 81 at level 26 missed the Chaos Sanctuary's monsters; "not Act2Offensive (states Defiance ...)" four times,
         // run3763-3765, 21 December 2026. The guides' Act 2 mercenary for a bow or javelin Amazon: Icy Veins' Bowazon,
         // Blessed Aim or Might; maxroll.gg's Amazon levelling guide.)
-        var wrongKind = geared && HirelingOf(kind) is not null && !IsRogue(kind);
+        var wrongKind = geared && HirelingOf(kind) is not null;
         var swap = hired && KnownKind() == false && (!geared || otherAct || wrongKind) && State.NextHireEntry < 4 && total >= SwapGold() && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
         // (One far below the character is swapped too, in whatever town has a hireling before their plan's act is reached: Aldren's Rogue,
         // the reward of Blood Raven's quest, was level 2 with 26 life in Jail Level 3, dead within a minute of each of a dozen
@@ -185,6 +186,7 @@ public sealed partial class MercenaryService
         if (swap && geared && !await StripMercenaryAsync(ui, cancellationToken).ConfigureAwait(false))
             return mercenaryWantsGold;
 
+        var again = false;
         var home = _roles.Town;
         if (Hireling(home) is null && !_waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act))
         {
@@ -272,7 +274,8 @@ public sealed partial class MercenaryService
             await _roles.Bus.InvokeAsync(new WithdrawGold(), cancellationToken).ConfigureAwait(false);
 
             var goldBefore = _shops.Purse();
-            // One hire: the list's next entry (the first for one that died unbought); its kind judged in the field.
+            var before = Living()?.Id;
+            // One hire: the list's next entry (the first for one that died unbought); their kind judged as they stand there.
             var entry = swap && !outgrown ? State.NextHireEntry : 0;
             if (await _shops.ChooseOptionByKeysAsync(hirer, ListOpen, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
@@ -291,15 +294,21 @@ public sealed partial class MercenaryService
             // moment after, as at a resurrection.)
             if (swap)
                 await WaitAsync(() => _shops.Purse() < goldBefore, 1, cancellationToken).ConfigureAwait(false);
-            if (Hired() && (!swap || _shops.Purse() < goldBefore))
+            if (await WaitAsync(() => Living() is { } now && now.Id != before, 1, cancellationToken).ConfigureAwait(false) && (!swap || _shops.Purse() < goldBefore))
             {
                 State.NextHireEntry = entry + 1;
                 State.MercenaryDead = false;
-                (State.RightMercenaryKind, State.MercenaryBesideSince) = (null, DateTime.MaxValue);
+                State.RightMercenaryKind = null;
                 RememberKind(null);
-                Log(_logger, $"Hired a mercenary at {hirer} (the list's entry {entry + 1}) for {goldBefore - _shops.Purse():N0} gold; whether they are {kind} shows out of town.");
+                Log(_logger, $"Hired a mercenary at {hirer} (the list's entry {entry + 1}) for {goldBefore - _shops.Purse():N0} gold.");
                 _roles.Proof.Proof("hired a mercenary");
                 MercenaryBought();
+                await WaitAsync(() =>
+                {
+                    CheckMercenaryKind();
+                    return State.RightMercenaryKind is not null;
+                }, 1, cancellationToken).ConfigureAwait(false);
+                again = State.RightMercenaryKind == false;
             }
             else
             {
@@ -315,6 +324,7 @@ public sealed partial class MercenaryService
                 await _roles.Bus.InvokeAsync(new Navigation.TravelTo(home), cancellationToken).ConfigureAwait(false);
         }
 
-        return mercenaryWantsGold;
+        // Not of the kind: the list's next one at once, while they still wear nothing (up to four tries, and the gold for it).
+        return again ? await SeeToMercenary(ui, cancellationToken).ConfigureAwait(false) : mercenaryWantsGold;
     }
 }

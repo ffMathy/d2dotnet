@@ -110,7 +110,7 @@ public sealed class MercsProbe : LiveProbeCommand
         var (reader, output) = (game.Reader, context.Output);
         // Every hireling-class monster the reader lists, and who owns the items worn by someone other than the player.
         foreach (var m in reader.ReadMonsters().Where(m => m.IsMercenary))
-            output.WriteLine($"Hireling {m.Class} id {m.Id.Value} at {m.Position}: life {m.GetStat(StatId.Life)}, level {m.GetStat(StatId.Level)}, experience {m.GetStat(StatId.Experience)}");
+            output.WriteLine($"Hireling {m.Class} id {m.Id.Value} at {m.Position}: life {m.GetStat(StatId.Life)}, level {m.GetStat(StatId.Level)}, experience {m.GetStat(StatId.Experience)}, skills {string.Join(", ", reader.ReadSkillsOf(m.Id).Select(s => $"{s.Key} {s.Value.Level}"))}");
         var mainId = game.Player().Id.Value;
         foreach (var u in reader.ReadItemUnits().Where(u => u.Where == 1 && u.Owner != mainId))
             output.WriteLine($"Worn by {u.Owner}: {u}");

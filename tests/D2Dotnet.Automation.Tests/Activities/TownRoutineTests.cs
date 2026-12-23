@@ -274,7 +274,6 @@ public sealed class TownRoutineTests
         var visit = await routine.RunAsync(new TownVisitProfile("test", [new("A")]));
         Assert.Same(state, routine.State);
         Assert.Same(state, visit.State);
-        Assert.Equal(DateTime.MaxValue, new TownVisitState().MercenaryBesideSince);
     }
 
     // ---- The default profiles: TownChores.Run's order ----

@@ -91,7 +91,11 @@ public sealed partial class StashService
         var player = _roles.Player.Player();
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var mercenary = Mercenary();
-        var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        // (With what the bag carries that they can wear: taken off the one before at a swap, worn by the new one a step later. A Studded
+        // Leather was taken from the stash "of use now" beside their own Hard Leather in the bag, and put back, at every hire;
+        // run3949 20:28:56, 23 December 2026.)
+        var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary
+            || (i.Location == ItemLocation.Inventory && mercenary is not null && _items.IsMercenaryUpgrade(i, mercenary, []))).ToList();
         var stashed = inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && (IsOwnKeep(i) || Wishes?.For(i) is { Kind: WishKind.Gear or WishKind.MercenaryGear })).ToList();
         if (!_summarized)
         {

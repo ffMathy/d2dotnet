@@ -47,11 +47,8 @@ namespace D2Dotnet.Automation.Town;
 /// </remarks>
 public class MercenaryState
 {
-    /// <summary>What the field showed of the mercenary's kind (null: not looked at yet since they were hired or brought back).</summary>
+    /// <summary>Whether the mercenary is of the kind wanted, by their skills (null: not looked at yet since they were hired or brought back).</summary>
     public bool? RightMercenaryKind { get; set; }
-
-    /// <summary>Since when the mercenary stands beside them (<see cref="DateTime.MaxValue"/>: not beside them).</summary>
-    public DateTime MercenaryBesideSince { get; set; } = DateTime.MaxValue;
 
     /// <summary>The next entry of Greiz's list to hire when the kind was wrong, and how many were tried (at most four).</summary>
     public int NextHireEntry { get; set; }
@@ -219,43 +216,6 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// <summary>The kind of mercenary their class's profile takes on <paramref name="difficulty"/>.</summary>
     public MercenaryKind KindFor(CharacterClass characterClass, Difficulty difficulty) => _profiles.For(characterClass).Mercenary.For(difficulty);
 
-    /// <summary>
-    /// A Rogue's kind (Act 1: Fire Arrow or Cold Arrow) by the arrows they shoot: true when one of their element flies by them
-    /// (within <paramref name="within"/>), false when one of the other's does, null when neither does (not shooting yet).
-    /// Not a Rogue: false (another act's mercenary is not of an Act 1 kind). (Stage 46 of the architecture's migration: a Rogue puts
-    /// no aura on them, so <see cref="IsKind"/> cannot tell; their own arrows are not theirs to count, a Barbarian shoots none.)
-    /// </summary>
-    public static bool? IsRogueKind(Monster mercenary, IEnumerable<Missile> missiles, MercenaryKind kind, double within = 5)
-    {
-        ArgumentNullException.ThrowIfNull(mercenary);
-        ArgumentNullException.ThrowIfNull(missiles);
-        if (mercenary.Class != MonsterId.Rogue2)
-            return false;
-        var wanted = kind == MercenaryKind.Act1Fire ? "fire" : "cold";
-        foreach (var missile in missiles)
-        {
-            if (missile.Position.DistanceTo(mercenary.Position) > within || missile.Name is not { } name
-                || !name.Contains("arrow", StringComparison.OrdinalIgnoreCase))
-                continue;
-            if (missile.Element.Equals(wanted, StringComparison.OrdinalIgnoreCase))
-                return true;
-            if (missile.Element.Equals("fire", StringComparison.OrdinalIgnoreCase) || missile.Element.Equals("cold", StringComparison.OrdinalIgnoreCase))
-                return false;
-        }
-
-        return null;
-    }
-
-    // Not an arrow that may be another's: an Amazon's own, or that of an archer near who shoots the same (monstats.txt).
-    internal static bool MayBeTheir(Missile missile, MainPlayer player, MissileHazards table, IEnumerable<Monster> monsters)
-    {
-        if (missile.Name is not { } name)
-            return false;
-        return !table.ClassSkillsOf(name).Any(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0)
-               && table.MonstersOf(name) is var archers
-               && !monsters.Any(m => !m.IsMercenary && archers.Contains(m.Class) && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(missile.Position) <= 40);
-    }
-
     /// <summary>The hireling's class of <paramref name="kind"/>: a Rogue for Act 1's, a Desert Guard for Act 2's.</summary>
     public static MonsterId? HirelingOf(MercenaryKind kind) => kind switch
     {
@@ -264,27 +224,29 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         _ => null,
     };
 
-    /// <summary>True for a kind hired in Act 1 (a Rogue), whose kind shows in their arrows, not in an aura.</summary>
-    public static bool IsRogue(MercenaryKind kind) => kind == MercenaryKind.Act1Fire;
-
-    // True when the mercenary by them is of the kind: by the aura state it puts on them (Holy Freeze puts none on them:
-    // then neither of the Nightmare guard's others, Might or Thorns). Only out of town: auras do nothing in town (four
-    // were hired in a row there, each "not of the kind", none with any aura).
-    /// <summary>True when the auras on them say the mercenary beside them is of <paramref name="kind"/> on <paramref name="difficulty"/>.</summary>
-    public static bool IsKind(MainPlayer player, MercenaryKind kind, Difficulty difficulty)
+    /// <summary>
+    /// Whether a mercenary with <paramref name="skills"/> (<see cref="GameReader.ReadSkillsOf"/>) is of <paramref name="kind"/> on
+    /// <paramref name="difficulty"/>: they have its aura, or its arrows. Null: no skills read of them yet.
+    /// </summary>
+    // (By the auras on the character before, out of town: Aldren still carried the Defiance of their first guard after that one was
+    // gone, and two guards with Blessed Aim after it, 455 and 507 gold, were judged Defiance ones; run3949 20:36:00, 23 December 2026.
+    // A Rogue was judged by the arrows that flew beside them.)
+    public static bool? IsKind(IReadOnlyDictionary<SkillId, SkillPoints> skills, MercenaryKind kind, Difficulty difficulty)
     {
-        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(skills);
         var nightmare = difficulty == Difficulty.Nightmare;
-        return kind switch
+        var theirs = kind switch
         {
-            MercenaryKind.Act2Defensive => nightmare ? !player.HasState(StateId.Might) && !player.HasState(StateId.Thorns) : player.HasState(StateId.Defiance),
-            _ => player.HasState(nightmare ? StateId.Might : StateId.BlessedAim),
+            MercenaryKind.Act1Fire => SkillId.FireArrow,
+            MercenaryKind.Act2Defensive => nightmare ? SkillId.HolyFreeze : SkillId.Defiance,
+            _ => nightmare ? SkillId.Might : SkillId.BlessedAim,
         };
+        return skills.Count == 0 ? null : skills.ContainsKey(theirs);
     }
 
     /// <summary>
-    /// Out of town, with the mercenary beside them (within 6) for two seconds: whether they are of the class's kind, read
-    /// from their aura states and kept until the next hire (the town visit swaps a wrong one). Cheap; called often.
+    /// Whether the mercenary is of the class's kind, read from their own skills, in town too, and kept until the next hire (the town
+    /// visit swaps a wrong one). Cheap; called often.
     /// </summary>
     public void CheckMercenaryKind()
     {
@@ -300,53 +262,21 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             return;
         }
 
-        if (_reader.ReadMainPlayer() is not { } player || player.Area.IsTown())
+        if (!Hired() || Living() is not { } them)
             return;
-        Hired();
-        if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= 6)
-            is not { } beside)
-        {
-            State.MercenaryBesideSince = DateTime.MaxValue;
+        var kind = KindFor(_roles.Player.Player().Class, _roles.Act.Act.Difficulty);
+        var skills = _reader.ReadSkillsOf(them.Id);
+        // Another act's hireling is not of the kind, whatever their skills: by their class (monstats' hireling rows).
+        if ((HirelingOf(kind) is { } hireling && them.Class != hireling ? false : IsKind(skills, kind, _roles.Act.Act.Difficulty)) is not { } right)
             return;
-        }
-
-        if (State.MercenaryBesideSince == DateTime.MaxValue)
-            State.MercenaryBesideSince = UtcNow;
-        if (UtcNow - State.MercenaryBesideSince < TimeSpan.FromSeconds(2))
-            return;
-        var kind = KindFor(player.Class, _roles.Act.Act.Difficulty);
-        // Another act's hireling is not of the kind, whatever their aura: by their class (monstats' hireling rows). (A Rogue puts no
-        // aura on them, so an Act 2 kind waited for one and was never judged: Sereth kept their Rogue through Act 2, and they died
-        // at every try for Radament, run3736-3740, 20 December 2026.)
-        if (HirelingOf(kind) is { } hireling && beside.Class != hireling)
-        {
-            RememberKind(State.RightMercenaryKind = false);
-            Log(_logger, $"The mercenary is not {kind} (a {beside.Class}, not a {hireling}): swapped at the next town visit with {SwapGold():N0} gold, their gear taken off first.");
-            return;
-        }
-
-        // (Stage 46: a Rogue by their arrows, once they shoot; not judged before.)
-        if (IsRogue(kind))
-        {
-            if (IsRogueKind(beside, _reader.ReadMissiles().Where(m => MayBeTheir(m, player, _reader.Database.MissileHazards, _reader.ReadMonsters())), kind) is not { } rogue)
-                return;
-            RememberKind(State.RightMercenaryKind = rogue);
-            Log(_logger, rogue
-                ? $"The mercenary is {kind} (their arrows are of its element)."
-                : $"The mercenary is not {kind} (a {beside.Class} whose arrows are not of its element): swapped at the next town visit only if they wear nothing.");
-            return;
-        }
-
-        // No Act 2 aura on them at all (stunned, or their aura not reached them yet: "states Stunned, Warmth, FireMastery,
-        // Alignment" judged one wrong and they were swapped, their gear lost): not judged now.
-        if (_roles.Act.Act.Difficulty != Difficulty.Nightmare
-            && !player.HasState(StateId.Defiance) && !player.HasState(StateId.Prayer) && !player.HasState(StateId.BlessedAim))
-            return;
-        RememberKind(State.RightMercenaryKind = IsKind(player, kind, _roles.Act.Act.Difficulty));
-        Log(_logger, State.RightMercenaryKind.Value
-            ? $"The mercenary is {kind} (states {string.Join(", ", player.States)})."
-            : $"The mercenary is not {kind} (states {string.Join(", ", player.States)}): swapped at the next town visit with {SwapGold():N0} gold, their gear taken off first.");
+        RememberKind(State.RightMercenaryKind = right);
+        Log(_logger, right
+            ? $"The mercenary is {kind} (a {them.Class} with {string.Join(", ", skills.Keys)})."
+            : $"The mercenary is not {kind} (a {them.Class} with {string.Join(", ", skills.Keys)}): swapped at a town visit with {SwapGold():N0} gold, their gear taken off first.");
     }
+
+    // The mercenary who follows them, the nearest first (one left behind by a swap is in the game's memory a while longer).
+    private Monster? Living() => _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
 
     // ---- The hire ----
 
@@ -397,7 +327,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                     // showing 30,279 then 7,599 gold, 22,680 paid. Waited for, a second at most, for the log.)
                     await WaitAsync(() => GoldService.WithinReach(_reader.ReadInventory()) != before, 1, cancellationToken).ConfigureAwait(false);
                     var paid = before - GoldService.WithinReach(_reader.ReadInventory());
-                    (State.RightMercenaryKind, State.MercenaryBesideSince) = (null, DateTime.MaxValue);
+                    State.RightMercenaryKind = null;
                     (State.MercenaryDead, State.MercenaryDiedAt) = (false, null);
                     Deaths?.BroughtBack(_roles.Player.Player().Name, _roles.Act.Act.Difficulty, UtcNow);
                     Log(_logger, $"Resurrected the mercenary at {reviver}, with its gear, for {paid} gold (the menu's row {row + 1}).");
@@ -590,7 +520,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     private bool Hired()
     {
-        if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is not { } them)
+        if (Living() is not { } them)
             return false;
         if (them.GetStat(StatId.Level) is > 0 and var level)
             State.LastLevel = level;
@@ -663,7 +593,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // with No selected: Up to Yes, Return.
     private async Task ConfirmAsync(CancellationToken cancellationToken = default)
     {
-        var had = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0)?.Id;
+        var had = Living()?.Id;
         bool New() => _reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Id != had);
         _input.PressKey(VirtualKeys.Return);
         if (!await WaitAsync(New, 1.5, cancellationToken).ConfigureAwait(false))
@@ -717,7 +647,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     internal async Task<bool> StripMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
-        if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is not { } mercenary)
+        if (Living() is not { } mercenary)
             return false;
         _roles.Panels.ClosePanels();
         _input.Press(_keys().MercenaryScreen);
@@ -777,7 +707,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         ArgumentNullException.ThrowIfNull(ui);
         for (var round = 0; round < 4; round++)
         {
-            if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is not { } mercenary)
+            if (Living() is not { } mercenary)
                 return;
             var inventory = _reader.ReadInventory();
             var wears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();

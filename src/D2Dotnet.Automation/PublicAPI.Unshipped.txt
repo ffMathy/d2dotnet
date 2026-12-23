@@ -475,3 +475,9 @@ D2Dotnet.Automation.Navigation.BreakableStuckHandler.Order.get -> int
 D2Dotnet.Automation.Navigation.BreakableStuckHandler.TryAsync(D2Dotnet.Automation.Navigation.StuckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.StuckResolution>!
 D2Dotnet.Automation.Survival.RefillBelt.Most.get -> int
 D2Dotnet.Automation.Survival.RefillBelt.Most.init -> void
+*REMOVED*D2Dotnet.Automation.Town.MercenaryState.MercenaryBesideSince.get -> System.DateTime
+*REMOVED*D2Dotnet.Automation.Town.MercenaryState.MercenaryBesideSince.set -> void
+*REMOVED*static D2Dotnet.Automation.Town.MercenaryService.IsKind(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Automation.Characters.MercenaryKind kind, D2Dotnet.Difficulty difficulty) -> bool
+*REMOVED*static D2Dotnet.Automation.Town.MercenaryService.IsRogue(D2Dotnet.Automation.Characters.MercenaryKind kind) -> bool
+*REMOVED*static D2Dotnet.Automation.Town.MercenaryService.IsRogueKind(D2Dotnet.Game.Monster! mercenary, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Missile!>! missiles, D2Dotnet.Automation.Characters.MercenaryKind kind, double within = 5) -> bool?
+static D2Dotnet.Automation.Town.MercenaryService.IsKind(System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.SkillId, D2Dotnet.Game.SkillPoints>! skills, D2Dotnet.Automation.Characters.MercenaryKind kind, D2Dotnet.Difficulty difficulty) -> bool?

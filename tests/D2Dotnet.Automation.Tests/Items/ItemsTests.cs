@@ -515,17 +515,18 @@ public sealed class ItemsTests
             difficulty => Assert.Equal(kind, D2Dotnet.Automation.Characters.CharacterProfileProvider.Default.For(characterClass).Mercenary.For(difficulty)));
 
     [Fact]
-    public void The_guard_s_kind_is_read_from_the_auras_on_them()
+    public void The_mercenary_s_kind_is_read_from_their_own_skills()
     {
-        var defiance = new MainPlayer { States = [StateId.Defiance] };
-        var might = new MainPlayer { States = [StateId.Might] };
-        Assert.True(MercenaryService.IsKind(defiance, MercenaryKind.Act2Defensive, Difficulty.Normal));
-        Assert.False(MercenaryService.IsKind(might, MercenaryKind.Act2Defensive, Difficulty.Normal));
-        // (Holy Freeze puts none on them: in Nightmare the defensive one is neither Might nor Thorns.)
-        Assert.True(MercenaryService.IsKind(new MainPlayer(), MercenaryKind.Act2Defensive, Difficulty.Nightmare));
-        Assert.False(MercenaryService.IsKind(might, MercenaryKind.Act2Defensive, Difficulty.Nightmare));
-        Assert.True(MercenaryService.IsKind(might, MercenaryKind.Act2Offensive, Difficulty.Nightmare));
-        Assert.True(MercenaryService.IsKind(new MainPlayer { States = [StateId.BlessedAim] }, MercenaryKind.Act2Offensive, Difficulty.Hell));
+        static Dictionary<SkillId, SkillPoints> With(params SkillId[] skills) => skills.ToDictionary(s => s, _ => default(SkillPoints)!);
+        Assert.True(MercenaryService.IsKind(With(SkillId.Jab, SkillId.BlessedAim), MercenaryKind.Act2Offensive, Difficulty.Normal));
+        Assert.False(MercenaryService.IsKind(With(SkillId.Jab, SkillId.Defiance), MercenaryKind.Act2Offensive, Difficulty.Normal));
+        Assert.True(MercenaryService.IsKind(With(SkillId.Jab, SkillId.Defiance), MercenaryKind.Act2Defensive, Difficulty.Hell));
+        Assert.True(MercenaryService.IsKind(With(SkillId.Jab, SkillId.HolyFreeze), MercenaryKind.Act2Defensive, Difficulty.Nightmare));
+        Assert.True(MercenaryService.IsKind(With(SkillId.Jab, SkillId.Might), MercenaryKind.Act2Offensive, Difficulty.Nightmare));
+        Assert.True(MercenaryService.IsKind(With(SkillId.InnerSight, SkillId.FireArrow), MercenaryKind.Act1Fire, Difficulty.Normal));
+        Assert.False(MercenaryService.IsKind(With(SkillId.InnerSight, SkillId.ColdArrow), MercenaryKind.Act1Fire, Difficulty.Normal));
+        // Nothing read of them yet: not told.
+        Assert.Null(MercenaryService.IsKind(With(), MercenaryKind.Act2Offensive, Difficulty.Normal));
     }
 
     [Theory]
@@ -558,7 +559,6 @@ public sealed class ItemsTests
     public void The_routine_s_state_is_the_mercenary_s()
     {
         MercenaryState state = new D2Dotnet.Automation.Activities.TownVisitState();
-        Assert.Equal(DateTime.MaxValue, state.MercenaryBesideSince);
         Assert.Null(state.RightMercenaryKind);
         Assert.Null(state.MercenaryDead);
         Assert.True(typeof(IGameLifecycleHandler).IsAssignableFrom(typeof(MercenaryService)));

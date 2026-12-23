@@ -100,19 +100,6 @@ public sealed partial class CombatTests
     }
 
     [GoldenFact]
-    public void An_arrow_tells_the_Rogue_s_kind_only_when_no_one_else_near_shoots_the_same()
-    {
-        var f = new Fixture(GoldenGame.Install!.Data);
-        var table = GoldenGame.Install!.Data.MissileHazards;
-        var arrow = Named("coldarrow", Here);
-        var archer = Foe(1, new Point(110, 100), kind: table.MonstersOf("coldarrow").First());
-        var barbarian = With(f.Player, CharacterClass.Barbarian, SkillId.WarCry);
-        Assert.True(MercenaryService.MayBeTheir(arrow, barbarian, table, []));
-        Assert.False(MercenaryService.MayBeTheir(arrow, barbarian, table, [archer]));
-        Assert.False(MercenaryService.MayBeTheir(arrow, With(f.Player, CharacterClass.Amazon, SkillId.ColdArrow), table, []));
-    }
-
-    [GoldenFact]
     public void A_patch_that_is_nothing_to_them_is_left()
     {
         var f = new Fixture(GoldenGame.Install!.Data);

@@ -8,3 +8,4 @@ D2Dotnet.Game.GearNeeds.AttacksWith.get -> System.Func<D2Dotnet.Game.Item!, bool
 D2Dotnet.Game.GearNeeds.AttacksWith.init -> void
 D2Dotnet.Data.SkillDamage.Strikes(D2Dotnet.Game.SkillId skill, int level) -> int
 D2Dotnet.Data.SkillDamage.WeaponPercent(D2Dotnet.Game.SkillId skill, int level, System.Func<D2Dotnet.Game.SkillId, int>! points) -> int
+D2Dotnet.Memory.GameReader.ReadSkillsOf(D2Dotnet.Game.UnitId monster) -> System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.SkillId, D2Dotnet.Game.SkillPoints>!
