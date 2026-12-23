@@ -670,7 +670,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         }
 
         // No table for the class, or nothing of it usable: the right skill when it is an attack that can be paid for.
-        return player.RightSkill is not (SkillId.AttackSkill or SkillId.None) && _mana.CanCast(player, player.RightSkill, false)
+        // (An attack by the skill's own row: a new Necromancer's right button holds their wand's Raise Skeleton, cast at Zombies and Fallen
+        // for a minute and a half, not one hurt, run3890 06:55:33-06:57:16, 23 December 2026; without one, the wand is swung.)
+        return player.RightSkill is not (SkillId.AttackSkill or SkillId.None)
+            && _reader.Database.SkillTraits.Find(player.RightSkill) is not { Attacks: false } && _mana.CanCast(player, player.RightSkill, false)
             ? player.RightSkill
             : null;
     }

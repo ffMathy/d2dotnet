@@ -148,6 +148,19 @@ public sealed partial class FightEngineTests
         { Damage = new(() => new SkillDamage(f.Data)) };
     }
 
+    // (A new Necromancer's wand gives Raise Skeleton, which hurts nothing: the wand is swung instead, run3890, 23 December 2026.)
+    [GoldenTheory]
+    [InlineData(SkillId.RaiseSkeleton, true)]
+    [InlineData(SkillId.FireBolt, false)]
+    public void Without_a_skill_of_the_build_the_right_button_is_used_only_for_an_attack(SkillId right, bool swings)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (right, 1)) with { RightSkill = right };
+        var attack = new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), new Clicks(),
+            f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: new CharacterProfileProvider([Profiles.BoneNecro]));
+        Assert.Equal(swings, attack.Melees(f.Roles.Character, Resisting(1, new Point(103, 100), 0, 0)));
+    }
+
     [GoldenTheory]
     [InlineData(100, 20, SkillId.FrozenOrb)] // a Doom Knight
     [InlineData(80, 0, SkillId.FrozenOrb)] // a Venom Lord: hurt by both, far more by the cold

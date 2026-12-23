@@ -94,6 +94,12 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
     /// </summary>
     public bool Held { get; init; }
 
+    /// <summary>
+    /// True when cast or swung at a monster it hurts it: damage of its own or the weapon's, and neither a summon, a passive, an aura, a
+    /// skill for a corpse nor one for an ally (Fire Bolt and Zeal; not Raise Skeleton, Amplify Damage or Enchant).
+    /// </summary>
+    public bool Attacks { get; init; }
+
     /// <summary>The mana the game asks before it starts one that is held (skills.txt's <c>startmana</c>); 0 for most skills.</summary>
     public int StartMana { get; init; }
 
@@ -162,6 +168,10 @@ public sealed partial class SkillTraits
         var delay = skills.FindColumn("localdelay", "delay");
         var repeat = skills.GetColumnIndex("repeat");
         var startMana = skills.GetColumnIndex("startmana");
+        // (What hurts, and what makes a skill none for a monster whatever its numbers say: Enchant's are the ally's.)
+        var damage = new[] { "EMin", "MinDam", "SrcDam" }.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
+        var elsewhere = new[] { "summon", "aura", "passive", "TargetCorpse", "TargetAlly", "TargetPet" }.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
+        bool Set(int row, int column) => skills.GetString(row, column) is { Length: > 0 } text && text != "0";
         var missileColumns = SkillMissileColumns.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
         var synergyColumns = SynergyColumns.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
         var synergies = new List<(SkillId Skill, string[] Names)>();
@@ -186,6 +196,7 @@ public sealed partial class SkillTraits
                 NeedsLine = line >= 0 && skills.GetInt32(row, line) > 0,
                 Cooldown = TimeSpan.FromMilliseconds(40 * (delay >= 0 && !skills.IsEmpty(row, delay) ? skills.GetInt32(row, delay) : 0)),
                 Held = repeat >= 0 && skills.GetInt32(row, repeat) > 0,
+                Attacks = damage.Any(c => Set(row, c)) && !elsewhere.Any(c => Set(row, c)),
                 StartMana = startMana >= 0 ? skills.GetInt32(row, startMana) : 0,
                 Spray = rows.Select(missiles.SprayOf).FirstOrDefault(s => s is not null),
                 MissileVelocity = flier?.Velocity ?? 0,

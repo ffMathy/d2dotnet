@@ -28,6 +28,17 @@ public sealed class SkillTraitsTests
         }
     }
 
+    // (A new Necromancer cast their wand's Raise Skeleton at Zombies, run3890, 23 December 2026.)
+    [GoldenFact]
+    public void Attacks_IsWhatHurtsAMonsterItIsCastAt()
+    {
+        SkillId[] none = [SkillId.RaiseSkeleton, SkillId.ClayGolem, SkillId.AmplifyDamage, SkillId.IronMaiden, SkillId.BoneArmor, SkillId.CorpseExplosion,
+            SkillId.Enchant, SkillId.HolyFire, SkillId.Teleport, SkillId.CloakOfShadows, SkillId.Unsummon];
+        SkillId[] attacks = [SkillId.Teeth, SkillId.BoneSpear, SkillId.FireBolt, SkillId.Meteor, SkillId.MagicArrow, SkillId.Zeal, SkillId.Bash, SkillId.Firestorm, SkillId.MiasmaBolt, SkillId.BlessedHammer];
+        Assert.All(none, s => Assert.False(Traits.Find(s)?.Attacks, $"{s}"));
+        Assert.All(attacks, s => Assert.True(Traits.Find(s)?.Attacks, $"{s}"));
+    }
+
     [GoldenFact]
     public void Pierces_IsCombatsPassOver()
     {
