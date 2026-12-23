@@ -9,13 +9,15 @@ using Wolverine;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// The belt's last healing potion drunk in a fight, or for a build that lives on mana the last mana potion, more in the bag: the belt is filled from the bag there and then, with
+/// The belt's last healing or rejuvenation potion drunk in a fight, or for a build that lives on mana the last mana potion, more in the bag: the belt is filled from the bag there and then, with
 /// the monsters about, rather than leaving for want of a potion.
 /// </summary>
 // (The belt is refilled on the way only with no monster within 12, and a long fight never has such a moment: a Barbarian
 // left Tal Rasha's Tombs at 35% with "no healing potion left" and 8 spare healing potions in their bag, run3694 02:14:35,
 // 20 December 2026. Mana the same: Osmund, a Necromancer, left the Countess's floor with "no mana potion left" and eight of them in
-// the bag, run3901 08:27:50, 23 December 2026. Moving a row from the bag takes some 300 to 650 ms with the inventory open; leaving brings the level back.)
+// the bag, run3901 08:27:50, 23 December 2026. And rejuvenations:
+// Aldren, a Paladin, left the palace's cellar at 32% with ten about them, the belt's two drunk and two more in the bag, run3951 21:05:51, 23 December 2026.
+// Moving a row from the bag takes some 300 to 650 ms with the inventory open; leaving brings the level back.)
 public sealed class BeltRunsDry : IFightTactic
 {
     private readonly GameReader _reader;
@@ -55,7 +57,7 @@ public sealed class BeltRunsDry : IFightTactic
         if (_time.GetUtcNow() - _last < Every)
             return TacticResult.Pass;
         var inventory = _reader.ReadInventory();
-        if (!NeedsRefill(inventory) && !(Profiles?.For(context.Player).UsesMana == true && BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Mana)))
+        if (!NeedsRefill(inventory) && !BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Rejuvenation) && !(Profiles?.For(context.Player).UsesMana == true && BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Mana)))
             return TacticResult.Pass;
         _last = _time.GetUtcNow();
         await _bus.InvokeAsync<int>(new RefillBelt { Most = Most }, cancellationToken).ConfigureAwait(false);

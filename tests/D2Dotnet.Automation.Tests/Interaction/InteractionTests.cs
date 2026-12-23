@@ -48,6 +48,20 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
+    public void In_a_fight_the_rejuvenations_in_the_bag_go_into_the_belt_once_its_own_are_drunk_and_go_first()
+    {
+        var healing = InBelt(ItemId.LightHealingPotion, ItemTypeCode.HealingPotion, 0);
+        var spare = Carried(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion, 0, 0);
+        Assert.True(BeltNeeds.RefillsFrom(new Belt { Items = [healing] }, [spare], PotionType.Rejuvenation));
+        Assert.False(BeltNeeds.RefillsFrom(new Belt { Items = [healing, InBelt(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion, 3)] }, [spare], PotionType.Rejuvenation));
+        Assert.False(BeltNeeds.RefillsFrom(new Belt { Items = [healing] }, [], PotionType.Rejuvenation));
+
+        Item[] more = [.. Enumerable.Range(1, 3).Select(x => Carried(ItemId.LightHealingPotion, ItemTypeCode.HealingPotion, x, 0))];
+        Item[] mana = [Carried(ItemId.LightManaPotion, ItemTypeCode.ManaPotion, 4, 0)];
+        Assert.Equal([spare, more[0], mana[0]], D2Dotnet.Automation.Survival.BeltRefiller.InOrder([more, mana, [spare]], room: 6, most: 3));
+    }
+
+    [Fact]
     public void A_belt_column_holds_its_kind_rejuvenations_one_of_their_own()
     {
         Assert.True(InventoryRoom.FitsColumn(Potion(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion), PotionType.Healing));

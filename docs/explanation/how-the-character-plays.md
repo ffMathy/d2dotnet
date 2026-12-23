@@ -184,6 +184,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   about it are dead; with
   less than half of it and no mana potion left, it fetches more in town first. The belt is filled from the bag at the same time, whatever
   the class, so all the potions carried are at hand when the boss comes.
+- **The belt runs dry in a fight**: with the last healing, rejuvenation or (for a build that lives on it) mana potion drunk and more in
+  the bag, up to three are moved into the belt there and then, a rejuvenation first.
 - **The golem first at a portal beside a boss**: a character with a summon that shields (the Necromancer's Clay Golem) casts it beside the
   boss before anything else on coming out of a portal there, and before opening one, so the boss strikes at it meanwhile.
 - **A town portal away from them**: with a pack or a boss round them, the character hops clear of them before the character opens a town

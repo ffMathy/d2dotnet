@@ -224,12 +224,13 @@ public sealed partial class BeltRefiller : IBeltRefill
     }
 
     // Kind by kind while all may go; one of each in turn where only a few may (else the first kind took them all, and the one
-    // that had run out stayed in the bag).
+    // that had run out stayed in the bag), a rejuvenation first: it is what saves them, and the layout names it last.
     internal static IReadOnlyList<Item> InOrder(IReadOnlyList<IReadOnlyList<Item>> kinds, int room, int most)
     {
         List<Item> all = [.. kinds.SelectMany(k => k).Take(room)];
         return all.Count <= most ? all
-            : [.. kinds.SelectMany(k => k.Select((item, turn) => (item, turn))).OrderBy(p => p.turn).Select(p => p.item).Take(most)];
+            : [.. kinds.SelectMany(k => k.Select((item, turn) => (item, turn))).OrderBy(p => p.turn)
+                .ThenBy(p => p.item.IsPotionOf(PotionType.Rejuvenation) ? 0 : 1).Select(p => p.item).Take(most)];
     }
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();
