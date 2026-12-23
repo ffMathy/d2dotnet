@@ -120,7 +120,7 @@ public static partial class AutomationServiceCollectionExtensions
         // One cast at themselves, a unit or a spot (a buff, a curse, a summon, a trap; stage 43), and a curse cast from the
         // weapon swap's charges (stage 47: the Amazon's Wand of Lower Resistance).
         services.TryAddSingleton(sp => new SkillCast(sp.Get<ISkillCaster>(), sp.Get<IScreenAim>(), sp.Get<IUnitTargeter>(), sp.Get<SkillKeyBinder>(), sp.Get<IGameInput>(),
-            sp.Get<IGameClock>()) { Aims = sp.Get<AttackAims>() });
+            sp.Get<IGameClock>()) { Aims = sp.Get<AttackAims>(), Character = sp.Get<HeartbeatPlayer>().Player });
         // Where each attack is aimed, told for the overlay's lines to their targets.
         services.TryAddSingleton(sp => new AttackAims(sp.Get<IAutomationEvents>(), () => sp.Get<GameDatabase>().SkillTraits));
         services.TryAddSingleton(sp => new WeaponSwapCast(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameInput>(), sp.Get<ISkillHotkeys>(),
@@ -225,7 +225,12 @@ public static partial class AutomationServiceCollectionExtensions
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<IGameClock>(), sp.Log<PlainBossTactic>(), sp.Get<MercenaryBossFight>())
                 { Blacklist = sp.Get<TargetBlacklist>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss() },
-        ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>()) { Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>() });
+        ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>())
+        {
+            Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>(),
+            // (A twentieth of their life gone within the last second.)
+            Struck = () => sp.Get<VitalsHistory>().HighestWithin(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime, TimeSpan.FromSeconds(1), 0) - (sp.Get<HeartbeatPlayer>().Player().LifePercent ?? 100) >= 5,
+        });
         services.TryAddRole<IBossFight, BossFighter>();
         // The one summon at the boss, the fight's tactic and the first thing done at a portal beside one (its last cast counts for both).
         services.TryAddSingleton(sp => new SummonAtTheBoss(sp.Get<GameReader>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(),

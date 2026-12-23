@@ -45,6 +45,15 @@ public sealed class SkillCast
     /// <summary>Where a cast at a unit is aimed is told through it, when it is an attack (the overlay's lines to their targets); none: not told.</summary>
     public AttackAims? Aims { get; init; }
 
+    /// <summary>
+    /// Them, read afresh: a cast waits until the action the game finishes first (the cast before it, a hit recovery) is over, since a click in it is
+    /// lost; none: clicked at once.
+    /// </summary>
+    public Func<MainPlayer>? Character { get; init; }
+
+    // The longest such action: a slow cast's or blow's some 16 frames (their end is the game's own mode; this caps a mode that never ends).
+    private static readonly TimeSpan LongestAction = GameFrames.Of(16);
+
     /// <summary>The wait after the click: a click during a cast is ignored (the attack's burst's 40 ms plus 50 ms settle).</summary>
     public static readonly TimeSpan ClickSettle = TimeSpan.FromMilliseconds(90);
 
@@ -65,6 +74,7 @@ public sealed class SkillCast
         ArgumentNullException.ThrowIfNull(player);
         if (!await SelectAsync(player, skill, cancellationToken).ConfigureAwait(false))
             return false;
+        await HandsFreeAsync(why, cancellationToken).ConfigureAwait(false);
         _aim.Aim(player.Position, spot, 0);
         _input.RightClickStandingStill();
         await _clock.DelayAsync(ClickSettle, why, cancellationToken).ConfigureAwait(false);
@@ -81,6 +91,7 @@ public sealed class SkillCast
         ArgumentNullException.ThrowIfNull(target);
         if (!await SelectAsync(player, skill, cancellationToken).ConfigureAwait(false))
             return false;
+        await HandsFreeAsync(why, cancellationToken).ConfigureAwait(false);
         var height = _aim.AimHeightFor(target);
         Aims?.Aimed(skill, target.Position);
         using (SkillTableAttack.Hold(_targeter, target))
@@ -101,6 +112,14 @@ public sealed class SkillCast
     {
         ArgumentNullException.ThrowIfNull(player);
         return SelectAsync(player, skill, cancellationToken);
+    }
+
+    // (58 times in 30 runs Bone Armor's click fell into the cast before it, 600 ms waited for an armour that never came: beside Diablo from
+    // 100 % to 66 % of their life meanwhile, and dead a second later; run3927 15:56:51, 23 December 2026.)
+    private async ValueTask HandsFreeAsync(string why, CancellationToken cancellationToken)
+    {
+        if (Character is { } character)
+            await _clock.UntilAsync(() => !character().IsInAction, LongestAction, why, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<bool> SelectAsync(MainPlayer player, SkillId skill, CancellationToken cancellationToken)

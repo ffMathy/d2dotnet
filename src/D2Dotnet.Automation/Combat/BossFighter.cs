@@ -111,9 +111,12 @@ public sealed class BossFighter : IBossFight
         // Not without their mercenary, when they can be brought back: to town first, and back to the boss after.
         if (!_player.Player().Area.IsTown() && Mercenary?.BringBackBeforeBoss() is { } why)
             throw new NeedTownException($"{why}; {name} is next");
-        if (_buffs is not null)
+        // (Struck already, back through the portal beside a boss who waited there: the fight's own rules at once, which step out of what strikes
+        // first and put on the armour and the golem as they go. Readied under Diablo's lightning, Osmund died; run3927 15:56:51, 23 December 2026.)
+        var struck = Struck?.Invoke() == true;
+        if (_buffs is not null && !struck)
             await _buffs.KeepUpAsync(BuffMoment.BeforeBoss, cancellationToken).ConfigureAwait(false);
-        if (_summons is not null)
+        if (_summons is not null && !struck)
             await _summons.MaintainAsync(BuffMoment.BeforeBoss, cancellationToken).ConfigureAwait(false);
         var context = new BossContext(isBoss, name, _player.Player());
         if (For(context) is not { } tactic)
@@ -127,6 +130,9 @@ public sealed class BossFighter : IBossFight
 
     /// <summary>Their mercenary, brought back from town before a boss when they are dead (none: fought without asking).</summary>
     public D2Dotnet.Automation.Town.MercenaryService? Mercenary { get; init; }
+
+    /// <summary>Whether the character is being struck now: the fight begins without getting ready first (none: always ready first).</summary>
+    public Func<bool>? Struck { get; init; }
 
     private StepScope? _steps;
 }

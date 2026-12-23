@@ -805,12 +805,46 @@ public sealed partial class FightEngineTests
         Assert.Equal<IBossTactic>([portal, plain], fighter.Tactics);
         Assert.True((await fighter.FightAsync(m => m.Class == MonsterId.Andariel, "Andariel")));
         Assert.Equal(["plain"], asked);
+        // Ready first, unless the character is struck already.
+        var readied = new Readied();
+        foreach (var struck in new[] { false, true })
+            Assert.True(await new BossFighter(f.Roles.Heart, [plain], readied) { Struck = () => struck }.FightAsync(m => m.Class == MonsterId.Andariel, "Andariel"));
+        Assert.Equal(1, readied.Times);
         // In an act boss's level, the town portal first.
         var real = new PortalFirstBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, Uninitialized<TownPortalService>(),
             new HashSet<AreaId> { AreaId.CatacombsLevel4 }, f.Clock);
         Assert.False(real.CanUse(new BossContext(_ => true, "Andariel", f.Roles.Character)));
         Assert.True(real.CanUse(new BossContext(_ => true, "Andariel", f.Roles.Character with { Area = AreaId.CatacombsLevel4 })));
         Assert.True(real.Priority > new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, f.Clock).Priority);
+    }
+
+    private sealed class Readied : IBuffStrategy
+    {
+        public int Times { get; private set; }
+
+        public bool Wants(MainPlayer player) => true;
+
+        public Task KeepUpAsync(BuffMoment moment, CancellationToken cancellationToken = default)
+        {
+            Times++;
+            return Task.CompletedTask;
+        }
+    }
+
+    // (Bone Armor's click lost in the cast before it, 58 times in 30 runs; 23 December 2026.)
+    [Fact]
+    public async Task A_cast_waits_for_the_one_before_it_to_be_over()
+    {
+        var f = new Fixture();
+        var modes = new Queue<uint>([10, 10, 1]);
+        var left = -1;
+        var clicks = new Clicks { OnCast = () => left = modes.Count };
+        var cast = new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), clicks, f.Clock)
+        {
+            Character = () => f.Roles.Character with { Mode = modes.Dequeue() },
+        };
+        Assert.True(await cast.AtSelfAsync(f.Roles.Character, SkillId.BoneArmor, "a test"));
+        Assert.Equal(0, left);
     }
 
     [Fact]

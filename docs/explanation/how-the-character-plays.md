@@ -168,6 +168,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   clear ground; and back over ground the character has already been over before new ground.
 - **A portal standing for the long fights**: at each act boss, at the High Council and in the Plains of Despair, where Izual is, the
   character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
+- **Ready before a boss, unless struck already**: the character puts on their buffs and calls their summons before a boss. Back through the
+  portal beside one who strikes at once, the fight starts at once instead: first out of the blow, the armour and the golem as it goes.
 - **Armour that soaks blows is renewed**: Bone Armor and Cyclone Armor are cast anew when less than half of what they soak is
   left (on the way and before a boss), and in a fight as soon as nothing is left of them.
 - **Mana before a boss**: a build that lives on mana fills up before going down to Duriel, or beside one of Diablo's seals that calls a boss, once all
