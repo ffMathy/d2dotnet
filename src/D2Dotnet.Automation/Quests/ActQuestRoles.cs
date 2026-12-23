@@ -154,6 +154,9 @@ public sealed class ActQuestRoles
     /// <summary>The ground a fight holds (the moat's far side): the one the fight's tactics ask.</summary>
     public D2Dotnet.Automation.Combat.HeldGround Held { get; init; } = new();
 
+    /// <summary>Where the dead lie that the character could blow up (a Necromancer's); none without the skill.</summary>
+    public Func<D2Dotnet.Game.MainPlayer, IReadOnlyList<Point>> CorpsesReady { get; init; } = static _ => [];
+
     /// <summary>What the panel says the character is doing, for a quest's own waits (no walk or fight to say it); null without one.</summary>
     public D2Dotnet.Automation.Diagnostics.IActivityReporter? Reporter { get; init; }
 

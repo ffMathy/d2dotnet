@@ -367,6 +367,18 @@ public sealed class DiabloSealsTactic : IBossTactic
         var name = bot.Player().Name;
         var portal = bot.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && o.Owner == name && o.Position.DistanceTo(at) >= OffTheSeal
                                                   && o.Position.DistanceTo(me) <= ToOwnPortal).MinBy(o => o.Position.DistanceTo(me));
+        // First of all, for a build that blows up the dead: where they lie between the character and the seal, so the first blast
+        // comes as the pack walks over them. (Osmund opened DiabloSeal1 with five dead beside it, walked away from them, and had no
+        // blast until a Venom Lord was dead, 10 s into the fight: driven out by the other seven, run3923 14:51:36, 23 December 2026.)
+        var dead = bot.Acts.CorpsesReady(bot.Player());
+        if (AmongTheDead(dead) is { } heart
+            && grid.FindPathTo(me, p => BehindTheDead(p, heart, at), maxLength: ToTheDead) is { Count: > 0 } toTheDead)
+        {
+            Log($"Off {seal} before its boss comes out on it: {toTheDead.Count - 1} steps, the dead between them and it ({dead.Count(p => p.DistanceTo(heart) <= OneBlast)} to blow up).");
+            await WaitOffTheSealAsync(toTheDead[^1], open: portal is null || portal.Position.DistanceTo(toTheDead[^1]) > OffTheSeal, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         var way = portal is not null ? grid.FindPathTo(me, p => p.DistanceTo(portal.Position) <= 2, maxLength: 2 * ToOwnPortal) : null;
         if (way is not { Count: > 1 })
             way = grid.FindPathTo(me, p => p.DistanceTo(at) >= OffTheSeal, maxLength: 2 * OffTheSeal);
@@ -375,12 +387,35 @@ public sealed class DiabloSealsTactic : IBossTactic
         Log(portal is not null && way[^1].DistanceTo(portal.Position) <= 2
             ? $"Off {seal} before its boss comes out on it: {way.Count - 1} steps back, to their town portal."
             : $"Off {seal} before its boss comes out on it: {way.Count - 1} steps back.");
-        await bot.WalkAsync(way[^1], arriveWithin: 2, until: () => SealBossInSight() is { } boss && boss.Position.DistanceTo(bot.Player().Position) < OffTheSeal / 2,
+        await WaitOffTheSealAsync(way[^1], open: portal is null, cancellationToken).ConfigureAwait(false);
+    }
+
+    // To the spot the character waits for a seal's boss at, unless the boss is on them first; there, a town portal when none stands near.
+    private async Task WaitOffTheSealAsync(Point spot, bool open, CancellationToken cancellationToken)
+    {
+        var bot = _services;
+        await bot.WalkAsync(spot, arriveWithin: 2, until: () => SealBossInSight() is { } boss && boss.Position.DistanceTo(bot.Player().Position) < OffTheSeal / 2,
             what: "away from the seal", cancellationToken: cancellationToken).ConfigureAwait(false);
         // None near: one opened where the character waits, before their pack is on them.
-        if (portal is null && (SealBossInSight() is not { } boss || boss.Position.DistanceTo(bot.Player().Position) >= OffTheSeal))
+        if (open && (SealBossInSight() is not { } boss || boss.Position.DistanceTo(bot.Player().Position) >= OffTheSeal))
             await bot.OpenPortalHereAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    // The dead with the most others in one blast of them, when enough lie there to wait behind.
+    internal static Point? AmongTheDead(IReadOnlyList<Point> dead) =>
+        dead.Count == 0 || dead.MaxBy(p => dead.Count(o => o.DistanceTo(p) <= OneBlast)) is var heart && dead.Count(o => o.DistanceTo(heart) <= OneBlast) < EnoughDead
+            ? null
+            : heart;
+
+    // A spot with the dead between it and the seal: off the seal, a few steps behind them, within a cast of them.
+    internal static bool BehindTheDead(Point spot, Point heart, Point seal) =>
+        spot.DistanceTo(seal) >= OffTheSeal && spot.DistanceTo(heart) is >= 7 and <= 13 && spot.DistanceTo(seal) >= heart.DistanceTo(seal) + 5;
+
+    // The dead counted together (about a blast's reach round one of them), and how many make a spot worth waiting behind.
+    private const int OneBlast = 8, EnoughDead = 2;
+
+    // How far the character walks to the dead: no farther than is done before the pack is out.
+    private const int ToTheDead = 40;
 
     // How far from a seal the character waits for its boss on foot: beyond a Venom Lord's reach as their pack comes out.
     private const int OffTheSeal = 14;

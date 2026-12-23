@@ -407,3 +407,6 @@ static D2Dotnet.Automation.Quests.QuestServices.WantsManaFirst(int mana, D2Dotne
 static readonly D2Dotnet.Automation.Quests.QuestServices.ManaTripEvery -> System.TimeSpan
 D2Dotnet.Automation.Quests.VisitOptions.BeforeOpening.get -> System.Func<D2Dotnet.ObjectId, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Quests.VisitOptions.BeforeOpening.init -> void
+D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Ready(D2Dotnet.Game.MainPlayer! player) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
+D2Dotnet.Automation.Quests.ActQuestRoles.CorpsesReady.get -> System.Func<D2Dotnet.Game.MainPlayer!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>!
+D2Dotnet.Automation.Quests.ActQuestRoles.CorpsesReady.init -> void

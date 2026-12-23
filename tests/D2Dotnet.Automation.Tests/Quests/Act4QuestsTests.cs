@@ -626,6 +626,22 @@ public sealed partial class Act4QuestsTests
     };
 
     [Fact]
+    public void A_seals_boss_is_waited_for_with_the_dead_between_the_character_and_the_seal()
+    {
+        var seal = new Point(100, 100);
+        // (Two dead together, one far from them: the two; one alone is no ground to wait behind.)
+        Point heart = new(110, 100);
+        Assert.Equal(heart, DiabloSealsTactic.AmongTheDead([new Point(140, 140), heart, new Point(112, 102)]));
+        Assert.Null(DiabloSealsTactic.AmongTheDead([heart]));
+        Assert.Null(DiabloSealsTactic.AmongTheDead([]));
+        // Behind them, seen from the seal; neither beside the seal nor among them nor out of a cast's reach.
+        Assert.True(DiabloSealsTactic.BehindTheDead(new Point(120, 100), heart, seal));
+        Assert.False(DiabloSealsTactic.BehindTheDead(new Point(100, 100), heart, seal));
+        Assert.False(DiabloSealsTactic.BehindTheDead(new Point(114, 100), heart, seal));
+        Assert.False(DiabloSealsTactic.BehindTheDead(new Point(130, 100), heart, seal));
+    }
+
+    [Fact]
     public void A_seal_boss_immune_to_all_the_character_casts_and_to_lightning_is_not_fought()
     {
         Assert.True(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(true, 100));

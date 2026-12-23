@@ -147,6 +147,17 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         return pick.Corpse;
     }
 
+    /// <summary>Where the dead lie that the character could still blow up near them (none for a build without the skill).</summary>
+    /// <param name="player">The character.</param>
+    public IReadOnlyList<Point> Ready(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        if (_profiles.For(player).CorpseFollowUp is not { } skill || !HasPoints(player, skill))
+            return [];
+        var used = player.Area == _usedIn ? _used : [];
+        return [.. _reader.ReadCorpses().Where(c => c.Mode == DeadMode && !used.Contains(c.Id) && !c.IsPet && !c.IsMercenary).Select(c => c.Position)];
+    }
+
     private SkillId? Usable(MainPlayer player) =>
         _profiles.For(player).CorpseFollowUp is { } skill && HasPoints(player, skill) && _mana.CanCast(player, skill, false) && _cast.CanSelect(player, skill)
             ? skill

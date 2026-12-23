@@ -240,7 +240,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
 - **Diablo's seals on foot**: before a seal's boss and their pack come out, the character walks off the seal to their own town portal
   when one stands near, or opens one where the character waits, so that running from the pack is a trip to town and back in the same
-  game, the seals still open.
+  game, the seals still open. A Necromancer with Corpse Explosion waits behind the guards already killed there, so that the pack
+  walks over their corpses and the first blast needs no new kill.
 
 ## What the character wears and keeps
 
