@@ -218,11 +218,12 @@ public sealed class DiabloSealsTactic : IBossTactic
                 continue;
             }
 
-            await _steps.MarkAsync($"getting ready for {side.Name}", cancellationToken).ConfigureAwait(false);
-            await ReadyForAsync(side, cancellationToken).ConfigureAwait(false);
             await new QuestSteps(bot, "Terror's End")
                 .VisitAllPresets(shut, async (seal, ct) =>
                 {
+                    // (Only one seen open: one never clicked was noted as open, and Diablo cannot come in that game; run3921 14:22:23.)
+                    if (bot.ReadObjects().Any(x => x.Class == seal && x.Mode == 0))
+                        throw new NavigationStuckException($"{seal} did not open.");
                     Progress.Open.Add(seal);
                     // (Nobody comes out at the seal that calls none: on at once. DiabloSeal2 was stepped off, a portal opened and its boss
                     // watched for 5 s, 37 times in the logs up to run3874, and not one came.)
@@ -242,7 +243,20 @@ public sealed class DiabloSealsTactic : IBossTactic
 
                     if (!Progress.Dead.Contains(side.Boss) && shut.Any(s => !Progress.Open.Contains(s)))
                         HealedFor(side);
-                }, new VisitOptions { CallsABossAt = at => side.Lair is { } lair ? [lair.Of(at)] : [] })
+                }, new VisitOptions
+                {
+                    CallsABossAt = at => side.Lair is { } lair ? [lair.Of(at)] : [],
+                    // (Beside the seal that calls them, not before the walk to the side: the packs on the way and round its other seal
+                    // cost mana and life of their own. The Infector of Souls was called at 30 % mana, 17 s of their fight went by with
+                    // two attacks made, and the character died; run3921 14:19:08-14:19:29, 23 December 2026.)
+                    BeforeOpening = async (seal, ct) =>
+                    {
+                        if (seal != side.Caller)
+                            return;
+                        await _steps.MarkAsync($"getting ready for {side.Name}", ct).ConfigureAwait(false);
+                        await ReadyForAsync(side, ct).ConfigureAwait(false);
+                    },
+                })
                 .RunAsync(cancellationToken).ConfigureAwait(false);
         }
 

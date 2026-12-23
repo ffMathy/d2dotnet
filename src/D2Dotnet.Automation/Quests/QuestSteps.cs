@@ -60,6 +60,9 @@ public sealed record VisitOptions
     /// monster about both is then killed before it is opened (<see cref="QuestServices.ClearBeforeCallingAsync"/>).
     /// </summary>
     public Func<Point, IReadOnlyList<Point>>? CallsABossAt { get; init; }
+
+    /// <summary>Run beside each one still shut, everything about it dead, right before it is opened; null: nothing.</summary>
+    public Func<ObjectId, CancellationToken, Task>? BeforeOpening { get; init; }
 }
 
 /// <summary>
@@ -371,24 +374,25 @@ public sealed partial class QuestSteps
         if (left.Count == 0)
             throw Fail($"{_bot.ReadPlayer()?.Area.ToString() ?? "This level"} places no {string.Join(" or ", objects.Distinct())}.");
         var level = _bot.Player().Area;
+        var crossings = 0;
         while (left.Count > 0)
         {
+            // (Over the level's edge on the way or in a fight there, after what lay there or away from a pack: the object is not there to
+            // be seen. Back in, and to it again. Run3872, 20:51:47, 22 December 2026: gold at the Chaos Sanctuary's edge, "No
+            // DiabloSeal3 in sight" in the River of Flame, and the quest's try was over. Looked at once, before the fights: driven over
+            // it a second time by five Venom Lords, the seal was taken for visited, run3921 14:22:07-14:22:23, 23 December 2026.)
+            if (_bot.Player().Area != level)
+                await _bot.TravelAsync(level, cancellationToken).ConfigureAwait(false);
             var here = _bot.Player().Position;
             var next = left.MinBy(s => here.DistanceTo(s.Spot));
             left.Remove(next);
             Log(_logger, $"{_name}: to {next.Object}.");
             await _bot.WalkAsync(next.Spot, o.ArriveWithin, what: $"the {_bot.NameOf(next.Object)}", cancellationToken: cancellationToken).ConfigureAwait(false);
-            // (Over the level's edge on the way, after what lay there or away from a pack: the walk ends at the other level, and the
-            // object is not there to be seen. Back in, and on. Run3872, 20:51:47, 22 December 2026: gold at the Chaos Sanctuary's
-            // edge, "No DiabloSeal3 in sight" in the River of Flame, and the quest's try was over.)
-            if (_bot.Player().Area != level)
-            {
-                Log(_logger, $"{_name}: over the edge into {_bot.NameOf(_bot.Player().Area)}: back for {next.Object}.");
-                await _bot.TravelAsync(level, cancellationToken).ConfigureAwait(false);
-                await _bot.WalkAsync(next.Spot, o.ArriveWithin, what: $"the {_bot.NameOf(next.Object)}", cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
-
+            if (OverTheEdge())
+                continue;
             await _bot.FightNearbyAsync(o.ClearRadius, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (OverTheEdge())
+                continue;
             // (Not in sight at all is not open: "All" over none said every seal was, and one never clicked held Diablo back, the
             // Grand Vizier never called. Run 2793.)
             bool Seen() => _bot.ReadObjects().Any(x => x.Class == next.Object);
@@ -397,6 +401,8 @@ public sealed partial class QuestSteps
             {
                 await _scope.MarkAsync($"clearing round the {_bot.NameOf(next.Object)} before it calls its boss", cancellationToken).ConfigureAwait(false);
                 await _bot.ClearBeforeCallingAsync([next.Spot, .. calls(next.Spot)], cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (OverTheEdge())
+                    continue;
             }
             if (o.Operate)
             {
@@ -404,6 +410,8 @@ public sealed partial class QuestSteps
                 bool Opened() => Seen() && _bot.ReadObjects().Where(x => x.Class == next.Object).All(x => x.Mode != 0);
                 if (!Opened())
                 {
+                    if (o.BeforeOpening is { } ready)
+                        await ready(next.Object, cancellationToken).ConfigureAwait(false);
                     await _bot.UseObjectAsync(next.Object, until: Opened, cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
                 Log(_logger, Opened() ? $"{next.Object} is open." : $"{next.Object} did not open"
@@ -415,8 +423,23 @@ public sealed partial class QuestSteps
                 await _scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
                 await atEach(next.Object, cancellationToken).ConfigureAwait(false);
             }
+
+            // On another level than the object's: it is still to be visited.
+            bool OverTheEdge()
+            {
+                if (_bot.Player().Area == level)
+                    return false;
+                if (++crossings > MostCrossings)
+                    throw Fail($"Driven out of {_bot.NameOf(level)} {crossings} times on the way to the {_bot.NameOf(next.Object)}.");
+                Log(_logger, $"{_name}: over the edge into {_bot.NameOf(_bot.Player().Area)}: back for {next.Object}.");
+                left.Add(next);
+                return true;
+            }
         }
     }
+
+    // A round of visits' ways back over the level's edge, after which it is given up.
+    private const int MostCrossings = 6;
 
     private async Task DoTransmute(IReadOnlyList<ItemId> inputs, ItemId output, CancellationToken cancellationToken)
     {

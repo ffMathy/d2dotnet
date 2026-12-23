@@ -405,3 +405,5 @@ const D2Dotnet.Automation.Quests.QuestServices.LeastManaForABoss = 50 -> int
 const D2Dotnet.Automation.Quests.QuestServices.ManaForABoss = 70 -> int
 static D2Dotnet.Automation.Quests.QuestServices.WantsManaFirst(int mana, D2Dotnet.Game.Inventory! inventory) -> bool
 static readonly D2Dotnet.Automation.Quests.QuestServices.ManaTripEvery -> System.TimeSpan
+D2Dotnet.Automation.Quests.VisitOptions.BeforeOpening.get -> System.Func<D2Dotnet.ObjectId, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Quests.VisitOptions.BeforeOpening.init -> void

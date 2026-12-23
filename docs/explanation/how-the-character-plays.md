@@ -168,7 +168,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
 - **Armour that soaks blows is renewed**: Bone Armor and Cyclone Armor are cast anew when less than half of what they soak is
   left (on the way and before a boss), and in a fight as soon as nothing is left of them.
-- **Mana before a boss**: a build that lives on mana fills up before going down to Duriel or opening one of Diablo's seals; with
+- **Mana before a boss**: a build that lives on mana fills up before going down to Duriel, or beside one of Diablo's seals that calls a boss, once all
+  about it are dead; with
   less than half of it and no mana potion left, it fetches more in town first.
 - **The golem first at a portal beside a boss**: a character with a summon that shields (the Necromancer's Clay Golem) casts it beside the
   boss before anything else on coming out of a portal there, and before opening one, so the boss strikes at it meanwhile.

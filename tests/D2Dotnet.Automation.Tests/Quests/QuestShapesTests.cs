@@ -240,6 +240,30 @@ public sealed class QuestShapesTests
         Assert.Contains("Act4TerrorsEnd: over the edge into RiverOfFlame: back for DiabloSeal1.", log.Lines);
     }
 
+    // Driven over it twice, the seal was taken for visited without having been seen (run3921, 23 December 2026).
+    [Fact]
+    public async Task VisitAllPresets_goes_back_over_the_levels_edge_each_time_and_gives_up_in_the_end()
+    {
+        var (bot, services, _) = World();
+        var level = bot.Player().Area;
+        bot.Presets[ObjectId.DiabloSeal1] = new Point(1100, 1000);
+        var crossings = 2;
+        bot.OnWalk = () =>
+        {
+            if (crossings-- > 0)
+                bot.Put("MainPlayer", bot.Player() with { Area = AreaId.RiverOfFlame });
+        };
+        var options = new VisitOptions { Operate = false, ArriveWithin = 8 };
+
+        await new QuestSteps(services, "Act4TerrorsEnd").VisitAllPresets([ObjectId.DiabloSeal1], options: options).RunAsync();
+        Assert.Equal(2, bot.Calls.Count(c => c == $"TravelTo {level}"));
+        Assert.Equal("FightNearby 30", bot.Calls[^1]);
+
+        crossings = int.MaxValue;
+        await Assert.ThrowsAsync<NavigationStuckException>(async () =>
+            await new QuestSteps(services, "Act4TerrorsEnd").VisitAllPresets([ObjectId.DiabloSeal1], options: options).RunAsync());
+    }
+
     [Fact]
     public async Task VisitAllPresets_without_operating_only_goes_there()
     {

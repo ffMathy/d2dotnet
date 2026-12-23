@@ -234,9 +234,9 @@ public sealed partial class Act4QuestsTests
         Assert.Equal(
         [
             "TravelTo ChaosSanctuary", "OpenPortalHere",
-            "TopUpMana 70", "WalkTo (1200, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal3", "FightBoss Lord De Seis", "FightNearby 30", "PickUpNearby 30",
-            "TopUpMana 70", "WalkTo (1100, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal1", "FightBoss the Infector of Souls", "FightNearby 30", "PickUpNearby 30",
-            "TopUpMana 70", "WalkTo (1300, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal5", "FightBoss the Grand Vizier of Chaos", "FightNearby 30", "PickUpNearby 30",
+            "WalkTo (1200, 1000) within 6", "FightNearby 30", "TopUpMana 70", "UseObject DiabloSeal3", "FightBoss Lord De Seis", "FightNearby 30", "PickUpNearby 30",
+            "WalkTo (1100, 1000) within 6", "FightNearby 30", "TopUpMana 70", "UseObject DiabloSeal1", "FightBoss the Infector of Souls", "FightNearby 30", "PickUpNearby 30",
+            "WalkTo (1300, 1000) within 6", "FightNearby 30", "TopUpMana 70", "UseObject DiabloSeal5", "FightBoss the Grand Vizier of Chaos", "FightNearby 30", "PickUpNearby 30",
             "Proof the seals open", "TopUpMana 70", "WalkTo (1500, 1500) within 10", "FightBoss Diablo", "Proof Diablo killed", "FightNearby 20", "PickUpNearby 30", "TravelTo PandemoniumFortress", "TalkTo Tyrael2 6",
         ], bot.Calls);
         Assert.Equal(
@@ -477,7 +477,7 @@ public sealed partial class Act4QuestsTests
 
         Assert.True(await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
 
-        Assert.Equal(["OpenPortalHere", "TopUpMana 70", "WalkTo (1300, 1000) within 6"], bot.Calls.Take(3));
+        Assert.Equal(["OpenPortalHere", "WalkTo (1300, 1000) within 6", "FightNearby 30"], bot.Calls.Take(3));
         Assert.DoesNotContain(bot.Calls, c => c.StartsWith("WalkTo (1100", StringComparison.Ordinal) || c.StartsWith("WalkTo (1200", StringComparison.Ordinal));
         // A new game: all of it again.
         services.Acts.Sanctuary.ForgetGame();
