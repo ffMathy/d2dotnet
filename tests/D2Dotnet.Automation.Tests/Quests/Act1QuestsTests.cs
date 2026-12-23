@@ -200,6 +200,20 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
+    public async Task Search_for_Cain_goes_straight_to_the_stones_when_the_quest_log_says_they_were_opened()
+    {
+        var (bot, services, _) = World();
+        CairnWorld(bot, openWithoutKey: true);
+        bot.Presets[ObjectId.InifussTree] = new Point(900, 900);
+        bot.SetQuest(QuestId.Act1TheSearchForCain, QuestStatus.QuestInitiated | QuestStatus.LeaveTown | QuestStatus.EnterFirstArea);
+
+        await new SearchForCain(services, new MemoryQuestProgress()).RunAsync(Context);
+
+        Assert.DoesNotContain("UseObject InifussTree", bot.Calls);
+        Assert.Contains("UseObject CainGibbet", bot.Calls);
+    }
+
+    [Fact]
     public async Task Search_for_Cain_tries_the_stones_when_the_tree_gives_nothing_in_the_new_game_either()
     {
         var (bot, services, _) = World();

@@ -138,10 +138,12 @@ public sealed class SearchForCain : QuestActivity
         return true;
     }
 
-    // The character opened the Cairn Stones once: a file per character and difficulty, as the quest status bits for it are
-    // not known. (Per difficulty: in Nightmare the stones stayed shut for a key the file said was spent in Normal.)
+    // The character opened the Cairn Stones once: the quest log's bit 4 says so (set in all nine files noted as the portal stood, and not
+    // before the stones, "000C" at 19:26:26 and "001C" at 19:28:07, run3944-3945, 23 December 2026), and a file per character and
+    // difficulty from before that was known. (Per difficulty: in Nightmare the stones stayed shut for a key the file said was spent in Normal.)
     // (cairn-stones-<character>[-<difficulty>].txt, BotStores.QuestProgress.)
-    private bool StonesOpened() => _progress.CairnStonesOpened(Services.Player().Name, Services.Difficulty);
+    private bool StonesOpened() => Services.QuestState(Quest).HasFlag(QuestStatus.EnterFirstArea)
+        || _progress.CairnStonesOpened(Services.Player().Name, Services.Difficulty);
 
     private void MarkStonesOpened() =>
         _progress.MarkCairnStonesOpened(Services.Player().Name, Services.Difficulty,
@@ -191,6 +193,10 @@ public sealed class SearchForCain : QuestActivity
         // The portal rises after the last stone lights: waited for, not a time. (Capped: when it never rises the stones
         // stayed dark, and the lines below say so.)
         var allLit = Stones.All(c => bot.ReadObjects().FirstOrDefault(o => o.Class == c) is { Mode: not 0 });
+        // (Noted as they light, not when the portal is seen: the key is spent then, and the tree gives no second scroll. Left before the
+        // portal rose, Aldren clicked the tree ten times in one game and again in the next, run3945 19:31, 23 December 2026.)
+        if (allLit)
+            MarkStonesOpened();
         var risesBy = Services.Clock.Time.GetUtcNow() + (allLit ? PortalRises : PortalRisesUnlit);
         while (!bot.ReadObjects().Any(o => o.IsRedPortal) && Services.Clock.Time.GetUtcNow() < risesBy)
             await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(25), "SearchForCainQuest.OpenThePortal", cancellationToken: cancellationToken).ConfigureAwait(false);
