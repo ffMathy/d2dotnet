@@ -514,7 +514,7 @@ public sealed partial class RestockService
         if (!_plan.WantsCubeRejuvenation(toBuy: false))
         {
             if (_roles.Carried.HasItem(ItemId.HoradricCube) && _plan.RejuvenationsCarried() < _plan.Rejuvenations)
-                Log(_logger, $"No rejuvenation from the cube: {_plan.RejuvenationsCarried()} carried, no chipped or standard gem to spare.");
+                Log(_logger, $"No rejuvenation from the cube: {_plan.RejuvenationsCarried()} carried, no chipped or standard gem there.");
             return;
         }
 
@@ -530,9 +530,8 @@ public sealed partial class RestockService
             var carried = Carried();
             var healing = ForTheCube(PotionType.Healing).Take(CubeRecipes.RejuvenationHealingPotions).ToList();
             var mana = ForTheCube(PotionType.Mana).Take(CubeRecipes.RejuvenationManaPotions).ToList();
-            // (Not one of the colour kept for a base's sockets.)
-            var gems = carried.Where(i => SocketBases?.KeepsGem(i.Class) != true).ToList();
-            if ((gems.Find(i => i.IsChippedGem) ?? gems.Find(i => i.IsStandardGem)) is not { } gem)
+            // (One of the colour kept for a base's sockets last.)
+            if (ProfileRestockPlan.RejuvenationGems(carried, SocketBases) is not [var gem, ..])
             {
                 if (made == 0)
                     Log(_logger, $"No rejuvenation from the cube: no gem taken from the stash, with {healing.Count} healing and {mana.Count} mana potions in the inventory (3 of each wanted).");

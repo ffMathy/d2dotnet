@@ -494,13 +494,17 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     /// <summary>
     /// The gems a rejuvenation can be made with: the chipped and standard ones carried, then those in the stash's stacks (the character
-    /// had nineteen there, and made none for want of a gem); the chipped ones first, and none kept for a base's sockets.
+    /// had nineteen there, and made none for want of a gem); the chipped ones first, and those of a colour kept for a base's sockets
+    /// last, once no other is there.
     /// </summary>
     /// <param name="items">What the character owns.</param>
     /// <param name="sockets">The gems kept for the cube's socket recipes; null: none is.</param>
+    // (Never those, at first: two chipped sapphires, a chipped amethyst and a topaz lay in the stash, some eightieth part each of the
+    // perfect gem a socket recipe takes, and Aldren went back to Duriel visit after visit with "no chipped or standard gem to spare"; with three
+    // rejuvenations a visit had taken Duriel from 99 to 25 %, without them each took 5 to 13; run3956 22:00:12, 23 December 2026.)
     public static IReadOnlyList<Item> RejuvenationGems(IEnumerable<Item> items, Items.ISocketBases? sockets) =>
-        items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.StackedStash && (i.IsChippedGem || i.IsStandardGem) && sockets?.KeepsGem(i.Class) != true)
-            .OrderBy(i => i.Location != ItemLocation.Inventory).ThenBy(i => !i.IsChippedGem).ToList();
+        items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.StackedStash && (i.IsChippedGem || i.IsStandardGem))
+            .OrderBy(i => sockets?.KeepsGem(i.Class) == true).ThenBy(i => i.Location != ItemLocation.Inventory).ThenBy(i => !i.IsChippedGem).ToList();
 
     private bool BossAhead(QuestId quest, bool inItsAct) =>
         inItsAct && !_reader.ReadQuests().GetValueOrDefault(quest).IsGoalMet();

@@ -379,6 +379,16 @@ public sealed class TownServicesTests
         // The carried gem before a stacked one, a chipped one before a standard one.
         Item[] gems = [Carried(ItemId.Ruby, "gem2", 0, 0), Carried(ItemId.ChippedRuby, "gem0", 1, 0) with { Location = ItemLocation.StackedStash }, Carried(ItemId.ChippedTopaz, "gem0", 2, 0)];
         Assert.Equal([ItemId.ChippedTopaz, ItemId.Ruby, ItemId.ChippedRuby], ProfileRestockPlan.RejuvenationGems(gems, null).Select(g => g.Class));
+        // Those of a colour kept for a base's sockets last, not never: with nothing else there they make the rejuvenation.
+        Assert.Equal([ItemId.ChippedTopaz, ItemId.Ruby, ItemId.ChippedRuby], ProfileRestockPlan.RejuvenationGems(gems, new KeepsRubies()).Select(g => g.Class));
+        Assert.Equal([ItemId.Ruby, ItemId.ChippedRuby], ProfileRestockPlan.RejuvenationGems(gems[..2], new KeepsRubies()).Select(g => g.Class));
+    }
+
+    private sealed class KeepsRubies : D2Dotnet.Automation.Items.ISocketBases
+    {
+        public Item? ForLarzuk() => null;
+
+        public bool KeepsGem(ItemId gem) => gem is ItemId.ChippedRuby or ItemId.Ruby;
     }
 
     // (Every restart forgot the flights for mana before it, and the town sold the same four spares; runs 3861-3865, 22 December 2026.)
