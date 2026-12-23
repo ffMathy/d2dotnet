@@ -72,6 +72,11 @@ public sealed record VisitOptions
 public sealed partial class QuestSteps
 {
     private static readonly TimeSpan CalledWait = TimeSpan.FromMilliseconds(800);
+    // How long what a container calls may take to come up: the Gidbinn's altar's Flayers are there some 8 s after it opens (nothing in the game's
+    // memory tells of them before), and "nothing near" says nothing until then. Left 2.4 s after it opened, three times and out of the game,
+    // each time just before they came: run3960 22:59:40-22:59:48, 23 December 2026.
+    private static readonly TimeSpan CalledComeWithin = TimeSpan.FromSeconds(20);
+
     private static readonly TimeSpan CalledFor = TimeSpan.FromSeconds(60);
 
     private readonly QuestServices _bot;
@@ -341,8 +346,9 @@ public sealed partial class QuestSteps
             // What the container calls (the Gidbinn's altar: Flayers, one of them a unique that drops the Gidbinn near it)
             // fought round it for up to a minute, picking up as they fall, until the item is carried.
             var until = _clock.Time.GetUtcNow() + CalledFor;
+            var come = _clock.Time.GetUtcNow() + CalledComeWithin;
             var quiet = 0;
-            while (!_bot.HasItem(item) && _clock.Time.GetUtcNow() < until && quiet < 3)
+            while (!_bot.HasItem(item) && _clock.Time.GetUtcNow() < until && (quiet < 3 || _clock.Time.GetUtcNow() < come))
             {
                 // (The pace of the rounds, ended the moment the item is about, lying or carried: it is carried only once the
                 // pick-up below took it, so a wait for it carried always ran out, 805 ms at Lam Esen's tome, 17 December 2026.)

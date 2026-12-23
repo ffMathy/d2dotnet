@@ -142,7 +142,7 @@ public sealed class QuestShapesTests
     }
 
     [Fact]
-    public async Task FetchFrom_gives_up_on_the_called_after_three_quiet_rounds()
+    public async Task FetchFrom_gives_up_on_the_called_once_they_had_time_to_come_and_it_stays_quiet()
     {
         var (bot, services, _) = World();
         bot.Presets[ObjectId.GidbinnAltar] = new Point(1020, 1000);
@@ -151,8 +151,9 @@ public sealed class QuestShapesTests
             .FetchFrom(ObjectId.GidbinnAltar, ItemId.TheGidbinn, new FetchOptions { FightWhatItCalls = true }).RunAsync());
 
         Assert.Equal("No TheGidbinn after the GidbinnAltar.", stuck.Message);
-        Assert.Equal(3, bot.Calls.Count(c => c == "PickUpNearby 30"));
-        Assert.Equal(TimeSpan.FromMilliseconds(2400), bot.Clock.Fake.GetUtcNow() - Noon);
+        // (The altar's Flayers are there some 8 s after it opens: run3960 22:59:40, left after 2.4 s three times.)
+        Assert.Equal(25, bot.Calls.Count(c => c == "PickUpNearby 30"));
+        Assert.Equal(TimeSpan.FromSeconds(20), bot.Clock.Fake.GetUtcNow() - Noon);
     }
 
     [Fact]
