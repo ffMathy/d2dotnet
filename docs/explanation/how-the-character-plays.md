@@ -34,7 +34,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   one the character was first beaten at, and a level more for every third flight or second beating by the boss after that. The
   tries are counted for each line of the quest's log: the game writes that line from the quest's state and the quest
   items the character carries, both read from memory, so Khalim's Eye, Brain, Heart and Flail (one quest in the game) count apart,
-  and a quest whose log has moved on starts counting again The count is kept across restarts, but not across a new build of
+  and a quest whose log has moved on starts counting again. The steps of one quest count apart too (the Horadric Cube and the
+  Staff of Kings), and a try that gave a twentieth of a level or more, without a death, does not count. The count is kept across restarts, but not across a new build of
   the library: tries made by their old way of fighting say nothing of the new one.
 - **An act's guide refuses them**: when the guide to the next act (Warriv, Meshif) will not take them, the act's
   last quest is taken up again although its log counts the boss dead (Duriel killed, Tyrael and Jerhyn not talked to

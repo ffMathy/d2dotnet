@@ -72,4 +72,14 @@ public sealed class TaintedSun(QuestServices services)
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) =>
         Services.HasItem(ItemId.AmuletOfTheViper) || StaffProgress.StaffDone(Services);
+
+    /// <summary>The amulet fetched, then Drognan told that the sun is back.</summary>
+    // (The palace's guards stand at its gate until Drognan is told, or a new game begins: three tries at the palace, no way in, and
+    // the game left, run3903 09:32:28-52, 23 December 2026; open in the same game in run3683 and run3815, where Drognan had been
+    // shopped at. Fextralife's page on the Tainted Sun ends it with Drognan too.)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
+    {
+        await base.Steps(q, cancellationToken).ConfigureAwait(false);
+        await q.Steps.DeliverTo(MonsterId.Drognan, speech: 6).RunAsync(cancellationToken).ConfigureAwait(false);
+    }
 }

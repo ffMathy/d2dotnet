@@ -81,6 +81,16 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
+    public async Task With_the_amulet_in_hand_Drognan_is_told_so_that_the_palace_opens()
+    {
+        var (bot, services, _) = World(AreaId.LutGholein);
+        bot.Presets[ObjectId.TaintedSunAltar] = new Point(1100, 1100);
+        bot.Drops[ObjectId.TaintedSunAltar] = ItemId.AmuletOfTheViper;
+        await new TaintedSun(services).RunAsync(Context);
+        Assert.Equal(["Proof got the AmuletOfTheViper", "TravelTo LutGholein", "TalkTo Drognan 6", "Proof talked to Drognan"], bot.Calls.TakeLast(4));
+    }
+
+    [Fact]
     public void The_staff_s_pieces_are_wanted_until_carried_or_the_staff_is_made_or_placed()
     {
         var (bot, services, _) = World(AreaId.LutGholein);
