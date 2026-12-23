@@ -165,6 +165,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   clear ground; and back over ground the character has already been over before new ground.
 - **A portal standing for the long fights**: at each act boss, at the High Council and in the Plains of Despair, where Izual is, the
   character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
+- **The golem first at a portal beside a boss**: a character with a summon that shields (the Necromancer's Clay Golem) casts it beside the
+  boss before anything else on coming out of a portal there, and before opening one, so the boss strikes at it meanwhile.
 - **A town portal away from them**: with a pack or a boss round them, the character hops clear of them before the character opens a town
   portal, the one the character leaves standing as a way out before a boss fight too, so the character is not struck while it opens, and their way back through it does not come out among them again (they stand
   where the character left them while the character is in town). On the way out, a monster whose attacks reach past that distance anyway

@@ -62,21 +62,39 @@ public sealed class SummonAtTheBoss : IFightTactic
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var (player, boss) = (context.Player, context.Target);
-        if (boss.Type is not (MonsterType.Unique or MonsterType.SuperUnique) || player.Position.DistanceTo(boss.Position) > context.Reach
+        return context.Player.Position.DistanceTo(context.Target.Position) <= context.Reach
+               && await HoldAsync(context.Player, context.Target, context.Grid, context.Session.Said, cancellationToken).ConfigureAwait(false)
+            ? TacticResult.Handled : TacticResult.Pass;
+    }
+
+    /// <summary>
+    /// Casts the summon beside <paramref name="boss"/> when none stands there; false when none is cast. Also the first thing done on
+    /// coming out of a portal beside a boss, and before one is opened there.
+    /// </summary>
+    /// <param name="player">The character.</param>
+    /// <param name="boss">The boss to hold.</param>
+    /// <param name="grid">The level's grid where the character stands.</param>
+    /// <param name="said">The boss, as a player says it.</param>
+    /// <param name="cancellationToken">Ends the cast early.</param>
+    public async Task<bool> HoldAsync(MainPlayer player, Monster boss, Maps.MapGrid grid, string said, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(boss);
+        ArgumentNullException.ThrowIfNull(grid);
+        if (boss.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             || _profiles.For(player).Summons.FirstOrDefault(s => s.Shields && player.Level >= s.From) is not { } shield
             || _time.GetUtcNow() - _last < Every
             || !_mana.CanCast(player, shield.Skill) || !_cast.CanSelect(player, shield.Skill)
             || _reader.ReadMonsters().Any(m => m.IsPet && shield.Units.Contains(m.Class) && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(boss.Position) <= Beside)
-            || !context.Grid.IsLineClear(player.Position, boss.Position))
-            return TacticResult.Pass;
+            || !grid.IsLineClear(player.Position, boss.Position))
+            return false;
         _last = _time.GetUtcNow();
         var name = SkillWords.Of(shield.Skill);
-        await _steps.MarkAsync($"casting {name} beside {context.Session.Said}", cancellationToken).ConfigureAwait(false);
-        if (!await _cast.AtSpotAsync(player, SpotBeside(context.Grid, player.Position, boss.Position), shield.Skill, "SummonAtTheBoss", cancellationToken).ConfigureAwait(false))
-            return TacticResult.Pass;
+        await _steps.MarkAsync($"casting {name} beside {said}", cancellationToken).ConfigureAwait(false);
+        if (!await _cast.AtSpotAsync(player, SpotBeside(grid, player.Position, boss.Position), shield.Skill, "SummonAtTheBoss", cancellationToken).ConfigureAwait(false))
+            return false;
         CombatLog.Line(_logger, $"{name} cast beside {boss.Class}, to hold it.");
-        return TacticResult.Handled;
+        return true;
     }
 
     // Two subtiles from the boss on the character's side, between the two; where no ground is, at its feet.

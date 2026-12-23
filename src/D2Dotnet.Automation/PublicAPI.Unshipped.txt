@@ -393,3 +393,6 @@ D2Dotnet.Automation.Survival.GoldHunt.WhyNoMagic(bool fits) -> string?
 *REMOVED*D2Dotnet.Automation.Survival.GoldHuntOptions.RoomHeight.init -> void
 *REMOVED*D2Dotnet.Automation.Survival.GoldHuntOptions.RoomWidth.get -> int
 *REMOVED*D2Dotnet.Automation.Survival.GoldHuntOptions.RoomWidth.init -> void
+D2Dotnet.Automation.Combat.SummonAtTheBoss.HoldAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! boss, D2Dotnet.Maps.MapGrid! grid, string! said, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Town.TownPortalRoles.HoldBoss.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Town.TownPortalRoles.HoldBoss.init -> void

@@ -103,6 +103,9 @@ public sealed class TownPortalRoles
     /// <summary>The levels left to walk to one by the waypoint to take towards it from here (the WaypointTraveler's WaypointTowards); null when none is worth it, or not given.</summary>
     public Func<AreaId, int?>? LeftByWaypoint { get; init; }
 
+    /// <summary>Puts a summon that shields beside a boss (<see cref="Combat.SummonAtTheBoss"/>), when the character has one; not when not given.</summary>
+    public Func<D2Dotnet.Game.MainPlayer, D2Dotnet.Game.Monster, CancellationToken, Task>? HoldBoss { get; init; }
+
     /// <summary>Whether a teleport from the first point lands at the second in this window (the TeleportPlanner's Reaches); none does when not given.</summary>
     public Func<Point, Point, bool> Reaches { get; init; } = static (_, _) => false;
 

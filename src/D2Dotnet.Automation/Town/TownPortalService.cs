@@ -672,6 +672,16 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             : pack.Count;
         if (!_options.NeedsClearing(bosses.Count, beset))
             return;
+        // The boss given something else to strike before anything: the walk clear, the portal and its clicks all go under its blows otherwise.
+        // (Osmund came out beside Duriel, walked clear, opened the way out and was struck and stunned from 100 % to 35 % of their life
+        // in 3 s, the portal 3 away never reached; the golem came only then, and the game was left with Duriel at 50 %, run3909
+        // 10:47:24-10:47:32, 23 December 2026.)
+        if (_roles.HoldBoss is { } hold && bosses.MinBy(b => player.Position.DistanceTo(b.Position)) is { } nearest)
+        {
+            await hold(player, nearest, cancellationToken).ConfigureAwait(false);
+            player = Player();
+        }
+
         // (As far as the spot may lie and a monster's keep beyond it: the fallback's spot is up to MaxPath off, and one 40 off checked
         // only against those within 30 of them may stand among others; Kite landed so among Doom Knights, run3588 22:46:42.)
         var threats = _roles.Monsters.Enemies(player.Position, Math.Max(_options.ThreatRange, _options.MaxPath + Math.Max(_options.BossKeep, _options.MonsterKeep))).ToList();
