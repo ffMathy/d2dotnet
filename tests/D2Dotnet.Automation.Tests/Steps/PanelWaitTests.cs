@@ -84,6 +84,37 @@ public sealed class PanelWaitTests
         Assert.InRange((scene.Now - began).TotalMilliseconds, 60, 130);
     }
 
+    [Theory]
+    [InlineData(1, true)] // (Meshif's speech kept the menu shut once: "Sail East" is picked at the next opening, never Talk above it.)
+    [InlineData(int.MaxValue, false)] // (Never open: no row of it is tried.)
+    public async Task A_menu_that_did_not_open_is_opened_again_for_the_same_row(int shut, bool picked)
+    {
+        var opener = new ShutAtFirst(_scene, shut);
+        var menu = new NpcDialog(_scene.Game.Reader, _scene.Input, () => _scene.Game.Player!, _scene.Clock, TestHost.Stand<ILearnedClickStore>(),
+            new Lazy<INpcDialogOpener>(opener), TestHost.Stand<IScreenAim>());
+        Assert.Equal(picked, await menu.ChooseOptionAsync(MonsterId.Meshif, () => _scene.Input.Keys.Contains(VirtualKeys.Return), settle: 1, option: 1));
+        Assert.Equal(picked ? [VirtualKeys.Home, VirtualKeys.Down, VirtualKeys.Return] : [], _scene.Input.Keys);
+        Assert.Equal(2, opener.Tries);
+    }
+
+    private sealed class ShutAtFirst(PanelScene scene, int shut) : INpcDialogOpener
+    {
+        public int Tries { get; private set; }
+
+        public Task<bool> OpenDialogAsync(MonsterId npc, CancellationToken cancellationToken = default)
+        {
+            var open = ++Tries > shut;
+            scene.Game.Menus = new OpenMenus { NpcInteract = open };
+            return Task.FromResult(open);
+        }
+
+        public Task CloseDialogAsync(CancellationToken cancellationToken = default)
+        {
+            scene.Game.Menus = default;
+            return Task.CompletedTask;
+        }
+    }
+
     // What the inventory is 60 ms after the next click (and 60 ms after that).
     private void After(Inventory next, Inventory? then = null)
     {

@@ -96,8 +96,13 @@ public sealed partial class NpcDialog
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(done);
-        if (await ChooseOptionByKeysUntilAsync(npc, done, settle, option, cancellationToken).ConfigureAwait(false))
+        var (picked, opened) = await PickByKeysAsync(npc, done, settle, option, cancellationToken).ConfigureAwait(false);
+        if (picked)
             return true;
+        // (A menu that never opened says nothing of its rows: Meshif's speech after Duriel kept it shut, the row above was
+        // taken for "Sail East" and Talk picked, run3914 12:13:24-12:13:38, 23 December 2026; run3752 and run3863 likewise.)
+        if (!opened)
+            return false;
         // A menu with no Talk row (Act 4's: Halbu's reads Trade/Repair, Cancel; Jamella's Trade, Gamble, Cancel): the row
         // above, by the keys too, before the clicks.
         if (option > 0 && await ChooseOptionByKeysUntilAsync(npc, done, settle, option - 1, cancellationToken).ConfigureAwait(false))
@@ -166,10 +171,19 @@ public sealed partial class NpcDialog
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(done);
+        return (await PickByKeysAsync(npc, done, settle, option, cancellationToken).ConfigureAwait(false)).Picked;
+    }
+
+    // (Opened: whether the menu came up at all, for one who would try another row of it.)
+    private async Task<(bool Picked, bool Opened)> PickByKeysAsync(MonsterId npc, Func<CancellationToken, Task<bool>> done, double settle, int option,
+        CancellationToken cancellationToken)
+    {
+        var opened = false;
         for (var attempt = 0; attempt < 2; attempt++)
         {
+            // (Not opened: tried once more, for the same row. An NPC with a speech to give keeps their menu shut until it is over.)
             if (!await _opener.Value.OpenDialogAsync(npc, cancellationToken).ConfigureAwait(false))
-                return false;
+                continue;
             // (Until the menu's flag is up; 2 s caps a speech begun in its place.)
             if (!await _clock.UntilAsync(() => _reader.ReadMenus().NpcInteract, TimeSpan.FromSeconds(2), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false))
             {
@@ -177,6 +191,7 @@ public sealed partial class NpcDialog
                 continue;
             }
 
+            opened = true;
             // (The row chosen is in no flag the reader has: each key is given the frames the game takes it in.)
             await _clock.DelayAsync(GameFrames.ClickTaken, "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             // The cursor away from the menu (a hovered row would take the selection) while the keys pick.
@@ -195,12 +210,12 @@ public sealed partial class NpcDialog
             while (Now() < deadline && !await done(cancellationToken).ConfigureAwait(false))
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             if (await done(cancellationToken).ConfigureAwait(false))
-                return true;
+                return (true, true);
             await _opener.Value.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
         }
 
         LogKeysFailed(_logger, option, npc);
-        return false;
+        return (false, opened);
     }
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();

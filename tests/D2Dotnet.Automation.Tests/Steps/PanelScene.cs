@@ -58,9 +58,9 @@ internal sealed class PanelScene
 
         public void RightClickStandingStill() => Click(nameof(RightClickStandingStill));
 
-        public void PressKey(int virtualKey)
-        {
-        }
+        public List<int> Keys { get; } = [];
+
+        public void PressKey(int virtualKey) => Keys.Add(virtualKey);
 
         public void ShiftPressKey(int virtualKey)
         {
