@@ -42,6 +42,15 @@ public sealed class SkillOnTarget
     private readonly Dictionary<SkillId, ShareOfLife?> _shares = [];
     private readonly Dictionary<Difficulty, int> _floors = [];
 
+    // The elements a blow carries beside the weapon's own damage, and what resists each. (Not poison, which works over time and does not add up.)
+    private static readonly (StatId Least, StatId Most, StatId Against)[] Carried =
+    [
+        (StatId.FireMinDamage, StatId.FireMaxDamage, StatId.FireResist),
+        (StatId.LightningMinDamage, StatId.LightningMaxDamage, StatId.LightningResist),
+        (StatId.ColdMinDamage, StatId.ColdMaxDamage, StatId.ColdResist),
+        (StatId.MagicMinDamage, StatId.MagicMaxDamage, StatId.MagicResist),
+    ];
+
     private sealed record Cells(bool ByWeapon, int WeaponShare, int ToHit, int ToHitPerLevel, int Radius);
 
     /// <summary>The damage by <paramref name="data"/>'s tables.</summary>
@@ -90,7 +99,7 @@ public sealed class SkillOnTarget
         ArgumentNullException.ThrowIfNull(monster);
         var hits = _data.SkillTraits.Find(skill)?.Spray is { } spray
             ? SprayForecast.Hits(spray, player.Position, monster.Position, monster.Position, TimeSpan.Zero)
-            : HitsPerCast.GetValueOrDefault(skill, 1);
+            : HitsPerCast.GetValueOrDefault(skill, _damage.Value.Strikes(skill, SkillLevels.Total(_data, player, skill)));
         return hits * DamageOfAHit(player, skill, monster);
     }
 
@@ -125,6 +134,15 @@ public sealed class SkillOnTarget
             return damage;
         // By the weapon: its own damage against the physical resistance, and it has to hit (defence, levels) and not be blocked.
         double weapon = Math.Max((player.GetStat(StatId.MinDamage) ?? 0) + (player.GetStat(StatId.MaxDamage) ?? 0), (player.GetStat(StatId.TwoHandedMinDamage) ?? 0) + (player.GetStat(StatId.TwoHandedMaxDamage) ?? 0)) / 2.0;
+        // (With what the skill adds to it, and the elements every blow carries, their aura's Holy Fire among them: Aldren, with Zeal's two
+        // swings from level 12, went on with Sacrifice, both weighed as one plain blow and Sacrifice free; run3949 20:28-20:31, 23 December 2026.)
+        weapon *= 1 + _damage.Value.WeaponPercent(skill, level, Points) / 100.0;
+        foreach (var (least, most, against) in Carried)
+        {
+            if ((player.GetStat(least) ?? 0) + (player.GetStat(most) ?? 0) is > 0 and var carried)
+                damage += carried / 2.0 * (100 - Math.Clamp(_monsters.Resistance(player, monster, against), -100, 100)) / 100.0;
+        }
+
         damage += weapon * cells.WeaponShare / 128 * (100 - Math.Clamp(_monsters.Resistance(player, monster, StatId.DamageReduced), -100, 100)) / 100.0;
         return damage * ChanceToHit(player, monster, cells.ToHit + cells.ToHitPerLevel * (level - 1));
     }

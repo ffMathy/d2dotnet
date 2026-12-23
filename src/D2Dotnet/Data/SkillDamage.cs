@@ -16,6 +16,8 @@ public sealed partial class SkillDamage
 
     private readonly Dictionary<SkillId, Row> _rows = [];
     private readonly Dictionary<SkillId, MasteryRow> _masteries = [];
+    private readonly Dictionary<SkillId, BlowRow> _blows = [];
+    private readonly Dictionary<string, SkillId> _byName;
 
     /// <summary>Reads <paramref name="data"/>'s skills.txt.</summary>
     public SkillDamage(GameDatabase data)
@@ -32,6 +34,7 @@ public sealed partial class SkillDamage
                 byName.TryAdd(table.GetString(row, name), (SkillId)value);
         }
 
+        _byName = byName;
         for (var row = 0; row < table.RowCount; row++)
         {
             if (!byName.TryGetValue(table.GetString(row, name), out var skill) || _rows.ContainsKey(skill))
@@ -46,6 +49,12 @@ public sealed partial class SkillDamage
                 return BaseLevels().Matches(calculation).Where(m => byName.ContainsKey(m.Groups[1].Value))
                     .Select(m => (byName[m.Groups[1].Value], Parameter().Match(calculation, m.Index + m.Length) is { Success: true } p ? Cell($"Param{p.Groups[1].Value}") : 0)).ToList();
             }
+
+            // (What a formula of the row is for, the table says beside it: "Damage %" of the weapon's, "# of hits" of a Zeal.)
+            string Formula(string purpose) => Enumerable.Range(1, 4).Where(i => table.GetColumnIndex($"*calc{i} desc") >= 0
+                && table.GetString(row, $"*calc{i} desc").Trim() == purpose).Select(i => table.GetString(row, $"calc{i}")).FirstOrDefault("");
+            if (Cell("SrcDam") > 0)
+                _blows.TryAdd(skill, new BlowRow(Formula("Damage %"), Formula("# of hits"), [.. Enumerable.Range(1, 9).Select(i => Cell($"Param{i}"))]));
 
             var scale = Math.Pow(2, Cell("HitShift") - 8);
             var poison = traits.Find(skill)?.Element == Element.Poison;
@@ -86,6 +95,30 @@ public sealed partial class SkillDamage
         var physical = (row.Min.At(level) + row.Max.At(level)) / 2.0 * Synergies(row.Fed);
         var elemental = (row.ElementMin.At(level) + row.ElementMax.At(level)) / 2.0 * Synergies(row.ElementFed);
         return (physical + elemental * (row.Length?.At(level) ?? 1)) * row.Scale;
+    }
+
+    /// <summary>
+    /// What <paramref name="skill"/> adds to the damage of the weapon it is struck with at <paramref name="level"/>, in percent
+    /// (Sacrifice's 180 and 15 a level past the first), its synergies counted; 0 for one that adds none.
+    /// </summary>
+    /// <param name="skill">The skill.</param>
+    /// <param name="level">Its level (points and what items add).</param>
+    /// <param name="points">The points spent in each skill.</param>
+    public int WeaponPercent(SkillId skill, int level, Func<SkillId, int> points) =>
+        _blows.TryGetValue(skill, out var blow) ? Worked(blow.Percent, blow, level, points) ?? 0 : 0;
+
+    /// <summary>How many times one attack with <paramref name="skill"/> strikes at <paramref name="level"/> (Zeal: 2 at the first, 5 from the fourth); 1 for any other.</summary>
+    /// <param name="skill">The skill.</param>
+    /// <param name="level">Its level (points and what items add).</param>
+    public int Strikes(SkillId skill, int level) =>
+        _blows.TryGetValue(skill, out var blow) ? Math.Max(1, Worked(blow.Hits, blow, level, _ => 0) ?? 1) : 1;
+
+    private int? Worked(string formula, BlowRow blow, int level, Func<SkillId, int> points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        return formula.Length == 0 || level < 1 ? null
+            : new SkillFormula(formula, i => i >= 1 && i <= blow.Parameters.Length ? blow.Parameters[i - 1] : 0, level,
+                name => _byName.TryGetValue(name, out var fed) ? points(fed) : 0).Value();
     }
 
     /// <summary>
@@ -143,6 +176,8 @@ public sealed partial class SkillDamage
 
     private sealed record Row(double Scale, Steps Min, Steps Max, List<(SkillId Skill, int Percent)> Fed,
         Steps ElementMin, Steps ElementMax, List<(SkillId Skill, int Percent)> ElementFed, Steps? Length);
+
+    private sealed record BlowRow(string Percent, string Hits, ImmutableArray<int> Parameters);
 
     private sealed record MasteryRow(Element Element, bool Pierces, int Base, int PerLevel);
 }

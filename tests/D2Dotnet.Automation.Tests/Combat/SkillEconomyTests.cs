@@ -58,6 +58,32 @@ public sealed partial class FightEngineTests
     }
 
     [GoldenFact]
+    public void Zeals_two_swings_are_taken_over_one_Sacrifice_while_an_aura_adds_to_each_hit()
+    {
+        var (f, economy) = Economic(Difficulty.Normal, CharacterClass.Paladin, 12, 39, 39, (SkillId.Sacrifice, 3), (SkillId.Zeal, 1), (SkillId.HolyFire, 5));
+        // Aldren's scepter and Holy Fire, run3949 20:28:15.
+        f.Roles.Character = f.Roles.Character with
+        {
+            Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id is not (StatId.MinDamage or StatId.MaxDamage)),
+                new Stat(StatId.MinDamage, 7), new Stat(StatId.MaxDamage, 13), new Stat(StatId.FireMinDamage, 18), new Stat(StatId.FireMaxDamage, 42)]),
+        };
+        var foe = Left(Foe(1, new Point(103, 100), MonsterId.Radament), 100);
+        f.World.Monsters.Add(foe);
+        SkillId[] both = [SkillId.Zeal, SkillId.Sacrifice];
+        Assert.Equal(SkillId.Zeal, economy.Best(f.Roles.Character, SkillId.Zeal, foe, both));
+        // One that a single blow does for: the one that costs nothing.
+        Assert.Equal(SkillId.Sacrifice, economy.Best(f.Roles.Character, SkillId.Zeal, Left(foe, 1), both));
+
+        var damage = new SkillDamage(f.Data);
+        static int Points(SkillId s) => s == SkillId.Sacrifice ? 3 : 0;
+        Assert.Equal((2, 5, 5, 1), (damage.Strikes(SkillId.Zeal, 1), damage.Strikes(SkillId.Zeal, 4), damage.Strikes(SkillId.Zeal, 20), damage.Strikes(SkillId.Sacrifice, 3)));
+        // (180 and 15 a level past the first; Zeal none before its fifth level but Sacrifice's synergy.)
+        Assert.Equal((210, 36), (damage.WeaponPercent(SkillId.Sacrifice, 3, Points), damage.WeaponPercent(SkillId.Zeal, 1, Points)));
+        // Another class's: a Druid's Fury.
+        Assert.Equal((3, 117), (damage.Strikes(SkillId.Fury, 2), damage.WeaponPercent(SkillId.Fury, 2, _ => 0)));
+    }
+
+    [GoldenFact]
     public void What_the_target_resists_counts_and_one_of_another_family_is_not_taken()
     {
         var (f, economy) = Economic(Difficulty.Nightmare, CharacterClass.Sorceress, 65, 300, 300, (SkillId.FireBall, 20), (SkillId.GlacialSpike, 20), (SkillId.Meteor, 20), (SkillId.Blizzard, 20));
