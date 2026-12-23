@@ -97,7 +97,13 @@ public sealed class TownPortalRoles
     /// <summary>True while the level the character is in is cleared from its entrance on (the FieldMode's Clearing); never when not given.</summary>
     public Func<bool> Clearing { get; init; } = static () => false;
 
-    /// <summary>True when a waypoint the character has is in the level or in one next to it: the way back over the ground is short; never when not given.</summary>
+    /// <summary>How many levels from a waypoint of theirs a level may be for the way back to it over the ground to be short.</summary>
+    // (Two: the Throne of Destruction is two from the Worldstone Keep's. Six of the last wave's stood round the portal there, 85 % and
+    // 282 % of their life at once by their own reckoning, and the character went back in among them twice, struck out within 3 s each time
+    // and then out of the game with all five waves to do again; run3936 17:54:47-17:55:30, 23 December 2026. The walk is a minute or two.)
+    public const int WaypointNearBy = 2;
+
+    /// <summary>True when a waypoint the character has is in the level or within <see cref="WaypointNearBy"/> of it: the way back over the ground is short; never when not given.</summary>
     public Func<AreaId, bool> WaypointNear { get; init; } = static _ => false;
 
     /// <summary>The levels left to walk to one by the waypoint to take towards it from here (the WaypointTraveler's WaypointTowards); null when none is worth it, or not given.</summary>

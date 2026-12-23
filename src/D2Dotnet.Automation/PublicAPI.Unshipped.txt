@@ -432,3 +432,4 @@ D2Dotnet.Automation.Combat.SkillCast.Character.init -> void
 D2Dotnet.Automation.Combat.BossFighter.AtOnce.get -> System.Func<bool>?
 D2Dotnet.Automation.Combat.BossFighter.AtOnce.init -> void
 D2Dotnet.Automation.Town.TownPortalService.SinceArrival.get -> System.TimeSpan?
+const D2Dotnet.Automation.Town.TownPortalRoles.WaypointNearBy = 2 -> int

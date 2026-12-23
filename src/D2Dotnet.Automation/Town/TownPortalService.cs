@@ -382,7 +382,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if ((_roles.Clearing() || _roles.WaypointNear(area)) && beset >= Crowd)
         {
             _tracker.Forget();
-            Log(_logger, $"{beset} monsters round their portal in {area}: not back through it, but over the ground the character has cleared.");
+            Log(_logger, $"{beset} monsters round their portal in {area}: not back through it, but over the ground, from the waypoint.");
         }
         else if (cameOutAt is { } at)
             _tracker.Remember(area, at);
@@ -402,7 +402,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return near.Count;
         var met = threats.Assess(Player(), portal, near, ThreatStay.Fighting);
         var closed = met.IsDanger || met.MetAtOnce >= _options.PortalClosedFrom;
-        Log(_logger, $"{near.Count} round their portal would take {met.MetAtOnce:P0} of their life, all at them at once: {(closed ? "not back through it" : "back through it all the same")}.");
+        Log(_logger, $"{near.Count} round their portal would take {met.MetAtOnce:P0} of their life, all at them at once: {(closed ? "a danger to them" : "no danger to them")}.");
         return closed ? near.Count : 0;
     }
 
