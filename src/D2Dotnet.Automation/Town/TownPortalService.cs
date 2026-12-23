@@ -466,7 +466,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             }
 
             // Clicked twice and no nearer (monsters between them and it, or round them): they are fought off first, and
-            // the portal gets more time (up to 20 s in all).
+            // the portal gets its time from then on, wherever the fight took them. (Counted from the start, a pack beaten in 16 s
+            // left it none: "not in after 17,3 s, 0 clicks", 91 % life, and off on foot for the waypoint two levels away; run3916
+            // 13:05:27, 23 December 2026. Three fights at most, so it ends.)
             var distance = me.Position.DistanceTo(portal.Position);
             // Clicked twice and no nearer with no monster about: the portal stands where their clicks do not take them (beyond a
             // wall the game's walk does not go round). One opened where the character stands is quicker than 8 s of clicks.
@@ -488,7 +490,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 fights++;
                 Log(_logger, $"The town portal is {distance:F0} away and monsters keep them from it: clearing the way.");
                 await _roles.Bus.InvokeAsync(new Combat.ClearAround(12, _roles.Threats is null ? null : static _ => true), cancellationToken).ConfigureAwait(false);
-                deadline = new DateTime(Math.Min(deadline.AddSeconds(5).Ticks, started.AddSeconds(20).Ticks), DateTimeKind.Utc);
+                deadline = Now().AddSeconds(8);
+                reach = Math.Max(reach, 45);
                 clicks = 0;
                 lastDistance = double.MaxValue;
                 continue;
