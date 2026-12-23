@@ -708,7 +708,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 return cheap;
             var most = usable.Select(s => Points(s.Skill)).DefaultIfEmpty(0).Max();
             // (With what each does to this one measured, the points are in the measure: the first is the strongest, few as they may be.)
-            var ready = usable.Where(s => Points(s.Skill) >= Math.Min(measured ? 1 : 4, most)).OrderBy(s => s.Order).ToList();
+            var ready = usable.Where(s => Points(s.Skill) >= (measured ? Math.Min(1, most) : Math.Min(4, most)) || _profiles.For(player).Skills.FromOnePoint.Contains(s.Skill)).OrderBy(s => s.Order).ToList();
             if (ready.Count > 0)
                 return ready[0].Skill;
             if (target is not null && table.Any(s => player.Skills.ContainsKey(s) && WeaponCasts(s)))
@@ -763,8 +763,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // (The attacks the character plays with, as Choose has them: at least 4 points, or as many as the best. A point on the way to
         // another skill is no attack.)
         var character = TableAt(player, monster).Where(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0 && WeaponCasts(s)).ToList();
-        var least = Math.Min(4, character.Select(s => (int)player.Skills[s].Level).DefaultIfEmpty(0).Max());
-        return character.Where(s => player.Skills[s].Level >= least).Select(s => TryResistance(s, out var element) ? _monsters.Resistance(player, monster, element) : 0).DefaultIfEmpty(0).Min();
+        var most = character.Select(s => (int)player.Skills[s].Level).DefaultIfEmpty(0).Max();
+        var skills = _profiles.For(player).Skills;
+        return character.Where(s => skills.Ready(s, player.Skills[s].Level, most)).Select(s => TryResistance(s, out var element) ? _monsters.Resistance(player, monster, element) : 0).DefaultIfEmpty(0).Min();
     }
 
     /// <summary>

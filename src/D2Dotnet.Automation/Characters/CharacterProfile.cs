@@ -81,8 +81,20 @@ public sealed record SkillTable(IReadOnlyList<SkillId> Attacks)
     {
         ArgumentNullException.ThrowIfNull(points);
         var most = Attacks.Select(points).DefaultIfEmpty(0).Max();
-        return most <= 0 ? [] : [.. Attacks.Where(s => points(s) >= Math.Min(4, most))];
+        return most <= 0 ? [] : [.. Attacks.Where(s => Ready(s, points(s), most))];
     }
+
+    /// <summary>
+    /// Attacks played from their first point, whatever the points in the others: a swing whose damage is the weapon's and the
+    /// aura's, not its own points' (Zeal, whose one point is two swings where Sacrifice is one).
+    /// </summary>
+    public IReadOnlyList<SkillId> FromOnePoint { get; init; } = [];
+
+    /// <summary>
+    /// Whether <paramref name="points"/> in <paramref name="skill"/> make it an attack the character plays with: 4, or as many as the one
+    /// they have <paramref name="most"/> in, or one for those of <see cref="FromOnePoint"/>.
+    /// </summary>
+    public bool Ready(SkillId skill, int points, int most) => points > 0 && (points >= Math.Min(4, most) || FromOnePoint.Contains(skill));
 
     /// <summary>
     /// Attacks of another element kept for the monsters none of <see cref="Attacks"/> hurts, strongest first: a point in one is
@@ -470,6 +482,12 @@ public sealed record CharacterProfile
     /// </summary>
     public IReadOnlyList<SkillId> Auras { get; init; } = [];
 
+    /// <summary>
+    /// The aura held instead on the way, with no enemy near (a Paladin's Vigor, which makes them run faster); none: that of
+    /// <see cref="Auras"/> all along.
+    /// </summary>
+    public SkillId? TravelAura { get; init; }
+
     // (Stage 45 of the architecture's migration: section 5.9's CorpseExplosionFollowUp, for the Bone Necromancer.)
 
     /// <summary>
@@ -557,7 +575,7 @@ public sealed record CharacterProfile
     public IEnumerable<SkillId> SkillsToBind() =>
         Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(FightBuffs.Select(b => b.Skill))
             .Concat(Summons.SelectMany(s => s.AllSkills))
-            .Concat(Auras).Concat(Auras.Count > 0 ? [SkillId.AttackSkill] : []).Concat(CorpseFollowUp is { } corpse ? [corpse] : [])
+            .Concat(Auras).Concat(Auras.Count > 0 ? [SkillId.AttackSkill] : []).Concat(TravelAura is { } travel ? [travel] : []).Concat(CorpseFollowUp is { } corpse ? [corpse] : [])
             .Concat(BossCurse is { } bossCurse ? [bossCurse.Skill] : []).Concat(Immunity.Skills)
             .Concat(LifeShare is { } share ? [share] : []).Distinct();
 }

@@ -29,7 +29,8 @@ public static partial class Profiles
         Build = "Hammerdin",
         // Before the respec: in melee, swinging with Zeal (Sacrifice before it), at a reach of 3.
         Style = new CombatStyle(CombatKind.Melee, CastRange: 3, MissileHalfWidth: 0) { AttackRange = 3 },
-        Skills = new SkillTable([SkillId.Zeal, SkillId.Sacrifice]),
+        // (Zeal is their attack from its one point at 12, as the guide has it, not only once it has as many as Sacrifice's three.)
+        Skills = new SkillTable([SkillId.Zeal, SkillId.Sacrifice]) { FromOnePoint = [SkillId.Zeal] },
         // After it (their first point in Blessed Hammer): standing where the hammers spiral round them onto the target
         // (HammerPositioning), the hammers first; the ranged tactics are off for a stationary build.
         Phases =
@@ -41,6 +42,8 @@ public static partial class Profiles
         // The aura held between attacks, the best the character has points in: Concentration after the respec, Holy Fire from 6,
         // Might before it.
         Auras = [SkillId.Concentration, SkillId.HolyFire, SkillId.Might],
+        // On the way, from the respec's points in it: 7 to 50 % faster (skills.txt's velocitypercent).
+        TravelAura = SkillId.Vigor,
         // Holy Shield from 24 (its level): defense, and a share of the hits blocked.
         Buffs = [new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24)],
         Plan = new BuildPlan(

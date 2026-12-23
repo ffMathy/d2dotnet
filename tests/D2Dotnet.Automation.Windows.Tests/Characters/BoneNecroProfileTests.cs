@@ -113,7 +113,7 @@ public sealed class BoneNecroProfileTests
         Assert.Equal([SkillId.Teleport, SkillId.TomeOfTownPortal, .. Profiles.FireSorceress.Skills.Attacks, SkillId.FrozenArmor, SkillId.LowerResist, SkillId.StaticField],
             SkillTableAttack.SkillsToBind(Profiles.FireSorceress, [SkillId.Teleport]));
         Assert.Equal(
-            [SkillId.TomeOfTownPortal, SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might],
+            [SkillId.TomeOfTownPortal, SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might, SkillId.AttackSkill, SkillId.Vigor],
             SkillTableAttack.SkillsToBind(Profiles.Hammerdin, []));
     }
 

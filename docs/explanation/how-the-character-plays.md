@@ -212,12 +212,14 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   runs dry keeps both their mana columns. What the belt has learned so is kept with the character, so a restart of the bot
   does not forget it. Healing potions picked up into a mana column are drunk in town, where potions are
   cheap, whenever the empty columns are too few for the kinds that lack one, so their mana potions always have their columns.
+  While none of their attacks costs mana (a Paladin's Sacrifice), the belt is all healing.
   A melee build, who takes the blows a caster keeps away from, carries a belt column's worth of healing potions in the bag
   besides, and a mercenary's share comes on top of it: the belt is topped up from them in the field, on the way when no
   monster is near, and in the middle of a fight as soon as the belt's last healing potion is drunk, or the last mana potion of a
   build that lives on mana.
 - **An aura, up while they fight**: a Paladin's aura (Might, then Holy Fire, then Concentration) stays on the right button and their
-  attacks go on the left one, so Zeal burns with Holy Fire and every Blessed Hammer flies with Concentration's damage.
+  attacks go on the left one, so Zeal burns with Holy Fire and every Blessed Hammer flies with Concentration's damage. On the way, with no
+  monster near, Vigor is held instead, and they run faster.
 - **Out of mana, their weapon**: with no skill the character can pay for, a caster swings their staff or dagger at the monster, held
   on it as a melee build's blows are. In Normal the character fights on so, and waits for their mana only past Normal, where a swing
   of theirs does too little; there the character waits only with nothing near. Among monsters with no mana potion left and a

@@ -442,3 +442,15 @@ D2Dotnet.Automation.Steps.SkillHotkeys.OnLeft.get -> System.Func<D2Dotnet.SkillI
 D2Dotnet.Automation.Steps.SkillHotkeys.OnLeft.init -> void
 D2Dotnet.Automation.Survival.CorpsePickup.Caster.get -> D2Dotnet.Automation.Steps.ISkillCaster?
 D2Dotnet.Automation.Survival.CorpsePickup.Caster.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.TravelAura.get -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Characters.CharacterProfile.TravelAura.init -> void
+D2Dotnet.Automation.Characters.SkillTable.FromOnePoint.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Characters.SkillTable.FromOnePoint.init -> void
+D2Dotnet.Automation.Characters.SkillTable.Ready(D2Dotnet.SkillId skill, int points, int most) -> bool
+D2Dotnet.Automation.Combat.ProfileBuffs.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
+D2Dotnet.Automation.Combat.ProfileBuffs.Monsters.init -> void
+D2Dotnet.Automation.Combat.SkillMana.AttacksForFree(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Town.ProfileRestockPlan.AttacksForFree.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Town.ProfileRestockPlan.AttacksForFree.init -> void
+const D2Dotnet.Automation.Combat.ProfileBuffs.TravelQuiet = 12 -> int
+static D2Dotnet.Automation.Combat.ProfileBuffs.TravelAuraOf(D2Dotnet.Automation.Characters.CharacterProfile! profile, D2Dotnet.Game.MainPlayer! player, System.Func<D2Dotnet.SkillId, bool>! canSelect) -> D2Dotnet.SkillId?

@@ -98,6 +98,26 @@ public sealed class HammerdinProfileTests
     }
 
     [Fact]
+    public void Vigor_is_their_aura_of_the_way_once_the_character_has_it()
+    {
+        var character = Character(19, skills: [(SkillId.BlessedHammer, 2), (SkillId.Concentration, 2), (SkillId.Vigor, 2)]);
+        Assert.Equal(SkillId.Vigor, ProfileBuffs.TravelAuraOf(Hammerdin, character, _ => true));
+        Assert.Null(ProfileBuffs.TravelAuraOf(Hammerdin, character with { Area = AreaId.RogueEncampment }, _ => true));
+        Assert.Null(ProfileBuffs.TravelAuraOf(Hammerdin, Character(12, skills: [(SkillId.HolyFire, 5)]), _ => true));
+        Assert.Null(ProfileBuffs.TravelAuraOf(Profiles.FireSorceress, character, _ => true));
+    }
+
+    [Fact]
+    public void Zeal_is_played_from_its_one_point_beside_three_in_sacrifice()
+    {
+        static int Points(SkillId s) => s switch { SkillId.Zeal => 1, SkillId.Sacrifice => 3, _ => 0 };
+        Assert.Equal([SkillId.Zeal, SkillId.Sacrifice], Hammerdin.Skills.Played(Points));
+        // A point on the way to another skill is still no attack for the builds that do not say so.
+        Assert.Equal([SkillId.FireArrow], new SkillTable([SkillId.PoisonJavelin, SkillId.FireArrow])
+            .Played(s => s == SkillId.FireArrow ? 4 : 1));
+    }
+
+    [Fact]
     public void Holy_shield_is_due_from_24_once_the_character_has_it()
     {
         var shield = (SkillId.HolyShield, 1);
@@ -110,7 +130,7 @@ public sealed class HammerdinProfileTests
     public void Every_skill_the_character_casts_is_bound_their_attacks_of_both_stages_the_shield_and_the_auras()
     {
         Assert.Equal(
-            [SkillId.TomeOfTownPortal, SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might, SkillId.AttackSkill],
+            [SkillId.TomeOfTownPortal, SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might, SkillId.AttackSkill, SkillId.Vigor],
             SkillTableAttack.SkillsToBind(Hammerdin, []));
         // The Fire Sorceress's list as before.
         Assert.Equal(SkillTableAttack.SkillsToBind(Profiles.FireSorceress, [SkillId.Teleport]).Skip(2).Take(11), Profiles.FireSorceress.Skills.Attacks);

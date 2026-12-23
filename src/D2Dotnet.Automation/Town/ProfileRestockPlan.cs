@@ -193,7 +193,17 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     int IRestockPlan.Rejuvenations => RejuvenationReserve();
 
     /// <summary>A caster: their class's profile's <see cref="CharacterProfile.UsesMana"/> (stage 42; was Shop.cs's predicate, a Sorceress, a Necromancer or a Warlock).</summary>
-    public bool UsesMana(CharacterClass characterClass) => _profiles.For(characterClass).UsesMana;
+    public bool UsesMana(CharacterClass characterClass) => _profiles.For(characterClass).UsesMana && !Free();
+
+    /// <summary>
+    /// Whether every attack the character plays now is free of mana (<see cref="Combat.SkillMana.AttacksForFree"/>): then the belt is all
+    /// healing and no mana potion is bought, whatever their build lives on later; null: not asked.
+    /// </summary>
+    // (Aldren, a Paladin of level 3 with Sacrifice at no mana, spent their 600 gold on five mana potions and had 29 left for
+    // healing ones, 30 each; run3940 19:00:48, 23 December 2026.)
+    public Func<MainPlayer, bool>? AttacksForFree { get; init; }
+
+    private bool Free() => AttacksForFree?.Invoke(_player.Player()) == true;
 
     /// <summary>
     /// The potions to buy: the belt's free slots, and the spare healing potions to carry in the inventory, for when a
@@ -326,7 +336,8 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         }
     }
 
-    private BeltLayout Spared(BeltLayout belt) => ManaColumnsSpared == 0 ? belt
+    private BeltLayout Spared(BeltLayout belt) => Free() ? belt with { HealingColumns = belt.HealingColumns + belt.ManaColumns, ManaColumns = 0 }
+        : ManaColumnsSpared == 0 ? belt
         : belt with { HealingColumns = belt.HealingColumns + ManaColumnsSpared, ManaColumns = belt.ManaColumns - ManaColumnsSpared };
 
     /// <summary>

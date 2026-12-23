@@ -68,6 +68,15 @@ public sealed class SkillMana
         return cheapest <= 0 ? null : (int)((player.GetStat(StatId.Mana) ?? 0) / cheapest);
     }
 
+    /// <summary>True when every attack the character plays now costs no mana (a Paladin's Sacrifice): potions of it are no use to them.</summary>
+    /// <param name="player">Them.</param>
+    public bool AttacksForFree(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var played = _profileOf(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Level : 0);
+        return played.Count > 0 && played.All(s => Math.Max(ManaCostOf(player, s), _data.SkillTraits.Find(s)?.StartMana ?? 0) <= 0);
+    }
+
     /// <summary>The same with their mana full: what a pool of this size is worth in casts.</summary>
     /// <param name="player">Them.</param>
     public int? CastsOfAFullPool(MainPlayer player)

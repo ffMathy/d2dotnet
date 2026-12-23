@@ -84,6 +84,37 @@ public sealed class ProfileBuffs : IBuffStrategy
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
 
+    /// <summary>The monsters near them, for the aura of the way (<see cref="CharacterProfile.TravelAura"/>); none: that of the fight is held.</summary>
+    public MonsterQueries? Monsters { get; init; }
+
+    /// <summary>
+    /// How near (subtiles) an enemy ends the aura of the way: what the character attacks has the fight's aura by the attack itself; this is
+    /// for those that come at them.
+    /// </summary>
+    public const int TravelQuiet = 12;
+
+    /// <summary>
+    /// The aura <paramref name="profile"/> holds on the way with no enemy near: its <see cref="CharacterProfile.TravelAura"/> once the
+    /// character has points in it, out of town, and one they can select now; null when there is none, or it is held.
+    /// </summary>
+    public static SkillId? TravelAuraOf(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canSelect)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(canSelect);
+        return profile.TravelAura is { } aura && !player.Area.IsTown() && player.Skills.TryGetValue(aura, out var points) && points.Level > 0
+            && canSelect(aura) ? aura : null;
+    }
+
+    // The aura to hold now that is not their right skill: that of the way with nothing near, else that of the fight.
+    private SkillId? AuraWanted(CharacterProfile profile, MainPlayer player, BuffMoment moment)
+    {
+        if (moment != BuffMoment.BeforeBoss && Monsters is { } monsters && TravelAuraOf(profile, player, s => CanSelectNow(player, s)) is { } travel
+            && !monsters.Enemies(player.Position, TravelQuiet).Any())
+            return player.RightSkill == travel ? null : travel;
+        return AuraDue(profile, player, s => CanSelectNow(player, s));
+    }
+
     /// <summary>How long a cast's state is waited for.</summary>
     public static readonly TimeSpan TakeHold = TimeSpan.FromMilliseconds(600);
 
@@ -139,7 +170,7 @@ public sealed class ProfileBuffs : IBuffStrategy
         ArgumentNullException.ThrowIfNull(player);
         var profile = _profiles.For(player);
         return (profile.Buffs.Count > 0 && Due(profile, player, s => CanCastNow(player, s)).Count > 0)
-               || AuraDue(profile, player, s => CanSelectNow(player, s)) is not null;
+               || AuraWanted(profile, player, BuffMoment.Lapsed) is not null;
     }
 
     /// <inheritdoc/>
@@ -180,13 +211,13 @@ public sealed class ProfileBuffs : IBuffStrategy
         await HoldAuraAsync(profile, moment, cancellationToken).ConfigureAwait(false);
     }
 
-    // The aura last held, for one log line when it changes (not after every attack that took the button).
-    private SkillId? _auraHeld;
+    // The auras held so far, for one log line each (not at every pack, nor after every attack that took the button).
+    private readonly HashSet<SkillId> _aurasHeld = [];
 
     private async Task HoldAuraAsync(CharacterProfile profile, BuffMoment moment, CancellationToken cancellationToken)
     {
         var me = _player.Player();
-        if (AuraDue(profile, me, s => CanSelectNow(me, s)) is not { } aura)
+        if (AuraWanted(profile, me, moment) is not { } aura)
             return;
         var name = SkillWords.Of(aura);
         var held = false;
@@ -194,9 +225,8 @@ public sealed class ProfileBuffs : IBuffStrategy
             $"{name} is their aura, up only while it is their right skill", cancellationToken).ConfigureAwait(false);
         if (held)
         {
-            if (_auraHeld != aura)
+            if (_aurasHeld.Add(aura))
                 CombatLog.Line(_logger, $"{name} held as their aura ({(moment == BuffMoment.Lapsed ? "it was off their right button" : Words(moment))}).");
-            _auraHeld = aura;
         }
         else
         {
