@@ -31,7 +31,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new PotionDrinker(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
             sp.Get<GameUi>()) { PaceFile = sp.Get<DataFolder>().PathOf("rejuvenations-drunk.txt"), DryFile = sp.Get<DataFolder>().PathOf("potions-ran-dry.txt") });
         services.TryAddSingleton(sp => new BeltRefiller(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
-            sp.Get<GameUi>(), sp.Get<IRestockPlan>(), sp.ReadCharacter(), sp.Get<MonsterQueries>(), sp.Failed(), sp.Log<BeltRefiller>()) { Threats = sp.Get<IThreatAssessment>() });
+            sp.Get<GameUi>(), sp.Get<IRestockPlan>(), sp.ReadCharacter(), sp.Get<MonsterQueries>(), sp.Failed(), sp.Log<BeltRefiller>()) { Threats = sp.Get<IThreatAssessment>(), CloseShop = ct => sp.Get<INpcDialogOpener>().CloseDialogAsync(ct) });
         services.TryAddRole<IBeltRefill, BeltRefiller>();
 
         // The survival check: the policy's decision, acted on, over the context read at each check.

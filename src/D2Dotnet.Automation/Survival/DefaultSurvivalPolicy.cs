@@ -410,6 +410,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // for their life. (In the City of the Damned two went so in nine seconds at 97% and 100% life, the only two the character had.)
         if (c.Now - c.Timers.LastRejuvenation > TimeSpan.FromSeconds(3) && InBelt(c, PotionType.Rejuvenation).Count() > KeptForOwnLife && RejuvenationFor(c, life, 0) is { } both)
             return new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no mana potion left") { BeltPotion = both, Emergency = true, Need = PotionType.Mana };
+        // Some in the bag: the belt is filled from it (BeltRunsDry in a fight, the upkeep on the way), nothing to wait or leave for.
+        if (Items.BeltNeeds.RefillsFrom(c.Belt, c.Carried, PotionType.Mana))
+            return SurvivalDecision.Continue;
         // Nothing to drink for it and no monster near: mana comes back on its own (wait for it). With monsters near, on: want
         // of mana alone is nothing to leave for; their life is, by its own controller.
         // (Not while the character is being hit, nor with a monster within 20: Death Maulers reach further than 10, and the character stood

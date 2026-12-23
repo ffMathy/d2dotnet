@@ -65,6 +65,20 @@ public sealed partial class BeltRefiller : IBeltRefill
     /// <summary>What the monsters near are to them (null: any near keeps the inventory shut).</summary>
     public IThreatAssessment? Threats { get; init; }
 
+    /// <summary>Closes the shop left open (null: none is ever open here).</summary>
+    public Func<CancellationToken, Task>? CloseShop { get; init; }
+
+    /// <summary>
+    /// Shuts a shop still open: the game takes no belt key with one open, and a shift click moves nothing into the belt.
+    /// </summary>
+    // (Osmund, in Charsi's shop after the sale and in Akara's after the purchase: ten belt keys and a shift click for nothing, 9.5 s in
+    // one visit, and the belt's mana column stayed healing's; run3901 08:30:06-08:30:29, 23 December 2026.)
+    internal async Task ShutTheShopAsync(CancellationToken cancellationToken)
+    {
+        if (CloseShop is { } close && _reader.ReadMenus().NpcShop)
+            await close(cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Moves potions from the inventory to the belt when the belt has room and no monster is near (every 8 s at most).
     /// </summary>
@@ -133,6 +147,7 @@ public sealed partial class BeltRefiller : IBeltRefill
             // (Also a column of a kind beyond its columns in the layout, the one with the fewest: the two mana columns
             // held healing potions picked up, and their mana potions stayed in the inventory, none bought, the inventory
             // counted; the character fought Diablo's seals at 0 to 10% mana.)
+            await ShutTheShopAsync(cancellationToken).ConfigureAwait(false);
             var surplus = layout.Distinct().Select(type => _plan.Surplus(inventory.Belt, type)).OfType<Item>().Select(i => i.Position.X % 4).ToHashSet();
             if (surplus.Count > 0)
                 Log(_logger, $"Belt columns {string.Join(", ", surplus.Select(c => c + 1))} hold a kind beyond the layout's ({string.Join(", ", layout)}): drunk, for the potions waiting.");
@@ -165,6 +180,7 @@ public sealed partial class BeltRefiller : IBeltRefill
         order = order.Take(room).ToList();
         if (order.Count == 0)
             return 0;
+        await ShutTheShopAsync(cancellationToken).ConfigureAwait(false);
         await _panel.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var moved = 0;
         foreach (var potion in order)

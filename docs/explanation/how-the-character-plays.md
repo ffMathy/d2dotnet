@@ -192,7 +192,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   cheap, whenever the empty columns are too few for the kinds that lack one, so their mana potions always have their columns.
   A melee build, who takes the blows a caster keeps away from, carries a belt column's worth of healing potions in the bag
   besides, and a mercenary's share comes on top of it: the belt is topped up from them in the field, on the way when no
-  monster is near, and in the middle of a fight as soon as the belt's last healing potion is drunk.
+  monster is near, and in the middle of a fight as soon as the belt's last healing potion is drunk, or the last mana potion of a
+  build that lives on mana.
 - **Out of mana, their weapon**: with no skill the character can pay for, a caster swings their staff or dagger at the monster, held
   on it as a melee build's blows are. In Normal the character fights on so, and waits for their mana only past Normal, where a swing
   of theirs does too little; there the character waits only with nothing near. Among monsters with no mana potion left and a

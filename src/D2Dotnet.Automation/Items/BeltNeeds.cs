@@ -72,6 +72,13 @@ public static class BeltNeeds
         return layout.Distinct().Where(kind => columns.Count(c => c.Kind == kind) < layout.Count(t => t == kind)).Any(kind => gold >= (long)drunk * cheapest(kind));
     }
 
+    /// <summary>
+    /// Whether <paramref name="belt"/> has none left of <paramref name="kind"/> while the bag (<paramref name="carried"/>) holds some and a
+    /// column is empty for them: moved over, the character has not run out.
+    /// </summary>
+    internal static bool RefillsFrom(Belt belt, IEnumerable<Item> carried, PotionType kind) =>
+        Columns(belt) is var columns && columns.Count < 4 && columns.TrueForAll(c => c.Kind != kind) && carried.Any(i => i.IsPotionOf(kind));
+
     /// <summary>How many more columns the kinds <paramref name="layout"/> plans need than <paramref name="belt"/> gives them.</summary>
     public static int ColumnsLacking(Belt belt, IReadOnlyList<PotionType> layout)
     {

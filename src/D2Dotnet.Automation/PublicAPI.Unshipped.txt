@@ -356,3 +356,7 @@ D2Dotnet.Automation.Combat.ProfileSummons.Time.init -> void
 static D2Dotnet.Automation.Combat.ProfileSummons.ComesWithin.get -> System.TimeSpan
 *REMOVED*static D2Dotnet.Automation.Town.Upkeep.PotionCost(D2Dotnet.Game.PotionType type, D2Dotnet.Difficulty difficulty, System.Func<D2Dotnet.ItemId, int>! cost) -> int
 static D2Dotnet.Automation.Town.Upkeep.PotionCost(D2Dotnet.Game.PotionType type, D2Dotnet.Difficulty difficulty, System.Func<D2Dotnet.ItemId, int>! cost, System.Func<D2Dotnet.ItemId, bool>? sold = null) -> int
+D2Dotnet.Automation.Combat.BeltRunsDry.Profiles.get -> D2Dotnet.Automation.Characters.ICharacterProfileProvider?
+D2Dotnet.Automation.Combat.BeltRunsDry.Profiles.init -> void
+D2Dotnet.Automation.Survival.BeltRefiller.CloseShop.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Survival.BeltRefiller.CloseShop.init -> void

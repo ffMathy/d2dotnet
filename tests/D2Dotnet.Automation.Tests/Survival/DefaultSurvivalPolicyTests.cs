@@ -447,6 +447,8 @@ public sealed class DefaultSurvivalPolicyTests
         // within a minute.
         Assert.Equal(new SurvivalDecision(SurvivalAction.Retreat, "Mana is at 3%, no mana potion left and 1 monsters about: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true },
             Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2 }));
+        // Some in the bag, a belt column free for them: the belt is filled there and then (run3901 08:27:50).
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2, Carried = [CarriedOf(PotionType.Mana)] }));
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2, Timers = dry.Timers with { LastFleeToTown = Now.AddSeconds(-30) } }));
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)] }));
         // A caster whose weapon fights on in Normal: on against one, to town among a pack (the character does not walk into one to swing).

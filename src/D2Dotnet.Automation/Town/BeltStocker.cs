@@ -98,6 +98,7 @@ public sealed partial class BeltStocker
             if (BeltNeeds.ColumnToFree(belt, _plan.BeltLayout()) is not { } column
                 || !BeltNeeds.PaysToFree(belt, _plan.BeltLayout(), column, _reader.ReadMainPlayer()?.TotalGold ?? 0, Cheapest))
                 return;
+            await _refiller.ShutTheShopAsync(cancellationToken).ConfigureAwait(false);
             if (told != column)
                 Log(_logger, $"Belt column {column + 1} holds {belt.Items.First(i => i.Position.X % 4 == column).Class}, more columns of it than wanted: drinking it empty for another kind.");
             told = column;
