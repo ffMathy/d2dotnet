@@ -445,7 +445,7 @@ public sealed partial class FightEngineTests
 
     // (run3945 19:40:18, 23 December 2026: a Ghost let come 41 times in four seconds and given up without a swing.)
     [Fact]
-    public async Task One_who_swings_lets_a_target_come_for_a_second_and_then_walks_to_it()
+    public async Task One_who_swings_lets_a_target_come_for_a_moment_and_then_walks_to_it()
     {
         var f = new Fixture();
         var motion = new MonsterMotionTracker(f.Clock.Time);

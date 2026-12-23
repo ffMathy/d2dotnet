@@ -450,6 +450,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var fights = 0;
         var lastDistance = double.MaxValue;
         var modes = new List<uint>();
+        // Their own mode and distance to it at each change on the way in: what holds them once it is open (a swing, a blow, the walk).
+        var own = new List<string>();
+        (uint Mode, int Away)? seen = null;
+        Point? goal = null;
         DateTime? open = null, leaving = null;
         // Gone from the level: three reads in a row (one read with no player, or a flicker of the loading screen, said
         // the character was in with no click made, and the character stood 10 s under the High Council's fire waiting for town).
@@ -470,7 +474,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         bool Leaving()
         {
             if (_reader.ReadMainPlayer() is { } p && p.Area == from && !_reader.ReadMenus().LoadingScreen)
+            {
+                if (goal is { } to && ((uint)p.Mode, (int)p.Position.DistanceTo(to)) is var now && now != seen && own.Count < 24)
+                {
+                    seen = now;
+                    own.Add($"{(Now() - started).TotalMilliseconds:F0} ms {p.Mode} {now.Item2}");
+                }
+
                 return false;
+            }
 
             leaving ??= Now();
             return true;
@@ -540,6 +552,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             }
 
             lastDistance = distance;
+            goal = portal.Position;
 
             var unit = new UnitRef(UnitType.Object, portal.Id, portal.Position);
             if (Clicking == PortalClicking.Repeated && _roles.Clicks is IRepeatedUnitClicks repeated)
@@ -558,7 +571,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
         var left = await LeftAsync().ConfigureAwait(false);
         Log(_logger, $"Into the town portal: {(left ? "in" : "not in")} after {(Now() - started).TotalSeconds:F1} s, {clicks} clicks, portal modes [{string.Join(", ", modes)}]"
-            + $"{(open is { } o && leaving is { } l ? $"; open {(o - started).TotalMilliseconds:F0} ms after it was seen, leaving {(l - started).TotalMilliseconds:F0} ms after" : "")}.");
+            + $"{(open is { } o && leaving is { } l ? $"; open {(o - started).TotalMilliseconds:F0} ms after it was seen, leaving {(l - started).TotalMilliseconds:F0} ms after" : "")}{(own.Count > 0 ? $"; their mode and distance: {string.Join(", ", own)}" : "")}.");
         Last = Last with { Seen = started, Open = open, Leaving = left ? leaving ?? Now() : null, Clicks = clicks };
         if (!left)
             return false;
