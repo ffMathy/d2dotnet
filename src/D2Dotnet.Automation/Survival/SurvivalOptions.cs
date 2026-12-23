@@ -54,9 +54,10 @@ public sealed record SurvivalOptions
     public TimeSpan HopAwayTakes { get; init; } = TimeSpan.FromSeconds(0.5);
 
     /// <summary>
-    /// A new town portal opened and entered (the runs 2600 to 2676: in after 1.8 s at the median, 2.5 s at one in ten).
+    /// A new town portal opened and entered (909 of them in the runs 3600 to 3910: in after 1.5 s at the
+    /// median, 1.7 s at one in ten).
     /// </summary>
-    public TimeSpan PortalTakes { get; init; } = TimeSpan.FromSeconds(2.5);
+    public TimeSpan PortalTakes { get; init; } = TimeSpan.FromSeconds(1.7);
 
     /// <summary>The click on a portal that stands already and the step through it, without the walk to it.</summary>
     public TimeSpan StandingPortalTakes { get; init; } = TimeSpan.FromSeconds(0.7);

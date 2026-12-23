@@ -215,12 +215,12 @@ public sealed class DefaultSurvivalPolicyTests
     [Fact]
     public void When_the_potions_do_not_keep_up_to_town_while_there_is_time_for_the_portal()
     {
-        // 12% a second lost (84 points) against the 23 a greater one gives: at 50% the portal is in time, half a second later not.
-        var losing = Falling(InNightmare(Context(life: 50, belt: BeltOf(Greater), enemies: Pack(5))) with { TownPortals = 3 }, 12);
+        // 12% a second lost (84 points) against the 23 a greater one gives: at 43% the portal is in time, half a second later not.
+        var losing = Falling(InNightmare(Context(life: 43, belt: BeltOf(Greater), enemies: Pack(5))) with { TownPortals = 3 }, 12);
         var flee = Policy.Evaluate(losing);
         Assert.Equal(SurvivalAction.Retreat, flee.Action);
         Assert.True(flee.FleeToTown);
-        Assert.Matches("^50% life, losing 8. a second with 5 monsters about, needs 1.. a second, the best the character can drink heals 23 a second: to town to heal\\.$", flee.Reason);
+        Assert.Matches("^43% life, losing 8. a second with 5 monsters about, needs 1.. a second, the best the character can drink heals 23 a second: to town to heal\\.$", flee.Reason);
         // Fled within the minute, or no scroll: on, till the game has to be left.
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(losing with { Timers = new() { LastFleeToTown = Now.AddSeconds(-30) } }).Action);
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(losing with { TownPortals = 0 }).Action);
