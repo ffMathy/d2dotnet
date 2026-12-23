@@ -36,7 +36,7 @@ public static partial class Profiles
         Phases =
         [
             new CombatPhase(SkillId.BlessedHammer,
-                new CombatStyle(CombatKind.Stationary, CastRange: 3, MissileHalfWidth: 0) { AttackRange = 3 },
+                new CombatStyle(CombatKind.Stationary, CastRange: 3, MissileHalfWidth: 0, MeleeIsFallback: true) { AttackRange = 3 },
                 new SkillTable([SkillId.BlessedHammer, SkillId.Zeal, SkillId.Sacrifice])),
         ],
         // The aura held between attacks, the best the character has points in: Concentration after the respec, Holy Fire from 6,

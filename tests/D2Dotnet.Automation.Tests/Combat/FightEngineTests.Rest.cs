@@ -361,10 +361,16 @@ public sealed partial class FightEngineTests
         f.World.Monsters.AddRange([Foe(2, new Point(106, 104)), Foe(3, new Point(107, 96)), Foe(4, new Point(108, 103))]);
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(new FightContext(f.Context(Foe(1, new Point(130, 100))).Session, f.Roles.Character, Foe(1, new Point(130, 100)), f.Roles.GridHere) { Reach = 3 }));
         Assert.Single(f.Fight.Walks);
+        // (And one whose hammers go round them: four Cloud Stalkers given up in half a second, run3959 22:33:46.)
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var standing = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Profiles = hammers };
+        Assert.Equal(TacticResult.Handled, await standing.TryAsync(new FightContext(f.Context(Foe(1, new Point(130, 100))).Session, f.Roles.Character, Foe(1, new Point(130, 100)), f.Roles.GridHere) { Reach = 3 }));
+        Assert.Equal(2, f.Fight.Walks.Count);
         // (One who fights from range keeps out of it.)
         var ranged = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Profiles = CharacterProfileProvider.Default };
         Assert.Equal(TacticVerdict.End, (await ranged.TryAsync(f.Context(Foe(1, new Point(130, 100))))).Verdict);
-        Assert.Single(f.Fight.Walks);
+        Assert.Equal(2, f.Fight.Walks.Count);
     }
 
     // (run3894 07:53:10, 23 December 2026: one Hungry Dead kept a Necromancer with no mana from Blood Raven, whom the wand hurt.)

@@ -112,7 +112,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     // and 0 rejuvenations in their belt" to give them.)
     private int SpareHealingNow() =>
         Profile().Belt.SpareHealing + (HasMercenary() ? MercenarySpareHealing : 0)
-        + (Profile().Style.Kind == CombatKind.Melee ? MeleeSpareHealing : 0) + DrySpares(PotionType.Healing);
+        + (Profile().Style.FightsFromAfar ? 0 : MeleeSpareHealing) + DrySpares(PotionType.Healing);
 
     /// <summary>
     /// The times the character fled lately with a kind of potion all gone (<see cref="PotionDrinker.RanDryLately"/>); null: none counted.

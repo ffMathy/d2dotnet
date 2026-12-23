@@ -562,7 +562,7 @@ public sealed partial class QuestServices
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(inventory);
-        var least = profile.Belt.HealingColumns * inventory.Belt.Rows / 2 + (profile.Style.Kind == CombatKind.Melee ? inventory.Belt.Rows : 0);
+        var least = profile.Belt.HealingColumns * inventory.Belt.Rows / 2 + (profile.Style.FightsFromAfar ? 0 : inventory.Belt.Rows);
         return inventory.Belt.Items.Concat(inventory.Items.Where(i => i.Location == ItemLocation.Inventory))
             .Count(i => i.IsHealingPotion || i.IsRejuvenationPotion) < least;
     }

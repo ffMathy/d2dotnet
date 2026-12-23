@@ -104,7 +104,7 @@ public sealed class Approach : IFightTactic
         // (To the edge of a boss's body, not its middle: a step closer is four at least. Kited to 15 to 15.6 from Diablo with a Firestorm that flies
         // 15, the character walked four steps back at them each time, 19 times in one fight, and the last time into their lightning, 80 %
         // to 38 %; run3879 22:22:59 and run3880 22:38:11, 22 December 2026. Not for a swing, whose reach counts the body already.)
-        var body = Profiles?.For(player).Style.Kind == CombatKind.Melee ? 0 : HalfOf(monster);
+        var body = Profiles?.For(player).Style.FightsFromAfar == false ? 0 : HalfOf(monster);
         if (player.Position.DistanceTo(monster.Position) > castRange + body
             && grid.FindPath(player.Position, monster.Position) is { Count: > 1 } nearer)
         {
@@ -120,7 +120,7 @@ public sealed class Approach : IFightTactic
             // comes. A Ghost was let come 41 times in four seconds and given up without a swing, a Devilkin the same, run3945 19:40:03 and 19:40:18,
             // 23 December 2026; at a second of it, 12.6 s of one tomb were stood waiting, up to 1.8 s at a time, run3955 21:43-21:44.)
             if (Clock is not null && Motion?.ComesCloser(monster, player.Position) == true
-                && !(session.LetComeFrames >= GameFrames.PerSecond / 5 && Profiles?.For(player).Style.Kind == CombatKind.Melee))
+                && !(session.LetComeFrames >= GameFrames.PerSecond / 5 && Profiles?.For(player).Style.FightsFromAfar == false))
             {
                 session.LetComeFrames++;
                 await Steps.MarkAsync($"letting {session.Said} come into range", cancellationToken).ConfigureAwait(false);
@@ -152,11 +152,12 @@ public sealed class Approach : IFightTactic
             // Never closer into a crowd either (MonsterQueries.Crowding): the target is given up for the fight to come to them.
             // (Not for one who fights at arm's length: a crowd is where their blows land. A War Cry Barbarian gave up twenty
             // Devilkins and Bone Mages in the Barracks in a quarter of a minute, "not walking into them", while they stood
-            // round them, cursed them and killed their mercenary, and they left the game at 52%, run3665 21:32:15-21:32:33.)
+            // round them, cursed them and killed their mercenary, and they left the game at 52%, run3665 21:32:15-21:32:33. Hammers likewise:
+            // four Cloud Stalkers given up in half a second, run3959 22:33:46.)
             // (Nor, for one down to their weapon, are one or two plain ones a crowd: it is what the character fights them with, one at a time.
             // Out of mana at 97 % life, one Hungry Dead beside the way kept Osmund from Blood Raven, "no shot" round after round and home
             // to town, though seven swings of the wand had just taken a tenth of the boss's life; run3894 07:53:10, 23 December 2026.)
-            if (Profiles?.For(player).Style.Kind != CombatKind.Melee && _monsters.Crowding(closer, id) is { Count: > 0 } others
+            if (Profiles?.For(player).Style.FightsFromAfar != false && _monsters.Crowding(closer, id) is { Count: > 0 } others
                 && !(castRange <= CastReach.Least && others.Count < Survival.DefaultSurvivalPolicy.DryAmongPack && others.All(m => m.Type == MonsterType.Normal))
                 && Shooters?.ToWalkUpTo(monster, others, player.Area) != true)
             {
