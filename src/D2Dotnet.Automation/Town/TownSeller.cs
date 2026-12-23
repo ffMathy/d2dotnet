@@ -90,6 +90,13 @@ public sealed partial class TownSeller
         // loot, the loose scrolls beside their tome, a runeword neither can use, a treasure a better one replaced in the stash.)
         var toSell = Carried().Where(i => i.Class != ItemId.Gold && _wishes.For(i) is null
                 && (i.IsIdentified || i.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted) || _stash.ToSell.Contains(i.Id))).ToList();
+        var purse = _reader.ReadInventory();
+        if (IdentifyService.SoldUnread(Carried().Where(i => _wishes.For(i) is null && toSell.All(t => t.Id != i.Id)), _identifier.CanIdentify(),
+                purse.Gold + purse.StashGold.Sum(), () => _reader.Database.Items.Find(ItemId.TomeOfIdentify)?.Cost ?? 0) is { } unread)
+        {
+            Log(_logger, $"The {unread.Quality} {unread.Class} is sold unread: nothing to identify with, nor the gold for a tome.");
+            toSell.Add(unread);
+        }
         // Why gear that is neither worn nor sold is carried (a Plate Mail went round for an hour, six cells).
         foreach (var kept in Carried().Where(i => toSell.All(t => t.Id != i.Id) && _rules.SlotOf(i) != GearSlot.None && !i.IsQuestItem && _selling.ExplainOnce(i.Id)))
             Log(_logger, $"Carried, not sold: the {kept.Quality} {kept.Class}: {(_wishes.For(kept) is { } wish ? wish.Reason : "not identified yet")}.");

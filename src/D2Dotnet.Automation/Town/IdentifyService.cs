@@ -66,6 +66,23 @@ public sealed partial class IdentifyService
     /// </summary>
     public static bool ByTome(int unknown, int scrolls, double? toCain) => unknown <= Math.Min(scrolls, MostByTome) && toCain is not <= 8;
 
+    /// <summary>True when something identifies: a Tome with a scroll in it, a loose scroll, or Deckard Cain in the town.</summary>
+    internal bool CanIdentify() =>
+        CainOf() is not null || Carried().Any(i => i.Class == ItemId.ScrollOfIdentify || i.Class == ItemId.TomeOfIdentify && (i.GetStat(StatId.Quantity) ?? 0) > 0);
+
+    /// <summary>
+    /// The one of the carried items to sell unread, when nothing identifies and the gold does not buy a tome: a magic one, the cheapest
+    /// of base, whose price pays for the tome that reads the others. Null: none is.
+    /// </summary>
+    /// <param name="carried">What the character carries.</param>
+    /// <param name="canIdentify">Whether something identifies (<see cref="CanIdentify"/>).</param>
+    /// <param name="gold">Their gold, carried and stashed.</param>
+    /// <param name="tome">What a Tome of Identify costs.</param>
+    // (Osmund, a Necromancer of level 4 with 9 gold, carried two magic armours out of town again and again, no tome nor scroll to
+    // read them with nor the gold for either, no potion bought: run3893 07:36:58, 23 December 2026.)
+    internal static Item? SoldUnread(IEnumerable<Item> carried, bool canIdentify, int gold, Func<int> tome) =>
+        !canIdentify && carried.Where(i => !i.IsIdentified && i.Quality is ItemQuality.Magic).MinBy(i => i.Info?.Cost ?? 0) is { } unread && gold < tome() ? unread : null;
+
     /// <summary>Identifies the carried magic items: with the Tome of Identify (right click on it, left click on the item), or at Deckard Cain.</summary>
     internal async Task IdentifyAsync(GameUi ui, CancellationToken cancellationToken = default)
     {

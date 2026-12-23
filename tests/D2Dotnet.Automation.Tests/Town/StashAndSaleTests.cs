@@ -25,6 +25,20 @@ public sealed class StashAndSaleTests
 
     private static GameDatabase Data => GoldenGame.Install!.Data;
 
+    [Fact]
+    public void With_nothing_to_identify_with_nor_the_gold_for_a_tome_one_magic_find_is_sold_unread()
+    {
+        static Item Find(uint id, int cost, ItemQuality quality = ItemQuality.Magic) => new()
+        {
+            Id = new UnitId(id), Class = ItemId.QuiltedArmor, Quality = quality, Location = ItemLocation.Inventory,
+            Info = new ItemInfo(ItemId.QuiltedArmor, ItemKind.Armor, "", "", "", "", "", "", "tors", 2, 3, 0, 0) { Cost = cost },
+        };
+        Item[] carried = [Find(1, 481), Find(2, 140), Find(3, 64, ItemQuality.Rare)];
+        Assert.Equal(new UnitId(2), IdentifyService.SoldUnread(carried, canIdentify: false, gold: 9, tome: () => 200)?.Id);
+        Assert.Null(IdentifyService.SoldUnread(carried, canIdentify: true, gold: 9, tome: () => 200));
+        Assert.Null(IdentifyService.SoldUnread(carried, canIdentify: false, gold: 200, tome: () => 200));
+    }
+
     [GoldenFact]
     public async Task A_broken_runeword_worth_repairing_is_not_sold()
     {

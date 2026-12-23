@@ -46,6 +46,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   alive and not seen dead, those in plain sight that could not be reached before too, twice at most for each.
 - **Short of gold for a town visit** (their repairs and a belt of potions), the character also picks up plain weapons and armour
   that sell for the price of a potion, as long as the bag keeps its free block, and sells them at the next visit.
+- **With magic finds, but nothing to identify them with** (no tome, no scroll, no Deckard Cain yet) and not the gold for a tome,
+  the character sells one of the plain magic ones unread, the cheapest kind first, to pay for reading the others.
 - **The mercenary the build plans**: one of another act or another kind is swapped at a town visit once the gold covers the
   new one's price, a first resurrection and the next potions, 10,000 at most. The old one's gear
   comes off first and the new one wears it.
