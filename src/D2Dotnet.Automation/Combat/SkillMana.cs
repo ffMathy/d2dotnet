@@ -68,6 +68,15 @@ public sealed class SkillMana
         return cheapest <= 0 ? null : (int)((player.GetStat(StatId.Mana) ?? 0) / cheapest);
     }
 
+    /// <summary>The same with their mana full: what a pool of this size is worth in casts.</summary>
+    /// <param name="player">Them.</param>
+    public int? CastsOfAFullPool(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var full = player.GetStat(StatId.MaxMana) ?? 0;
+        return CastsLeft(player with { Stats = new StatList([.. player.Stats.Where(s => s.Id != StatId.Mana), new Stat(StatId.Mana, full)]) });
+    }
+
     /// <summary>
     /// True when the player has the skill and the mana for it at its current level (mana is in whole points). A skill
     /// the player has at level 0 counts as level 1: a new Sorceress's Fire Bolt reads 0 and is cast. Teleport also

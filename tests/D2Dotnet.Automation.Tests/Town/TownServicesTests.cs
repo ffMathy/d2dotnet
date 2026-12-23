@@ -385,6 +385,13 @@ public sealed class TownServicesTests
                 RanDryLately = kind => after.RanDryLately(kind, at.AddMinutes(5)),
             };
             Assert.Equal((8, 8), (plan.SpareMana, plan.MinimumSpareMana));
+
+            // A pool that pays for few casts is a tiny one however much mana it is: eight always, and the dry column where the bag has room.
+            IRestockPlan costly = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy)
+            {
+                RanDryLately = kind => after.RanDryLately(kind, at.AddMinutes(5)), CastsOfAFullPool = _ => 9,
+            };
+            Assert.Equal((12, 8), (costly.SpareMana, costly.MinimumSpareMana));
         }
         finally
         {

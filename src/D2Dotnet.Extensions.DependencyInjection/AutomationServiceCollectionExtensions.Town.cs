@@ -80,6 +80,7 @@ public static partial class AutomationServiceCollectionExtensions
             SocketBases = sp.Get<ISocketBases>(),
             DrunkLately = () => sp.Get<PotionDrinker>().RejuvenationsDrunkLately(DateTime.UtcNow),
             RanDryLately = kind => sp.Get<PotionDrinker>().RanDryLately(kind, DateTime.UtcNow),
+            CastsOfAFullPool = player => sp.Get<D2Dotnet.Automation.Combat.SkillMana>().CastsOfAFullPool(player),
             Drinker = sp.Get<PotionDrinker>(),
             Folder = sp.GetService<DataFolder>(),
         });
