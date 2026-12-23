@@ -670,6 +670,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // mana potions and 17.5 s for 9% of its life, run3870 19:52:08-26, 22 December 2026.)
             if (target is not null && usable.Exists(s => !StopsShort(player, target, s.Skill)))
                 usable.RemoveAll(s => StopsShort(player, target, s.Skill));
+            // Hammers that end at the wall beside them before they come round to the one at arm's length are no attack on it: the weapon is
+            // swung instead. (Pinned with a hut at their back by three Zakarumites, 32 hammers in 45 s and not one hurt, run3962
+            // 23:08:37-23:09:09, 23 December 2026.)
+            if (target is not null && Grid is { } ground && usable.Exists(s => s.Skill == SkillId.BlessedHammer)
+                && HammerPositioning.StoppedByWall(player.Position, target.Position, ground.GridHere()))
+                usable.RemoveAll(s => s.Skill == SkillId.BlessedHammer);
             // (Stage 50: a skill whose cooldown since its last cast is not over (Abyss) waits: another is cast meanwhile.)
             // (With no other that hurts this one it is the one clicked on until it goes: a Frozen Orb at a fire immune, whom the character
             // would walk up to with their staff for the second it cools down.)

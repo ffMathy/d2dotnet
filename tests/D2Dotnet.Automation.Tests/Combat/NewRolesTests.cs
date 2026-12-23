@@ -106,6 +106,18 @@ public sealed class NewRolesTests
         Assert.False(HammerPositioning.OnSpiral(Character, new Point(98, 98), Walled(99, 100, 90, 110, CollisionMap.BlockPlayer | CollisionMap.MissileBarrier)));
     }
 
+    // (A hut at their back: 32 hammers at three Zakarumites and not one hurt, run3962 23:08:37.)
+    [Fact]
+    public void A_hammer_that_ends_at_the_wall_beside_them_is_no_attack_on_one_it_would_have_come_round_to()
+    {
+        var wall = Walled(99, 100, 90, 110, CollisionMap.BlockPlayer | CollisionMap.MissileBarrier);
+        Assert.True(HammerPositioning.StoppedByWall(Character, new Point(102, 100), wall));
+        Assert.False(HammerPositioning.StoppedByWall(Character, new Point(102, 100), Open()));
+        // On its way before any wall, or not beside them at all: the hammer's.
+        Assert.False(HammerPositioning.StoppedByWall(Character, new Point(98, 98), Open()));
+        Assert.False(HammerPositioning.StoppedByWall(Character, new Point(110, 100), wall));
+    }
+
     [Fact]
     public void The_character_stands_in_the_open_for_the_hammers_and_by_a_wall_only_when_there_is_no_open_spot()
     {

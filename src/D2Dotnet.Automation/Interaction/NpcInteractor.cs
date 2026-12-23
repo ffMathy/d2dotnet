@@ -119,7 +119,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
     private async Task<bool> TalkToCore(MonsterId npc, int speech, CancellationToken cancellationToken)
     {
-        var quests = speech >= HeardOut ? _reader.ReadQuests() : null;
+        var before = _reader.ReadQuests();
+        var quests = speech >= HeardOut ? before : null;
         // (A quest speech, the click starting it, is enough: Tyrael has no menu, and Jerhyn after Duriel was clicked
         // three times through their speech, each click cutting it, and the Seven Tombs were never done.)
         if (!await OpenDialogCore(npc, speechIsEnough: speech > 2, cancellationToken).ConfigureAwait(false))
@@ -147,6 +148,19 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         {
             var moved = await _clock.UntilAsync(() => Moved(quests) || (seen && !_reader.IsNpcSpeaking()), LongestSpeech - TimeSpan.FromSeconds(speech), "TalkTo.HeardOut", cancellationToken).ConfigureAwait(false) && Moved(quests);
             Log($"{npc}'s speech heard on past {speech} s: {(moved ? "a quest moved on" : seen && !_reader.IsNpcSpeaking() ? "over, and no quest moved on" : $"no quest moved on in {LongestSpeech.TotalSeconds:F0} s")}.");
+        }
+
+        // (One still running after the time it was given is clicked away, for their menu and out of it, and the quest it is about looked at only
+        // then: Ormus's over the Gidbinn ran on past its 6 s, the quest read as not done with their ring already in the bag, and the character
+        // went back to the jungle for a second Gidbinn; run3962 23:07:02, 23 December 2026.)
+        if (quests is null && seen && _reader.IsNpcSpeaking())
+        {
+            await OpenDialogCore(npc, speechIsEnough: false, cancellationToken).ConfigureAwait(false);
+            await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
+            var closed = Now();
+            var on = await _clock.UntilAsync(() => Moved(before), MovesOnWithin, "TalkTo.MovesOn", cancellationToken).ConfigureAwait(false);
+            Log($"{npc}'s speech clicked away after its {speech} s: {(on ? $"a quest moved on, seen {(Now() - closed).TotalMilliseconds:F0} ms after" : "no quest moved on")}.");
+            return true;
         }
 
         await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
@@ -368,6 +382,9 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
     // One of the game's frames (25 a second): how often the game can show what a click did.
     private static readonly TimeSpan GameFrame = TimeSpan.FromSeconds(1.0 / 25);
+
+    // A quest a speech moves on is written a few of the game's frames after the speech ends: this caps the wait for it, as many talks move none.
+    private static readonly TimeSpan MovesOnWithin = 12 * GameFrame;
 
     // How many clicks an NPC is given before the dialog is given up.
     private const int Attempts = 4;

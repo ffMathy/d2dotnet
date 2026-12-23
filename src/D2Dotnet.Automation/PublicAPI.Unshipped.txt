@@ -504,3 +504,4 @@ static D2Dotnet.Automation.Combat.HammerPositioning.FirstTurn.get -> System.Coll
 static D2Dotnet.Automation.Combat.HammerPositioning.IsNear(D2Dotnet.Point from, D2Dotnet.Point target, D2Dotnet.Maps.MapGrid! grid) -> bool
 D2Dotnet.Automation.Combat.PressingAttacker.Profiles.get -> D2Dotnet.Automation.Characters.ICharacterProfileProvider?
 D2Dotnet.Automation.Combat.PressingAttacker.Profiles.init -> void
+static D2Dotnet.Automation.Combat.HammerPositioning.StoppedByWall(D2Dotnet.Point from, D2Dotnet.Point target, D2Dotnet.Maps.MapGrid! grid) -> bool

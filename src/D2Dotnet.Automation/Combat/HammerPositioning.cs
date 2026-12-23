@@ -69,20 +69,35 @@ public sealed class HammerPositioning : IPositioning
     public static bool OnSpiral(Point from, Point target, MapGrid grid)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        if (!IsNear(from, target, grid))
-            return false;
+        return IsNear(from, target, grid) && Turn(from, target, grid) == true;
+    }
+
+    // How a hammer's first turn from here ends: at the target (true), at a wall (false), or past both (null). The cell of each step is looked
+    // at itself: a line's ends are not tested, and step by step it went through any wall a subtile thick.
+    private static bool? Turn(Point from, Point target, MapGrid grid)
+    {
         var at = from;
         foreach (var step in FirstTurn)
         {
             var next = new Point(from.X + step.X, from.Y + step.Y);
-            if (!grid.IsLineClear(at, next))
+            if (!grid.IsLineClear(at, next) || !grid.IsLineClear(new Point(next.X - 1, next.Y), new Point(next.X + 1, next.Y)))
                 return false;
             if (next.DistanceTo(target) <= HitWithin)
                 return true;
             at = next;
         }
 
-        return false;
+        return null;
+    }
+
+    /// <summary>
+    /// True when a hammer cast at <paramref name="from"/> ends at a wall in its first turn before it passes the target beside them: no
+    /// attack on it from there.
+    /// </summary>
+    public static bool StoppedByWall(Point from, Point target, MapGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        return from.DistanceTo(target) <= Far && Turn(from, target, grid) == false;
     }
 
     /// <summary>True when the target is as near as the hammers' first turns go, on their way or beside it, nothing between.</summary>

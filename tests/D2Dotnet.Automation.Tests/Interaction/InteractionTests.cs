@@ -794,6 +794,28 @@ public sealed partial class InteractionTests
         Assert.InRange((f.Clock.Time.GetUtcNow() - began).TotalSeconds, 7, 8);
     }
 
+    // (Ormus's over the Gidbinn, still running after its 6 s: the quest read before it was over, run3962 23:07:02.)
+    [Fact]
+    public async Task A_speech_still_running_after_its_time_is_clicked_away_and_its_quest_waited_for()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Movement.Mode = 1;
+        f.Scene.Monsters.Add(new Monster { Id = new UnitId(110), Class = MonsterId.Akara, Position = new Point(102, 100) });
+        var began = f.Clock.Time.GetUtcNow();
+        f.Navigation.OnClick = _ =>
+        {
+            if (f.Scene.Panels.Remove("ScrollSpeechPanel"))
+                f.Scene.Menus = f.Scene.Menus with { NpcInteract = true };
+            else
+                f.Scene.Panels.UnionWith(["NpcDialogPanel", "ScrollSpeechPanel"]);
+            return true;
+        };
+        Assert.True(await f.Npcs.TalkToAsync(MonsterId.Akara, 6));
+        Assert.DoesNotContain("ScrollSpeechPanel", f.Scene.Panels);
+        Assert.InRange((f.Clock.Time.GetUtcNow() - began).TotalSeconds, 6, 14);
+    }
+
     [Fact]
     public async Task A_click_that_began_a_quest_speech_is_enough_when_asked()
     {
