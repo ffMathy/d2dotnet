@@ -25,6 +25,9 @@ public sealed class SurvivalGuard(Lazy<SurvivalCheck> check, Func<bool>? busy = 
         // A flight the survival watch decided while the flow was busy: taken here, the first beat after (the game's menu it may
         // have opened stands still; the flow's sends, held back meanwhile, go again for the way out).
         var outOfTheField = character.Area == AreaId.None || character.Area.IsTown() || DeathGuard.IsDead(character);
+        // (Not while an input is being sent: the watch's key may wait for that one.)
+        if (!outOfTheField && busy?.Invoke() != true)
+            check.Value.AwaitHandingOver();
         if ((outOfTheField ? check.IsValueCreated && check.Value.FlightPending : check.Value.FlightPending))
         {
             release?.Invoke();

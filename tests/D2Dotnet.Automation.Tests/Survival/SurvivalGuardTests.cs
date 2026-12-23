@@ -171,6 +171,26 @@ public sealed class SurvivalGuardTests
         Assert.False(input.Held);
     });
 
+    // (The test above failed so in CI, a50c3197, 23 December 2026: a beat between the watch's decision and its handing over.)
+    [Fact]
+    public Task A_beat_while_the_watch_opens_the_menu_waits_for_its_flight_and_lets_the_clicks_go() => Task.Run(async () =>
+    {
+        await using var f = new Fixture();
+        var clock = f.Services.GetRequiredService<GameClock>();
+        using var scope = clock.BeatOn(f.Services.GetRequiredService<WaitHeartbeat>());
+        var input = (InstrumentedGameInput)f.Services.GetRequiredService<IGameInput>();
+        var check = f.Services.GetRequiredService<SurvivalCheck>();
+        f.Policy.Says = new SurvivalDecision(SurvivalAction.LeaveGame, "Life is at 10%.");
+        Assert.NotNull(check.CheckOffThread(f.Game.Player!));
+        var beat = Task.Run(async () => await Assert.ThrowsAsync<LowLifeException>(async () => await clock.DelayAsync(TimeSpan.FromSeconds(2), "Test")));
+        BusyWithoutABeat(TimeSpan.FromMilliseconds(200));
+        Assert.False(beat.IsCompleted);
+        input.SendThenHold(i => i.PressKey(VirtualKeys.Escape), SurvivalWatch.HoldAtMost);
+        check.PublishFlight();
+        await beat;
+        Assert.False(input.Held);
+    });
+
     private sealed class Fixture : IAsyncDisposable
     {
         public Fixture()

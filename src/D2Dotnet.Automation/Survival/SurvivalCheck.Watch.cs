@@ -73,6 +73,24 @@ public sealed partial class SurvivalCheck
             (_pendingFlight, _preparedFlight) = (prepared, null);
     }
 
+    /// <summary>
+    /// On the bot's thread, at a beat: waits out the moment between the watch's decision to flee and its handing over (the game's
+    /// menu being opened), so the bot does not decide the same flight itself meanwhile. Nothing when none is being handed over.
+    /// </summary>
+    // (Else the bot fled by itself, the menu's Escape came on top of it, and nobody let its clicks go again for 5 s: seen in a test
+    // in CI, a50c3197, 23 December 2026, and what run3536 stopped on.)
+    internal void AwaitHandingOver()
+    {
+        SpinWait.SpinUntil(() =>
+        {
+            using var held = _gate.EnterScope();
+            return _preparedFlight is null;
+        }, HandingOverAtMost);
+    }
+
+    // A cap: one key sent, which takes the other thread a few milliseconds.
+    private static readonly TimeSpan HandingOverAtMost = TimeSpan.FromSeconds(1);
+
     /// <summary>True while a flight decided off the bot's thread waits for it.</summary>
     public bool FlightPending
     {
@@ -96,7 +114,8 @@ public sealed partial class SurvivalCheck
             _pendingFlight = null;
         }
 
-        if (flight is { } taken)
+        // (Not on top of one the bot took by itself a moment before.)
+        if (flight is { } taken && Now() >= _underWayUntil)
             Flee(taken.Decision, taken.Context);
     }
 
