@@ -53,6 +53,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **The mercenary the build plans**: one of another act or another kind is swapped at a town visit once the gold covers the
   new one's price, a first resurrection and the next potions, 10,000 at most. The old one's gear
   comes off first and the new one wears it.
+- **A barrel in the way**, such as one behind a narrow door, is broken as soon as the character walks against it.
 - **Monsters none of their skills hurts**, standing in the way with the mercenary dead: the character goes to town and brings the
   mercenary back, once in ten minutes at most and when the gold is there, and leaves those monsters to them.
 - **Rejuvenation potions from the Horadric Cube** are made only of potions beyond the trip's own: the belt and the spares in the

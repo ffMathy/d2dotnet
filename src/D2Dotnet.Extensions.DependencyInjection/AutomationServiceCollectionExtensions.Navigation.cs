@@ -189,6 +189,8 @@ public static partial class AutomationServiceCollectionExtensions
 
     // The ways out of a stall of a walk, in their order.
     private static StuckChain NewStuckChain(IServiceProvider sp) => new([
+        new BreakableStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Get<Wolverine.IMessageBus>(),
+            id => sp.Get<GameDatabase>().Objects.Find(id)?.GivesWayWhenUsed == true, sp.Log<BreakableStuckHandler>()),
         new DoorStuckHandler(sp.Get<DoorService>(), sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Log<DoorStuckHandler>()),
         new HiddenWallStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenshots>(), sp.Get<IReadOnlyList<IMobility>>(), sp.Log<HiddenWallStuckHandler>()),
         new MercenaryInWayStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Get<IStraightWalk>(), sp.Get<IGameClock>(), sp.Log<MercenaryInWayStuckHandler>()),

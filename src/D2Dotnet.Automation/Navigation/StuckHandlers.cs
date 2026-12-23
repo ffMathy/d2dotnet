@@ -65,7 +65,7 @@ public sealed class StuckContext
 }
 
 /// <summary>
-/// One way out of a stall, tried in <see cref="Order"/>: DoorStuckHandler, HiddenWallStuckHandler (only with Teleport and
+/// One way out of a stall, tried in <see cref="Order"/>: BreakableStuckHandler, DoorStuckHandler, HiddenWallStuckHandler (only with Teleport and
 /// the mana for it), MercenaryInWayStuckHandler (keeps its 800 ms on purpose), SidestepStuckHandler, GiveUpStuckHandler (Stuck).
 /// </summary>
 /// <remarks>
@@ -153,6 +153,63 @@ public sealed class DoorStuckHandler : IStuckHandler
         // A closed door is what is in the way.
         NavigationLog.Line(_logger, $"Blocked by a {door.Class}: opening it.");
         await _doors.OpenBlockingAsync(door, cancellationToken).ConfigureAwait(false);
+        return StuckResolution.Handled;
+    }
+}
+
+/// <summary>
+/// Something in the way that gives way when it is used (a barrel in a doorway): used, each once a walk, at the first failed step;
+/// one that explodes last.
+/// </summary>
+public sealed class BreakableStuckHandler : IStuckHandler
+{
+    // How far off it is still what the character stands against, and how near the way ahead.
+    private const int Beside = 4;
+    private const int OnTheWay = 3;
+
+    private readonly StepScope _steps = new();
+
+    private readonly HeartbeatPlayer _player;
+    private readonly GameReader _reader;
+    private readonly Wolverine.IMessageBus _bus;
+    private readonly Func<ObjectId, bool> _givesWay;
+    private readonly ILogger _logger;
+
+    /// <summary>A handler that uses what <paramref name="givesWay"/> (ObjectInfo.GivesWayWhenUsed) with the object use sent on <paramref name="bus"/>.</summary>
+    public BreakableStuckHandler(HeartbeatPlayer player, GameReader reader, Wolverine.IMessageBus bus, Func<ObjectId, bool> givesWay,
+        ILogger<BreakableStuckHandler>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(bus);
+        ArgumentNullException.ThrowIfNull(givesWay);
+        (_player, _reader, _bus, _givesWay) = (player, reader, bus, givesWay);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <inheritdoc />
+    public int Order => 50;
+
+    /// <inheritdoc />
+    // (Two barrels just past a door in Jail Level 3: ten steps against them, the doorway marked as a wall on the map and the trip begun anew
+    // through town, 70 s, run3947 19:58:54-19:59:48, 23 December 2026.)
+    public async Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var here = _player.Player().Position;
+        var ahead = context.Path.Where(p => p.DistanceTo(here) <= Beside + OnTheWay).ToList();
+        if (_reader.ReadObjects().Where(o => o.IsSelectable && !o.IsDoor && !context.Session.Cleared.Contains(o.Id) && o.Position.DistanceTo(here) <= Beside
+                && ahead.Any(p => p.DistanceTo(o.Position) <= OnTheWay) && _givesWay(o.Class))
+            .MinBy(o => (o.Class == ObjectId.BarrelExploding ? 100 : 0) + o.Position.DistanceTo(here)) is not { } breakable)
+        {
+            return StuckResolution.NotMine;
+        }
+
+        context.Session.Cleared.Add(breakable.Id);
+        NavigationLog.Line(_logger, $"A {breakable.Class} is in their way: getting it out of it.");
+        await _steps.MarkAsync("getting what stands in the way out of it", cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync<bool>(new Interaction.UseObject(breakable.Class,
+            Until: () => !_reader.ReadObjects().Any(o => o.Id == breakable.Id && o.IsSelectable), Only: breakable.Id), cancellationToken).ConfigureAwait(false);
         return StuckResolution.Handled;
     }
 }

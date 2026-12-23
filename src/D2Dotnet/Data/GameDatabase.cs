@@ -548,7 +548,7 @@ public sealed partial class GameDatabase
     {
         var t = GetRequiredTable("objects");
         int id = t.FindColumn("*ID", "Id"), nameKey = t.GetRequiredColumnIndex("Name");
-        int sizeX = t.GetColumnIndex("SizeX"), sizeY = t.GetColumnIndex("SizeY"), collision = t.GetColumnIndex("HasCollision0");
+        int sizeX = t.GetColumnIndex("SizeX"), sizeY = t.GetColumnIndex("SizeY"), collision = t.GetColumnIndex("HasCollision0"), used = t.GetColumnIndex("HasCollision1");
         int selectable = t.GetColumnIndex("Selectable0"), operate = t.GetColumnIndex("OperateFn");
         int left = t.GetColumnIndex("Left"), top = t.GetColumnIndex("Top"), width = t.GetColumnIndex("Width"), height = t.GetColumnIndex("Height");
         int xOffset = t.GetColumnIndex("Xoffset"), yOffset = t.GetColumnIndex("Yoffset");
@@ -558,6 +558,7 @@ public sealed partial class GameDatabase
         {
             Selection = new SelectionBox(Optional(t, r, left), Optional(t, r, top), Optional(t, r, width), Optional(t, r, height)),
             DrawOffset = (Optional(t, r, xOffset), Optional(t, r, yOffset)),
+            GivesWayWhenUsed = used >= 0 && Flag(t, r, collision) && Flag(t, r, selectable) && !Flag(t, r, used),
         });
         return new GameTable<ObjectId, ObjectInfo>(records, o => o.Id);
     }

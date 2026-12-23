@@ -24,7 +24,7 @@ public sealed class StuckDoorsWarpsTests
     public void The_stuck_handlers_are_tried_door_hidden_wall_mercenary_side_step_give_up()
     {
         var f = new Fixture();
-        Assert.Equal([typeof(DoorStuckHandler), typeof(HiddenWallStuckHandler), typeof(MercenaryInWayStuckHandler),
+        Assert.Equal([typeof(BreakableStuckHandler), typeof(DoorStuckHandler), typeof(HiddenWallStuckHandler), typeof(MercenaryInWayStuckHandler),
             typeof(SidestepStuckHandler), typeof(GiveUpStuckHandler)], f.Chain.Handlers.Select(h => h.GetType()).ToList());
     }
 
@@ -65,6 +65,24 @@ public sealed class StuckDoorsWarpsTests
         Assert.Equal(["use DoorCathedralLeft 5"], f.Navigation.Calls);
         Assert.True(opening);
         Assert.False(f.Doors.Opening);
+    }
+
+    // (run3947 19:58:54-19:59:48, 23 December 2026: a doorway with two barrels behind it in Jail Level 3.)
+    [Fact]
+    public async Task A_barrel_in_the_way_is_broken_at_the_first_failed_step_once_each_and_an_exploding_one_last()
+    {
+        var f = new Fixture();
+        f.World.Objects.Add(Door(5, new Point(101, 101)) with { Class = ObjectId.BarrelExploding });
+        f.World.Objects.Add(Door(6, new Point(102, 99)) with { Class = ObjectId.Barrel });
+        f.World.Objects.Add(Door(7, new Point(101, 99)) with { Class = ObjectId.LargeChestRight });
+        f.World.Objects.Add(Door(8, new Point(96, 100)) with { Class = ObjectId.Barrel, Position = new Point(92, 100) });
+        var session = new WalkSession(new Point(140, 100), "Akara") { Failures = 1 };
+        var context = new StuckContext(Corridor(), session, PathAhead());
+        Assert.Equal(StuckResolution.Handled, await f.Chain.ResolveAsync(context));
+        Assert.Equal(StuckResolution.Handled, await f.Chain.ResolveAsync(context));
+        Assert.Equal(StuckResolution.NotMine, await f.Chain.ResolveAsync(context));
+        Assert.Equal(["use Barrel 6", "use BarrelExploding 5"], f.Navigation.Calls);
+        Assert.Equal("A Barrel is in their way: getting it out of it.", f.BreakableLines.Lines[0]);
     }
 
     [Fact]
@@ -553,6 +571,7 @@ public sealed class StuckDoorsWarpsTests
                 new SidestepStuckHandler(Movement.Heart, Walking, new Random(1), SideLines),
                 new HiddenWallStuckHandler(Movement.Heart, Walk, teleport ? [Teleport, Walking] : [Walking], WallLines),
                 new DoorStuckHandler(Doors, Movement.Heart, reader, BlockedLines),
+                new BreakableStuckHandler(Movement.Heart, reader, RecordingBus.Over(Navigation.Objects), id => id is ObjectId.Barrel or ObjectId.BarrelExploding, BreakableLines),
                 new MercenaryInWayStuckHandler(Movement.Heart, reader, Walking, Clock, MercenaryLines),
             ]);
             Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, reader, Clock, reporter, Movement.Planner(new Window(), Clock),
@@ -585,6 +604,8 @@ public sealed class StuckDoorsWarpsTests
         public Walker Walker { get; }
 
         public ListLogger<DoorService> DoorLines { get; } = new();
+
+        public ListLogger<BreakableStuckHandler> BreakableLines { get; } = new();
 
         public ListLogger<DoorStuckHandler> BlockedLines { get; } = new();
 

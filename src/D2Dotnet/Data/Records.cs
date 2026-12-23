@@ -198,6 +198,12 @@ public sealed record ObjectInfo(ObjectId Id, string NameKey, int SizeX, int Size
 
     /// <summary>The <c>Xoffset</c> and <c>Yoffset</c> columns: how far the object is drawn from where it stands.</summary>
     public (int X, int Y) DrawOffset { get; init; }
+
+    /// <summary>
+    /// True when it stands in the way until it is used and no longer after: <c>HasCollision0</c> and <c>Selectable0</c> set,
+    /// <c>HasCollision1</c> not (a barrel, a door that slides away; a chest or a jug still stands there when open).
+    /// </summary>
+    public bool GivesWayWhenUsed { get; init; }
 }
 
 /// <summary>A box to click, in the original game's pixels (800 by 600) from a unit's spot; empty when all zero.</summary>
