@@ -83,6 +83,11 @@ public sealed class LineOfSight : IFightTactic
     // crowd as the crow flies, and when either last came nearer.
     private (FightSession? Fight, DateTime Since, int Way, double Crowd, DateTime Nearer) _waiting;
 
+    // The last hold that nobody came to: where the character stood, how near the nearest of the crowd was, and when. The next target
+    // in the same crowd is not waited for all over again (two Black Locusts, 1.4 s and then 1.3 s at the same bend, run3903
+    // 09:22:24-26; two Hollow Ones, 09:15:48-50; 23 December 2026).
+    private (Point Here, double Crowd, DateTime At)? _noneCame;
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
@@ -139,6 +144,12 @@ public sealed class LineOfSight : IFightTactic
             if (Shooters?.NoneComes(monster, crowd, player.Area) != true && Clock is { } clock && clock.Time.GetUtcNow().UtcDateTime is var now)
             {
                 var nearest = crowd.Min(m => m.Position.DistanceTo(player.Position));
+                if (_noneCame is { } last && now - last.At < WaitRound && player.Position.DistanceTo(last.Here) <= 3 && nearest > last.Crowd - 1)
+                {
+                    Log($"Round the wall to {name}: {crowd.Count + 1} monsters where the way leads ({ahead}), and none came just now; not walking into them.");
+                    return TacticResult.End("no shot");
+                }
+
                 if (!ReferenceEquals(_waiting.Fight, session))
                 {
                     _waiting = (session, now, path.Count, nearest, now);
@@ -160,6 +171,9 @@ public sealed class LineOfSight : IFightTactic
                     await clock.DelayAsync(LookEvery, "LineOfSight.WaitRound", cancellationToken: cancellationToken).ConfigureAwait(false);
                     return TacticResult.Handled;
                 }
+
+                if (!hit)
+                    _noneCame = (player.Position, nearest, now);
             }
 
             Log($"Round the wall to {name}: {crowd.Count + 1} monsters where the way leads ({ahead}); not walking into them.");

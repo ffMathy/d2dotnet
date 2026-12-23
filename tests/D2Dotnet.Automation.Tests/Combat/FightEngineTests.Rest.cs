@@ -215,6 +215,14 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.End("no shot"), result);
         Assert.Equal(waits, f.Clock.Waits.Count(w => w == "LineOfSight.WaitRound"));
         Assert.Empty(f.Movement.Moves);
+
+        // The next of the same crowd is not waited for all over again: none came just now.
+        if (comes)
+            return;
+        var next = f.Context(Foe(4, target.Position));
+        next.Session.MovesWithoutAttack = 4;
+        Assert.Equal(TacticResult.End("no shot"), await tactic.TryAsync(next));
+        Assert.Equal(waits, f.Clock.Waits.Count(w => w == "LineOfSight.WaitRound"));
     }
 
     [Fact]
