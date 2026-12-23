@@ -62,6 +62,9 @@ public sealed class MoveIntoReach : IFightTactic
     // A spot as near as this is walked to round a corner or two (as Approach's), and so many steps of the way before the next look.
     private const int NearBy = 15, StepsAtOnce = 8;
 
+    // How often a build that has to stand just so walks round one target before an attack.
+    private const int WalksRoundIt = 2;
+
     /// <inheritdoc/>
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
@@ -70,6 +73,9 @@ public sealed class MoveIntoReach : IFightTactic
             return TacticResult.Pass;
         var (player, target, session) = (context.Player, context.Target, context.Session);
         if (positioning.HasShot(player, target, context.Grid))
+            return TacticResult.Pass;
+        // A target near them that moves as they do is not danced round: two walks, then the hammers all the same, which come round wider.
+        if (positioning is HammerPositioning && session.MovesWithoutAttack >= WalksRoundIt && HammerPositioning.IsNear(player.Position, target.Position, context.Grid))
             return TacticResult.Pass;
         // Two walks that moved them nowhere (here or in Approach): once, no third walk but the swing, which walks in itself with the
         // target hovered, the game's own pathing round what blocks them. (Approach handed over to the swing, and this walk failed

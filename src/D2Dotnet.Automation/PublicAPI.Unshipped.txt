@@ -499,3 +499,6 @@ D2Dotnet.Automation.Navigation.WayClearer.WayClearer(D2Dotnet.Automation.World.H
 D2Dotnet.Automation.Navigation.WayClearer.TryClearAsync(System.Collections.Generic.IEnumerable<D2Dotnet.Point>! way, System.Collections.Generic.ISet<D2Dotnet.Game.UnitId>! cleared, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Movement.WalkMobility.ClearTheWay.get -> System.Func<System.Collections.Generic.IEnumerable<D2Dotnet.Point>!, System.Collections.Generic.ISet<D2Dotnet.Game.UnitId>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
 D2Dotnet.Automation.Movement.WalkMobility.ClearTheWay.init -> void
+const D2Dotnet.Automation.Combat.HammerPositioning.HitWithin = 1 -> double
+static D2Dotnet.Automation.Combat.HammerPositioning.FirstTurn.get -> System.Collections.Immutable.ImmutableArray<D2Dotnet.Point>
+static D2Dotnet.Automation.Combat.HammerPositioning.IsNear(D2Dotnet.Point from, D2Dotnet.Point target, D2Dotnet.Maps.MapGrid! grid) -> bool

@@ -185,7 +185,7 @@ public sealed partial class NpcDialog
             if (!await _opener.Value.OpenDialogAsync(npc, cancellationToken).ConfigureAwait(false))
                 continue;
             // (Until the menu's flag is up; 2 s caps a speech begun in its place.)
-            if (!await _clock.UntilAsync(() => _reader.ReadMenus().NpcInteract, TimeSpan.FromSeconds(2), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false))
+            if (!await _clock.UntilAsync(_reader.IsNpcMenuUp, TimeSpan.FromSeconds(2), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false))
             {
                 await _opener.Value.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
                 continue;

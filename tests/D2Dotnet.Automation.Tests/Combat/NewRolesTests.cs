@@ -92,13 +92,18 @@ public sealed class NewRolesTests
     // ---- HammerPositioning ----
 
     [Fact]
-    public void The_target_is_on_the_spiral_from_1_to_3_and_a_half_with_nothing_between()
+    public void The_target_is_on_the_spiral_where_a_hammer_passes_it_with_nothing_between()
     {
-        Assert.True(HammerPositioning.OnSpiral(Character, new Point(102, 100), Open()));
-        Assert.True(HammerPositioning.OnSpiral(Character, new Point(103, 100), Open()));
+        // (Duriel 2 west and 2 north of them, and 3 west: hit by every hammer. 1 west and 3 south: by none.)
+        Assert.True(HammerPositioning.OnSpiral(Character, new Point(98, 98), Open()));
+        Assert.True(HammerPositioning.OnSpiral(Character, new Point(97, 100), Open()));
+        Assert.True(HammerPositioning.OnSpiral(Character, new Point(100, 97), Open()));
+        Assert.False(HammerPositioning.OnSpiral(Character, new Point(99, 103), Open()));
+        Assert.False(HammerPositioning.OnSpiral(Character, new Point(102, 100), Open()));
+        Assert.True(HammerPositioning.IsNear(Character, new Point(102, 100), Open()));
         Assert.False(HammerPositioning.OnSpiral(Character, Character, Open()));
         Assert.False(HammerPositioning.OnSpiral(Character, new Point(106, 100), Open()));
-        Assert.False(HammerPositioning.OnSpiral(Character, new Point(102, 100), Walled(101, 102, 90, 110, CollisionMap.BlockPlayer | CollisionMap.MissileBarrier)));
+        Assert.False(HammerPositioning.OnSpiral(Character, new Point(98, 98), Walled(99, 100, 90, 110, CollisionMap.BlockPlayer | CollisionMap.MissileBarrier)));
     }
 
     [Fact]
@@ -117,7 +122,8 @@ public sealed class NewRolesTests
         var inCorridor = hammers.SpotToAttackFrom(paladin, target, corridor);
         Assert.NotNull(inCorridor);
         Assert.True(HammerPositioning.OnSpiral(inCorridor!.Value, target.Position, corridor));
-        Assert.True(hammers.HasShot(Player(CharacterClass.Paladin, new Point(108, 100)), target, Open()));
+        Assert.True(hammers.HasShot(Player(CharacterClass.Paladin, new Point(112, 100)), target, Open()));
+        Assert.False(hammers.HasShot(Player(CharacterClass.Paladin, new Point(108, 100)), target, Open()));
     }
 
     // ---- TrapPlacement ----

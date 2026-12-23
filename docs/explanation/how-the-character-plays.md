@@ -232,6 +232,9 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   besides, and a mercenary's share comes on top of it: the belt is topped up from them in the field, on the way when no
   monster is near, and in the middle of a fight as soon as the belt's last healing potion is drunk, or the last mana potion of a
   build that lives on mana. In a fight three at a time, as the character stands still meanwhile.
+- **Standing where the hammers pass**: a Blessed Hammer flies the same spiral every time, whatever it is cast at: close by on the west
+  side, then north, and wide of what stands east or south. So the character steps to the side of a monster from which the hammers go
+  through it, with no wall in their way, and casts there. One that keeps moving is not danced round: after two walks they cast all the same.
 - **An aura, up while they fight**: a Paladin's aura (Might, then Holy Fire, then Concentration) stays on the right button and their
   attacks go on the left one, so Zeal burns with Holy Fire and every Blessed Hammer flies with Concentration's damage. On the way, with no
   monster near, Vigor is held instead, and they run faster.

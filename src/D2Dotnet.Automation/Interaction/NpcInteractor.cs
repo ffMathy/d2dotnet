@@ -127,22 +127,26 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         // Their menu up: no speech began, so there is none to let run (a quest the talk moves on moved at the click). Only a
         // speech begun is listened to. (Cain's menu stood open 6 s at every one of 19 talks after the Blackened Temple,
         // Hell, 18 December 2026; the 2 s of every plain talk likewise.)
-        if (_reader.ReadMenus().NpcInteract)
+        if (_reader.IsNpcMenuUp())
         {
             await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
             return true;
         }
 
         await Steps.MarkAsync($"listening to {npc}", cancellationToken).ConfigureAwait(false);
-        // (How long a speech runs the game does not tell: speech caps it.)
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (Until the speech's panel is gone, where it was seen; else for as long as asked, which caps it either way.)
+        var seen = _reader.IsNpcSpeaking();
+        if (seen)
+            await _clock.UntilAsync(() => !_reader.IsNpcSpeaking(), TimeSpan.FromSeconds(speech), "TalkTo", cancellationToken).ConfigureAwait(false);
+        else
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo", cancellationToken: cancellationToken).ConfigureAwait(false);
         // (But one that has to be heard out moves its quest on, and until that it is not over: Tyrael's after Duriel, cut at 25 s with
         // the text still coming, did not count; Meshif sailed for no one, and the way back to Tyrael took minutes. Kessra's run3816
         // 19:57:47 and Thornwyn's run3862 17:54:22, 22 December 2026.)
         if (quests is not null && !Moved(quests))
         {
-            var moved = await _clock.UntilAsync(() => Moved(quests), LongestSpeech - TimeSpan.FromSeconds(speech), "TalkTo.HeardOut", cancellationToken).ConfigureAwait(false);
-            Log($"{npc}'s speech heard on past {speech} s: {(moved ? "a quest moved on" : $"no quest moved on in {LongestSpeech.TotalSeconds:F0} s")}.");
+            var moved = await _clock.UntilAsync(() => Moved(quests) || (seen && !_reader.IsNpcSpeaking()), LongestSpeech - TimeSpan.FromSeconds(speech), "TalkTo.HeardOut", cancellationToken).ConfigureAwait(false) && Moved(quests);
+            Log($"{npc}'s speech heard on past {speech} s: {(moved ? "a quest moved on" : seen && !_reader.IsNpcSpeaking() ? "over, and no quest moved on" : $"no quest moved on in {LongestSpeech.TotalSeconds:F0} s")}.");
         }
 
         await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
@@ -263,15 +267,23 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
             {
                 var clickedAt = Now();
                 var deadline = clickedAt.AddSeconds(4);
-                var (moved, stood) = (false, clickedAt);
+                var (moved, stood, speaking) = (false, clickedAt, false);
                 spoke = false;
                 // (Which panel flags came on after the click, to find the speech's: it shows no menu, and the memory
                 // was not known to tell it; 17 December 2026, Cain's "Excellent! You have a Horadric Staff" taken as a
                 // click missed.)
                 var flagsBefore = _reader.ReadPanelFlagsSet().ToHashSet();
                 var flagsCame = new SortedSet<int>();
-                while (Now() < deadline && !_reader.ReadMenus().NpcInteract)
+                while (Now() < deadline && !_reader.IsNpcMenuUp())
                 {
+                    // Their speech, by its own panel: known the frame it begins. (Taken for a click not taken before, 0.3 s standing at each,
+                    // 1.2 s where the speech is what the character came for.)
+                    if (_reader.IsNpcSpeaking())
+                    {
+                        spoke = speaking = true;
+                        break;
+                    }
+
                     flagsCame.UnionWith(_reader.ReadPanelFlagsSet().Where(f => !flagsBefore.Contains(f)));
                     // Standing beside the NPC with no menu: the click was not taken (or began their speech); clicked again
                     // at once rather than after 4 s and a walk to another side (24 s at Cain). The game shows a click not
@@ -299,16 +311,23 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                     await _clock.DelayAsync(GameFrame, "OpenDialog", cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
 
+                // (A menu told by its panel alone is looked at a frame later once more: a speech's panel comes with the same one.)
+                if (!spoke && !_reader.ReadMenus().NpcInteract && _reader.IsNpcMenuUp())
+                {
+                    await _clock.DelayAsync(GameFrame, "OpenDialog", cancellationToken: cancellationToken).ConfigureAwait(false);
+                    spoke = speaking = _reader.IsNpcSpeaking();
+                }
+
                 // Taken for a click not taken, but the menu may only be slow: up to a speech's time more before giving up. (Run3752 00:27:43-44: three clicks on Meshif, each "no
                 // dialog in 330 ms, never moved", the trail's pictures of 00:27:44 showing their menu open; the character took Act 2's
                 // last quest up again for it, ten minutes. The Barbarian and the Warlock likewise, at 02:40 and 13:07.)
                 // (Before the last click only: at every other one a click truly not taken waited 880 ms for nothing, Asheara
                 // at run3754 00:45:36.)
-                if (spoke && !moved && !speechIsEnough && attempt == Attempts - 1
-                    && await _clock.UntilAsync(() => _reader.ReadMenus().NpcInteract, SpeechAfter - NotTakenAfter, "OpenDialog.Late", cancellationToken).ConfigureAwait(false))
+                if (spoke && !speaking && !moved && !speechIsEnough && attempt == Attempts - 1
+                    && await _clock.UntilAsync(_reader.IsNpcMenuUp, SpeechAfter - NotTakenAfter, "OpenDialog.Late", cancellationToken).ConfigureAwait(false))
                     Log($"{npc}: the menu came late, {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click, from where the character stood.");
 
-                if (_reader.ReadMenus().NpcInteract)
+                if (_reader.IsNpcMenuUp())
                 {
                     // (How long the game took, to check NotTakenAfter against: logged only when it was slower than that.)
                     if (Now() - clickedAt > NotTakenAfter)
@@ -322,6 +341,12 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                     Log($"{npc}: the click began their speech; it is let run, not clicked through{Came(flagsCame)}.");
                     await Steps.MarkAsync($"listening to {npc}", cancellationToken).ConfigureAwait(false);
                     return true;
+                }
+
+                if (speaking)
+                {
+                    Log($"{npc}: their speech began {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click: clicked away for their menu.");
+                    continue;
                 }
 
                 // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)
@@ -367,11 +392,11 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
     public async Task CloseDialogAsync(CancellationToken cancellationToken = default)
     {
-        for (var i = 0; i < 3 && (_reader.ReadMenus() is { NpcInteract: true } or { NpcShop: true }); i++)
+        for (var i = 0; i < 3 && (_reader.IsNpcMenuUp() || _reader.ReadMenus().NpcShop); i++)
         {
             _input.PressKey(VirtualKeys.Escape);
             // (Until both are closed; an Esc too many would open the game's own menu, so the next waits as long as it did.)
-            await _clock.PollAsync(() => _reader.ReadMenus() is { NpcInteract: false, NpcShop: false }, TimeSpan.FromMilliseconds(300), "CloseDialog", cancellationToken).ConfigureAwait(false);
+            await _clock.PollAsync(() => !_reader.IsNpcMenuUp() && !_reader.ReadMenus().NpcShop, TimeSpan.FromMilliseconds(300), "CloseDialog", cancellationToken).ConfigureAwait(false);
         }
     }
 }

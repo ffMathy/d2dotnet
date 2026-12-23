@@ -12,6 +12,8 @@ public sealed partial class GameReader
     internal const string LobbyPanel = "LobbyBackgroundPanel";
     internal const string CharacterSelectPanel = "CharacterSelectPanel";
     internal const string CharacterCreatePanel = "CharacterCreatePanel";
+    internal const string NpcDialogPanel = "NpcDialogPanel";
+    internal const string ScrollSpeechPanel = "ScrollSpeechPanel";
 
     // keybindings.go, relative to the module base: the key binding blob and the skill hotkey blob.
     internal const nuint KeyBindingsAddress = 0x19E95F4; // d2go 0x1DFA914 before Reign of the Warlock
@@ -360,6 +362,21 @@ public sealed partial class GameReader
 
     /// <summary>True when the widget <paramref name="name"/> is active and visible.</summary>
     public bool IsWidgetShown(string name) => IsShown(ReadWidgets(), name);
+
+    /// <summary>True while an NPC's speech scrolls over the game (their quest's, or a greeting): no menu is up until it is over or clicked away.</summary>
+    // (Watched beside a playing bot, 23 December 2026 22:25:15: a click on Asheara showed NpcDialogPanel and ScrollSpeechPanel, no panel flag;
+    // the next click took the speech down and NpcDialogPanel stood alone, the menu's flag 0x08 with it.)
+    public bool IsNpcSpeaking() => IsWidgetShown(ScrollSpeechPanel);
+
+    /// <summary>True while an NPC's menu is up ("Talk / Trade / Cancel"), told by its flag or, where the game sets none, by its panel.</summary>
+    // (Meshif's after Duriel stood open with its flag down, "Sail East" in plain sight, and was clicked away three times: run3958 22:20:20.)
+    public bool IsNpcMenuUp()
+    {
+        if (ReadMenus().NpcInteract)
+            return true;
+        var widgets = ReadWidgets();
+        return IsShown(widgets, NpcDialogPanel) && !IsShown(widgets, ScrollSpeechPanel);
+    }
 
     /// <summary>True in the lobby.</summary>
     public bool IsInLobby() => IsWidgetShown(LobbyPanel);

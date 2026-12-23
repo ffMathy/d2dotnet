@@ -17,10 +17,10 @@ internal static class NpcMenu
     /// <summary>Shuts an NPC's open menu, waiting for it to go.</summary>
     public static async Task ShutAsync(GameReader reader, IGameInput input, IGameClock clock, CancellationToken cancellationToken)
     {
-        if (!reader.ReadMenus().NpcInteract)
+        if (!reader.IsNpcMenuUp())
             return;
         input.PressKey(VirtualKeys.Escape);
-        await clock.UntilAsync(() => !reader.ReadMenus().NpcInteract, AtMost, "NpcMenu.Shut", cancellationToken).ConfigureAwait(false);
+        await clock.UntilAsync(() => !reader.IsNpcMenuUp(), AtMost, "NpcMenu.Shut", cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -42,8 +42,8 @@ internal static class NpcMenu
         {
             await ShutAsync(reader, input, clock, cancellationToken).ConfigureAwait(false);
             press();
-            await clock.UntilAsync(() => isOpen() || reader.ReadMenus().NpcInteract, cap, why, cancellationToken).ConfigureAwait(false);
-            if (isOpen() || !reader.ReadMenus().NpcInteract)
+            await clock.UntilAsync(() => isOpen() || reader.IsNpcMenuUp(), cap, why, cancellationToken).ConfigureAwait(false);
+            if (isOpen() || !reader.IsNpcMenuUp())
                 break;
         }
 
@@ -53,9 +53,9 @@ internal static class NpcMenu
     /// <summary>Shuts an NPC's open menu, waiting for it to go (for the callers that do not await).</summary>
     public static void Shut(GameReader reader, IGameInput input, IGameClock clock)
     {
-        if (!reader.ReadMenus().NpcInteract)
+        if (!reader.IsNpcMenuUp())
             return;
         input.PressKey(VirtualKeys.Escape);
-        clock.Poll(() => !reader.ReadMenus().NpcInteract, AtMost, "NpcMenu.Shut");
+        clock.Poll(() => !reader.IsNpcMenuUp(), AtMost, "NpcMenu.Shut");
     }
 }

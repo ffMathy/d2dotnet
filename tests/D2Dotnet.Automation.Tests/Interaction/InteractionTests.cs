@@ -740,6 +740,60 @@ public sealed partial class InteractionTests
         Assert.Contains("failure: Could not open Kashya's dialog.", f.Navigation.Calls);
     }
 
+    // (A greeting taken for a click not taken, 0.3 s at every NPC with one to give; Asheara's, run3958 22:25:15.)
+    [Fact]
+    public async Task A_speech_seen_by_its_panel_is_clicked_away_at_once_for_the_menu()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Movement.Mode = 1;
+        f.Scene.Monsters.Add(new Monster { Id = new UnitId(110), Class = MonsterId.Akara, Position = new Point(102, 100) });
+        f.Navigation.OnClick = _ =>
+        {
+            if (f.Scene.Panels.Remove("ScrollSpeechPanel"))
+                f.Scene.Menus = f.Scene.Menus with { NpcInteract = true };
+            else
+                f.Scene.Panels.UnionWith(["NpcDialogPanel", "ScrollSpeechPanel"]);
+            return true;
+        };
+        var began = f.Clock.Time.GetUtcNow();
+        Assert.True(await f.Npcs.OpenDialogAsync(MonsterId.Akara));
+        Assert.Equal(2, f.Navigation.Calls.Count(c => c.StartsWith("click", StringComparison.Ordinal)));
+        Assert.InRange((f.Clock.Time.GetUtcNow() - began).TotalMilliseconds, 0, 200);
+    }
+
+    // (Meshif's after Duriel, "Sail East" in sight and no flag for it: clicked away three times, run3958 22:20:20.)
+    [Fact]
+    public async Task A_menu_whose_flag_never_comes_is_known_by_its_panel()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Movement.Mode = 1;
+        f.Scene.Monsters.Add(new Monster { Id = new UnitId(110), Class = MonsterId.Akara, Position = new Point(102, 100) });
+        f.Navigation.OnClick = _ => f.Scene.Panels.Add("NpcDialogPanel");
+        Assert.True(await f.Npcs.OpenDialogAsync(MonsterId.Akara));
+        Assert.Single(f.Navigation.Calls, c => c.StartsWith("click", StringComparison.Ordinal));
+    }
+
+    // (How long a speech runs is seen by its panel: 25 s asked for, over after 7.)
+    [Fact]
+    public async Task A_speech_is_listened_to_until_its_panel_is_gone()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Movement.Mode = 1;
+        f.Scene.Monsters.Add(new Monster { Id = new UnitId(110), Class = MonsterId.Akara, Position = new Point(102, 100) });
+        var began = f.Clock.Time.GetUtcNow();
+        f.Navigation.OnClick = _ => { f.Scene.Panels.UnionWith(["NpcDialogPanel", "ScrollSpeechPanel"]); return true; };
+        f.Clock.OnWait = () =>
+        {
+            if (f.Clock.Time.GetUtcNow() - began > TimeSpan.FromSeconds(7))
+                f.Scene.Panels.Clear();
+        };
+        Assert.True(await f.Npcs.TalkToAsync(MonsterId.Akara, 10));
+        Assert.InRange((f.Clock.Time.GetUtcNow() - began).TotalSeconds, 7, 8);
+    }
+
     [Fact]
     public async Task A_click_that_began_a_quest_speech_is_enough_when_asked()
     {
@@ -1038,6 +1092,8 @@ public sealed partial class InteractionTests
 
         public OpenMenus Menus { get; set; }
 
+        public HashSet<string> Panels { get; } = [];
+
         public Dictionary<QuestId, QuestStatus> Quests { get; } = [];
 
         public GameReader Reader => new(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
@@ -1047,6 +1103,7 @@ public sealed partial class InteractionTests
             "MainPlayer" => movement.Player(),
             "Hover" => null,
             "Menus" => Menus,
+            "Widgets" => Panels.ToDictionary(p => p, p => new Widget(p, IsActive: true, IsVisible: true)),
             "Objects" => (object)Objects.ToList(),
             "Monsters" => Monsters.ToList(),
             "Inventory" => Inventory,
