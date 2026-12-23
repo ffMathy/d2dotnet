@@ -667,6 +667,23 @@ public sealed class MovementTests
         Assert.True(legacy.At.DistanceTo(spot) <= 1);
     }
 
+    // (Pressed again as they ran, each aim that much further on: one step off the spot, six past it, run3966 00:13:34, 24 December 2026.)
+    [Fact]
+    public async Task A_short_step_is_not_pressed_again_while_they_still_run()
+    {
+        var (walk, legacy, input, _, _) = Walk();
+        var presses = 0;
+        input.OnKey = key =>
+        {
+            if (key != ForceMoveKey)
+                return;
+            presses++;
+            legacy.Mode = 3;
+        };
+        await walk.MoveToAsync(new MoveContext(legacy.Player(), Straight: true), new Point(legacy.At.X + 3, legacy.At.Y));
+        Assert.Equal(1, presses);
+    }
+
     // ---- Stage 61: the moves are asynchronous, their token passed down to the waits ----
 
     [Fact]

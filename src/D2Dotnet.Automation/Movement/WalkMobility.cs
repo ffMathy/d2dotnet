@@ -323,21 +323,24 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     private async Task<bool> RunToAsync(Point point, int within, CancellationToken cancellationToken)
     {
         bool There(Point at) => at.DistanceTo(point) <= within;
+        static bool Walks(MainPlayer player) => player.Mode is 2 or 3 or 6; // (Walking, running, walking in town.)
         var start = _player.Player().Position;
+        bool Beside(Point at) => at != start && at.DistanceTo(point) < 2;
         var (began, stoodAt) = (Now(), start);
         // (A cap on a run that ends on their place. Three subtiles take a third of a second; round and round the spot, none ended on it and
         // each took 2.6 s with a pack about them, run3965 00:00:11, 00:02:52, 00:04:02.)
         var shortStep = within == 0;
         var deadline = Now().AddSeconds(shortStep ? 0.6 : 2.5);
-        List<Point> seen = [start];
+        List<string> seen = [$"{start.X},{start.Y}"];
+        var pressed = false;
         HashSet<UnitId> cleared = [];
         while (Now() < deadline)
         {
             var player = _player.Player();
-            if (player.Position != seen[^1])
-                seen.Add(player.Position);
+            if (shortStep && player.Position != stoodAt)
+                seen.Add($"{player.Position.X},{player.Position.Y}");
             // (Beside it is there too: the game walks on to the spot aimed at.)
-            if (There(player.Position) || (shortStep && player.Position != start && player.Position.DistanceTo(point) < 2))
+            if (There(player.Position) || (shortStep && Beside(player.Position)))
                 return true;
             // Not a subtile moved in the last 0.4 s of pressing (against a wall the map does not show, a monster in the way):
             // given up, not pressed for the whole 2.5 s (4.5 s stood "round the wall" in a fight, twice over).
@@ -360,14 +363,26 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             }
 
             await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
+            // A short step is one press, and another only once they stand: the aim is from where they stood, and pressed again as they run it
+            // lands as much further on as they have moved since. (One step off the spot, six past it and still running: run3966 00:13:34.)
+            if (shortStep && pressed && Walks(player))
+            {
+                await _clock.UntilAsync(() => _player.Player() is var now && (Beside(now.Position) || !Walks(now)), TimeSpan.FromMilliseconds(120), "MoveTo",
+                    cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            pressed = true;
+            if (shortStep)
+                seen.Add("pressed");
             _aim.Aim(player.Position, point, aimHeight: 0);
             _input.Press(_keys().ForceMove);
             // (The key's pace, 120 ms, ended the moment the character is there.)
-            await _clock.UntilAsync(() => There(_player.Player().Position), TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => _player.Player().Position is var now && (There(now) || (shortStep && Beside(now))), TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
         }
 
         if (shortStep)
-            Log(_logger, $"The short step to {point} did not get there: from {string.Join(" to ", seen)}, their mode {_player.Player().Mode}.");
+            Log(_logger, $"The short step to {point} did not get there: {string.Join(", ", seen)}, their mode {_player.Player().Mode}.");
         return _player.Player().Position.DistanceTo(point) < start.DistanceTo(point) - (shortStep ? 0 : 2);
     }
 
