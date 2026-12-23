@@ -51,6 +51,24 @@ public sealed class WindDruidProfileTests
         Assert.True(NewBuilds.Has(CharacterClass.Druid));
     }
 
+    // (A Necromancer of level 1 kept away from the Fallen they had to hit, run3890 and run3891, 23 December 2026.)
+    [Fact]
+    public void Before_the_first_skill_point_a_caster_fights_at_arms_length()
+    {
+        foreach (var profile in new[] { Druid, Profiles.BoneNecro, Profiles.FireSorceress })
+        {
+            Assert.Equal(CombatKind.Melee, profile.AsPlayed(Character(1)).Style.Kind);
+            // With a skill (one the game gives at level 0 among them), or with the points reset later on, it is played from afar.
+            Assert.Same(profile, profile.AsPlayed(Character(1, skills: [(profile.Skills.Attacks[^1], 0)])));
+            Assert.Same(profile, profile.AsPlayed(Character(26)));
+        }
+
+        // No build to wait for: as ever.
+        Assert.Same(NoBuild, NoBuild.AsPlayed(Character(1)));
+    }
+
+    private static readonly CharacterProfile NoBuild = Profiles.Generic(CharacterClass.Druid);
+
     [Fact]
     public void The_character_casts_firestorm_from_close_then_fissure_from_12_then_tornado_after_the_respec()
     {

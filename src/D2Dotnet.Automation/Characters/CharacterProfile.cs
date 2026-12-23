@@ -467,7 +467,8 @@ public sealed record CharacterProfile
 
     /// <summary>
     /// The profile as <paramref name="player"/> plays it now: the style and attack skills of the last of
-    /// <see cref="Phases"/> whose skill the character has points in, else this profile.
+    /// <see cref="Phases"/> whose skill the character has points in, else this profile. A build from afar whose character is of
+    /// level 1, before the first skill point, with none of its attack skills fights at arm's length (<see cref="CombatStyle.MeleeIsFallback"/>).
     /// </summary>
     public CharacterProfile AsPlayed(MainPlayer player)
     {
@@ -477,6 +478,15 @@ public sealed record CharacterProfile
             if (HasPoints(player, Phases[i].When))
                 return this with { Style = Phases[i].Style, Skills = Phases[i].Skills, MobilityManaReserve = Phases[i].MobilityManaReserve ?? MobilityManaReserve };
         }
+
+        // (Not one out of mana, who has a skill to come back to, nor one whose points were reset, whom the points of a moment later give
+        // theirs: only one at level 1, before the game's first skill point, who has none, for whom keeping away and keeping out of packs
+        // is keeping from the only blows there are. A Necromancer of level 1 stepped back from the Fallen they had to hit and gave eight in a row up
+        // "not walking into them", driven out of the Den of Evil, run3890 and run3891, 23 December 2026. A skill read at level 0
+        // counts, as a new Sorceress's Fire Bolt: SkillMana.CanCast.)
+        if (Style is { MeleeIsFallback: true, Kind: not CombatKind.Melee } && player.GetStat(StatId.Level) == 1 && Skills.Attacks.Count > 0
+            && !Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Any(player.Skills.ContainsKey))
+            return this with { Style = Style with { Kind = CombatKind.Melee } };
 
         return this;
     }
