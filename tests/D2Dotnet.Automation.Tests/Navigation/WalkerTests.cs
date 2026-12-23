@@ -585,6 +585,20 @@ public sealed class WalkerTests
         Assert.Null(walled.Value.Around);
     }
 
+    // (run3946 19:54:43-19:54:48, 23 December 2026: to and fro in Jail Level 2 with monsters on both ways, then all the way by town.)
+    [Fact]
+    public void A_way_round_monsters_that_leads_back_to_where_they_went_round_others_is_none()
+    {
+        static List<Point> Way(int from, int step) => [.. Enumerable.Range(0, 30).Select(i => new Point(from + i * step, 100))];
+        var session = new WalkSession(new Point(200, 200), "Akara");
+        Assert.True(session.GoesRound(new Point(118, 100), Way(118, -1)));
+        // (Looked at again on the same way, a few steps on: still the same.)
+        Assert.True(session.GoesRound(new Point(116, 100), Way(116, -1)));
+        Assert.True(session.GoesRound(new Point(111, 100), Way(111, -1)));
+        // Back past where the character came from.
+        Assert.False(session.GoesRound(new Point(104, 100), Way(104, 1)));
+    }
+
     // ---- Fixture ----
 
     private static InterjectionContext Context()

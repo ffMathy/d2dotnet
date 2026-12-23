@@ -72,6 +72,24 @@ public sealed class WalkSession
     /// <summary>Whether the moves of this walk undo one another.</summary>
     internal ToAndFro ToAndFro { get; } = new();
 
+    // Where the character stood each time this walk went round monsters on its way.
+    private readonly List<Point> _roundFrom = [];
+
+    /// <summary>
+    /// Whether the way <paramref name="around"/> monsters from <paramref name="me"/> is a new one, noted then; false when it leads back to where the
+    /// character went round others before: with monsters on both ways the character went from one to the other and back, each way clear for
+    /// the 25 steps looked at until they had walked to it, and the trip through town began anew (Jail Level 2, run3946
+    /// 19:54:43-19:54:48, 23 December 2026).
+    /// </summary>
+    internal bool GoesRound(Point me, IReadOnlyList<Point> around)
+    {
+        if (_roundFrom.Any(from => from.DistanceTo(me) > 4 && around.Take(25).Any(p => p.DistanceTo(from) <= 2)))
+            return false;
+        if (_roundFrom.Count == 0 || _roundFrom[^1].DistanceTo(me) > 4)
+            _roundFrom.Add(me);
+        return true;
+    }
+
     /// <summary>The steps in a row that did not get them on (10 and the character is stuck).</summary>
     public int Failures { get; set; }
 

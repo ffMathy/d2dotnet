@@ -473,14 +473,14 @@ public sealed partial class Walker : IWalker
                     walled = fight && !TeleportTravel(Player()) && fightThrough < 3 && Enemies(Player().Position, 30).Any() ? MonstersOnWay(grid, path, target) : null;
                 if (walled is { } blocked)
                 {
-                    if (blocked.Around is { } around)
+                    if (blocked.Around is { } around && session.GoesRound(Player().Position, around))
                     {
                         path = around;
                     }
                     else
                     {
                         fightThrough++;
-                        Log($"The way to {target} is walled off by {blocked.Count} monsters: fighting through.");
+                        Log($"The way to {target} is walled off by {blocked.Count} monsters{(blocked.Around is null ? "" : ", and the way round leads back")}: fighting through.");
                         await _bus.InvokeAsync(new Combat.ClearAround(12, PassingBy ? static _ => true : null), cancellationToken).ConfigureAwait(false);
                         continue;
                     }
