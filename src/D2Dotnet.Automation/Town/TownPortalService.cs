@@ -158,7 +158,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 : $"Not back through the town portal to {_tracker.Area}: it is avoided for now.");
             return false;
         }
-        // A boss that waited at their portal twice in a row waits there again: the way on foot, where they have not.
+        // A boss that waited at their portal twice in a row, unhurt between, waits there again: the way on foot, where they have not.
         // (Run3812, 18:12-18:13, 21 December 2026: Kessra, a Trap Assassin, came out of their portal 2 from Andariel at 9% four
         // times, took their blow at once and went back through it, not a shot fired, Andariel at 9% throughout.)
         if (_tracker.BossWaitsAt(there) && _tracker.BesideBoss is { } waited)
@@ -650,8 +650,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     {
         // (Which boss waited at the portal, for the next way back: BackWorkAsync.)
         var player = Player();
-        _tracker.CameOut(player.Area, _roles.Monsters.Enemies(player.Position, _options.BossRange)
-            .Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).Select(m => (MonsterId?)m.Class).FirstOrDefault());
+        var waits = _roles.Monsters.Enemies(player.Position, _options.BossRange).FirstOrDefault(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique);
+        _tracker.CameOut(player.Area, waits?.Class, waits?.LifePercent ?? 100);
         return ClearOfPackCore("away from the portal", "Out of the portal", cancellationToken);
     }
 

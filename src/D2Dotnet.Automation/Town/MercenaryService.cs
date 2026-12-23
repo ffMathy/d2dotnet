@@ -508,7 +508,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // their fire stand on them until the character left the game, round after round, their experience a minute down from 307,000 to 120,000,
     // run2875 to run2877, 16 December 2026.)
     public bool WorthBringingBack(int gold) =>
-        State.NeededAgainstImmunes || State.NeededForBoss
+        State.NeededAgainstImmunes || (State.NeededForBoss && !DiedAtOnce(Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty)))
         // (One of the wrong kind, dead, with the gold for the swap after: brought back, so that their gear comes off for the
         // next one, not lost with them. Sereth's Defiance guard died at 06:44 with a Bardiche, a Blood Helm and a set Chain
         // Mail, and stayed dead with 14,470 gold: "they lived less than 10 minutes"; run3766, 21 December 2026. One of no known
@@ -516,7 +516,16 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         || (KnownKind() == false || KnownKind() is null && _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary))
            && gold >= ResurrectionCostAtMost() + SwapGold()
         || Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is not { Died: { } died } life
-        || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter || gold >= ResurrectionCostAtMost() + GoldForThem();
+        || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter
+        || (gold >= ResurrectionCostAtMost() + GoldForThem() && !(DiedAtOnce(life) && UtcNow - died < WorthALife));
+
+    /// <summary>Whether a mercenary's last life ended within <see cref="TooShortALife"/> of being brought back: no help at the boss that took it.</summary>
+    /// <param name="life">When they were brought back, and when they died.</param>
+    // (Osmund's paid 1,260 gold at each of two visits home from Duriel and died within a second of coming out of the portal, 41 s and 26 s after
+    // they were brought back; run3908 10:29:57-10:31:28, 23 December 2026. Not with gold to spare either, for ten minutes.)
+    internal static bool DiedAtOnce((DateTime Back, DateTime? Died)? life) => life is { Died: { } died } last && died - last.Back < TooShortALife;
+
+    private static readonly TimeSpan TooShortALife = TimeSpan.FromMinutes(2);
 
     /// <summary>
     /// The gold a swap of a mercenary of the wrong kind waits for: a new hire's price, one resurrection of theirs, and what the

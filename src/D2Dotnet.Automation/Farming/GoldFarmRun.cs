@@ -123,8 +123,9 @@ public sealed partial class GoldFarmRun : IFundsActivity
     public Upkeep? Upkeep { get; init; }
 
     /// <summary>
-    /// Whether a boss's level is gone back to through the portal left standing (null: never). No hunt begins then while the character
-    /// has <see cref="GoldFarmOptions.StartBelow"/> or more: the boss keeps the life it lost only as long as this game lasts.
+    /// Whether a boss's level is gone back to through the portal left standing (null: never). No hunt begins then,
+    /// however little gold there is: the boss keeps the life it lost only as long as this game lasts, and a healer in town
+    /// gives life and mana back for nothing.
     /// </summary>
     public Func<bool>? BossWaits { get; init; }
 
@@ -197,7 +198,9 @@ public sealed partial class GoldFarmRun : IFundsActivity
         // (Home from Diablo at 55 % by portal, with 10,450 gold: the mercenary brought back and the belt filled took all but 3,300,
         // less than the next visit needs, and the character went off to the tombs for 22,062, five seals and half of Diablo's life
         // lost with the game; run3881 22:47:33, 22 December 2026. What a request waits for is farmed for after the boss.)
-        if (!_funds.Farming && gold >= _options.StartBelow && BossWaits?.Invoke() == true)
+        // (Nor when broke: Osmund had Duriel at 51 % after four trips home and 771 gold after the potions, and left for the Catacombs;
+        // run3908 10:33:49, 23 December 2026. Rounds that take nothing off the boss count as tries and end it.)
+        if (!_funds.Farming && BossWaits?.Invoke() == true)
             return true;
         // Broke: what the character pays for then is the repairs and potions.
         // (Under their upkeep the shops sell them no potions: run 3552, 2,752 gold in Hell, farming only under 1,000, and an empty belt.)

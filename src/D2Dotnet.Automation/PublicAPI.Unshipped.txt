@@ -215,7 +215,7 @@ D2Dotnet.Automation.Combat.CastReach.Difficulty.get -> System.Func<D2Dotnet.Diff
 D2Dotnet.Automation.Combat.CastReach.Difficulty.init -> void
 static D2Dotnet.Automation.Steps.Panels.VendorPanel.Payable(D2Dotnet.Game.Inventory! inventory) -> int
 D2Dotnet.Automation.Town.PortalTracker.BesideBoss.get -> (D2Dotnet.AreaId Area, D2Dotnet.MonsterId Boss, int Times)?
-D2Dotnet.Automation.Town.PortalTracker.CameOut(D2Dotnet.AreaId area, D2Dotnet.MonsterId? boss) -> void
+D2Dotnet.Automation.Town.PortalTracker.CameOut(D2Dotnet.AreaId area, D2Dotnet.MonsterId? boss, int life = 100) -> void
 D2Dotnet.Automation.Town.PortalTracker.BossWaitsAt(D2Dotnet.AreaId area) -> bool
 D2Dotnet.Automation.Survival.PotionDrinker.RanDry(D2Dotnet.Game.PotionType kind, System.DateTime at) -> void
 D2Dotnet.Automation.Survival.PotionDrinker.RanDryLately(D2Dotnet.Game.PotionType kind, System.DateTime now) -> int

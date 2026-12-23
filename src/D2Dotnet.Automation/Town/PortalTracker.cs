@@ -41,17 +41,31 @@ public sealed class PortalTracker : IGameLifecycleHandler
 
     /// <summary>
     /// The boss the character came out of their town portal beside, in which area and how many times in a row; null when the last
-    /// arrival through one was clear of bosses.
+    /// arrival through one was clear of bosses. Times counts only the arrivals since which the boss has lost no life.
     /// </summary>
     public (AreaId Area, MonsterId Boss, int Times)? BesideBoss { get; private set; }
 
-    /// <summary>Notes an arrival through their town portal in <paramref name="area"/>: beside <paramref name="boss"/>, or clear of bosses (null).</summary>
-    public void CameOut(AreaId area, MonsterId? boss) =>
-        BesideBoss = boss is not { } b ? null : BesideBoss is { } last && last.Area == area && last.Boss == b ? (area, b, last.Times + 1) : (area, b, 1);
+    private int _bossLife;
 
     /// <summary>
-    /// True when their town portal to <paramref name="area"/> has opened beside the same boss at least twice in a row: they
-    /// waits at it, and a way back on foot meets them where they have not waited.
+    /// Notes an arrival through their town portal in <paramref name="area"/>: beside <paramref name="boss"/>, or clear of bosses
+    /// (null). Once the boss has lost life since the last such arrival, that one was fought from, and the count begins anew.
+    /// </summary>
+    /// <param name="area">The level.</param>
+    /// <param name="boss">The boss the character came out beside.</param>
+    /// <param name="life">The boss's life, in percent.</param>
+    // (Duriel, who runs faster than the character, stands at the portal each time and is hurt each time all the same: 78 % and then 69 % at the
+    // arrivals of run3908 10:30:36 and 10:31:28, 23 December 2026. On foot the character comes in at the same place, a minute later.)
+    public void CameOut(AreaId area, MonsterId? boss, int life = 100)
+    {
+        BesideBoss = boss is not { } b ? null
+            : BesideBoss is { } last && last.Area == area && last.Boss == b && life >= _bossLife ? (area, b, last.Times + 1) : (area, b, 1);
+        _bossLife = life;
+    }
+
+    /// <summary>
+    /// True when their town portal to <paramref name="area"/> has opened beside the same boss at least twice in a row and the boss lost no life between: they
+    /// wait at it, and a way back on foot meets them where they have not waited.
     /// </summary>
     public bool BossWaitsAt(AreaId area) => BesideBoss is { Times: >= 2 } b && b.Area == area;
 

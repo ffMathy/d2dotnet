@@ -162,8 +162,9 @@ public sealed class SevenTombs : QuestActivity
             await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        // (Until the way down is there; looked at every 500 ms before.)
-        await Services.Clock.UntilAsync(() => bot.ReadObjects().Any(o => o.Class == ObjectId.DurielsLairPortal), TimeSpan.FromSeconds(15),
+        // (Until the way down is there. The cap is over the orifice's light show, which nothing in the game says the length of: the staff in at
+        // 09:53:53, the way there at some 09:54:09, and a wait of 15 s given up just before it; run3906, 23 December 2026.)
+        await Services.Clock.UntilAsync(() => bot.ReadObjects().Any(o => o.Class == ObjectId.DurielsLairPortal), TimeSpan.FromSeconds(30),
             "SevenTombsQuest.EnterLair", cancellationToken).ConfigureAwait(false);
         bool used4 = default;
         used4 = await bot.UseObjectAsync(ObjectId.DurielsLairPortal, until: () => bot.ReadPlayer()?.Area == AreaId.DurielsLair, cancellationToken: cancellationToken).ConfigureAwait(false);

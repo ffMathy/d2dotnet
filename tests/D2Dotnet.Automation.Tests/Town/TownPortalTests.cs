@@ -710,6 +710,28 @@ public sealed class TownPortalTests
         public IEnumerable<string> EnumerateFiles(string directory) => [];
     }
 
+    [Fact]
+    public void A_boss_waits_at_the_portal_only_after_two_arrivals_between_which_it_lost_no_life()
+    {
+        var tracker = new PortalTracker();
+        tracker.CameOut(AreaId.DurielsLair, MonsterId.Duriel, 78);
+        tracker.CameOut(AreaId.DurielsLair, MonsterId.Duriel, 69);
+        tracker.CameOut(AreaId.DurielsLair, MonsterId.Duriel, 61);
+        Assert.False(tracker.BossWaitsAt(AreaId.DurielsLair));
+        tracker.CameOut(AreaId.DurielsLair, MonsterId.Duriel, 61);
+        Assert.True(tracker.BossWaitsAt(AreaId.DurielsLair));
+    }
+
+    [Theory]
+    [InlineData(41, true)]
+    [InlineData(600, false)]
+    [InlineData(null, false)]
+    public void A_mercenary_who_died_soon_after_they_were_brought_back_is_no_help_at_the_boss(int? secondsLived, bool atOnce)
+    {
+        var back = new DateTime(2026, 12, 23, 10, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(atOnce, MercenaryService.DiedAtOnce((back, secondsLived is { } s ? back.AddSeconds(s) : null)));
+    }
+
     private sealed class NoMemory : IProcessMemory
     {
         public uint ProcessId => 0;

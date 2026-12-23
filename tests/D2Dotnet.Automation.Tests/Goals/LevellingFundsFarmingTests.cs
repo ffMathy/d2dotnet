@@ -1080,9 +1080,10 @@ public sealed class LevellingFundsFarmingTests
         waits = false;
         Assert.False(run.IsDone(Context()));
 
-        // Nothing left for potions: farmed for, boss or not.
+        // Nothing left for potions: the boss first all the same, and farmed for once none waits.
         var poor = new FakeFarming { GoldHeld = 900, Me = Character(27) };
-        Assert.False(poor.GoldFarm(new GameDatabase(new NoFiles()), new FundsRequests(0) { Held = () => (poor.GoldHeld, 10_000_000) }, bossWaits: () => true).IsDone(Context()));
+        Assert.True(poor.GoldFarm(new GameDatabase(new NoFiles()), new FundsRequests(0) { Held = () => (poor.GoldHeld, 10_000_000) }, bossWaits: () => true).IsDone(Context()));
+        Assert.False(poor.GoldFarm(new GameDatabase(new NoFiles()), new FundsRequests(0) { Held = () => (poor.GoldHeld, 10_000_000) }, bossWaits: () => false).IsDone(Context()));
     }
 
     [Fact]
