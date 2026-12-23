@@ -194,46 +194,67 @@ public sealed partial class GearShopper
             return false;
         (_weaponsSeenAt, _weaponGold) = (player.Level, int.MaxValue);
         await _roles.Bus.InvokeAsync(new BringGoldWithinReach(5000), cancellationToken).ConfigureAwait(false);
-        foreach (var vendor in new[] { ShopService.PotionVendor(_roles.Town), ShopService.SmithIn(_roles.Town) }.Distinct())
+        // (The smith's looked over first, where the loot was just sold, and the potion seller's after, where the potions are bought next: the
+        // other way round the character walked to Charsi, Akara, Charsi and Akara, some seven seconds each, run3945 19:43:30-19:43:58, 23
+        // December 2026. Back to the smith only when theirs was the better one.)
+        var (smith, seller) = (ShopService.SmithIn(_roles.Town), ShopService.PotionVendor(_roles.Town));
+        if (smith == seller)
+            return (await WeaponsAtAsync(ui, gear, player, smith, purse, atLeast: 0, cancellationToken).ConfigureAwait(false)).Bought;
+        var (_, atSmith) = await WeaponsAtAsync(ui, gear, player, smith, purse, atLeast: null, cancellationToken).ConfigureAwait(false);
+        var (bought, atSeller) = await WeaponsAtAsync(ui, gear, player, seller, purse, atLeast: atSmith, cancellationToken).ConfigureAwait(false);
+        if (!bought && atSmith > 0)
+            (bought, _) = await WeaponsAtAsync(ui, gear, player, smith, purse, atLeast: 0, cancellationToken).ConfigureAwait(false);
+        // (The smith's too dear after all, and the seller's the lesser one: that one then.)
+        if (!bought && atSmith > atSeller && atSeller > 0)
+            (bought, _) = await WeaponsAtAsync(ui, gear, player, seller, purse, atLeast: 0, cancellationToken).ConfigureAwait(false);
+        return bought;
+    }
+
+    // The vendor's weapons worth buying, the best first: bought when worth at least so much (null: only looked at). With the worth of the best.
+    private async Task<(bool Bought, double Best)> WeaponsAtAsync(GameUi ui, GearEvaluator gear, MainPlayer player, MonsterId vendor, int purse, double? atLeast,
+        CancellationToken cancellationToken)
+    {
+        if (!await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            if (!await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false))
-            {
-                _roles.Proof.Failure($"Could not open {vendor}'s shop to look for a better weapon.");
-                continue;
-            }
-
-            try
-            {
-                await _shops.On(ui).ShownAsync("TownChores.BuyBetterWeapon", cancellationToken).ConfigureAwait(false);
-                var goods = await _shops.AllGoodsAsync(ui, cancellationToken).ConfigureAwait(false);
-                var worn = Equipped();
-                var weapons = goods.Where(g => InventoryRoom.Fits(Carried(), g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1))
-                    .Select(g => (Item: g, Gain: gear.WeaponGain(player, g, worn) ?? 0)).Where(g => g.Gain >= WeaponGainWorth)
-                    .OrderByDescending(g => g.Gain).Take(4).ToList();
-                if (weapons.Count == 0)
-                    Log(_logger, $"{vendor} sells no weapon clearly better than theirs that the character can wield.");
-                foreach (var (one, gain) in weapons)
-                {
-                    // (Three quarters of the purse: the belt's potions are paid out of the rest.)
-                    if (!await _shops.BuyThisAsync(ui, one, Math.Min(25_000, _shops.Purse() * 3 / 4), cancellationToken: cancellationToken).ConfigureAwait(false))
-                    {
-                        // (Its table price is the least it costs: looked for again from the gold that pays it.)
-                        _weaponGold = Math.Min(_weaponGold, Math.Max(purse + 1, (one.Info?.Cost ?? 0) * 4 / 3));
-                        continue;
-                    }
-
-                    Log(_logger, $"Bought a {one.Class} from {vendor}: a better weapon for their attack, worth {gain:P0} of their life.");
-                    _roles.Proof.Proof("a better weapon bought");
-                    return true;
-                }
-            }
-            finally
-            {
-                await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
+            _roles.Proof.Failure($"Could not open {vendor}'s shop to look for a better weapon.");
+            return (false, 0);
         }
 
-        return false;
+        try
+        {
+            await _shops.On(ui).ShownAsync("TownChores.BuyBetterWeapon", cancellationToken).ConfigureAwait(false);
+            var goods = await _shops.AllGoodsAsync(ui, cancellationToken).ConfigureAwait(false);
+            var worn = Equipped();
+            var weapons = goods.Where(g => InventoryRoom.Fits(Carried(), g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1))
+                .Select(g => (Item: g, Gain: gear.WeaponGain(player, g, worn) ?? 0)).Where(g => g.Gain >= WeaponGainWorth)
+                .OrderByDescending(g => g.Gain).Take(4).ToList();
+            if (weapons.Count == 0)
+            {
+                Log(_logger, $"{vendor} sells no weapon clearly better than theirs that the character can wield.");
+                return (false, 0);
+            }
+
+            foreach (var (one, gain) in weapons.Where(w => w.Gain >= atLeast))
+            {
+                // (Three quarters of the purse: the belt's potions are paid out of the rest.)
+                if (!await _shops.BuyThisAsync(ui, one, Math.Min(25_000, _shops.Purse() * 3 / 4), cancellationToken: cancellationToken).ConfigureAwait(false))
+                {
+                    // (Its table price is the least it costs: looked for again from the gold that pays it.)
+                    _weaponGold = Math.Min(_weaponGold, Math.Max(purse + 1, (one.Info?.Cost ?? 0) * 4 / 3));
+                    continue;
+                }
+
+                Log(_logger, $"Bought a {one.Class} from {vendor}: a better weapon for their attack, worth {gain:P0} of their life.");
+                _roles.Proof.Proof("a better weapon bought");
+                return (true, gain);
+            }
+
+            return (false, weapons[0].Gain);
+        }
+        finally
+        {
+            await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>
