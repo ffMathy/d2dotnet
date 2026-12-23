@@ -395,7 +395,7 @@ public sealed partial class FightEngineTests
 
     // (Witch Doctor Endugu 2 off and given up at 59 % of its life, the step round it blocked: run3960 22:49:25, 23 December 2026.)
     [Fact]
-    public async Task One_whose_hammers_would_pass_by_steps_round_the_target_and_casts_all_the_same_once_it_is_blocked()
+    public async Task One_whose_hammers_would_pass_by_steps_round_the_target_by_another_way_when_one_is_blocked_and_attacks_between()
     {
         var f = new Fixture();
         var phase = Profiles.Hammerdin.Phases[^1];
@@ -403,9 +403,15 @@ public sealed partial class FightEngineTests
         var tactic = new MoveIntoReach(f.Movement, f.Roles.Heart, f.Reporter, profiles: hammers);
         var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
         var beside = f.Context(Foe(1, new Point(x + 2, y)));
+        // (The character does not move here: each walk is blocked. Another spot the second time, then an attack.)
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(beside));
-        beside.Session.ApproachFailures = 1;
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(beside));
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(beside));
+        Assert.Equal(2, beside.Session.BlockedSpots.Count);
+        // After the attack a third spot is tried, not the rest of the fight stood out of the hammers' way (run3963 23:36:34-56).
+        beside.Session.MovesWithoutAttack = 0;
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(beside));
+        Assert.Equal(3, beside.Session.BlockedSpots.Count);
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(Foe(2, new Point(x - 2, y - 1)))));
     }
 

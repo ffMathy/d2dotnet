@@ -75,20 +75,23 @@ public sealed class MoveIntoReach : IFightTactic
         if (positioning.HasShot(player, target, context.Grid))
             return TacticResult.Pass;
         // A target near them that moves as they do is not danced round: two walks, then the hammers all the same, which come round wider.
-        // Nor one the steps round it are blocked to, or no spot for it is left. (Witch Doctor Endugu 2 off, given up at 59 % of its life, run3960 22:49:25.)
-        if (positioning is HammerPositioning && HammerPositioning.IsNear(player.Position, target.Position, context.Grid)
-            && (session.MovesWithoutAttack >= WalksRoundIt || session.ApproachFailures > 0 || positioning.SpotToAttackFrom(player, target, context.Grid) is null))
+        // Nor one no spot is left for. (Witch Doctor Endugu 2 off, given up at 59 % of its life, run3960 22:49:25.) A spot whose way is blocked is
+        // left out, and another tried after the next attack. (One blocked step, and they stood 1.4 off the hammers' way for the rest of two
+        // fights with an Abyss Knight, 20 hammers and not one hit: run3963 23:36:34-56.)
+        var beside = positioning is HammerPositioning && HammerPositioning.IsNear(player.Position, target.Position, context.Grid);
+        var hammersSpot = beside && session.MovesWithoutAttack < WalksRoundIt ? _hammers.SpotToAttackFrom(player, target, context.Grid, session.BlockedSpots) : null;
+        if (beside && hammersSpot is null)
             return TacticResult.Pass;
         // Two walks that moved them nowhere (here or in Approach): once, no third walk but the swing, which walks in itself with the
         // target hovered, the game's own pathing round what blocks them. (Approach handed over to the swing, and this walk failed
         // again first and gave the target up before a swing: a Siege Beast and Imps 3 to 5 off, run3710 17:43-17:49.)
-        if (session.ApproachFailures == 2)
+        if (!beside && session.ApproachFailures == 2)
         {
             session.ApproachFailures++;
             return TacticResult.Pass;
         }
 
-        if (positioning.SpotToAttackFrom(player, target, context.Grid) is not { } spot || spot == player.Position)
+        if ((hammersSpot ?? positioning.SpotToAttackFrom(player, target, context.Grid)) is not { } spot || spot == player.Position)
         {
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: no place in reach of it to stand ({player.Position.DistanceTo(target.Position):F0} away): giving it up.");
             return TacticResult.End("no shot");
@@ -99,7 +102,7 @@ public sealed class MoveIntoReach : IFightTactic
         if (Movement.ShortWalk.To(context.Grid, player.Position, spot, Math.Max(NearBy, player.Position.DistanceTo(spot))) is not { } way)
         {
             // (A shaman 1 off beside a jungle stream, left alone for the way round it: run3960 22:51:06.)
-            if (positioning is HammerPositioning && HammerPositioning.IsNear(player.Position, target.Position, context.Grid))
+            if (beside)
                 return TacticResult.Pass;
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: too long a way round to it, though only {player.Position.DistanceTo(target.Position):F0} off: left for now.");
             return TacticResult.End("no shot");
@@ -108,6 +111,13 @@ public sealed class MoveIntoReach : IFightTactic
         await Steps.MarkAsync($"walking into reach of {session.Said}", cancellationToken).ConfigureAwait(false);
         var before = player.Position;
         await _movement.MoveAsync(new MoveRequest(way[Math.Min(StepsAtOnce, way.Count - 1)]) { OnFootFirst = true, Quick = true, Straight = true }, cancellationToken).ConfigureAwait(false);
+        if (beside && _player.Player().Position.DistanceTo(before) < 1)
+        {
+            session.BlockedSpots.Add(spot);
+            session.MovesWithoutAttack++;
+            return TacticResult.Handled;
+        }
+
         // Not a step nearer, twice: given up (as Approach does).
         if (_player.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures == 2)
         {

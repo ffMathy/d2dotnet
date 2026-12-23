@@ -112,12 +112,25 @@ public sealed class NewRolesTests
     {
         var wall = Walled(99, 100, 90, 110, CollisionMap.BlockPlayer | CollisionMap.MissileBarrier);
         Assert.True(HammerPositioning.MissOneBeside(Character, new Point(102, 100), wall));
-        // (3 south: 13 hammers past a Corpulent, run3963 23:28:34. A subtile and a half off their way: not known to miss.)
+        // (3 south: 13 hammers past a Corpulent, run3963 23:28:34; 1 east and 2 north: 20 past an Abyss Knight, 23:36:34.)
         Assert.True(HammerPositioning.MissOneBeside(Character, new Point(100, 103), Open()));
-        Assert.False(HammerPositioning.MissOneBeside(Character, new Point(101, 100), Open()));
+        Assert.True(HammerPositioning.MissOneBeside(Character, new Point(101, 98), Open()));
         // On its way before any wall, or not beside them at all: the hammer's.
         Assert.False(HammerPositioning.MissOneBeside(Character, new Point(98, 98), Open()));
         Assert.False(HammerPositioning.MissOneBeside(Character, new Point(110, 100), wall));
+    }
+
+    [Fact]
+    public void A_spot_for_the_hammers_whose_way_was_blocked_is_left_out_for_another()
+    {
+        var hammers = new HammerPositioning();
+        var paladin = Player(CharacterClass.Paladin, Character);
+        var target = Foe(1, new Point(101, 98));
+        var first = Assert.NotNull(hammers.SpotToAttackFrom(paladin, target, Open()));
+        var other = Assert.NotNull(hammers.SpotToAttackFrom(paladin, target, Open(), [first]));
+        Assert.True(HammerPositioning.OnSpiral(first, target.Position, Open()));
+        Assert.True(HammerPositioning.OnSpiral(other, target.Position, Open()));
+        Assert.True(other.DistanceTo(first) >= 2);
     }
 
     [Fact]

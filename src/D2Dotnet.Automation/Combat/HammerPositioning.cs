@@ -30,14 +30,15 @@ public sealed class HammerPositioning : IPositioning
         [new(0, 1), new(-1, 1), new(-2, 1), new(-2, 0), new(-2, -1), new(-2, -2), new(-2, -3), new(-1, -3), new(0, -4), new(1, -4), new(2, -3), new(3, -3)];
 
     /// <summary>How far from a hammer's way the target may stand to be hit, in subtiles (its own width).</summary>
+    // (Further off none was hit: an Abyss Knight 1.4 off, 20 hammers, run3963 23:36:34-56; Duriel 2 off, 1 % in ten seconds; a Corpulent 2.2
+    // off, 13 hammers.)
     public const double HitWithin = 1;
-
-    /// <summary>How far from the hammers' way one beside them is surely passed by, in subtiles: no hammer hurts it.</summary>
-    // (2 off their way: Duriel, 1 % in ten seconds; 2.2 off: a Corpulent, 13 hammers and not one hit. Between the two is not measured.)
-    public const double PassedByBeyond = 1.5;
 
     /// <summary>The ground round them that must be open (walkable), in subtiles: hammers vanish on a wall.</summary>
     public const int OpenRadius = 2;
+
+    // A spot this near one that could not be got to is behind the same thing.
+    private const double BesideBlocked = 2;
 
     /// <summary>How far a spot is looked for, in steps.</summary>
     public const int MaxWay = 30;
@@ -52,16 +53,25 @@ public sealed class HammerPositioning : IPositioning
     }
 
     /// <inheritdoc/>
-    public Point? SpotToAttackFrom(MainPlayer player, Monster target, MapGrid grid)
+    public Point? SpotToAttackFrom(MainPlayer player, Monster target, MapGrid grid) => SpotToAttackFrom(player, target, grid, []);
+
+    /// <summary>As the other, but none beside the spots the character could not get to: something stands in the way there.</summary>
+    /// <param name="player">Them.</param>
+    /// <param name="target">The monster.</param>
+    /// <param name="grid">The ground about them.</param>
+    /// <param name="blocked">The spots a walk to was blocked.</param>
+    public Point? SpotToAttackFrom(MainPlayer player, Monster target, MapGrid grid, IReadOnlyCollection<Point> blocked)
     {
+        ArgumentNullException.ThrowIfNull(blocked);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(grid);
         if (OnSpiral(player.Position, target.Position, grid) && IsOpen(player.Position, grid))
             return player.Position;
         // In the open first; a spot by a wall only when there is no open one (a corridor).
-        return (grid.FindPathTo(player.Position, p => OnSpiral(p, target.Position, grid) && IsOpen(p, grid), maxLength: MaxWay)
-                ?? grid.FindPathTo(player.Position, p => OnSpiral(p, target.Position, grid), maxLength: MaxWay)) is { Count: > 0 } way
+        bool Good(Point p) => OnSpiral(p, target.Position, grid) && !blocked.Any(b => b.DistanceTo(p) < BesideBlocked);
+        return (grid.FindPathTo(player.Position, p => Good(p) && IsOpen(p, grid), maxLength: MaxWay)
+                ?? grid.FindPathTo(player.Position, Good, maxLength: MaxWay)) is { Count: > 0 } way
             ? way[^1]
             : null;
     }
@@ -101,12 +111,7 @@ public sealed class HammerPositioning : IPositioning
     public static bool MissOneBeside(Point from, Point target, MapGrid grid)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        return from.DistanceTo(target) <= Far && Turn(from, target, grid) switch
-        {
-            true => false,
-            false => true,
-            null => FirstTurn.All(step => new Point(from.X + step.X, from.Y + step.Y).DistanceTo(target) > PassedByBeyond),
-        };
+        return from.DistanceTo(target) <= Far && Turn(from, target, grid) != true;
     }
 
     /// <summary>True when the target is as near as the hammers' first turns go, on their way or beside it, nothing between.</summary>

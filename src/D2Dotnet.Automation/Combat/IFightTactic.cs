@@ -204,6 +204,9 @@ public sealed class FightSession
     /// <summary>Walks closer that did not move them.</summary>
     public int ApproachFailures { get; set; }
 
+    /// <summary>The spots to attack it from that a walk to was blocked: another is looked for.</summary>
+    public HashSet<Point> BlockedSpots { get; } = [];
+
     /// <summary>How many of the game's frames the target was let come into range, in this fight.</summary>
     public int LetComeFrames { get; set; }
 
