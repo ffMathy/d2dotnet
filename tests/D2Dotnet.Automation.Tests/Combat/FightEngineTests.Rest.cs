@@ -112,6 +112,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(["attack 2"], attack.Attacks);
     }
 
+    // (Two walks, at them and then round them, and not a hammer thrown at a Diablo of 16 %: run3966 00:25:29, 24 December 2026.)
+    [Fact]
+    public async Task One_who_stands_just_so_is_not_walked_at_the_target_first_when_it_is_near()
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Profiles = hammers };
+        var at = f.Roles.Character.Position;
+        var near = Foe(1, new Point(at.X + 8, at.Y));
+        var far = Foe(2, new Point(at.X + 16, at.Y));
+        f.World.Monsters.AddRange([near, far]);
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(near, reach: 4)));
+        Assert.NotEqual(TacticResult.Pass, await tactic.TryAsync(f.Context(far, reach: 4)));
+    }
+
     // (Diablo's Bone Prison: run3877 22:03:18, 22 December 2026.)
     [Fact]
     public async Task Shut_in_by_a_bone_prison_its_nearest_piece_is_broken_and_none_of_it_is_an_enemy()

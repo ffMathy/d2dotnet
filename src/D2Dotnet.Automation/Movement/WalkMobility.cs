@@ -377,12 +377,19 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                 seen.Add("pressed");
             _aim.Aim(player.Position, point, aimHeight: 0);
             _input.Press(_keys().ForceMove);
+            // (What the game had under the cursor as it took the key, for the line below: it may walk to that instead.)
+            if (shortStep && _reader.ReadHover() is { } under)
+                seen.Add($"on {under.Type} {under.Id.Value}{(_monsters.Enemies(player.Position, 10).FirstOrDefault(m => m.Id == under.Id) is { } it ? $" ({it.Class} at {it.Position.X},{it.Position.Y})" : "")}");
             // (The key's pace, 120 ms, ended the moment the character is there.)
             await _clock.UntilAsync(() => _player.Player().Position is var now && (There(now) || (shortStep && Beside(now))), TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
         }
 
         if (shortStep)
-            Log(_logger, $"The short step to {point} did not get there: {string.Join(", ", seen)}, their mode {_player.Player().Mode}.");
+        {
+            var about = _monsters.Enemies(start, 6).Select(m => $"{m.Class} {m.Position.X},{m.Position.Y}");
+            Log(_logger, $"The short step to {point.X},{point.Y} did not get there: {string.Join(", ", seen)}, their mode {_player.Player().Mode}; about them {string.Join(", ", about)}.");
+        }
+
         return _player.Player().Position.DistanceTo(point) < start.DistanceTo(point) - (shortStep ? 0 : 2);
     }
 

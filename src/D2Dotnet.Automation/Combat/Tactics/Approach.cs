@@ -89,6 +89,9 @@ public sealed class Approach : IFightTactic
     /// <summary>What picks the next monster: one it passes over for now is not left for (null: not asked).</summary>
     public SummonersFirstSelector? Selector { get; init; }
 
+    // From so near the spot to stand on is walked to straight, in subtiles.
+    private const double StraightToTheSpot = 10;
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
@@ -142,6 +145,11 @@ public sealed class Approach : IFightTactic
                 session.Another = inRange;
                 return TacticResult.End("another in range");
             }
+
+            // One who has to stand just so walks to that spot at once (MoveIntoReach), not first at the target and then round it. (Diablo at 16 %
+            // of their life, 1.8 s of two walks and not a hammer thrown before the lightning: run3966 00:25:29-31, 24 December 2026.)
+            if (Profiles?.For(player).Style.Kind == CombatKind.Stationary && player.Position.DistanceTo(monster.Position) <= StraightToTheSpot)
+                return TacticResult.Pass;
 
             // Only as far as casting range: the first point of the path within it, at most 6 steps on.
             // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
