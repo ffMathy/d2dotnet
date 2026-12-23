@@ -310,6 +310,7 @@ public sealed class WarpTraveler
                 await _transitions.WaitWhileLoadingAsync(cancellationToken).ConfigureAwait(false);
                 if (Player().Area != start)
                 {
+                    Log($"  In from {before.X - warp.Position.X:+0;-0;0},{before.Y - warp.Position.Y:+0;-0;0} of the warp, mode {modeAtClick} at the click.");
                     if (Player().Area != destination)
                         LogOther(destination);
                     return;
@@ -317,7 +318,7 @@ public sealed class WarpTraveler
 
                 if (Player().Position.DistanceTo(before) <= 1)
                     nowhereFrom.Add(before);
-                Log($"  No way in: the character stood {before.DistanceTo(warp.Position):F0} from the warp, now {Player().Position.DistanceTo(warp.Position):F0}, mode {Player().Mode} (at the click {modeAtClick}); "
+                Log($"  No way in: the character stood {before.DistanceTo(warp.Position):F0} from the warp ({before.X - warp.Position.X:+0;-0;0},{before.Y - warp.Position.Y:+0;-0;0} of it), now {Player().Position.DistanceTo(warp.Position):F0}, mode {Player().Mode} (at the click {modeAtClick}); "
                     + $"the warp {(_reader.ReadWarps().Any(w => w.Id == warp.Id) ? "still read" : "no longer read")}.");
             }
             else
