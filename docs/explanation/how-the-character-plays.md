@@ -220,7 +220,7 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   A melee build, who takes the blows a caster keeps away from, carries a belt column's worth of healing potions in the bag
   besides, and a mercenary's share comes on top of it: the belt is topped up from them in the field, on the way when no
   monster is near, and in the middle of a fight as soon as the belt's last healing potion is drunk, or the last mana potion of a
-  build that lives on mana.
+  build that lives on mana. In a fight three at a time, as the character stands still meanwhile.
 - **An aura, up while they fight**: a Paladin's aura (Might, then Holy Fire, then Concentration) stays on the right button and their
   attacks go on the left one, so Zeal burns with Holy Fire and every Blessed Hammer flies with Concentration's damage. On the way, with no
   monster near, Vigor is held instead, and they run faster.

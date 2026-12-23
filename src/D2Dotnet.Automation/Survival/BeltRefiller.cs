@@ -117,9 +117,10 @@ public sealed partial class BeltRefiller : IBeltRefill
     /// third of the room for mana potions. Returns how many moved.
     /// </summary>
     /// <param name="ui">The panels' clicks (the town chores' own, each with the calibration it loaded).</param>
+    /// <param name="most">The most moved.</param>
     /// <param name="cancellationToken">Stops the waits.</param>
     /// <returns>How many potions moved.</returns>
-    internal async Task<int> RefillBeltAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task<int> RefillBeltAsync(GameUi ui, int most = int.MaxValue, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var inventory = _reader.ReadInventory();
@@ -174,15 +175,14 @@ public sealed partial class BeltRefiller : IBeltRefill
         if (room <= 0)
             return 0;
 
-        var order = new List<Item>();
+        var kinds = new List<IReadOnlyList<Item>>();
         foreach (var type in layout.Distinct())
         {
             var wanted = inventory.Belt.Rows * layout.Count(t => t == type) - inventory.Belt.Items.Count(i => InventoryRoom.FitsColumn(i, type));
-            order.AddRange(potions.Where(p => InventoryRoom.FitsColumn(p, type) && !order.Contains(p))
-                .Take(Math.Max(0, wanted)));
+            kinds.Add([.. potions.Where(p => InventoryRoom.FitsColumn(p, type) && !kinds.Any(k => k.Contains(p))).Take(Math.Max(0, wanted))]);
         }
 
-        order = order.Take(room).ToList();
+        var order = InOrder(kinds, room, most);
         if (order.Count == 0)
             return 0;
         await ShutTheShopAsync(cancellationToken).ConfigureAwait(false);
@@ -221,6 +221,15 @@ public sealed partial class BeltRefiller : IBeltRefill
         if (moved > 0)
             Log(_logger, $"Moved {moved} potions from the inventory to the belt.");
         return moved;
+    }
+
+    // Kind by kind while all may go; one of each in turn where only a few may (else the first kind took them all, and the one
+    // that had run out stayed in the bag).
+    internal static IReadOnlyList<Item> InOrder(IReadOnlyList<IReadOnlyList<Item>> kinds, int room, int most)
+    {
+        List<Item> all = [.. kinds.SelectMany(k => k).Take(room)];
+        return all.Count <= most ? all
+            : [.. kinds.SelectMany(k => k.Select((item, turn) => (item, turn))).OrderBy(p => p.turn).Select(p => p.item).Take(most)];
     }
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();

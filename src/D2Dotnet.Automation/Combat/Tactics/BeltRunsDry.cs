@@ -23,6 +23,10 @@ public sealed class BeltRunsDry : IFightTactic
     private readonly TimeProvider _time;
     private DateTimeOffset _last = DateTimeOffset.MinValue;
 
+    // The most moved at a time: each takes some 150 ms, the character standing still. (All eight that had room, 1.3 s before five
+    // Burning Dead Archers: from 84 to 37% life, out of the game; run3949 20:25:30, 23 December 2026. The rest go once it is quiet, or when these are drunk.)
+    private const int Most = 3;
+
     /// <summary>The least time between two refills in fights: a refill that moved nothing is not tried again at once.</summary>
     public static readonly TimeSpan Every = TimeSpan.FromSeconds(4);
 
@@ -54,7 +58,7 @@ public sealed class BeltRunsDry : IFightTactic
         if (!NeedsRefill(inventory) && !(Profiles?.For(context.Player).UsesMana == true && BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Mana)))
             return TacticResult.Pass;
         _last = _time.GetUtcNow();
-        await _bus.InvokeAsync<int>(new RefillBelt(), cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync<int>(new RefillBelt { Most = Most }, cancellationToken).ConfigureAwait(false);
         return TacticResult.Handled;
     }
 

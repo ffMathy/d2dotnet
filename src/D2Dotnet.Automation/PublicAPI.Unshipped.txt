@@ -473,3 +473,5 @@ D2Dotnet.Automation.Navigation.BreakableStuckHandler
 D2Dotnet.Automation.Navigation.BreakableStuckHandler.BreakableStuckHandler(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Memory.GameReader! reader, Wolverine.IMessageBus! bus, System.Func<D2Dotnet.ObjectId, bool>! givesWay, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.BreakableStuckHandler!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.BreakableStuckHandler.Order.get -> int
 D2Dotnet.Automation.Navigation.BreakableStuckHandler.TryAsync(D2Dotnet.Automation.Navigation.StuckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.StuckResolution>!
+D2Dotnet.Automation.Survival.RefillBelt.Most.get -> int
+D2Dotnet.Automation.Survival.RefillBelt.Most.init -> void

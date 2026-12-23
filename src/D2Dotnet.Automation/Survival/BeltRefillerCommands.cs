@@ -7,6 +7,9 @@ public sealed record RefillBelt : ITellsPanel
 {
     /// <inheritdoc/>
     public string Doing => "refilling the belt from the bag";
+
+    /// <summary>The most potions moved, one of each kind wanted in turn: a few with monsters about, as the character stands still meanwhile.</summary>
+    public int Most { get; init; } = int.MaxValue;
 }
 
 /// <summary>The commands run by <see cref="BeltRefiller"/>.</summary>
@@ -21,6 +24,6 @@ public static class BeltRefillerHandler
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(service);
-        return service.RefillBeltAsync(ui, cancellationToken);
+        return service.RefillBeltAsync(ui, command.Most, cancellationToken);
     }
 }
