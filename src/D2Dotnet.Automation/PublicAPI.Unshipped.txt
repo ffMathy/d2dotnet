@@ -396,3 +396,7 @@ D2Dotnet.Automation.Survival.GoldHunt.WhyNoMagic(bool fits) -> string?
 D2Dotnet.Automation.Combat.SummonAtTheBoss.HoldAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! boss, D2Dotnet.Maps.MapGrid! grid, string! said, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Town.TownPortalRoles.HoldBoss.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Town.TownPortalRoles.HoldBoss.init -> void
+D2Dotnet.Automation.Characters.BuffSpec.IsUpOn(D2Dotnet.Game.MainPlayer! player, double least = 0) -> bool
+D2Dotnet.Automation.Characters.BuffSpec.Soaks.get -> (D2Dotnet.StatId Left, D2Dotnet.StatId Full)?
+D2Dotnet.Automation.Characters.BuffSpec.Soaks.init -> void
+const D2Dotnet.Automation.Combat.ProfileBuffs.WornBelow = 0.5 -> double

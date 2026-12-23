@@ -55,7 +55,7 @@ public static partial class Profiles
                 new SkillTable([SkillId.Tornado])),
         ],
         // Cyclone Armor (it soaks fire, cold and lightning damage) from their first point in it, after the respec.
-        Buffs = [new BuffSpec(SkillId.CycloneArmor, StateId.CycloneArmor)],
+        Buffs = [new BuffSpec(SkillId.CycloneArmor, StateId.CycloneArmor) { Soaks = (StatId.BoneArmor, StatId.BoneArmorMax) }],
         // Hurricane (a storm of cold round them, for seconds) as a fight begins.
         FightBuffs = [new BuffSpec(SkillId.Hurricane, StateId.Hurricane)],
         Plan = new BuildPlan(

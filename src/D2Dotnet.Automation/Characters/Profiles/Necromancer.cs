@@ -33,7 +33,7 @@ public static partial class Profiles
         CorpseFollowUp = SkillId.CorpseExplosion,
         // Bone Armor (it soaks melee damage) from their point at 14; the Clay Golem (they slow what they hit and hold them
         // off them) from 6.
-        Buffs = [new BuffSpec(SkillId.BoneArmor, StateId.BoneArmor)],
+        Buffs = [new BuffSpec(SkillId.BoneArmor, StateId.BoneArmor) { Soaks = (StatId.BoneArmor, StatId.BoneArmorMax) }],
         Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem], Shields = true }],
         // On a boss with the golem beside it: its blows come back on it.
         BossCurse = new BuffSpec(SkillId.IronMaiden, StateId.IronMaiden),

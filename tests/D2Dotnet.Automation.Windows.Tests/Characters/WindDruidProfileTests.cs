@@ -145,13 +145,16 @@ public sealed class WindDruidProfileTests
 
     // ---- Cyclone Armor and Hurricane ----
 
+    private static StatList Soaking(int left) => new([new Stat(StatId.BoneArmor, left), new Stat(StatId.BoneArmorMax, 20_000)]);
+
     [Fact]
     public void Cyclone_armor_is_kept_up_from_their_first_point_and_hurricane_is_not_cast_on_the_way()
     {
         Assert.Empty(ProfileBuffs.Due(Druid, Character(20, skills: [(SkillId.Fissure, 9)]), _ => true));
         var windy = Character(38, skills: [(SkillId.CycloneArmor, 14), (SkillId.Hurricane, 9), (SkillId.Tornado, 15)]);
         Assert.Equal([SkillId.CycloneArmor], ProfileBuffs.Due(Druid, windy, _ => true).Select(b => b.Skill));
-        Assert.Empty(ProfileBuffs.Due(Druid, windy with { States = [StateId.CycloneArmor] }, _ => true));
+        Assert.Empty(ProfileBuffs.Due(Druid, windy with { States = [StateId.CycloneArmor], Stats = Soaking(20_000) }, _ => true));
+        Assert.Single(ProfileBuffs.Due(Druid, windy with { States = [StateId.CycloneArmor], Stats = Soaking(9_000) }, _ => true)); // (worn thin)
         Assert.Empty(ProfileBuffs.Due(Druid, windy with { Area = AreaId.LutGholein }, _ => true));
     }
 
@@ -161,7 +164,9 @@ public sealed class WindDruidProfileTests
         var windy = Character(38, skills: [(SkillId.CycloneArmor, 14), (SkillId.Hurricane, 9), (SkillId.Tornado, 15)]);
         Assert.Equal(SkillId.Hurricane, FightBuffs.Due(Druid, windy, _ => true)?.Skill);
         // Up already, without its points, in town, or without its mana or key: none.
-        Assert.Null(FightBuffs.Due(Druid, windy with { States = [StateId.Hurricane] }, _ => true));
+        Assert.Null(FightBuffs.Due(Druid, windy with { States = [StateId.Hurricane, StateId.CycloneArmor], Stats = Soaking(9_000) }, _ => true));
+        // Cyclone Armor anew once nothing is left of it, its state still on them.
+        Assert.Equal(SkillId.CycloneArmor, FightBuffs.Due(Druid, windy with { States = [StateId.Hurricane, StateId.CycloneArmor] }, _ => true)?.Skill);
         Assert.Null(FightBuffs.Due(Druid, Character(30, skills: [(SkillId.Fissure, 19)]), _ => true));
         Assert.Null(FightBuffs.Due(Druid, windy with { Area = AreaId.RogueEncampment }, _ => true));
         Assert.Null(FightBuffs.Due(Druid, windy, _ => false));

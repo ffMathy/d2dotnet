@@ -90,9 +90,12 @@ public sealed class ProfileBuffs : IBuffStrategy
     /// <summary>How long a buff whose cast did not take is left before it is tried again.</summary>
     public static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(10);
 
+    /// <summary>The part of a buff that soaks damage below which it is cast anew, on the way and before a boss.</summary>
+    public const double WornBelow = 0.5;
+
     /// <summary>
     /// The buffs of <paramref name="profile"/> that are due on <paramref name="player"/>: from their level, a skill the character has,
-    /// their state missing, out of town, and one the character can cast now (<paramref name="canCast"/>: its mana and its key).
+    /// not on them or worn thin (<see cref="WornBelow"/>), out of town, and one the character can cast now (<paramref name="canCast"/>: its mana and its key).
     /// </summary>
     public static IReadOnlyList<BuffSpec> Due(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canCast)
     {
@@ -103,7 +106,7 @@ public sealed class ProfileBuffs : IBuffStrategy
             return [];
         return profile.Buffs
             .Where(b => player.Level >= b.From && player.Skills.TryGetValue(b.Skill, out var points) && points.Level > 0
-                        && !player.HasState(b.State) && canCast(b.Skill))
+                        && !b.IsUpOn(player, WornBelow) && canCast(b.Skill))
             .ToList();
     }
 
@@ -157,12 +160,12 @@ public sealed class ProfileBuffs : IBuffStrategy
             await Steps.StepAsync($"putting on {name}", async ct =>
             {
                 if (cast = await _cast.AtSelfAsync(_player.Player(), buff.Skill, "ProfileBuffs.KeepUp", ct).ConfigureAwait(false))
-                    await _clock.UntilAsync(() => _player.Player().HasState(buff.State), TakeHold, "ProfileBuffs.KeepUp", ct).ConfigureAwait(false);
+                    await _clock.UntilAsync(() => buff.IsUpOn(_player.Player(), WornBelow), TakeHold, "ProfileBuffs.KeepUp", ct).ConfigureAwait(false);
             }, why, cancellationToken).ConfigureAwait(false);
             if (!cast)
                 continue;
             var me = _player.Player();
-            if (me.HasState(buff.State))
+            if (buff.IsUpOn(me, WornBelow))
             {
                 CombatLog.Line(_logger, $"{name} put on ({Words(moment)}).");
             }

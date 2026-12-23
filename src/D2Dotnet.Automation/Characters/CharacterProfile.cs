@@ -290,7 +290,25 @@ public sealed record BeltLayout(int HealingColumns, int ManaColumns, int Rejuven
 /// <param name="Skill">The skill cast.</param>
 /// <param name="State">The state it puts on them.</param>
 /// <param name="From">The level from which it is cast.</param>
-public sealed record BuffSpec(SkillId Skill, StateId State, int From = 1);
+public sealed record BuffSpec(SkillId Skill, StateId State, int From = 1)
+{
+    /// <summary>
+    /// The stats that hold what a buff that soaks damage has left and what it began with (skills.txt's aurastat columns: Bone Armor's
+    /// and Cyclone Armor's <see cref="StatId.BoneArmor"/> and <see cref="StatId.BoneArmorMax"/>); null for one that only lasts.
+    /// </summary>
+    // (The game keeps the state when all of it is soaked up: Osmund fought Duriel with Bone Armor "on" and nothing left of it, 77 % to
+    // 34 % of their life in 2 s, run3909 10:51:18, 23 December 2026.)
+    public (StatId Left, StatId Full)? Soaks { get; init; }
+
+    /// <summary>True when the buff is on <paramref name="player"/>, with more than <paramref name="least"/> (0 to 1) of what it soaks left.</summary>
+    /// <param name="player">The character.</param>
+    /// <param name="least">The part that must be left, of a buff that soaks damage.</param>
+    public bool IsUpOn(D2Dotnet.Game.MainPlayer player, double least = 0)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return player.HasState(State) && (Soaks is not { } soaks || (player.GetStat(soaks.Left) ?? 0) > least * (player.GetStat(soaks.Full) ?? 0));
+    }
+}
 
 /// <summary>A summon kept up: cast again while fewer than <paramref name="Count"/> stand, from a level on.</summary>
 /// <param name="Skill">The skill cast.</param>
