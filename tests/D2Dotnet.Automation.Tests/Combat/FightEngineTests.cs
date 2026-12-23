@@ -86,6 +86,31 @@ public sealed partial class FightEngineTests
         Assert.Equal(["gave up on Zombie"], f.Fight.Screenshots);
     }
 
+    // (Baal Subject 5, left alone for a minute at 46 % and striking the character all the while: run3936 17:47:55.)
+    [Theory]
+    [InlineData(20, false)]
+    [InlineData(2, true)]
+    public async Task One_worn_down_when_the_time_is_out_is_not_given_up_on(int taken, bool givenUp)
+    {
+        var f = new Fixture();
+        f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.Champion, life: Monster.FullLife));
+        var left = 100;
+        var shoot = new Stub("shoot", 100, [], TacticResult.Handled)
+        {
+            OnTry = c =>
+            {
+                c.Session.Attacks++;
+                if (c.Session.Attacks == 1)
+                    left -= taken;
+                f.World.Monsters[0] = Foe(1, new Point(110, 100), type: MonsterType.Champion, life: Monster.FullLife * left / 100);
+                f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
+            },
+        };
+        await f.Engine([shoot]).FightAsync(new UnitId(1));
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith("Zombie 1: gave up after", StringComparison.Ordinal));
+        Assert.Equal(givenUp, f.Blacklist.GivenUp(new UnitId(1)));
+    }
+
     [Fact]
     public async Task A_tactic_that_ends_the_fight_gives_its_outcome()
     {

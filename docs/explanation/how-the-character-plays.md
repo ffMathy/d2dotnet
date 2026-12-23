@@ -124,7 +124,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   weapon's reach, when it is nearer than the one they were walking to. One who raises the dead, lays curses, heals the others or spreads an
   aura is never left for one that matters less: Radament is not left for the Burning Dead they raise.
 - **A fight nearly won is finished**: each fight has a time it is given up after, but when the monster's life, at the
-  pace it has fallen, would be gone within four seconds more, the character stays on it.
+  pace it has fallen, would be gone within four seconds more, the character stays on it. One that is well on its way down when
+  the time is out is taken up again at the next look round; only one the fight got nowhere with is left alone for a minute.
 - **A step back before they are on them**: two or more monsters beside them, a boss or a champion, and the character steps back to a
   spot with a clear shot. Monsters still running up count as beside them once they would be by the end of their next two
   casts, by how fast each kind runs, and the character steps back clear of where they will be by their next cast, not only of where

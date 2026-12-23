@@ -211,7 +211,11 @@ public sealed class FightEngine : IMonsterFight
         }
 
         var endLife = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent ?? 0;
-        if (outcome is "gave up" or "no shot")
+        // (Out of time, but the monster well on its way down: not given up on, the next round takes it up again. Baal Subject 5, down from
+        // 92 % to 46 % in their 30 s, was left alone for a minute, stood at the character once the others were dead and struck them
+        // out of the game, not a spear cast at it at full mana; run3936 17:47:55-17:48:36, 23 December 2026.)
+        var wornDown = outcome == "gave up" && Now() >= session.Deadline && startLife - endLife >= WornDown;
+        if (outcome is "gave up" or "no shot" && !wornDown)
         {
             // (Stage 34: the monsters given up on are the library's TargetBlacklist.)
             // (One that raises the others, not shot at: a few seconds only, the character may reach it from the next place.)
@@ -245,6 +249,9 @@ public sealed class FightEngine : IMonsterFight
             + (first is { CanSubmerge: true } ? $" Modes seen: {string.Join(", ", session.ModesSeen)}." : ""));
     }
 
+
+    // How much of its life (percent of it all) a fight that ran out of time has to have taken for the monster to be fought on.
+    private const int WornDown = 10;
 
     // The rounds of a fight, a mark before each (see FightAsync); outcome says how it ended.
     private async Task<string> RoundsAsync(UnitId id, Monster? first, string name, FightSession session, DateTime nextPicture,
