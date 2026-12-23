@@ -24,18 +24,24 @@ public sealed class SearchForCain : QuestActivity
     /// <inheritdoc/>
     protected override int LogLineShown => 4;
 
+    // (Five: the sixth in the ring, Theta, answers no click, objects.txt's Selectable0 and OperateFn are 0 for it. Touched as well, it
+    // was waited on three seconds a round, run3944 19:27:03-19:27:16, 23 December 2026.)
     private static readonly ImmutableArray<ObjectId> Stones =
     [
         ObjectId.CairnStoneAlpha, ObjectId.CairnStoneBeta, ObjectId.CairnStoneGamma,
-        ObjectId.CairnStoneDelta, ObjectId.CairnStoneLambda, ObjectId.CairnStoneTheta,
+        ObjectId.CairnStoneDelta, ObjectId.CairnStoneLambda,
     ];
 
     // (Bot.FightRange: monsters nearer than this are fought.)
     private const int FightRange = 18;
 
-    // A cap on the wait for the red portal after the stones' rounds: it rises as the last stone's light ends, and the game
-    // gives no sign of that ahead (1.5 s a round was waited before, and was enough).
-    private static readonly TimeSpan PortalRises = TimeSpan.FromSeconds(3);
+    // A cap on the wait for the red portal after the stones' rounds: it rises six to seven seconds after the last stone's light, when its
+    // lightning has struck, and the game gives no sign of that ahead. (Three seconds, and the character left the game six seconds after
+    // the last stone lit, the scroll spent, run3944 19:27:13-19:27:19, 23 December 2026.)
+    private static readonly TimeSpan PortalRises = TimeSpan.FromSeconds(15);
+
+    // The same when stones stayed dark: it may rise from what the character did not see lit, and is not waited for long.
+    private static readonly TimeSpan PortalRisesUnlit = TimeSpan.FromSeconds(3);
 
     private readonly IQuestProgressStore _progress;
 
@@ -184,7 +190,8 @@ public sealed class SearchForCain : QuestActivity
 
         // The portal rises after the last stone lights: waited for, not a time. (Capped: when it never rises the stones
         // stayed dark, and the lines below say so.)
-        var risesBy = Services.Clock.Time.GetUtcNow() + PortalRises;
+        var allLit = Stones.All(c => bot.ReadObjects().FirstOrDefault(o => o.Class == c) is { Mode: not 0 });
+        var risesBy = Services.Clock.Time.GetUtcNow() + (allLit ? PortalRises : PortalRisesUnlit);
         while (!bot.ReadObjects().Any(o => o.IsRedPortal) && Services.Clock.Time.GetUtcNow() < risesBy)
             await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(25), "SearchForCainQuest.OpenThePortal", cancellationToken: cancellationToken).ConfigureAwait(false);
 

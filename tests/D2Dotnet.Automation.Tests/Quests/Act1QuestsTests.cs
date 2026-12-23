@@ -148,7 +148,7 @@ public sealed class Act1QuestsTests
 
         Assert.Equal(["KeepQuestItem ScrollOfInifuss", "TravelTo RogueEncampment", "TalkTo Akara 4", "TravelTo StonyField", "WalkTo (1200, 1200) within 8", "FightNearby 25"],
             bot.Calls.Take(6));
-        Assert.Equal(6, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
+        Assert.Equal(5, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
         Assert.Equal(
         [
             "UseObject PermanentTownPortal", "WaitForArea Tristram 10", "WalkTo (1400, 1400) within 8", "FightNearby 25",
@@ -165,13 +165,13 @@ public sealed class Act1QuestsTests
     public async Task Search_for_Cain_touches_each_dark_stone_once_a_round_while_they_light_in_their_order()
     {
         var (bot, services, log) = World();
-        CairnWorld(bot, order: [ObjectId.CairnStoneTheta, ObjectId.CairnStoneLambda, ObjectId.CairnStoneDelta, ObjectId.CairnStoneGamma, ObjectId.CairnStoneBeta, ObjectId.CairnStoneAlpha]);
+        CairnWorld(bot, order: [ObjectId.CairnStoneLambda, ObjectId.CairnStoneDelta, ObjectId.CairnStoneGamma, ObjectId.CairnStoneBeta, ObjectId.CairnStoneAlpha]);
         bot.Carry(ItemId.KeyToTheCairnStones);
 
         await new SearchForCain(services, new MemoryQuestProgress()).RunAsync(Context);
 
-        // In reverse order, one stone lights a round: 6 + 5 + 4 + 3 + 2 + 1 touches, the portal up after the sixth round.
-        Assert.Equal(21, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
+        // In reverse order, one stone lights a round: 5 + 4 + 3 + 2 + 1 touches, the portal up after the fifth round.
+        Assert.Equal(15, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
         Assert.Contains("Entering the portal to Tristram.", log.Lines);
     }
 
@@ -189,9 +189,9 @@ public sealed class Act1QuestsTests
 
         Assert.Contains("The Tree of Inifuss gave nothing (used in this game): a new game, and the tree again.", log.Lines);
         Assert.Equal(2, bot.Calls.Count(c => c == "UseObject InifussTree"));
-        // The stones are not gone to before the key is in hand: one round of six.
+        // The stones are not gone to before the key is in hand: one round of five.
         Assert.DoesNotContain(log.Lines, l => l.Contains("Cairn Stones, round 2", StringComparison.Ordinal));
-        Assert.Equal(6, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
+        Assert.Equal(5, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
         Assert.Contains("NewGame", bot.Calls);
         Assert.Contains("TalkTo Akara 4", bot.Calls);
         Assert.True(bot.HasItem(ItemId.KeyToTheCairnStones));
@@ -210,7 +210,7 @@ public sealed class Act1QuestsTests
 
         Assert.Equal("Touched the Cairn Stones, but no portal opened.", stop.Message);
         Assert.Equal(2, bot.Calls.Count(c => c == "UseObject InifussTree"));
-        Assert.Equal(6, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
+        Assert.Equal(5, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -543,7 +543,7 @@ public sealed class Act1QuestsTests
         ObjectId[] stones =
         [
             ObjectId.CairnStoneAlpha, ObjectId.CairnStoneBeta, ObjectId.CairnStoneGamma,
-            ObjectId.CairnStoneDelta, ObjectId.CairnStoneLambda, ObjectId.CairnStoneTheta,
+            ObjectId.CairnStoneDelta, ObjectId.CairnStoneLambda,
         ];
         bot.Presets[ObjectId.CairnStoneAlpha] = new Point(1200, 1200);
         bot.Presets[ObjectId.CainGibbet] = new Point(1400, 1400);

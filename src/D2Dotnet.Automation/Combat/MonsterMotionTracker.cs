@@ -39,6 +39,9 @@ public sealed class MonsterMotionTracker
 
     private static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(400);
 
+    // On one spot this long, a monster has stopped: a slow walk leaves each sooner.
+    private static readonly TimeSpan Stopped = TimeSpan.FromMilliseconds(280);
+
     // Not read for this long, it may have been anywhere meanwhile: what it stood before is forgotten.
     private static readonly TimeSpan Unseen = TimeSpan.FromSeconds(3);
 
@@ -68,13 +71,18 @@ public sealed class MonsterMotionTracker
         }
     }
 
-    /// <summary>True when the monster is nearer to <paramref name="to"/> than where it was half a second to a second ago.</summary>
+    /// <summary>
+    /// True when the monster is nearer to <paramref name="to"/> than where it was half a second to a second ago, and is still on its way:
+    /// one that has stood since is not coming.
+    /// </summary>
+    // (A Carver that had stopped a step out of reach was let come for 1.1 s without an input, run3943 19:23:26, 23 December 2026. A walk
+    // of five subtiles a second leaves each in 200 ms.)
     public bool ComesCloser(Monster monster, Point to)
     {
         lock (_gate)
         {
             ArgumentNullException.ThrowIfNull(monster);
-            return _moments.TryGetValue(monster.Id, out var moments) && moments.Older.At.DistanceTo(to) - monster.Position.DistanceTo(to) >= 1;
+            return StillFor(monster) < Stopped && _moments.TryGetValue(monster.Id, out var moments) && moments.Older.At.DistanceTo(to) - monster.Position.DistanceTo(to) >= 1;
         }
     }
 

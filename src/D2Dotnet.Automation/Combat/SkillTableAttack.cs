@@ -148,6 +148,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     // The target last told of waiting by their traps, and when (one call's diagnostics: unit ids of one game, at most 3 s old).
     private (UnitId Target, DateTime At)? _waitTold;
 
+    // The target last swung at, the attacks at it since it was last hurt, and when (diagnostics too: unit ids of one game, at most 3 s old).
+    private (UnitId Target, int Attacks, DateTime At)? _missed;
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     private void Observe(IEnumerable<Monster> monsters) => Motion.Observe(monsters);
@@ -370,9 +373,15 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             await _melee.SwingAsync(player, target, skill, profile.AuraFor(player), cancellationToken).ConfigureAwait(false);
             // (Only a round whose misses were unlikely, under one in twenty by their chance to hit and the attacks the game made:
             // two bolts at a 50% chance miss a quarter of the time, and that is no defect.)
-            if (_melee.Swings >= 5 && _reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id) is { } after && after.LifePercent >= target.LifePercent
-                && (_melee.Attacks == 0 || Hits is not { } chances || Math.Pow(1 - chances.ChanceToHit(player, target), _melee.Attacks) < 0.05))
-                Log($"Swung at {target.Class} {target.Id.Value} for nothing: {_melee.LastRound}"
+            // (Counted over the rounds at one target: eleven rounds took nothing off a Carver, and none alone was unlikely enough to be told,
+            // run3943 19:23:18-19:23:31, 23 December 2026.)
+            var hurt = _reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id) is not { } after || after.LifePercent < target.LifePercent;
+            var missed = hurt ? 0 : _melee.Attacks
+                + (_missed is { } earlier && earlier.Target == target.Id && Now() - earlier.At < TimeSpan.FromSeconds(3) ? earlier.Attacks : 0);
+            _missed = (target.Id, missed, Now());
+            if (!hurt && _melee.Swings >= 5
+                && (_melee.Attacks == 0 || Hits is not { } chances || Math.Pow(1 - chances.ChanceToHit(player, target), missed) < 0.05))
+                Log($"Swung at {target.Class} {target.Id.Value} for nothing: {missed} attacks since it was last hurt; the last round {_melee.LastRound}"
                     + (Hits is { } hits ? $", their chance to hit it {hits.ChanceToHit(player, target):P0} (attack rating {hits.AttackRating(player):F0}, dexterity {player.GetStat(StatId.Dexterity) ?? 0}, its defence {hits.PowerOf(player, target)?.Defense.ToString() ?? "unknown"})" : "") + ".");
             return;
         }

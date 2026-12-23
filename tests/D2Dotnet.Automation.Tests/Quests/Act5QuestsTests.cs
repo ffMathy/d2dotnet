@@ -407,7 +407,7 @@ public sealed class Act5QuestsTests
 
         await Assert.ThrowsAnyAsync<Exception>(() => new EveOfDestruction(services, new BaalWavesTactic(services)).RunAsync(Context));
 
-        Assert.Contains("Eve of Destruction: Baal is dead and the quest log has not moved on: home, where the game counts it.", log.Lines);
+        Assert.Contains("Eve of Destruction: Baal is dead and the quest log has not moved on: home, to hear of it from Malah.", log.Lines);
     }
 
     [Fact]
