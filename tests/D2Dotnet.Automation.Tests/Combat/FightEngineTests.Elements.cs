@@ -86,6 +86,30 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Unique, golem: null, shields: false));
     }
 
+    [Fact]
+    public async Task A_boss_is_cursed_whenever_the_builds_curse_does_not_lie_on_it()
+    {
+        async Task<TacticResult> Fight(MonsterType type, MonsterId who, params StateId[] on)
+        {
+            var f = new Fixture();
+            f.Roles.Character = With(f, (SkillId.IronMaiden, 1)) with { Class = CharacterClass.Necromancer };
+            var necro = Profiles.Generic(CharacterClass.Necromancer) with { BossCurse = new BuffSpec(SkillId.IronMaiden, StateId.IronMaiden) };
+            var boss = Foe(1, new Point(110, 100), who, type: type) with { States = on };
+            f.World.Monsters.Add(boss);
+            var tactic = new CurseTheBoss(f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+                new CharacterProfileProvider([necro]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
+            var first = await tactic.TryAsync(f.Context(boss));
+            // (One that takes no curse is not cast at again and again.)
+            Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(boss)));
+            return first;
+        }
+
+        Assert.Equal(TacticResult.Handled, await Fight(MonsterType.Unique, MonsterId.Andariel));
+        Assert.Equal(TacticResult.Handled, await Fight(MonsterType.SuperUnique, MonsterId.Radament));
+        Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Unique, MonsterId.Andariel, StateId.IronMaiden));
+        Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Unique, MonsterId.Zombie));
+    }
+
     // ---- Static Field ----
 
     [GoldenFact]

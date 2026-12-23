@@ -385,6 +385,9 @@ public sealed record CharacterProfile
     /// <summary>The buffs the character keeps up.</summary>
     public IReadOnlyList<BuffSpec> Buffs { get; init; } = [];
 
+    /// <summary>The curse kept on a named monster or an act boss while it is fought (<see cref="Combat.CurseTheBoss"/>), with the state it puts on it; none: no such curse.</summary>
+    public BuffSpec? BossCurse { get; init; }
+
     /// <summary>The summons the character keeps up.</summary>
     public IReadOnlyList<SummonSpec> Summons { get; init; } = [];
 
@@ -530,5 +533,6 @@ public sealed record CharacterProfile
         Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(FightBuffs.Select(b => b.Skill))
             .Concat(Summons.SelectMany(s => s.AllSkills))
             .Concat(Auras).Concat(CorpseFollowUp is { } corpse ? [corpse] : []).Concat(Immunity.Skills)
+            .Concat(BossCurse is { } bossCurse ? [bossCurse.Skill] : [])
             .Concat(LifeShare is { } share ? [share] : []).Distinct();
 }

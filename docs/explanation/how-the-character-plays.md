@@ -95,7 +95,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   that cast would end.
 - **Summons are kept up**: a golem or another summon that has fallen is cast again when no monster is near, and before a boss
   always. One left behind that is still on its way to the character is waited for some twenty seconds, not cast again. A golem that shields them is cast right beside
-  the boss they fight whenever none stands there, so that the boss strikes at the golem.
+  the boss they fight whenever none stands there, so that the boss strikes at the golem. A Necromancer lays Iron
+  Maiden on it as well: the blows it lands come back on it.
 - Raisers and summoners first, then those that curse them (the Oblivion Knights), those that heal the others (the Zakarum priests, the Council) and aura enchanted bosses (a Conviction aura takes 80 off each of their resistances), from a little further than the rest when the character can shoot them from here or a hop away, and whatever else the character passes by, but not one their shots on their way already kill; with one behind its pack or a wall, the character hops to where the character can shoot it; a boss's guards fought until they stop coming, unless some breed more and their fights leave them no fewer: then the boss themselves; one that blows up shot on its way to them.
   When the pack stands between them and a raiser, the character hops to a spot with a free shot at it, out of reach of where the
   others will be by the end of their next two casts.

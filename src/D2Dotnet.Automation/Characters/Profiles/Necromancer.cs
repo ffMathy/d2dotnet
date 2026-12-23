@@ -18,7 +18,7 @@ public static partial class Profiles
     /// with no boss skill of its own; Bone Prison and Bone Wall are in the plan (Bone Prison is the guide's, and needs Bone
     /// Wall) but are not cast: a wall round a boss is a placement no role makes yet; Iron Maiden and Amplify Damage are in
     /// the plan as the guide's, Amplify cast only at a monster their attacks do not hurt (the immunity's curse), Iron Maiden
-    /// not at all (a curse before a boss is no role yet); the respec's skill numbers are what level 26 allows (Bone Spear 9
+    /// on bosses; the respec's skill numbers are what level 26 allows (Bone Spear 9
     /// is its most at 26, Bone Prison 3 its most), so the reset's points are spent at once.)
     /// </remarks>
     public static CharacterProfile BoneNecro { get; } = new()
@@ -35,6 +35,8 @@ public static partial class Profiles
         // off them) from 6.
         Buffs = [new BuffSpec(SkillId.BoneArmor, StateId.BoneArmor)],
         Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem], Shields = true }],
+        // On a boss with the golem beside it: its blows come back on it.
+        BossCurse = new BuffSpec(SkillId.IronMaiden, StateId.IronMaiden),
         Plan = new BuildPlan(
             // Strength as the gear asks (15 is their start); Energy to 35 with the points of levels 2 and 3 (Teeth's mana);
             // Strength to 25 at 12 and 13 and to 47 from 17 (the guide's bursts for Stealth's and Ancient's Pledge's

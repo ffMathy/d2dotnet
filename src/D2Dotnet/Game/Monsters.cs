@@ -81,6 +81,9 @@ public sealed record Monster
     /// <summary>The animation mode (monmode.txt: 0 death, 1 neutral, 2 walk, 3 get hit, 4 and 5 attacks, 12 dead...).</summary>
     public uint Mode { get; init; }
 
+    /// <summary>The states on a unique or super unique (a curse, a chill), as the game keeps them for a player; empty for the others, not read.</summary>
+    public IReadOnlyList<StateId> States { get; init; } = [];
+
     /// <summary>True when the mouse is over the monster.</summary>
     public bool IsHovered { get; init; }
 

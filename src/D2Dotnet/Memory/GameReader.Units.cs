@@ -336,6 +336,8 @@ public sealed partial class GameReader
                     SuperUniqueId = superUnique,
                     Position = position,
                     Mode = mode,
+                    // (Only a living boss's: a read of the game's memory more for each.)
+                    States = !isCorpse && type is (MonsterType.Unique or MonsterType.SuperUnique) ? ReadStates(statsEx) : [],
                     IsHovered = hover is { } h && h.Is(UnitType.Monster, id),
                     Stats = stats,
                     CannotBeKilled = _unkillable.Value.Contains(monsterClass),
