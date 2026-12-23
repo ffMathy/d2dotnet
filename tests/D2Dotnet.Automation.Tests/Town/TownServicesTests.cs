@@ -108,6 +108,14 @@ public sealed class TownServicesTests
     public void Spares_make_room_for_a_rejuvenation_from_the_cube(int spares, int healing, int mana, int cells, int without) =>
         Assert.Equal(without, RestockService.SparesForTheCube(spares, healing, mana, cells));
 
+    [Theory]
+    [InlineData(4, 3, 1, 3)] // (two mana potions carried: all three healing ones fit)
+    [InlineData(6, 3, 3, 3)]
+    [InlineData(5, 3, 3, 2)]
+    [InlineData(2, 3, 3, 0)]
+    public void The_cube_s_healing_potions_leave_room_for_its_mana_potions(int cells, int healing, int mana, int bought) =>
+        Assert.Equal(bought, RestockService.HealingForTheCube(cells, healing, mana));
+
     [Fact]
     public void The_potions_wanted_are_the_belt_s_free_slots_and_none_for_the_inventory()
     {

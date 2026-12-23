@@ -317,7 +317,9 @@ public sealed partial class RestockService
                 // Minor Mana Potions went into their belt and were drunk in the Chaos Sanctuary; run3819 21:31-21:34, 21
                 // December 2026.)
                 var gemCells = wantedEach / 3;
-                await _shops.BuyAsync(ui, cheapHealing, Math.Min((InventoryRoom.FreeCellsOf(Carried()) - gemCells) / 2, Math.Max(0, wantedEach - ForTheCube(PotionType.Healing).Count)), cancellationToken: cancellationToken).ConfigureAwait(false);
+                var healingShort = Math.Max(0, wantedEach - ForTheCube(PotionType.Healing).Count);
+                var manaShort = Math.Max(0, wantedEach - ForTheCube(PotionType.Mana).Count);
+                await _shops.BuyAsync(ui, cheapHealing, HealingForTheCube(InventoryRoom.FreeCellsOf(Carried()) - gemCells, healingShort, manaShort), cancellationToken: cancellationToken).ConfigureAwait(false);
                 await _shops.BuyAsync(ui, cheapMana, Math.Min(InventoryRoom.FreeCellsOf(Carried()) - gemCells, Math.Max(0, wantedEach - ForTheCube(PotionType.Mana).Count)), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
@@ -335,6 +337,14 @@ public sealed partial class RestockService
         if (ShopService.ScrollVendor(_roles.Town) != vendor)
             await BuyScrollsAsync(ui, ShopService.ScrollVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>How many healing potions are bought for the cube: those short, with cells left for the mana potions short.</summary>
+    /// <param name="cells">The bag's free cells, less those for the gems.</param>
+    /// <param name="healing">The healing potions short.</param>
+    /// <param name="mana">The mana potions short.</param>
+    // (Half the cells before, whatever was short of mana: two of three bought with room for four, and no rejuvenation for the round with
+    // Diablo; run3930 16:31:18, 23 December 2026.)
+    internal static int HealingForTheCube(int cells, int healing, int mana) => Math.Clamp(cells - mana, 0, healing);
 
     // Which of a shop's kinds of a potion, by their prices from the weakest to the strongest, is bought: the strongest of which so
     // many cost at most a third of the gold, else the weakest.
