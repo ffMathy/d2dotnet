@@ -99,8 +99,9 @@ public sealed class SummonersFirstSelector : ITargetSelector
             // (What makes the makers before what it made: a sand maggot before its eggs, however near those lie.)
             var rank = _monsters.KillFirstRank(m) is > 0 and var r && (Reach?.Reaches(player, m, grid) ?? grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) ? r : 0;
             Lap(ref ranks);
-            keyed.Add((m, wait, burst, rank, MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1,
-                grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth) ? 0 : 1, player.Position.DistanceTo(m.Position)));
+            // (One that drains their mana with a line to it alone, as a raiser: behind a wall it was left for one in line, and picked again.)
+            var line = grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth);
+            keyed.Add((m, wait, burst, rank, line && MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1, line ? 0 : 1, player.Position.DistanceTo(m.Position)));
             Lap(ref rest);
         }
 

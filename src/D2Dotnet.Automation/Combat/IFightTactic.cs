@@ -99,6 +99,9 @@ public sealed class FightSession
     /// </summary>
     public int KillFirst => _killFirst ??= KillFirstOf?.Invoke() ?? 0;
 
+    /// <summary>The one in range a tactic ends the fight for ("another in range"), for the fight to turn to; null: none told.</summary>
+    internal Monster? Another { get; set; }
+
     /// <summary>Where <see cref="KillFirst"/> is asked (the fight's monster queries); null: 0.</summary>
     public Func<int>? KillFirstOf { get; init; }
 

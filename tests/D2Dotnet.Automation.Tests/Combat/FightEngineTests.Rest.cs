@@ -306,6 +306,32 @@ public sealed partial class FightEngineTests
         Assert.Single(f.Fight.Walks);
     }
 
+    // (run3923 14:53:50 and 14:56:24, 23 December 2026: 2.5 s after an Oblivion Knight out of range, then a hold for it behind a wall, with
+    // fifteen and eleven monsters at hand.)
+    [Fact]
+    public async Task On_foot_a_curser_out_of_reach_or_behind_a_wall_is_left_for_one_in_line_and_a_raiser_is_not()
+    {
+        var walled = Walled(Enumerable.Range(97, 7).Select(y => new Point(105, y)));
+        foreach (var (grid, at) in new[] { (null, new Point(130, 100)), (walled, new Point(110, 100)) })
+        {
+            var f = new Fixture(grid: grid);
+            var caster = new CharacterProfileProvider([Profiles.BoneNecro with { Class = f.Roles.Heart.Player().Class }]);
+            f.Movement.Blink = false;
+            var (curser, near) = (Foe(1, at), Foe(2, new Point(100, 108)));
+            f.World.Monsters.AddRange([curser, near]);
+            var session = new FightSession(curser.Id, curser, "OblivionKnight", f.Now, f.Now.AddSeconds(12)) { KillFirstOf = () => 1 };
+            IFightTactic tactic = grid is null
+                ? new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Profiles = caster }
+                : new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18) { Profiles = caster };
+            Assert.Equal(TacticResult.End("another in range"), await tactic.TryAsync(new FightContext(session, f.Roles.Character, curser, f.Roles.GridHere)));
+            Assert.Equal(near.Id, session.Another?.Id);
+            // One that raises others keeps its rank, and so does a curser for one who hops to it.
+            Assert.Equal(2, AnotherTarget.RankOutOfReach(2, f.Roles.Heart.Player(), caster, f.Movement));
+            f.Movement.Blink = true;
+            Assert.Equal(1, AnotherTarget.RankOutOfReach(1, f.Roles.Heart.Player(), caster, f.Movement));
+        }
+    }
+
     [Fact]
     public async Task Closer_is_never_walked_into_a_crowd_or_beside_a_champion()
     {

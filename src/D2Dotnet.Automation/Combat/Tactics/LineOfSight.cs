@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
@@ -60,6 +61,15 @@ public sealed class LineOfSight : IFightTactic
     /// </summary>
     public IGameClock? Clock { get; init; }
 
+    /// <summary>Their build: one who casts from afar, on foot, shoots another in line before going round a wall (null: never asked).</summary>
+    public ICharacterProfileProvider? Profiles { get; init; }
+
+    /// <summary>The targets the fight has given up, never turned to (null: none known).</summary>
+    public TargetBlacklist? Blacklist { get; init; }
+
+    /// <summary>What picks the next monster: one it passes over for now is not turned to (null: not asked).</summary>
+    public SummonersFirstSelector? Selector { get; init; }
+
     /// <summary>Which of them shoot, and so never come round the wall (null: not known, all are waited for).</summary>
     public Shooters? Shooters { get; init; }
 
@@ -113,6 +123,18 @@ public sealed class LineOfSight : IFightTactic
         // The ground held (HeldGround): no move off it for a shot; the cast goes from here, or the fight's own give-up ends it.
         if (Ground?.Now is not null)
             return TacticResult.Pass;
+
+        // Another they can shoot from here: that one first, and round the wall once none is left (as Approach does for one out of range).
+        // (Only where the choice of the next target sees the wall too: ground that merely stops their skill would be picked again at once.)
+        if (Profiles?.For(player).Style.FightsFromAfar == true && !_movement.Can(MobilityKind.Blink, new MoveContext(player))
+            && !grid.IsLineClear(player.Position, monster.Position, RangedPositioning.MissileHalfWidth)
+            && AnotherTarget.Instead(_monsters, Blacklist, player, monster, grid, context.Reach,
+                AnotherTarget.RankOutOfReach(session.KillFirst, player, Profiles, _movement), Selector) is { } inLine)
+        {
+            Log($"Not round the wall to {name} ({player.Position.DistanceTo(monster.Position):F0} away): {inLine.Class} is in their line, {player.Position.DistanceTo(inLine.Position):F0} off; that one first.");
+            session.Another = inLine;
+            return TacticResult.End("another in range");
+        }
 
         session.MovesWithoutAttack++;
         if (session.MovesWithoutAttack <= 4 && _positioning.WayToClearShot(grid, monster, _monsters.Enemies(player.Position, 40).ToList(), context.Reach - 1) is { Count: > 1 } shot)

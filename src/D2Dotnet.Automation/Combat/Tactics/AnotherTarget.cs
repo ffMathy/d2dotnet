@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -40,6 +42,17 @@ internal static class AnotherTarget
             m => player.Position.DistanceTo(m.Position) is var d && (d <= reach || d < far) && (killFirst == 0 || monsters.KillFirstRank(m) >= killFirst)
                 && selector?.Waits(player, m) != true);
     }
+
+    /// <summary>
+    /// How much the target matters once it cannot be shot from here: <paramref name="killFirst"/>, but none for one that only curses,
+    /// heals or lends its aura (rank 1) when who fights it casts from afar and has no hop. It goes first where it can be shot
+    /// (<see cref="RaiserReach"/>); out of reach it is any other. One that raises others keeps its rank: what it raises never ends.
+    /// </summary>
+    // (An Oblivion Knight of the Chaos Sanctuary stepped back out of range, and Osmund walked 2.5 s after it with fifteen monsters at
+    // hand, 84 % to 38 %; the next game it stood behind a wall, and they held still for it to come round while eleven came, 84 % to
+    // 34 %: run3923 14:53:50 and 14:56:24, 23 December 2026.)
+    public static int RankOutOfReach(int killFirst, MainPlayer player, ICharacterProfileProvider? profiles, IMovement movement) =>
+        killFirst == 1 && profiles?.For(player).Style.FightsFromAfar == true && !movement.Can(MobilityKind.Blink, new MoveContext(player)) ? 0 : killFirst;
 
     public static Monster? Find(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int range,
         Func<Monster, bool>? also = null) =>
