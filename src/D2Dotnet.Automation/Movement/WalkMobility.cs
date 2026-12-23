@@ -162,8 +162,10 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     /// </summary>
     public async Task<bool> MoveToAsync(MoveContext context, Point to, CancellationToken cancellationToken = default)
     {
+        // A spot chosen this near is a step wanted, not one already taken: onto the hammers' way, out of the fire. (Every such step of
+        // three subtiles or less was no step at all: Diablo 3 south of a Hammerdin, 4 attacks and not one hit, run3963 23:49:48-52.)
         if (context.IsStraight)
-            return await MoveToAsync(to, cancellationToken).ConfigureAwait(false);
+            return await RunToAsync(to, _player.Player().Position.DistanceTo(to) <= ThereWithin ? 0 : ThereWithin, cancellationToken).ConfigureAwait(false);
         await _walker.Value.WalkToAsync(_grid.GridHere(), to, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         return _player.Player().Position.DistanceTo(to) <= 2;
     }
@@ -315,8 +317,12 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     /// </summary>
     /// <param name="point">Where to.</param>
     /// <param name="cancellationToken">Ends the waits early (no default: the public API keeps one overload with optional parameters).</param>
-    public async Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken)
+    public Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken) => RunToAsync(point, ThereWithin, cancellationToken);
+
+    // The run, to within so many subtiles of the point; beside it and moving no more (someone stands on it) is there too.
+    private async Task<bool> RunToAsync(Point point, int within, CancellationToken cancellationToken)
     {
+        bool There(Point at) => at.DistanceTo(point) <= within;
         var start = _player.Player().Position;
         var (began, stoodAt) = (Now(), start);
         var deadline = Now().AddSeconds(2.5);
@@ -324,7 +330,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         while (Now() < deadline)
         {
             var player = _player.Player();
-            if (player.Position.DistanceTo(point) <= ThereWithin)
+            if (There(player.Position) || (player.Position != start && player.Position == stoodAt && !player.IsInAction && player.Position.DistanceTo(point) < 2))
                 return true;
             // Not a subtile moved in the last 0.4 s of pressing (against a wall the map does not show, a monster in the way):
             // given up, not pressed for the whole 2.5 s (4.5 s stood "round the wall" in a fight, twice over).
@@ -350,7 +356,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             _aim.Aim(player.Position, point, aimHeight: 0);
             _input.Press(_keys().ForceMove);
             // (The key's pace, 120 ms, ended the moment the character is there.)
-            await _clock.UntilAsync(() => _player.Player().Position.DistanceTo(point) <= ThereWithin, TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => There(_player.Player().Position), TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
         }
 
         return _player.Player().Position.DistanceTo(point) < start.DistanceTo(point) - 2;

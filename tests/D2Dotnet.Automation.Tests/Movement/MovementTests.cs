@@ -652,6 +652,21 @@ public sealed class MovementTests
         Assert.Contains("drink", legacy.Calls);
     }
 
+    // (Every step of three subtiles or less was no step: a Hammerdin beside Diablo, one step off their hammers' way, run3963 23:49:48.)
+    [Fact]
+    public async Task A_short_straight_step_to_a_chosen_spot_is_taken_to_the_spot_itself()
+    {
+        var (walk, legacy, input, _, _) = Walk();
+        input.OnKey = key =>
+        {
+            if (key == ForceMoveKey)
+                legacy.StepTowardAim(1);
+        };
+        var spot = new Point(legacy.At.X + 2, legacy.At.Y);
+        Assert.True(await walk.MoveToAsync(new MoveContext(legacy.Player(), Straight: true), spot));
+        Assert.Equal(spot, legacy.At);
+    }
+
     // ---- Stage 61: the moves are asynchronous, their token passed down to the waits ----
 
     [Fact]
