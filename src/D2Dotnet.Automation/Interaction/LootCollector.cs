@@ -372,6 +372,16 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 var now = Left(Player().Position);
                 if (now < nearest - 1)
                     (nearest, since) = (now, Now());
+                // (Before it is given up, the way is found anew from where the character is: the walk may go another way than the one measured
+                // along, round a hydra or a wall, and two scrolls were given up 4 s into it, run3918 13:35:23, 13:39:49, 23 December 2026.)
+                if (Now() - since > NoNearerFor && way is not null
+                    && _grid.GridHere().FindPathTo(Player().Position, p => p.DistanceTo(item.Position) <= 2, maxLength: (float)nearest * 1.5f) is { } anew
+                    && anew.Count - 1 < nearest - 1)
+                {
+                    way = anew;
+                    (nearest, since) = (anew.Count - 1, Now());
+                }
+
                 return Now() - since > NoNearerFor;
             }
             await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), item.Position, ArriveWithin: 2, Fight: false,
