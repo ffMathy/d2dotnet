@@ -249,7 +249,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             // (Losing so fast that the way home would be too long at that rate, but alive in the time leaving takes: on the way all the same,
             // which is out of what strikes them first, and whose own look leaves the game the moment it must. At 52 %, 94 a second
             // over two looks at Diablo's lightning, the game was left with Diablo at 55 % and the seals open; run3876, 21:40:49, 22 December 2026.)
-            return LifeAfter(v, WayToTown(c), 0, best) > 0 || leftAtQuit >= threat.Blow
+            // (Their portal standing a few steps off: while they outlive leaving the game, without a blow kept back. Duriel at 8 % was given all their
+            // life back at 41 % of the character's, the portal 1.3 s away and one second's burst of 124 taken for all of it; run3955 21:48:49,
+            // 23 December 2026.)
+            return LifeAfter(v, WayToTown(c), 0, best) > 0 || leftAtQuit >= (PortalClose(c) ? v.Max * _options.BlowBesideOwnPortal / 100 : threat.Blow)
                 ? new SurvivalDecision(SurvivalAction.Retreat, $"A boss near, {what}: to town through their portal (the boss stays hurt).")
                 : new SurvivalDecision(SurvivalAction.LeaveGame, $"A boss near, {what}: the way to their portal is too long{Rejuvenations(c)}.");
         }
