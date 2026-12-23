@@ -341,3 +341,6 @@ D2Dotnet.Automation.Interaction.DefaultPickupPolicy.VisitNeeds.init -> void
 D2Dotnet.Automation.Navigation.LevelExplorer.TakeUpAgain.get -> System.Action<D2Dotnet.Game.UnitId>?
 D2Dotnet.Automation.Navigation.LevelExplorer.TakeUpAgain.init -> void
 D2Dotnet.Automation.World.TargetBlacklist.TakeUpAgain(D2Dotnet.Game.UnitId id) -> void
+D2Dotnet.Automation.Combat.Runaways.GoneAfter(D2Dotnet.Game.UnitId id) -> void
+D2Dotnet.Automation.World.TargetBlacklist.GoneAfter.get -> System.Action<D2Dotnet.Game.UnitId>?
+D2Dotnet.Automation.World.TargetBlacklist.GoneAfter.init -> void

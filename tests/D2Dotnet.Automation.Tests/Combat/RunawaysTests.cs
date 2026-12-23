@@ -27,7 +27,7 @@ public sealed partial class FightEngineTests
         f.Roles.Character = f.Roles.Character with { Class = who };
         var motion = new MonsterMotionTracker(f.Clock.Time);
         var away = new Runaways(f.Reader, f.Clock.Time);
-        return new Chase(f, motion, away, new TargetBlacklist(f.Clock) { RanOff = away.Away }, new LetThemRun(away, motion, CharacterProfileProvider.Default));
+        return new Chase(f, motion, away, new TargetBlacklist(f.Clock) { RanOff = away.Away, GoneAfter = away.GoneAfter }, new LetThemRun(away, motion, CharacterProfileProvider.Default));
     }
 
     [Theory]
@@ -50,6 +50,19 @@ public sealed partial class FightEngineTests
         Assert.True(chase.List.GivenUp(foe.Id));
         chase.F.Roles.Character = chase.F.Roles.Character with { Position = new Point(112, 100) };
         chase.F.Clock.Fake.Advance(TimeSpan.FromSeconds(0.2));
+        Assert.False(chase.List.GivenUp(foe.Id));
+    }
+
+    [Fact]
+    public async Task One_that_ran_is_fought_again_once_the_character_goes_after_it()
+    {
+        var chase = Chasing(CharacterClass.Sorceress);
+        var foe = Foe(1, new Point(118, 100));
+        await chase.At(foe);
+        await chase.At(foe with { Position = new Point(125, 100) });
+        chase.List.GiveUp(foe.Id, TimeSpan.FromMinutes(1));
+        Assert.True(chase.List.GivenUp(foe.Id));
+        chase.List.TakeUpAgain(foe.Id);
         Assert.False(chase.List.GivenUp(foe.Id));
     }
 

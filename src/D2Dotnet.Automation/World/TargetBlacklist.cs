@@ -73,7 +73,16 @@ public sealed class TargetBlacklist
     public void GiveUp(UnitId id, TimeSpan time) => _givenUp[id] = Now().Add(time);
 
     /// <summary>The monster is no longer given up on: the character goes to it from another side.</summary>
-    public void TakeUpAgain(UnitId id) => _givenUp.Remove(id);
+    // (One that ran off too: a Fallen of the Den of Evil in plain sight at 15 or so, passed by with full mana as "away", the Den not
+    // done for it, run3893 07:32:01, 23 December 2026.)
+    public void TakeUpAgain(UnitId id)
+    {
+        _givenUp.Remove(id);
+        GoneAfter?.Invoke(id);
+    }
+
+    /// <summary>Tells who keeps those that ran off that one is gone after again (null: nobody does).</summary>
+    public Action<UnitId>? GoneAfter { get; init; }
 
     /// <summary>Notes a give-up on one of the kind that left it unhurt; the times so far in the area.</summary>
     public int NoteUnhurt(AreaId area, MonsterId kind)

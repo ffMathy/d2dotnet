@@ -43,6 +43,10 @@ public sealed class Runaways
     /// <param name="reach">How far the character reaches, in subtiles.</param>
     public void RanOff(UnitId id, int reach) => _away[id] = reach;
 
+    /// <summary>The monster is gone after once more, though it is not back: a level is cleared of those that ran too.</summary>
+    /// <param name="id">The monster.</param>
+    public void GoneAfter(UnitId id) => _away.Remove(id);
+
     /// <summary>True while the monster is away: not back within their reach.</summary>
     /// <param name="id">The monster.</param>
     public bool Away(UnitId id)
