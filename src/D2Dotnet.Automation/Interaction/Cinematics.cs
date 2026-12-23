@@ -30,8 +30,9 @@ public sealed partial class Cinematics : ICinematics
 
     // Held in turn: Space first, which skips the films into Harrogath and does nothing in a plain load, then the left mouse button.
     // (The films that close Act 1 and Act 2 took no Space, Enter, Escape or Shift, 210 to 275 s in every run, "Hold any button to skip"
-    // standing there: the left button held ended the one into Lut Gholein within 2 s, some 20 s before its end; run3902 08:58:46,
-    // 23 December 2026.)
+    // standing there. The left button held seemed to end the one into Lut Gholein, run3902 08:58:46, but 22 such holds of 1.5 s, and 23 of
+    // Space, did nothing to it in run3949 20:18:52-20:22:20, 23 December 2026: the words stood there from the first press, no ring
+    // filling. From the third on they are held longer, to see whether that is what it wants.)
 
     private readonly GameReader _reader;
     private readonly IGameInput _input;
@@ -54,6 +55,9 @@ public sealed partial class Cinematics : ICinematics
     // How long Space or the button is held to skip: the game's ring under "Hold any button to skip" fills in about a second (seen on the
     // trail); a little over it. A cap the game cannot tell ahead.
     private static readonly TimeSpan HoldToSkip = TimeSpan.FromMilliseconds(1500);
+
+    // How long once two holds of that did nothing. (A cap too: what such a film asks for is not known.)
+    private static readonly TimeSpan HoldLonger = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// Waits to be in <paramref name="area"/>, skipping an act's closing cinematic on the way (Space and the left mouse
@@ -88,12 +92,13 @@ public sealed partial class Cinematics : ICinematics
                 // (Held: the act's cinematics in this version skip only for a held key, "Hold any button to skip"; a press every
                 // 3 s let the Act 5 one play five minutes, Harrogath, 19 December 2026.)
                 var button = holds % 2 == 1;
+                var length = holds < 2 ? HoldToSkip : HoldLonger;
                 if (button && _input is IButtonHold buttons)
-                    buttons.HoldLeft(HoldToSkip);
+                    buttons.HoldLeft(length);
                 else if (button)
                     _input.LeftClick();
                 else if (_input is IKeyHold keys)
-                    keys.HoldKey(Space, HoldToSkip);
+                    keys.HoldKey(Space, length);
                 else
                     _input.PressKey(Space);
                 (holds, last, lastAt) = (holds + 1, button ? "the left mouse button" : "Space", Now());
