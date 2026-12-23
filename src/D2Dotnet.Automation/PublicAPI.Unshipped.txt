@@ -354,3 +354,5 @@ const D2Dotnet.Automation.Combat.ProfileSummons.LeftBehind = 25 -> int
 D2Dotnet.Automation.Combat.ProfileSummons.Time.get -> System.TimeProvider?
 D2Dotnet.Automation.Combat.ProfileSummons.Time.init -> void
 static D2Dotnet.Automation.Combat.ProfileSummons.ComesWithin.get -> System.TimeSpan
+*REMOVED*static D2Dotnet.Automation.Town.Upkeep.PotionCost(D2Dotnet.Game.PotionType type, D2Dotnet.Difficulty difficulty, System.Func<D2Dotnet.ItemId, int>! cost) -> int
+static D2Dotnet.Automation.Town.Upkeep.PotionCost(D2Dotnet.Game.PotionType type, D2Dotnet.Difficulty difficulty, System.Func<D2Dotnet.ItemId, int>! cost, System.Func<D2Dotnet.ItemId, bool>? sold = null) -> int

@@ -23,4 +23,11 @@ public sealed class UpkeepTests
     [InlineData(PotionType.Rejuvenation, Difficulty.Hell, 0)]
     public void A_potion_costs_its_table_cost_of_the_strongest_sold_there(PotionType type, Difficulty difficulty, int expected) =>
         Assert.Equal(expected, Upkeep.PotionCost(type, difficulty, Cost));
+
+    // (Act 1 of Normal sells Minor potions only: a belt priced as plain ones kept the mercenary dead, run3901 08:23:31.)
+    [Theory]
+    [InlineData(PotionType.Healing, ItemId.MinorHealingPotion, 30)]
+    [InlineData(PotionType.Mana, ItemId.MinorManaPotion, 60)]
+    public void In_Normal_it_is_the_strongest_the_act_s_shop_sells(PotionType type, ItemId sold, int expected) =>
+        Assert.Equal(expected, Upkeep.PotionCost(type, Difficulty.Normal, id => id switch { ItemId.MinorHealingPotion => 30, ItemId.MinorManaPotion => 60, _ => 999 }, id => id == sold));
 }
