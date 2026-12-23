@@ -225,8 +225,10 @@ public sealed partial class GearEvaluator : IItemEvaluator
         // (No attack skill yet: one who fights at arm's length swings the weapon as it is.)
         var played = profile.Skills.Played(s => points.GetValueOrDefault(s));
         var share = played.Count > 0 ? _data.SkillTraits.Find(played[0])?.WeaponShare ?? 0 : profile.Style.Kind == CombatKind.Melee ? 1 : 0;
+        // (An archer's staff counted for its blows, and no sword and shield were better than it.)
+        IReadOnlyList<string> types = played.Count > 0 ? WeaponSkills.WeaponsFor(_data, played[0]) : [];
         return share <= 0 ? needs
-            : needs with { WeaponDamageLife = life, AttackDamage = played.Count > 0 ? Damage.At(played[0], points[played[0]], s => points.GetValueOrDefault(s)) / share : 0 };
+            : needs with { AttacksWith = types.Count == 0 ? null : i => i.TypeCode is { } type && types.Any(t => _data.IsItemType(type, t)), WeaponDamageLife = life, AttackDamage = played.Count > 0 ? Damage.At(played[0], points[played[0]], s => points.GetValueOrDefault(s)) / share : 0 };
     }
 
     /// <summary>

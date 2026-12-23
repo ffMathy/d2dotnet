@@ -49,6 +49,11 @@ public sealed record GearNeeds
     public double AttackDamage { get; init; }
 
     /// <summary>
+    /// Whether their attack can be made with a weapon (arrows only from a bow): the damage of one it cannot is no living of theirs. Null: with any.
+    /// </summary>
+    public Func<Item, bool>? AttacksWith { get; init; }
+
+    /// <summary>
     /// The runewords the guides for the build pick (runes.txt names, as "Ancients' Pledge"): worth more than their stats
     /// to the gear's weigher. None: the mercenary's, and a build no guide was read for.
     /// </summary>
@@ -311,7 +316,8 @@ public static class GearValue
         // dagger, The Diggler, at 4 to 13 damage; monsters of the Arcane Sanctuary and the Tombs lost nothing in 12 swings,
         // run3683 and run3684, 20 December 2026.)
         // (Before the caster's: a build that lives on mana later may swing its weapon now, a Paladin with Sacrifice before their hammers.)
-        return needs.WeaponDamageLife > 0 ? needs.WeaponDamageLife * Math.Log(Math.Max(1, (needs.AttackDamage + damage) / Math.Max(1, needs.AttackDamage)))
+        return needs.WeaponDamageLife > 0 && needs.AttacksWith?.Invoke(item) == false ? damage * 0.1
+            : needs.WeaponDamageLife > 0 ? needs.WeaponDamageLife * Math.Log(Math.Max(1, (needs.AttackDamage + damage) / Math.Max(1, needs.AttackDamage)))
             : needs.Caster ? damage * 0.1
             : damage * 2;
     }
