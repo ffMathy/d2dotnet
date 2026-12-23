@@ -59,6 +59,19 @@ public static class BeltNeeds
             .Select(c => (int?)c.Column).FirstOrDefault();
     }
 
+    /// <summary>
+    /// Whether <paramref name="gold"/> buys as many potions of a kind the belt lacks as are drunk to free <paramref name="column"/>, at the
+    /// cheapest one's price (<paramref name="cheapest"/>): else the potions in it are worth more than the empty place.
+    /// </summary>
+    // (A new Necromancer with no gold drank two of the four healing potions the game gives, for mana potions they could not buy, run3890
+    // 06:54:48, 23 December 2026.)
+    internal static bool PaysToFree(Belt belt, IReadOnlyList<PotionType> layout, int column, long gold, Func<PotionType, int> cheapest)
+    {
+        var columns = Columns(belt);
+        var drunk = columns.Where(c => c.Column == column).Sum(c => c.Count);
+        return layout.Distinct().Where(kind => columns.Count(c => c.Kind == kind) < layout.Count(t => t == kind)).Any(kind => gold >= (long)drunk * cheapest(kind));
+    }
+
     /// <summary>How many more columns the kinds <paramref name="layout"/> plans need than <paramref name="belt"/> gives them.</summary>
     public static int ColumnsLacking(Belt belt, IReadOnlyList<PotionType> layout)
     {

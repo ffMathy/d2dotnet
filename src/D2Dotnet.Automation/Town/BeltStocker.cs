@@ -75,10 +75,18 @@ public sealed partial class BeltStocker
         await _bus.InvokeAsync<int>(new Survival.RefillBelt(), cancellationToken).ConfigureAwait(false);
     }
 
+    // The table's cost of the weakest potion of a kind, which every act's shop sells first (none for a rejuvenation, which none sells).
+    private int Cheapest(PotionType kind) => kind switch
+    {
+        PotionType.Healing => _reader.Database.Items.Find(ItemId.MinorHealingPotion)?.Cost ?? 0,
+        PotionType.Mana => _reader.Database.Items.Find(ItemId.MinorManaPotion)?.Cost ?? 0,
+        _ => 0,
+    };
+
     /// <summary>
     /// The belt's columns made those of the layout: while a kind it plans lacks a column and another holds one too many
     /// (healing potions picked up in a mana column, a third column of mana), that column is drunk empty in town, where
-    /// potions are cheap, and filled with its own kind.
+    /// potions are cheap, and filled with its own kind. Not when their gold does not buy what would fill it.
     /// </summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
     internal async Task FreeBeltForHealingAsync(CancellationToken cancellationToken = default)
@@ -87,7 +95,8 @@ public sealed partial class BeltStocker
         for (var round = 0; round < 8; round++)
         {
             var belt = _reader.ReadInventory().Belt;
-            if (BeltNeeds.ColumnToFree(belt, _plan.BeltLayout()) is not { } column)
+            if (BeltNeeds.ColumnToFree(belt, _plan.BeltLayout()) is not { } column
+                || !BeltNeeds.PaysToFree(belt, _plan.BeltLayout(), column, _reader.ReadMainPlayer()?.TotalGold ?? 0, Cheapest))
                 return;
             if (told != column)
                 Log(_logger, $"Belt column {column + 1} holds {belt.Items.First(i => i.Position.X % 4 == column).Class}, more columns of it than wanted: drinking it empty for another kind.");

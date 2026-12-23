@@ -254,6 +254,12 @@ public sealed class TownServicesTests
         Assert.Equal(1, BeltNeeds.ColumnToFree(belt, TwoAndTwo));
         // One mana column lacking, one empty: the empty one takes it, nothing is drunk.
         Assert.Null(BeltNeeds.ColumnToFree(belt, [PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana]));
+        // Two potions drunk for two of mana: only with the gold for both. (A new character with none, run3890, 23 December 2026.)
+        int Price(PotionType kind) => kind == PotionType.Mana ? 20 : 30;
+        Assert.False(BeltNeeds.PaysToFree(belt, TwoAndTwo, 0, 0, Price));
+        Assert.False(BeltNeeds.PaysToFree(belt, TwoAndTwo, 0, 39, Price));
+        Assert.True(BeltNeeds.PaysToFree(belt, TwoAndTwo, 0, 40, Price));
+        Assert.True(BeltNeeds.PaysToFree(belt, TwoAndTwo, 1, 20, Price));
     }
 
     [Fact]
