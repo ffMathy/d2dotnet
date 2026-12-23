@@ -222,6 +222,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   runs dry keeps both their mana columns. What the belt has learned so is kept with the character, so a restart of the bot
   does not forget it. Healing potions picked up into a mana column are drunk in town, where potions are
   cheap, whenever the empty columns are too few for the kinds that lack one, so their mana potions always have their columns.
+  A build with an attack that costs no mana (a Paladin's Sacrifice beside Zeal) carries one column of mana potions and none
+  in the bag, the rest healing; one whose every attack is free carries no mana potion at all.
   While none of their attacks costs mana (a Paladin's Sacrifice), the belt is all healing.
   A melee build, who takes the blows a caster keeps away from, carries a belt column's worth of healing potions in the bag
   besides, and a mercenary's share comes on top of it: the belt is topped up from them in the field, on the way when no

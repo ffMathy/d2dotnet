@@ -456,6 +456,9 @@ D2Dotnet.Automation.Characters.SkillTable.Ready(D2Dotnet.SkillId skill, int poin
 D2Dotnet.Automation.Combat.ProfileBuffs.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
 D2Dotnet.Automation.Combat.ProfileBuffs.Monsters.init -> void
 D2Dotnet.Automation.Combat.SkillMana.AttacksForFree(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Combat.SkillMana.HasFreeAttack(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Town.ProfileRestockPlan.HasFreeAttack.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Town.ProfileRestockPlan.HasFreeAttack.init -> void
 D2Dotnet.Automation.Town.ProfileRestockPlan.AttacksForFree.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
 D2Dotnet.Automation.Town.ProfileRestockPlan.AttacksForFree.init -> void
 const D2Dotnet.Automation.Combat.ProfileBuffs.TravelQuiet = 12 -> int

@@ -181,7 +181,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     private int SmallPoolSpares() =>
         TinyPool() ? 2 * SmallPoolSpareMana : (SmallPool() ? SmallPoolSpareMana : 0) + DrySpares(PotionType.Mana);
 
-    private bool SmallPool() => (_player.Player().GetStat(StatId.MaxMana) ?? 0) < SmallPoolMana;
+    private bool SmallPool() => !FightsOnWithoutMana() && (_player.Player().GetStat(StatId.MaxMana) ?? 0) < SmallPoolMana;
 
     // (A small pool's spares even when the bag is short of loot room: its every attack is paid in mana. Thornwyn, a Druid of 53
     // mana with the Horadric Cube, the staff and four thawing potions in their bag, had room for none, drank the belt's four in
@@ -202,6 +202,16 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     // (Aldren, a Paladin of level 3 with Sacrifice at no mana, spent their 600 gold on five mana potions and had 29 left for
     // healing ones, 30 each; run3940 19:00:48, 23 December 2026.)
     public Func<MainPlayer, bool>? AttacksForFree { get; init; }
+
+    /// <summary>
+    /// Whether one of the attacks the character plays now is free of mana (<see cref="Combat.SkillMana.HasFreeAttack"/>): then one
+    /// column of mana potions is all they carry, the rest healing; null: not asked.
+    /// </summary>
+    // (Aldren at level 16, Zeal at 2 mana beside Sacrifice at none: two columns of mana and thirteen more in the bag, the mana at 96 to
+    // 100 % all through Tal Rasha's Tomb while the healing ran out, and out of the game at 41 % life; run3954 21:22:58, 23 December 2026.)
+    public Func<MainPlayer, bool>? HasFreeAttack { get; init; }
+
+    private bool FightsOnWithoutMana() => HasFreeAttack?.Invoke(_player.Player()) == true;
 
     private bool Free() => AttacksForFree?.Invoke(_player.Player()) == true;
 
@@ -337,6 +347,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     }
 
     private BeltLayout Spared(BeltLayout belt) => Free() ? belt with { HealingColumns = belt.HealingColumns + belt.ManaColumns, ManaColumns = 0 }
+        : belt.ManaColumns > 1 && FightsOnWithoutMana() ? belt with { HealingColumns = belt.HealingColumns + belt.ManaColumns - 1, ManaColumns = 1 }
         : ManaColumnsSpared == 0 ? belt
         : belt with { HealingColumns = belt.HealingColumns + ManaColumnsSpared, ManaColumns = belt.ManaColumns - ManaColumnsSpared };
 

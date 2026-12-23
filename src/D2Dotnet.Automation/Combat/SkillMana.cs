@@ -73,9 +73,25 @@ public sealed class SkillMana
     public bool AttacksForFree(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        var played = _profileOf(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Level : 0);
-        return played.Count > 0 && played.All(s => Math.Max(ManaCostOf(player, s), _data.SkillTraits.Find(s)?.StartMana ?? 0) <= 0);
+        var played = Played(player);
+        return played.Count > 0 && played.All(s => IsFree(player, s));
     }
+
+    /// <summary>
+    /// True when one of the attacks the character plays now costs no mana (a Paladin's Sacrifice beside Zeal): out of mana they
+    /// fight on with it.
+    /// </summary>
+    /// <param name="player">Them.</param>
+    public bool HasFreeAttack(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return Played(player).Any(s => IsFree(player, s));
+    }
+
+    private IReadOnlyList<SkillId> Played(MainPlayer player) =>
+        [.. _profileOf(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Level : 0)];
+
+    private bool IsFree(MainPlayer player, SkillId skill) => Math.Max(ManaCostOf(player, skill), _data.SkillTraits.Find(skill)?.StartMana ?? 0) <= 0;
 
     /// <summary>The same with their mana full: what a pool of this size is worth in casts.</summary>
     /// <param name="player">Them.</param>

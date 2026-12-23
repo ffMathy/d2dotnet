@@ -413,6 +413,11 @@ public sealed class TownServicesTests
             };
             Assert.Equal((12, 8), (costly.SpareMana, costly.MinimumSpareMana));
 
+            // With an attack that costs no mana beside it, no spares for the small pool, and one column of the belt.
+            var mixed = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { HasFreeAttack = _ => true };
+            Assert.Equal((0, 0), (((IRestockPlan)mixed).SpareMana, ((IRestockPlan)mixed).MinimumSpareMana));
+            Assert.Equal(1, mixed.BeltLayout().Count(t => t == PotionType.Mana));
+
             // Dry twice: a second column where the bag has room.
             after.RanDry(PotionType.Mana, at.AddMinutes(4));
             Assert.Equal((12, 8), (plan.SpareMana, plan.MinimumSpareMana));
