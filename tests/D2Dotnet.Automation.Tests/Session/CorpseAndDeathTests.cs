@@ -120,8 +120,8 @@ public sealed class CorpseAndDeathTests
         Assert.Empty(legacy.Calls);
     }
 
-    private static DeathRecovery Death(FakeGame game, KeptInput input, FakeClock clock, DeathGuard guard, CorpseRecovery corpses, RecordedDeath legacy) =>
-        new(game.Reader, input, clock, new FakeTransitions { OnArea = legacy.WaitForArea }, guard, corpses, () => throw new InvalidOperationException("No new game in this test."),
+    private static DeathRecovery Death(FakeGame game, KeptInput input, FakeClock clock, DeathGuard guard, CorpseRecovery corpses, RecordedDeath legacy, D2Dotnet.Automation.Session.INewGames? games = null) =>
+        new(game.Reader, input, clock, new FakeTransitions { OnArea = legacy.WaitForArea }, guard, corpses, () => games ?? throw new InvalidOperationException("No new game in this test."),
             legacy.Player, new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(legacy), RecordingBus.Over(legacy), game.Scenes(), legacy,
             legacy.Proof);
 
@@ -210,6 +210,32 @@ public sealed class CorpseAndDeathTests
         legacy.OnPickUp = () => game.Players.Clear();
         await Death(game, new KeptInput(), clock, new DeathGuard(new AutomationEventBus()), corpses, legacy).RecoverAtStartAsync();
         Assert.Equal(["pick up"], legacy.Calls);
+    }
+
+    // (Osmund's corpse in the Dark Wood, read in town just after coming back to life: "its gear is lost", run3896, 23 December 2026.)
+    [Fact]
+    public async Task A_marked_corpse_that_was_not_the_one_read_in_town_is_brought_by_a_new_game()
+    {
+        var (game, _, legacy, clock, corpses) = Make();
+        game.Player = FakeGame.Alive(AreaId.RogueEncampment);
+        corpses.Died(AreaId.DarkWood);
+        game.Players.Add(FakeGame.Corpse());
+        legacy.OnPickUp = () => game.Players.Clear();
+        await Death(game, new KeptInput(), clock, new DeathGuard(new AutomationEventBus()), corpses, legacy, new NewGames(legacy.Calls)).RecoverAtStartAsync();
+        Assert.Equal(["pick up", "new game"], legacy.Calls.Take(2));
+    }
+
+    private sealed class NewGames(List<string> calls) : D2Dotnet.Automation.Session.INewGames
+    {
+        public Task NewGameAsync(Difficulty? difficulty = null, CancellationToken cancellationToken = default)
+        {
+            calls.Add("new game");
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> NewGameOnAsync(Difficulty difficulty, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<bool> StartFromCharacterSelectionAsync(Difficulty difficulty, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
     private sealed class Handler(int order, List<string> calls, string name) : IGameLifecycleHandler

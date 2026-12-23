@@ -348,3 +348,5 @@ D2Dotnet.Automation.Combat.LetThemRun.Boss.get -> System.Func<D2Dotnet.MonsterId
 D2Dotnet.Automation.Combat.LetThemRun.Boss.init -> void
 D2Dotnet.Automation.Combat.BossKite.Dry.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
 D2Dotnet.Automation.Combat.BossKite.Dry.init -> void
+D2Dotnet.Automation.Quests.QuestServices.PickUpQuestItemAsync(D2Dotnet.ItemId item, int range = 15, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+const D2Dotnet.Automation.Town.ProfileRestockPlan.TinyPoolMana = 60 -> int

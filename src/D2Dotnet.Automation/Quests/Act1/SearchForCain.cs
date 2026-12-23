@@ -127,10 +127,7 @@ public sealed class SearchForCain : QuestActivity
             await Services.Acts.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             return await FetchTheScroll(retried: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
-        // (The scroll falls from the tree: picked up once it lies.)
-        await bot.UntilLandedAsync(cancellationToken).ConfigureAwait(false);
-        await bot.PickUpAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (!bot.HasItem(ItemId.ScrollOfInifuss))
+        if (!await bot.PickUpQuestItemAsync(ItemId.ScrollOfInifuss, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new AutomationStoppedException("The Scroll of Inifuss is not in the inventory.");
         return true;
     }

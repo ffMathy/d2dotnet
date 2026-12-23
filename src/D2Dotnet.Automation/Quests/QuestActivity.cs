@@ -209,6 +209,34 @@ public sealed partial class QuestServices
     public async Task UntilLandedAsync(CancellationToken cancellationToken = default) =>
         await Clock.UntilAsync(() => !ReadItems().Any(i => i.IsDropping), TimeSpan.FromSeconds(1), "Quest.UntilLanded", cancellationToken).ConfigureAwait(false);
 
+    // How long a quest's item is fought over before it is let go: a cap, the fight and the pick-up end on their own.
+    private static readonly TimeSpan FoughtOver = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Picks up <paramref name="item"/> once it lies on the ground (out of a chest, a tree): what is about is fought first, and
+    /// again when it breaks the pick-up off, for as long as the item lies there. True once the character carries it.
+    /// </summary>
+    /// <param name="item">The quest's item.</param>
+    /// <param name="range">How near what is fought and picked up lies.</param>
+    /// <param name="cancellationToken">Stops it.</param>
+    // (Picked up once, whatever came of it: Treehead's pack about the Tree of Inifuss broke Osmund's pick-up off, the quest stopped with
+    // the scroll 3 steps away, and the bot's end left the character to die there; run3895 08:06:13, 23 December 2026.)
+    public async Task<bool> PickUpQuestItemAsync(ItemId item, int range = 15, CancellationToken cancellationToken = default)
+    {
+        await UntilLandedAsync(cancellationToken).ConfigureAwait(false);
+        var until = Clock.Time.GetUtcNow() + FoughtOver;
+        while (true)
+        {
+            await FightNearbyAsync(range, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await PickUpAsync(range, cancellationToken).ConfigureAwait(false);
+            if (HasItem(item))
+                return true;
+            if (Clock.Time.GetUtcNow() >= until || !ReadItems().Any(i => i.Class == item && i.Location is ItemLocation.Ground))
+                return false;
+            await Clock.DelayAsync(GameFrames.One, "Quest.PickUpQuestItem", cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>The objects about them (no safe point).</summary>
     public IReadOnlyList<GameObject> ReadObjects() => _reader.ReadObjects();
 

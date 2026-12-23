@@ -237,7 +237,8 @@ public sealed partial class DeathRecovery
             return;
         Log(_logger, corpse ? "Their corpse lies here: picking it up before anything else." : $"A corpse is marked ({_corpses.PendingDescription}): a new game, to bring it to town.");
         await Steps.MarkAsync(corpse ? "picking up their corpse" : "a new game, for their corpse to come to town", cancellationToken).ConfigureAwait(false);
-        if (!corpse || _player().Area != _traveler.Value.Town)
+        var brought = !corpse || _player().Area != _traveler.Value.Town;
+        if (brought)
             await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         else
             await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
@@ -245,8 +246,21 @@ public sealed partial class DeathRecovery
         // row): a new game puts it down again, up to twice.
         for (var game = 0; game < 2 && _corpses.CorpseHere; game++)
         {
+            brought = true;
             Log(_logger, $"The corpse was not taken in this game: a new game for it ({game + 1} of 2).");
             await Steps.MarkAsync("a new game, for their corpse to come to town again", cancellationToken).ConfigureAwait(false);
+            await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (_corpses.CorpseHere)
+                await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        // (Just back to life, the corpse out in the level is still read for a moment: "picked up" in town, where none lay, and then
+        // given up as lost with no new game made to bring it. Osmund walked back to the Dark Wood with nothing on; run3896
+        // 08:06:28, 23 December 2026.)
+        if (_corpses.Pending && !brought)
+        {
+            Log(_logger, $"The marked corpse ({_corpses.PendingDescription}) was not the one in town: a new game, to bring it.");
+            await Steps.MarkAsync("a new game, for their corpse to come to town", cancellationToken).ConfigureAwait(false);
             await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_corpses.CorpseHere)
                 await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);

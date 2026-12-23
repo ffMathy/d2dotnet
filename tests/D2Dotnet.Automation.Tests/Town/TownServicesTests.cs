@@ -43,7 +43,10 @@ public sealed class TownServicesTests
     [Fact]
     public void Andariel_ahead_gives_the_last_column_to_antidotes_and_four_of_them()
     {
-        var (plan, _, _) = Plan(CharacterClass.Sorceress, AreaId.RogueEncampment);
+        var (plan, game, _) = Plan(CharacterClass.Sorceress, AreaId.RogueEncampment);
+        // (Not before the quest before them is done: the column is mana's until then.)
+        Assert.Equal("Healing Healing Mana Mana", string.Join(" ", plan.BeltLayout()));
+        game.Quests[QuestId.Act1ToolsOfTheTrade] = QuestStatus.UpdateQuestLogCompleted;
         Assert.Equal(4, plan.Antidotes());
         Assert.Equal(0, plan.Thawings());
         Assert.Equal("Healing Healing Mana Antidote", string.Join(" ", plan.BeltLayout()));
@@ -376,7 +379,7 @@ public sealed class TownServicesTests
             Assert.Equal(0, after.RanDryLately(PotionType.Mana, at.AddMinutes(61)));
 
             var (_, game, legacy) = Plan(CharacterClass.Druid, AreaId.KurastDocks);
-            game.Player = game.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, 58)]) };
+            game.Player = game.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, 90)]) };
             IRestockPlan plan = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy)
             {
                 RanDryLately = kind => after.RanDryLately(kind, at.AddMinutes(5)),
@@ -400,6 +403,8 @@ public sealed class TownServicesTests
         // (A build that lives on mana with a small pool carries a column's worth beside the belt.)
         var (small, smallGame, _) = Plan(CharacterClass.Amazon, AreaId.LutGholein);
         smallGame.Player = smallGame.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, 45)]) };
+        Assert.Equal(2 * ProfileRestockPlan.SmallPoolSpareMana, ((IRestockPlan)small).SpareMana); // (a tiny one twice that)
+        smallGame.Player = smallGame.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, 80)]) };
         Assert.Equal(ProfileRestockPlan.SmallPoolSpareMana, ((IRestockPlan)small).SpareMana);
         Assert.Equal(ProfileRestockPlan.SmallPoolSpareMana, ((IRestockPlan)small).MinimumSpareMana); // (room or not: run3861 17:35:44)
         Assert.Equal((2, 12), (D2Dotnet.Automation.Town.CubeUpgrades.Reserve, D2Dotnet.Automation.Town.CubeUpgrades.FullBelow));

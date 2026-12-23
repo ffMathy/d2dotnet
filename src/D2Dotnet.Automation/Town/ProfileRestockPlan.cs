@@ -139,8 +139,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     private bool HasMercenary() =>
         _reader.ReadMonsters().Any(m => m.IsMercenary) || _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary);
 
-    int IRestockPlan.SpareMana => Profile().Belt.SpareMana + (UsesMana(_player.Player().Class) && SmallPool() ? SmallPoolSpareMana : 0)
-        + (UsesMana(_player.Player().Class) ? DrySpares(PotionType.Mana) : 0);
+    int IRestockPlan.SpareMana => Profile().Belt.SpareMana + (UsesMana(_player.Player().Class) ? SmallPoolSpares() : 0);
 
     /// <summary>
     /// The mana potions a build that lives on mana carries in the inventory besides its belt while their mana is under
@@ -154,12 +153,21 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     /// <summary>The mana under which a build that lives on mana carries <see cref="SmallPoolSpareMana"/>.</summary>
     public const int SmallPoolMana = 100;
 
+    /// <summary>The mana under which such a build carries twice <see cref="SmallPoolSpareMana"/>: some ten casts, spent on one pack.</summary>
+    // (Osmund's 55 mana pay for eleven Teeth, four monsters' worth: out of it at Blood Raven, Rakanishu and Treehead WoodFist one after
+    // the other, 15 mana potions drunk in half an hour and none left at any of them; run3894-3899, 23 December 2026.)
+    public const int TinyPoolMana = 60;
+
+    // (With the column more for running dry; a tiny pool has it from the start, and no third one: the bag is loot's too.)
+    private int SmallPoolSpares() =>
+        (_player.Player().GetStat(StatId.MaxMana) ?? 0) < TinyPoolMana ? 2 * SmallPoolSpareMana : (SmallPool() ? SmallPoolSpareMana : 0) + DrySpares(PotionType.Mana);
+
     private bool SmallPool() => (_player.Player().GetStat(StatId.MaxMana) ?? 0) < SmallPoolMana;
 
     // (A small pool's spares even when the bag is short of loot room: its every attack is paid in mana. Thornwyn, a Druid of 53
     // mana with the Horadric Cube, the staff and four thawing potions in their bag, had room for none, drank the belt's four in
     // half a minute of Tal Rasha's Tomb and fled at 1 % mana, run3861 17:34:54-17:35:44, 22 December 2026.)
-    int IRestockPlan.MinimumSpareMana => UsesMana(_player.Player().Class) && SmallPool() ? SmallPoolSpareMana + DrySpares(PotionType.Mana) : MinimumSpareMana;
+    int IRestockPlan.MinimumSpareMana => UsesMana(_player.Player().Class) && SmallPool() ? SmallPoolSpares() : MinimumSpareMana;
 
     int IRestockPlan.MinKeys => MinKeys;
 
@@ -202,8 +210,12 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     // Radament: three packs of Burning Dead Archers drove them out in four minutes, the belt back with "3 AntidotePotion" and
     // no healing, run3736 22:09-22:12, 20 December 2026. An antidote cures and adds 50 % poison resistance for 30 s, up to
     // the cap of 75 %, Maxroll "Potions"; at the cap it only shortens what poisons them, which their resistance already does.)
+    // (For Andariel once the Tools of the Trade are fetched, the quest before them, as the thawings for Duriel: kept for the whole act, the
+    // column left Osmund, a Necromancer of 55 mana, one of two mana potions from level 5 on, and they came to every pack and boss
+    // of the act without mana; run3894-3899, 23 December 2026.)
     public int Antidotes() =>
         (BossAhead(QuestId.Act1SistersToTheSlaughter, Town == AreaId.RogueEncampment)
+         && _reader.ReadQuests().GetValueOrDefault(QuestId.Act1ToolsOfTheTrade).IsGoalMet()
          || BossAhead(QuestId.Act2RadamentsLair, Town == AreaId.LutGholein)) && PoisonResistance() < AntidoteColumnBelow ? 4 : 2;
 
     /// <summary>Their poison resistance, less the difficulty's penalty, under which a poisoning boss ahead gets a column of antidotes.</summary>

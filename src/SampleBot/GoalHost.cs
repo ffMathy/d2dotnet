@@ -164,13 +164,27 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
             screenshots.Screenshot("stopped");
             Console.WriteLine($"Stopped: {stopped.Message}");
             log.Activity.Write($"Stopped at: {stopped.StackTrace?.ReplaceLineEndings(" | ")}"); // (three stops on "Not in a game any more.")
+            await LeaveMonstersAsync(provider, log, cancellationToken);
             return 2;
         }
         catch (LowLifeException low)
         {
             Console.WriteLine($"Stopped: {low.Message}");
+            await LeaveMonstersAsync(provider, log, cancellationToken);
             return 2;
         }
+    }
+
+    // A run that stops among monsters saves and exits: nobody plays the character until the bot is started again.
+    // (Osmund's quest stopped beside Treehead's pack, and the character stood there until they were dead; run3895 08:06:14, 23 December 2026.)
+    private static async Task LeaveMonstersAsync(IServiceProvider provider, RunLog log, CancellationToken cancellationToken)
+    {
+        var reader = provider.GetRequiredService<GameReader>();
+        if (reader.ReadMainPlayer() is not { } player || player.Area.IsTown() || (player.GetStat(StatId.Life) ?? 0) == 0
+            || !reader.ReadMonsters().Any(m => m.IsEnemy && m.Position.DistanceTo(player.Position) <= 40))
+            return;
+        log.Activity.Write("Stopped among monsters: out of the game, not left standing there.");
+        await provider.GetRequiredService<GameSessionManager>().SaveAndExitAsync(cancellationToken);
     }
 
     // --plan: who the character is, every activity of the run with its state, the quest log, the next pick and where the character would level; 0.

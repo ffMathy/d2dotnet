@@ -132,7 +132,9 @@ public sealed partial class MercenaryService
             return false;
         }
 
-        if (!hired && total < 3_000)
+        // (One who died is brought back for their own price, at level 6 some 270 gold, not for a new one's: Osmund, with 573 gold,
+        // went back to Treehead's pack without them; run3899 08:08:50, 23 December 2026.)
+        if (!hired && !(State.MercenaryDead ?? geared) && total < 3_000)
         {
             // Too little gold for any mercenary: gold farmed for one (the character fought Act 4 alone for hours at 2,835).
             mercenaryWantsGold = true;

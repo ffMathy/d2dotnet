@@ -351,9 +351,7 @@ public sealed partial class QuestSteps
         else
         {
             // (The item falls out of the container: picked up once it lies. 1.3 s were lost at Khalim's chest, 13:24.)
-            await _bot.UntilLandedAsync(cancellationToken).ConfigureAwait(false);
-            await _bot.FightNearbyAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await _bot.PickUpAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bot.PickUpQuestItemAsync(item, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (!_bot.HasItem(item))

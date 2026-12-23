@@ -248,6 +248,11 @@ public sealed partial class RestockService
                     await _shops.BuyAsync(ui, tome, 1, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
+            // No gold for the tome yet: one scroll, for one way home. (Osmund had none for the first hour, and walked every way back;
+            // the first scroll found took them out of the Underground Passage in 5 s, run3899 08:13:46, 23 December 2026.)
+            if (!_roles.Carried.HasItem(ItemId.TomeOfTownPortal) && _roles.Carried.TownPortals() == 0 && InventoryRoom.FreeCellsOf(Carried()) >= 1)
+                await _shops.BuyAsync(ui, ItemId.ScrollOfTownPortal, 1, cancellationToken: cancellationToken).ConfigureAwait(false);
+
             // Scrolls for the tomes (bought scrolls go into the tome): town portals to get home, identifying.
             if (_roles.Carried.HasItem(ItemId.TomeOfTownPortal) && TownPortalsShort())
                 await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), TownPortalsLow - _roles.Carried.TownPortals(), cancellationToken).ConfigureAwait(false);
@@ -255,6 +260,22 @@ public sealed partial class RestockService
                 await _shops.BuyFillAsync(ui, ItemId.ScrollOfIdentify, TomeSize - (idTome.GetStat(StatId.Quantity) ?? 0), 5 - (idTome.GetStat(StatId.Quantity) ?? 0), cancellationToken).ConfigureAwait(false);
 
             Phase("tomes and scrolls");
+            async Task BuySpareMana()
+            {
+                // Spares of mana beside the belt only for a build that asks for them (the built-in ones while their mana is small:
+                // ProfileRestockPlan.SmallPoolSpareMana); half the loot room at most.
+                var manaCarried = Carried().Count(i => i.IsManaPotion);
+                var manaRoom = Math.Max(InventoryRoom.FreeCellsOf(Carried()) - ProfileRestockPlan.LootRoom / 2,
+                    Math.Min(_plan.MinimumSpareMana - manaCarried, InventoryRoom.FreeCellsOf(Carried()) - 2));
+                if (caster && manaRoom > 0)
+                    await _shops.BuyAsync(ui, mana, Math.Min(manaRoom, Math.Max(0, _plan.SpareMana - manaCarried)), cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+
+            // (A small pool's mana before the healing spares: what the gold buys last is what a new character goes without. Eight healing
+            // potions and one of mana for 393 gold, and the next fight fought at 1 % mana, run3899 08:09:13, 23 December 2026.)
+            var manaFirst = _plan.MinimumSpareMana > 0;
+            if (manaFirst)
+                await BuySpareMana().ConfigureAwait(false);
             await _shops.BuyAsync(ui, healing, spare, cancellationToken: cancellationToken).ConfigureAwait(false);
             await BuyKeysAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Antidotes against poison (Andariel's, the spiders' and the Venom Lords'), drunk from the inventory.
@@ -268,13 +289,8 @@ public sealed partial class RestockService
                 && Carried().Count(i => i.IsThawingPotion) is var thawings && thawings < _plan.Thawings()
                 && SpecialPotionsFit(_plan.Thawings() - thawings))
                 await _shops.BuyAsync(ui, ItemId.ThawingPotion, _plan.Thawings() - thawings, cancellationToken: cancellationToken).ConfigureAwait(false);
-            // Spares of mana beside the belt only for a build that asks for them (the built-in ones while their mana is small:
-            // ProfileRestockPlan.SmallPoolSpareMana); half the loot room at most.
-            var manaCarried = Carried().Count(i => i.IsManaPotion);
-            var manaRoom = Math.Max(InventoryRoom.FreeCellsOf(Carried()) - ProfileRestockPlan.LootRoom / 2,
-                Math.Min(_plan.MinimumSpareMana - manaCarried, InventoryRoom.FreeCellsOf(Carried()) - 2));
-            if (caster && manaRoom > 0)
-                await _shops.BuyAsync(ui, mana, Math.Min(manaRoom, Math.Max(0, _plan.SpareMana - manaCarried)), cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!manaFirst)
+                await BuySpareMana().ConfigureAwait(false);
 
             // For a rejuvenation from the cube (none is sold): 3 healing and 3 mana potions in the inventory beyond what
             // the belt takes and the spares of the trip, the cheapest sold. (After the spares: bought before them, the cube's nine

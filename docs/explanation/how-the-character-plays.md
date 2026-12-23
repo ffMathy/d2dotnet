@@ -198,7 +198,10 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   town by portal for more, at most once a minute, and comes back through it with what the character killed still dead. Out of
   mana means one cast of the cheapest attack that hurts any of those near, or none, not only a nearly empty pool: a small pool runs dry well above it. An empty
   mana column is refilled from their spares at once, as an empty healing one is. A build that lives on mana with under 100 of it
-  always carries four mana potions beside the belt, also when the bag is short of room for loot.
+  always carries four mana potions beside the belt, with under 60 eight, bought before the spare healing potions and also when
+  the bag is short of room for loot. A column of antidotes takes the place of mana only once Andariel is the next quest.
+  Before there is gold for a tome of town portals, one scroll is carried for the way home. A quest's item lying among
+  monsters is fought for until it is picked up.
   With no scroll for a portal, the character fights the boss with the weapon, past one or two plain monsters on the way.
   Having to flee with a kind of potion all gone adds a belt column more of it to the spares for the next hour, a restart or not.
 - **Only potions worth a belt slot**: one that heals less than half of the strongest of its kind the character carries (a Healing
