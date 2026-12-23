@@ -352,6 +352,31 @@ public sealed partial class GameDatabase
         throw new FileNotFoundException($"Game file '{path}' not found.", path);
     }
 
+    /// <summary>
+    /// The experience a character has at the start of <paramref name="level"/> and at its end, where the next begins
+    /// (experience.txt); null for a level the table does not have, or with no such table.
+    /// </summary>
+    /// <param name="level">The character's level, from 1 on.</param>
+    public (long From, long To)? ExperienceOfLevel(int level)
+    {
+        // (Row "N" holds the experience at which level N + 1 begins, the same for every class.)
+        if (level < 1 || GetTable("experience") is not { } table)
+            return null;
+        int name = table.GetRequiredColumnIndex("Level"), needed = table.GetRequiredColumnIndex("Amazon");
+        long? from = null, to = null;
+        for (var row = 0; row < table.RowCount; row++)
+        {
+            if (!int.TryParse(table.GetSpan(row, name), out var of))
+                continue;
+            if (of == level - 1)
+                from = table.GetInt64(row, needed);
+            else if (of == level)
+                to = table.GetInt64(row, needed);
+        }
+
+        return from is { } start && to is { } end && end > start ? (start, end) : null;
+    }
+
     private static string ExcelPath(string name) => ExcelDirectory + name.ToLowerInvariant() + ".txt";
 
 

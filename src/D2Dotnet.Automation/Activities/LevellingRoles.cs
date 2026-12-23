@@ -82,6 +82,9 @@ public sealed class LevellingRoles
     /// <summary>The ordinary monsters of an area too low to give their experience at a level, none where one is not (<see cref="LevellingAreaSelector.TooLowIn"/>); null: all are fought.</summary>
     public Func<AreaId, int, IReadOnlyList<MonsterId>>? TooLow { get; init; }
 
+    /// <summary>The experience at which a level begins and ends (<see cref="Data.GameDatabase.ExperienceOfLevel"/>), for the part of a level a trip gave; null: not known.</summary>
+    public Func<int, (long From, long To)?>? LevelSpan { get; init; }
+
     /// <summary>The most packs with a leader a game puts in an area (<see cref="Data.LevelInfo.MostLeaderPacksIn"/>): with so many dead the character goes on to the next; null: every room is seen.</summary>
     public Func<AreaId, int>? MostLeaderPacks { get; init; }
 

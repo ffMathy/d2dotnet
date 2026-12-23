@@ -96,6 +96,7 @@ public static partial class AutomationServiceCollectionExtensions
                 LairBosses = [BossRuns.CountessForRunewordRunes], Bosses = sp.Get<IBossFight>(), Loot = sp.Get<IQuestLoot>(), Cleared = sp.Get<NavigationMemory>(),
                 EmptyTheBag = cancellationToken => sp.Get<TownTripCheck>().EmptyTheBagAsync(cancellationToken),
                 TooLow = (area, level) => sp.Get<LevellingAreaSelector>().TooLowIn(area, level),
+                LevelSpan = level => sp.Get<GameDatabase>().ExperienceOfLevel(level),
                 MostLeaderPacks = area => sp.Get<GameDatabase>().Levels.Find(area)?.MostLeaderPacksIn(sp.Get<IActMap>().Act.Difficulty) ?? 0,
             }, sp.Get<ILevellingAreaSelector>(),
             sp.Get<AreaDifficultyMemory>(), sp.Log<LevellingActivity>(), sp.Get<IGameClock>().Time)

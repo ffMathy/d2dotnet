@@ -254,9 +254,9 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             if (_roles.Field is { } field)
                 (field.Clearing, field.OnlyWorth, field.LeavesPlainChests) = (false, null, false);
             var after = _roles.Reader.ReadMainPlayer();
-            var (experience, share) = GainOf(before, after);
+            var (experience, share) = GainOf(before, after, _roles.LevelSpan);
             _memory.TripEnds(experience, share, Now());
-            if (Gained(before, after) is { } gained)
+            if (Gained(before, after, _roles.LevelSpan) is { } gained)
                 Log(_logger, $"Levelled in {area} for {(Now() - started).TotalMinutes:F1} min: {gained}{(_memory.RateOf(area) is { } rate ? $"; {rate:#,0} a minute over its trips" : "")}.");
         }
     }
@@ -375,26 +375,31 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         fresh.Any(a => _memory.RateOf(a) is null) ? fresh.Last(a => _memory.RateOf(a) is null) : fresh.MaxBy(a => _memory.RateOf(a));
 
     // The experience between two reads of them, and the part of their level it is (0 when they do not show it).
-    internal static (double Experience, double LevelShare) GainOf(MainPlayer? before, MainPlayer? after)
+    internal static (double Experience, double LevelShare) GainOf(MainPlayer? before, MainPlayer? after, Func<int, (long From, long To)?>? span)
     {
         static uint? Of(MainPlayer? character, StatId stat) => character?.GetStat(stat) is { } value ? unchecked((uint)value) : null;
         if (Of(before, StatId.Experience) is not { } was || Of(after, StatId.Experience) is not { } now)
             return (0, 0);
         var gained = (double)now - was;
-        return (gained, Of(after, StatId.LastExp) is { } from && Of(after, StatId.NextExp) is { } to && to > from ? gained / (to - from) : 0);
+        // (By the game's table: a character's stats do not hold where the level began and ends, StatId.LastExp and NextExp, so the part
+        // was always 0, and no try was ever credited with what it gave; run3903 09:24:14, 23 December 2026.)
+        return (gained, span?.Invoke(after!.Level) is { } level ? gained / (level.To - level.From) : 0);
     }
 
     /// <summary>
     /// The experience between two reads of them, and how much of their level that is, as a line of the log; null when one of
-    /// them shows no experience. (The stats hold where the level began and where the next one does.)
+    /// them shows no experience.
     /// </summary>
-    public static string? Gained(MainPlayer? before, MainPlayer? after)
+    /// <param name="before">The character as they were.</param>
+    /// <param name="after">The character now.</param>
+    /// <param name="span">The experience at which a level begins and ends (<see cref="Data.GameDatabase.ExperienceOfLevel"/>); null: only the experience is told.</param>
+    public static string? Gained(MainPlayer? before, MainPlayer? after, Func<int, (long From, long To)?>? span)
     {
         static uint? Of(MainPlayer? character, StatId stat) => character?.GetStat(stat) is { } value ? unchecked((uint)value) : null;
         if (Of(before, StatId.Experience) is not { } was || Of(after, StatId.Experience) is not { } now)
             return null;
         var line = $"{(long)now - was:+#,0;-#,0;0} experience";
-        return Of(after, StatId.LastExp) is { } from && Of(after, StatId.NextExp) is { } to && to > from && now >= from
+        return span?.Invoke(after!.Level) is var (from, to) && now >= from
             ? $"{line} ({((long)now - was) * 100.0 / (to - from):F1}% of a level), {(now - from) * 100.0 / (to - from):F0}% of the way to {after!.Level + 1}"
             : line;
     }

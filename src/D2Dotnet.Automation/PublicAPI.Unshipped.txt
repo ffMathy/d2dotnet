@@ -382,3 +382,7 @@ D2Dotnet.Automation.Combat.CurseTheBoss.CurseTheBoss(D2Dotnet.Automation.Combat.
 D2Dotnet.Automation.Combat.CurseTheBoss.Order.get -> int
 D2Dotnet.Automation.Combat.CurseTheBoss.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
 static readonly D2Dotnet.Automation.Combat.CurseTheBoss.Every -> System.TimeSpan
+*REMOVED*static D2Dotnet.Automation.Activities.LevellingActivity.Gained(D2Dotnet.Game.MainPlayer? before, D2Dotnet.Game.MainPlayer? after) -> string?
+static D2Dotnet.Automation.Activities.LevellingActivity.Gained(D2Dotnet.Game.MainPlayer? before, D2Dotnet.Game.MainPlayer? after, System.Func<int, (long From, long To)?>? span) -> string?
+D2Dotnet.Automation.Activities.LevellingRoles.LevelSpan.get -> System.Func<int, (long From, long To)?>?
+D2Dotnet.Automation.Activities.LevellingRoles.LevelSpan.init -> void

@@ -359,10 +359,10 @@ public sealed class LevellingFundsFarmingTests
 
         public EscalatingLevelPolicy Policy { get; }
 
-        public PolicyRig()
+        public PolicyRig(IGameFileProvider? files = null)
         {
             Memory = new AreaDifficultyMemory(Store);
-            Policy = new EscalatingLevelPolicy(Bot, Bot.Reader, new GameDatabase(new NoFiles()), GuideLevellingPlan.Instance, Progress, Memory, Time, Logger);
+            Policy = new EscalatingLevelPolicy(Bot, Bot.Reader, new GameDatabase(files ?? new NoFiles()), GuideLevellingPlan.Instance, Progress, Memory, Time, Logger);
         }
 
         // A flight, a minute and a second after the last (past the debounce).
@@ -472,13 +472,14 @@ public sealed class LevellingFundsFarmingTests
     [Fact]
     public void Driven_out_counts_as_a_hard_try_only_while_the_tries_give_next_to_nothing()
     {
-        var rig = new PolicyRig();
+        // (Level 8 from 1,000 to 2,000, by the table: the character's own stats hold neither; run3903, 23 December 2026.)
+        var rig = new PolicyRig(new ExperienceFile());
         var den = new QuestStep(QuestId.Act1DenOfEvil);
         void Ends(TryOutcome outcome, int experience)
         {
             rig.Bot.Me = Character(8) with
             {
-                Stats = new StatList([new Stat(StatId.Level, 8), new Stat(StatId.Experience, experience), new Stat(StatId.LastExp, 1000), new Stat(StatId.NextExp, 2000)]),
+                Stats = new StatList([new Stat(StatId.Level, 8), new Stat(StatId.Experience, experience)]),
             };
             rig.Policy.Record(den, outcome);
             rig.Time.Advance(TimeSpan.FromSeconds(61));
@@ -563,6 +564,15 @@ public sealed class LevellingFundsFarmingTests
         rig.Bot.Me = Character(14);
         Assert.Equal(9, rig.Policy.RequiredLevel(andariel, Context()));
         Assert.Contains("Act1SistersToTheSlaughter: driven out 6 times; levelling to 9 first.", rig.Logger.Lines);
+    }
+
+    private sealed class ExperienceFile : IGameFileProvider
+    {
+        public bool Exists(string path) => path.EndsWith("experience.txt", StringComparison.OrdinalIgnoreCase);
+
+        public byte[]? ReadFile(string path) => Exists(path) ? "Level\tAmazon\r\nMaxLvl\t99\r\n7\t1000\r\n8\t2000\r\n"u8.ToArray() : null;
+
+        public IEnumerable<string> EnumerateFiles(string directory) => [];
     }
 
     [Fact]
@@ -697,12 +707,12 @@ public sealed class LevellingFundsFarmingTests
     [Fact]
     public void What_an_area_gave_is_told_in_experience_and_in_levels()
     {
-        static MainPlayer At(int experience, params Stat[] more) => new() { Stats = new StatList([new Stat(StatId.Level, 58), new Stat(StatId.Experience, experience), .. more]) };
-        Stat from = new(StatId.LastExp, 1000), to = new(StatId.NextExp, 3000);
-        Assert.Equal($"+{500:#,0} experience (25.0% of a level), 50% of the way to 59".Replace("25.0", $"{25.0:F1}"), LevellingActivity.Gained(At(1500, from, to), At(2000, from, to)));
-        Assert.Equal("+500 experience", LevellingActivity.Gained(At(1500), At(2000)));
-        Assert.Null(LevellingActivity.Gained(new MainPlayer(), At(2000)));
-        Assert.Null(LevellingActivity.Gained(At(1500), null));
+        static MainPlayer At(int experience) => new() { Stats = new StatList([new Stat(StatId.Level, 58), new Stat(StatId.Experience, experience)]) };
+        static (long, long)? Span(int level) => level == 58 ? (1000, 3000) : null;
+        Assert.Equal($"+{500:#,0} experience (25.0% of a level), 50% of the way to 59".Replace("25.0", $"{25.0:F1}"), LevellingActivity.Gained(At(1500), At(2000), Span));
+        Assert.Equal("+500 experience", LevellingActivity.Gained(At(1500), At(2000), null));
+        Assert.Null(LevellingActivity.Gained(new MainPlayer(), At(2000), Span));
+        Assert.Null(LevellingActivity.Gained(At(1500), null, Span));
     }
 
     [Fact]

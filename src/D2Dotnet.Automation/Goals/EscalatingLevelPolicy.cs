@@ -95,7 +95,9 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         var flags = _reader.ReadQuests().GetValueOrDefault(quest.Quest);
         var carried = _reader.ReadInventory().Items.Where(i => i.Location is not ItemLocation.Vendor && quest.ItemsOfQuest.Contains(i.Class))
             .Select(i => i.Class).Distinct().Order();
-        return $"{quest.Quest}: {(ushort)flags}; carrying {string.Join(" ", carried)}";
+        // (And the step's title: the Cube and the Staff of Kings are one quest with one line, and each knows its own item only, so the
+        // Cube's two trips made the Staff's first its third; run3903 09:24:14, 23 December 2026.)
+        return $"{quest.Quest}, {quest.Title}: {(ushort)flags}; carrying {string.Join(" ", carried)}";
     }
 
     // The activity's name in the log lines.
@@ -174,7 +176,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         if (_reader.ReadMainPlayer() is not { } now)
             return false;
         var enough = _gainsFrom.TryGetValue(key, out var from)
-            && Activities.LevellingActivity.GainOf(from, now).LevelShare >= AreaDifficultyMemory.WorthAFlight;
+            && Activities.LevellingActivity.GainOf(from, now, _data.ExperienceOfLevel).LevelShare >= AreaDifficultyMemory.WorthAFlight;
         if (enough || from is null)
             _gainsFrom[key] = now;
         return enough;
