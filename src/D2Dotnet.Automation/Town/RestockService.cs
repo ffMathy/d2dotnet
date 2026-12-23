@@ -136,14 +136,20 @@ public sealed partial class RestockService
             .Sum(t => Math.Max(0, beltNeeds.GetValueOrDefault(t) - Carried().Count(i => InventoryRoom.FitsColumn(i, t))));
         var cubeShort = _plan.WantsCubeRejuvenation() && CubePotionsWanted() is var each
                         && (ForTheCube(PotionType.Healing).Count < each || ForTheCube(PotionType.Mana).Count < each);
-        if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !cubeShort && _roles.Carried.KeysCarried() >= _plan.MinKeys)
+        var keysShort = _roles.Carried.KeysCarried() < _plan.MinKeys;
+        // Farming gold fills the belt and buys nothing beside it (below), so nothing beside it is a reason to go. (Osmund was sent to
+        // Lysander and Akara twice at each town stop for "2 spare, potions for the cube's rejuvenation" and bought none, up to 5 s each time;
+        // run3907 10:05:53-10:05:57, 10:16:01-10:16:06, 23 December 2026.)
+        if (_roles.Field.NoPotions)
+            (spare, tomes, antidotesMissing, thawingMissing, cubeShort, keysShort) = (0, false, false, false, false, false);
+        if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !cubeShort && !keysShort)
             || _shops.Purse() < 50 || _roles.Player.Player().Area != _roles.Town)
             return;
         Phase("deciding");
         var vendor = seller;
         // (What the character goes for: opened at the end of a visit for nothing the character then bought, 10 s, 2026-12-14, 22:40:06.)
         Log(_logger, $"To {vendor} for: {room} potions for the belt, {spare} spare{(manaMissing ? ", mana" : "")}{(tomes ? ", a tome" : "")}{(antidotesMissing ? ", antidotes" : "")}{(thawingMissing ? ", thawing potions" : "")}"
-                     + $"{(_plan.WantsCubeRejuvenation() ? ", potions for the cube's rejuvenation" : "")}{(_roles.Carried.KeysCarried() < _plan.MinKeys ? ", keys" : "")}.");
+                     + $"{(cubeShort ? ", potions for the cube's rejuvenation" : "")}{(keysShort ? ", keys" : "")}.");
         // (Who opened the shop closes it: the one the character has just sold in stays open for the look over its goods that comes next.
         // Closed here, it was opened again at once, 3 s, 2026-12-14, 22:25:07.)
         var foundOpen = _shops.IsOpen();
