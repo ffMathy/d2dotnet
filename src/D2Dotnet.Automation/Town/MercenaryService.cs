@@ -204,6 +204,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
     {
         ForgetGame();
+        _gameSince = UtcNow;
         return default;
     }
 
@@ -466,8 +467,14 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     // (What took them at once is behind the character in another act: Osmund's fell to Mephisto at 13:55:11, and with Mephisto dead at 13:55:14
     // and 62,969 gold, 1,920 for them was refused at the Pandemonium Fortress; run3920 13:55:39, 23 December 2026.)
+    // (In a new game the whole way to the boss is before them again, not its blows as they come out of the portal: Aldren crossed the Chaos
+    // Sanctuary and met Diablo alone with 38,844 gold, "they lived less than 10 minutes the last time"; run3969 00:47:00, 24 December 2026. With
+    // the mercenary a round took 30 % of Diablo's life, without them next to none.)
     private bool NoHelpHere((DateTime Back, DateTime? Died)? life) =>
-        DiedAtOnce(life) && (State.DiedIn is not { } act || act == _roles.Player.Player().Area.GetAct());
+        DiedAtOnce(life) && !(life?.Died < _gameSince) && (State.DiedIn is not { } act || act == _roles.Player.Player().Area.GetAct());
+
+    // When the game the character is in began; the least there is while the bot has seen none begin.
+    private DateTime _gameSince = DateTime.MinValue;
 
     private static readonly TimeSpan TooShortALife = TimeSpan.FromMinutes(2);
 

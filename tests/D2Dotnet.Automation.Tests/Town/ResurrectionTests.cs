@@ -170,6 +170,21 @@ public sealed class ResurrectionTests : IDisposable
         Assert.Equal(back, town.Talks.Contains(MonsterId.Greiz));
     }
 
+    // (Diablo's first round alone, with 38,844 gold: run3969 00:47:00, 24 December 2026.)
+    [Fact]
+    public async Task Who_fell_at_once_is_brought_back_in_a_new_game()
+    {
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true };
+        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var now = town.Clock.Time.GetUtcNow().UtcDateTime;
+        record.BroughtBack("Ayla", Difficulty.Normal, now.AddSeconds(-40));
+        record.Died("Ayla", Difficulty.Normal, now.AddSeconds(-20));
+        (town.Service.State.MercenaryDead, town.Service.State.DiedIn, town.Service.State.RightMercenaryKind) = (true, ActId.Act2, true);
+        Assert.False(town.Service.WorthBringingBack(60_000));
+        await town.Service.AfterEnteringAsync(null!);
+        Assert.True(town.Service.WorthBringingBack(60_000));
+    }
+
     /// <summary>A town whose reviver's menu has its Resurrect row at a given place, worked by the keys.</summary>
     private sealed class Fortress : IGameInput, INpcDialogOpener, IObjectUse, ITraveler, IActMap
     {
