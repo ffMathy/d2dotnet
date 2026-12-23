@@ -43,7 +43,7 @@ public sealed class SkillOnTarget
     private readonly Dictionary<Difficulty, int> _floors = [];
 
     // The elements a blow carries beside the weapon's own damage, and what resists each. (Not poison, which works over time and does not add up.)
-    private static readonly (StatId Least, StatId Most, StatId Against)[] Carried =
+    private static readonly System.Collections.Immutable.ImmutableArray<(StatId Least, StatId Most, StatId Against)> Carried =
     [
         (StatId.FireMinDamage, StatId.FireMaxDamage, StatId.FireResist),
         (StatId.LightningMinDamage, StatId.LightningMaxDamage, StatId.LightningResist),
