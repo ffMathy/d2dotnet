@@ -218,9 +218,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // (Shut in by a Bone Prison, one standing beyond its bars is out of their reach: another is opened between them. Diablo's,
         // run3877 22:03:18, 22 December 2026: 3 off, and the clicks took them nowhere until the game had to be left.)
         var caged = Caged(here);
-        if (caged)
+        var within = caged ? OwnPortalWithinBars(here) : null;
+        if (caged && within is null)
             Log(_logger, "Shut in by a Bone Prison: a town portal opened between its bars.");
-        if (!caged && (OwnPortalHere(here, 12) ?? OwnPortalOneHopOff(here)) is { } standing && PortalToTake(here, standing, book is not null) is { } besetThere)
+        if ((caged ? within : OwnPortalHere(here, 12) ?? OwnPortalOneHopOff(here)) is { } standing && PortalToTake(here, standing, book is not null) is { } besetThere)
         {
             await Steps.MarkAsync("into their standing town portal", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"To their town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
@@ -325,7 +326,43 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         return _roles.Hazards.DodgeLightningAsync(here, boss, cancellationToken);
     }
 
-    // Shut in by a Bone Prison with no teleport out of it: no step aside or to a portal beyond its bars.
+    /// <summary>Whether <paramref name="player"/> is shut in by a Bone Prison with no teleport out of it: no step aside, nor to a portal beyond its bars.</summary>
+    /// <param name="player">Them.</param>
+    public bool ShutIn(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return Caged(player);
+    }
+
+    // The portal opened between the bars of the prison the character was last shut in by.
+    private UnitId? _withinBars;
+
+    /// <summary>Their own portal opened between the bars they are shut in by, if it stands; null otherwise.</summary>
+    /// <param name="player">Them.</param>
+    public GameObject? OwnPortalWithinBars(MainPlayer player) =>
+        _withinBars is { } id && OwnPortalHere(player, WithinBars) is { } portal && portal.Id == id ? portal : null;
+
+    // No farther than a prison's own bars stand.
+    private const int WithinBars = 3;
+
+    /// <summary>
+    /// Shut in by a Bone Prison in a level fought hit and run, a town portal opened between the bars at once (the one beyond them closes): the
+    /// way out before what follows strikes, since no step aside is left. False when none was opened, or one stands there already.
+    /// </summary>
+    // (Diablo turns the lightning on whoever the prison holds: Osmund's portal stood a step beyond the bars, and at 44 %, losing 137 a second,
+    // the game was left with Diablo at 46 %; run3927 15:46:27-15:46:32, 23 December 2026. Opened then, it takes 1.7 s; one that stands, 0.7.)
+    public async Task<bool> OpenWithinBarsAsync(CancellationToken cancellationToken = default)
+    {
+        var player = Player();
+        if (!_retreat.Options.HitAndRunAreas.Contains(player.Area) || !Caged(player) || OwnPortalWithinBars(player) is not null
+            || !await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false)
+            || OwnPortalHere(Player(), WithinBars) is not { } portal)
+            return false;
+        _withinBars = portal.Id;
+        Log(_logger, $"Shut in by a Bone Prison: the way out stands between its bars, {Player().Position.DistanceTo(portal.Position):F1} off.");
+        return true;
+    }
+
     private bool Caged(MainPlayer here) =>
         _roles.Monsters.CagedBy(here.Position) is not null && !_roles.Teleport.Value.CanUse(new MoveContext(here) { Fleeing = true });
 
@@ -606,6 +643,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             ?? items.FirstOrDefault(i => i.Class == ItemId.ScrollOfTownPortal);
         if (book is null)
             return false;
+        // (The one that stands closes as the new one opens: taken for the new one, nothing was waited for.)
+        var before = OwnPortalHere(player, int.MaxValue)?.Id;
+        GameObject? New() => OwnPortalHere(Player(), 12) is { } own && own.Id != before ? own : null;
         if (!await CastTownPortalAsync(book, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -617,8 +657,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _roles.Panels.ClosePanels();
         }
 
-        await _clock.UntilAsync(() => OwnPortalHere(Player(), 12) is not null, wait, "OpenPortalHere", cancellationToken).ConfigureAwait(false);
-        var portal = OwnPortalHere(Player(), 12);
+        await _clock.UntilAsync(() => New() is not null, wait, "OpenPortalHere", cancellationToken).ConfigureAwait(false);
+        var portal = New();
         var opened = portal is not null;
         if (portal is not null)
             _tracker.Open(player.Area, portal.Position);

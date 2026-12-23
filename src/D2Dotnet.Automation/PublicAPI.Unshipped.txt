@@ -420,3 +420,10 @@ D2Dotnet.Automation.Combat.BossKite.Portal.get -> System.Func<D2Dotnet.AreaId, D
 D2Dotnet.Automation.Combat.BossKite.Portal.init -> void
 D2Dotnet.Automation.Combat.DiabloBeamDodge.Portal.get -> System.Func<D2Dotnet.AreaId, D2Dotnet.Point?>?
 D2Dotnet.Automation.Combat.DiabloBeamDodge.Portal.init -> void
+D2Dotnet.Automation.Combat.BreakOut.WayOut.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
+D2Dotnet.Automation.Combat.BreakOut.WayOut.init -> void
+D2Dotnet.Automation.Survival.SurvivalContext.ShutIn.get -> bool
+D2Dotnet.Automation.Survival.SurvivalContext.ShutIn.init -> void
+D2Dotnet.Automation.Town.TownPortalService.ShutIn(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Town.TownPortalService.OwnPortalWithinBars(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Game.GameObject?
+D2Dotnet.Automation.Town.TownPortalService.OpenWithinBarsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

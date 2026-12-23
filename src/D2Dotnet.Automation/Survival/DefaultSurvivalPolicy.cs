@@ -226,6 +226,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // later, and two Firestorms killed him, run3862 17:52:21 and 17:53:43; at 51 % losing 70 a second from him at 0 % again,
         // run3863 18:01:26, 22 December 2026. What the next second may take, a blow and all, is weighed below as ever.)
         var finishing = bossLoss is not null && BossAllButDead(c) && LifeAfter(v, Seconds(LastCasts), Math.Max(threat.Loss, losing), best) > 0;
+        // Shut in by the boss's Bone Prison and struck there: no step aside is left, and what strikes goes on until it is over. Through the portal
+        // between the bars while they live through the way, not when half their life is gone.
+        // (Diablo's lightning in the prison, 90 % to 44 % within two seconds, and the game left with Diablo at 46 %; run3927 15:46:31, 23 December 2026.)
+        if (c.ShutIn && bossLoss is not null && !finishing && losing >= v.Max * StruckShutIn && (c.OwnPortalDistance is not null || c.TownPortals > 0)
+            && LifeAfter(v, WayToTown(c), Math.Max(threat.Loss, losing), best) > 0)
+            return new SurvivalDecision(SurvivalAction.Retreat, $"A boss near, {what}, shut in by a Bone Prison: to town through the portal between its bars (the boss stays hurt).");
         if (bossLoss is { } hard && !finishing && (c.OwnPortalDistance <= 400 || c.TownPortals > 0)
             && LifeAfter(v, WayToTown(c), hard / 100.0 * v.Max, best) is var afterWay && afterWay < v.Max * _options.BossBlow / 100)
         {
@@ -358,6 +364,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     private double? WayToStandingPortal(SurvivalContext c) =>
         !c.InHitAndRunLevel || c.OwnPortalDistance is not { } steps ? null
         : Math.Min(steps / _options.RunSpeed, c.OwnPortalOneHopOff ? Seconds(_options.HopTakes) : double.PositiveInfinity) + Seconds(_options.StandingPortalTakes);
+
+    // (The part of all their life lost a second, shut in, that is the boss's own blow and not a poison or a burn wearing off.)
+    private const double StruckShutIn = 0.10;
 
     private static bool PortalClose(SurvivalContext c) => c.InHitAndRunLevel && (c.OwnPortalDistance <= StepsToOwnPortal || c.OwnPortalOneHopOff);
 

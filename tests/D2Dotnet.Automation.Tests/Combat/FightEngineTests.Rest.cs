@@ -98,6 +98,13 @@ public sealed partial class FightEngineTests
         var over = new KeptAttack();
         Assert.Equal(TacticResult.Handled, await new BreakOut(f.Monsters, over, f.Movement, f.Reporter, f.Clock).TryAsync(f.Context(target)));
         Assert.Equal(["attack 1"], over.Attacks);
+        // A way out between the bars first of all, once a prison; then the boss again.
+        var opened = 0;
+        var ready = new BreakOut(f.Monsters, over, f.Movement, f.Reporter, f.Clock) { WayOut = _ => Task.FromResult(++opened == 1) };
+        Assert.Equal(TacticResult.Handled, await ready.TryAsync(f.Context(target)));
+        Assert.Equal((1, 1), (opened, over.Attacks.Count));
+        Assert.Equal(TacticResult.Handled, await ready.TryAsync(f.Context(target)));
+        Assert.Equal((1, 2), (opened, over.Attacks.Count));
         // One who can teleport is out without breaking anything.
         f.Movement.Blink = true;
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(target)));

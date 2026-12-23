@@ -246,7 +246,9 @@ public static partial class AutomationServiceCollectionExtensions
         var (swap, hop) = (sp.Get<WeaponSwapCast>(), sp.Get<TeleportPlanner>().Options.Hop);
         return
         [
-            new BreakOut(monsters, attack, movement, reporter, clock, sp.Log<BreakOut>()) { Steps = sp.Get<StepScope>() },
+            new BreakOut(monsters, attack, movement, reporter, clock, sp.Log<BreakOut>())
+            {
+                Steps = sp.Get<StepScope>(), WayOut = token => sp.Get<D2Dotnet.Automation.Town.TownPortalService>().OpenWithinBarsAsync(token) },
             new LightningDodge(hazards),
             new ForCombatKinds(new DeathNovaDodge(monsters, sp.Get<GameDatabase>().Missiles.Values, movement, reporter, sp.Log<DeathNovaDodge>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
             new FireStep(hazards),

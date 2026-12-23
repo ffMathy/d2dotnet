@@ -74,6 +74,7 @@ public sealed class SurvivalContextReader
         var inventory = _reader.ReadInventory();
         var hitAndRun = _retreatOptions.HitAndRunAreas.Contains(player.Area);
         IReadOnlyList<Monster> enemies = [.. _monsters.Enemies(player.Position, DefaultSurvivalPolicy.ShotFrom)];
+        var shutIn = hitAndRun && _portals.ShutIn(player);
         var near = enemies.Where(m => m.Position.DistanceTo(player.Position) <= DefaultSurvivalPolicy.DryAmong).ToList();
         return new SurvivalContext
         {
@@ -95,7 +96,8 @@ public sealed class SurvivalContextReader
             Retreating = _retreat.Retreating,
             NoPotions = _fieldMode.NoPotions,
             InHitAndRunLevel = hitAndRun,
-            OwnPortalDistance = hitAndRun && _portals.OwnPortalHere(player, 400) is { } portal ? player.Position.DistanceTo(portal.Position) : null,
+            OwnPortalDistance = hitAndRun && (shutIn ? _portals.OwnPortalWithinBars(player) : _portals.OwnPortalHere(player, 400)) is { } portal ? player.Position.DistanceTo(portal.Position) : null,
+            ShutIn = shutIn,
             OwnPortalOneHopOff = hitAndRun && _portals.OwnPortalOneHopOff(player) is not null,
             TownPortals = inventory.TownPortalCharges(),
             Enemies = enemies,

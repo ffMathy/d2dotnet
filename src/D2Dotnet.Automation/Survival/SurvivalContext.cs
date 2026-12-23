@@ -136,6 +136,12 @@ public sealed record SurvivalContext
     /// </summary>
     public double? OwnPortalDistance { get; init; }
 
+    /// <summary>
+    /// True when a Bone Prison shuts them in with no teleport out: no step aside from what strikes them, and <see cref="OwnPortalDistance"/> is
+    /// that of a portal between the bars alone. Read only in a hit-and-run level.
+    /// </summary>
+    public bool ShutIn { get; init; }
+
     /// <summary>True when one teleport takes them to their own standing portal, and the character can cast it; read only in a hit-and-run level.</summary>
     public bool OwnPortalOneHopOff { get; init; }
 

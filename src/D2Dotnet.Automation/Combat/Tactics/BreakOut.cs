@@ -47,6 +47,16 @@ public sealed class BreakOut : IFightTactic
     /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
+    /// <summary>
+    /// Opens the way out between the bars, true when one was opened just now (null: none): first of all when a boss shuts them in, since the boss's
+    /// next blow finds them with no step aside.
+    /// </summary>
+    public Func<CancellationToken, Task<bool>>? WayOut { get; init; }
+
+    // One try a prison: the bars stand some seconds, and one that did not open is not tried under the blows.
+    private static readonly TimeSpan OnePrison = TimeSpan.FromSeconds(10);
+    private DateTimeOffset _wayOutTried = DateTimeOffset.MinValue;
+
     /// <inheritdoc/>
     public int Order => 50;
 
@@ -58,6 +68,14 @@ public sealed class BreakOut : IFightTactic
         if (_monsters.CagedBy(player.Position) is not { } bar || _movement.Can(MobilityKind.Blink))
             return TacticResult.Pass;
         var target = context.Target;
+        if (WayOut is { } wayOut && target.Type is MonsterType.Unique or MonsterType.SuperUnique && _time.GetUtcNow() - _wayOutTried > OnePrison)
+        {
+            _wayOutTried = _time.GetUtcNow();
+            await Steps.MarkAsync("a way out between the bars of the Bone Prison", cancellationToken).ConfigureAwait(false);
+            if (await wayOut(cancellationToken).ConfigureAwait(false))
+                return TacticResult.Handled;
+        }
+
         if (target.Type is MonsterType.Unique or MonsterType.SuperUnique && !_attack.StopsAtFirstHit(player, target) && !_attack.Melees(player, target)
             && player.Position.DistanceTo(target.Position) <= context.Reach && context.Grid.IsLineClear(player.Position, target.Position, RangedPositioning.MissileHalfWidth))
         {

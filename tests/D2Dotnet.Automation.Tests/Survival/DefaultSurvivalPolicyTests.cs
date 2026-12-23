@@ -396,6 +396,21 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(Lair(24) with { Retreating = true }).Action);
     }
 
+    // (Run3927 15:46:31, 23 December 2026: Diablo's lightning in the Bone Prison, from 90 % to 44 % in two seconds.)
+    [Fact]
+    public void Shut_in_by_a_bone_prison_and_struck_there_they_go_home_through_the_portal_between_its_bars()
+    {
+        var caged = Context(life: 88, enemies: [Foe(18, MonsterType.Unique, MonsterId.Diablo)], area: AreaId.ChaosSanctuary) with
+        {
+            Difficulty = Difficulty.Normal, InHitAndRunLevel = true, OwnPortalDistance = 1, TownPortals = 5, ShutIn = true,
+        };
+        // Not for the prison alone: the character shoots on over its bars.
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(caged).Action);
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(Falling(caged, 20)).Action);
+        // With room to step aside, that comes first.
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(Falling(caged with { ShutIn = false }, 20)).Action);
+    }
+
     [Fact]
     public void An_antidote_when_poisoned_or_beside_a_boss_that_poisons_and_a_thawing_potion_beside_Duriel()
     {
