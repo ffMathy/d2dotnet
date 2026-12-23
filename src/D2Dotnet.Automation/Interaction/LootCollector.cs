@@ -364,21 +364,23 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             }
 
             double Left(Point from) => way is null ? from.DistanceTo(item.Position) : WayFrom(from)?.Count - 1 ?? double.PositiveInfinity;
-            var (nearest, since, measured) = (Left(player.Position), Now(), Now());
+            var (nearest, since, measured, grown, givenUp) = (Left(player.Position), Now(), Now(), false, false);
             bool NoNearer()
             {
-                if (Now() - measured < TimeSpan.FromSeconds(1))
-                    return false;
+                if (givenUp || Now() - measured < TimeSpan.FromSeconds(1))
+                    return givenUp;
                 measured = Now();
                 var now = Left(Player().Position);
-                if (now < nearest - 1)
-                    (nearest, since) = (now, Now());
-                return Now() - since > NoNearerFor;
+                // (A wall the map did not have, met on the way: measured from the new way on, once, as the character walks it well. Six heaps of gold were left 4 s into such a way, 12 steps off at the least
+                // and 45 left to walk; run3933 16:56:13-17:02:00, 23 December 2026.)
+                if (now < nearest - 1 || now > nearest + WayGrown && !grown && !double.IsInfinity(now))
+                    (nearest, since, grown) = (now, Now(), grown || now > nearest);
+                return givenUp = Now() - since > NoNearerFor;
             }
             await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), item.Position, ArriveWithin: 2, Fight: false,
                 Until: () => !wanted && NoNearer() || breakOff?.Invoke() is not null), cancellationToken).ConfigureAwait(false);
             await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
-            if (Player().Position.DistanceTo(item.Position) > 3 && Now() - since > NoNearerFor && !wanted)
+            if (Player().Position.DistanceTo(item.Position) > 3 && givenUp && !wanted)
             {
                 _unreachableItems.Add(item.Id);
                 _proof.Failure($"Could not reach the {item.Class} at {item.Position}: no nearer to it for {NoNearerFor.TotalSeconds:F0} s, {Left(Player().Position):F0} steps left at {Player().Position}, {nearest:F0} at the least. Left lying.");
@@ -459,6 +461,9 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     // How long a walk to an item may bring them no nearer to it before it is left: a cap on a wait whose end the game cannot
     // tell (a stalled walk keeps them idle; the walk's own "going round" took 2 s each time there).
     private static readonly TimeSpan NoNearerFor = TimeSpan.FromSeconds(4);
+
+    // By how many steps the way to an item has to grow to be another way: round something the map did not have.
+    private const double WayGrown = 5;
 
     // The longest way on foot, in steps, that is gone for an item this far off in a straight line: round a wall or a fence, not round half the level.
     private static int LongestWayTo(double distance) => (int)(2 * distance) + 30;
