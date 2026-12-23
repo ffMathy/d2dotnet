@@ -76,6 +76,9 @@ public static class TownTaskNames
     /// <summary>Empty gear slots filled from the smith's goods.</summary>
     public const string BuyMissingGear = nameof(BuyMissingGear);
 
+    /// <summary>A better weapon bought by those whose attack swings theirs.</summary>
+    public const string BuyBetterWeapon = nameof(BuyBetterWeapon);
+
     /// <summary>The shops looked over for something better to wear.</summary>
     public const string InspectShops = nameof(InspectShops);
 
@@ -180,7 +183,7 @@ public sealed class TownVisitProfile
     /// <summary>
     /// Everything, in TownChores.Run's order: their corpse, the quest items, identify, the stash's upgrades, repairs, the
     /// upgrades worn, the mercenary geared, the cube's runes, the treasures stashed, the belt, the mercenary hired,
-    /// keys merged, the loot sold, gear bought, the shops and every town's looked over, runewords made, potions and keys
+    /// keys merged, the loot sold, a better weapon and gear bought, the shops and every town's looked over, runewords made, potions and keys
     /// bought, the leftovers identified and sold, rejuvenations cubed, the inventory packed, and the gold stashed last
     /// (what selling brings in pays for the potions first).
     /// </summary>
@@ -206,6 +209,12 @@ public sealed class TownVisitProfile
         new(TownTaskNames.RefillBelt, "the belt refilled with potions"),
         new(TownTaskNames.MergeKeys, "key stacks put together before selling"),
         new(TownTaskNames.Sell, "loot of no use to them: sold for gold, room made"),
+        // (Before the potions: twice the damage saves more of them than their price buys. A wand sold for 1,917 went on potions, gloves and
+        // keys, and the character went back to nine Skeleton Archers with their first Short Sword, run3941 19:06:29, 23 December 2026.)
+        new(TownTaskNames.BuyBetterWeapon, "their attack swings the weapon: a better one, before the gold goes on potions")
+        {
+            IfChanged = [new(TownTaskNames.CloseDialog), WearUpgradesStep],
+        },
         // (While the character stands there: what the character lacks is bought in the shop the character sold in, not on a second walk back to it after the
         // round of the others. What the rest of the visit uses up is bought after it.)
         // (And that shop left open for the look over the shops, which begins there: closed first, it was opened again for 3 s.)

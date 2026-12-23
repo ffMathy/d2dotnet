@@ -171,6 +171,7 @@ public sealed class TownTasks
             new ChoresTask(this, Names.CloseDialog, Do((_, cancellationToken) => roles.Dialogs.CloseDialogAsync(cancellationToken: cancellationToken))),
             new HireWithSaleGoldTask(this, roles.Bus),
             new ChoresTask(this, Names.BuyMissingGear, Changes((_, cancellationToken) => roles.Bus.InvokeAsync<bool>(new BuyMissingGear(), cancellationToken))),
+            new ChoresTask(this, Names.BuyBetterWeapon, Changes((_, cancellationToken) => roles.Bus.InvokeAsync<bool>(new BuyBetterWeapon(), cancellationToken))),
             // (Stage 47: the bow's arrows; the wand for the weapon swap.)
             new ChoresTask(this, Names.Ammunition, Changes((_, cancellationToken) => roles.Bus.InvokeAsync<bool>(new SeeToAmmunition(), cancellationToken))),
             new ChoresTask(this, Names.WearOnSwap, Changes((_, cancellationToken) => roles.Bus.InvokeAsync<bool>(new Items.WearOnSwap(), cancellationToken))),

@@ -67,8 +67,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   bonuses add, the vendor's own rate and the quest rewards that lower it; each purchase checks it against the gold paid. An empty
   gear slot sends the character to the smith only while their gold reaches the least that the goods they want there cost the
   last time they looked. One whose attack swings or shoots the weapon (a Paladin with Sacrifice or Zeal, an Amazon with Fire
-  Arrow) looks over the potion seller's and the smith's weapons once a level, and buys the best that is worth a quarter more damage to them, the shield
-  it would take the place of counted, for at most half their gold.
+  Arrow) looks over the potion seller's and the smith's weapons once a level, before any potion is bought, and buys the best that is worth a quarter more damage to them, the shield
+  it would take the place of counted, for at most three quarters of their gold.
 - **Runs** for a runeword's runes (the Countess), put off while the character is short of the level they ask.
 
 ## How the character judges danger

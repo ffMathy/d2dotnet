@@ -27,6 +27,7 @@ public static class TownTaskWords
         TownTaskNames.CloseDialog => "ending the talk",
         TownTaskNames.HireWithSaleGold => "having their mercenary brought back to life",
         TownTaskNames.BuyMissingGear => "buying gear for what the character wears nothing on",
+        TownTaskNames.BuyBetterWeapon => "looking for a better weapon",
         TownTaskNames.InspectShops => "looking over the shops",
         TownTaskNames.Ammunition => "buying ammunition for their bow",
         TownTaskNames.WearOnSwap => "putting a wand in their second set of hands",

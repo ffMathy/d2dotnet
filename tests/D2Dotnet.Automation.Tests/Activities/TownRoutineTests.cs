@@ -295,7 +295,8 @@ public sealed class TownRoutineTests
             "StoreTreasures [unique and set items of no use now: kept in the stash]", "FreeBeltForHealing [belt rows wanted for healing potions]",
             "Repair [worn items lose durability: repairs before gold goes elsewhere]",
             "HireMercenary [a mercenary wanted at their side: hired again if they are gone]", "RefillBelt [the belt refilled with potions]",
-            "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to them: sold for gold, room made]", "BuyPotions",
+            "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to them: sold for gold, room made]",
+            "BuyBetterWeapon [their attack swings the weapon: a better one, before the gold goes on potions]", "BuyPotions",
             "HireWithSaleGold [a mercenary wanted at their side: brought back with the sale's gold]",
             "BuyMissingGear [empty gear slots: filled from the smith's goods]",
             // (Stage 47.)
@@ -312,7 +313,7 @@ public sealed class TownRoutineTests
     public async Task The_full_visit_wears_and_gears_after_what_changed_as_the_old_ifs_did()
     {
         var h = Harness.ForDefaults();
-        foreach (var name in new[] { "WearSetGroup", "BuyMissingGear", "InspectShops", "HuntBases", "MakeRunewords", "CraftItems" })
+        foreach (var name in new[] { "WearSetGroup", "BuyBetterWeapon", "BuyMissingGear", "InspectShops", "HuntBases", "MakeRunewords", "CraftItems" })
             h.Tasks[name].Result = TownTaskResult.Changed;
         var visit = await h.Routine().RunAsync(TownVisitProfile.Full);
         string Follows(string name)
@@ -322,6 +323,7 @@ public sealed class TownRoutineTests
         }
 
         Assert.Equal("WearUpgrades", Follows("WearSetGroup"));
+        Assert.Equal("CloseDialog, WearUpgrades", Follows("BuyBetterWeapon"));
         Assert.Equal("CloseDialog, WearUpgrades", Follows("BuyMissingGear"));
         Assert.Equal("CloseDialog, WearUpgrades, GearMercenary", Follows("InspectShops"));
         Assert.Equal("WearUpgrades, GearMercenary", Follows("HuntBases"));
