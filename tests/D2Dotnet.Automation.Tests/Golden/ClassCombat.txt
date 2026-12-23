@@ -203,7 +203,7 @@
 #38 fight in TowerCellarLevel4 (level 56), as recorded: right skill TomeOfTownPortal, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal DarkArcher 163 at 10.82, life 100%: FireBolt, can hurt True, melees False
   Normal DarkArcher 164 at 18.03, life 100%: FireBolt, can hurt True, melees False
-#38 fight in TowerCellarLevel4 (level 56), no mana: right skill TomeOfTownPortal, no target TomeOfTownPortal, stops at the first hit True, resistance against none
+#38 fight in TowerCellarLevel4 (level 56), no mana: right skill TomeOfTownPortal, no target left, stops at the first hit True, resistance against none
   Normal DarkArcher 163 at 10.82, life 100%: left, can hurt True, melees True
   Normal DarkArcher 164 at 18.03, life 100%: left, can hurt True, melees True
 #41 fight in TowerCellarLevel1 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist

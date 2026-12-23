@@ -1,4 +1,4 @@
-RogueEncampment, nothing done: Healing Healing Mana Antidote
+RogueEncampment, nothing done: Healing Healing Mana Mana
 RogueEncampment, all done: Healing Healing Mana Mana
 RogueEncampment, Andariel next: Healing Healing Mana Antidote
 RogueEncampment, Radament next: Healing Healing Mana Mana
