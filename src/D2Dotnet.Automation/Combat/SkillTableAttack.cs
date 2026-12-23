@@ -424,6 +424,15 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             var manaBefore = player.GetStat(StatId.Mana) ?? 0;
             var refused = new List<string>(); // (their mode at each click that cast nothing)
             Shots?.Aimed(_player.Player(), chosen, aim, lead?.At ?? aim.Position, starts: true);
+            // What a burst at a boss came to: the casts the mana says went, and what the character was doing at each look.
+            // (Diablo lost 190 life, one Bone Spear, a second of attacking where a cast takes 0.6 s; run3928 16:08-16:09, 23 December 2026.)
+            var looked = target.Type is MonsterType.Unique ? new BurstLook(manaBefore) : null;
+            using var told = new Released(() =>
+            {
+                if (looked is not null)
+                    Log($"{chosen} at {target.Class}: {looked.Casts} casts in {(Now() - deadline).TotalMilliseconds + 900:F0} ms, {(lead is null ? "at it" : "led")}, {aim.Position.DistanceTo(player.Position):F0} away, its life "
+                        + $"{target.LifePercent}% -> {_reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id)?.LifePercent ?? 0}%; {looked}.");
+            });
             while (true)
             {
                 Shots?.Aimed(player, chosen, aim, lead?.At ?? aim.Position);
@@ -438,6 +447,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 // (Stage 50: a skill with a cooldown (Abyss) is cast once: the burst ends, and the next chooses another
                 // until it is over; the cast's animation is under way meanwhile, the next burst's first clicks wait it out.)
                 var me = _player.Player();
+                looked?.Add(me);
                 if (Casts.CooldownOf(chosen) > TimeSpan.Zero)
                 {
                     // (Clicked on until their mana says it went: one click alone, during the cast before, was lost.)
@@ -508,6 +518,29 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     // HoveredUnitOverride.Holding(Monster, id); the targeter's Hold is that with the hook, and holds nothing without it).
     internal static IDisposable Hold(IUnitTargeter targeter, Monster target) =>
         targeter.Hold(new UnitRef(UnitType.Monster, target.Id, target.Position));
+
+    // A burst's casts, each a fall of the mana, and the character's modes one after another with the looks each lasted.
+    private sealed class BurstLook(int mana)
+    {
+        private readonly List<(object Mode, int Looks)> _modes = [];
+        private int _mana = mana;
+
+        public int Casts { get; private set; }
+
+        public void Add(MainPlayer player)
+        {
+            var now = player.GetStat(StatId.Mana) ?? 0;
+            if (now < _mana)
+                Casts++;
+            _mana = now;
+            if (_modes.Count > 0 && _modes[^1].Mode.Equals(player.Mode))
+                _modes[^1] = (_modes[^1].Mode, _modes[^1].Looks + 1);
+            else
+                _modes.Add((player.Mode, 1));
+        }
+
+        public override string ToString() => "modes " + string.Join(", ", _modes.Select(m => $"{m.Mode} x{m.Looks}"));
+    }
 
     private sealed class Released(Action release) : IDisposable
     {
