@@ -373,6 +373,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(2, f.Fight.Walks.Count);
     }
 
+    // (Witch Doctor Endugu 2 off and given up at 59 % of its life, the step round it blocked: run3960 22:49:25, 23 December 2026.)
+    [Fact]
+    public async Task One_whose_hammers_would_pass_by_steps_round_the_target_and_casts_all_the_same_once_it_is_blocked()
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var tactic = new MoveIntoReach(f.Movement, f.Roles.Heart, f.Reporter, profiles: hammers);
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        var beside = f.Context(Foe(1, new Point(x + 2, y)));
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(beside));
+        beside.Session.ApproachFailures = 1;
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(beside));
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(Foe(2, new Point(x - 2, y - 1)))));
+    }
+
     // (run3894 07:53:10, 23 December 2026: one Hungry Dead kept a Necromancer with no mana from Blood Raven, whom the wand hurt.)
     [Fact]
     public async Task A_caster_down_to_their_weapon_walks_past_one_plain_monster_but_not_into_a_pack()

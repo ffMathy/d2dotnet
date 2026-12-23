@@ -75,7 +75,9 @@ public sealed class MoveIntoReach : IFightTactic
         if (positioning.HasShot(player, target, context.Grid))
             return TacticResult.Pass;
         // A target near them that moves as they do is not danced round: two walks, then the hammers all the same, which come round wider.
-        if (positioning is HammerPositioning && session.MovesWithoutAttack >= WalksRoundIt && HammerPositioning.IsNear(player.Position, target.Position, context.Grid))
+        // Nor one the steps round it are blocked to, or no spot for it is left. (Witch Doctor Endugu 2 off, given up at 59 % of its life, run3960 22:49:25.)
+        if (positioning is HammerPositioning && HammerPositioning.IsNear(player.Position, target.Position, context.Grid)
+            && (session.MovesWithoutAttack >= WalksRoundIt || session.ApproachFailures > 0 || positioning.SpotToAttackFrom(player, target, context.Grid) is null))
             return TacticResult.Pass;
         // Two walks that moved them nowhere (here or in Approach): once, no third walk but the swing, which walks in itself with the
         // target hovered, the game's own pathing round what blocks them. (Approach handed over to the swing, and this walk failed
@@ -96,6 +98,9 @@ public sealed class MoveIntoReach : IFightTactic
         // way round to where it had stood, 42 s to and fro past others and no blow struck; run3954 21:32:42-21:33:25, 23 December 2026.)
         if (Movement.ShortWalk.To(context.Grid, player.Position, spot, Math.Max(NearBy, player.Position.DistanceTo(spot))) is not { } way)
         {
+            // (A shaman 1 off beside a jungle stream, left alone for the way round it: run3960 22:51:06.)
+            if (positioning is HammerPositioning && HammerPositioning.IsNear(player.Position, target.Position, context.Grid))
+                return TacticResult.Pass;
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: too long a way round to it, though only {player.Position.DistanceTo(target.Position):F0} off: left for now.");
             return TacticResult.End("no shot");
         }
