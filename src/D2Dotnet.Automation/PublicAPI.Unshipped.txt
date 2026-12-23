@@ -346,3 +346,5 @@ D2Dotnet.Automation.World.TargetBlacklist.GoneAfter.get -> System.Action<D2Dotne
 D2Dotnet.Automation.World.TargetBlacklist.GoneAfter.init -> void
 D2Dotnet.Automation.Combat.LetThemRun.Boss.get -> System.Func<D2Dotnet.MonsterId, bool>?
 D2Dotnet.Automation.Combat.LetThemRun.Boss.init -> void
+D2Dotnet.Automation.Combat.BossKite.Dry.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Combat.BossKite.Dry.init -> void

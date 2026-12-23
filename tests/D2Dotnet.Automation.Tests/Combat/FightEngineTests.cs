@@ -281,6 +281,19 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(f.World.Monsters[0]))));
     }
 
+    // (Osmund at 5 mana, walking off from Blood Raven for a single cast, run3894, 23 December 2026.)
+    [Theory]
+    [InlineData(MonsterId.BloodRaven, false)]
+    [InlineData(MonsterId.Andariel, true)]
+    public async Task With_mana_for_one_cast_at_most_only_an_act_boss_is_moved_away_from(MonsterId who, bool moves)
+    {
+        var f = new Fixture();
+        var boss = Foe(1, new Point(105, 100), type: MonsterType.SuperUnique) with { Class = who };
+        f.World.Monsters.Add(boss);
+        await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines) { Dry = _ => true }.TryAsync(f.Context(boss));
+        Assert.Equal(moves ? 1 : 0, f.Movement.Moves.Count);
+    }
+
     // (Izual at arm's length for 103 s, run3869, 22 December 2026: their build's reach was too short for the rule.)
     [Fact]
     public async Task A_Druid_who_casts_Fissure_or_Tornado_steps_back_from_a_boss_too()

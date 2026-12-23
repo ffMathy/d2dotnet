@@ -52,6 +52,11 @@ public sealed class BossKite : IFightTactic
     /// <summary>Where the character has been, if noted: a landing back there before one on new ground.</summary>
     public WalkedGround? Walked { get; init; }
 
+    /// <summary>True when the character has mana for one cast at most and a weapon that fights on without: no walk away for that one (null: never).</summary>
+    // (At 5 mana of 53 Osmund left Blood Raven, 2 off and hurt by every swing of the wand, for a spot 16 away to throw one cast of Teeth
+    // from, and then came back to swing; run3894 07:55:44, 07:56:10 and 07:56:22, 23 December 2026.)
+    public Func<MainPlayer, bool>? Dry { get; init; }
+
     /// <inheritdoc/>
     public int Order => 600;
 
@@ -80,6 +85,8 @@ public sealed class BossKite : IFightTactic
         if (session.BossKites < 40 && farthest >= 11
             && _monsters.Enemies(player.Position, 30).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique
                 && player.Position.DistanceTo(m.Position) <= Reach(m)).ToList() is { Count: > 0 } bosses
+            // (An act boss is kept off all the same: their blows kill.)
+            && (Dry?.Invoke(player) != true || bosses.Any(b => Survival.DefaultSurvivalPolicy.ActBosses.Contains(b.Class)))
             && _monsters.Enemies(player.Position, 30).ToList() is var all
             && context.Grid is var grid
             && (grid.FindPathTo(player.Position, p => all.All(m => p.DistanceTo(m.Position) >= (bosses.FirstOrDefault(b => b.Id == m.Id) is { } b ? Keep(b) : 6))
