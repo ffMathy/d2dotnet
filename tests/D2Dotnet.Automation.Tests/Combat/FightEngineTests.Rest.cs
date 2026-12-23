@@ -443,6 +443,29 @@ public sealed partial class FightEngineTests
         Assert.Single(f.Fight.Walks);
     }
 
+    // (run3945 19:40:18, 23 December 2026: a Ghost let come 41 times in four seconds and given up without a swing.)
+    [Fact]
+    public async Task One_who_swings_lets_a_target_come_for_a_second_and_then_walks_to_it()
+    {
+        var f = new Fixture();
+        var motion = new MonsterMotionTracker(f.Clock.Time);
+        var melee = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class }]);
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Motion = motion, Clock = f.Clock, Profiles = melee };
+        motion.Read([Foe(1, new Point(136, 100))]);
+        f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(600));
+        var target = Foe(1, new Point(126, 100));
+        motion.Read([target]);
+        var context = f.Context(target);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        Assert.Equal(1, context.Session.LetComeFrames);
+        Assert.Empty(f.Fight.Walks);
+
+        context.Session.LetComeFrames = D2Dotnet.Automation.World.GameFrames.PerSecond;
+        motion.Read([target]);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        Assert.Single(f.Fight.Walks);
+    }
+
     // ---- Kite ----
 
     [GoldenFact]

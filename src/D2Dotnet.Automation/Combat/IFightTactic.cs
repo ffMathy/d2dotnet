@@ -201,6 +201,9 @@ public sealed class FightSession
     /// <summary>Walks closer that did not move them.</summary>
     public int ApproachFailures { get; set; }
 
+    /// <summary>How many of the game's frames the target was let come into range, in this fight.</summary>
+    public int LetComeFrames { get; set; }
+
     /// <summary>Whether the character has gone once to a spot clear of a crowd to shoot it from (<c>Approach</c>).</summary>
     public bool SpotTried { get; set; }
 
