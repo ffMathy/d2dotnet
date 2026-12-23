@@ -54,6 +54,16 @@ public sealed class RunewordKindsTests
         Assert.Equal("Spirit", Planner(Character(CharacterClass.Barbarian, 120), Spirit, worn).BestFor(Base("clm", 3))?.Runeword.Name);
     }
 
+    // (Steel, all of it for one who swings, was made for a level 18 Necromancer and worn for a wand with 16 mana, run3911 11:15:35, 23 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Necromancer)]
+    [InlineData(CharacterClass.Sorceress)]
+    public void Steel_is_not_made_for_one_who_casts(CharacterClass characterClass)
+    {
+        Item[] worn = [Plain("wnd", 1) with { Quality = ItemQuality.Magic, Stats = new StatList([new Stat(StatId.MaxMana, 16)]) }];
+        Assert.Null(Planner(Character(characterClass, 85), [ItemId.TirRune, ItemId.ElRune], worn).BestFor(Base("mst", 3, 2)));
+    }
+
     [GoldenFact]
     public void Runes_a_better_runeword_waits_for_are_not_used_up()
     {

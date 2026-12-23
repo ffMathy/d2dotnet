@@ -391,14 +391,19 @@ public sealed partial class GearEvaluator : IItemEvaluator
     /// </summary>
     public const double GuidePick = 40;
 
+    // What a runeword weighs more than its stats, at most: some of what it does is no stat.
+    private const double RunewordMore = 20;
+
     // What GearValue does not see: a belt's rows of potions, and a runeword (not all its stats are read), more for a
     // guide's pick for the build whose needs these are.
     internal double Extra(Item item, GearNeeds needs)
     {
         var extra = 0.0;
-        // (Leaf, made, was not taken for an upgrade while its stats went unread; they are read now: a little only.)
+        // (Leaf, made, was not taken for an upgrade while its stats went unread; they are read now: a little only, and never more than
+        // those stats are worth to them. Steel, all of it for one who swings, beat a Necromancer's wand and its 16 mana by this alone,
+        // run3911 11:15:43, 23 December 2026.)
         if (item.IsRuneword)
-            extra += 20 + (IsGuidePick(item, needs) ? GuidePick : 0);
+            extra += IsGuidePick(item, needs) ? RunewordMore + GuidePick : Math.Clamp(GearValue.Alone(item, needs), 0, RunewordMore);
         // A belt's rows hold potions (a Sash 2, a Belt 3, a Plated Belt 4): four more at a key's press, each a good part of
         // their life or mana, against an affix's 60 life once. (At 10 a row a Light Belt of 83 life kept off every belt of four
         // rows at level 60, 8 potions at hand and 17 in the pack.)
