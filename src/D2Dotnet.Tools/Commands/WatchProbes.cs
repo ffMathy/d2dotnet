@@ -145,3 +145,50 @@ public sealed class LifeProbe : LiveProbeCommand
         return 0;
     }
 }
+
+/// <summary><c>d2dotnet probe flight --missile name [--seconds n]</c>: where a skill's missile goes, frame by frame, from where the character cast it.</summary>
+public sealed class FlightProbe : LiveProbeCommand
+{
+    /// <inheritdoc />
+    public override string Name => "probe flight";
+
+    /// <inheritdoc />
+    public override string Usage => "--missile name [--seconds n]: each missile of that name in missiles.txt, its way from where the character stood when it was first seen (ms:dx,dy)";
+
+    /// <inheritdoc />
+    protected override int Probe(DiagnosticContext context, LiveGame game, DiagnosticArguments arguments)
+    {
+        var (reader, output) = (game.Reader, context.Output);
+        var name = arguments.Option("missile") ?? "blessedhammer";
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var until = TimeSpan.FromSeconds(int.Parse(arguments.Option("seconds") ?? "60"));
+        var ways = new Dictionary<UnitId, (Point From, long Began, List<string> Way, Point Last)>();
+        while (clock.Elapsed < until)
+        {
+            var missiles = reader.ReadMissiles().Where(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+            foreach (var missile in missiles)
+            {
+                if (!ways.TryGetValue(missile.Id, out var way))
+                {
+                    if (reader.ReadMainPlayer() is not { } me || me.Position.DistanceTo(missile.Position) > 6)
+                        continue;
+                    way = (me.Position, clock.ElapsedMilliseconds, [], new Point(0, 0));
+                }
+
+                if (missile.Position != way.Last)
+                    way.Way.Add($"{clock.ElapsedMilliseconds - way.Began}:{missile.Position.X - way.From.X:+0;-0;0},{missile.Position.Y - way.From.Y:+0;-0;0}");
+                ways[missile.Id] = way with { Last = missile.Position };
+            }
+
+            foreach (var (id, way) in ways.Where(w => missiles.TrueForAll(m => m.Id != w.Key)).ToList())
+            {
+                output.WriteLine($"{name} {id.Value} from {way.From}: {string.Join(" ", way.Way)}");
+                ways.Remove(id);
+            }
+
+            Thread.Sleep(8);
+        }
+
+        return 0;
+    }
+}

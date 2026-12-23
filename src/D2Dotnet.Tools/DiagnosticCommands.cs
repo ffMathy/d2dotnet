@@ -39,6 +39,7 @@ public static class DiagnosticCommands
         new PathProbe(),
         new NearProbe(),
         new ShopProbe(),
+        new FlightProbe(),
         new WidgetsProbe(),
         new LifeProbe(),
         new FlagsProbe(),
