@@ -91,6 +91,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<IScreenAim>(), sp.Get<ProofTrail>()) { Bus = sp.Get<IMessageBus>(), Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to), Clearing = () => sp.Get<FieldMode>().Clearing, Threats = sp.Get<IThreatAssessment>(),
                     ReachOf = m => sp.Get<IActMap>().KnownAct?.Difficulty is var known && sp.Get<D2Dotnet.Data.GameDatabase>() is var data
                         && sp.Get<D2Dotnet.Data.MonsterStrength>().Of(m.Class, known ?? Difficulty.Normal, data.Levels.Find(sp.Get<HeartbeatPlayer>().Player().Area)?.MonsterLevelIn(known ?? Difficulty.Normal) ?? 0, m.Type) is { } might ? might.Reach : 0,
+                    FightsBesideBosses = () => sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(sp.Get<HeartbeatPlayer>().Player().Class).AsPlayed(sp.Get<HeartbeatPlayer>().Player()).Style.Kind is D2Dotnet.Automation.Characters.CombatKind.Melee or D2Dotnet.Automation.Characters.CombatKind.Stationary,
                     HoldBoss = (player, boss, cancellationToken) => sp.Get<D2Dotnet.Automation.Combat.SummonAtTheBoss>().HoldAsync(player, boss, sp.Get<IPlayerGrid>().GridHere(), sp.Get<D2Dotnet.Data.GameDatabase>().Localization[boss.Class] ?? "the boss", cancellationToken),
                     LeftByWaypoint = area => sp.Get<D2Dotnet.Automation.Navigation.WaypointTraveler>().WaypointTowards(area)?.Left,
                     WaypointNear = area => sp.Get<IActMap>().Act is var act && sp.Get<IWaypointRegistry>() is var known

@@ -517,19 +517,34 @@ public sealed partial class QuestServices
     /// <summary>The mana (percent) wanted before a boss, and the least a build that lives on mana goes to one with when no mana potion is left.</summary>
     public const int ManaForABoss = 70, LeastManaForABoss = 50;
 
+    /// <summary>The gold, carried and in the stash, under which no trip is made for healing potions: some five of them.</summary>
+    public const int GoldForPotions = 500;
+
     /// <summary>The least time between two trips to town for mana before a boss: one that brought none is not made again at once.</summary>
     public static readonly TimeSpan ManaTripEvery = TimeSpan.FromMinutes(5);
 
     private DateTimeOffset _manaTrip = DateTimeOffset.MinValue;
 
+    private DateTimeOffset _healingTrip = DateTimeOffset.MinValue;
+
     /// <summary>
     /// Mana up before a boss is met; a build that lives on mana, with little of it and no mana potion left, goes to town for more first
-    /// (a <see cref="NeedTownException"/>), while the boss is not there yet to strike at them.
+    /// (a <see cref="NeedTownException"/>), while the boss is not there yet to strike at them. So does any build with too few healing potions left.
     /// </summary>
     // (Osmund went down to Duriel with 15 % mana and no potion, and with 7 % before it: one golem, one curse, home a second later under
     // Duriel's blows, and it counted as beaten; run3909 10:49:33 and run3910 11:00:08, 23 December 2026.)
     public async Task ManaUpForAsync(string boss, CancellationToken cancellationToken = default)
     {
+        // (Aldren went down to Duriel with two healing potions and no rejuvenation, 10,000 gold in the stash: none for the mercenary, dead a second
+        // later, and home after 6 s; run3954 21:26:41, 23 December 2026.)
+        var began = Clock.Time.GetUtcNow();
+        if (Player() is var player && (player.GetStat(StatId.Gold) ?? 0) + (player.GetStat(StatId.StashGold) ?? 0) >= GoldForPotions
+            && WantsHealingFirst(Profile, _reader.ReadInventory()) && began - _healingTrip >= ManaTripEvery)
+        {
+            _healingTrip = began;
+            throw new NeedTownException($"Too few healing potions left for {boss}: to town for more first.");
+        }
+
         if (await TopUpManaAsync(ManaForABoss, cancellationToken).ConfigureAwait(false) || !Profile.UsesMana)
             return;
         var now = Clock.Time.GetUtcNow();
@@ -537,6 +552,19 @@ public sealed partial class QuestServices
             return;
         _manaTrip = now;
         throw new NeedTownException($"{Player().ManaPercent}% mana and no mana potion left, too little for {boss}: to town for more first.");
+    }
+
+    /// <summary>
+    /// True with fewer healing and rejuvenation potions, in the belt and the bag, than half of what the profile's healing columns hold, and
+    /// for a build that takes a boss's blows at arm's length a column more.
+    /// </summary>
+    public static bool WantsHealingFirst(CharacterProfile profile, Inventory inventory)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(inventory);
+        var least = profile.Belt.HealingColumns * inventory.Belt.Rows / 2 + (profile.Style.Kind == CombatKind.Melee ? inventory.Belt.Rows : 0);
+        return inventory.Belt.Items.Concat(inventory.Items.Where(i => i.Location == ItemLocation.Inventory))
+            .Count(i => i.IsHealingPotion || i.IsRejuvenationPotion) < least;
     }
 
     /// <summary>True with less mana than <see cref="LeastManaForABoss"/> and no potion that gives any, in the belt or the bag.</summary>

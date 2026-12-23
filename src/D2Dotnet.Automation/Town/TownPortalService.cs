@@ -721,6 +721,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             : pack.Count;
         if (!_options.NeedsClearing(bosses.Count, beset))
             return;
+        // Back beside the boss alone, a character who fights at arm's length strikes at once. (Aldren walked clear of Duriel, opened the
+        // way out and walked back up to them: 2 s of a visit of 3.5, stunned meanwhile, home at 57, 64 and 43 % life with no blow struck in
+        // three visits of four, run3954 21:27:32-21:28:11, 23 December 2026.)
+        if (!leaving && pack.All(bosses.Contains) && _roles.FightsBesideBosses())
+            return;
         // The boss given something else to strike before anything: the walk clear, the portal and its clicks all go under its blows otherwise.
         // (Osmund came out beside Duriel, walked clear, opened the way out and was struck and stunned from 100 % to 35 % of their life
         // in 3 s, the portal 3 away never reached; the golem came only then, and the game was left with Duriel at 50 %, run3909

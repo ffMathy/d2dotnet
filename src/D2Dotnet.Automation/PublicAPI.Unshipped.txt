@@ -400,6 +400,8 @@ D2Dotnet.Automation.Survival.GoldHunt.WhyNoMagic(bool fits) -> string?
 *REMOVED*D2Dotnet.Automation.Survival.GoldHuntOptions.RoomWidth.get -> int
 *REMOVED*D2Dotnet.Automation.Survival.GoldHuntOptions.RoomWidth.init -> void
 D2Dotnet.Automation.Combat.SummonAtTheBoss.HoldAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! boss, D2Dotnet.Maps.MapGrid! grid, string! said, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Town.TownPortalRoles.FightsBesideBosses.get -> System.Func<bool>!
+D2Dotnet.Automation.Town.TownPortalRoles.FightsBesideBosses.init -> void
 D2Dotnet.Automation.Town.TownPortalRoles.HoldBoss.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Town.TownPortalRoles.HoldBoss.init -> void
 D2Dotnet.Automation.Characters.BuffSpec.IsUpOn(D2Dotnet.Game.MainPlayer! player, double least = 0) -> bool
@@ -407,8 +409,10 @@ D2Dotnet.Automation.Characters.BuffSpec.Soaks.get -> (D2Dotnet.StatId Left, D2Do
 D2Dotnet.Automation.Characters.BuffSpec.Soaks.init -> void
 const D2Dotnet.Automation.Combat.ProfileBuffs.WornBelow = 0.5 -> double
 D2Dotnet.Automation.Quests.QuestServices.ManaUpForAsync(string! boss, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+const D2Dotnet.Automation.Quests.QuestServices.GoldForPotions = 500 -> int
 const D2Dotnet.Automation.Quests.QuestServices.LeastManaForABoss = 50 -> int
 const D2Dotnet.Automation.Quests.QuestServices.ManaForABoss = 70 -> int
+static D2Dotnet.Automation.Quests.QuestServices.WantsHealingFirst(D2Dotnet.Automation.Characters.CharacterProfile! profile, D2Dotnet.Game.Inventory! inventory) -> bool
 static D2Dotnet.Automation.Quests.QuestServices.WantsManaFirst(int mana, D2Dotnet.Game.Inventory! inventory) -> bool
 static readonly D2Dotnet.Automation.Quests.QuestServices.ManaTripEvery -> System.TimeSpan
 D2Dotnet.Automation.Quests.VisitOptions.BeforeOpening.get -> System.Func<D2Dotnet.ObjectId, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?

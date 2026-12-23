@@ -183,6 +183,21 @@ public sealed class TownPortalTests
         Assert.Empty(legacy.Calls);
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Beside_a_boss_alone_a_character_who_fights_at_arms_length_stays(bool atArmsLength, bool walksClear)
+    {
+        var (service, legacy, game) = Make();
+        legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.DurielsLair, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+        game.Objects.Add(Portal(1, new Point(100, 104), "Ayla"));
+        game.Monsters = [Monster(0, MonsterId.Duriel, MonsterType.Unique)];
+        game.FightsBesideBosses = atArmsLength;
+        service.Tracker.Remember(AreaId.DurielsLair);
+        await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.DurielsLair), service, default);
+        Assert.Equal(walksClear, legacy.Calls.Contains("proof: away from the portal"));
+    }
+
     [Fact]
     public async Task A_pack_waiting_at_the_portal_is_stepped_clear_of_and_the_closed_portal_not_looked_for()
     {
@@ -406,7 +421,7 @@ public sealed class TownPortalTests
         var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
             new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), legacy,
             new HazardService(reader, heart, legacy, movement ?? new NoMovement(), reporter, clock),
-            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, LeftByWaypoint = _ => game.LeftByWaypoint, Threats = threats };
+            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, LeftByWaypoint = _ => game.LeftByWaypoint, FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, new NoMovement(), roles);
         return (service, legacy, game);
@@ -435,6 +450,8 @@ public sealed class TownPortalTests
         public bool WaypointNear { get; set; }
 
         public int? LeftByWaypoint { get; set; }
+
+        public bool FightsBesideBosses { get; set; }
 
         public GameReader Reader { get; }
 

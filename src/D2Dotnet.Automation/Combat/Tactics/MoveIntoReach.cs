@@ -59,6 +59,9 @@ public sealed class MoveIntoReach : IFightTactic
         _ => null,
     };
 
+    // A spot as near as this is walked to round a corner or two (as Approach's), and so many steps of the way before the next look.
+    private const int NearBy = 15, StepsAtOnce = 8;
+
     /// <inheritdoc/>
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
@@ -83,9 +86,17 @@ public sealed class MoveIntoReach : IFightTactic
             return TacticResult.End("no shot");
         }
 
+        // Only a short way, and a few steps of it at a time: the target moves. (An Unraveler 19 off behind the tomb's wall: walked all the
+        // way round to where it had stood, 42 s to and fro past others and no blow struck; run3954 21:32:42-21:33:25, 23 December 2026.)
+        if (Movement.ShortWalk.To(context.Grid, player.Position, spot, Math.Max(NearBy, player.Position.DistanceTo(spot))) is not { } way)
+        {
+            CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: too long a way round to it, though only {player.Position.DistanceTo(target.Position):F0} off: left for now.");
+            return TacticResult.End("no shot");
+        }
+
         await Steps.MarkAsync($"walking into reach of {session.Said}", cancellationToken).ConfigureAwait(false);
         var before = player.Position;
-        await _movement.MoveToAsync(spot, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _movement.MoveAsync(new MoveRequest(way[Math.Min(StepsAtOnce, way.Count - 1)]) { OnFootFirst = true, Quick = true, Straight = true }, cancellationToken).ConfigureAwait(false);
         // Not a step nearer, twice: given up (as Approach does).
         if (_player.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures == 2)
         {
