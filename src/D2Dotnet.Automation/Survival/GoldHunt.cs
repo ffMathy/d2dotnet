@@ -32,12 +32,6 @@ public sealed record GoldHuntOptions
 {
     /// <summary>How long into the hunt magic items are still picked up to sell (the user's rule: not all hunt long).</summary>
     public TimeSpan MagicFor { get; init; } = TimeSpan.FromMinutes(15);
-
-    /// <summary>The bag counts as nearly full when an item this wide and <see cref="RoomHeight"/> high finds no place in it.</summary>
-    public int RoomWidth { get; init; } = 2;
-
-    /// <summary>See <see cref="RoomWidth"/>.</summary>
-    public int RoomHeight { get; init; } = 3;
 }
 
 /// <summary>
@@ -165,15 +159,16 @@ public sealed class GoldHunt
 
     /// <summary>
     /// Why magic items are left lying now, in a player's words; null while they are still taken: outside a hunt, and in its
-    /// first part (<see cref="GoldHuntOptions.MagicFor"/>) while the bag has room.
+    /// first part (<see cref="GoldHuntOptions.MagicFor"/>) while the bag has room for it.
     /// </summary>
-    /// <param name="roomFor">Whether an item so wide and high still fits in the bag.</param>
-    public string? WhyNoMagic(Func<int, int, bool> roomFor)
+    /// <param name="fits">Whether the one found fits in the bag.</param>
+    // (Asked of the find itself: a place of 2 by 3 beside the free block was asked for before, and a glove was left lying for it with 20
+    // cells free; run3907 10:06:54, 23 December 2026.)
+    public string? WhyNoMagic(bool fits)
     {
-        ArgumentNullException.ThrowIfNull(roomFor);
         return !On ? null
             : Lasted >= Options.MagicFor ? $"{Options.MagicFor.TotalMinutes:0} minutes into the hunt"
-            : !roomFor(Options.RoomWidth, Options.RoomHeight) ? "the bag is nearly full"
+            : !fits ? "the bag is nearly full"
             : null;
     }
 

@@ -450,8 +450,9 @@ public sealed class ItemsTests
 
         hunt.BeginRound();
         Assert.Equal(PickupVerdict.Take, Asked(Found("cap", ItemQuality.Magic)));
-        // With the bag nearly full it is left at once; a rare one is not.
-        Assert.Equal(PickupVerdict.Leave, Asked(Found("cap", ItemQuality.Magic), full: 7));
+        // Taken as long as it fits, and left at once when it does not.
+        Assert.Equal(PickupVerdict.Take, Asked(Found("cap", ItemQuality.Magic), full: 7));
+        Assert.Equal(PickupVerdict.Leave, Asked(Found("cap", ItemQuality.Magic), full: 9));
         Assert.Equal(PickupVerdict.Take, Asked(Found("cap", ItemQuality.Rare), full: 7));
         // And after the first part of the hunt, said once.
         clock.Fake.Advance(hunt.Options.MagicFor);

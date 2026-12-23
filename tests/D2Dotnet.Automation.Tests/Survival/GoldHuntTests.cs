@@ -41,22 +41,22 @@ public class GoldHuntTests
     public void Magic_items_are_left_after_the_first_part_of_the_hunt_and_while_the_bag_is_nearly_full()
     {
         var hunt = new GoldHunt(_clock);
-        Assert.Null(hunt.WhyNoMagic((_, _) => false)); // (no hunt)
+        Assert.Null(hunt.WhyNoMagic(false)); // (no hunt)
         hunt.BeginRound();
-        Assert.Null(hunt.WhyNoMagic((_, _) => true));
-        Assert.Equal("the bag is nearly full", hunt.WhyNoMagic((_, _) => false));
+        Assert.Null(hunt.WhyNoMagic(true));
+        Assert.Equal("the bag is nearly full", hunt.WhyNoMagic(false));
         Pass(10 * 60);
         hunt.EndRound();
         Pass(60 * 60); // (what is done between the rounds is no hunt)
         hunt.BeginRound();
-        Assert.Null(hunt.WhyNoMagic((_, _) => true));
+        Assert.Null(hunt.WhyNoMagic(true));
         Pass(5 * 60);
-        Assert.Equal("15 minutes into the hunt", hunt.WhyNoMagic((_, _) => true));
+        Assert.Equal("15 minutes into the hunt", hunt.WhyNoMagic(true));
         // The gold is there: the next hunt starts with them again.
         hunt.EndRound();
         hunt.Done();
         hunt.BeginRound();
-        Assert.Null(hunt.WhyNoMagic((_, _) => true));
+        Assert.Null(hunt.WhyNoMagic(true));
     }
 
     private void Pass(double seconds) => _clock.Fake.Advance(TimeSpan.FromSeconds(seconds));

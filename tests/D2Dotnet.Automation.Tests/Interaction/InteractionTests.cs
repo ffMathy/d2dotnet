@@ -120,6 +120,8 @@ public sealed partial class InteractionTests
         Assert.Equal(PickupVerdict.Leave, policy.Decide(Plain(205), With(1_000)).Verdict);
         Assert.Equal(PickupVerdict.Leave, policy.Decide(Plain(205), With(39, [.. Fill(except: Block(8, 0, 2, 4))])).Verdict);
         Assert.Equal(PickupVerdict.Leave, rules.Policy().Decide(Plain(205), With(39)).Verdict);
+        // (A magic one sells for more: into the block too.)
+        Assert.Equal(PickupVerdict.Take, policy.Decide(Plain(205) with { Quality = ItemQuality.Magic }, With(39, [.. Fill(except: Block(8, 0, 2, 4))])).Verdict);
     }
 
     [Fact]

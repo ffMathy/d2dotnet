@@ -387,3 +387,9 @@ static readonly D2Dotnet.Automation.Combat.CurseTheBoss.Every -> System.TimeSpan
 static D2Dotnet.Automation.Activities.LevellingActivity.Gained(D2Dotnet.Game.MainPlayer? before, D2Dotnet.Game.MainPlayer? after, System.Func<int, (long From, long To)?>? span) -> string?
 D2Dotnet.Automation.Activities.LevellingRoles.LevelSpan.get -> System.Func<int, (long From, long To)?>?
 D2Dotnet.Automation.Activities.LevellingRoles.LevelSpan.init -> void
+*REMOVED*D2Dotnet.Automation.Survival.GoldHunt.WhyNoMagic(System.Func<int, int, bool>! roomFor) -> string?
+D2Dotnet.Automation.Survival.GoldHunt.WhyNoMagic(bool fits) -> string?
+*REMOVED*D2Dotnet.Automation.Survival.GoldHuntOptions.RoomHeight.get -> int
+*REMOVED*D2Dotnet.Automation.Survival.GoldHuntOptions.RoomHeight.init -> void
+*REMOVED*D2Dotnet.Automation.Survival.GoldHuntOptions.RoomWidth.get -> int
+*REMOVED*D2Dotnet.Automation.Survival.GoldHuntOptions.RoomWidth.init -> void

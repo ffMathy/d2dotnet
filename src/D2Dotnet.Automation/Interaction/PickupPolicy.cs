@@ -96,7 +96,7 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
     /// <summary>What each potion gives, to leave one far weaker than those of its kind the character carries.</summary>
     public PotionEffects Potions { get; init; } = PotionEffects.BuiltIn;
 
-    /// <summary>The hunt for gold (null: none): late in one, or with the bag nearly full, magic items to sell are left lying.</summary>
+    /// <summary>The hunt for gold (null: none): late in one, or with no room for them, magic items to sell are left lying.</summary>
     public GoldHunt? Hunt { get; init; }
 
     /// <summary>
@@ -107,11 +107,11 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
 
     /// <summary>
     /// The gold a town visit needs (<see cref="Town.Upkeep"/>: repairs and a belt of potions). While what the character holds is
-    /// under it, plain weapons and armour that sell for a potion are picked up to be sold. Null: never.
+    /// under it, plain and magic weapons and armour that sell for a potion are picked up to be sold. Null: never.
     /// </summary>
     public Func<int>? VisitNeeds { get; init; }
 
-    /// <summary>What a plain piece has to sell for to be carried to town: a Minor Mana Potion, the cheapest that gives mana.</summary>
+    /// <summary>What such a piece has to sell for to be carried to town: a Minor Mana Potion, the cheapest that gives mana.</summary>
     public const int WorthCarrying = 60;
 
     private bool _saidRich;
@@ -126,18 +126,21 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         item.Quality is ItemQuality.Magic or ItemQuality.Normal or ItemQuality.Superior && _items.SlotOf(item) is var slot and not GearSlot.None && !_items.IsBase(item)
         && !(_items.CanWear(player, item) && equipped.All(e => _items.SlotOf(e) != slot));
 
-    // A plain piece for the vendor, while the gold does not cover a visit. (Osmund, a Necromancer of level 3 with 39 gold: two wands, two
+    // A piece for the vendor, while the gold does not cover a visit. (Osmund, a Necromancer of level 3 with 39 gold: two wands, two
     // quilted armours left lying in the Den of Evil, no mana potion nor scroll to be paid, and the game left at 21 % life after
     // four minutes at 0 to 4 mana; run3893, 07:10:33-07:16:03, 23 December 2026. A vendor pays half the table's cost: 62 for a
     // Healing Potion of 125, 75 for a Light Mana Potion of 150.)
+    // A magic one sells for more, so it goes along too, and wherever there is a place for it: with 995 gold and the mercenary dead, every
+    // magic item and a Bardiche were left lying for a free 2 by 4 block that 20 scattered cells did not hold; run3907 10:06:54-10:12:47,
+    // the same day.
     private bool SellsWhilePoor(Item item, Inventory inventory) =>
-        VisitNeeds is not null && item.Quality is ItemQuality.Normal or ItemQuality.Superior && (item.Info?.Cost ?? 0) / 2 >= WorthCarrying
+        VisitNeeds is not null && item.Quality is ItemQuality.Normal or ItemQuality.Superior or ItemQuality.Magic && (item.Info?.Cost ?? 0) / 2 >= WorthCarrying
         && _items.SlotOf(item) != GearSlot.None && inventory.Gold + inventory.StashGold.Sum() < VisitNeeds!()
-        && InventoryRoom.FitsKeepingReserve(inventory.Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1);
+        && InventoryRoom.FitsFind(inventory.Items, item, valuable: item.Quality == ItemQuality.Magic);
 
-    private bool LeavesToSell(Inventory inventory)
+    private bool LeavesToSell(Item item, Inventory inventory)
     {
-        var why = Hunt?.WhyNoMagic((w, h) => InventoryRoom.FitsKeepingReserve(inventory.Items, w, h));
+        var why = Hunt?.WhyNoMagic(InventoryRoom.FitsFind(inventory.Items, item, valuable: true));
         if (Hunt is null || why is null)
             return false;
         if (!Hunt.SaidNoMagic && Logger is { } logger)
@@ -177,7 +180,7 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
             _saidRich = true;
             return PickupDecision.Leave;
         }
-        if (Hunt is { On: true } && Wishes?.For(item) is null && OnlySells(item, player, equipped) && LeavesToSell(inventory))
+        if (Hunt is { On: true } && Wishes?.For(item) is null && OnlySells(item, player, equipped) && LeavesToSell(item, inventory))
             return PickupDecision.Leave;
         // (Gold farming: plain weapons and armour too, they sell.)
         if (noPotions && item.Quality is ItemQuality.Normal or ItemQuality.Superior && _items.SlotOf(item) != GearSlot.None
