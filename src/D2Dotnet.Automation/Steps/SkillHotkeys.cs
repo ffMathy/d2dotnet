@@ -92,7 +92,7 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
             return 0;
 
         // Binding a skill to a key takes it off its old key, so probing the icons undoes earlier bindings: each skill
-        // goes back to the slot it had, the new ones to slots that have a key and no skill (the last of those probes).
+        // goes back to the slot it had, the new ones to slots that have a key and no skill.
         var slotOf = new Dictionary<SkillId, int>();
         for (var i = 0; i < keys.Skills.Count; i++)
         {
@@ -103,11 +103,12 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
         // Free: a slot with a key and no wanted skill (an earlier probe leaves a stray skill such as Attack in it).
         var free = Enumerable.Range(0, keys.Skills.Count)
             .Where(i => !had.Contains(keys.Skills[i].Skill) && keys.Skills[i].Keys.VirtualKey() is not null).ToList();
-        // (One free slot is kept back for the probes.) With none left, one earlier in the list takes the slot of the last one
+        // (Every one of them: one was kept back for the probes of the skill selection, which are no more, and Iron Maiden went without a
+        // key beside a free one once Bone Spear had its point: no curse on Duriel in six rounds, run3911 11:14:30, 23 December 2026.) With none left, one earlier in the list takes the slot of the last one
         // later in it that has one: Teleport the key of a skill of one point, never the other way round.
         foreach (var skill in had.Where(s => !slotOf.ContainsKey(s)).ToList())
         {
-            if (free.Count > 1)
+            if (free.Count > 0)
             {
                 slotOf[skill] = free[0];
                 free.RemoveAt(0);

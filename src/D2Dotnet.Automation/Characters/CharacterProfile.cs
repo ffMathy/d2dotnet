@@ -545,12 +545,12 @@ public sealed record CharacterProfile
 
     /// <summary>
     /// Every skill the build casts, to bind to keys: its attacks (of every phase), buffs, fight buffs (stage 48), summons and
-    /// auras, then the one cast at corpses and those its immunity fallback casts (stage 45: none for the builds before it).
+    /// auras, then the one cast at corpses, the curse for a boss and those its immunity fallback casts (stage 45: none for the builds before it).
     /// </summary>
     public IEnumerable<SkillId> SkillsToBind() =>
         Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(FightBuffs.Select(b => b.Skill))
             .Concat(Summons.SelectMany(s => s.AllSkills))
-            .Concat(Auras).Concat(CorpseFollowUp is { } corpse ? [corpse] : []).Concat(Immunity.Skills)
-            .Concat(BossCurse is { } bossCurse ? [bossCurse.Skill] : [])
+            .Concat(Auras).Concat(CorpseFollowUp is { } corpse ? [corpse] : [])
+            .Concat(BossCurse is { } bossCurse ? [bossCurse.Skill] : []).Concat(Immunity.Skills)
             .Concat(LifeShare is { } share ? [share] : []).Distinct();
 }

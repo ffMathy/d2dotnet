@@ -84,7 +84,7 @@ public sealed class WarCryBarbProfileTests
             SkillTableAttack.SkillsToBind(Barb, [SkillId.Teleport, SkillId.Leap]));
         // The other builds' lists as before (Leap, which they do not have, is skipped when the keys are bound).
         Assert.Equal(
-            [SkillId.TomeOfTownPortal, SkillId.BoneSpear, SkillId.Teeth, SkillId.BoneArmor, SkillId.ClayGolem, SkillId.CorpseExplosion, SkillId.AmplifyDamage, SkillId.IronMaiden],
+            [SkillId.TomeOfTownPortal, SkillId.BoneSpear, SkillId.Teeth, SkillId.BoneArmor, SkillId.ClayGolem, SkillId.CorpseExplosion, SkillId.IronMaiden, SkillId.AmplifyDamage],
             SkillTableAttack.SkillsToBind(Profiles.BoneNecro, []));
     }
 
