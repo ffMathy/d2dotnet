@@ -275,7 +275,7 @@ public static partial class AutomationServiceCollectionExtensions
             {
                 Steps = sp.Get<StepScope>(), Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null },
             new ForCombatKinds(new AvoidRetaliation(monsters, walking, reporter, sp.Log<AvoidRetaliation>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
-            new PressingAttacker(monsters, attack, clock),
+            new PressingAttacker(monsters, attack, clock) { Profiles = profiles },
             new ForCombatKinds(new ToTheRaiser(monsters, raisers, attack, movement, reporter, sp.Log<ToTheRaiser>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
             new DoorOnLine(sp.Get<GameReader>(), sp.Get<DoorService>()) { Steps = sp.Get<StepScope>() },
             new LetThemRun(sp.Get<Runaways>(), sp.Get<MonsterMotionTracker>(), profiles) { Boss = c => sp.Get<GameDatabase>().Monsters.Find(c)?.IsBoss == true },

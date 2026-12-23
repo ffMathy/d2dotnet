@@ -502,3 +502,5 @@ D2Dotnet.Automation.Movement.WalkMobility.ClearTheWay.init -> void
 const D2Dotnet.Automation.Combat.HammerPositioning.HitWithin = 1 -> double
 static D2Dotnet.Automation.Combat.HammerPositioning.FirstTurn.get -> System.Collections.Immutable.ImmutableArray<D2Dotnet.Point>
 static D2Dotnet.Automation.Combat.HammerPositioning.IsNear(D2Dotnet.Point from, D2Dotnet.Point target, D2Dotnet.Maps.MapGrid! grid) -> bool
+D2Dotnet.Automation.Combat.PressingAttacker.Profiles.get -> D2Dotnet.Automation.Characters.ICharacterProfileProvider?
+D2Dotnet.Automation.Combat.PressingAttacker.Profiles.init -> void

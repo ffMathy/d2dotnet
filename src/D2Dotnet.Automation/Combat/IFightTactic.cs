@@ -102,6 +102,9 @@ public sealed class FightSession
     /// <summary>The one in range a tactic ends the fight for ("another in range"), for the fight to turn to; null: none told.</summary>
     internal Monster? Another { get; set; }
 
+    /// <summary>Those beside them the fight was handed over to from this one (PressingAttacker): each once.</summary>
+    internal HashSet<UnitId> HandedOverTo { get; } = [];
+
     /// <summary>Where <see cref="KillFirst"/> is asked (the fight's monster queries); null: 0.</summary>
     public Func<int>? KillFirstOf { get; init; }
 

@@ -76,6 +76,26 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(2, new Point(102, 100))))));
     }
 
+    // (29 hammers past the one beside them, a Horadrim Ancient further off the target: run3960 22:55:13, 23 December 2026.)
+    [Fact]
+    public async Task The_fight_turns_once_to_one_beside_them_the_hammers_would_pass_by()
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var attack = new KeptAttack();
+        var tactic = new PressingAttacker(f.Monsters, attack, f.Clock) { Profiles = hammers };
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        var target = Foe(1, new Point(x + 10, y));
+        f.World.Monsters.AddRange([target, Foe(2, new Point(x + 2, y))]);
+        var context = f.Context(target);
+        Assert.Equal(TacticVerdict.End, (await tactic.TryAsync(context)).Verdict);
+        Assert.Equal(new UnitId(2), context.Session.Another?.Id);
+        Assert.Empty(attack.Attacks);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        Assert.Equal(["attack 2"], attack.Attacks);
+    }
+
     // (Diablo's Bone Prison: run3877 22:03:18, 22 December 2026.)
     [Fact]
     public async Task Shut_in_by_a_bone_prison_its_nearest_piece_is_broken_and_none_of_it_is_an_enemy()

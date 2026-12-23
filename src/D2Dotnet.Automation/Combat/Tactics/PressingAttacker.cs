@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Combat;
@@ -8,6 +9,8 @@ namespace D2Dotnet.Automation.Combat;
 /// <summary>Hit at arm's length by another while the target is further: the one beside them first.</summary>
 public sealed class PressingAttacker : IFightTactic
 {
+    private static readonly HammerPositioning Hammers = new();
+
     private readonly MonsterQueries _monsters;
     private readonly IAttackStrategy _attack;
     private readonly TimeProvider _time;
@@ -24,6 +27,9 @@ public sealed class PressingAttacker : IFightTactic
         (_monsters, _attack, _time) = (monsters, attack, clock.Time);
     }
 
+    /// <summary>Their style: hammers that would pass by the one beside them are not cast from there, the fight turns to it (null: always cast).</summary>
+    public ICharacterProfileProvider? Profiles { get; init; }
+
     /// <inheritdoc/>
     public int Order => 900;
 
@@ -38,6 +44,16 @@ public sealed class PressingAttacker : IFightTactic
         if (player.Position.DistanceTo(monster.Position) > 3
             && _monsters.Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id && !_monsters.IsImmune(player, m)) is { } pressing)
         {
+            // One the hammers pass by from here becomes the target, for the step onto their way (MoveIntoReach): cast where the character stood
+            // for a Horadrim Ancient further off, 29 of them hit nothing in 30 s; run3960 22:55:13-22:55:43, 23 December 2026. Once each: one that
+            // cannot be stepped round is cast at all the same.
+            if (Profiles?.For(player).Style.Kind == CombatKind.Stationary && !Hammers.HasShot(player, pressing, context.Grid)
+                && session.HandedOverTo.Add(pressing.Id))
+            {
+                session.Another = pressing;
+                return TacticResult.End("another in range");
+            }
+
             session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
             await _attack.AttackAsync(player, pressing, cancellationToken: cancellationToken).ConfigureAwait(false);
             session.Attacks++;
