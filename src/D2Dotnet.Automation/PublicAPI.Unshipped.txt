@@ -416,3 +416,7 @@ D2Dotnet.Automation.Combat.LineOfSight.Profiles.get -> D2Dotnet.Automation.Chara
 D2Dotnet.Automation.Combat.LineOfSight.Profiles.init -> void
 D2Dotnet.Automation.Combat.LineOfSight.Selector.get -> D2Dotnet.Automation.Combat.SummonersFirstSelector?
 D2Dotnet.Automation.Combat.LineOfSight.Selector.init -> void
+D2Dotnet.Automation.Combat.BossKite.Portal.get -> System.Func<D2Dotnet.AreaId, D2Dotnet.Point?>?
+D2Dotnet.Automation.Combat.BossKite.Portal.init -> void
+D2Dotnet.Automation.Combat.DiabloBeamDodge.Portal.get -> System.Func<D2Dotnet.AreaId, D2Dotnet.Point?>?
+D2Dotnet.Automation.Combat.DiabloBeamDodge.Portal.init -> void

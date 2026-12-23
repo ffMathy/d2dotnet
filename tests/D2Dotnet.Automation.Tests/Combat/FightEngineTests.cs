@@ -313,6 +313,23 @@ public sealed partial class FightEngineTests
             Assert.Equal(TacticResult.Handled, await tactic.TryAsync(held));
     }
 
+    // (Diablo, and the portal 1.7 s away when it was wanted: run3924 15:09:13, 23 December 2026.)
+    [Fact]
+    public async Task On_foot_the_step_away_from_a_boss_goes_beside_their_own_portal_when_it_is_clear()
+    {
+        var f = new Fixture();
+        f.Movement.Blink = false;
+        var boss = Foe(1, new Point(105, 100), type: MonsterType.Unique);
+        f.World.Monsters.Add(boss);
+        var home = new Point(100, 118);
+        await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines) { Portal = _ => home }.TryAsync(f.Context(boss));
+        Assert.True(f.Movement.Moves[^1].To.DistanceTo(home) <= BossKite.BesidePortal);
+        // The boss beside the portal: away from it as without one.
+        var beside = new Point(104, 100);
+        await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines) { Portal = _ => beside }.TryAsync(f.Context(boss));
+        Assert.True(f.Movement.Moves[^1].To.DistanceTo(boss.Position) >= 11);
+    }
+
     // (Izual at arm's length for 103 s, run3869, 22 December 2026: their build's reach was too short for the rule.)
     [Fact]
     public async Task A_Druid_who_casts_Fissure_or_Tornado_steps_back_from_a_boss_too()

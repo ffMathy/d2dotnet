@@ -57,6 +57,14 @@ public sealed class BossKite : IFightTactic
     // from, and then came back to swing; run3894 07:55:44, 07:56:10 and 07:56:22, 23 December 2026.)
     public Func<MainPlayer, bool>? Dry { get; init; }
 
+    /// <summary>Where their own town portal stands here (null: none known): on foot, a spot beside it goes before any other.</summary>
+    // (Osmund stepped from Diablo to a spot 20 from their portal, and with 55 % left it was 1.7 s away: 39 % on the way, out of the game with
+    // three seals open, run3924 15:09:13, 23 December 2026.)
+    public Func<AreaId, Point?>? Portal { get; init; }
+
+    /// <summary>How near a spot is beside the portal: a second's run.</summary>
+    internal const int BesidePortal = 9;
+
     // The walks away a boss may come along on, no two casts thrown between, before the character stands and casts for the rest of the fight.
     private const int MostFollowed = 2;
 
@@ -94,7 +102,12 @@ public sealed class BossKite : IFightTactic
             && (Dry?.Invoke(player) != true || bosses.Any(b => Survival.DefaultSurvivalPolicy.ActBosses.Contains(b.Class)))
             && _monsters.Enemies(player.Position, 30).ToList() is var all
             && context.Grid is var grid
-            && (grid.FindPathTo(player.Position, p => all.All(m => p.DistanceTo(m.Position) >= (bosses.FirstOrDefault(b => b.Id == m.Id) is { } b ? Keep(b) : 6))
+            && (canHop ? null : Portal?.Invoke(player.Area)) is var portal
+            && ((portal is { } home
+                    ? grid.FindPathTo(player.Position, p => p.DistanceTo(home) <= BesidePortal && ClearOfAll(p, all, bosses, Keep)
+                        && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 30)
+                    : null)
+                ?? grid.FindPathTo(player.Position, p => ClearOfAll(p, all, bosses, Keep)
                     && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 24)
                 ?? grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= Keep(b)), maxLength: 30)) is { Count: > 1 } escape)
         {
@@ -138,4 +151,8 @@ public sealed class BossKite : IFightTactic
 
         return TacticResult.Pass;
     }
+
+    // Off each boss as far as it is to be kept, and six off the others.
+    private static bool ClearOfAll(Point p, List<Monster> all, List<Monster> bosses, Func<Monster, double> keep) =>
+        all.All(m => p.DistanceTo(m.Position) >= (bosses.FirstOrDefault(b => b.Id == m.Id) is { } b ? keep(b) : 6));
 }

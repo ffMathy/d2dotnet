@@ -262,8 +262,11 @@ public static partial class AutomationServiceCollectionExtensions
             // Brakka, a Barbarian, left the Den of Evil three times over Corpsefire, run3651 18:55:04, 19 December 2026.)
             new ForCombatKinds(new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>(), sp.Get<TeleportPlanner>())
             {
-                Dry = p => profiles.For(p).Style.SwingsWithoutSkills(sp.Get<IActMap>().KnownAct?.Difficulty) && sp.Get<SkillMana>().CastsLeft(p) <= 1, Steps = sp.Get<StepScope>(), Walked = sp.Get<WalkedGround>() }, profiles, ForCombatKinds.RangedKinds),
-            new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>()) { Steps = sp.Get<StepScope>() },
+                Dry = p => profiles.For(p).Style.SwingsWithoutSkills(sp.Get<IActMap>().KnownAct?.Difficulty) && sp.Get<SkillMana>().CastsLeft(p) <= 1, Steps = sp.Get<StepScope>(), Walked = sp.Get<WalkedGround>(),
+                Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null }, profiles, ForCombatKinds.RangedKinds),
+            new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>())
+            {
+                Steps = sp.Get<StepScope>(), Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null },
             new ForCombatKinds(new AvoidRetaliation(monsters, walking, reporter, sp.Log<AvoidRetaliation>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
             new PressingAttacker(monsters, attack, clock),
             new ForCombatKinds(new ToTheRaiser(monsters, raisers, attack, movement, reporter, sp.Log<ToTheRaiser>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),

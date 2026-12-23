@@ -53,6 +53,9 @@ public sealed class DiabloBeamDodge : IFightTactic
         _logger = logger ?? NullLogger.Instance;
     }
 
+    /// <summary>Where their own town portal stands here (null: none known): on foot, a spot beside it goes before any other.</summary>
+    public Func<AreaId, Point?>? Portal { get; init; }
+
     /// <inheritdoc/>
     public int Order => 700;
 
@@ -78,6 +81,10 @@ public sealed class DiabloBeamDodge : IFightTactic
         var aSide = blink ? 22 : 10;
         // (On foot only for one who shoots from 14 or more, as the spots aside are: a melee build fights them at their side.)
         var farthest = blink ? 24 : Math.Min(24, context.Reach);
+        // Off the line from Diablo to them, in range with a clear shot, and out of the fire.
+        bool OffTheLine(Point p, Maps.MapGrid ground, IReadOnlyList<Point> burning) => HazardService.FromRay(monster.Position, player.Position, p) >= 6
+            && p.DistanceTo(monster.Position) >= 14 && p.DistanceTo(monster.Position) <= farthest && p.DistanceTo(player.Position) <= aSide
+            && !HazardService.InFire(p, burning) && ground.IsLineClear(p, monster.Position, RangedPositioning.MissileHalfWidth);
         if (monster.Class == MonsterId.Diablo && (blink || context.Reach >= 14) && session.BeamDodges < 30 && Now() - session.LastBeamDodge > TimeSpan.FromSeconds(1)
             && player.Position.DistanceTo(monster.Position) <= 40
             && _vitals.Seen.Where(l => Now() - l.At <= TimeSpan.FromMilliseconds(1000)).Select(l => l.Life)
@@ -85,9 +92,9 @@ public sealed class DiabloBeamDodge : IFightTactic
             && context.Grid is var grid
             // (Read once: asked for each spot of the search, it read all the game's missiles again for every one.)
             && _hazards.GroundFire() is var fire
-            && grid.FindPathTo(player.Position, p => HazardService.FromRay(monster.Position, player.Position, p) >= 6
-                && p.DistanceTo(monster.Position) >= 14 && p.DistanceTo(monster.Position) <= farthest && p.DistanceTo(player.Position) <= aSide
-                && !HazardService.InFire(p, fire) && grid.IsLineClear(p, monster.Position, RangedPositioning.MissileHalfWidth), maxLength: 40) is { Count: > 1 } aside)
+            && (blink ? null : Portal?.Invoke(player.Area)) is var portal
+            && ((portal is { } home ? grid.FindPathTo(player.Position, p => p.DistanceTo(home) <= BossKite.BesidePortal && OffTheLine(p, grid, fire), maxLength: 20) : null)
+                ?? grid.FindPathTo(player.Position, p => OffTheLine(p, grid, fire), maxLength: 40)) is { Count: > 1 } aside)
         {
             session.BeamDodges++;
             session.LastBeamDodge = Now();

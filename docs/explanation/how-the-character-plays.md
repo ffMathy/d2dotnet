@@ -244,6 +244,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   when one stands near, or opens one where the character waits, so that running from the pack is a trip to town and back in the same
   game, the seals still open. A Necromancer with Corpse Explosion waits behind the guards already killed there, so that the pack
   walks over their corpses and the first blast needs no new kill.
+- **A boss fought on foot**: stepping away from a boss, or out of Diablo's lightning, the character goes to a spot beside their own town
+  portal when one is clear, so that the way home is a second's run when it is needed.
 
 ## What the character wears and keeps
 

@@ -56,12 +56,16 @@ public static partial class Profiles
             // Teeth from 2 (the Den of Evil's point too: a point Clay Golem cannot take before 6 goes on to Teeth), Clay
             // Golem at 6, Teeth again to 10, Amplify Damage at 11, Iron Maiden at 12, Teeth at 13, Bone Armor at 14, Bone
             // Wall with Radament's point and 15 and 16, Corpse Explosion at 17, Bone Spear from 18 to 20, then Corpse
-            // Explosion with Izual's points and from 21.
+            // Explosion with Izual's points and from 21 to 8 (a blast 7 and a half steps wide catches a pack), and from there Bone
+            // Spear first: a lone boss leaves no corpses, and each point is a seventh more of what a spear does to it. (With three
+            // points Osmund took 7 % off Diablo with five spears, run3924 15:09, 23 December 2026; Maxroll's guide: act bosses are
+            // killed with Bone Spear.)
             Skills:
             [
                 new(SkillId.Teeth, 4), new(SkillId.ClayGolem, 1), new(SkillId.Teeth, 9), new(SkillId.AmplifyDamage, 1),
                 new(SkillId.IronMaiden, 1), new(SkillId.Teeth, 10), new(SkillId.BoneArmor, 1), new(SkillId.BoneWall, 3),
-                new(SkillId.CorpseExplosion, 1), new(SkillId.BoneSpear, 3), new(SkillId.CorpseExplosion, 20),
+                new(SkillId.CorpseExplosion, 1), new(SkillId.BoneSpear, 3), new(SkillId.CorpseExplosion, 8),
+                new(SkillId.BoneSpear, 20), new(SkillId.CorpseExplosion, 20),
             ])
         {
             // At 26, on reaching Nightmare: the Den of Evil's reset (Nightmare's Akara).
