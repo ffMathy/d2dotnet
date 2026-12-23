@@ -263,7 +263,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
             {
                 var clickedAt = Now();
                 var deadline = clickedAt.AddSeconds(4);
-                var moved = false;
+                var (moved, stood) = (false, clickedAt);
                 spoke = false;
                 // (Which panel flags came on after the click, to find the speech's: it shows no menu, and the memory
                 // was not known to tell it; 17 December 2026, Cain's "Excellent! You have a Horadric Staff" taken as a
@@ -278,11 +278,18 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                     // taken at once: one on an NPC either walks them up to them or, in reach, opens the menu within a few
                     // frames. So: the character never left the spot the click found them on, standing, for NotTakenAfter. A speech
                     // begun cannot be told from that in the game's memory, so a talk that may end on the speech
-                    // (speechIsEnough), and a walk up that ended without a menu, still give it SpeechAfter. (Was 1.2 s for
-                    // every click: 1.2 s standing at each one not taken, run2943.)
+                    // (speechIsEnough) still gives it SpeechAfter. (Was 1.2 s for every click: 1.2 s standing at each one not
+                    // taken, run2943.) After a walk up, from where the character came to stand: the menu came at most 573 ms after such a
+                    // click, the walk included, and where none came the NPC was giving their speech (Charsi's "Hi there", run3890
+                    // 06:54:52, 23 December 2026), which the next click ends.
                     var me = Player();
-                    moved |= me.Position != before.Position || !me.IsIdle;
-                    if (me.IsIdle && Now() - clickedAt > (moved || speechIsEnough ? SpeechAfter : NotTakenAfter)
+                    if (me.Position != before.Position || !me.IsIdle)
+                    {
+                        moved = true;
+                        if (!me.IsIdle)
+                            stood = Now();
+                    }
+                    if (me.IsIdle && Now() - (speechIsEnough ? clickedAt : stood) > (speechIsEnough ? SpeechAfter : NotTakenAfter)
                         && me.Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position) <= 4)
                     {
                         spoke = true;
@@ -318,7 +325,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 }
 
                 // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)
-                Log($"{npc}: clicked, but no dialog in {(Now() - clickedAt).TotalMilliseconds:F0} ms ({(spoke ? moved ? "the character walked up and stood" : "the click not taken: the character never moved" : "gave up")}); "
+                Log($"{npc}: clicked, but no dialog in {(Now() - clickedAt).TotalMilliseconds:F0} ms ({(spoke ? moved ? "the character walked up and stood: their speech, by the look of it" : "the click not taken, or their speech began: the character never moved" : "gave up")}); "
                     + $"after the walk their mode {walkedUp}, at the click {before.Mode} at {before.Position}{Came(flagsCame)}, panel flags up now: [{string.Join(", ", _reader.ReadPanelFlagsSet().Select(f => $"0x{f:X2}"))}], menus {_reader.ReadMenus()}, now {Player().Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, their mode {Player().Mode}.");
                 _proof.Proof($"{npc}-no-dialog");
             }
