@@ -460,7 +460,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(1, context.Session.LetComeFrames);
         Assert.Empty(f.Fight.Walks);
 
-        context.Session.LetComeFrames = D2Dotnet.Automation.World.GameFrames.PerSecond;
+        context.Session.LetComeFrames = D2Dotnet.Automation.World.GameFrames.PerSecond / 5;
         motion.Read([target]);
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
         Assert.Single(f.Fight.Walks);

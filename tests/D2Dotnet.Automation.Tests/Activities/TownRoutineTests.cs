@@ -323,9 +323,10 @@ public sealed class TownRoutineTests
 
         Assert.Equal("WearUpgrades", Follows("WearSetGroup"));
         Assert.Equal("CloseDialog, WearUpgrades", Follows("BuyBetterWeapon"));
-        Assert.Equal("CloseDialog, WearUpgrades", Follows("BuyMissingGear"));
-        Assert.Equal("CloseDialog, WearUpgrades, GearMercenary", Follows("InspectShops"));
-        Assert.Equal("WearUpgrades, GearMercenary", Follows("HuntBases"));
+        // (The potions bought for the cube used before the new gear needs their room.)
+        Assert.Equal("CloseDialog, CubeRejuvenations, WearUpgrades", Follows("BuyMissingGear"));
+        Assert.Equal("CloseDialog, CubeRejuvenations, WearUpgrades, GearMercenary", Follows("InspectShops"));
+        Assert.Equal("CubeRejuvenations, WearUpgrades, GearMercenary", Follows("HuntBases"));
         Assert.Equal("WearUpgrades, GearMercenary", Follows("MakeRunewords"));
         Assert.Equal("WearUpgrades, GearMercenary", Follows("CraftItems"));
         // (Within the step's reason, as the using round the if was.)

@@ -116,10 +116,11 @@ public sealed class Approach : IFightTactic
 
             // One on its way to them is in range in a moment: every step towards it is taken off the time the character has to shoot it.
             // (Dolls running at 19.5 a second were walked to, and blew up beside them: Durance of Hate, 2026-12-14.)
-            // (A second of it at the most for one who swings: they are to meet anyway, and one that circles never comes. A Ghost was let come 41
-            // times in four seconds and given up without a swing, a Devilkin the same, run3945 19:40:03 and 19:40:18, 23 December 2026.)
+            // (A fifth of a second of it at the most for one who swings: they are to meet anyway, sooner with both walking, and one that circles never
+            // comes. A Ghost was let come 41 times in four seconds and given up without a swing, a Devilkin the same, run3945 19:40:03 and 19:40:18,
+            // 23 December 2026; at a second of it, 12.6 s of one tomb were stood waiting, up to 1.8 s at a time, run3955 21:43-21:44.)
             if (Clock is not null && Motion?.ComesCloser(monster, player.Position) == true
-                && !(session.LetComeFrames >= GameFrames.PerSecond && Profiles?.For(player).Style.Kind == CombatKind.Melee))
+                && !(session.LetComeFrames >= GameFrames.PerSecond / 5 && Profiles?.For(player).Style.Kind == CombatKind.Melee))
             {
                 session.LetComeFrames++;
                 await Steps.MarkAsync($"letting {session.Said} come into range", cancellationToken).ConfigureAwait(false);

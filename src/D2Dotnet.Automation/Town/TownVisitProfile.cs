@@ -180,6 +180,11 @@ public sealed class TownVisitProfile
     private static readonly TownStep WearUpgradesStep = new(TownTaskNames.WearUpgrades);
     private static readonly TownStep GearMercenaryStep = new(TownTaskNames.GearMercenary);
 
+    // What the shops sold is put on at the stash, and room made for it there: the cube's rejuvenations made first, while the potions bought for
+    // them are still in the bag. (Parked in the stash for an armour, two of the three healing ones stayed there, and none was made with three
+    // gems at hand; run3957 22:04:16-22:04:58, 23 December 2026.)
+    private static readonly TownStep BeforeWearing = new(TownTaskNames.CubeRejuvenations);
+
     /// <summary>
     /// Everything, in TownChores.Run's order: their corpse, the quest items, identify, the stash's upgrades, repairs, the
     /// upgrades worn, the mercenary geared, the cube's runes, the treasures stashed, the belt, the mercenary hired,
@@ -227,17 +232,17 @@ public sealed class TownVisitProfile
         {
             IfChanged = [new(TownTaskNames.CloseDialog), new(TownTaskNames.TakeStashedUpgrades), GearMercenaryStep],
         },
-        new(TownTaskNames.BuyMissingGear, "empty gear slots: filled from the smith's goods") { IfChanged = [new(TownTaskNames.CloseDialog), WearUpgradesStep] },
+        new(TownTaskNames.BuyMissingGear, "empty gear slots: filled from the smith's goods") { IfChanged = [new(TownTaskNames.CloseDialog), BeforeWearing, WearUpgradesStep] },
         // (Stage 47: a bow shoots from a quiver in the other hand.)
         new(TownTaskNames.Ammunition, "their bow's arrows: a spare quiver carried, a full one in their other hand"),
         new(TownTaskNames.InspectShops, "gold to spare: the shops looked over for something better to wear")
         {
-            IfChanged = [new(TownTaskNames.CloseDialog), WearUpgradesStep, GearMercenaryStep],
+            IfChanged = [new(TownTaskNames.CloseDialog), BeforeWearing, WearUpgradesStep, GearMercenaryStep],
         },
         new(TownTaskNames.CloseDialog),
         new(TownTaskNames.HuntBases, "a runeword whose runes the character has wants a base: every town's shops looked over")
         {
-            IfChanged = [WearUpgradesStep, GearMercenaryStep],
+            IfChanged = [BeforeWearing, WearUpgradesStep, GearMercenaryStep],
         },
         // (Stage 47: the wand the look over the shops bought for their weapon swap.)
         new(TownTaskNames.WearOnSwap, "a wand whose curse breaks immunities: put on their weapon swap"),
