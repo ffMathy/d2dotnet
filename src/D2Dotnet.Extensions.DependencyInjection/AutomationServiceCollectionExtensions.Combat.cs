@@ -228,8 +228,8 @@ public static partial class AutomationServiceCollectionExtensions
         ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>())
         {
             Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>(),
-            // (A twentieth of their life gone within the last second.)
-            Struck = () => sp.Get<VitalsHistory>().HighestWithin(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime, TimeSpan.FromSeconds(1), 0) - (sp.Get<HeartbeatPlayer>().Player().LifePercent ?? 100) >= 5,
+            // (Just back through their portal; or a twentieth of their life gone within the last second.)
+            AtOnce = () => sp.Get<D2Dotnet.Automation.Town.TownPortalService>().SinceArrival < TimeSpan.FromSeconds(3) || sp.Get<VitalsHistory>().HighestWithin(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime, TimeSpan.FromSeconds(1), 0) - (sp.Get<HeartbeatPlayer>().Player().LifePercent ?? 100) >= 5,
         });
         services.TryAddRole<IBossFight, BossFighter>();
         // The one summon at the boss, the fight's tactic and the first thing done at a portal beside one (its last cast counts for both).

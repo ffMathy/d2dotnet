@@ -326,6 +326,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         return _roles.Hazards.DodgeLightningAsync(here, boss, cancellationToken);
     }
 
+    /// <summary>How long ago the character last came out of their town portal in the field; null: never yet.</summary>
+    public TimeSpan? SinceArrival => _arrivedAt is { } at ? Now() - at : null;
+
+    private DateTime? _arrivedAt;
+
     /// <summary>Whether <paramref name="player"/> is shut in by a Bone Prison with no teleport out of it: no step aside, nor to a portal beyond its bars.</summary>
     /// <param name="player">Them.</param>
     public bool ShutIn(MainPlayer player)
@@ -691,6 +696,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// </summary>
     public Task ClearOfPortalArrivalAsync(CancellationToken cancellationToken = default)
     {
+        _arrivedAt = Now();
         // (Which boss waited at the portal, for the next way back: BackWorkAsync.)
         var player = Player();
         var waits = _roles.Monsters.Enemies(player.Position, _options.BossRange).FirstOrDefault(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique);

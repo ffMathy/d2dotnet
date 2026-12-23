@@ -805,10 +805,10 @@ public sealed partial class FightEngineTests
         Assert.Equal<IBossTactic>([portal, plain], fighter.Tactics);
         Assert.True((await fighter.FightAsync(m => m.Class == MonsterId.Andariel, "Andariel")));
         Assert.Equal(["plain"], asked);
-        // Ready first, unless the character is struck already.
+        // Ready first, unless the fight is on already.
         var readied = new Readied();
-        foreach (var struck in new[] { false, true })
-            Assert.True(await new BossFighter(f.Roles.Heart, [plain], readied) { Struck = () => struck }.FightAsync(m => m.Class == MonsterId.Andariel, "Andariel"));
+        foreach (var atOnce in new[] { false, true })
+            Assert.True(await new BossFighter(f.Roles.Heart, [plain], readied) { AtOnce = () => atOnce }.FightAsync(m => m.Class == MonsterId.Andariel, "Andariel"));
         Assert.Equal(1, readied.Times);
         // In an act boss's level, the town portal first.
         var real = new PortalFirstBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, Uninitialized<TownPortalService>(),

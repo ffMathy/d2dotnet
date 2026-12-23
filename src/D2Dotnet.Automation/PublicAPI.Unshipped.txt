@@ -429,5 +429,6 @@ D2Dotnet.Automation.Town.TownPortalService.OwnPortalWithinBars(D2Dotnet.Game.Mai
 D2Dotnet.Automation.Town.TownPortalService.OpenWithinBarsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Combat.SkillCast.Character.get -> System.Func<D2Dotnet.Game.MainPlayer!>?
 D2Dotnet.Automation.Combat.SkillCast.Character.init -> void
-D2Dotnet.Automation.Combat.BossFighter.Struck.get -> System.Func<bool>?
-D2Dotnet.Automation.Combat.BossFighter.Struck.init -> void
+D2Dotnet.Automation.Combat.BossFighter.AtOnce.get -> System.Func<bool>?
+D2Dotnet.Automation.Combat.BossFighter.AtOnce.init -> void
+D2Dotnet.Automation.Town.TownPortalService.SinceArrival.get -> System.TimeSpan?
