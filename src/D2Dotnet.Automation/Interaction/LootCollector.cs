@@ -349,8 +349,13 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // stopped; run3784, 14:53-14:58, 21 December 2026. An item not reached is left below, like one not picked.)
             var wanted = QuestItems.Contains(item.Class) || item.IsQuestItem;
             // (Nearer by the way there, not as the crow flies: on the way round a wall the character comes no nearer in a straight line, and a
-            // Diamond was given up 4 s into the walk to it, run3883 23:48:39, 22 December 2026. The way too long for what lies there is not begun.)
-            var way = _grid.GridHere().FindPathTo(player.Position, p => p.DistanceTo(item.Position) <= 2, maxLength: LongestWayTo(player.Position.DistanceTo(item.Position)));
+            // Diamond was given up 4 s into the walk to it, run3883 23:48:39, 22 December 2026. Found anew each second from where the character
+            // is, not measured along the first one: the walk may go another way, and where a way bends round a wall the point of it nearest to the
+            // character can lie across the wall, so that they seemed nearer than they were ever after; two scrolls and two heaps of gold were
+            // left 4 s into walks that went well, run3918 13:35:23, run3921 14:03:50, 23 December 2026. The way too long for what lies there
+            // is not begun.)
+            IReadOnlyList<Point>? WayFrom(Point from) => _grid.GridHere().FindPathTo(from, p => p.DistanceTo(item.Position) <= 2, maxLength: LongestWayTo(player.Position.DistanceTo(item.Position)));
+            var way = WayFrom(player.Position);
             if (way is null && !wanted)
             {
                 _unreachableItems.Add(item.Id);
@@ -358,30 +363,16 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 return true;
             }
 
-            double Left(Point from)
-            {
-                if (way is null)
-                    return from.DistanceTo(item.Position);
-                var on = way.Select((p, i) => (Off: p.DistanceTo(from), i)).Min();
-                return way.Count - 1 - on.i + on.Off;
-            }
-
-            var (nearest, since) = (Left(player.Position), Now());
+            double Left(Point from) => way is null ? from.DistanceTo(item.Position) : WayFrom(from)?.Count - 1 ?? double.PositiveInfinity;
+            var (nearest, since, measured) = (Left(player.Position), Now(), Now());
             bool NoNearer()
             {
+                if (Now() - measured < TimeSpan.FromSeconds(1))
+                    return false;
+                measured = Now();
                 var now = Left(Player().Position);
                 if (now < nearest - 1)
                     (nearest, since) = (now, Now());
-                // (Before it is given up, the way is found anew from where the character is: the walk may go another way than the one measured
-                // along, round a hydra or a wall, and two scrolls were given up 4 s into it, run3918 13:35:23, 13:39:49, 23 December 2026.)
-                if (Now() - since > NoNearerFor && way is not null
-                    && _grid.GridHere().FindPathTo(Player().Position, p => p.DistanceTo(item.Position) <= 2, maxLength: (float)nearest * 1.5f) is { } anew
-                    && anew.Count - 1 < nearest - 1)
-                {
-                    way = anew;
-                    (nearest, since) = (anew.Count - 1, Now());
-                }
-
                 return Now() - since > NoNearerFor;
             }
             await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), item.Position, ArriveWithin: 2, Fight: false,
@@ -390,7 +381,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             if (Player().Position.DistanceTo(item.Position) > 3 && Now() - since > NoNearerFor && !wanted)
             {
                 _unreachableItems.Add(item.Id);
-                _proof.Failure($"Could not reach the {item.Class} at {item.Position}: no nearer to it for {NoNearerFor.TotalSeconds:F0} s. Left lying.");
+                _proof.Failure($"Could not reach the {item.Class} at {item.Position}: no nearer to it for {NoNearerFor.TotalSeconds:F0} s, {Left(Player().Position):F0} steps left at {Player().Position}, {nearest:F0} at the least. Left lying.");
                 return true;
             }
         }
