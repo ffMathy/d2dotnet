@@ -140,7 +140,12 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         _reader.ReadMonsters().Any(m => m.IsMercenary) || _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary);
 
     int IRestockPlan.SpareMana => Profile().Belt.SpareMana
-        + (UsesMana(_player.Player().Class) ? SmallPoolSpares() + (TinyPool() ? DrySpares(PotionType.Mana) : 0) : 0);
+        + (UsesMana(_player.Player().Class) ? SmallPoolSpares() + (TinyPool() ? DrySpares(PotionType.Mana) : SecondDryColumn()) : 0);
+
+    // Dry of mana twice in the last hour with a column more already: a second one, where the bag has the room (the first is in
+    // SmallPoolSpares). (Osmund's 192 mana and ten Greater Mana Potions lasted five minutes of the River of Flame and the Chaos Sanctuary:
+    // to town for mana at 14:00, 14:11 and 14:16, a minute each, with 60,000 gold; run3920 and run3921, 23 December 2026.)
+    private int SecondDryColumn() => RanDryLately?.Invoke(PotionType.Mana) >= 2 ? SmallPoolSpareMana : 0;
 
     /// <summary>
     /// The mana potions a build that lives on mana carries in the inventory besides its belt while their mana is under

@@ -404,6 +404,10 @@ public sealed class TownServicesTests
                 RanDryLately = kind => after.RanDryLately(kind, at.AddMinutes(5)), CastsOfAFullPool = _ => 9,
             };
             Assert.Equal((12, 8), (costly.SpareMana, costly.MinimumSpareMana));
+
+            // Dry twice: a second column where the bag has room.
+            after.RanDry(PotionType.Mana, at.AddMinutes(4));
+            Assert.Equal((12, 8), (plan.SpareMana, plan.MinimumSpareMana));
         }
         finally
         {
