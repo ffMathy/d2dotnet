@@ -350,3 +350,7 @@ D2Dotnet.Automation.Combat.BossKite.Dry.get -> System.Func<D2Dotnet.Game.MainPla
 D2Dotnet.Automation.Combat.BossKite.Dry.init -> void
 D2Dotnet.Automation.Quests.QuestServices.PickUpQuestItemAsync(D2Dotnet.ItemId item, int range = 15, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 const D2Dotnet.Automation.Town.ProfileRestockPlan.TinyPoolMana = 60 -> int
+const D2Dotnet.Automation.Combat.ProfileSummons.LeftBehind = 25 -> int
+D2Dotnet.Automation.Combat.ProfileSummons.Time.get -> System.TimeProvider?
+D2Dotnet.Automation.Combat.ProfileSummons.Time.init -> void
+static D2Dotnet.Automation.Combat.ProfileSummons.ComesWithin.get -> System.TimeSpan

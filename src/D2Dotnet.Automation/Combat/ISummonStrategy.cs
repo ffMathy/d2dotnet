@@ -111,6 +111,54 @@ public sealed class ProfileSummons : ISummonStrategy
             .ToList();
     }
 
+    /// <summary>The time, for how long one left behind is taken for coming after them; null: it counts as gone at once.</summary>
+    public TimeProvider? Time { get; init; }
+
+    /// <summary>From how far off (subtiles) a summon that is not read any more was left behind, not killed: about the edge of the window.</summary>
+    public const int LeftBehind = 25;
+
+    /// <summary>
+    /// How long one left behind is taken for coming: a cap, for one that cannot (shut in behind a door). The game brings a pet to its
+    /// owner by itself, on foot and from too far off by a jump, and says nowhere when.
+    /// </summary>
+    public static TimeSpan ComesWithin { get; } = TimeSpan.FromSeconds(20);
+
+    private readonly Dictionary<UnitId, (MonsterId Class, AreaId Area, double Away, DateTimeOffset At)> _seen = [];
+
+    /// <summary>
+    /// How many of <paramref name="spec"/>'s units are alive but behind them, on the way back: read beyond <see cref="CountRadius"/>, or read
+    /// no more since they were last seen alive at least <see cref="LeftBehind"/> away, within <see cref="ComesWithin"/>.
+    /// </summary>
+    // (A Clay Golem walks slower than the character runs. Osmund cast theirs again three times in 13 s with the old one alive on the
+    // screen's edge, 15 of their 55 mana each time, and met the packs without; run3895 08:04:18-08:04:31, 23 December 2026.)
+    private int Behind(SummonSpec spec, MainPlayer player, IReadOnlyList<Monster> monsters)
+    {
+        if (Time?.GetUtcNow() is not { } now)
+            return 0;
+        foreach (var pet in monsters.Where(m => m.IsPet))
+        {
+            if (pet.GetStat(StatId.Life) > 0)
+                _seen[pet.Id] = (pet.Class, player.Area, pet.Position.DistanceTo(player.Position), now);
+            else
+                _seen.Remove(pet.Id);
+        }
+
+        foreach (var gone in _seen.Where(s => s.Value.Area != player.Area || now - s.Value.At > ComesWithin).Select(s => s.Key).ToList())
+            _seen.Remove(gone);
+        var read = monsters.Select(m => m.Id).ToHashSet();
+        return _seen.Count(s => spec.Units.Contains(s.Value.Class) && (read.Contains(s.Key) ? s.Value.Away > CountRadius : s.Value.Away >= LeftBehind));
+    }
+
+    // What is due now, less those on their way back (all of them at their side before a boss).
+    private List<(SummonSpec Spec, int Missing)> DueNow(CharacterProfile profile, MainPlayer player, BuffMoment moment)
+    {
+        var monsters = _reader.ReadMonsters();
+        var behind = profile.Summons.ToDictionary(s => s, s => Behind(s, player, monsters));
+        return [.. Due(profile, player, monsters, _monsters.Enemies(player.Position, QuietRadius).Any(), moment, s => CanCastNow(player, s))
+            .Select(d => d with { Missing = d.Missing - (moment == BuffMoment.BeforeBoss ? 0 : behind.Where(b => b.Key.Units.SequenceEqual(d.Spec.Units)).Sum(b => b.Value)) })
+            .Where(d => d.Missing > 0)];
+    }
+
     private bool CanCastNow(MainPlayer player, SkillId skill) => _mana.CanCast(player, skill, false) && _cast.CanSelect(player, skill);
 
     /// <inheritdoc/>
@@ -119,7 +167,7 @@ public sealed class ProfileSummons : ISummonStrategy
         ArgumentNullException.ThrowIfNull(player);
         var profile = _profile = _profiles.For(player);
         return profile.Summons.Count > 0
-               && Due(profile, player, _reader.ReadMonsters(), _monsters.Enemies(player.Position, QuietRadius).Any(), moment, s => CanCastNow(player, s)).Count > 0;
+               && DueNow(profile, player, moment).Count > 0;
     }
 
     /// <inheritdoc/>
@@ -129,8 +177,7 @@ public sealed class ProfileSummons : ISummonStrategy
         var profile = _profile = _profiles.For(player);
         if (profile.Summons.Count == 0)
             return;
-        foreach (var (spec, missing) in Due(profile, player, _reader.ReadMonsters(), _monsters.Enemies(player.Position, QuietRadius).Any(), moment,
-                     s => CanCastNow(player, s)))
+        foreach (var (spec, missing) in DueNow(profile, player, moment))
         {
             var name = SkillWords.Of(spec.Skill);
             await Steps.StepAsync($"casting {name}", async ct =>

@@ -27,6 +27,40 @@ public sealed partial class FightEngineTests
         Skills = skills.ToFrozenDictionary(s => s.Skill, s => new SkillPoints((ushort)s.Level, 0, 0)),
     };
 
+    // ---- The summons ----
+
+    // (Osmund's Clay Golem, slower than the character, cast again and again while it walked after them; run3895 08:04:18, 23 December 2026.)
+    [Fact]
+    public void A_summon_left_behind_is_not_cast_again_while_it_comes_but_one_seen_dying_beside_them_is()
+    {
+        var f = new Fixture();
+        f.Roles.Character = With(f, (SkillId.ClayGolem, 1)) with { Class = CharacterClass.Necromancer };
+        var necro = Profiles.Generic(CharacterClass.Necromancer) with { Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem] }] };
+        var summons = new ProfileSummons(f.Reader, f.Monsters, f.Roles.Heart, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+            profiles: new CharacterProfileProvider([necro])) { Time = f.Clock.Time };
+        bool Wants(BuffMoment moment = BuffMoment.Lapsed) => summons.Wants(f.Roles.Character, moment);
+        void Golem(params int[] away)
+        {
+            f.World.Monsters.Clear();
+            f.World.Monsters.AddRange(away.Select(a => Foe(7, new Point(100 + a, 100), MonsterId.ClayGolem)));
+        }
+
+        Assert.True(Wants());
+        Golem(60);
+        Assert.False(Wants()); // (walking after them)
+        Assert.True(Wants(BuffMoment.BeforeBoss)); // (at their side there)
+        Golem(30);
+        Assert.False(Wants());
+        Golem(); // (out of the game's reach of them: not dead)
+        Assert.False(Wants());
+        f.Clock.Fake.Advance(ProfileSummons.ComesWithin + TimeSpan.FromSeconds(1));
+        Assert.True(Wants());
+        Golem(5);
+        Assert.False(Wants());
+        Golem(); // (gone at their side: killed)
+        Assert.True(Wants());
+    }
+
     // ---- Static Field ----
 
     [GoldenFact]
