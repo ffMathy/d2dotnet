@@ -228,7 +228,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 await _roles.Teleport.Value.TeleportToAsync(standing.Position, quick: false, fleeing: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (await EnterTownPortalAsync(here.Area, reach: 45, openAnother: book is not null, which: null, cancellationToken).ConfigureAwait(false))
             {
-                Leave(here.Area, besetThere, null);
+                // (Where in town it stands, as for one opened anew: without it the way back was "none in sight", and Duriel was gone to
+                // by the waypoint and the tomb, 50 s each time; run3906 09:55:22-09:57:47, 23 December 2026.)
+                await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                Leave(here.Area, besetThere, Player() is { } home && home.Area == Town ? home.Position : null);
                 return true;
             }
 

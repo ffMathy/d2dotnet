@@ -128,7 +128,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   far as one hop reaches and goes straight there; on foot, within a short run. Between two steps back the character casts once:
   a step, a cast, a step. On foot, a boss that would be back beside the
   character before one cast is over (Duriel, Andariel) is not stepped back from: the character stands and casts, as every step would only
-  cost a cast. One that a golem or the mercenary holds does not follow, and is stepped back from.
+  cost a cast. One that a golem or the mercenary holds does not follow, and is stepped back from; one that comes along
+  all the same, twice with no two casts between, is stood up to.
 - **Away from a boss before it is on them**: a boss within 7, or one that would be before the character is away (the cast the character is in
   and the teleport after it), and the character goes first a few steps past its reach, never further than the character shoots from, with a
   clear shot back at it. One too fast to stay ahead of and still shoot is stepped away from only once it is within 7. On foot, one that keeps up is not walked away from, as above. A boss with no ranged attack is shot from a few steps ahead of it, as the guides fight Hephasto. This is a ranged build's way: one who fights in melee stays at the boss.

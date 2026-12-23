@@ -294,6 +294,25 @@ public sealed partial class FightEngineTests
         Assert.Equal(moves ? 1 : 0, f.Movement.Moves.Count);
     }
 
+    // (Duriel beside Osmund for a whole fight with the golem 5 off Duriel; run3906 09:54:13, 23 December 2026.)
+    [Fact]
+    public async Task A_boss_that_comes_along_on_each_walk_away_is_stood_up_to_after_two()
+    {
+        var f = new Fixture();
+        f.Movement.Blink = false;
+        var boss = Foe(1, new Point(105, 100), type: MonsterType.Unique);
+        f.World.Monsters.Add(boss);
+        var tactic = new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines);
+        var context = f.Context(boss);
+        for (var walk = 0; walk < 3; walk++)
+            Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
+        // Two casts thrown after each: it is left behind, and walked away from again.
+        var held = f.Context(boss);
+        for (var walk = 0; walk < 6; walk++, held.Session.Attacks += 2)
+            Assert.Equal(TacticResult.Handled, await tactic.TryAsync(held));
+    }
+
     // (Izual at arm's length for 103 s, run3869, 22 December 2026: their build's reach was too short for the rule.)
     [Fact]
     public async Task A_Druid_who_casts_Fissure_or_Tornado_steps_back_from_a_boss_too()

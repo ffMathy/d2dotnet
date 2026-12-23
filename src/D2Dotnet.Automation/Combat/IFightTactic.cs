@@ -178,6 +178,11 @@ public sealed class FightSession
     /// <summary>Moves away from a boss within 7.</summary>
     public int BossKites { get; set; }
 
+    // The attacks counted at the last walk away from a boss, and how often it was beside them again before two more (BossKite).
+    internal int AttacksAtBossWalk { get; set; } = -1;
+
+    internal int BossWalksFollowed { get; set; }
+
     /// <summary>Teleports off Diablo's lightning.</summary>
     public int BeamDodges { get; set; }
 

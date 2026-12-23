@@ -57,6 +57,9 @@ public sealed class BossKite : IFightTactic
     // from, and then came back to swing; run3894 07:55:44, 07:56:10 and 07:56:22, 23 December 2026.)
     public Func<MainPlayer, bool>? Dry { get; init; }
 
+    // The walks away a boss may come along on, no two casts thrown between, before the character stands and casts for the rest of the fight.
+    private const int MostFollowed = 2;
+
     /// <inheritdoc/>
     public int Order => 600;
 
@@ -86,7 +89,7 @@ public sealed class BossKite : IFightTactic
         // (Too short a reach to keep a boss 11 away and still hit it: nothing to kite to.)
         if (session.BossKites < 40 && farthest >= 11
             && _monsters.Enemies(player.Position, 30).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique
-                && player.Position.DistanceTo(m.Position) <= Reach(m) && (canHop || !_monsters.KeepsUp(m, player))).ToList() is { Count: > 0 } bosses
+                && player.Position.DistanceTo(m.Position) <= Reach(m) && (canHop || (session.BossWalksFollowed < MostFollowed && !_monsters.KeepsUp(m, player)))).ToList() is { Count: > 0 } bosses
             // (An act boss is kept off all the same: their blows kill.)
             && (Dry?.Invoke(player) != true || bosses.Any(b => Survival.DefaultSurvivalPolicy.ActBosses.Contains(b.Class)))
             && _monsters.Enemies(player.Position, 30).ToList() is var all
@@ -96,6 +99,13 @@ public sealed class BossKite : IFightTactic
                 ?? grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= Keep(b)), maxLength: 30)) is { Count: > 1 } escape)
         {
             session.BossKites++;
+            if (!canHop)
+            {
+                if (session.AttacksAtBossWalk >= 0 && session.Attacks - session.AttacksAtBossWalk < 2)
+                    session.BossWalksFollowed++;
+                session.AttacksAtBossWalk = session.Attacks;
+            }
+
             // With Teleport (Duriel outruns them, their aura slowing them): far off in one cast, 16 or more from the
             // boss with a clear line back at it, else where the walk would have gone.
             // Back where the character came from first, clear of the others too: what lies ahead is not seen yet. (2026-12-14, 09:06:39:

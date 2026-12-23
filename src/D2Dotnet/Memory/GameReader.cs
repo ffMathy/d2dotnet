@@ -62,6 +62,7 @@ public sealed partial class GameReader
         Database = database ?? throw new ArgumentNullException(nameof(database));
         // (Only when the game's monstats is there: a reader over test data has none, and every monster is killable then.)
         _unkillable = new(() => Database.GetTable("monstats") is null ? [] : Database.Monsters.Where(m => !m.Killable).Select(m => m.Id).ToFrozenSet());
+        _bosses = new(() => Database.GetTable("monstats") is null ? [] : Database.Monsters.Where(m => m.IsBoss).Select(m => m.Id).ToFrozenSet());
         Offsets = offsets;
     }
 
@@ -92,6 +93,9 @@ public sealed partial class GameReader
 
     // The monster classes the game never lets die (monstats' killable).
     private readonly Lazy<FrozenSet<MonsterId>> _unkillable;
+
+    // monstats.txt's bosses.
+    private readonly Lazy<FrozenSet<MonsterId>> _bosses;
 
     /// <summary>The offsets found in the game code.</summary>
     public GameOffsets Offsets { get; }

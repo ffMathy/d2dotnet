@@ -212,6 +212,8 @@ public sealed class TownPortalTests
         legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
         Assert.Equal(remembered ? AreaId.ChaosSanctuary : null, service.Tracker.Area);
+        // (Where in town it stands is kept too: Duriel's was not found again from the shops, run3906 09:55:22, 23 December 2026.)
+        Assert.Equal(remembered ? game.Player.Position : null, service.Tracker.CameOutAt);
     }
 
     [Theory]

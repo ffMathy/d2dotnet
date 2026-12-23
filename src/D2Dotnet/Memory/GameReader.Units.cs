@@ -311,6 +311,10 @@ public sealed partial class GameReader
                 var modBytes = Process.ReadBytes(unitData + 0x20, 10);
                 var mods = modBytes.TakeWhile(b => b != 0).Select(b => (int)b).ToArray();
                 var type = MonsterTypeOf(typeFlag);
+                // (A boss by the game's tables is one whatever its flag: Duriel, met again after a trip to town, had none, and no golem
+                // and no walk away came for a "normal" monster; run3906 09:59:02, 23 December 2026.)
+                if (type == MonsterType.Normal && _bosses.Value.Contains(monsterClass))
+                    type = MonsterType.Unique;
                 int? superUnique = type == MonsterType.SuperUnique ? Process.ReadUInt16(unitData + SuperUniqueIdOffset) : null;
                 // Dying (mode 0) or dead (12). d2go read a flag at +0x1A6, which Reign of the Warlock no longer sets for
                 // dead monsters (observed in a running game: every corpse in mode 12, the byte 0).
