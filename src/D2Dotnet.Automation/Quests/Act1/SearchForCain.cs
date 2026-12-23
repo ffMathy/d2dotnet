@@ -82,35 +82,16 @@ public sealed class SearchForCain : QuestActivity
         Log($"{Quest}: status {bot.QuestState(Quest)} ({(ushort)bot.QuestState(Quest):X4}).");
         if (bot.Player().Area != AreaId.Tristram)
         {
-            // Once the stones opened, the key is gone and the stones open again without it (in any later game).
-            // (Not again once they stayed shut without them at the quest's same state: run3809-3810, 21 December 2026, Kessra
-            // walked to the stones and clicked them at every try, 1.5 minutes each, Rakanishu's pack about them, before the
-            // tree; the stones open without the key only once the key has opened them, which changes the quest's state.)
-            var shutAt = (bot.Player().Name, bot.Difficulty, bot.QuestState(Quest));
-            if (!bot.HasItem(ItemId.ScrollOfInifuss) && !bot.HasItem(ItemId.KeyToTheCairnStones) && !StonesOpened() && _shutWithoutKey.Contains(shutAt))
+            // Once the stones opened, the key is gone and the stones open again without it (in any later game). Never opened by
+            // what is noted, the scroll comes first: only the key opens them the first time. The stones without either are the last
+            // resort, for a character whose tree gives nothing any more (in Nightmare the key was gone after a try the bot took
+            // for failed): they opened unnoticed. (The stones came first, and Osmund, at level 5 with no mana, walked into
+            // Rakanishu's pack for stones that could not open: 85 to 44 % in 2 s, and out of the game; run3894 08:00:52, 23
+            // December 2026. Kessra did it at every try, run3809-3810, 21 December.)
+            if (!bot.HasItem(ItemId.ScrollOfInifuss) && !bot.HasItem(ItemId.KeyToTheCairnStones) && !StonesOpened()
+                && !await FetchTheScroll(cancellationToken).ConfigureAwait(false))
             {
-                Log("Neither the scroll nor the key, and the Cairn Stones stayed shut without them at this state of the quest: the scroll first.");
-                await FetchTheScroll(cancellationToken).ConfigureAwait(false);
-            }
-            else if (!bot.HasItem(ItemId.ScrollOfInifuss) && !bot.HasItem(ItemId.KeyToTheCairnStones) && !StonesOpened())
-            {
-                // Neither the scroll nor its key, the stones perhaps opened before unnoticed (in Nightmare the key was
-                // gone after a try the bot took for failed, and the tree gave nothing in any later game): the stones
-                // first, the tree only when they stay shut.
-                Log("Neither the scroll nor the key: trying the Cairn Stones without them first.");
-                try
-                {
-                    await OpenThePortal(cancellationToken).ConfigureAwait(false);
-                    await FreeCain(cancellationToken).ConfigureAwait(false);
-                    return;
-                }
-                catch (AutomationStoppedException shut)
-                {
-                    _shutWithoutKey.Add(shutAt);
-                    Log($"{shut.Message} The scroll, then.");
-                }
-
-                await FetchTheScroll(cancellationToken: cancellationToken).ConfigureAwait(false);
+                Log("The Tree of Inifuss gave nothing in a new game too: the Cairn Stones without the key, perhaps opened before.");
             }
             if (bot.HasItem(ItemId.ScrollOfInifuss))
             {
@@ -125,7 +106,8 @@ public sealed class SearchForCain : QuestActivity
         await FreeCain(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task FetchTheScroll(CancellationToken cancellationToken, bool retried = false)
+    // False when the tree gives no scroll, in a new game either.
+    private async Task<bool> FetchTheScroll(CancellationToken cancellationToken, bool retried = false)
     {
         var bot = Services;
         Log("Fetching the Scroll of Inifuss from the tree in the Dark Wood.");
@@ -140,26 +122,22 @@ public sealed class SearchForCain : QuestActivity
             // The tree gives its scroll once a game (in Nightmare the scroll was gone after a try at the stones, and the
             // tree gave nothing more in that game): a new game, and the tree again.
             if (retried)
-                throw new AutomationStoppedException("Could not use the Tree of Inifuss, in a new game too.");
+                return false;
             Log("The Tree of Inifuss gave nothing (used in this game): a new game, and the tree again.");
             await Services.Acts.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            await FetchTheScroll(retried: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-            return;
+            return await FetchTheScroll(retried: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         // (The scroll falls from the tree: picked up once it lies.)
         await bot.UntilLandedAsync(cancellationToken).ConfigureAwait(false);
         await bot.PickUpAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!bot.HasItem(ItemId.ScrollOfInifuss))
             throw new AutomationStoppedException("The Scroll of Inifuss is not in the inventory.");
+        return true;
     }
 
     // The character opened the Cairn Stones once: a file per character and difficulty, as the quest status bits for it are
     // not known. (Per difficulty: in Nightmare the stones stayed shut for a key the file said was spent in Normal.)
     // (cairn-stones-<character>[-<difficulty>].txt, BotStores.QuestProgress.)
-    // The character's (outlives a game): the quest's states at which the stones were tried without the scroll or the key and
-    // stayed shut, by their name and difficulty.
-    private readonly HashSet<(string Name, Difficulty Difficulty, QuestStatus State)> _shutWithoutKey = [];
-
     private bool StonesOpened() => _progress.CairnStonesOpened(Services.Player().Name, Services.Difficulty);
 
     private void MarkStonesOpened() =>

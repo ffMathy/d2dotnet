@@ -18,9 +18,9 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **Teleportation pads**: where no walk leads to where the character is going but the level has pads (the Arcane Sanctuary's), the character
   walks to the pad nearest their goal of those the character can reach, steps on it, and looks for the way again from where it
   leaves them, a pad the character used on that walk not taken again; so a character who cannot teleport reaches Horazon's Journal.
-- **The quests**, every one of the five acts, side quests included, in each difficulty in turn. At the Cairn Stones each
-  dark stone is touched once a round, as they light only in the order on the Scroll of Inifuss; a round that lights none
-  means the stones are shut, and the character goes for the scroll. At Travincal every member of the High Council is killed, the
+- **The quests**, every one of the five acts, side quests included, in each difficulty in turn. For Cain the Scroll of
+  Inifuss comes first, as only its key opens the Cairn Stones the first time; there each dark stone is touched once a round, as
+  they light only in the order on the scroll. At Travincal every member of the High Council is killed, the
   plain Council Members as well as the three named ones, as the Blackened Temple asks; those that wandered out of sight
   are looked for round the temple.
 - **Levelling** where a minute gives them the most experience of the places safe for them: each area ranked by what its

@@ -176,7 +176,7 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
-    public async Task Search_for_Cain_without_scroll_or_key_tries_the_stones_then_the_tree_in_a_new_game()
+    public async Task Search_for_Cain_without_scroll_or_key_goes_to_the_tree_first_and_again_in_a_new_game()
     {
         var (bot, services, log) = World();
         var progress = new MemoryQuestProgress();
@@ -187,13 +187,11 @@ public sealed class Act1QuestsTests
 
         await new SearchForCain(services, progress).RunAsync(Context);
 
-        Assert.Contains("Neither the scroll nor the key: trying the Cairn Stones without them first.", log.Lines);
-        Assert.Contains("Touched the Cairn Stones, but no portal opened. The scroll, then.", log.Lines);
         Assert.Contains("The Tree of Inifuss gave nothing (used in this game): a new game, and the tree again.", log.Lines);
         Assert.Equal(2, bot.Calls.Count(c => c == "UseObject InifussTree"));
-        // Shut, the stones get one round, none lit in it and no second; with the key, one round of six.
+        // The stones are not gone to before the key is in hand: one round of six.
         Assert.DoesNotContain(log.Lines, l => l.Contains("Cairn Stones, round 2", StringComparison.Ordinal));
-        Assert.Equal(12, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
+        Assert.Equal(6, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
         Assert.Contains("NewGame", bot.Calls);
         Assert.Contains("TalkTo Akara 4", bot.Calls);
         Assert.True(bot.HasItem(ItemId.KeyToTheCairnStones));
@@ -202,7 +200,7 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
-    public async Task Search_for_Cain_stops_when_the_tree_gives_nothing_in_the_new_game_either()
+    public async Task Search_for_Cain_tries_the_stones_when_the_tree_gives_nothing_in_the_new_game_either()
     {
         var (bot, services, _) = World();
         CairnWorld(bot);
@@ -210,7 +208,9 @@ public sealed class Act1QuestsTests
 
         var stop = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await new SearchForCain(services, new MemoryQuestProgress()).RunAsync(Context));
 
-        Assert.Equal("Could not use the Tree of Inifuss, in a new game too.", stop.Message);
+        Assert.Equal("Touched the Cairn Stones, but no portal opened.", stop.Message);
+        Assert.Equal(2, bot.Calls.Count(c => c == "UseObject InifussTree"));
+        Assert.Equal(6, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
     }
 
     [Fact]

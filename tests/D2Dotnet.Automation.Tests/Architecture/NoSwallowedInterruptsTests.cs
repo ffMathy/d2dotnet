@@ -48,7 +48,6 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
         ("D2Dotnet.Automation/Session/GameEntrance.cs", "AutomationStoppedException", 1),
         ("D2Dotnet.Automation/World/Heartbeat.cs", "NotInGameException", 1), // a beat whose game ended under it: nothing left to guard // no game from the character selection (the SampleBot's until stage 69)
         ("D2Dotnet.Automation/Activities/LevellingActivity.cs", "TooDangerousException", 1), // the levelling: out by portal, the area done for this game (moved at stage 52)
-        ("D2Dotnet.Automation/Quests/Act1/SearchForCain.cs", "AutomationStoppedException", 1), // the Cairn Stones shut without the scroll: the scroll, then (moved at stage 54)
         ("D2Dotnet.Automation/Quests/Act5/TheEnd.cs", "AutomationStoppedException", 1), // out of the game through the red portal as its click was checked (moved at stage 58)
         ("D2Dotnet.Automation/Navigation/LevelExplorer.cs", "NavigationStuckException", 2),  // a room of the level, or the way back to a monster seen alive, skipped
         ("D2Dotnet.Automation/Navigation/TravelLegs.cs", "NavigationStuckException", 1),     // a town portal after a stuck leg
