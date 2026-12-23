@@ -50,6 +50,22 @@ public static class TeleportPads
             .Select(p => ((ObjectId, Point, Point)?)(p.Kind, p.At, p.Approach!.Value)).FirstOrDefault();
     }
 
+    /// <summary>
+    /// Whether the pad at <paramref name="pad"/>, clicked from <paramref name="before"/>, has carried the character to <paramref name="now"/>:
+    /// far off at once, or off the pad with no short walk back to it.
+    /// </summary>
+    // (A distance alone missed the sanctuary's nearest two, 6 apart: carried from (25447,5570) to (25447,5576), taken for a click
+    // that did nothing, and the pad walked back to over ten others, two minutes the wrong way; run3905 09:43:03, 23 December 2026.)
+    public static bool Carried(MapGrid grid, Point pad, Point before, Point now)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        return now.DistanceTo(before) > FarOff || (now.DistanceTo(pad) > OnThePad && grid.FindPath(now, before, null, ShortWalk) is null);
+    }
+
+    // Further than the step or two up to a pad; a pad clicked is stood on within so much; and a walk back no longer than this is
+    // one the character may have made themself (a blow, a step aside).
+    private const int FarOff = 8, OnThePad = 4, ShortWalk = 20;
+
     private static IEnumerable<Point> Around(Point at)
     {
         for (var dy = -2; dy <= 2; dy++)

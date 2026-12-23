@@ -184,6 +184,7 @@ const D2Dotnet.Automation.Navigation.TeleportPads.OperateFunction = 27 -> int
 const D2Dotnet.Automation.Navigation.TeleportPads.MostCrossings = 12 -> int
 static D2Dotnet.Automation.Navigation.TeleportPads.Of(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Data.GameTable<D2Dotnet.ObjectId, D2Dotnet.Data.ObjectInfo!>! objects) -> System.Collections.Generic.IReadOnlyList<(D2Dotnet.ObjectId Kind, D2Dotnet.Point At)>!
 static D2Dotnet.Automation.Navigation.TeleportPads.Choose(D2Dotnet.Maps.MapGrid! grid, System.Collections.Generic.IReadOnlyList<(D2Dotnet.ObjectId Kind, D2Dotnet.Point At)>! pads, D2Dotnet.Point from, D2Dotnet.Point target, System.Collections.Generic.IReadOnlySet<D2Dotnet.Point>! used) -> (D2Dotnet.ObjectId Kind, D2Dotnet.Point At, D2Dotnet.Point Approach)?
+static D2Dotnet.Automation.Navigation.TeleportPads.Carried(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point pad, D2Dotnet.Point before, D2Dotnet.Point now) -> bool
 D2Dotnet.Automation.Navigation.WalkSession.PadsUsed.get -> System.Collections.Generic.HashSet<D2Dotnet.Point>!
 D2Dotnet.Automation.Navigation.NavigationMemory.OnlyWayRetries.get -> System.Collections.Generic.Dictionary<(uint Seed, D2Dotnet.AreaId From, D2Dotnet.AreaId To), int>!
 const D2Dotnet.Automation.Navigation.NavigationMemory.OnlyWayRetryLimit = 3 -> int

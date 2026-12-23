@@ -325,7 +325,7 @@ public sealed partial class Walker : IWalker
         await WalkToAsync(grid, pad.Approach, 1, fight: true, what: "the teleportation pad", cancellationToken: cancellationToken).ConfigureAwait(false);
         var unit = _reader.ReadObjects().Where(o => o.Class == pad.Kind).MinBy(o => o.Position.DistanceTo(pad.At));
         var before = Player().Position;
-        bool Carried() => Player().Position.DistanceTo(before) > 8;
+        bool Carried() => TeleportPads.Carried(grid, pad.At, before, Player().Position);
         await _bus.InvokeAsync<bool>(new Interaction.UseObject(pad.Kind, Carried, unit?.Id), cancellationToken).ConfigureAwait(false);
         Log(Carried() ? $"Carried by the pad from {before} to {Player().Position}." : $"The teleportation pad at {pad.At} did not carry them.");
         return Carried() || session.PadsUsed.Count < TeleportPads.MostCrossings;
