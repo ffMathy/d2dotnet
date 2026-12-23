@@ -125,7 +125,7 @@ public sealed partial class BeltRefiller : IBeltRefill
         var inventory = _reader.ReadInventory();
         var room = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
         var potions = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && (i.IsPotion || i.IsAntidotePotion || i.IsThawingPotion)).ToList();
-        if (room <= 0 || potions.Count == 0)
+        if (potions.Count == 0)
             return 0;
 
         // Each kind up to its columns in the layout (Shop.BeltLayout), in the layout's order: a kind with more than its
@@ -168,6 +168,11 @@ public sealed partial class BeltRefiller : IBeltRefill
             inventory = _reader.ReadInventory();
             room = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
         }
+
+        // (Asked only now: a full belt returned before a column was cleared for a kind with none, and the rejuvenation just made in the cube
+        // stayed in the bag while Duriel, at 26 %, took the character from 56 to 27 % in a second and a half; run3913 12:01:43, 23 December 2026.)
+        if (room <= 0)
+            return 0;
 
         var order = new List<Item>();
         foreach (var type in layout.Distinct())
