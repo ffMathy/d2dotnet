@@ -254,7 +254,7 @@ public static partial class AutomationServiceCollectionExtensions
             new BreakOut(monsters, attack, movement, reporter, clock, sp.Log<BreakOut>())
             {
                 Steps = sp.Get<StepScope>(), WayOut = token => sp.Get<D2Dotnet.Automation.Town.TownPortalService>().OpenWithinBarsAsync(token) },
-            new LightningDodge(hazards),
+            new LightningDodge(hazards) { Profiles = profiles },
             new ForCombatKinds(new DeathNovaDodge(monsters, sp.Get<GameDatabase>().Missiles.Values, movement, reporter, sp.Log<DeathNovaDodge>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
             new FireStep(hazards),
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),

@@ -509,3 +509,5 @@ D2Dotnet.Automation.Combat.HammerPositioning.SpotToAttackFrom(D2Dotnet.Game.Main
 D2Dotnet.Automation.Combat.FightSession.BlockedSpots.get -> System.Collections.Generic.HashSet<D2Dotnet.Point>!
 const D2Dotnet.Automation.Combat.HammerPositioning.HitRange = 5 -> int
 static D2Dotnet.Automation.Combat.HammerPositioning.Passes(D2Dotnet.Point from, D2Dotnet.Point at, D2Dotnet.Maps.MapGrid! grid) -> bool
+D2Dotnet.Automation.Combat.LightningDodge.Profiles.get -> D2Dotnet.Automation.Characters.ICharacterProfileProvider?
+D2Dotnet.Automation.Combat.LightningDodge.Profiles.init -> void

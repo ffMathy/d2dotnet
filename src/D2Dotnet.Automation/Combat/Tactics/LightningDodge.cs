@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
@@ -17,6 +18,12 @@ public sealed class LightningDodge : IFightTactic
         _hazards = hazards;
     }
 
+    /// <summary>Their build, whose style says whether they fight at arm's length (null: they dodge always).</summary>
+    public ICharacterProfileProvider? Profiles { get; init; }
+
+    // From so near, in subtiles, one who fights at arm's length goes in to a boss rather than out of its lightning.
+    private const double InRatherThanOut = 12;
+
     /// <inheritdoc/>
     public int Order => 100;
 
@@ -26,6 +33,16 @@ public sealed class LightningDodge : IFightTactic
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
         var monster = context.Target;
+        // One who fights at arm's length is safest beside the boss: its lightning is for those further off, and the way out of it leads to where
+        // it is thrown and back in through it. (Diablo: some 40 life a second in 15 s beside them, 100 to 220 a second dodging to 12 off and
+        // walking in again, five rounds and hardly a hammer thrown, run3966 00:24-00:25 and run3967 00:34-00:35, 24 December 2026. The beam
+        // does not touch one at melee range since the expansion: diablo2.diablowiki.net/Diablo.)
+        if (monster.Type is MonsterType.Unique or MonsterType.SuperUnique && Profiles?.For(context.Player).Style.FightsFromAfar == false
+            && context.Player.Position.DistanceTo(monster.Position) <= InRatherThanOut)
+        {
+            return TacticResult.Pass;
+        }
+
         // Standing in fire (a fire wall, burning ground): out of it before anything else, a few times a fight.
         // Lightning coming at them: out of its way first (it hits very hard: Diablo's beam, Storm Casters).
         if (session.LightningDodges < 40 && (await _hazards.DodgeLightningAsync(context.Player, monster.Type is MonsterType.Unique or MonsterType.SuperUnique ? monster : null, cancellationToken: cancellationToken).ConfigureAwait(false)))

@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Tests.Diagnostics;
 using System.Globalization;
 using D2Dotnet.Automation.Combat;
@@ -160,6 +161,23 @@ public sealed partial class FightEngineTests
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
         Assert.Single(f.Movement.Escapes);
+    }
+
+    // (Back through the portal to Diablo, out to 12 off them and in again through the beam: run3967 00:34:41, 24 December 2026.)
+    [Fact]
+    public async Task One_who_fights_at_arms_length_goes_in_to_a_boss_not_out_of_its_lightning()
+    {
+        var f = new Fixture();
+        f.World.Missiles.Add(new Missile { Id = new UnitId(1), Name = "diablight", Position = new Point(102, 100), Element = "ltng", Velocity = 20 });
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var boss = f.Context(Foe(9, new Point(108, 100), MonsterId.Diablo, MonsterType.Unique));
+        Assert.Equal(TacticResult.Pass, await new LightningDodge(f.Hazards) { Profiles = hammers }.TryAsync(boss));
+        Assert.Empty(f.Movement.Escapes);
+        // One who shoots leaves its way, and so does the other out of a plain monster's.
+        Assert.Equal(TacticResult.Handled, await new LightningDodge(f.Hazards).TryAsync(boss));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(30));
+        Assert.Equal(TacticResult.Handled, await new LightningDodge(f.Hazards) { Profiles = hammers }.TryAsync(f.Context(Foe(8, new Point(108, 100)))));
     }
 
     [Fact]

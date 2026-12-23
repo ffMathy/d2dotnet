@@ -40,7 +40,9 @@ Their Red Lightning Hose is a beam along the line from them to them. Standing in
 [`DiabloBeamDodge`](xref:D2Dotnet.Automation.Combat.DiabloBeamDodge) is a rule of the fight's loop (order 700). When their life fell by six points or more within a second near
 them, the character blinks *sideways*: at least 6 subtiles off the line, 14 to 24 from them, with a clear line for their next cast. Away
 along the line, the beam would still reach them. A character without a blink who shoots from 14 or more walks aside instead,
-to the nearest such spot within 10 steps and within their reach; one who fights them up close relies on potions and the portal.
+to the nearest such spot within 10 steps and within their reach; one who fights them up close goes *in*, to Diablo's
+side, instead of out of the lightning ([`LightningDodge`](xref:D2Dotnet.Automation.Combat.LightningDodge) leaves them there within
+12 steps of a boss): it is thrown at those further off, and the potions keep up with what Diablo deals up close.
 On the way out to town it is the same: a few steps off the line before the portal is cast, and again while it rises.
 
 ## The Bone Prison
