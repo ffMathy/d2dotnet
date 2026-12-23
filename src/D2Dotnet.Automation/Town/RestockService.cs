@@ -134,6 +134,7 @@ public sealed partial class RestockService
         var beltNeeds = BeltNeeds.Of(_reader.ReadInventory().Belt, _plan.BeltLayout());
         room = new[] { PotionType.Healing, PotionType.Mana }
             .Sum(t => Math.Max(0, beltNeeds.GetValueOrDefault(t) - Carried().Count(i => InventoryRoom.FitsColumn(i, t))));
+        KeepRoomForTheCube();
         var cubeShort = _plan.WantsCubeRejuvenation() && CubePotionsWanted() is var each
                         && (ForTheCube(PotionType.Healing).Count < each || ForTheCube(PotionType.Mana).Count < each);
         var keysShort = _roles.Carried.KeysCarried() < _plan.MinKeys;
@@ -282,7 +283,9 @@ public sealed partial class RestockService
             var manaFirst = _plan.MinimumSpareMana > 0;
             if (manaFirst)
                 await BuySpareMana().ConfigureAwait(false);
-            await _shops.BuyAsync(ui, healing, spare, cancellationToken: cancellationToken).ConfigureAwait(false);
+            KeepRoomForTheCube();
+            var spares = _sparesForTheCube == 0 ? spare : Math.Clamp(_plan.SpareHealing - _sparesForTheCube - Carried().Count(i => i.IsHealingPotion), 0, spare);
+            await _shops.BuyAsync(ui, healing, spares, cancellationToken: cancellationToken).ConfigureAwait(false);
             await BuyKeysAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Antidotes against poison (Andariel's, the spiders' and the Venom Lords'), drunk from the inventory.
             // More while a poisoning boss is ahead (Andariel, Radament: their blows and their skeletons' poison).
@@ -360,7 +363,45 @@ public sealed partial class RestockService
     }
 
     // The potions of the kind the cube may take, the cheapest first: those carried beyond the spares of the trip.
-    private List<Item> ForTheCube(PotionType kind) => BeyondTheSpares(Carried(), kind, kind == PotionType.Healing ? _plan.SpareHealing : _plan.SpareMana);
+    private List<Item> ForTheCube(PotionType kind) =>
+        BeyondTheSpares(Carried(), kind, kind == PotionType.Healing ? _plan.SpareHealing - _sparesForTheCube : _plan.SpareMana);
+
+    // The healing spares this visit does without, so that the bag has room for a rejuvenation's potions and gem.
+    private int _sparesForTheCube;
+
+    private void KeepRoomForTheCube()
+    {
+        _sparesForTheCube = 0;
+        if (!_plan.WantsCubeRejuvenation())
+            return;
+        var carried = Carried();
+        var others = Math.Max(0, _plan.Thawings() - carried.Count(i => i.IsThawingPotion)) + Math.Max(0, _plan.Antidotes() - carried.Count(i => i.IsAntidotePotion))
+            + Math.Max(0, _plan.SpareMana - carried.Count(i => i.IsManaPotion));
+        _sparesForTheCube = SparesForTheCube(_plan.SpareHealing, carried.Count(i => i.IsHealingPotion), ForTheCube(PotionType.Mana).Count, InventoryRoom.FreeCellsOf(carried) - others);
+    }
+
+    /// <summary>
+    /// How many healing spares a trip does without for one rejuvenation from the cube: the fewest that leave room for its potions and its
+    /// gem (one cell over), none when that is no use.
+    /// </summary>
+    /// <param name="spares">The healing potions the trip takes beside the belt.</param>
+    /// <param name="healing">The healing potions in the bag.</param>
+    /// <param name="mana">The mana potions in the bag that are no spares.</param>
+    /// <param name="cells">The bag's free cells, less those for what else is bought.</param>
+    // (Osmund's eight spares left no room for it, and with two dozen gems in the stash no rejuvenation was made in three visits; the
+    // rounds with Duriel lasted 24 s with three of them and 5 s with none, run3913 11:54-11:56, 23 December 2026.)
+    internal static int SparesForTheCube(int spares, int healing, int mana, int cells)
+    {
+        for (var without = 0; without <= spares; without++)
+        {
+            var (kept, extra) = (spares - without, Math.Max(0, healing - (spares - without)));
+            var bought = Math.Max(0, kept - healing) + Math.Max(0, CubeRecipes.RejuvenationHealingPotions - extra) + Math.Max(0, CubeRecipes.RejuvenationManaPotions - mana);
+            if (bought + 2 <= cells)
+                return without;
+        }
+
+        return 0;
+    }
 
     /// <summary>
     /// The potions of <paramref name="kind"/> among <paramref name="carried"/> that are no spares of the trip, the cheapest first: all but

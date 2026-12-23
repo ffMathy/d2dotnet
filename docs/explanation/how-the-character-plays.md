@@ -245,7 +245,7 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
 - Runewords from the runes the character has, with bases bought or hunted, the guides' picks for their build first (Stealth, Lore,
   Spirit for a Sorceress; each class's from its levelling guides), and none whose stats do nothing for the build (Steel for a caster). Runes a better runeword needs are kept for it, and a
   base a shop sells far better is waited for, each for an hour at most: then what the character can make now is made. No trip is made
-  to another town for a base that costs more than its runeword is worth or the character can pay; crafts and rejuvenations made in the Horadric Cube, the rejuvenations put in the belt at once;
+  to another town for a base that costs more than its runeword is worth or the character can pay; crafts and rejuvenations made in the Horadric Cube, the rejuvenations put in the belt at once, a few healing spares given up when the bag has no room for their potions;
   rings, amulets and circlets gambled once gold dwarfs their needs.
 - **The stash as a buffer**: an outfit's pieces come out of the stash all at once or not at all; when the bag lacks room,
   what the character carries (charms too) is parked in the stash for the swap and carried again once what came off is stored,

@@ -96,6 +96,18 @@ public sealed class TownServicesTests
         Assert.Empty(RestockService.BeyondTheSpares(carried, PotionType.Healing, 0));
     }
 
+    [Theory]
+    // Room for all: every spare kept.
+    [InlineData(8, 0, 0, 16, 0)]
+    // The spares in the bag already: three of them go into the cube.
+    [InlineData(8, 8, 0, 5, 3)]
+    // None carried and ten cells: two spares kept, six cells for the cube, its gem and one over.
+    [InlineData(8, 0, 0, 10, 6)]
+    // No room even so: the spares, as ever.
+    [InlineData(8, 8, 0, 4, 0)]
+    public void Spares_make_room_for_a_rejuvenation_from_the_cube(int spares, int healing, int mana, int cells, int without) =>
+        Assert.Equal(without, RestockService.SparesForTheCube(spares, healing, mana, cells));
+
     [Fact]
     public void The_potions_wanted_are_the_belt_s_free_slots_and_none_for_the_inventory()
     {
