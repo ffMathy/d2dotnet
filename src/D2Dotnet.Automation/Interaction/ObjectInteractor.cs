@@ -215,9 +215,11 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     // The clicks one spot gets before the character comes at it from another side.
     private const int ClicksFromOneSide = 2;
 
-    // A use that did not begin within this of its click (the click itself takes some 300 ms of it) never does; one over for
+    // A use that did not begin within this of its click (the click itself takes 120 ms of it) never does: a cap on what the character's own
+    // mode tells sooner. (Every click that worked was answered within 204 to 282 ms, doors, chests, shrines, portals and the stash,
+    // run3912, 23 December 2026; at 700 ms a click the game lost cost that much at each casket, one in three.) One over for
     // this long without what it should bring brings nothing more; and the longest one lasts.
-    private static readonly TimeSpan UseBegins = TimeSpan.FromMilliseconds(700), UseOver = TimeSpan.FromMilliseconds(700), UseLasts = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan UseBegins = TimeSpan.FromMilliseconds(400), UseOver = TimeSpan.FromMilliseconds(700), UseLasts = TimeSpan.FromSeconds(4);
 
     // Until what the use should bring is there (null), or it is clear that it will not be (why). (Four seconds were waited
     // whatever the character did: at Lut Gholein's waypoint, 09:31:31 of 2026-12-14, the character stood idle for all of them, the click lost.)
