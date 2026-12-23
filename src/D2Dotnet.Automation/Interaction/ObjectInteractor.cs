@@ -183,17 +183,22 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
 
                 if (until is null || await UsedAsync(until, began, cancellationToken).ConfigureAwait(false) is not { } nothing)
                 {
+                    // (From where, beside where the clicks that do nothing are made from: a Casket's did nothing eight times from 4 away
+                    // and opened from the next side, run3907 10:09:24-10:18:40, 23 December 2026.)
+                    Log($"The {target.Class} answered a click from {OffsetFrom(before, target)} of it (try {attempt + 1}, click {click + 1}).");
                     return true;
                 }
                 // (What the click met, to tell why it did nothing.)
                 var (after, menus) = (Player(), _reader.ReadMenus());
                 Log($"The click on the {target.Class} did nothing ({nothing}, {(Now() - began).TotalMilliseconds:0} ms): their mode {before.Mode} at the click and {after.Mode} now, "
-                    + $"{before.Position.DistanceTo(target.Position):F0} away then and {after.Position.DistanceTo(target.Position):F0} now, hovered {_reader.ReadHover()?.ToString() ?? "nothing"}, "
+                    + $"{before.Position.DistanceTo(target.Position):F0} away then and {after.Position.DistanceTo(target.Position):F0} now, from {OffsetFrom(before, target)} of it, hovered {_reader.ReadHover()?.ToString() ?? "nothing"}, "
                     + $"{(menus.IsAnyPanelOpen ? "a panel open" : "no panel open")}, the {target.Class}'s mode {target.Mode} -> {_reader.ReadObjects().FirstOrDefault(o => o.Id == target.Id)?.Mode.ToString() ?? "gone"}.");
             }
         }
         return false;
     }
+
+    private static string OffsetFrom(MainPlayer player, GameObject target) => $"{player.Position.X - target.Position.X},{player.Position.Y - target.Position.Y}";
 
     // Until the character stands, the steps of the walk here over: clicked while the character still ran, Lut Gholein's waypoint was only run
     // onto (2 away at the click, on it a moment later, 09:56:57 of 2026-12-14), and nothing opened; once the character stood, the same
