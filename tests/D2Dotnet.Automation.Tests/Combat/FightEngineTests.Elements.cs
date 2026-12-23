@@ -65,12 +65,12 @@ public sealed partial class FightEngineTests
     [Fact]
     public async Task A_summon_that_shields_is_cast_beside_the_boss_whenever_none_stands_there()
     {
-        async Task<TacticResult> Fight(MonsterType type, int? golem, bool shields = true)
+        async Task<TacticResult> Fight(MonsterType type, int? golem, bool shields = true, int at = 110)
         {
             var f = new Fixture();
             f.Roles.Character = With(f, (SkillId.ClayGolem, 1)) with { Class = CharacterClass.Necromancer };
             var necro = Profiles.Generic(CharacterClass.Necromancer) with { Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem], Shields = shields }] };
-            var boss = Foe(1, new Point(110, 100), MonsterId.Andariel, type: type);
+            var boss = Foe(1, new Point(at, 100), MonsterId.Andariel, type: type);
             f.World.Monsters.Add(boss);
             if (golem is { } x)
                 f.World.Monsters.Add(Foe(7, new Point(x, 100), MonsterId.ClayGolem));
@@ -81,6 +81,8 @@ public sealed partial class FightEngineTests
 
         Assert.Equal(TacticResult.Handled, await Fight(MonsterType.Unique, golem: null));
         Assert.Equal(TacticResult.Handled, await Fight(MonsterType.Unique, golem: 85)); // (alive, left behind)
+        // (As far as the character casts: Radament at 20 when the golem there fell, run3903 09:10:22, 23 December 2026.)
+        Assert.Equal(TacticResult.Handled, await Fight(MonsterType.Unique, golem: null, at: 120));
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Unique, golem: 108)); // (holding it)
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Normal, golem: null));
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Unique, golem: null, shields: false));

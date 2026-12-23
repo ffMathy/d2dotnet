@@ -59,7 +59,7 @@ public sealed class CurseTheBoss : IFightTactic
             || boss.Type != MonsterType.SuperUnique && !DefaultSurvivalPolicy.ActBosses.Contains(boss.Class)
             || boss.States.Contains(curse.State)
             || _last.Id == boss.Id && _time.GetUtcNow() - _last.At < Every
-            || player.Position.DistanceTo(boss.Position) > SummonAtTheBoss.Within
+            || player.Position.DistanceTo(boss.Position) > context.Reach
             || !_mana.CanCast(player, curse.Skill) || !_cast.CanSelect(player, curse.Skill))
             return TacticResult.Pass;
         var name = SkillWords.Of(curse.Skill);

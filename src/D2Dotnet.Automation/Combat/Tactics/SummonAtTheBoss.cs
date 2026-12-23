@@ -34,9 +34,6 @@ public sealed class SummonAtTheBoss : IFightTactic
     /// <summary>How near the boss (subtiles) a summon holds it.</summary>
     public const int Beside = 6;
 
-    /// <summary>How far off (subtiles) a boss is met this way: where a cast at its feet still lands in the window.</summary>
-    public const int Within = 16;
-
     /// <summary>Casts the summon through <paramref name="cast"/>.</summary>
     /// <param name="reader">The summons standing.</param>
     /// <param name="mana">Whether the mana is there.</param>
@@ -66,7 +63,7 @@ public sealed class SummonAtTheBoss : IFightTactic
     {
         ArgumentNullException.ThrowIfNull(context);
         var (player, boss) = (context.Player, context.Target);
-        if (boss.Type is not (MonsterType.Unique or MonsterType.SuperUnique) || player.Position.DistanceTo(boss.Position) > Within
+        if (boss.Type is not (MonsterType.Unique or MonsterType.SuperUnique) || player.Position.DistanceTo(boss.Position) > context.Reach
             || _profiles.For(player).Summons.FirstOrDefault(s => s.Shields && player.Level >= s.From) is not { } shield
             || _time.GetUtcNow() - _last < Every
             || !_mana.CanCast(player, shield.Skill) || !_cast.CanSelect(player, shield.Skill)
