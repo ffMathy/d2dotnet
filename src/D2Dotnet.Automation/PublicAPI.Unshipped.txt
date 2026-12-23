@@ -373,3 +373,5 @@ D2Dotnet.Automation.Combat.SummonAtTheBoss.Order.get -> int
 D2Dotnet.Automation.Combat.SummonAtTheBoss.SummonAtTheBoss(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Routines.StepScope! steps, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.SummonAtTheBoss.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
 static readonly D2Dotnet.Automation.Combat.SummonAtTheBoss.Every -> System.TimeSpan
+D2Dotnet.Automation.Steps.IButtonHold.HoldLeft(System.TimeSpan length) -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.HoldLeft(System.TimeSpan length) -> void

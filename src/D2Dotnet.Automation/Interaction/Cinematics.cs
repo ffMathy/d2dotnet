@@ -28,13 +28,10 @@ public sealed partial class Cinematics : ICinematics
 
     private const int Space = 0x20;
 
-    // How often Space alone is held first, one hold every 4.5 s: past the longest film it skips (those into Harrogath, 13 to 32 s in every
-    // run). The films that close Act 1 and Act 2 it never did, 210 to 275 s in every run, "Hold any button to skip" standing there from
-    // the first press on, nor did Enter and Escape, 273 s, run3863 18:08:48: Shift is tried on those, told to the game however it asks (the
-    // input hook), in turn with Space; the line at the end tells which was held last.
-    // (Shift is the game's "stand still": held already after three Spaces it fell in the loading screen behind a film Space had skipped,
-    // and the character took not one step in Harrogath, 24 s, until the game was left, run3883 23:33:35-23:34:04, 22 December 2026.)
-    private const int SpacesFirst = 8;
+    // Held in turn: Space first, which skips the films into Harrogath and does nothing in a plain load, then the left mouse button.
+    // (The films that close Act 1 and Act 2 took no Space, Enter, Escape or Shift, 210 to 275 s in every run, "Hold any button to skip"
+    // standing there: the left button held ended the one into Lut Gholein within 2 s, some 20 s before its end; run3902 08:58:46,
+    // 23 December 2026.)
 
     private readonly GameReader _reader;
     private readonly IGameInput _input;
@@ -42,7 +39,7 @@ public sealed partial class Cinematics : ICinematics
 
     /// <summary>Cinematics skipped with <paramref name="input"/>'s keys.</summary>
     /// <param name="reader">Where the character is, the menus, the game or the character selection.</param>
-    /// <param name="input">Space and Escape.</param>
+    /// <param name="input">Space, the left mouse button and Escape.</param>
     /// <param name="clock">The waits.</param>
     public Cinematics(GameReader reader, IGameInput input, IGameClock clock)
     {
@@ -54,13 +51,13 @@ public sealed partial class Cinematics : ICinematics
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
-    // How long Space is held to skip: the game's ring under "Hold any button to skip" fills in about a second (seen on the
+    // How long Space or the button is held to skip: the game's ring under "Hold any button to skip" fills in about a second (seen on the
     // trail); a little over it. A cap the game cannot tell ahead.
     private static readonly TimeSpan HoldToSkip = TimeSpan.FromMilliseconds(1500);
 
     /// <summary>
-    /// Waits to be in <paramref name="area"/>, skipping an act's closing cinematic on the way (Space every 3 seconds
-    /// while no menu is open: Space only closes panels in the game, Escape would open its menu). The Hell Gate's played
+    /// Waits to be in <paramref name="area"/>, skipping an act's closing cinematic on the way (Space and the left mouse
+    /// button held in turn, every 3 seconds, while no menu is open: Space only closes panels in the game, Escape would open its menu). The Hell Gate's played
     /// four minutes while the bot tried to walk on.
     /// </summary>
     /// <remarks>Steps with awaited checkpoints (.claude/rules/flow-and-interrupts.md): one at each look, with words when it skips.</remarks>
@@ -70,7 +67,7 @@ public sealed partial class Cinematics : ICinematics
         var deadline = Now().AddSeconds(seconds);
         var nextSkip = Now().AddSeconds(2);
         var began = Now();
-        var (holds, lastKey, lastAt) = (0, 0, began);
+        var (holds, last, lastAt) = (0, "", began);
         while (Now() < deadline)
         {
             // (There only once the game's loading flag is down: a cinematic that plays after the area has changed keeps it
@@ -80,7 +77,7 @@ public sealed partial class Cinematics : ICinematics
             if (_reader.ReadMainPlayer()?.Area == area && !menus.LoadingScreen || done?.Invoke() == true)
             {
                 if (holds > 0)
-                    LogOver(Logger, area, (Now() - began).TotalSeconds, holds, NameOf(lastKey), (Now() - lastAt).TotalSeconds);
+                    LogOver(Logger, area, (Now() - began).TotalSeconds, holds, last, (Now() - lastAt).TotalSeconds);
                 return true;
             }
 
@@ -90,12 +87,16 @@ public sealed partial class Cinematics : ICinematics
                 await Steps.MarkAsync("skipping the cinematic", cancellationToken).ConfigureAwait(false);
                 // (Held: the act's cinematics in this version skip only for a held key, "Hold any button to skip"; a press every
                 // 3 s let the Act 5 one play five minutes, Harrogath, 19 December 2026.)
-                var key = holds < SpacesFirst || (holds - SpacesFirst) % 2 == 1 ? Space : VirtualKeys.Shift;
-                if (_input is IKeyHold hold)
-                    hold.HoldKey(key, HoldToSkip);
+                var button = holds % 2 == 1;
+                if (button && _input is IButtonHold buttons)
+                    buttons.HoldLeft(HoldToSkip);
+                else if (button)
+                    _input.LeftClick();
+                else if (_input is IKeyHold keys)
+                    keys.HoldKey(Space, HoldToSkip);
                 else
-                    _input.PressKey(key);
-                (holds, lastKey, lastAt) = (holds + 1, key, Now());
+                    _input.PressKey(Space);
+                (holds, last, lastAt) = (holds + 1, button ? "the left mouse button" : "Space", Now());
                 nextSkip = Now().AddSeconds(3);
             }
 
@@ -108,7 +109,7 @@ public sealed partial class Cinematics : ICinematics
     }
 
     /// <summary>
-    /// The cinematics that play with the area already the next town (through Tyrael's portal east): skipped with Space
+    /// The cinematics that play with the area already the next town (through Tyrael's portal east): skipped the same way
     /// until the game's loading flag, up all through them, goes down.
     /// </summary>
     public async Task SkipArrivalAsync(CancellationToken cancellationToken = default)
@@ -139,9 +140,7 @@ public sealed partial class Cinematics : ICinematics
         }
     }
 
-    private static string NameOf(int key) => key == Space ? "Space" : "Shift";
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "The film before {Area} was over after {Seconds:F0} s: {Holds} keys held in it, {Key} the last, let go {Ago:F1} s before.")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "The film before {Area} was over after {Seconds:F0} s: {Holds} holds in it, {Key} the last, let go {Ago:F1} s before.")]
     private static partial void LogOver(ILogger logger, AreaId area, double seconds, int holds, string key, double ago);
 
     // The checkpoints' scope: the runner's (the one of dependency injection).

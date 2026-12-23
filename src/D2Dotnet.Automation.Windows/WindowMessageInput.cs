@@ -174,6 +174,26 @@ public sealed partial class WindowMessageInput(
         return new HeldRight(this);
     }
 
+    /// <summary>The left button down at the aim, the cursor's moves with it held a frame of the game apart, then up.</summary>
+    public void HoldLeft(TimeSpan length) => Borrowed(_aim, () =>
+    {
+        var at = Where();
+        Send(MouseMove, 0, at);
+        Send(LeftDown, LeftButton, at);
+        try
+        {
+            for (var until = clock.Time.GetUtcNow() + length; clock.Time.GetUtcNow() < until;)
+            {
+                clock.Sleep(GameFrames.One, "BackgroundInput.HoldLeft");
+                Send(MouseMove, LeftButton, at);
+            }
+        }
+        finally
+        {
+            Send(LeftUp, 0, at);
+        }
+    });
+
     public void FollowHeld() => Borrowed(_aim, () => Send(MouseMove, RightButton, Where()));
 
     private sealed class HeldRight(WindowMessageInput input) : IDisposable

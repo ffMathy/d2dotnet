@@ -30,3 +30,4 @@ static D2Dotnet.Automation.Windows.WindowsGameInputServiceCollectionExtensions.A
 D2Dotnet.Automation.Windows.WindowMessageInput.HoldKey(int virtualKey, System.TimeSpan length) -> void
 D2Dotnet.Automation.Windows.WindowMessageInput.FollowHeld() -> void
 D2Dotnet.Automation.Windows.WindowMessageInput.HoldRight() -> System.IDisposable!
+D2Dotnet.Automation.Windows.WindowMessageInput.HoldLeft(System.TimeSpan length) -> void

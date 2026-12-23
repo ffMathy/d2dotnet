@@ -1122,6 +1122,10 @@ public sealed partial class FightEngineTests
             return new LetGo(() => Held = (Held.Down, Held.Up + 1));
         }
 
+        public void HoldLeft(TimeSpan length)
+        {
+        }
+
         public void FollowHeld()
         {
         }

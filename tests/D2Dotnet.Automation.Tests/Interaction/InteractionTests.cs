@@ -720,7 +720,7 @@ public sealed partial class InteractionTests
     // ---- The cinematics ----
 
     [Fact]
-    public async Task A_cinematic_is_skipped_with_space_every_three_seconds_until_the_character_is_there()
+    public async Task A_cinematic_is_skipped_every_three_seconds_until_the_character_is_there()
     {
         var f = new Fixture();
         f.Clock.OnWait = () =>
@@ -729,7 +729,7 @@ public sealed partial class InteractionTests
                 f.Movement.Area = AreaId.LutGholein;
         };
         Assert.True(await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein));
-        Assert.Equal([0x20, 0x20, 0x20], f.Input.Keys);
+        Assert.Equal([0x20, KeyInput.LeftHeld, 0x20], f.Input.Keys);
     }
 
     [Fact]
@@ -743,16 +743,16 @@ public sealed partial class InteractionTests
         Assert.True(await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 10, done: () => true));
     }
 
-    // (The films that close Act 1 and Act 2 never took Space, 210 and 275 s each: run3853, 22 December 2026. Shift, the game's
-    // "stand still", held in the loading screen behind a film Space had skipped: not one step in Harrogath after it, run3883.)
+    // (The films that close Act 1 and Act 2 take no key, 210 and 275 s each: run3853, 22 December 2026; the left button held ended the one
+    // into Lut Gholein, run3902 08:58:46. No Shift: held in the loading screen behind a film, not one step in Harrogath after it, run3883.)
     [Fact]
-    public async Task Only_a_film_that_long_takes_no_space_is_tried_with_shift_and_space_in_turn()
+    public async Task A_film_that_takes_no_space_is_held_the_left_button_in_turn_with_it()
     {
         var f = new Fixture();
         f.Scene.Menus = new OpenMenus { LoadingScreen = true };
         f.Movement.Area = AreaId.LutGholein;
-        await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 60);
-        Assert.Equal([.. Enumerable.Repeat(0x20, 8), VirtualKeys.Shift, 0x20, VirtualKeys.Shift, 0x20], f.Input.Keys.Take(12));
+        await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 13);
+        Assert.Equal([0x20, KeyInput.LeftHeld, 0x20, KeyInput.LeftHeld], f.Input.Keys);
     }
 
     [Fact]
@@ -776,7 +776,7 @@ public sealed partial class InteractionTests
                 f.Scene.Menus = new OpenMenus();
         };
         await f.Cinematics.SkipArrivalAsync();
-        Assert.Equal([0x20, 0x20], f.Input.Keys);
+        Assert.Equal([0x20, KeyInput.LeftHeld], f.Input.Keys);
     }
 
     // ---- The chests and shrines (ShrineUser) ----
@@ -1119,8 +1119,17 @@ public sealed partial class InteractionTests
     }
 
     /// <summary>The keys and clicks sent; <see cref="OnKey"/> and <see cref="OnLeftClick"/> act as the game would.</summary>
-    private sealed class KeyInput : IGameInput
+    private sealed class KeyInput : IGameInput, IButtonHold
     {
+        /// <summary>Stands among the keys for the left mouse button held.</summary>
+        public const int LeftHeld = 1;
+
+        public void HoldLeft(TimeSpan length) => Keys.Add(LeftHeld);
+
+        public IDisposable HoldRight() => throw new NotSupportedException();
+
+        public void FollowHeld() => throw new NotSupportedException();
+
         public List<int> Keys { get; } = [];
 
         public int LeftClicks { get; private set; }

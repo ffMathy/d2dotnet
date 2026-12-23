@@ -155,6 +155,10 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
         });
     }
 
+    /// <summary>Holds the left button through the gate when the input it forwards to offers it (<see cref="IButtonHold"/>); otherwise clicks it once.</summary>
+    public void HoldLeft(TimeSpan length) =>
+        Sent(() => { if (input is IButtonHold hold) hold.HoldLeft(length); else input.LeftClick(); });
+
     /// <summary>The aim followed by the button held, or one more click when the input it forwards to holds none.</summary>
     public void FollowHeld()
     {
