@@ -513,6 +513,39 @@ public sealed partial class QuestServices
     /// drunk, else waited for; true when it got there.
     /// </summary>
     public Task<bool> TopUpManaAsync(int percent, CancellationToken cancellationToken = default) => Acts.Mana.TopUpManaAsync(percent, cancellationToken);
+
+    /// <summary>The mana (percent) wanted before a boss, and the least a build that lives on mana goes to one with when no mana potion is left.</summary>
+    public const int ManaForABoss = 70, LeastManaForABoss = 50;
+
+    /// <summary>The least time between two trips to town for mana before a boss: one that brought none is not made again at once.</summary>
+    public static readonly TimeSpan ManaTripEvery = TimeSpan.FromMinutes(5);
+
+    private DateTimeOffset _manaTrip = DateTimeOffset.MinValue;
+
+    /// <summary>
+    /// Mana up before a boss is met; a build that lives on mana, with little of it and no mana potion left, goes to town for more first
+    /// (a <see cref="NeedTownException"/>), while the boss is not there yet to strike at them.
+    /// </summary>
+    // (Osmund went down to Duriel with 15 % mana and no potion, and with 7 % before it: one golem, one curse, home a second later under
+    // Duriel's blows, and it counted as beaten; run3909 10:49:33 and run3910 11:00:08, 23 December 2026.)
+    public async Task ManaUpForAsync(string boss, CancellationToken cancellationToken = default)
+    {
+        if (await TopUpManaAsync(ManaForABoss, cancellationToken).ConfigureAwait(false) || !Profile.UsesMana)
+            return;
+        var now = Clock.Time.GetUtcNow();
+        if (!WantsManaFirst(Player().ManaPercent ?? 100, _reader.ReadInventory()) || now - _manaTrip < ManaTripEvery)
+            return;
+        _manaTrip = now;
+        throw new NeedTownException($"{Player().ManaPercent}% mana and no mana potion left, too little for {boss}: to town for more first.");
+    }
+
+    /// <summary>True with less mana than <see cref="LeastManaForABoss"/> and no potion that gives any, in the belt or the bag.</summary>
+    public static bool WantsManaFirst(int mana, Inventory inventory)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        return mana < LeastManaForABoss
+            && !inventory.Belt.Items.Concat(inventory.Items.Where(i => i.Location == ItemLocation.Inventory)).Any(i => i.IsManaPotion);
+    }
 }
 
 /// <summary>A quest's run: the quest, the activity's context and the steps.</summary>

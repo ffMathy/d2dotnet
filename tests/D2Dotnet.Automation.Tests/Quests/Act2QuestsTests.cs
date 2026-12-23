@@ -231,7 +231,7 @@ public sealed class Act2QuestsTests
             "ReturnThroughPortal DurielsLair", "TravelTo TalRashasTomb3", "WalkTo (1200, 1200) within 5", "FightNearby 20", "UseObject HoradricOrifice",
             "OpenInventory", "ImbuePickUp HoradricStaff SevenTombsQuest.PlaceStaff", "ImbueDrop SevenTombsQuest.PlaceStaff",
             "Proof the staff dropped on the orifice", "ImbueAccept SevenTombsQuest.PlaceStaff", "Proof the orifice's button", "ClosePanels",
-            "ClearCursor", "Proof the staff in the orifice", "UseObject DurielsLairPortal", "WaitForArea DurielsLair 10", "OpenPortalHere",
+            "ClearCursor", "Proof the staff in the orifice", "TopUpMana 70", "UseObject DurielsLairPortal", "WaitForArea DurielsLair 10", "OpenPortalHere",
             "Proof Duriel found", "Fight 12 180", "Proof Duriel killed",
             "WalkTo (1250, 1250) within 6", "FightNearby 20", "PickUpNearby 30", "TalkTo Tyrael 25", "TravelTo LutGholein", "TalkTo Jerhyn 20",
             "ProofQuestLog after Duriel",
@@ -260,6 +260,17 @@ public sealed class Act2QuestsTests
         Assert.Equal("TravelTo TalRashasTomb3", bot.Calls[bot.Calls.IndexOf("WaitForArea CanyonOfTheMagi 10") + 2]);
     }
 
+    // (Osmund went down to Duriel with 15 % mana and no potion, 23 December 2026.)
+    [Fact]
+    public void Little_mana_and_no_potion_for_it_wants_a_trip_to_town_before_a_boss()
+    {
+        var potion = new Item { Class = ItemId.LightManaPotion, Location = ItemLocation.Inventory,
+            Info = new D2Dotnet.Data.ItemInfo(ItemId.LightManaPotion, D2Dotnet.Data.ItemKind.Misc, "mp2", "", "", "", "", "", ItemTypeCode.ManaPotion, 1, 1, 0, 0) };
+        Assert.True(QuestServices.WantsManaFirst(15, new Inventory()));
+        Assert.False(QuestServices.WantsManaFirst(QuestServices.LeastManaForABoss, new Inventory()));
+        Assert.False(QuestServices.WantsManaFirst(15, new Inventory { Items = [potion] }));
+    }
+
     [Fact]
     public async Task The_staff_placed_before_the_character_walks_to_the_orifice_and_goes_down()
     {
@@ -273,8 +284,8 @@ public sealed class Act2QuestsTests
 
         Assert.DoesNotContain("UseObject HoradricOrifice", bot.Calls);
         Assert.Equal(
-            ["TravelTo TalRashasTomb3", "WalkTo (1200, 1200) within 6", "FightNearby 20", "UseObject DurielsLairPortal"],
-            bot.Calls.Skip(1).Take(4));
+            ["TravelTo TalRashasTomb3", "WalkTo (1200, 1200) within 6", "FightNearby 20", "TopUpMana 70", "UseObject DurielsLairPortal"],
+            bot.Calls.Skip(1).Take(5));
     }
 
     [Fact]

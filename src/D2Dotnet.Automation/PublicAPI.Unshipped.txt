@@ -400,3 +400,8 @@ D2Dotnet.Automation.Characters.BuffSpec.IsUpOn(D2Dotnet.Game.MainPlayer! player,
 D2Dotnet.Automation.Characters.BuffSpec.Soaks.get -> (D2Dotnet.StatId Left, D2Dotnet.StatId Full)?
 D2Dotnet.Automation.Characters.BuffSpec.Soaks.init -> void
 const D2Dotnet.Automation.Combat.ProfileBuffs.WornBelow = 0.5 -> double
+D2Dotnet.Automation.Quests.QuestServices.ManaUpForAsync(string! boss, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+const D2Dotnet.Automation.Quests.QuestServices.LeastManaForABoss = 50 -> int
+const D2Dotnet.Automation.Quests.QuestServices.ManaForABoss = 70 -> int
+static D2Dotnet.Automation.Quests.QuestServices.WantsManaFirst(int mana, D2Dotnet.Game.Inventory! inventory) -> bool
+static readonly D2Dotnet.Automation.Quests.QuestServices.ManaTripEvery -> System.TimeSpan

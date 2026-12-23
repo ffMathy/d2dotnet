@@ -287,7 +287,7 @@ public sealed class DiabloSealsTactic : IBossTactic
     {
         var bot = _services;
         HealedFor(side);
-        await bot.TopUpManaAsync(70, cancellationToken).ConfigureAwait(false);
+        await bot.ManaUpForAsync(side.Name, cancellationToken).ConfigureAwait(false);
         if (!bot.Profile.Immunity.Mercenary || !ImmuneToCharacter(side.Boss))
             return;
         bool Beside() => bot.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0);
