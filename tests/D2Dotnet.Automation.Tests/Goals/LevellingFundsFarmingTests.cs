@@ -543,6 +543,10 @@ public sealed class LevellingFundsFarmingTests
         rig.Bot.Monsters[0] = Boss(MonsterId.Andariel, new Point(120, 100), lifePercent: 59);
         rig.DrivenOut(andariel);
         Assert.Equal("Act1SistersToTheSlaughter: beaten by the boss 1 times; tried again as the character is, up to 5 times.", rig.Logger.Lines[^1]);
+        // Whole again, another game's: what is taken of it there is progress too.
+        rig.Bot.Monsters[0] = Boss(MonsterId.Andariel, new Point(120, 100), lifePercent: 87);
+        rig.DrivenOut(andariel);
+        Assert.Equal("Act1SistersToTheSlaughter: Andariel is down to 87% (from 100%): not counted as a beating.", rig.Logger.Lines[^1]);
     }
 
     [Fact]

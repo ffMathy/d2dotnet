@@ -281,6 +281,10 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         // beating; the levelling waits while each round takes some of their life.
         var bossLife = boss.LifePercent ?? 100;
         var before = _bossLifeSeen.GetValueOrDefault(key, 100);
+        // (More life than it was left with: another game's boss, whole again. Duriel at 74 % when the game was left, brought from 100 to 87 % in the
+        // next one, and it was "beaten by the boss 3 times"; run3954 21:36:14, 23 December 2026.)
+        if (bossLife > before + 5)
+            before = 100;
         _bossLifeSeen[key] = bossLife;
         if (bossLife < before - 2)
         {
