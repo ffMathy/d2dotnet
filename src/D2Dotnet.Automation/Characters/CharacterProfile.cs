@@ -95,10 +95,10 @@ public sealed record SkillTable(IReadOnlyList<SkillId> Attacks)
     public IEnumerable<SkillId> All => Attacks.Concat(Reserve);
 
     /// <summary>
-    /// For a build of two elements: how many times its damage a cast of each skill deals to one target (a Frozen Orb's bolts;
-    /// 1 for a skill not listed). With any, the attack at a target is the one that does most to it, by the points in it, its
-    /// mastery and what the target resists, not the first of <see cref="Attacks"/>. None: the order alone, as for every build
-    /// of one element.
+    /// For a build whose attacks are weighed against each other: how many times its damage a cast of each skill deals to one
+    /// target (a Frozen Orb's bolts; 1 for a skill not listed). With any, the attack at a target is the one that does most to it,
+    /// by the points in it, its synergies and mastery and what the target resists, not the first of <see cref="Attacks"/> with
+    /// 4 points. None: the order alone.
     /// </summary>
     public IReadOnlyDictionary<SkillId, double> HitsPerCast { get; init; } = System.Collections.Frozen.FrozenDictionary<SkillId, double>.Empty;
 }

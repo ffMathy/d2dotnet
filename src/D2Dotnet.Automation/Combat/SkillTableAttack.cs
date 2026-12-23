@@ -630,9 +630,14 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             if (usable.Exists(s => !Cooling(s.Skill)) && usable.Where(s => Cooling(s.Skill)).All(s => Casts.CoolsFor(s.Skill) > oneCast))
                 usable.RemoveAll(s => Cooling(s.Skill));
             // (A build of two elements: the order is what each does to this one, so every rule below picks by it.)
+            var measured = false;
             if (target is not null && _profiles.For(player).Skills.HitsPerCast is { Count: > 0 } hits && Damage?.Value is { } damage)
+            {
+                measured = true;
                 usable = [.. usable.OrderByDescending(s => AttackWorth.Of(damage, player, s.Skill, hits.GetValueOrDefault(s.Skill, 1), TryResistance(s.Skill, out var by) ? _monsters.Resistance(player, target, by) : 0))
                     .Select((s, order) => (s.Skill, order))];
+            }
+
             Lap("usable");
             // What the class's own rules want at this one before all else (a Meteor at one standing still), when it can be cast.
             if (target is not null && (Tactics as IAttackPreference)?.Prefers(player, target) is { } preferred && usable.Any(s => s.Skill == preferred))
@@ -662,7 +667,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 && usable.Where(s => Points(s.Skill) > 0 && HurtsWeakOnes(TryResistance(s.Skill, out var element) ? _monsters.Resistance(player, target, element) : 0)).OrderBy(s => _mana.ManaCostOf(player, s.Skill)).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } cheap)
                 return cheap;
             var most = usable.Select(s => Points(s.Skill)).DefaultIfEmpty(0).Max();
-            var ready = usable.Where(s => Points(s.Skill) >= Math.Min(4, most)).OrderBy(s => s.Order).ToList();
+            // (With what each does to this one measured, the points are in the measure: the first is the strongest, few as they may be.)
+            var ready = usable.Where(s => Points(s.Skill) >= Math.Min(measured ? 1 : 4, most)).OrderBy(s => s.Order).ToList();
             if (ready.Count > 0)
                 return ready[0].Skill;
             if (target is not null && table.Any(s => player.Skills.ContainsKey(s) && WeaponCasts(s)))

@@ -455,6 +455,21 @@ public sealed partial class FightEngineTests
         { Damage = new(() => new SkillDamage(f.Data)) };
     }
 
+    [GoldenTheory]
+    [InlineData(10, 0, SkillId.Teeth)]
+    [InlineData(10, 1, SkillId.BoneSpear)]
+    [InlineData(10, 3, SkillId.BoneSpear)]
+    public void A_Necromancer_casts_Bone_Spear_once_it_does_more_than_Teeth(int teeth, int spear, SkillId cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var character = With(f, [(SkillId.Teeth, teeth), .. spear > 0 ? new[] { (SkillId.BoneSpear, spear) } : []]);
+        f.Roles.Character = character with { Class = CharacterClass.Necromancer };
+        var attack = new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), new Clicks(),
+            f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: new CharacterProfileProvider([Profiles.BoneNecro]))
+        { Damage = new(() => new SkillDamage(f.Data)) };
+        Assert.Equal(cast, attack.Choose(f.Roles.Character, Foe(1, new Point(112, 100), type: MonsterType.Champion)));
+    }
+
     [GoldenFact]
     public void An_Amazon_of_two_elements_casts_the_one_that_does_more_too()
     {

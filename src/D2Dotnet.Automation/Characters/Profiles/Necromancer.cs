@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Characters;
@@ -14,7 +15,7 @@ public static partial class Profiles
     /// </summary>
     /// <remarks>
     /// (Stage 45 of the architecture's migration. Departures from section 6.2's row, and why: the attack table is today's list
-    /// shape, Bone Spear then Teeth (the table takes the strongest with 4 points, so Teeth until Bone Spear has them),
+    /// shape, Bone Spear and Teeth by what each does to the target with their points (Bone Spear from its first point on),
     /// with no boss skill of its own; Bone Prison and Bone Wall are in the plan (Bone Prison is the guide's, and needs Bone
     /// Wall) but are not cast: a wall round a boss is a placement no role makes yet; Iron Maiden and Amplify Damage are in
     /// the plan as the guide's, Amplify cast only at a monster their attacks do not hurt (the immunity's curse), Iron Maiden
@@ -27,8 +28,13 @@ public static partial class Profiles
         Build = "Bone Necromancer",
         // From afar, with a clear line, as the Fire Sorceress (RangedPositioning); the wand only without a castable skill.
         Style = new CombatStyle(CombatKind.Ranged, CastRange: 20, MissileHalfWidth: 0.75, MeleeIsFallback: true),
-        // Bone Spear (through every monster on its line) once it has its points, Teeth (a fan of them, for crowds) before.
-        Skills = new SkillTable([SkillId.BoneSpear, SkillId.Teeth]),
+        // Bone Spear (through every monster on its line) from the point at 18 on, Teeth before: the one that does more to the target. A
+        // fan of Teeth lands one of them on it (Mephisto lost 8% to ten bursts of Teeth, 27 a tooth, with Bone Spear's 3 points worth 69
+        // for the same mana and never cast, the guide's build keeping it at 3 to 26; run3918 13:42:59, 23 December 2026).
+        Skills = new SkillTable([SkillId.BoneSpear, SkillId.Teeth])
+        {
+            HitsPerCast = new Dictionary<SkillId, double> { [SkillId.Teeth] = 1, [SkillId.BoneSpear] = 1 }.ToFrozenDictionary(),
+        },
         // A corpse among the monsters blown up before an attack: Bone Spear kills one or two, the blast clears the rest.
         CorpseFollowUp = SkillId.CorpseExplosion,
         // Bone Armor (it soaks melee damage) from their point at 14; the Clay Golem (they slow what they hit and hold them
