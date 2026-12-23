@@ -481,6 +481,38 @@ public sealed partial class InteractionTests
         Assert.EndsWith($"on the way to {new Point(140, 110)}.", walk.Message);
     }
 
+    // (run3945 19:45:41-19:45:48, 23 December 2026: a scroll across a stone bench, two steps off, clicked nine times and left.)
+    [Fact]
+    public async Task An_item_across_a_bench_is_walked_round_to_and_clicked_from_here_when_there_is_no_way_round()
+    {
+        static MapGrid Benched(int top, int bottom)
+        {
+            var cells = new ushort[200 * 200];
+            for (var y = top; y < bottom; y++)
+                cells[y * 200 + 101] = CollisionMap.BlockPlayer;
+            return new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        }
+
+        var f = new Fixture();
+        f.Movement.Grid = Benched(97, 104);
+        f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Position = new Point(102, 100) }] };
+        // (Off to the bench's end, though nothing moves them on here.)
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Contains("aim 100,96", f.Movement.Calls);
+
+        f = new Fixture();
+        f.Movement.Grid = Benched(0, 200);
+        f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Position = new Point(102, 100) }] };
+        f.Navigation.OnClick = _ =>
+        {
+            f.Scene.Inventory = new Inventory();
+            return true;
+        };
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Single(f.Navigation.Calls);
+        Assert.DoesNotContain(f.Movement.Calls, c => c.StartsWith("aim", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task Nothing_is_picked_up_with_a_monster_close_that_the_character_can_hurt()
     {

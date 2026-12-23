@@ -388,6 +388,9 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             }
         }
 
+        await RoundToAsync(item, breakOff, cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
+
         if (QuestItems.Contains(item.Class) || item.IsQuestItem)
         {
             await _bus.InvokeAsync(new MakeRoom(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, DropKept: item.IsQuestItem), cancellationToken).ConfigureAwait(false);
@@ -426,7 +429,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             if (idleSince is not { } since || Now() - since < ClickLost || presses >= 3 || !Lies(item))
                 continue;
             (presses, idleSince) = (presses + 1, null);
-            Log($"The click on the {item.Class} did nothing, the character stands {mode.Position.DistanceTo(item.Position):F1} from it (mode {mode.Mode}): clicked again.");
+            Log($"The click on the {item.Class} did nothing, the character stands {mode.Position.DistanceTo(item.Position):F1} from it (mode {mode.Mode}, the way to it {(OpenTo(item, mode.Position) ? "open" : "blocked")}): clicked again.");
             await ClickItemAsync(item, cancellationToken).ConfigureAwait(false);
         }
 
@@ -469,6 +472,27 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     private static int LongestWayTo(double distance) => (int)(2 * distance) + 30;
 
     private bool Lies(Item item) => _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground);
+
+    // Whether nothing they would have to walk round lies between the two.
+    private bool OpenTo(Item item, Point from) => _grid.GridHere().IsLineClear(from, item.Position, Maps.CollisionMap.BlockWalking);
+
+    // Round to the item's own side of what lies between: the game walks a click straight, and two steps off across a bench it does nothing (a
+    // Scroll of Identify in the Outer Cloister clicked nine times in 7 s and left, run3945 19:45:41-19:45:48, 23 December 2026). With no way
+    // round in reach it is clicked from here, should the map be wrong.
+    private async Task RoundToAsync(Item item, Func<string?>? breakOff, CancellationToken cancellationToken)
+    {
+        var here = Player().Position;
+        if (OpenTo(item, here))
+            return;
+        var grid = _grid.GridHere();
+        if (grid.FindPathTo(here, p => p.DistanceTo(item.Position) < 1.5 && grid.IsLineClear(p, item.Position, Maps.CollisionMap.BlockWalking),
+                maxLength: LongestWayTo(here.DistanceTo(item.Position))) is not { Count: > 1 } way)
+        {
+            return;
+        }
+
+        await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, Fight: false, Until: () => breakOff?.Invoke() is not null), cancellationToken).ConfigureAwait(false);
+    }
 
     private Task<bool> ClickItemAsync(Item item, CancellationToken cancellationToken) =>
         _clicks.ClickAsync(new UnitRef(UnitType.Item, item.Id, item.Position, "Item", null, (0, -5)), cancellationToken: cancellationToken);

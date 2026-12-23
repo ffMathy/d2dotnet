@@ -462,7 +462,9 @@ public sealed partial class Walker : IWalker
                 session.OnFoot(path.Count);
                 // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
                 // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
-                if (path[^1].DistanceTo(Player().Position) <= 3)
+                // (Near along the way, not only as the crow flies: the far side of a bench is two steps off and ten to walk; run3945 19:45:41,
+                // 23 December 2026.)
+                if (path[^1].DistanceTo(Player().Position) <= 3 && found.Count <= AsNearAsItGets)
                     return;
                 // Monsters standing on the way ahead: round them when there is a way not much longer; with none (a corridor
                 // or doorway full of them), fighting at once instead of walking into them until the moves fail (seconds).
@@ -669,6 +671,9 @@ public sealed partial class Walker : IWalker
             }
         }
     }
+
+    // The subtiles of a way, both ends included, whose end three off counts as reached: a way straight there, a corner in it at the most.
+    private const int AsNearAsItGets = 6;
 
     // After a move that got them on: two there and two back over the same ground is told at once, and why the character went on foot in
     // between, and the rest of the way is walked; on foot already, there is no way on from here.
