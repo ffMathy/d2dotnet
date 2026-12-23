@@ -704,6 +704,31 @@ public sealed class MovementTests
     }
 
     [Fact]
+    public async Task A_straight_run_against_an_urn_goes_on_once_it_is_out_of_the_way()
+    {
+        var world = new MoveWorld();
+        var input = new Input();
+        var clock = new FakeClock();
+        var urns = 1;
+        var walk = new WalkMobility(world.Heart, world, world, world.Monsters, world.Walkers, world.Upkeep, world.Arrival, world, world.Panels, input,
+            () => new KeyBindings { ForceMove = new KeyBinding(new Key(ForceMoveKey, 0), default) }, Reads.Reader(world), clock, new ActivityReporter(clock.Time))
+        {
+            ClearTheWay = (way, _, _) =>
+            {
+                Assert.Equal(new Point(110, 100), way.Last());
+                return Task.FromResult(urns-- > 0);
+            },
+        };
+        input.OnKey = _ =>
+        {
+            if (urns <= 0)
+                world.StepTowardAim(3);
+        };
+        Assert.True(await walk.MoveToAsync(new Point(110, 100), default));
+        Assert.Equal(0, urns);
+    }
+
+    [Fact]
     public async Task A_straight_run_that_does_not_move_gives_up_after_0_4_seconds()
     {
         var (walk, _, input, clock, _) = Walk();

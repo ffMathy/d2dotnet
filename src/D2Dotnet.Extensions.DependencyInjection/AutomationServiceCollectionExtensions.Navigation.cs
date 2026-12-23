@@ -43,7 +43,11 @@ public static partial class AutomationServiceCollectionExtensions
         // On foot: along a path, or straight at a spot.
         services.TryAddSingleton(sp => new WalkMobility(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenAim>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(),
             sp.Late<Walker>(), sp.Late<IFieldUpkeep>(), sp.Get<AreaArrivalGuard>(), sp.Get<IStallWatch>(), sp.Get<PanelCloser>(), sp.Get<IGameInput>(), sp.ReadKeys(),
-            sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Log<WalkMobility>()) { Steps = sp.Get<StepScope>() });
+            sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Log<WalkMobility>())
+            { Steps = sp.Get<StepScope>(), ClearTheWay = (way, cleared, cancellationToken) => sp.Get<WayClearer>().TryClearAsync(way, cleared, cancellationToken) });
+        // What gives way when used (a barrel, an urn), got out of a walk's way.
+        services.TryAddSingleton(sp => new WayClearer(sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Get<IMessageBus>(),
+            id => sp.Get<GameDatabase>().Objects.Find(id)?.GivesWayWhenUsed == true, sp.Log<WayClearer>()));
         services.TryAddRole<IStraightWalk, WalkMobility>();
         // Leap (stage 46): a Barbarian's jump, out of a danger and when a walk did not get them there; unused by a class
         // without the skill.
@@ -189,8 +193,7 @@ public static partial class AutomationServiceCollectionExtensions
 
     // The ways out of a stall of a walk, in their order.
     private static StuckChain NewStuckChain(IServiceProvider sp) => new([
-        new BreakableStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Get<Wolverine.IMessageBus>(),
-            id => sp.Get<GameDatabase>().Objects.Find(id)?.GivesWayWhenUsed == true, sp.Log<BreakableStuckHandler>()),
+        new BreakableStuckHandler(sp.Get<WayClearer>()),
         new DoorStuckHandler(sp.Get<DoorService>(), sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Log<DoorStuckHandler>()),
         new HiddenWallStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenshots>(), sp.Get<IReadOnlyList<IMobility>>(), sp.Log<HiddenWallStuckHandler>()),
         new MercenaryInWayStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Get<IStraightWalk>(), sp.Get<IGameClock>(), sp.Log<MercenaryInWayStuckHandler>()),

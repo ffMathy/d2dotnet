@@ -55,7 +55,9 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   comes off first and the new one wears it. A mercenary under two thirds of the character's level is swapped the same
   way, in Act 1 too. Which kind one is shows in their own skills the moment they are hired: not the one wanted, and the
   hireling's next is taken at once, up to four and while the gold lasts. One brought back in town is given what waited for them in the stash.
-- **A barrel in the way**, such as one behind a narrow door, is broken as soon as the character walks against it.
+- **A barrel or an urn in the way**, such as one behind a narrow door, is broken as soon as the character walks against it, also on
+  the way up to a monster.
+- **A town the character passes through**, by a portal and a waypoint to the next quest, is a visit: healed, potions bought, the loot sold.
 - **Monsters none of their skills hurts**, standing in the way with the mercenary dead: the character goes to town and brings the
   mercenary back, once in ten minutes at most and when the gold is there, and leaves those monsters to them.
 - **Rejuvenation potions from the Horadric Cube** are made only of potions beyond the trip's own: the belt and the spares in the

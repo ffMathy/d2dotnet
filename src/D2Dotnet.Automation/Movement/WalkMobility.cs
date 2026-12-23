@@ -119,6 +119,19 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>
+    /// What gets a thing that gives way (a barrel, an urn) out of a straight walk that stands still, each once a walk
+    /// (<see cref="Navigation.WayClearer"/>): the way ahead, and those tried. Null: the walk ends there.
+    /// </summary>
+    public Func<IEnumerable<Point>, ISet<UnitId>, CancellationToken, Task<bool>>? ClearTheWay { get; init; }
+
+    // The points between, a subtile apart.
+    private static IEnumerable<Point> Between(Point from, Point to)
+    {
+        var steps = Math.Max(1, (int)from.DistanceTo(to));
+        return Enumerable.Range(1, steps).Select(i => new Point(from.X + (to.X - from.X) * i / steps, from.Y + (to.Y - from.Y) * i / steps));
+    }
+
     /// <inheritdoc/>
     public MobilityKind Kind => MobilityKind.Walk;
 
@@ -307,6 +320,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         var start = _player.Player().Position;
         var (began, stoodAt) = (Now(), start);
         var deadline = Now().AddSeconds(2.5);
+        HashSet<UnitId> cleared = [];
         while (Now() < deadline)
         {
             var player = _player.Player();
@@ -320,7 +334,18 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             if (player.IsInAction || player.Position != stoodAt)
                 (began, stoodAt) = (Now(), player.Position);
             if (Now() - began > StuckAfter)
+            {
+                // (An urn in a narrow passage of the Maggot Lair: nine monsters behind it given up in 25 s, Coldworm among them, each
+                // walk up to them against the urn; run3950 20:46:36-20:46:59, 23 December 2026.)
+                if (ClearTheWay is { } clear && await clear(Between(player.Position, point), cleared, cancellationToken).ConfigureAwait(false))
+                {
+                    (began, stoodAt, deadline) = (Now(), _player.Player().Position, Now().AddSeconds(2.5));
+                    continue;
+                }
+
                 return player.Position.DistanceTo(point) < start.DistanceTo(point) - 2;
+            }
+
             await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
             _aim.Aim(player.Position, point, aimHeight: 0);
             _input.Press(_keys().ForceMove);

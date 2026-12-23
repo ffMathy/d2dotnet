@@ -749,8 +749,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                 return;
             }
 
-            // (What came off is on the cursor: until it is; 200 ms caps a slot that held nothing, the fixed wait it was.)
-            await _clock.UntilAsync(() => OnCursor() is not null, TimeSpan.FromMilliseconds(200), "TownChores.GearMercenary", cancellationToken).ConfigureAwait(false);
+            // (What came off is on the cursor: until it is, a second at most. A slot that held nothing gives nothing back.)
+            if (wears.Any(w => _rules.MercenarySlotOf(w, mercenary.Class) == slot))
+                await WaitAsync(() => OnCursor() is not null, 1, cancellationToken).ConfigureAwait(false);
             if (OnCursor() is { } off)
             {
                 ui.ClickRightPanel(_inventory.CentreOf(upgrade));

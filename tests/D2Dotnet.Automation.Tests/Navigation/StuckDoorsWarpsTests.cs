@@ -571,7 +571,7 @@ public sealed class StuckDoorsWarpsTests
                 new SidestepStuckHandler(Movement.Heart, Walking, new Random(1), SideLines),
                 new HiddenWallStuckHandler(Movement.Heart, Walk, teleport ? [Teleport, Walking] : [Walking], WallLines),
                 new DoorStuckHandler(Doors, Movement.Heart, reader, BlockedLines),
-                new BreakableStuckHandler(Movement.Heart, reader, RecordingBus.Over(Navigation.Objects), id => id is ObjectId.Barrel or ObjectId.BarrelExploding, BreakableLines),
+                new BreakableStuckHandler(new WayClearer(Movement.Heart, reader, RecordingBus.Over(Navigation.Objects), id => id is ObjectId.Barrel or ObjectId.BarrelExploding, BreakableLines)),
                 new MercenaryInWayStuckHandler(Movement.Heart, reader, Walking, Clock, MercenaryLines),
             ]);
             Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, reader, Clock, reporter, Movement.Planner(new Window(), Clock),
@@ -605,7 +605,7 @@ public sealed class StuckDoorsWarpsTests
 
         public ListLogger<DoorService> DoorLines { get; } = new();
 
-        public ListLogger<BreakableStuckHandler> BreakableLines { get; } = new();
+        public ListLogger<WayClearer> BreakableLines { get; } = new();
 
         public ListLogger<DoorStuckHandler> BlockedLines { get; } = new();
 

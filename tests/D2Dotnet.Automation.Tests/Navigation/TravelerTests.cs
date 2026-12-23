@@ -263,8 +263,19 @@ public sealed class TravelerTests
         f.Navigation.Retreating = retreating;
         f.Portals.Scrolls = scrolls;
         f.Registry.Areas.UnionWith([AreaId.ColdPlains, AreaId.DarkWood]);
-        var leg = new TownPortalHomeLeg(f.Navigation, f.Navigation, f.Portals, RecordingBus.Over(f.Portals), f.PortalLines) { Waypoints = f.Waypoints };
+        // The town they pass through is a visit: shopped and healed there.
+        var inTown = new List<object>();
+        var portals = RecordingBus.Over(f.Portals);
+        var bus = RecordingBus.Of((command, token) =>
+        {
+            if (command is TakePortalHome home)
+                return portals.InvokeAsync<bool>(home, token).GetAwaiter().GetResult();
+            inTown.Add(command);
+            return null;
+        });
+        var leg = new TownPortalHomeLeg(f.Navigation, f.Navigation, f.Portals, bus, f.PortalLines) { Waypoints = f.Waypoints };
         Assert.Equal(taken, await leg.TryTravelAsync(f.State(to)));
+        Assert.Equal(taken ? [new VisitTown(Automation.Town.TownVisitProfile.Full), new HealInTown()] : [], inTown);
         Assert.Equal(taken, f.Portals.Calls.Any(c => c.StartsWith("home: on to", StringComparison.Ordinal)));
     }
 

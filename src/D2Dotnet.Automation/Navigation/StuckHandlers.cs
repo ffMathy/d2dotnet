@@ -158,10 +158,10 @@ public sealed class DoorStuckHandler : IStuckHandler
 }
 
 /// <summary>
-/// Something in the way that gives way when it is used (a barrel in a doorway): used, each once a walk, at the first failed step;
-/// one that explodes last.
+/// Something in the way that gives way when it is used (a barrel in a doorway, an urn in a narrow passage), got out of it by using
+/// it; one that explodes last.
 /// </summary>
-public sealed class BreakableStuckHandler : IStuckHandler
+public sealed class WayClearer
 {
     // How far off it is still what the character stands against, and how near the way ahead.
     private const int Beside = 4;
@@ -174,10 +174,10 @@ public sealed class BreakableStuckHandler : IStuckHandler
     private readonly Wolverine.IMessageBus _bus;
     private readonly Func<ObjectId, bool> _givesWay;
     private readonly ILogger _logger;
+    private bool _clearing;
 
-    /// <summary>A handler that uses what <paramref name="givesWay"/> (ObjectInfo.GivesWayWhenUsed) with the object use sent on <paramref name="bus"/>.</summary>
-    public BreakableStuckHandler(HeartbeatPlayer player, GameReader reader, Wolverine.IMessageBus bus, Func<ObjectId, bool> givesWay,
-        ILogger<BreakableStuckHandler>? logger = null)
+    /// <summary>Uses what <paramref name="givesWay"/> (ObjectInfo.GivesWayWhenUsed) with the object use sent on <paramref name="bus"/>.</summary>
+    public WayClearer(HeartbeatPlayer player, GameReader reader, Wolverine.IMessageBus bus, Func<ObjectId, bool> givesWay, ILogger<WayClearer>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(reader);
@@ -187,30 +187,65 @@ public sealed class BreakableStuckHandler : IStuckHandler
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>
+    /// Uses the nearest such thing beside the character and by the <paramref name="way"/> ahead, none of <paramref name="cleared"/> (it
+    /// is added): true when there was one. False too while one is being got out of the way: the step up to it asks for no other.
+    /// </summary>
+    // (Two barrels just past a door in Jail Level 3: ten steps against them, the doorway marked as a wall on the map and the trip begun anew
+    // through town, 70 s, run3947 19:58:54-19:59:48, 23 December 2026.)
+    public async Task<bool> TryClearAsync(IEnumerable<Point> way, ISet<UnitId> cleared, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(way);
+        ArgumentNullException.ThrowIfNull(cleared);
+        if (_clearing)
+            return false;
+        var here = _player.Player().Position;
+        var ahead = way.Where(p => p.DistanceTo(here) <= Beside + OnTheWay).ToList();
+        if (_reader.ReadObjects().Where(o => o.IsSelectable && !o.IsDoor && !cleared.Contains(o.Id) && o.Position.DistanceTo(here) <= Beside
+                && ahead.Any(p => p.DistanceTo(o.Position) <= OnTheWay) && _givesWay(o.Class))
+            .MinBy(o => (o.Class == ObjectId.BarrelExploding ? 100 : 0) + o.Position.DistanceTo(here)) is not { } breakable)
+        {
+            return false;
+        }
+
+        cleared.Add(breakable.Id);
+        NavigationLog.Line(_logger, $"A {breakable.Class} is in their way: getting it out of it.");
+        await _steps.MarkAsync("getting what stands in the way out of it", cancellationToken).ConfigureAwait(false);
+        _clearing = true;
+        try
+        {
+            await _bus.InvokeAsync<bool>(new Interaction.UseObject(breakable.Class,
+                Until: () => !_reader.ReadObjects().Any(o => o.Id == breakable.Id && o.IsSelectable), Only: breakable.Id), cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _clearing = false;
+        }
+
+        return true;
+    }
+}
+
+/// <summary>Something in the way that gives way when it is used (<see cref="WayClearer"/>): used, each once a walk, at the first failed step.</summary>
+public sealed class BreakableStuckHandler : IStuckHandler
+{
+    private readonly WayClearer _clearer;
+
+    /// <summary>A handler that has <paramref name="clearer"/> use it.</summary>
+    public BreakableStuckHandler(WayClearer clearer)
+    {
+        ArgumentNullException.ThrowIfNull(clearer);
+        _clearer = clearer;
+    }
+
     /// <inheritdoc />
     public int Order => 50;
 
     /// <inheritdoc />
-    // (Two barrels just past a door in Jail Level 3: ten steps against them, the doorway marked as a wall on the map and the trip begun anew
-    // through town, 70 s, run3947 19:58:54-19:59:48, 23 December 2026.)
     public async Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var here = _player.Player().Position;
-        var ahead = context.Path.Where(p => p.DistanceTo(here) <= Beside + OnTheWay).ToList();
-        if (_reader.ReadObjects().Where(o => o.IsSelectable && !o.IsDoor && !context.Session.Cleared.Contains(o.Id) && o.Position.DistanceTo(here) <= Beside
-                && ahead.Any(p => p.DistanceTo(o.Position) <= OnTheWay) && _givesWay(o.Class))
-            .MinBy(o => (o.Class == ObjectId.BarrelExploding ? 100 : 0) + o.Position.DistanceTo(here)) is not { } breakable)
-        {
-            return StuckResolution.NotMine;
-        }
-
-        context.Session.Cleared.Add(breakable.Id);
-        NavigationLog.Line(_logger, $"A {breakable.Class} is in their way: getting it out of it.");
-        await _steps.MarkAsync("getting what stands in the way out of it", cancellationToken).ConfigureAwait(false);
-        await _bus.InvokeAsync<bool>(new Interaction.UseObject(breakable.Class,
-            Until: () => !_reader.ReadObjects().Any(o => o.Id == breakable.Id && o.IsSelectable), Only: breakable.Id), cancellationToken).ConfigureAwait(false);
-        return StuckResolution.Handled;
+        return await _clearer.TryClearAsync(context.Path, context.Session.Cleared, cancellationToken).ConfigureAwait(false) ? StuckResolution.Handled : StuckResolution.NotMine;
     }
 }
 

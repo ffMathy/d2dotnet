@@ -224,6 +224,10 @@ public sealed class TownPortalHomeLeg : ITravelLeg
                 return false;
             // (Not back through the portal just come by: it leads where the walk is longer.)
             _portals.ForgetPortal();
+            // The town they pass through is a visit as any between two quests. (Aldren went through Lut Gholein with no healing potion
+            // left, 60% life and 9,700 gold, and stood in the Lost City at 21% half a minute later; run3950 20:47:12, 23 December 2026.)
+            await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Full), cancellationToken).ConfigureAwait(false);
+            await _bus.InvokeAsync(new HealInTown(), cancellationToken).ConfigureAwait(false);
             return true;
         }
 
