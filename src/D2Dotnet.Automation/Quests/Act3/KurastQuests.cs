@@ -91,6 +91,9 @@ public sealed class BladeOfTheOldReligion : QuestActivity
     /// <inheritdoc/>
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.Ormus];
 
+    // The steps after the Gidbinn is in Ormus's hands.
+    private const QuestStatus Given = QuestStatus.InProgress1 | QuestStatus.InProgress2 | QuestStatus.InProgress3 | QuestStatus.InProgress4;
+
     /// <inheritdoc/>
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
@@ -99,11 +102,20 @@ public sealed class BladeOfTheOldReligion : QuestActivity
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
-        // Once Ormus has the Gidbinn the quest log says "Talk to Asheara": the quest ends with them (a free mercenary).
+        // Once Ormus has the Gidbinn the quest log says "Talk to Asheara" (a free mercenary), then "Talk to Ormus": their ring ends it.
         // Tried first when the Gidbinn is not carried (it may be given already); cheap, the character is in town.
-        if (!bot.HasItem(ItemId.TheGidbinn) && bot.Player().Area == bot.Town)
+        // (Only Asheara was gone back to, and the quest ended by the luck of a potion bought at Ormus's: Osmund, needing none, was sent
+        // for a second Gidbinn, three tries and out of the game; run3918 13:26:21-13:27:50, 23 December 2026.)
+        async Task EndAsync()
         {
             await bot.TalkToAsync(MonsterId.Asheara, 4, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!IsDone(q.Context) && (bot.QuestState(Quest) & Given) != 0)
+                await bot.TalkToAsync(MonsterId.Ormus, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        if (!bot.HasItem(ItemId.TheGidbinn) && bot.Player().Area == bot.Town)
+        {
+            await EndAsync().ConfigureAwait(false);
             if (IsDone(q.Context))
             {
                 await Services.ProofQuestLogAsync($"{Quest} ({bot.QuestState(Quest)})", cancellationToken).ConfigureAwait(false);
@@ -132,7 +144,7 @@ public sealed class BladeOfTheOldReligion : QuestActivity
 
         await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
         await bot.TalkToAsync(MonsterId.Ormus, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await bot.TalkToAsync(MonsterId.Asheara, 4, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await EndAsync().ConfigureAwait(false);
         await Services.ProofQuestLogAsync($"{Quest} ({bot.QuestState(Quest)})", cancellationToken).ConfigureAwait(false);
     }
 }

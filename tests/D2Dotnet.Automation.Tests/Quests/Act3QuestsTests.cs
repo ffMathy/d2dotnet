@@ -486,6 +486,18 @@ public sealed class Act3QuestsTests
     }
 
     [Fact]
+    public async Task The_Gidbinn_given_already_ends_with_Ormus_s_ring_after_Asheara()
+    {
+        var (bot, services, _) = World(AreaId.KurastDocks);
+        bot.SetQuest(QuestId.Act3BladeOfTheOldReligion, QuestStatus.InProgress1);
+        bot.OnTalk = npc => bot.SetQuest(QuestId.Act3BladeOfTheOldReligion, npc == MonsterId.Ormus ? QuestStatus.RewardGranted : QuestStatus.InProgress2);
+
+        await new BladeOfTheOldReligion(services).RunAsync(Context);
+
+        Assert.Equal(["TalkTo Asheara 4", "TalkTo Ormus 6", "ProofQuestLog Act3BladeOfTheOldReligion (RewardGranted)"], bot.Calls);
+    }
+
+    [Fact]
     public async Task The_Gidbinn_given_already_ends_with_Asheara_in_town()
     {
         var (bot, services, _) = World(AreaId.KurastDocks);

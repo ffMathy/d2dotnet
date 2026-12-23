@@ -326,9 +326,12 @@ public sealed partial class QuestSteps
             Log(_logger, $"At the {shown} (the map places a {placed}).");
         _bot.Proof($"at the {shown}");
         bool Dropped() => _bot.ReadItems().Any(i => i.Class == item);
-        if (!Dropped())
+        // (What calls monsters is done with once it opens: its item falls with one of them. The Gidbinn's altar, open after the first click, was
+        // clicked six times more, 8 s, by every character; run3918 13:25:40, 23 December 2026.)
+        bool Opened() => o.FightWhatItCalls && _bot.ReadObjects().Where(x => x.Class == shown).MinBy(x => _bot.Player().Position.DistanceTo(x.Position)) is { Mode: not 0 };
+        if (!Dropped() && !Opened())
         {
-            await _bot.UseObjectAsync(shown, until: Dropped, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bot.UseObjectAsync(shown, until: () => Dropped() || Opened(), cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         if (o.FightWhatItCalls)
         {
