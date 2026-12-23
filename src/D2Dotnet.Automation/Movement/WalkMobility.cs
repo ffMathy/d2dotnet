@@ -325,7 +325,9 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         bool There(Point at) => at.DistanceTo(point) <= within;
         var start = _player.Player().Position;
         var (began, stoodAt) = (Now(), start);
-        var deadline = Now().AddSeconds(2.5);
+        // (A cap on a run that ends on their place. Three subtiles take a third of a second; hit again and again on the way, one took 2.6 s with
+        // a pack about them, run3965 00:00:11.)
+        var deadline = Now().AddSeconds(within == 0 ? 1 : 2.5);
         HashSet<UnitId> cleared = [];
         while (Now() < deadline)
         {
