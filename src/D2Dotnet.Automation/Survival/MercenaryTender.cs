@@ -118,7 +118,7 @@ public sealed partial class MercenaryTender
         {
             Log(_logger, $"The mercenary died in {player.Area} (their life was {seen.Life}% a moment before; {_monsters.Enemies(player.Position, 15).Count()} monsters near them). {LastMoments()}.");
             _lives.Clear();
-            (_mercenaryState.MercenaryDead, _mercenaryState.MercenaryDiedAt) = (true, Now());
+            (_mercenaryState.MercenaryDead, _mercenaryState.MercenaryDiedAt, _mercenaryState.DiedIn) = (true, Now(), player.Area.GetAct());
             _proof("the mercenary died");
         }
 

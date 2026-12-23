@@ -129,6 +129,23 @@ public sealed class ResurrectionTests : IDisposable
         Assert.True(again.Service.NoHireUntil > DateTime.MinValue); // (the swap tried, as in the test above)
     }
 
+    [Theory]
+    [InlineData(ActId.Act2, false)]
+    [InlineData(ActId.Act1, true)]
+    [InlineData(null, false)] // not seen to die: as before
+    public async Task Who_fell_at_once_is_brought_back_in_the_next_act(ActId? diedIn, bool back)
+    {
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true };
+        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var now = town.Clock.Time.GetUtcNow().UtcDateTime;
+        record.BroughtBack("Ayla", Difficulty.Normal, now.AddSeconds(-40));
+        record.Died("Ayla", Difficulty.Normal, now.AddSeconds(-20));
+        (town.Service.State.MercenaryDead, town.Service.State.DiedIn, town.Service.State.RightMercenaryKind) = (true, diedIn, true);
+        Assert.Equal(back, town.Service.WorthBringingBack(60_000));
+        await town.HireAsync();
+        Assert.Equal(back, town.Talks.Contains(MonsterId.Greiz));
+    }
+
     /// <summary>A town whose reviver's menu has its Resurrect row at a given place, worked by the keys.</summary>
     private sealed class Fortress : IGameInput, INpcDialogOpener, IObjectUse, ITraveler, IActMap
     {

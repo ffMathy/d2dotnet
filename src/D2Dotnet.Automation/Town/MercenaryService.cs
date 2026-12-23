@@ -66,6 +66,9 @@ public class MercenaryState
     /// <summary>When they died in the field (null: not seen).</summary>
     public DateTime? MercenaryDiedAt { get; set; }
 
+    /// <summary>The act they died in (null: not seen).</summary>
+    internal ActId? DiedIn { get; set; }
+
     /// <summary>
     /// Whether, with them dead, the character has had to leave a monster that none of their skills hurt: they are worth bringing back however
     /// short their last life was. Cleared once they are back.
@@ -508,7 +511,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // their fire stand on them until the character left the game, round after round, their experience a minute down from 307,000 to 120,000,
     // run2875 to run2877, 16 December 2026.)
     public bool WorthBringingBack(int gold) =>
-        State.NeededAgainstImmunes || (State.NeededForBoss && !DiedAtOnce(Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty)))
+        State.NeededAgainstImmunes || (State.NeededForBoss && !NoHelpHere(Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty)))
         // (One of the wrong kind, dead, with the gold for the swap after: brought back, so that their gear comes off for the
         // next one, not lost with them. Sereth's Defiance guard died at 06:44 with a Bardiche, a Blood Helm and a set Chain
         // Mail, and stayed dead with 14,470 gold: "they lived less than 10 minutes"; run3766, 21 December 2026. One of no known
@@ -517,13 +520,18 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
            && gold >= ResurrectionCostAtMost() + SwapGold()
         || Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is not { Died: { } died } life
         || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter
-        || (gold >= ResurrectionCostAtMost() + GoldForThem() && !(DiedAtOnce(life) && UtcNow - died < WorthALife));
+        || (gold >= ResurrectionCostAtMost() + GoldForThem() && !(NoHelpHere(life) && UtcNow - died < WorthALife));
 
     /// <summary>Whether a mercenary's last life ended within <see cref="TooShortALife"/> of being brought back: no help at the boss that took it.</summary>
     /// <param name="life">When they were brought back, and when they died.</param>
     // (Osmund's paid 1,260 gold at each of two visits home from Duriel and died within a second of coming out of the portal, 41 s and 26 s after
     // they were brought back; run3908 10:29:57-10:31:28, 23 December 2026. Not with gold to spare either, for ten minutes.)
     internal static bool DiedAtOnce((DateTime Back, DateTime? Died)? life) => life is { Died: { } died } last && died - last.Back < TooShortALife;
+
+    // (What took them at once is behind the character in another act: Osmund's fell to Mephisto at 13:55:11, and with Mephisto dead at 13:55:14
+    // and 62,969 gold, 1,920 for them was refused at the Pandemonium Fortress; run3920 13:55:39, 23 December 2026.)
+    private bool NoHelpHere((DateTime Back, DateTime? Died)? life) =>
+        DiedAtOnce(life) && (State.DiedIn is not { } act || act == _roles.Player.Player().Area.GetAct());
 
     private static readonly TimeSpan TooShortALife = TimeSpan.FromMinutes(2);
 
