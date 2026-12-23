@@ -85,7 +85,7 @@ public sealed class MeleeSwing
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
         var right = skill is { } chosen && await SelectAsync(player, chosen, cancellationToken).ConfigureAwait(false);
-        if (!right && aura is { } auraSkill && player.RightSkill != auraSkill)
+        if (!right && aura is { } auraSkill)
             await SelectAsync(player, auraSkill, cancellationToken).ConfigureAwait(false);
         var height = _aim.AimHeightFor(target);
         var deadline = _time.GetUtcNow().AddTicks(Round.Ticks);

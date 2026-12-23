@@ -62,9 +62,9 @@ public interface ISkillCaster
 
     /// <summary>
     /// Makes <paramref name="skill"/> the right skill by its key, as <paramref name="timing"/> says. Nothing is pressed
-    /// when it is already the right skill (as <paramref name="player"/> read) or when it has no key.
+    /// when it is the right skill already, as the game has it now, or when it has no key.
     /// </summary>
-    /// <param name="player">The player as read just before (its right skill).</param>
+    /// <param name="player">The player as the caller read it, maybe a cast ago: its right skill is read again.</param>
     /// <param name="skill">The skill.</param>
     /// <param name="timing">How long the key is given.</param>
     /// <param name="why">The waits' reason, for the idle log (the method that selects).</param>
@@ -104,7 +104,10 @@ public sealed class SkillCaster(IGameInput input, Func<KeyBindings> keys, Func<M
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
-        if (player.RightSkill == skill)
+        // (As the game has it now, not as the caller read the character: a Corpse Explosion cast in the same round had taken the right button,
+        // Bone Spear counted as selected still, and two bursts of 1.5 s clicked the explosion at a living Diablo; run3931 16:42:12 and
+        // 16:42:16, 23 December 2026.)
+        if (readPlayer().RightSkill == skill)
             return RightSkillSelection.Selected;
         if (KeyFor(skill) is not { } key)
             return RightSkillSelection.NoKey;

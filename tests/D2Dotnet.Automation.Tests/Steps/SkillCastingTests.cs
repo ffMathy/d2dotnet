@@ -101,6 +101,16 @@ public sealed class SkillCastingTests
     }
 
     [Fact]
+    public async Task A_skill_that_was_the_right_one_when_the_caller_looked_and_is_not_now_is_selected_again()
+    {
+        var (caster, input, game) = Caster(SkillId.FireBall); // (cast since: the right button holds it)
+        input.OnKey = key => game.Right = key == F2 ? SkillId.Meteor : game.Right;
+        Assert.Equal(RightSkillSelection.Selected,
+            await caster.SelectRightAsync(Player(SkillId.Meteor), SkillId.Meteor, SkillSelectTiming.InFight, "test"));
+        Assert.Equal(new[] { F2 }, input.Keys);
+    }
+
+    [Fact]
     public async Task In_a_fight_the_key_is_pressed_again_at_each_poll_of_the_last_75_ms()
     {
         // ClassCombat.Select: 150 ms from before the press, polled every 15 ms, the key again when under 75 ms are left
