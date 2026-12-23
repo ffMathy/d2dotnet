@@ -444,9 +444,19 @@ public sealed partial class RestockService
     /// <summary>
     /// Rejuvenation potions made in the Horadric Cube (cubemain.txt: 3 healing potions, any, and 3 mana potions, any,
     /// with a chipped gem: a rejuvenation; with a standard gem: a full one), the cheapest potions carried going in, while
-    /// fewer than <see cref="IRestockPlan.Rejuvenations"/> are carried and the inputs are there.
+    /// fewer than <see cref="IRestockPlan.Rejuvenations"/> are carried and the inputs are there. What was made goes into the belt.
     /// </summary>
     internal async Task CubeRejuvenationsAsync(CancellationToken cancellationToken = default)
+    {
+        var before = _plan.RejuvenationsCarried();
+        await MakeRejuvenationsAsync(cancellationToken).ConfigureAwait(false);
+        // (The belt was filled earlier in the visit, before there was one: a healing potion held the rejuvenations' column, and the character
+        // went back to Duriel with the full rejuvenation just made in the bag and lost the round, run3912 11:38:28, 23 December 2026.)
+        if (_plan.RejuvenationsCarried() > before)
+            await _bus.InvokeAsync<int>(new Survival.RefillBelt(), cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task MakeRejuvenationsAsync(CancellationToken cancellationToken)
     {
         if (_roles.Field.NoPotions)
             return;

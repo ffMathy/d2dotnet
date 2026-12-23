@@ -243,9 +243,9 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
 - **One judge of "better"**: the outfit planner weighs whole outfits (one hand and a shield against two hands, their charms
   counted) for them and their mercenary; what the character keeps, sells, buys, gambles and crafts all asks it.
 - Runewords from the runes the character has, with bases bought or hunted, the guides' picks for their build first (Stealth, Lore,
-  Spirit for a Sorceress; each class's from its levelling guides). Runes a better runeword needs are kept for it, and a
+  Spirit for a Sorceress; each class's from its levelling guides), and none whose stats do nothing for the build (Steel for a caster). Runes a better runeword needs are kept for it, and a
   base a shop sells far better is waited for, each for an hour at most: then what the character can make now is made. No trip is made
-  to another town for a base that costs more than its runeword is worth or the character can pay; crafts and rejuvenations made in the Horadric Cube;
+  to another town for a base that costs more than its runeword is worth or the character can pay; crafts and rejuvenations made in the Horadric Cube, the rejuvenations put in the belt at once;
   rings, amulets and circlets gambled once gold dwarfs their needs.
 - **The stash as a buffer**: an outfit's pieces come out of the stash all at once or not at all; when the bag lacks room,
   what the character carries (charms too) is parked in the stash for the swap and carried again once what came off is stored,
