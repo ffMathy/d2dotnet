@@ -211,18 +211,37 @@ public sealed class SearchForCain : QuestActivity
         var bot = Services;
         bool Here() => bot.ReadMonsters().Any(m => TownNpcs.DeckardCains.Contains(m.Class));
         var from = bot.Clock.Time.GetUtcNow();
-        if (!await bot.Clock.UntilAsync(Here, CainStepsOut, "SearchForCain.CainStepsOut", cancellationToken).ConfigureAwait(false))
+        if (!await FightingUntil(Here, CainStepsOut, "SearchForCain.CainStepsOut", cancellationToken).ConfigureAwait(false))
         {
             Log("Cain was not seen out of the cage: on without waiting.");
             return;
         }
 
-        var left = await bot.Clock.UntilAsync(() => !Here(), CainLeaves, "SearchForCain.CainLeaves", cancellationToken).ConfigureAwait(false);
+        var left = await FightingUntil(() => !Here(), CainLeaves, "SearchForCain.CainLeaves", cancellationToken).ConfigureAwait(false);
         Log($"Cain {(left ? "left for the camp" : "is still in Tristram")} after {(bot.Clock.Time.GetUtcNow() - from).TotalSeconds:F1} s.");
     }
 
-    // Caps only: Cain is there with the cage's opening, and gone when a few words and the portal are done.
-    private static readonly TimeSpan CainStepsOut = TimeSpan.FromSeconds(3), CainLeaves = TimeSpan.FromSeconds(20);
+    // Waited for with what comes at the character fought meanwhile. (Osmund stood still with three champion archers shooting at them,
+    // run3900 08:22:39-08:22:42, 23 December 2026.)
+    private async Task<bool> FightingUntil(Func<bool> met, TimeSpan atMost, string what, CancellationToken cancellationToken)
+    {
+        var until = Services.Clock.Time.GetUtcNow() + atMost;
+        while (!met())
+        {
+            if (Services.Clock.Time.GetUtcNow() >= until)
+                return false;
+            if (Services.Enemies(Services.Player().Position, 15).Count > 0)
+                await Services.FightNearbyAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!met())
+                await Services.Clock.DelayAsync(GameFrames.One, what, cancellationToken).ConfigureAwait(false);
+        }
+
+        return true;
+    }
+
+    // Caps only: Cain steps out some four seconds after the click, once the cage has opened (with a cap of three the character was
+    // gone just before, run3900 08:22:42), and is gone when a few words and the portal are done.
+    private static readonly TimeSpan CainStepsOut = TimeSpan.FromSeconds(10), CainLeaves = TimeSpan.FromSeconds(20);
 
     private async Task FreeCain(CancellationToken cancellationToken)
     {
