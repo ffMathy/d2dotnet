@@ -65,13 +65,14 @@ public sealed partial class FightEngineTests
     [Fact]
     public async Task A_summon_that_shields_is_cast_beside_the_boss_whenever_none_stands_there()
     {
-        async Task<TacticResult> Fight(MonsterType type, int? golem, bool shields = true, int at = 110)
+        async Task<TacticResult> Fight(MonsterType type, int? golem, bool shields = true, int at = 110, int others = 0)
         {
             var f = new Fixture();
             f.Roles.Character = With(f, (SkillId.ClayGolem, 1)) with { Class = CharacterClass.Necromancer };
             var necro = Profiles.Generic(CharacterClass.Necromancer) with { Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem], Shields = shields }] };
             var boss = Foe(1, new Point(at, 100), MonsterId.Andariel, type: type);
             f.World.Monsters.Add(boss);
+            f.World.Monsters.AddRange(Enumerable.Range(0, others).Select(n => Foe((uint)(20 + n), new Point(105, 98 + n), MonsterId.Zombie)));
             if (golem is { } x)
                 f.World.Monsters.Add(Foe(7, new Point(x, 100), MonsterId.ClayGolem));
             var tactic = new SummonAtTheBoss(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
@@ -86,6 +87,11 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Unique, golem: 108)); // (holding it)
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Normal, golem: null));
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Unique, golem: null, shields: false));
+        // (A pack with no boss for its target: held too, once no summon stands by them; run3916 12:52:38, 23 December 2026.)
+        Assert.Equal(TacticResult.Handled, await Fight(MonsterType.Normal, golem: null, others: 2));
+        Assert.Equal(TacticResult.Handled, await Fight(MonsterType.Minion, golem: 80, others: 2));
+        Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Normal, golem: 106, others: 2));
+        Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Normal, golem: null, others: 1));
     }
 
     [Fact]
