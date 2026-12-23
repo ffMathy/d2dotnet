@@ -72,6 +72,19 @@ public interface ISkillCaster
     Task<RightSkillSelection> SelectRightAsync(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why,
         CancellationToken cancellationToken = default);
 
+    /// <summary>True when the key of <paramref name="skill"/> puts it on the left button, so an aura can stay on the right one.</summary>
+    bool OnLeft(SkillId skill) => false;
+
+    /// <summary>
+    /// Makes <paramref name="skill"/> the left skill by its key, for one bound to that button (<see cref="OnLeft"/>), as
+    /// <paramref name="timing"/> says. True when it is.
+    /// </summary>
+    /// <param name="skill">The skill.</param>
+    /// <param name="timing">How long the key is given.</param>
+    /// <param name="why">The waits' reason, for the idle log (the method that selects).</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    Task<bool> SelectLeftAsync(SkillId skill, SkillSelectTiming timing, string why, CancellationToken cancellationToken = default) => Task.FromResult(false);
+
     /// <summary>
     /// One step of a cast spammed until it takes (Bot.CastTownPortal): the key when <paramref name="skill"/> is not the
     /// right skill (then 20 ms), else the aim and a right click (then 40 ms). True when the click went.
@@ -104,10 +117,24 @@ public sealed class SkillCaster(IGameInput input, Func<KeyBindings> keys, Func<M
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
+        return await SelectAsync(skill, p => p.RightSkill, timing, why, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public bool OnLeft(SkillId skill) => keys().Skills.FirstOrDefault(b => b.Skill == skill) is { Skill: not SkillId.None, Left: true };
+
+    /// <inheritdoc/>
+    public async Task<bool> SelectLeftAsync(SkillId skill, SkillSelectTiming timing, string why, CancellationToken cancellationToken = default) =>
+        OnLeft(skill) && await SelectAsync(skill, p => p.LeftSkill, timing, why, cancellationToken).ConfigureAwait(false) is RightSkillSelection.Selected;
+
+    // The key pressed until the button it is for has the skill.
+    private async Task<RightSkillSelection> SelectAsync(SkillId skill, Func<MainPlayer, SkillId?> button, SkillSelectTiming timing, string why,
+        CancellationToken cancellationToken)
+    {
         // (As the game has it now, not as the caller read the character: a Corpse Explosion cast in the same round had taken the right button,
         // Bone Spear counted as selected still, and two bursts of 1.5 s clicked the explosion at a living Diablo; run3931 16:42:12 and
         // 16:42:16, 23 December 2026.)
-        if (readPlayer().RightSkill == skill)
+        if (button(readPlayer()) == skill)
             return RightSkillSelection.Selected;
         if (KeyFor(skill) is not { } key)
             return RightSkillSelection.NoKey;
@@ -115,16 +142,16 @@ public sealed class SkillCaster(IGameInput input, Func<KeyBindings> keys, Func<M
         input.PressKey(key);
         if (timing.FromPress)
             until = Now() + timing.Window;
-        while (Now() < until && readPlayer().RightSkill != skill)
+        while (Now() < until && button(readPlayer()) != skill)
         {
             await clock.DelayAsync(Poll, why, cancellationToken).ConfigureAwait(false);
             var left = until - Now();
-            if (left > timing.PressAgainAbove && left < timing.PressAgainBelow && readPlayer().RightSkill != skill)
+            if (left > timing.PressAgainAbove && left < timing.PressAgainBelow && button(readPlayer()) != skill)
                 input.PressKey(key);
         }
 
         // The key selected something else: the game's hotkeys changed under the bot (a new game loads the saved ones).
-        return readPlayer().RightSkill == skill ? RightSkillSelection.Selected : RightSkillSelection.NotSelected;
+        return button(readPlayer()) == skill ? RightSkillSelection.Selected : RightSkillSelection.NotSelected;
     }
 
     /// <inheritdoc/>

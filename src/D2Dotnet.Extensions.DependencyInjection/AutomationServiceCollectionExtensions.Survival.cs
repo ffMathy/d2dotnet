@@ -104,7 +104,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new CorpseRecovery(sp.Get<ICorpseStore>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Late<ICorpsePickup>(), sp.Get<ProofTrail>(),
             sp.Log<CorpseRecovery>()) { Deaths = sp.Get<DeathGuard>() });
         services.TryAddSingleton(sp => new CorpsePickup(sp.Get<GameReader>(), sp.Get<WorldGrid>(), sp.ReadCharacter(), sp.Get<ISkillSelection>(), sp.Get<IMessageBus>(), sp.Get<IStraightWalk>(),
-            sp.Get<IGameClock>(), sp.Get<IUnitClicks>(), sp.Get<CorpseRecovery>(), sp.Failed(), sp.Log<CorpsePickup>()));
+            sp.Get<IGameClock>(), sp.Get<IUnitClicks>(), sp.Get<CorpseRecovery>(), sp.Failed(), sp.Log<CorpsePickup>()) { Caster = sp.Get<ISkillCaster>() });
         services.TryAddRole<ICorpsePickup, CorpsePickup>();
         services.TryAddSingleton(sp => new DeathRecovery(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<DeathGuard>(),
             sp.Get<CorpseRecovery>(), sp.Get<INewGames>, sp.ReadCharacter(), sp.Late<ITraveler>(), sp.Get<IMessageBus>(), sp.Get<SceneDescriber>(), sp.Get<IScreenshots>(),

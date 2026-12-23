@@ -15,8 +15,8 @@ public static partial class Profiles
     /// (Stage 44 of the architecture's migration. Departures from section 6.1's sketch, and why: the attack table is today's shape,
     /// a list strongest first (the hammers have no points before the respec, Zeal and Sacrifice none after it, so the list
     /// picks the right one), with the hammers' standing in a <see cref="CombatPhase"/> from their first point in Blessed
-    /// Hammer; the auras are a list held on the right button between attacks (the left skill cannot be set without the
-    /// screen yet, so Zeal and the hammers are cast with the right button and the aura is down while they are); the character lives
+    /// Hammer; the auras are a list held on the right button, Zeal and the hammers
+    /// cast from the left one (<see cref="CharacterProfile.OnLeft"/>), so the aura is up while they are; the character lives
     /// on mana after the respec (a hammer costs 5 or more), so <see cref="CharacterProfile.UsesMana"/> is true and the belt
     /// keeps two mana columns, not the sketch's false and 3/1; the plan's skill numbers at the respec are what level 19
     /// allows (a skill can have at most their level less its own, plus one), the rest into Blessed Aim, so the reset's points

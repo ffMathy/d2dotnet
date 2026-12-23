@@ -77,14 +77,17 @@ public sealed class MeleeSwing
     /// <summary>
     /// Swings at <paramref name="target"/> for a round: with <paramref name="skill"/> on the right button (made so by its
     /// key) or, without one, the left button; each click walks them into reach first. Ends when it dies or leaves, or the
-    /// round is over. With the left button, <paramref name="aura"/> is made the right skill first, so it is up while the character
-    /// swings (stage 44: a Paladin's Might or Holy Fire).
+    /// round is over. A skill whose key puts it on the left button (<see cref="ISkillCaster.OnLeft"/>) swings from there. With the
+    /// left button, <paramref name="aura"/> is made the right skill first, so it is up while the character swings (a Paladin's
+    /// Might or Holy Fire).
     /// </summary>
     public async Task SwingAsync(MainPlayer player, Monster target, SkillId? skill, SkillId? aura = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
-        var right = skill is { } chosen && await SelectAsync(player, chosen, cancellationToken).ConfigureAwait(false);
+        // (A build that holds an aura has its attacks, the plain one too, on the left button, and the aura stays up on the right one.)
+        var left = await _caster.SelectLeftAsync(skill ?? SkillId.AttackSkill, SkillSelectTiming.InFight, "MeleeSwing.Select", cancellationToken).ConfigureAwait(false);
+        var right = !left && skill is { } chosen && await SelectAsync(player, chosen, cancellationToken).ConfigureAwait(false);
         if (!right && aura is { } auraSkill)
             await SelectAsync(player, auraSkill, cancellationToken).ConfigureAwait(false);
         var height = _aim.AimHeightFor(target);

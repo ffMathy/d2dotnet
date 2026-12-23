@@ -367,7 +367,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         {
             _selected = skill;
             Aims?.Aimed(skill ?? SkillId.None, target.Position, blow: true);
-            await _melee.SwingAsync(player, target, skill, profile.Style.Kind == CombatKind.Melee ? profile.AuraFor(player) : null, cancellationToken).ConfigureAwait(false);
+            await _melee.SwingAsync(player, target, skill, profile.AuraFor(player), cancellationToken).ConfigureAwait(false);
             // (Only a round whose misses were unlikely, under one in twenty by their chance to hit and the attacks the game made:
             // two bolts at a 50% chance miss a quarter of the time, and that is no defect.)
             if (_melee.Swings >= 5 && _reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id) is { } after && after.LifePercent >= target.LifePercent
@@ -384,7 +384,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         }
         else if (skill is { } chosen)
         {
-            await SelectAsync(_caster, _keys, player, chosen, cancellationToken).ConfigureAwait(false);
+            // (One on the left button is cast with the aura up on the right one: Blessed Hammer has Concentration's damage only so.)
+            var onLeft = await _caster.SelectLeftAsync(chosen, SkillSelectTiming.InFight, "ClassCombat.Select", cancellationToken).ConfigureAwait(false);
+            if (!onLeft)
+                await SelectAsync(_caster, _keys, player, chosen, cancellationToken).ConfigureAwait(false);
+            else if (_profiles.For(player).AuraFor(player) is { } aura)
+                await SelectAsync(_caster, _keys, player, aura, cancellationToken).ConfigureAwait(false);
             _selected = chosen;
             // A burst of casts, a click every 90 ms (40 ms plus the click's 50 ms settle; a click during a cast is ignored,
             // so the next cast starts at most 90 ms after the last one ends, not 190 as at 140 ms: a cast takes
@@ -438,6 +443,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 Shots?.Aimed(player, chosen, aim, lead?.At ?? aim.Position);
                 if (streaming is not null)
                     streaming.FollowHeld();
+                else if (onLeft)
+                    _input.ShiftLeftClick();
                 else
                     _input.RightClickStandingStill();
                 if (lead is not null)

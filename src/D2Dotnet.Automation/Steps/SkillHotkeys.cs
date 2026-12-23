@@ -32,7 +32,7 @@ public interface ISkillHotkeys
 }
 
 /// <summary>
-/// The skill hotkeys bound through the game's memory: each skill's slot entry written (the skill id, and 0 for bound),
+/// The skill hotkeys bound through the game's memory: each skill's slot entry written (the skill id, and the button it goes on),
 /// then read back.
 /// </summary>
 public sealed partial class SkillHotkeys : ISkillHotkeys
@@ -69,6 +69,12 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
     }
 
     /// <summary>
+    /// Which skills their key puts on the left button (<see cref="Characters.CharacterProfile.OnLeft"/>: the attacks of a build that
+    /// holds an aura on the right one); none unless given.
+    /// </summary>
+    public Func<SkillId, bool> OnLeft { get; init; } = _ => false;
+
+    /// <summary>
     /// The one list of skills to bind, in the order the free keys go: the skills their ways of moving need
     /// (<paramref name="mobilitySkills"/>: Teleport), the Tome of Town Portal, then the skills the class casts
     /// (<paramref name="castSkills"/>; the profile's <c>SkillsToBind</c>), each once. A skill the character does not have is skipped
@@ -88,7 +94,7 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
         var player = _player();
         var keys = _reader.ReadKeyBindings();
         var had = skills.Where(s => player.Skills.ContainsKey(s)).Distinct().ToList();
-        if (had.All(s => keys.Skills.Any(b => b.Skill == s)))
+        if (had.All(s => keys.Skills.Any(b => b.Skill == s && b.Left == OnLeft(s))))
             return 0;
 
         // Binding a skill to a key takes it off its old key, so probing the icons undoes earlier bindings: each skill
@@ -120,24 +126,24 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
             }
         }
 
-        // Written into the game's binding table (the skill id, and 0 for bound): the skill selection's way, a key on the
+        // Written into the game's binding table (the skill id, and the button, 0 for the right one and 1 for the left): the skill selection's way, a key on the
         // hovered icon, took nothing since the bot's hover is not seen in that menu (twelve seconds of probing at every
         // town visit, and the probes took Teleport, Fire Ball and the tome off their keys).
         if (_memory is not { } memory)
             return 0;
         var bound = 0;
-        foreach (var (skill, slot) in slotOf.Where(p => keys.Skills[p.Value].Skill != p.Key))
+        foreach (var (skill, slot) in slotOf.Where(p => keys.Skills[p.Value].Skill != p.Key || keys.Skills[p.Value].Left != OnLeft(p.Key)))
         {
             var address = _reader.SkillKeyBindingAddress(slot);
             var entry = _reader.Process.ReadBytes(address, 0x1c);
             BitConverter.TryWriteBytes(entry.AsSpan(0), (int)skill);
-            BitConverter.TryWriteBytes(entry.AsSpan(8), 0);
+            BitConverter.TryWriteBytes(entry.AsSpan(8), OnLeft(skill) ? 1 : 0);
             memory.Write(address, entry);
             // (Until the table reads it back; 50 ms, the fixed wait it was, caps a write the game undid.)
             if (await _clock.UntilAsync(() => _reader.ReadKeyBindings().Skills[slot].Skill == skill, TimeSpan.FromMilliseconds(50), "SkillBinder.Bind",
                     cancellationToken).ConfigureAwait(false))
             {
-                LogBound(_logger, skill, slot + 1);
+                LogBound(_logger, skill, slot + 1, OnLeft(skill) ? ", on the left button" : "");
                 bound++;
             }
             else
@@ -151,6 +157,6 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
         return bound;
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Bound {Skill} to slot {Slot}.")]
-    private static partial void LogBound(ILogger logger, SkillId skill, int slot);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bound {Skill} to slot {Slot}{Button}.")]
+    private static partial void LogBound(ILogger logger, SkillId skill, int slot, string button);
 }

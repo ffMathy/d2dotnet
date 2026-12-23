@@ -538,6 +538,13 @@ public sealed record CharacterProfile
         return null;
     }
 
+    /// <summary>
+    /// Whether the build has <paramref name="skill"/> on the left button: the attacks of one that holds an aura, and the plain
+    /// attack, since an aura is up only while it is the right skill.
+    /// </summary>
+    public bool OnLeft(SkillId skill) =>
+        Auras.Count > 0 && (skill == SkillId.AttackSkill || Skills.All.Contains(skill) || Phases.Any(p => p.Skills.All.Contains(skill)));
+
     private static bool HasPoints(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var points) && points.Level > 0;
 
     // (Stage 69: each phase's profile is made at each ask, no longer cached in a static table: a copy of a record is
@@ -545,12 +552,12 @@ public sealed record CharacterProfile
 
     /// <summary>
     /// Every skill the build casts, to bind to keys: its attacks (of every phase), buffs, fight buffs (stage 48), summons and
-    /// auras, then the one cast at corpses, the curse for a boss and those its immunity fallback casts (stage 45: none for the builds before it).
+    /// auras (with them the plain attack: <see cref="OnLeft"/>), then the one cast at corpses, the curse for a boss and those its immunity fallback casts (stage 45: none for the builds before it).
     /// </summary>
     public IEnumerable<SkillId> SkillsToBind() =>
         Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(FightBuffs.Select(b => b.Skill))
             .Concat(Summons.SelectMany(s => s.AllSkills))
-            .Concat(Auras).Concat(CorpseFollowUp is { } corpse ? [corpse] : [])
+            .Concat(Auras).Concat(Auras.Count > 0 ? [SkillId.AttackSkill] : []).Concat(CorpseFollowUp is { } corpse ? [corpse] : [])
             .Concat(BossCurse is { } bossCurse ? [bossCurse.Skill] : []).Concat(Immunity.Skills)
             .Concat(LifeShare is { } share ? [share] : []).Distinct();
 }

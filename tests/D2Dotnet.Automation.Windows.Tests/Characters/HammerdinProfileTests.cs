@@ -110,10 +110,21 @@ public sealed class HammerdinProfileTests
     public void Every_skill_the_character_casts_is_bound_their_attacks_of_both_stages_the_shield_and_the_auras()
     {
         Assert.Equal(
-            [SkillId.TomeOfTownPortal, SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might],
+            [SkillId.TomeOfTownPortal, SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might, SkillId.AttackSkill],
             SkillTableAttack.SkillsToBind(Hammerdin, []));
         // The Fire Sorceress's list as before.
         Assert.Equal(SkillTableAttack.SkillsToBind(Profiles.FireSorceress, [SkillId.Teleport]).Skip(2).Take(11), Profiles.FireSorceress.Skills.Attacks);
+    }
+
+    [Fact]
+    public void Their_attacks_are_on_the_left_button_and_the_auras_and_the_shield_on_the_right()
+    {
+        // (skills.txt's leftskill is 1 for each of these attacks, 0 for an aura.)
+        Assert.All([SkillId.AttackSkill, SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer], s => Assert.True(Hammerdin.OnLeft(s)));
+        Assert.All([SkillId.Might, SkillId.HolyFire, SkillId.Concentration, SkillId.HolyShield, SkillId.TomeOfTownPortal], s => Assert.False(Hammerdin.OnLeft(s)));
+        // A build that holds no aura casts with the right button, as ever.
+        Assert.False(Profiles.FireSorceress.OnLeft(SkillId.FireBall));
+        Assert.False(Profiles.FireSorceress.OnLeft(SkillId.AttackSkill));
     }
 
     [Fact]

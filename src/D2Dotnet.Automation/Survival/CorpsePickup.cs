@@ -61,6 +61,9 @@ public sealed partial class CorpsePickup : ICorpsePickup
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>Selects skills by their keys; none: the plain attack is looked for in the skill selection.</summary>
+    public ISkillCaster? Caster { get; init; }
+
     /// <summary>Picks up the character's corpse when one lies near (in town after a new game).</summary>
     /// <param name="cancellationToken">Ends the walks and waits early.</param>
     public async Task PickUpCorpseAsync(CancellationToken cancellationToken = default)
@@ -80,7 +83,9 @@ public sealed partial class CorpsePickup : ICorpsePickup
             }
 
             // A click on the corpse uses the left skill on it: Attack, else the character throws or casts ("Not in town").
-            if (attempt == 0 && _player().LeftSkill is not SkillId.AttackSkill)
+            // (By its key where it has one, a moment; else looked for in the skill selection.)
+            if (attempt == 0 && _player().LeftSkill is not SkillId.AttackSkill
+                && !(Caster is { } caster && await caster.SelectLeftAsync(SkillId.AttackSkill, SkillSelectTiming.InFight, "PickUpCorpse", cancellationToken).ConfigureAwait(false)))
                 _skills.MakeLeftAttack();
 
             // A few steps from it, not on it: a new game puts the character on the corpse, and the cursor then finds

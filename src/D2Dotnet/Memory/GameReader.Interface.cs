@@ -128,7 +128,7 @@ public sealed partial class GameReader
     /// <summary>The key bindings. Each key is two bytes; the offsets in the 0x500-byte binding blob are d2go's.</summary>
     /// <summary>
     /// Where the game keeps the skill bound to hotkey slot <paramref name="slot"/> (0 to 15): an entry of 0x1c bytes, the
-    /// skill id first and at +8 a 0 when a skill is bound (1 when the slot is empty). Writing a skill there binds it, as
+    /// skill id first and at +8 the button its key puts it on: 0 the right one, 1 the left (as in an empty slot). Writing a skill there binds it, as
     /// the skill selection's hover and key would (the game then selects it with the slot's key).
     /// </summary>
     public nuint SkillKeyBindingAddress(int slot) => Module(SkillKeyBindingsAddress) + (nuint)(slot * 0x1c);
@@ -143,11 +143,13 @@ public sealed partial class GameReader
         // The skill id is the low 16 bits of a 32-bit value.
         SkillId SkillAt(int slot) => (SkillId)BinaryPrimitives.ReadInt16LittleEndian(skillBlob.AsSpan(slot * 0x1c));
 
+        bool LeftAt(int slot) => SkillAt(slot) != SkillId.None && skillBlob[(slot * 0x1c) + 8] == 1;
+
         var skills = new SkillBinding[KeyBindings.SkillSlots];
         for (var i = 0; i < 7; i++)
-            skills[i] = new SkillBinding(SkillAt(i), KB(blob, 0x118 + (i * 0x14), 0x119 + (i * 0x14), 0x122 + (i * 0x14), 0x123 + (i * 0x14)));
+            skills[i] = new SkillBinding(SkillAt(i), KB(blob, 0x118 + (i * 0x14), 0x119 + (i * 0x14), 0x122 + (i * 0x14), 0x123 + (i * 0x14))) { Left = LeftAt(i) };
         for (var i = 0; i < 9; i++)
-            skills[i + 7] = new SkillBinding(SkillAt(i + 7), KB(blob, 0x384 + (i * 0x14), 0x385 + (i * 0x14), 0x38e + (i * 0x14), 0x38f + (i * 0x14)));
+            skills[i + 7] = new SkillBinding(SkillAt(i + 7), KB(blob, 0x384 + (i * 0x14), 0x385 + (i * 0x14), 0x38e + (i * 0x14), 0x38f + (i * 0x14))) { Left = LeftAt(i + 7) };
 
         var belt = new KeyBinding[KeyBindings.BeltSlots];
         for (var i = 0; i < belt.Length; i++)

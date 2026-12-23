@@ -65,7 +65,10 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The skill hotkeys, bound through the game's memory (stage 20); without the hook nothing is bound.
         services.TryAddSingleton(sp => new SkillHotkeys(sp.Get<GameReader>(), sp.GetService<IProcessMemoryWriter>(), sp.ReadCharacter(), sp.Get<IGameClock>(),
-            sp.Get<PanelCloser>().ClosePanels, sp.Get<KeyBindingsCache>().Refresh, sp.Failed(), sp.Log<SkillHotkeys>()));
+            sp.Get<PanelCloser>().ClosePanels, sp.Get<KeyBindingsCache>().Refresh, sp.Failed(), sp.Log<SkillHotkeys>())
+        {
+            OnLeft = skill => sp.Get<CurrentGame>().Profile.OnLeft(skill),
+        });
         services.TryAddRole<ISkillHotkeys, SkillHotkeys>();
 
         // Selects skills by their hotkeys and casts them (stage 20).

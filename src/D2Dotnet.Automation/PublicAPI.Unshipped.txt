@@ -433,3 +433,12 @@ D2Dotnet.Automation.Combat.BossFighter.AtOnce.get -> System.Func<bool>?
 D2Dotnet.Automation.Combat.BossFighter.AtOnce.init -> void
 D2Dotnet.Automation.Town.TownPortalService.SinceArrival.get -> System.TimeSpan?
 const D2Dotnet.Automation.Town.TownPortalRoles.WaypointNearBy = 2 -> int
+D2Dotnet.Automation.Characters.CharacterProfile.OnLeft(D2Dotnet.SkillId skill) -> bool
+D2Dotnet.Automation.Steps.ISkillCaster.OnLeft(D2Dotnet.SkillId skill) -> bool
+D2Dotnet.Automation.Steps.ISkillCaster.SelectLeftAsync(D2Dotnet.SkillId skill, D2Dotnet.Automation.Steps.SkillSelectTiming timing, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.SkillCaster.OnLeft(D2Dotnet.SkillId skill) -> bool
+D2Dotnet.Automation.Steps.SkillCaster.SelectLeftAsync(D2Dotnet.SkillId skill, D2Dotnet.Automation.Steps.SkillSelectTiming timing, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.SkillHotkeys.OnLeft.get -> System.Func<D2Dotnet.SkillId, bool>!
+D2Dotnet.Automation.Steps.SkillHotkeys.OnLeft.init -> void
+D2Dotnet.Automation.Survival.CorpsePickup.Caster.get -> D2Dotnet.Automation.Steps.ISkillCaster?
+D2Dotnet.Automation.Survival.CorpsePickup.Caster.init -> void

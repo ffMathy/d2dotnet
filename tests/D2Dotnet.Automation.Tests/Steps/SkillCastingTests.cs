@@ -111,6 +111,21 @@ public sealed class SkillCastingTests
     }
 
     [Fact]
+    public async Task A_skill_whose_key_is_the_left_buttons_goes_there_and_leaves_the_right_one_alone()
+    {
+        var (caster, input, game) = Caster(SkillId.Concentration);
+        input.OnKey = key => game.Left = key == F3 ? SkillId.BlessedHammer : game.Left;
+        Assert.True(caster.OnLeft(SkillId.BlessedHammer));
+        Assert.True(await caster.SelectLeftAsync(SkillId.BlessedHammer, SkillSelectTiming.InFight, "test"));
+        Assert.Equal((SkillId.BlessedHammer, SkillId.Concentration), (game.Left, game.Right));
+        Assert.Equal(new[] { F3 }, input.Keys);
+        // One whose key is the right button's is not looked for on the left one.
+        Assert.False(caster.OnLeft(SkillId.Meteor));
+        Assert.False(await caster.SelectLeftAsync(SkillId.Meteor, SkillSelectTiming.InFight, "test"));
+        Assert.Equal(new[] { F3 }, input.Keys);
+    }
+
+    [Fact]
     public async Task In_a_fight_the_key_is_pressed_again_at_each_poll_of_the_last_75_ms()
     {
         // ClassCombat.Select: 150 ms from before the press, polled every 15 ms, the key again when under 75 ms are left
@@ -146,21 +161,22 @@ public sealed class SkillCastingTests
         Assert.Equal(1, input.RightClicks);
     }
 
-    private const int F1 = 0x70, F2 = 0x71;
+    private const int F1 = 0x70, F2 = 0x71, F3 = 0x72;
 
-    private static MainPlayer Player(SkillId right) => new() { RightSkill = right };
+    private static MainPlayer Player(SkillId right, SkillId left = SkillId.AttackSkill) => new() { RightSkill = right, LeftSkill = left };
 
-    // Teleport on F1, Meteor on F2, Fire Ball in a slot with no key.
+    // Teleport on F1, Meteor on F2, Blessed Hammer on F3 for the left button, Fire Ball in a slot with no key.
     private static (SkillCaster Caster, CountingInput Input, FakeGame Game) Caster(SkillId right)
     {
         var skills = Enumerable.Repeat(new SkillBinding(SkillId.None, default), KeyBindings.SkillSlots).ToArray();
         skills[0] = new SkillBinding(SkillId.Teleport, new KeyBinding(new Key(F1, 0), default));
         skills[1] = new SkillBinding(SkillId.Meteor, new KeyBinding(new Key(F2, 0), default));
         skills[2] = new SkillBinding(SkillId.FireBall, default);
+        skills[3] = new SkillBinding(SkillId.BlessedHammer, new KeyBinding(new Key(F3, 0), default)) { Left = true };
         var keys = new KeyBindings { Skills = skills };
         var game = new FakeGame { Right = right };
         var input = new CountingInput();
-        return (new SkillCaster(input, () => keys, () => Player(game.Right), game), input, game);
+        return (new SkillCaster(input, () => keys, () => Player(game.Right, game.Left), game), input, game);
     }
 
     // The game's right skill, and a clock whose waits move a fake time on.
@@ -169,6 +185,8 @@ public sealed class SkillCastingTests
         private readonly FakeTimeProvider _time = new();
 
         public SkillId Right { get; set; }
+
+        public SkillId Left { get; set; } = SkillId.AttackSkill;
 
         public TimeProvider Time => _time;
 

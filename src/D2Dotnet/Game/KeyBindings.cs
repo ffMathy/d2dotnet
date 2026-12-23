@@ -21,7 +21,11 @@ public readonly record struct KeyBinding(Key Primary, Key Secondary)
 /// <summary>A skill hotkey: the skill and its keys.</summary>
 /// <param name="Skill">The skill.</param>
 /// <param name="Keys">The keys.</param>
-public readonly record struct SkillBinding(SkillId Skill, KeyBinding Keys);
+public readonly record struct SkillBinding(SkillId Skill, KeyBinding Keys)
+{
+    /// <summary>True when the keys put the skill on the left mouse button, false for the right one.</summary>
+    public bool Left { get; init; }
+}
 
 /// <summary>The game's key bindings. Two instances are equal when every binding is, including each skill and belt key.</summary>
 public sealed record KeyBindings
