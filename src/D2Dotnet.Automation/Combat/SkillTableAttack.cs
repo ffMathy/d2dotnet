@@ -674,8 +674,11 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // (the steps onto their way come before any attack: MoveIntoReach): the weapon is swung instead. (Between a chasm, the dead and
             // the mercenary, 13 hammers past a Corpulent 3 south, run3963 23:28:34-46. Pinned with a hut at their back by three Zakarumites, 32 hammers in 45 s and not one hurt, run3962
             // 23:08:37-23:09:09, 23 December 2026.)
+            // (Not while they come to another round them: pinned by twelve, nine blows at an Urdar took 18 % of its life in 12 s, and none of the
+            // others was hurt meanwhile; run3964 23:56:18-31.)
             if (target is not null && Grid is { } ground && usable.Exists(s => s.Skill == SkillId.BlessedHammer)
-                && HammerPositioning.MissOneBeside(player.Position, target.Position, ground.GridHere()))
+                && HammerPositioning.MissOneBeside(player.Position, target.Position, ground.GridHere())
+                && !_monsters.Enemies(player.Position, HammerPositioning.HitRange).Any(m => HammerPositioning.Passes(player.Position, m.Position, ground.GridHere())))
                 usable.RemoveAll(s => s.Skill == SkillId.BlessedHammer);
             // (Stage 50: a skill whose cooldown since its last cast is not over (Abyss) waits: another is cast meanwhile.)
             // (With no other that hurts this one it is the one clicked on until it goes: a Frozen Orb at a fire immune, whom the character

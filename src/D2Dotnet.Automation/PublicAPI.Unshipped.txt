@@ -507,3 +507,5 @@ D2Dotnet.Automation.Combat.PressingAttacker.Profiles.init -> void
 static D2Dotnet.Automation.Combat.HammerPositioning.MissOneBeside(D2Dotnet.Point from, D2Dotnet.Point target, D2Dotnet.Maps.MapGrid! grid) -> bool
 D2Dotnet.Automation.Combat.HammerPositioning.SpotToAttackFrom(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target, D2Dotnet.Maps.MapGrid! grid, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Point>! blocked) -> D2Dotnet.Point?
 D2Dotnet.Automation.Combat.FightSession.BlockedSpots.get -> System.Collections.Generic.HashSet<D2Dotnet.Point>!
+const D2Dotnet.Automation.Combat.HammerPositioning.HitRange = 5 -> int
+static D2Dotnet.Automation.Combat.HammerPositioning.Passes(D2Dotnet.Point from, D2Dotnet.Point at, D2Dotnet.Maps.MapGrid! grid) -> bool

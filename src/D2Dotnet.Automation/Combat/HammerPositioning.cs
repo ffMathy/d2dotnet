@@ -114,6 +114,16 @@ public sealed class HammerPositioning : IPositioning
         return from.DistanceTo(target) <= Far && Turn(from, target, grid) != true;
     }
 
+    /// <summary>How far off the hammers' first turn hits, in subtiles: its furthest point, and the width of who stands there.</summary>
+    public const int HitRange = 5;
+
+    /// <summary>True when a hammer cast at <paramref name="from"/> passes <paramref name="at"/> in its first turn, whoever it is cast at.</summary>
+    public static bool Passes(Point from, Point at, MapGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        return Turn(from, at, grid) == true;
+    }
+
     /// <summary>True when the target is as near as the hammers' first turns go, on their way or beside it, nothing between.</summary>
     public static bool IsNear(Point from, Point target, MapGrid grid)
     {

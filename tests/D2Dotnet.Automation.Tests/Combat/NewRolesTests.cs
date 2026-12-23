@@ -120,6 +120,16 @@ public sealed class NewRolesTests
         Assert.False(HammerPositioning.MissOneBeside(Character, new Point(110, 100), wall));
     }
 
+    // (Pinned by twelve, the sword at one the hammers missed, the others unhurt: run3964 23:56:18.)
+    [Fact]
+    public void Hammers_pass_whoever_stands_on_their_way_whoever_they_are_cast_at()
+    {
+        Assert.True(HammerPositioning.Passes(Character, new Point(98, 98), Open()));
+        Assert.True(HammerPositioning.Passes(Character, new Point(103, 97), Open()));
+        Assert.False(HammerPositioning.Passes(Character, new Point(100, 103), Open()));
+        Assert.All(HammerPositioning.FirstTurn, step => Assert.True(new Point(0, 0).DistanceTo(step) <= HammerPositioning.HitRange));
+    }
+
     [Fact]
     public void A_spot_for_the_hammers_whose_way_was_blocked_is_left_out_for_another()
     {
