@@ -105,6 +105,15 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
     /// </summary>
     public Func<int>? GoldWanted { get; init; }
 
+    /// <summary>
+    /// The gold a town visit needs (<see cref="Town.Upkeep"/>: repairs and a belt of potions). While what the character holds is
+    /// under it, plain weapons and armour that sell for a potion are picked up to be sold. Null: never.
+    /// </summary>
+    public Func<int>? VisitNeeds { get; init; }
+
+    /// <summary>What a plain piece has to sell for to be carried to town: a Minor Mana Potion, the cheapest that gives mana.</summary>
+    public const int WorthCarrying = 60;
+
     private bool _saidRich;
 
     /// <summary>Told once when magic items begin to be left lying, and why.</summary>
@@ -116,6 +125,15 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
     private bool OnlySells(Item item, MainPlayer player, List<Item> equipped) =>
         item.Quality is ItemQuality.Magic or ItemQuality.Normal or ItemQuality.Superior && _items.SlotOf(item) is var slot and not GearSlot.None && !_items.IsBase(item)
         && !(_items.CanWear(player, item) && equipped.All(e => _items.SlotOf(e) != slot));
+
+    // A plain piece for the vendor, while the gold does not cover a visit. (Osmund, a Necromancer of level 3 with 39 gold: two wands, two
+    // quilted armours left lying in the Den of Evil, no mana potion nor scroll to be paid, and the game left at 21 % life after
+    // four minutes at 0 to 4 mana; run3893, 07:10:33-07:16:03, 23 December 2026. A vendor pays half the table's cost: 62 for a
+    // Healing Potion of 125, 75 for a Light Mana Potion of 150.)
+    private bool SellsWhilePoor(Item item, Inventory inventory) =>
+        VisitNeeds is not null && item.Quality is ItemQuality.Normal or ItemQuality.Superior && (item.Info?.Cost ?? 0) / 2 >= WorthCarrying
+        && _items.SlotOf(item) != GearSlot.None && inventory.Gold + inventory.StashGold.Sum() < VisitNeeds!()
+        && InventoryRoom.FitsKeepingReserve(inventory.Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1);
 
     private bool LeavesToSell(Inventory inventory)
     {
@@ -139,6 +157,8 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         var noPotions = _field.NoPotions;
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        if (SellsWhilePoor(item, inventory))
+            return PickupDecision.Take;
         if (!_items.IsWorthPickingUp(item, player, equipped, inventory.Gold + inventory.StashGold.Sum(), mercenary, mercenaryWears)
             && (item.IsPotion || item.Class == ItemId.Gold || Wishes?.For(item) is null))
             return PickupDecision.Leave;

@@ -42,6 +42,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   opens once Diablo is dead in the same game: after the kill the character always goes to them, and in a game without that portal
   the character kills Diablo again rather than ask Tyrael's menu, which never offers the way. What the
   monsters of a quest's place are foreseen to do to them is said in the log and never holds it back: only their real tries do.
+- **Short of gold for a town visit** (their repairs and a belt of potions), the character also picks up plain weapons and armour
+  that sell for the price of a potion, as long as the bag keeps its free block, and sells them at the next visit.
 - **The mercenary the build plans**: one of another act or another kind is swapped at a town visit once the gold covers the
   new one's price, a first resurrection and the next potions, 10,000 at most. The old one's gear
   comes off first and the new one wears it.

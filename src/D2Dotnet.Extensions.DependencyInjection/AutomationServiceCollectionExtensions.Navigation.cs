@@ -170,6 +170,7 @@ public static partial class AutomationServiceCollectionExtensions
             Potions = new PotionEffects(sp.Get<GameDatabase>()),
             Hunt = sp.Get<GoldHunt>(),
             Logger = sp.Log<DefaultPickupPolicy>(),
+            VisitNeeds = () => sp.Get<Upkeep>().Gold(),
             GoldWanted = () => sp.Get<IFundsRequests>() is FundsRequests funds ? (int)Math.Min(int.MaxValue, funds.TimesMissing * funds.Target) : sp.Get<IFundsRequests>().Target,
         });
         services.TryAddSingleton(sp => new LootCollector(sp.Get<HeartbeatPlayer>(), sp.Get<IFieldUpkeep>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(), sp.Get<IScreenAim>(),

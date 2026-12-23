@@ -108,6 +108,21 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
+    public void With_too_little_gold_for_a_visit_a_plain_piece_that_sells_for_a_potion_is_taken()
+    {
+        var rules = new Rules { Worth = (_, _, _, _, _, _) => false };
+        var policy = new DefaultPickupPolicy(rules, rules, rules.Field) { VisitNeeds = () => 1_000 };
+        Item Plain(int cost) => Ground(ItemId.Cap, "helm", 2, 2) is var item ? item with { Info = item.Info! with { Cost = cost } } : item;
+        PickupContext With(int gold, params Item[] carried) => new(Character(), new Inventory { Items = [.. carried], Gold = gold, StashGold = [0, 0, 0, 0] }, null);
+        Assert.Equal(PickupVerdict.Take, policy.Decide(Plain(205), With(39)).Verdict);
+        // Worth less than a potion, the visit paid for, no room beside the block kept free, or nothing said of a visit: left.
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(Plain(60), With(39)).Verdict);
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(Plain(205), With(1_000)).Verdict);
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(Plain(205), With(39, [.. Fill(except: Block(8, 0, 2, 4))])).Verdict);
+        Assert.Equal(PickupVerdict.Leave, rules.Policy().Decide(Plain(205), With(39)).Verdict);
+    }
+
+    [Fact]
     public void A_loose_scroll_is_left()
     {
         // (Stage 69, step 13: KeepPolicy.IsLooseScroll with a full tome, as the bot asked it: its tome carried with its 20.)

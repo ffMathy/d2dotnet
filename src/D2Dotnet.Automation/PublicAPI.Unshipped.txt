@@ -335,3 +335,6 @@ D2Dotnet.Automation.Combat.FightSession.WaitingForShots.get -> (System.DateTime 
 D2Dotnet.Automation.Combat.FightSession.WaitingForShots.set -> void
 D2Dotnet.Automation.Combat.SkillCooldowns.StateShown.get -> System.Func<bool>?
 D2Dotnet.Automation.Combat.SkillCooldowns.StateShown.init -> void
+const D2Dotnet.Automation.Interaction.DefaultPickupPolicy.WorthCarrying = 60 -> int
+D2Dotnet.Automation.Interaction.DefaultPickupPolicy.VisitNeeds.get -> System.Func<int>?
+D2Dotnet.Automation.Interaction.DefaultPickupPolicy.VisitNeeds.init -> void
