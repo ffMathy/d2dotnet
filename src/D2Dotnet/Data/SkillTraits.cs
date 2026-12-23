@@ -100,6 +100,12 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
     /// </summary>
     public bool Attacks { get; init; }
 
+    /// <summary>
+    /// How much of the weapon's damage a blow of it carries (skills.txt's <c>SrcDam</c>, in 128ths there): 1 for Zeal and Fire Arrow, 0.75 for
+    /// Multiple Shot, 0 for a spell.
+    /// </summary>
+    public double WeaponShare { get; init; }
+
     /// <summary>The mana the game asks before it starts one that is held (skills.txt's <c>startmana</c>); 0 for most skills.</summary>
     public int StartMana { get; init; }
 
@@ -170,6 +176,7 @@ public sealed partial class SkillTraits
         var startMana = skills.GetColumnIndex("startmana");
         // (What hurts, and what makes a skill none for a monster whatever its numbers say: Enchant's are the ally's.)
         var damage = new[] { "EMin", "MinDam", "SrcDam" }.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
+        var weapon = skills.GetColumnIndex("SrcDam");
         var elsewhere = new[] { "summon", "aura", "passive", "TargetCorpse", "TargetAlly", "TargetPet" }.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
         bool Set(int row, int column) => skills.GetString(row, column) is { Length: > 0 } text && text != "0";
         var missileColumns = SkillMissileColumns.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
@@ -197,6 +204,7 @@ public sealed partial class SkillTraits
                 Cooldown = TimeSpan.FromMilliseconds(40 * (delay >= 0 && !skills.IsEmpty(row, delay) ? skills.GetInt32(row, delay) : 0)),
                 Held = repeat >= 0 && skills.GetInt32(row, repeat) > 0,
                 Attacks = damage.Any(c => Set(row, c)) && !elsewhere.Any(c => Set(row, c)),
+                WeaponShare = weapon >= 0 ? skills.GetInt32(row, weapon) / 128.0 : 0,
                 StartMana = startMana >= 0 ? skills.GetInt32(row, startMana) : 0,
                 Spray = rows.Select(missiles.SprayOf).FirstOrDefault(s => s is not null),
                 MissileVelocity = flier?.Velocity ?? 0,

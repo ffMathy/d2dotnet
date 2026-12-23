@@ -43,6 +43,12 @@ public sealed record GearNeeds
     public double WeaponDamageLife { get; init; }
 
     /// <summary>
+    /// The damage their attack does without the weapon's (a Fire Arrow's fire), in the weapon's points: the more of it, the less another weapon
+    /// adds. Zero: the weapon's is all there is (Zeal, Sacrifice).
+    /// </summary>
+    public double AttackDamage { get; init; }
+
+    /// <summary>
     /// The runewords the guides for the build pick (runes.txt names, as "Ancients' Pledge"): worth more than their stats
     /// to the gear's weigher. None: the mercenary's, and a build no guide was read for.
     /// </summary>
@@ -304,8 +310,9 @@ public static class GearValue
         // (Two points a point of damage made 50 points of resistances worth more than a Barbarian's Flail, and they swung a
         // dagger, The Diggler, at 4 to 13 damage; monsters of the Arcane Sanctuary and the Tombs lost nothing in 12 swings,
         // run3683 and run3684, 20 December 2026.)
-        return needs.Caster ? damage * 0.1
-            : needs.WeaponDamageLife > 0 ? needs.WeaponDamageLife * Math.Log(Math.Max(1, damage))
+        // (Before the caster's: a build that lives on mana later may swing its weapon now, a Paladin with Sacrifice before their hammers.)
+        return needs.WeaponDamageLife > 0 ? needs.WeaponDamageLife * Math.Log(Math.Max(1, (needs.AttackDamage + damage) / Math.Max(1, needs.AttackDamage)))
+            : needs.Caster ? damage * 0.1
             : damage * 2;
     }
 }

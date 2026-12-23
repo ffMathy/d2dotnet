@@ -322,6 +322,47 @@ public sealed class HammerdinProfileTests
         Assert.DoesNotContain(SkillId.HolyFire, needs.Skills.Keys);
     }
 
+    // A weapon's damage counts by the attack played now (skills.txt's SrcDam), not by what the build lives on later: a Hammerdin of level 4 with
+    // Sacrifice, whose first Short Sword was worth as much as any weapon (run3941, 23 December 2026).
+    [GoldenFact]
+    public void A_better_weapon_counts_while_their_attack_swings_it()
+    {
+        var gear = GearEvaluator.FromProfiles(GoldenGame.Install!.Data, CharacterProfileProvider.Default);
+        Item[] worn = [Weapon("ssd")];
+        var young = Strong(Character(4, skills: [(SkillId.Sacrifice, 3), (SkillId.Might, 1)]));
+        // The Spear's 3 to 15 for the Short Sword's 2 to 7: twice the damage, ln 2 of their life.
+        Assert.InRange(gear.WeaponGain(young, Weapon("spr"), worn)!.Value, 0.6, 0.8);
+        Assert.Equal(0, gear.WeaponGain(young, Weapon("ssd"), worn)!.Value, 3);
+        // A Scepter, 6 to 11, in one hand: nearly as much, the shield kept.
+        Assert.InRange(gear.WeaponGain(young, Weapon("scp"), worn)!.Value, 0.5, 0.8);
+
+        // Once the hammers are thrown, no weapon's damage is in them; nor in a Sorceress's spells.
+        Assert.Null(gear.WeaponGain(Strong(Character(19, skills: [(SkillId.BlessedHammer, 6), (SkillId.Zeal, 1)])), Weapon("spr"), worn));
+        Assert.Null(gear.WeaponGain(Strong(Character(4, skills: [(SkillId.FireBolt, 3)]) with { Class = CharacterClass.Sorceress }), Weapon("spr"), worn));
+    }
+
+    [GoldenFact]
+    public void An_archer_s_fire_counts_beside_the_bow_s_damage()
+    {
+        var gear = GearEvaluator.FromProfiles(GoldenGame.Install!.Data, CharacterProfileProvider.Default);
+        GearNeeds Needs(int points) => gear.NeedsOf(Strong(Character(10, skills: [(SkillId.FireArrow, points)]) with { Class = CharacterClass.Amazon }));
+        Assert.True(Needs(1).WeaponDamageLife > 0);
+        Assert.True(Needs(10).AttackDamage > Needs(1).AttackDamage);
+        // The more fire of its own, the less a better bow adds.
+        double Gain(GearNeeds needs) => GearValue.WeaponDamage(Weapon("spr"), needs, oneHand: false) - GearValue.WeaponDamage(Weapon("ssd"), needs, oneHand: true);
+        Assert.True(Gain(Needs(10)) < Gain(Needs(1)));
+    }
+
+    private static MainPlayer Strong(MainPlayer player) => player with
+    {
+        BaseStats = new StatList([new Stat(StatId.Level, player.Level), new Stat(StatId.Strength, 60), new Stat(StatId.Dexterity, 60)]),
+    };
+
+    private static Item Weapon(string code) => new()
+    {
+        Class = GoldenGame.Install!.Data.FindItem(code)!.Id, Info = GoldenGame.Install.Data.FindItem(code), Quality = ItemQuality.Normal, IsIdentified = true, Location = ItemLocation.Equipped,
+    };
+
     private sealed class NoTactic : IFightTactic
     {
         public int Order => 0;

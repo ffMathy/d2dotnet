@@ -454,3 +454,4 @@ D2Dotnet.Automation.Town.ProfileRestockPlan.AttacksForFree.get -> System.Func<D2
 D2Dotnet.Automation.Town.ProfileRestockPlan.AttacksForFree.init -> void
 const D2Dotnet.Automation.Combat.ProfileBuffs.TravelQuiet = 12 -> int
 static D2Dotnet.Automation.Combat.ProfileBuffs.TravelAuraOf(D2Dotnet.Automation.Characters.CharacterProfile! profile, D2Dotnet.Game.MainPlayer! player, System.Func<D2Dotnet.SkillId, bool>! canSelect) -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Items.GearEvaluator.WeaponGain(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Item! weapon, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! equipped) -> double?

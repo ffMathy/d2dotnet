@@ -209,9 +209,44 @@ public sealed partial class GearEvaluator : IItemEvaluator
         var attacks = _attackSkills(player.Class).Where(points.ContainsKey).Concat(_profiles.For(player).AsPlayed(player).Skills.Attacks.Where(points.ContainsKey)).ToList();
         // (Nothing of it yet: the build's end. Their life without gear, which wearing other gear does not change: with it, two
         // sets of unlike life could each look better while the other is worn.)
-        return attacks.Exists(Damage.Deals)
-            ? NeedsOf(player.Class, attacks, points, player.BaseStats.GetValue(StatId.MaxLife) is { } life and > 0 ? life : SkillWorth.UsualLife)
-            : NeedsOf(player.Class);
+        var ownLife = player.BaseStats.GetValue(StatId.MaxLife) is { } life and > 0 ? life : SkillWorth.UsualLife;
+        return SwungNow(player, points, ownLife, attacks.Exists(Damage.Deals)
+            ? NeedsOf(player.Class, attacks, points, ownLife)
+            : NeedsOf(player.Class));
+    }
+
+    // The same needs, the weapon weighed by what the attack the character plays now takes from it (skills.txt's SrcDam), whatever the build lives
+    // on later. (Aldren, a Hammerdin of level 4 with Sacrifice, whose profile lives on mana: a weapon's damage was worth a caster's tenth of a
+    // point, and they swung their first Short Sword, 2 to 7, at nine Skeleton Archers with 800 gold in their purse, run3941 19:07-19:09,
+    // 23 December 2026.)
+    private GearNeeds SwungNow(MainPlayer player, Dictionary<SkillId, int> points, double life, GearNeeds needs)
+    {
+        var profile = _profiles.For(player).AsPlayed(player);
+        // (No attack skill yet: one who fights at arm's length swings the weapon as it is.)
+        var played = profile.Skills.Played(s => points.GetValueOrDefault(s));
+        var share = played.Count > 0 ? _data.SkillTraits.Find(played[0])?.WeaponShare ?? 0 : profile.Style.Kind == CombatKind.Melee ? 1 : 0;
+        return share <= 0 ? needs
+            : needs with { WeaponDamageLife = life, AttackDamage = played.Count > 0 ? Damage.At(played[0], points[played[0]], s => points.GetValueOrDefault(s)) / share : 0 };
+    }
+
+    /// <summary>
+    /// How much better the character would be with <paramref name="weapon"/> than with the weapon in their hand, in their life: its score over the
+    /// worn one's, and over the shield's too when it takes both hands. Null when their attack takes nothing from a weapon, or the character
+    /// cannot wear it.
+    /// </summary>
+    /// <param name="player">Them.</param>
+    /// <param name="weapon">The weapon (a smith's).</param>
+    /// <param name="equipped">What they wear.</param>
+    public double? WeaponGain(MainPlayer player, Item weapon, IReadOnlyList<Item> equipped)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(weapon);
+        ArgumentNullException.ThrowIfNull(equipped);
+        var needs = NeedsOf(player);
+        if (needs.WeaponDamageLife <= 0 || SlotOf(weapon) != GearSlot.Weapon || !CanWear(player, weapon, equipped) || Score(weapon, needs) is not { } score)
+            return null;
+        var replaced = equipped.Where(e => SlotOf(e) == GearSlot.Weapon || (weapon.Info?.IsTwoHanded == true && SlotOf(e) == GearSlot.Shield));
+        return (score - replaced.Sum(e => Score(e, needs) ?? 0)) / needs.WeaponDamageLife;
     }
 
     // The needs of the class's build with these attacks, points and life. (The old weighing counted a +3 to any one skill, Ice

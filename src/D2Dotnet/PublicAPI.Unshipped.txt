@@ -1,0 +1,4 @@
+D2Dotnet.Data.SkillTrait.WeaponShare.get -> double
+D2Dotnet.Data.SkillTrait.WeaponShare.init -> void
+D2Dotnet.Game.GearNeeds.AttackDamage.get -> double
+D2Dotnet.Game.GearNeeds.AttackDamage.init -> void

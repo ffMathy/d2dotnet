@@ -31,6 +31,14 @@ public sealed partial class GearShopper
 
     // The least the goods wanted at each smith cost when last seen (the process's: a base's price only rises with the difficulty).
     private readonly Dictionary<MonsterId, int> _cheapest = [];
+    // The level at which the vendors' weapons were last weighed against theirs (the process's).
+    private int _weaponsSeenAt;
+
+    // Gold (all theirs) from which the vendors' weapons are weighed: below it, half of it buys none (a Spear is some 100 to 300 in Act 1).
+    private const int WeaponLookFrom = 300;
+
+    // What a vendor's weapon must be worth to be bought, in their life: a quarter more damage (ln 1.25).
+    private const double WeaponGainWorth = 0.22;
     private readonly GearWearer _wearer;
     private readonly WeaponSkills _weapons;
     private readonly TownServiceRoles _roles;
@@ -86,8 +94,9 @@ public sealed partial class GearShopper
         // (One in the stash counts: the outfit wears it once it can shoot, WeaponSkills.Shootable.)
         var weaponWanted = wanted.Count > 0 && !Equipped().Any(Fits) && !Carried().Any(c => Fits(c) && _rules.CanWear(player, c))
                            && !_reader.ReadInventory().Items.Any(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && Fits(i) && _rules.CanWear(player, i));
+        var bought = !weaponWanted && await BuyBetterWeaponAsync(ui, player, cancellationToken).ConfigureAwait(false);
         if (empty.Count == 0 && !weaponWanted)
-            return false;
+            return bought;
         await _roles.Bus.InvokeAsync(new BringGoldWithinReach(5000), cancellationToken).ConfigureAwait(false);
         var smith = ShopService.SmithIn(_roles.Town);
         // Not to the smith while all the gold the character has is below the least the wanted goods cost there last time (the
@@ -96,16 +105,15 @@ public sealed partial class GearShopper
         if (_cheapest.TryGetValue(smith, out var least) && _shops.Purse() < least)
         {
             LogTooPoor(_logger, smith, _shops.Purse(), least);
-            return false;
+            return bought;
         }
 
         if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure($"Could not open {smith}'s shop to buy gear.");
-            return false;
+            return bought;
         }
 
-        var bought = false;
         try
         {
             await _shops.On(ui).ShownAsync("TownChores.BuyMissingGear", cancellationToken).ConfigureAwait(false);
@@ -164,6 +172,51 @@ public sealed partial class GearShopper
         if (bought)
             _roles.Proof.Proof("gear bought");
         return bought;
+    }
+
+    // Once a level, for those whose attack swings the weapon: the best the potion seller (sceptres, staves) or the smith has that is worth
+    // enough more than theirs. (Aldren swung their first Short Sword, 2 to 7, at nine Skeleton Archers with 800 gold in their purse, run3941
+    // 19:07-19:09, 23 December 2026: a Scepter, 6 to 11, asks the 25 Strength they start with.)
+    private async Task<bool> BuyBetterWeaponAsync(GameUi ui, MainPlayer player, CancellationToken cancellationToken)
+    {
+        if (_weaponsSeenAt == player.Level || _rules is not GearEvaluator gear || gear.NeedsOf(player).WeaponDamageLife <= 0 || _shops.Purse() < WeaponLookFrom)
+            return false;
+        _weaponsSeenAt = player.Level;
+        foreach (var vendor in new[] { ShopService.PotionVendor(_roles.Town), ShopService.SmithIn(_roles.Town) }.Distinct())
+        {
+            if (!await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false))
+            {
+                _roles.Proof.Failure($"Could not open {vendor}'s shop to look for a better weapon.");
+                continue;
+            }
+
+            try
+            {
+                await _shops.On(ui).ShownAsync("TownChores.BuyBetterWeapon", cancellationToken).ConfigureAwait(false);
+                var goods = await _shops.AllGoodsAsync(ui, cancellationToken).ConfigureAwait(false);
+                var worn = Equipped();
+                var weapons = goods.Where(g => InventoryRoom.Fits(Carried(), g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1))
+                    .Select(g => (Item: g, Gain: gear.WeaponGain(player, g, worn) ?? 0)).Where(g => g.Gain >= WeaponGainWorth)
+                    .OrderByDescending(g => g.Gain).Take(4).ToList();
+                if (weapons.Count == 0)
+                    Log(_logger, $"{vendor} sells no weapon clearly better than theirs that the character can wield.");
+                foreach (var (one, gain) in weapons)
+                {
+                    // (Half the purse: potions and the mercenary are paid out of the rest.)
+                    if (!await _shops.BuyThisAsync(ui, one, Math.Min(25_000, _shops.Purse() / 2), cancellationToken: cancellationToken).ConfigureAwait(false))
+                        continue;
+                    Log(_logger, $"Bought a {one.Class} from {vendor}: a better weapon for their attack, worth {gain:P0} of their life.");
+                    _roles.Proof.Proof("a better weapon bought");
+                    return true;
+                }
+            }
+            finally
+            {
+                await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
