@@ -98,7 +98,7 @@ public sealed class Kite : IFightTactic
         // same and cast a third of the time; twice driven out, Duriel at 22 % the first time, run3861 17:37 and 17:41, 22 December
         // 2026. The guides: a small room, no room to kite, he closes in at once; gamepur.com, segmentnext.com.)
         var canHop = _movement.Can(MobilityKind.Blink, new MoveContext(player)) && player.Area != Town;
-        bool Outruns(Monster m) => !canHop && (m.Type is MonsterType.Unique or MonsterType.SuperUnique) && _monsters.Comes(m, 1) >= RunPace;
+        bool Outruns(Monster m) => !canHop && (m.Type is MonsterType.Unique or MonsterType.SuperUnique) && _monsters.KeepsUp(m, player);
         var bossNear = _monsters.Enemies(player.Position, 7).Where(m => (m.Type is MonsterType.Unique or MonsterType.SuperUnique) && !Outruns(m)).ToList();
         var atArm = _monsters.Enemies(player.Position, 4).Where(m => !Outruns(m)).ToList();
         // On its way and at arm's length within two of their casts (what it runs in them, by its pace): as good as there. Four
@@ -188,10 +188,6 @@ public sealed class Kite : IFightTactic
     // The pace (subtiles a second) a drainer must be under for a walk back to keep it off: two thirds of their run (charstats.txt's
     // RunVelocity 9, every class).
     private const double OutrunPace = 6;
-
-    // A character's own run, in subtiles a second: 11 steps back in some 0.9 s unhindered (run3853). A boss as fast or faster is
-    // not walked away from.
-    private const double RunPace = 12;
 
     // No spot to step back to: said in the log, once in two seconds at most (the step back is asked at every tick).
     private IReadOnlyList<Point>? NoWayBack(IReadOnlyList<Monster> from, MainPlayer player)

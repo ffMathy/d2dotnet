@@ -61,6 +61,31 @@ public sealed class MonsterQueries
         }
     }
 
+    // A character's own run, in subtiles a second: 11 steps back in some 0.9 s unhindered (run3853). The tables' 9 is the same for every class.
+    private const double RunPace = 12;
+
+    // The walk away weighed: the least a boss is kept off by.
+    private const int WalkedAway = 11;
+
+    /// <summary>
+    /// Whether walking away from <paramref name="boss"/> on foot buys <paramref name="player"/> nothing: it comes after them so fast that it
+    /// is back beside them before one cast is over. Not one a summon or the mercenary holds: that one does not follow.
+    /// </summary>
+    /// <param name="boss">The boss walked away from.</param>
+    /// <param name="player">The character, with their cast's length.</param>
+    // (Osmund walked from Andariel, 8 to their run of 9 in monstats.txt, for a fifth of each fight and cast half as often as they could; from
+    // a Sand Raer pack's leader 7 s on end at full mana, twice, and was driven out: run3902 08:51 and 09:00:27, 23 December 2026. Duriel,
+    // far faster still: run3861 17:41.)
+    public bool KeepsUp(Monster boss, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(boss);
+        ArgumentNullException.ThrowIfNull(player);
+        var pace = Comes(boss, 1);
+        var ahead = WalkedAway * (1 - pace / RunPace);
+        return pace > 0 && ahead < pace * player.CastingFrames / 25.0
+            && !_reader.ReadMonsters().Any(m => (m.IsPet || m.IsMercenary) && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(boss.Position) <= 3);
+    }
+
     /// <summary>Whether <paramref name="monster"/> is walking or running now (the game's monster modes 2 and 15).</summary>
     public static bool OnTheMove(Monster monster)
     {

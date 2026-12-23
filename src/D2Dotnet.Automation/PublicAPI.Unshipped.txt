@@ -375,3 +375,4 @@ D2Dotnet.Automation.Combat.SummonAtTheBoss.TryAsync(D2Dotnet.Automation.Combat.F
 static readonly D2Dotnet.Automation.Combat.SummonAtTheBoss.Every -> System.TimeSpan
 D2Dotnet.Automation.Steps.IButtonHold.HoldLeft(System.TimeSpan length) -> void
 D2Dotnet.Automation.Steps.InstrumentedGameInput.HoldLeft(System.TimeSpan length) -> void
+D2Dotnet.Automation.World.MonsterQueries.KeepsUp(D2Dotnet.Game.Monster! boss, D2Dotnet.Game.MainPlayer! player) -> bool

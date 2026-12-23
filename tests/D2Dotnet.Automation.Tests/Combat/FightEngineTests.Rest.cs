@@ -463,19 +463,25 @@ public sealed partial class FightEngineTests
 
     // (Duriel runs 17 a second: half of a fight of 32 s walked backwards, 20 blows taken all the same, run3861 17:41, 22 December 2026.)
     [GoldenTheory]
-    [InlineData(MonsterId.Duriel, false, false)]
-    [InlineData(MonsterId.Duriel, true, true)]
-    [InlineData(MonsterId.Andariel, false, true)]
-    [InlineData(MonsterId.Radament, false, true)]
-    public async Task On_foot_no_step_back_from_a_boss_that_outruns_the_character(MonsterId boss, bool blinks, bool steps)
+    [InlineData(MonsterId.Duriel, false, false, false)]
+    [InlineData(MonsterId.Duriel, true, false, true)]
+    [InlineData(MonsterId.Andariel, false, false, false)]
+    [InlineData(MonsterId.Andariel, false, true, true)]
+    [InlineData(MonsterId.Radament, false, false, true)]
+    public async Task On_foot_no_walk_from_a_boss_that_keeps_up_unless_a_golem_holds_it(MonsterId boss, bool blinks, bool held, bool steps)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Movement.Blink = blinks;
         var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
         var target = Foe(1, new Point(103, 100), boss, MonsterType.Unique);
         f.World.Monsters.Add(target);
+        if (held)
+            f.World.Monsters.Add(Foe(2, new Point(104, 101), MonsterId.ClayGolem));
         Assert.Equal(steps ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(target)));
         Assert.Equal(steps, f.Movement.Moves.Count > 0);
+        // (The walk far off, before anything else, by the same measure.)
+        var far = new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines);
+        Assert.Equal(steps ? TacticResult.Handled : TacticResult.Pass, await far.TryAsync(f.Context(target)));
     }
 
     [GoldenFact]
