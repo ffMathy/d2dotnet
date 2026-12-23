@@ -110,6 +110,9 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
         _grid = grid;
     }
 
+    /// <summary>Whether the Sanctuary's own waypoint takes them there from where they stand: then that leg does (null: by its portal always).</summary>
+    public WaypointTraveler? Waypoints { get; init; }
+
     /// <inheritdoc/>
     public int Order => 200;
 
@@ -118,6 +121,8 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
     {
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);
+        if (area == AreaId.ArcaneSanctuary && Waypoints?.WaypointTowards(area) is not null)
+            return false;
         // The Arcane Sanctuary is a portal's, in the Palace Cellar's third level.
         if (area == AreaId.ArcaneSanctuary && here != AreaId.PalaceCellarLevel3 && _act.Act.FindRoute(here, area) is null)
         {

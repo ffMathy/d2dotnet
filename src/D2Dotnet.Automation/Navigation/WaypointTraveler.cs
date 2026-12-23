@@ -261,7 +261,7 @@ public sealed class WaypointTraveler : IWaypointActivation
     {
         if (WaypointTowards(area) is not { } best)
             return false;
-        Log($"Taking the waypoint to {best.Area} ({best.Left} levels from {area}, instead of {best.Walking} on foot).");
+        Log($"Taking the waypoint to {best.Area} ({best.Left} levels from {area}, {(best.Walking == int.MaxValue ? "which no walk from here leads to" : $"instead of {best.Walking} on foot")}).");
         return await UseWaypointAsync(best.Area, cancellationToken).ConfigureAwait(false);
     }
 

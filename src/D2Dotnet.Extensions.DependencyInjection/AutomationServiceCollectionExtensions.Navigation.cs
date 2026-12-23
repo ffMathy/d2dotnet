@@ -121,7 +121,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new Traveler(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), [
             new HeldUpLeg(sp.Get<HeldUpWatch>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Log<HeldUpLeg>()),
             new CrossActLeg(sp.Get<GameDatabase>(), sp.Get<IActMap>(), sp.Get<WaypointTraveler>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<CrossActLeg>()),
-            new ArcaneSanctuaryLeg(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IActMap>(), sp.Get<IMessageBus>(), sp.Get<IAreaTransitionWaiter>()),
+            new ArcaneSanctuaryLeg(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IActMap>(), sp.Get<IMessageBus>(), sp.Get<IAreaTransitionWaiter>()) { Waypoints = sp.Get<WaypointTraveler>() },
             new ActivatePassingWaypointLeg(sp.Get<IWaypointActivation>()),
             new TownPortalHomeLeg(sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<TownPortalHomeLeg>()) { Waypoints = sp.Get<WaypointTraveler>() },
             new PortalBackLeg(sp.Get<IMessageBus>()),

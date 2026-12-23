@@ -181,6 +181,16 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
+    public async Task The_sanctuary_is_reached_by_its_waypoint_once_that_is_theirs()
+    {
+        var (bot, services, _) = World(AreaId.LutGholein);
+        SanctuaryWorld(bot);
+        bot.Have.Add(AreaId.ArcaneSanctuary);
+        await new TheSummoner(services).RunAsync(Context);
+        Assert.Equal(["TravelTo ArcaneSanctuary", "ActivateWaypointHere"], bot.Calls.Take(2));
+    }
+
+    [Fact]
     public async Task In_the_sanctuary_already_the_character_goes_on_to_the_journal_and_without_it_the_character_is_stuck()
     {
         var (bot, services, _) = World(AreaId.ArcaneSanctuary);

@@ -99,6 +99,12 @@ public sealed class WalkSession
     /// <summary>The teleportation pads stepped on in this walk (<see cref="TeleportPads"/>), by their places.</summary>
     public HashSet<Point> PadsUsed { get; } = [];
 
+    /// <summary>The pads of these that did not carry the character.</summary>
+    public HashSet<Point> PadsFailed { get; } = [];
+
+    /// <summary>How often a pad was stepped on in this walk.</summary>
+    public int Crossings { get; set; }
+
     /// <summary>
     /// The spots the character teleported over a wall the map does not show from (stage 31: was WalkToCore's local, read by the
     /// HiddenWallStuckHandler): landing on the wrong side of it, the path led round and back to the same spot.

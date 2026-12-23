@@ -29,6 +29,10 @@ public static class ArcaneSanctuary
     {
         ArgumentNullException.ThrowIfNull(services);
         var bot = services;
+        // (By its waypoint once that is taken: through the palace's cellar again and again, a minute and three packs each time, with
+        // the waypoint activated at the first arrival, run3951 21:07:27 and run3952 21:15:13, 23 December 2026.)
+        if (bot.Player().Area != AreaId.ArcaneSanctuary && bot.HasWaypoint(bot.Player(), AreaId.ArcaneSanctuary))
+            await bot.TravelAsync(AreaId.ArcaneSanctuary, cancellationToken).ConfigureAwait(false);
         if (bot.Player().Area != AreaId.ArcaneSanctuary)
         {
             await new QuestSteps(services, name)

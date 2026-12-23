@@ -307,20 +307,22 @@ public sealed partial class Walker : IWalker
         return next;
     }
 
-    // Across by the reachable teleportation pad nearest the target (TeleportPads): walked to, stepped on until the character is
-    // carried off. False when the level has none the character can reach and has not used on this walk.
+    // Across by the first pad of the way there (TeleportPads.Route), else the reachable one nearest the target: walked to, stepped on
+    // until the character is carried off. False when the level has none the character can reach and has not used on this walk.
     private async Task<bool> CrossByPadAsync(MapGrid grid, WalkSession session, Point target, CancellationToken cancellationToken)
     {
-        if (session.PadsUsed.Count >= TeleportPads.MostCrossings || !grid.Levels.Any(l => l.Presets.Any(p => p.Kind == PresetKind.Object)))
+        if (session.Crossings >= TeleportPads.MostCrossings || !grid.Levels.Any(l => l.Presets.Any(p => p.Kind == PresetKind.Object)))
             return false;
         var pads = TeleportPads.Of(grid, _reader.Database.Objects);
         if (pads.Count == 0)
             return false;
         var at = Player().Position;
-        if (await _clock.BesideTheFlowAsync(grid, g => TeleportPads.Choose(g, pads, at, target, session.PadsUsed), cancellationToken).ConfigureAwait(false)
+        if (await _clock.BesideTheFlowAsync(grid, g => TeleportPads.Route(g, pads, at, target, session.PadsFailed)
+                ?? TeleportPads.Choose(g, pads, at, target, session.PadsUsed), cancellationToken).ConfigureAwait(false)
             is not { } pad)
             return false;
         session.PadsUsed.Add(pad.At);
+        session.Crossings++;
         Log($"No walk from {at} to {target}: across by the teleportation pad at {pad.At}.");
         await WalkToAsync(grid, pad.Approach, 1, fight: true, what: "the teleportation pad", cancellationToken: cancellationToken).ConfigureAwait(false);
         var unit = _reader.ReadObjects().Where(o => o.Class == pad.Kind).MinBy(o => o.Position.DistanceTo(pad.At));
@@ -328,7 +330,10 @@ public sealed partial class Walker : IWalker
         bool Carried() => TeleportPads.Carried(grid, pad.At, before, Player().Position);
         await _bus.InvokeAsync<bool>(new Interaction.UseObject(pad.Kind, Carried, unit?.Id), cancellationToken).ConfigureAwait(false);
         Log(Carried() ? $"Carried by the pad from {before} to {Player().Position}." : $"The teleportation pad at {pad.At} did not carry them.");
-        return Carried() || session.PadsUsed.Count < TeleportPads.MostCrossings;
+        if (Carried())
+            return true;
+        session.PadsFailed.Add(pad.At);
+        return session.Crossings < TeleportPads.MostCrossings;
     }
 
     // The walk's rounds (.claude/rules/flow-and-interrupts.md): a mark at the head of each, where the walk's run asks
