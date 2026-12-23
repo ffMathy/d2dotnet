@@ -92,7 +92,7 @@ public sealed partial class TownSeller
                 && (i.IsIdentified || i.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted) || _stash.ToSell.Contains(i.Id))).ToList();
         var purse = _reader.ReadInventory();
         if (IdentifyService.SoldUnread(Carried().Where(i => _wishes.For(i) is null && toSell.All(t => t.Id != i.Id)), _identifier.CanIdentify(),
-                purse.Gold + purse.StashGold.Sum(), () => _reader.Database.Items.Find(ItemId.TomeOfIdentify)?.Cost ?? 0) is { } unread)
+                purse.Gold + purse.StashGold.Sum(), TomePrice) is { } unread)
         {
             Log(_logger, $"The {unread.Quality} {unread.Class} is sold unread: nothing to identify with, nor the gold for a tome.");
             toSell.Add(unread);
@@ -140,6 +140,15 @@ public sealed partial class TownSeller
         }
 
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // What the town's seller of tomes asks for a Tome of Identify (three times the table's cost: 600 at Akara's, run3894 07:45:03).
+    private int TomePrice()
+    {
+        var info = _reader.Database.Items.Find(ItemId.TomeOfIdentify);
+        return TownNpcs.Of(_roles.Town) is { } town && info is not null
+            ? _reader.Database.ShopPrices.Price(new Item { Class = ItemId.TomeOfIdentify, Info = info, Quality = ItemQuality.Normal }, town.Healer, _reader.ReadQuests()) ?? info.Cost
+            : info?.Cost ?? 0;
     }
 
     // What is given up next for the free block, the potions kept (null: it is free, or nothing more may go).

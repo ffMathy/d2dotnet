@@ -173,9 +173,14 @@ public sealed class WaypointTraveler : IWaypointActivation
         var best = Nearest(player, player.Area, area);
         if (best.Area == default || best.Left > walking - 2)
             return null;
-        // Only a waypoint close enough for what it saves: 60 subtiles, and 60 more for each level saved past two (a
-        // walk across a level to one, through its monsters, is no shortcut for one level). In town, any.
-        if (!player.Area.IsTown() && toWaypoint > 60 + 60 * Math.Max(0, walking - best.Left - 2))
+        // Only a waypoint close enough for what it saves: the walk to this level's exit, and 60 subtiles for each level saved past this
+        // one, the least it takes to cross one (a walk across a level to one, through its monsters, is no shortcut for one level). In
+        // town, any.
+        // (The exit's distance was not counted: out of mana, Osmund walked the Cold Plains and the whole Blood Moor home, a minute, past
+        // the Cold Plains' waypoint they had come there for, run3894 07:42:57, 23 December 2026.)
+        var toExit = act.FindRoute(player.Area, area) is { Count: > 0 } onFoot
+            ? onFoot[0].Exits.Select(e => player.Position.DistanceTo(onFoot[0].From.ToWorld(e.Position))).DefaultIfEmpty(0).Min() : 0;
+        if (!player.Area.IsTown() && toWaypoint > toExit + 60 * (walking - best.Left - 1))
             return null;
         return new WaypointChoice(best.Area, best.Left, walking);
     }

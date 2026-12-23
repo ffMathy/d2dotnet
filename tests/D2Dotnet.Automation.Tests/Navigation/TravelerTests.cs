@@ -474,10 +474,22 @@ public sealed class TravelerTests
         var f = new Fixture();
         f.Movement.Area = AreaId.ColdPlains;
         f.Registry.Areas.Add(AreaId.DarkWood);
-        // (The Cold Plains' waypoint is at 65,5; two levels saved: 60 subtiles at most.)
+        // (The Cold Plains' waypoint is at 65,5, its way into the Stony Field at 69,95; two levels saved: as far as that way and 60
+        // subtiles more at most.)
+        var act = Act();
+        var plains = act[AreaId.ColdPlains];
+        f.Navigation.Act = new GeneratedAct
+        {
+            Act = act.Act, Seed = act.Seed,
+            Levels = [.. act.Levels.Select(l => l.Id != AreaId.ColdPlains ? l : new MapLevel
+            {
+                Id = l.Id, Bounds = l.Bounds, Waypoints = plains.Waypoints,
+                Exits = [.. plains.Exits.Select(e => e.Destination == AreaId.StonyField ? e with { Position = new Point(9, 95) } : e)],
+            })],
+        };
         f.Movement.At = new Point(65, 65);
         Assert.Equal(new WaypointChoice(AreaId.DarkWood, 1, 3), f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
-        f.Movement.At = new Point(65, 66);
+        f.Movement.At = new Point(65, 85);
         Assert.Null(f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
     }
 
