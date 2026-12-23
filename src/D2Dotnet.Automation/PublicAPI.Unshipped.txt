@@ -500,8 +500,9 @@ D2Dotnet.Automation.Navigation.WayClearer.TryClearAsync(System.Collections.Gener
 D2Dotnet.Automation.Movement.WalkMobility.ClearTheWay.get -> System.Func<System.Collections.Generic.IEnumerable<D2Dotnet.Point>!, System.Collections.Generic.ISet<D2Dotnet.Game.UnitId>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
 D2Dotnet.Automation.Movement.WalkMobility.ClearTheWay.init -> void
 const D2Dotnet.Automation.Combat.HammerPositioning.HitWithin = 1 -> double
+const D2Dotnet.Automation.Combat.HammerPositioning.PassedByBeyond = 1.5 -> double
 static D2Dotnet.Automation.Combat.HammerPositioning.FirstTurn.get -> System.Collections.Immutable.ImmutableArray<D2Dotnet.Point>
 static D2Dotnet.Automation.Combat.HammerPositioning.IsNear(D2Dotnet.Point from, D2Dotnet.Point target, D2Dotnet.Maps.MapGrid! grid) -> bool
 D2Dotnet.Automation.Combat.PressingAttacker.Profiles.get -> D2Dotnet.Automation.Characters.ICharacterProfileProvider?
 D2Dotnet.Automation.Combat.PressingAttacker.Profiles.init -> void
-static D2Dotnet.Automation.Combat.HammerPositioning.StoppedByWall(D2Dotnet.Point from, D2Dotnet.Point target, D2Dotnet.Maps.MapGrid! grid) -> bool
+static D2Dotnet.Automation.Combat.HammerPositioning.MissOneBeside(D2Dotnet.Point from, D2Dotnet.Point target, D2Dotnet.Maps.MapGrid! grid) -> bool

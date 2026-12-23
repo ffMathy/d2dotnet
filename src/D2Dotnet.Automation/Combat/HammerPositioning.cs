@@ -32,6 +32,10 @@ public sealed class HammerPositioning : IPositioning
     /// <summary>How far from a hammer's way the target may stand to be hit, in subtiles (its own width).</summary>
     public const double HitWithin = 1;
 
+    /// <summary>How far from the hammers' way one beside them is surely passed by, in subtiles: no hammer hurts it.</summary>
+    // (2 off their way: Duriel, 1 % in ten seconds; 2.2 off: a Corpulent, 13 hammers and not one hit. Between the two is not measured.)
+    public const double PassedByBeyond = 1.5;
+
     /// <summary>The ground round them that must be open (walkable), in subtiles: hammers vanish on a wall.</summary>
     public const int OpenRadius = 2;
 
@@ -91,13 +95,18 @@ public sealed class HammerPositioning : IPositioning
     }
 
     /// <summary>
-    /// True when a hammer cast at <paramref name="from"/> ends at a wall in its first turn before it passes the target beside them: no
-    /// attack on it from there.
+    /// True when a hammer cast at <paramref name="from"/> does not come to the target beside them: it ends at a wall first, or its first
+    /// turn passes the target by. No attack on it from there.
     /// </summary>
-    public static bool StoppedByWall(Point from, Point target, MapGrid grid)
+    public static bool MissOneBeside(Point from, Point target, MapGrid grid)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        return from.DistanceTo(target) <= Far && Turn(from, target, grid) == false;
+        return from.DistanceTo(target) <= Far && Turn(from, target, grid) switch
+        {
+            true => false,
+            false => true,
+            null => FirstTurn.All(step => new Point(from.X + step.X, from.Y + step.Y).DistanceTo(target) > PassedByBeyond),
+        };
     }
 
     /// <summary>True when the target is as near as the hammers' first turns go, on their way or beside it, nothing between.</summary>
