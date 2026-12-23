@@ -98,12 +98,13 @@ internal sealed class HireMercenaryTask(TownTasks town, Wolverine.IMessageBus bu
 
 /// <summary>A mercenary the gold did not reach, seen to again after the sale once the character has the most it can cost (TownChores.HireWithSaleGold).</summary>
 internal sealed class HireWithSaleGoldTask(TownTasks town, Wolverine.IMessageBus bus)
-    : ChoresTask(town, Names.HireWithSaleGold, Do(async (v, cancellationToken) =>
+    : ChoresTask(town, Names.HireWithSaleGold, Changes(async (v, cancellationToken) =>
     {
         if (!v.MercenaryWantsGold)
-            return;
+            return false;
         v.MercenaryWantsGold = false;
         v.MercenaryWantsGold = await bus.InvokeAsync<bool>(new HireWithSaleGold(), cancellationToken).ConfigureAwait(false);
+        return !v.MercenaryWantsGold;
     }));
 
 /// <summary>

@@ -746,6 +746,16 @@ public sealed partial class GearEvaluator : IItemEvaluator
                && (mercenary.GetStat(StatId.Dexterity) ?? int.MaxValue) >= RequiredDexterity(item);
     }
 
+    /// <summary>
+    /// <see cref="MercenaryCanWear"/>, and at the level the item asks with all it has: its affixes', its own as a unique or set one, its
+    /// runes'.
+    /// </summary>
+    // (A Rogue of level 2 was kept a magic armour whose life asked for more, taken out of the stash and put back at each visit as "better
+    // than what the mercenary wears", never given to them: the base alone was asked here, all of it when they were dressed;
+    // run3946 19:51:30, 23 December 2026.)
+    internal bool MercenaryMayWear(Monster mercenary, Item item) =>
+        MercenaryCanWear(mercenary, item) && (mercenary.GetStat(StatId.Level) ?? int.MaxValue) >= (RequiredLevel(item) ?? 0);
+
     /// <summary>How good the item is for a mercenary: a fighter's weighing (damage, defence, life, resistances, leech).</summary>
     /// <remarks>
     /// (Stage 46 of the architecture's migration: a Barbarian's with no build, the needs that weighing borrowed before the Barbarian
@@ -785,7 +795,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
         ArgumentNullException.ThrowIfNull(mercenary);
         ArgumentNullException.ThrowIfNull(mercenaryWears);
         var slot = MercenarySlotOf(item, mercenary.Class);
-        if (slot == GearSlot.None || !MercenaryCanWear(mercenary, item) || MercenaryScore(item, mercenary) is not { } score)
+        if (slot == GearSlot.None || !MercenaryMayWear(mercenary, item) || MercenaryScore(item, mercenary) is not { } score)
             return false;
         var worn = mercenaryWears.Where(w => MercenarySlotOf(w, mercenary.Class) == slot).Select(w => MercenaryScore(w, mercenary) ?? 0).ToList();
         return worn.Count == 0 || score > worn.Max() + 1;

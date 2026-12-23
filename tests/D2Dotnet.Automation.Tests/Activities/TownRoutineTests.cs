@@ -294,7 +294,7 @@ public sealed class TownRoutineTests
             "CubeUpgrades [surplus low runes: three into the next in the cube]",
             "StoreTreasures [unique and set items of no use now: kept in the stash]", "FreeBeltForHealing [belt rows wanted for healing potions]",
             "Repair [worn items lose durability: repairs before gold goes elsewhere]",
-            "HireMercenary [a mercenary wanted at their side: hired again if they are gone]", "RefillBelt [the belt refilled with potions]",
+            "HireMercenary [a mercenary wanted at their side: hired again if they are gone]", "TakeStashedUpgrades [stashed items for the mercenary just brought back]", "GearMercenary [items that beat what the mercenary wears]", "RefillBelt [the belt refilled with potions]",
             "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to them: sold for gold, room made]",
             "BuyBetterWeapon [their attack swings the weapon: a better one, before the gold goes on potions]", "BuyPotions",
             "HireWithSaleGold [a mercenary wanted at their side: brought back with the sale's gold]",

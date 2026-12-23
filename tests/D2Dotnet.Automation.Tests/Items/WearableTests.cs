@@ -115,6 +115,17 @@ public sealed class WearableTests
         Assert.True(GearEvaluator.MercenaryCanWear(guard, Base("7pa") with { IsEthereal = true }));
     }
 
+    // (A magic armour kept for a Rogue of level 2 for its base, never worn for what its magic asked: run3946 19:51:30, 23 December 2026.)
+    [GoldenFact]
+    public void A_mercenary_is_wished_nothing_whose_magic_is_above_their_level()
+    {
+        Monster Guard(int level) => new() { Id = new UnitId(9), Class = MonsterId.Guard, Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 157), new Stat(StatId.Dexterity, 125)]) };
+        var armour = Base("lea") with { Quality = ItemQuality.Magic, IsIdentified = true, Stats = new StatList([new Stat(StatId.Defense, 40), new Stat(StatId.LevelRequire, 6)]) };
+        var gear = Gear();
+        Assert.False(gear.IsMercenaryUpgrade(armour, Guard(5), []));
+        Assert.True(gear.IsMercenaryUpgrade(armour, Guard(6), []));
+    }
+
     // Manald Heal, "+10 and not worn": its 10% of faster casts were counted one by one; with 73% on, the next step is 105.
     [GoldenFact]
     public void Manald_Heals_faster_casts_are_worth_something_only_where_they_reach_a_step()

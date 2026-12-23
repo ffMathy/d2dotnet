@@ -206,6 +206,10 @@ public sealed class TownVisitProfile
         new(TownTaskNames.FreeBeltForHealing, "belt rows wanted for healing potions"),
         new(TownTaskNames.Repair, Repairs),
         new(TownTaskNames.HireMercenary, "a mercenary wanted at their side: hired again if they are gone"),
+        // (Dead when the stash was looked through above, they had nothing taken out for them: a Studded Leather lay there while their
+        // Rogue was brought back and died in a cap and nothing else, run3947 19:56:06-19:56:38, 23 December 2026.)
+        new(TownTaskNames.TakeStashedUpgrades, "stashed items for the mercenary just brought back"),
+        new(TownTaskNames.GearMercenary, "items that beat what the mercenary wears"),
         new(TownTaskNames.RefillBelt, "the belt refilled with potions"),
         new(TownTaskNames.MergeKeys, "key stacks put together before selling"),
         new(TownTaskNames.Sell, "loot of no use to them: sold for gold, room made"),
@@ -219,7 +223,10 @@ public sealed class TownVisitProfile
         // round of the others. What the rest of the visit uses up is bought after it.)
         // (And that shop left open for the look over the shops, which begins there: closed first, it was opened again for 3 s.)
         new(TownTaskNames.BuyPotions),
-        new(TownTaskNames.HireWithSaleGold, "a mercenary wanted at their side: brought back with the sale's gold"),
+        new(TownTaskNames.HireWithSaleGold, "a mercenary wanted at their side: brought back with the sale's gold")
+        {
+            IfChanged = [new(TownTaskNames.CloseDialog), new(TownTaskNames.TakeStashedUpgrades), GearMercenaryStep],
+        },
         new(TownTaskNames.BuyMissingGear, "empty gear slots: filled from the smith's goods") { IfChanged = [new(TownTaskNames.CloseDialog), WearUpgradesStep] },
         // (Stage 47: a bow shoots from a quiver in the other hand.)
         new(TownTaskNames.Ammunition, "their bow's arrows: a spare quiver carried, a full one in their other hand"),

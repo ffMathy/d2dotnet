@@ -117,6 +117,30 @@ public sealed class ResurrectionTests : IDisposable
         Assert.Equal(0, f.Service.State.NextHireEntry);
     }
 
+    // (Aldren's Rogue was level 2 beside a character of level 10: run3948 20:05:52, 23 December 2026.)
+    [Theory]
+    [InlineData(20, true)]
+    [InlineData(40, false)]
+    public async Task One_far_below_the_character_is_swapped_once_whatever_their_kind(int level, bool swapTried)
+    {
+        var f = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 9, _folder) { MercenaryLevel = level };
+        f.Service.State.RightMercenaryKind = true;
+        await f.HireAsync();
+        Assert.Equal(swapTried, f.Service.NoHireUntil > DateTime.MinValue);
+        f.Service.NoHireUntil = DateTime.MinValue;
+        await f.HireAsync();
+        Assert.Equal(DateTime.MinValue, f.Service.NoHireUntil); // (not again at the same level of the character)
+    }
+
+    [Theory]
+    [InlineData(2, 3, false)]
+    [InlineData(2, 4, true)]
+    [InlineData(2, 10, true)]
+    [InlineData(33, 40, false)]
+    [InlineData(0, 40, false)]
+    public void Outgrown_is_under_two_thirds_of_the_character_s_level(int mercenary, int character, bool outgrown) =>
+        Assert.Equal(outgrown, MercenaryService.IsOutgrown(mercenary, character));
+
     // (The kind was asked of a store that was never registered: each restart forgot it, run3857 17:03:10 to run3858 17:04:37.)
     [Fact]
     public async Task A_bot_started_anew_knows_they_are_of_the_wrong_kind()
@@ -178,6 +202,11 @@ public sealed class ResurrectionTests : IDisposable
         public bool Poor { init => _game.Inventory = new Inventory { Gold = 100 }; }
 
         public int Stash { set => _game.Inventory = _game.Inventory with { StashGold = [value] }; }
+
+        public int MercenaryLevel
+        {
+            init => _game.Monsters.Add(new Monster { Id = new UnitId(9), Class = MonsterId.Guard, Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.Level, value)]) });
+        }
 
         public void Dies()
         {

@@ -125,6 +125,14 @@ public sealed partial class MercenaryService
         // Blessed Aim or Might; maxroll.gg's Amazon levelling guide.)
         var wrongKind = geared && HirelingOf(kind) is not null && !IsRogue(kind);
         var swap = hired && KnownKind() == false && (!geared || otherAct || wrongKind) && State.NextHireEntry < 4 && total >= SwapGold() && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
+        // (One far below the character is swapped too, in whatever town has a hireling before their plan's act is reached: Aldren's Rogue,
+        // the reward of Blood Raven's quest, was level 2 with 26 life in Jail Level 3, dead within a minute of each of a dozen
+        // resurrections, with 7,800 gold there; run3948 20:05:52, 23 December 2026. A new one comes near the character's level.)
+        var level = _roles.Player.Player().Level;
+        var inPlansAct = _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
+        var outgrown = !swap && hired && IsOutgrown(State.LastLevel, level) && (_outgrownAt == 0 || IsOutgrown(_outgrownAt, level)) && total >= SwapGold()
+                       && (inPlansAct || Hireling(_roles.Town) is not null);
+        swap |= outgrown;
         if (!hired && (State.MercenaryDead ?? geared) && !WorthBringingBack(total))
         {
             State.MercenaryDead = true;
@@ -158,14 +166,19 @@ public sealed partial class MercenaryService
         {
             return mercenaryWantsGold;
         }
-        if (swap)
+        if (outgrown)
+        {
+            _outgrownAt = level;
+            Log(_logger, $"The mercenary is level {State.LastLevel}, the character level {level}: another hired instead.");
+        }
+        else if (swap)
             Log(_logger, $"The mercenary is not {kind}: {hirer}'s entry {State.NextHireEntry + 1} instead.");
         // Their gear kept for the next one: room made for it in their bag first, what the character carries parked in the stash meanwhile
         // (carried again once the new one wears it), never dropped. (The swap at 00:03:21, run3757, 21 December 2026, had no
         // room for their Studded Leather and Helm: "put down, to be picked up again" on the town's ground.)
         if (swap && geared && !await _roles.Bus.InvokeAsync<bool>(new ParkInStash([.. inventory.Items.Where(i => i.Location == ItemLocation.Mercenary)], new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false))
         {
-            Log(_logger, $"The mercenary is not {kind}, but their bag has no room for their gear even with the stash's help: kept as they are.");
+            Log(_logger, "Another mercenary is wanted, but the bag has no room for the gear of this one even with the stash's help: kept as they are.");
             return mercenaryWantsGold;
         }
 
@@ -194,7 +207,7 @@ public sealed partial class MercenaryService
             // A town with no hireling: Lut Gholein's
             // Greiz, for the resurrection first (a dead one was replaced there at once, their gear lost).
             // (Stage 46: the plan's town, Lut Gholein for every build before.)
-            if (Hireling(home) is null || (swap && home != hireIn))
+            if (Hireling(home) is null || (swap && inPlansAct && home != hireIn))
             {
                 Log(_logger, swap ? $"To {TownWords(hireIn)} for another {kind} one." : $"No mercenary: to {TownWords(hireIn)}, to bring them back or hire one.");
                 await _roles.Bus.InvokeAsync(new Navigation.TravelTo(hireIn), cancellationToken).ConfigureAwait(false);
@@ -248,7 +261,7 @@ public sealed partial class MercenaryService
                 if (!_waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act))
                 {
                     await _roles.Bus.InvokeAsync(new WithdrawGold(), cancellationToken).ConfigureAwait(false);
-                    await HireFirstAsync(Hireling(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await HireFirstAsync(Hireling(_roles.Town), over: swap, cancellationToken: cancellationToken).ConfigureAwait(false);
                     return mercenaryWantsGold;
                 }
 
@@ -260,7 +273,7 @@ public sealed partial class MercenaryService
 
             var goldBefore = _shops.Purse();
             // One hire: the list's next entry (the first for one that died unbought); its kind judged in the field.
-            var entry = swap ? State.NextHireEntry : 0;
+            var entry = swap && !outgrown ? State.NextHireEntry : 0;
             if (await _shops.ChooseOptionByKeysAsync(hirer, ListOpen, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 for (var i = 0; i < entry; i++)

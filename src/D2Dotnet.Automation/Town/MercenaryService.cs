@@ -350,6 +350,12 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     // ---- The hire ----
 
+    /// <summary>Whether a mercenary of level <paramref name="mercenary"/> (0: not known) is too far below the character: under two thirds of their level.</summary>
+    internal static bool IsOutgrown(int mercenary, int character) => mercenary > 0 && mercenary * 3 < character * 2;
+
+    // The character's level when an outgrown one was last swapped (0: never): not again before they have outgrown that level too.
+    private int _outgrownAt;
+
     /// <summary>Whether their mercenary, known to be dead, waits for more gold than the character has.</summary>
     public bool WaitsForGold() => State.MercenaryDead == true && WorthBringingBack(_shops.Purse()) && WaitsForGold(Hired(), true, _shops.Purse(), GoldForThem());
 
@@ -671,8 +677,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     }
 
     // Before Act 2: the first of the town's list (Kashya's rogues), until Greiz can be reached.
-    private async Task HireFirstAsync(MonsterId? npc, CancellationToken cancellationToken = default)
+    private async Task HireFirstAsync(MonsterId? npc, bool over, CancellationToken cancellationToken = default)
     {
+        var goldBefore = _shops.Purse();
         if (npc is not { } at || !await _shops.ChooseOptionByKeysAsync(at, ListOpen, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -681,10 +688,13 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
         await ConfirmAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (Hired())
+        // (Over a living one, only the gold paid tells.)
+        if (over)
+            await WaitAsync(() => _shops.Purse() < goldBefore, 1, cancellationToken).ConfigureAwait(false);
+        if (Hired() && (!over || _shops.Purse() < goldBefore))
         {
             State.MercenaryDead = false;
-            Log(_logger, $"Hired a mercenary at {at} (Greiz not reached yet).");
+            Log(_logger, $"Hired a mercenary at {at} for {goldBefore - _shops.Purse():N0} gold, level {State.LastLevel} (their plan's act not reached yet).");
             _roles.Proof.Proof("hired a mercenary");
         }
         else
