@@ -18,6 +18,12 @@ public static class GameLauncher
     /// <summary>The game's product code in the Battle.net app.</summary>
     public const string ProductCode = "OSI";
 
+    // How long the app may take from the command to the game's process (2 s once signed in; the app tells no one outside it).
+    private static readonly TimeSpan AskAgain = TimeSpan.FromSeconds(15);
+
+    private static void Launch(string battleNet) =>
+        Process.Start(new ProcessStartInfo(battleNet, $"--exec=\"launch {ProductCode}\"") { UseShellExecute = false })?.Dispose();
+
     /// <summary>True when a game process runs.</summary>
     public static bool IsRunning()
     {
@@ -41,17 +47,26 @@ public static class GameLauncher
         var battleNet = BattleNetPath();
         var game = GamePath();
         if (battleNet is not null)
-            Process.Start(new ProcessStartInfo(battleNet, $"--exec=\"launch {ProductCode}\"") { UseShellExecute = false })?.Dispose();
+            Launch(battleNet);
         else if (game is not null)
             Process.Start(new ProcessStartInfo(game) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(game)! })?.Dispose();
         else
             throw new InvalidOperationException("Neither the Battle.net app nor Diablo II: Resurrected is installed.");
 
         var deadline = DateTime.UtcNow + timeout;
+        var asked = DateTime.UtcNow;
         while (DateTime.UtcNow < deadline)
         {
             if (Find() is { } started)
                 return started;
+            // The app that was not running yet only opens on the game's page at the command, the game not started: told again once it
+            // is up. (06:51:48-06:53:31, 23 December 2026: signed in after 17 s and nothing more until the command came a second time.)
+            if (battleNet is not null && !IsRunning() && DateTime.UtcNow - asked > AskAgain)
+            {
+                Launch(battleNet);
+                asked = DateTime.UtcNow;
+            }
+
             Thread.Sleep(500);
         }
 
