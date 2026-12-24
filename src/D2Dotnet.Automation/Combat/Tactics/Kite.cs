@@ -85,6 +85,9 @@ public sealed class Kite : IFightTactic
         _logger = logger ?? NullLogger.Instance;
     }
 
+    /// <summary>Whether a monster is finished off from where the character stands (<see cref="Combat.NearlyDead"/>): not stepped back from (null: never).</summary>
+    public Func<MainPlayer, Monster, bool>? NearlyDead { get; init; }
+
     /// <inheritdoc/>
     public int Order => 1300;
 
@@ -101,6 +104,9 @@ public sealed class Kite : IFightTactic
         var session = context.Session;
         var (player, monster) = (context.Player, context.Target);
         var (id, name) = (session.Id, session.Name);
+        // (The boss beside them alone, and their next casts kill it: cast.)
+        if (NearlyDead?.Invoke(player, monster) == true && !_monsters.Enemies(player.Position, 4).Any(m => m.Id != monster.Id))
+            return TacticResult.Pass;
         // A monster at arm's length hits every second while the target is cast at (and a bolt cast past it may hit
         // it instead): it goes first.
         // A monster at arm's length: step back out of reach first (a few times a fight), then deal with it.

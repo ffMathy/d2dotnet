@@ -191,6 +191,27 @@ public sealed partial class FightEngineTests
         Assert.True(await share.CastAsync(f.Roles.Character));
     }
 
+    // (Diablo at 10 %, the mana for the last Fire Balls spent on a hop away: run4004 14:09:19, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(1, 100, 200, true)]
+    [InlineData(1, 40, 200, false)] // hurt: away first
+    [InlineData(1, 100, 3, false)] // not the mana for the casts
+    [InlineData(100, 100, 200, false)] // far from dead
+    public async Task A_boss_the_next_casts_kill_is_not_moved_away_from(int bossLife, int life, int mana, bool finished)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var boss = Resisting(1, new Point(105, 100), fire: 0, lifePercent: bossLife, type: MonsterType.Unique) with { Class = MonsterId.Diablo };
+        f.World.Monsters.Add(boss);
+        f.Roles.Character = With(f, (SkillId.FireBall, 20));
+        var most = f.Roles.Character.GetStat(StatId.MaxLife)!.Value;
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id is not (StatId.Life or StatId.Mana)),
+            new Stat(StatId.Life, most * life / 100), new Stat(StatId.Mana, mana)]) };
+        var nearly = new NearlyDead(new SkillOnTarget(f.Data, f.Monsters, () => Difficulty.Normal), f.Mana, CharacterProfileProvider.Default, f.Clock);
+        Assert.Equal(finished, nearly.Is(f.Roles.Character, boss));
+        await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines) { NearlyDead = nearly.Is }.TryAsync(f.Context(boss));
+        Assert.Equal(finished ? 0 : 1, f.Movement.Moves.Count);
+    }
+
     // (Diablo within 7 of them five times in 27 s, and each time a hop away instead: run4002 13:40:20-13:40:47, 24 December 2026.)
     [GoldenTheory]
     [InlineData(100, 5, 1, 100, true)]

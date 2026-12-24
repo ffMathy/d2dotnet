@@ -55,8 +55,7 @@ public sealed class ShareOfABossFirst : IFightTactic
     {
         ArgumentNullException.ThrowIfNull(context);
         var player = context.Player;
-        if (player.LifePercent is not (>= LeastLife and var life)
-            || Vitals is { } vitals && vitals.HighestWithin(_time.GetUtcNow().UtcDateTime, Lately, life) - life >= MostLost
+        if (!NearlyDead.Steady(player, Vitals, _time.GetUtcNow().UtcDateTime)
             || !_monsters.Enemies(player.Position, OutOfThePack.Reach).Any(m => IsBoss(m) && _share.ReachFor(player, m) is { } reach && m.Position.DistanceTo(player.Position) <= reach)
             || _monsters.Enemies(player.Position, OutOfThePack.Close).Count(m => !IsBoss(m)) >= Pack)
             return TacticResult.Pass;

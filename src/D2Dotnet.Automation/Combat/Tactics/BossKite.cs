@@ -57,6 +57,9 @@ public sealed class BossKite : IFightTactic
     // from, and then came back to swing; run3894 07:55:44, 07:56:10 and 07:56:22, 23 December 2026.)
     public Func<MainPlayer, bool>? Dry { get; init; }
 
+    /// <summary>Whether a boss is finished off from where the character stands (<see cref="Combat.NearlyDead"/>): not moved away from (null: never).</summary>
+    public Func<MainPlayer, Monster, bool>? NearlyDead { get; init; }
+
     /// <summary>Where their own town portal stands here (null: none known): on foot, a spot beside it goes before any other.</summary>
     // (Osmund stepped from Diablo to a spot 20 from their portal, and with 55 % left it was 1.7 s away: 39 % on the way, out of the game with
     // three seals open, run3924 15:09:13, 23 December 2026.)
@@ -103,6 +106,7 @@ public sealed class BossKite : IFightTactic
             && _monsters.Enemies(player.Position, 30).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique
                 && player.Position.DistanceTo(m.Position) <= Reach(m) && (canHop || (session.BossWalksFollowed < MostFollowed && !_monsters.KeepsUp(m, player)))).ToList() is { Count: > 0 } bosses
             // (An act boss is kept off all the same: their blows kill.)
+            && !(NearlyDead is { } nearly && bosses.All(b => nearly(player, b)))
             && (Dry?.Invoke(player) != true || bosses.Any(b => Survival.DefaultSurvivalPolicy.ActBosses.Contains(b.Class)))
             && _monsters.Enemies(player.Position, 30).ToList() is var all
             && context.Grid is var grid

@@ -587,3 +587,13 @@ D2Dotnet.Automation.Combat.SkillMana.MainAttackCost(D2Dotnet.Game.MainPlayer! pl
 D2Dotnet.Automation.Quests.ActQuestRoles.Costs.get -> D2Dotnet.Automation.Combat.SkillMana?
 D2Dotnet.Automation.Quests.ActQuestRoles.Costs.init -> void
 const D2Dotnet.Automation.Quests.QuestServices.CastsForABoss = 25 -> int
+D2Dotnet.Automation.Combat.NearlyDead
+D2Dotnet.Automation.Combat.NearlyDead.Is(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! boss) -> bool
+D2Dotnet.Automation.Combat.NearlyDead.NearlyDead(D2Dotnet.Automation.Combat.SkillOnTarget! damage, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Combat.NearlyDead.Vitals.get -> D2Dotnet.Automation.Survival.VitalsHistory?
+D2Dotnet.Automation.Combat.NearlyDead.Vitals.init -> void
+static readonly D2Dotnet.Automation.Combat.NearlyDead.Within -> System.TimeSpan
+D2Dotnet.Automation.Combat.BossKite.NearlyDead.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.BossKite.NearlyDead.init -> void
+D2Dotnet.Automation.Combat.Kite.NearlyDead.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.Kite.NearlyDead.init -> void

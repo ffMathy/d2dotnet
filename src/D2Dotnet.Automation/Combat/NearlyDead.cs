@@ -1,0 +1,61 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// Whether a boss is finished off from where the character stands, rather than stepped away from: their next casts, at most <see cref="Within"/>
+/// of them and paid for by the mana they have, take what is left of its life, and the character is healthy enough to stand for them.
+/// </summary>
+// (Diablo at 10 %, 2 off Ysmira at 62 % life and 44 mana: three or four Fire Balls. The hop to 20 off took 24 of the mana, no cast followed, and Diablo's
+// lightning took 40 % of their life on the walk after it: out of the game, five seals to open again; run4004 14:09:19-14:09:21, 24 December 2026.)
+public sealed class NearlyDead
+{
+    /// <summary>How long the last casts may take.</summary>
+    public static readonly TimeSpan Within = TimeSpan.FromSeconds(2);
+
+    private readonly SkillOnTarget _damage;
+    private readonly SkillMana _mana;
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly TimeProvider _time;
+
+    /// <summary>Weighs their attacks by <paramref name="damage"/> and their price by <paramref name="mana"/>.</summary>
+    /// <param name="damage">What a cast takes off a monster, and what is left of it.</param>
+    /// <param name="mana">What a cast costs.</param>
+    /// <param name="profiles">The attacks the character plays.</param>
+    /// <param name="clock">The time.</param>
+    public NearlyDead(SkillOnTarget damage, SkillMana mana, ICharacterProfileProvider profiles, IGameClock clock)
+    {
+        ArgumentNullException.ThrowIfNull(damage);
+        ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(profiles);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_damage, _mana, _profiles, _time) = (damage, mana, profiles, clock.Time);
+    }
+
+    /// <summary>Their life as the character has really lost it of late (null: only the life left counts).</summary>
+    public VitalsHistory? Vitals { get; init; }
+
+    /// <summary>True when <paramref name="boss"/> is finished off from here.</summary>
+    /// <param name="player">Them, as just read.</param>
+    /// <param name="boss">The boss beside them.</param>
+    public bool Is(MainPlayer player, Monster boss)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(boss);
+        if (!Steady(player, Vitals, _time.GetUtcNow().UtcDateTime) || _damage.LifeLeft(player, boss) is not (> 0 and var left))
+            return false;
+        var mana = player.GetStat(StatId.Mana) ?? 0;
+        var most = Within.TotalSeconds * 25 / Math.Max(1, player.CastingFrames);
+        return _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0)
+            .Where(s => _damage.CooldownOf(s) == TimeSpan.Zero)
+            .Any(s => _damage.DamageTo(player, s, boss) is > 0 and var hit && Math.Ceiling(left / hit) is var casts && casts <= most && casts * _mana.ManaCostOf(player, s) <= mana);
+    }
+
+    /// <summary>Healthy enough to stand beside a boss for a cast: over half their life, and no great part of it lost a moment ago.</summary>
+    internal static bool Steady(MainPlayer player, VitalsHistory? vitals, DateTime now) =>
+        player.LifePercent is >= ShareOfABossFirst.LeastLife and var life
+        && (vitals is null || vitals.HighestWithin(now, ShareOfABossFirst.Lately, life) - life < ShareOfABossFirst.MostLost);
+}

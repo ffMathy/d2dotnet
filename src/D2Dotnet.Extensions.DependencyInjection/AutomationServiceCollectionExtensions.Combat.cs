@@ -164,6 +164,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new SkillOnTarget(sp.Get<GameDatabase>(), sp.Get<MonsterQueries>(), () => sp.Get<IActMap>().KnownAct?.Difficulty ?? Difficulty.Normal));
         services.TryAddSingleton(sp => new ShotsInFlight(sp.Get<SkillOnTarget>(), sp.Get<SkillCooldowns>(), sp.Get<GameReader>(), sp.Get<SkillMana>(), sp.Get<IGameClock>().Time,
             () => sp.Get<GameDatabase>().SkillTraits, sp.Log<ShotsInFlight>()) { Motion = sp.Get<MonsterMotionTracker>() });
+        services.TryAddSingleton(sp => new NearlyDead(sp.Get<SkillOnTarget>(), sp.Get<SkillMana>(), sp.Get<ICharacterProfileProvider>(), sp.Get<IGameClock>()) { Vitals = sp.Get<VitalsHistory>() });
         services.TryAddSingleton(sp => new SkillEconomy(sp.Get<SkillOnTarget>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>()) { OnItsWay = sp.Get<ShotsInFlight>().Expected });
         services.TryAddSingleton(sp => new SkillTableAttack(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Late<IFieldUpkeep>(), sp.Get<IScreenAim>(),
             sp.Get<IUnitTargeter>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<FlinchWatch>(),
@@ -271,7 +272,7 @@ public static partial class AutomationServiceCollectionExtensions
             // Brakka, a Barbarian, left the Den of Evil three times over Corpsefire, run3651 18:55:04, 19 December 2026.)
             new ForCombatKinds(new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>(), sp.Get<TeleportPlanner>())
             {
-                Dry = p => profiles.For(p).Style.SwingsWithoutSkills(sp.Get<IActMap>().KnownAct?.Difficulty) && sp.Get<SkillMana>().CastsLeft(p) <= 1, Steps = sp.Get<StepScope>(), Walked = sp.Get<WalkedGround>(),
+                Dry = p => profiles.For(p).Style.SwingsWithoutSkills(sp.Get<IActMap>().KnownAct?.Difficulty) && sp.Get<SkillMana>().CastsLeft(p) <= 1, Steps = sp.Get<StepScope>(), Walked = sp.Get<WalkedGround>(), NearlyDead = sp.Get<NearlyDead>().Is,
                 Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null }, profiles, ForCombatKinds.RangedKinds),
             new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>())
             {
@@ -287,7 +288,7 @@ public static partial class AutomationServiceCollectionExtensions
             new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()) { Profiles = profiles, Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Shooters = shooters, Vitals = sp.Get<VitalsHistory>(), Clock = sp.Get<IGameClock>(), Steps = sp.Get<StepScope>(), Ground = sp.Get<HeldGround>() }, profiles, ForCombatKinds.RangedKinds),
             new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Shooters = shooters, Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>(), Clock = clock, Positioning = positioning, Ground = sp.Get<HeldGround>(), Profiles = profiles },
             new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles) { Steps = sp.Get<StepScope>() },
-            new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()) { Steps = sp.Get<StepScope>(), Walked = sp.Get<WalkedGround>(), Teleport = sp.Get<TeleportOptions>(), HopIsDear = p => sp.Get<SkillMana>().IsDearHop(p, SkillId.Teleport) }, profiles, ForCombatKinds.RangedKinds),
+            new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()) { Steps = sp.Get<StepScope>(), NearlyDead = sp.Get<NearlyDead>().Is, Walked = sp.Get<WalkedGround>(), Teleport = sp.Get<TeleportOptions>(), HopIsDear = p => sp.Get<SkillMana>().IsDearHop(p, SkillId.Teleport) }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new BackToTheWall(monsters, movement, reporter, clock, sp.Log<BackToTheWall>()) { Steps = sp.Get<StepScope>() }, profiles, CombatKind.Melee),
             new ShareOfABossFirst(sp.Get<LifeShare>(), monsters, clock) { Vitals = sp.Get<VitalsHistory>() },
             new ShareOfLifeCast(sp.Get<LifeShare>(), clock),
