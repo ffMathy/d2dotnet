@@ -175,7 +175,7 @@ public sealed partial class WindowMessageInput(
     }
 
     /// <summary>The left button down at the aim, the cursor's moves with it held a frame of the game apart, then up.</summary>
-    public void HoldLeft(TimeSpan length) => Borrowed(_aim, () =>
+    public void HoldLeft(TimeSpan length) => Borrowed(_aim, atOnce: true, action: () =>
     {
         var at = Where();
         Send(MouseMove, 0, at);
@@ -230,7 +230,7 @@ public sealed partial class WindowMessageInput(
     /// The key held: down, the repeats Windows sends while a key stays down (the previous-state bit set), a frame of the game
     /// apart, then up.
     /// </summary>
-    public void HoldKey(int virtualKey, TimeSpan length) => Borrowed(_aim, () =>
+    public void HoldKey(int virtualKey, TimeSpan length) => Borrowed(_aim, atOnce: true, action: () =>
     {
         // (Shift is the one key the hook tells the game is down however it asks, not only by the message.)
         var before = (hook as InputHook)?.Calls();
@@ -299,7 +299,10 @@ public sealed partial class WindowMessageInput(
 
     // The game sees the cursor at the aim for the action, through the hook; the real pointer stays where the player
     // left it.
-    private void Borrowed((int X, int Y) aim, Action action)
+    // (At once: each message as it comes, also with the aim in the world. A hold is made of the time between its messages; held
+    // back for one burst it came to the game as a down and an up together, and no film begun from an NPC's menu was ever skipped:
+    // 204 s before Lut Gholein and 275 s before Kurast for every character, last in run4014 18:23:42, 24 December 2026.)
+    private void Borrowed((int X, int Y) aim, Action action, bool atOnce = false)
     {
         var step = reporter.Step;
         reporter.Step = $"{step} (input at {aim})";
@@ -313,7 +316,7 @@ public sealed partial class WindowMessageInput(
         _readsAtAim = CursorReads();
         try
         {
-            if (!_world)
+            if (!_world || atOnce)
             {
                 action();
                 return;

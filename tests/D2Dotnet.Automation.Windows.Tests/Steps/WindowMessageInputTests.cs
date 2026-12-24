@@ -55,6 +55,19 @@ public sealed class WindowMessageInputTests
         Assert.NotEqual(seen[0].Look, seen[1].Look);
     }
 
+    // (Held back for a burst, as a cast in the world is, the down and the up came together: no hold at all.)
+    [Fact]
+    public void A_key_held_after_an_aim_in_the_world_is_down_for_as_long_as_it_is_held()
+    {
+        using var game = new SlowWindow();
+        var input = game.Input();
+        input.AimAtWorld((640, 300));
+        input.HoldKey(0x20, TimeSpan.FromMilliseconds(700));
+        var seen = game.SeenOnce(3);
+        Assert.Equal((KeyDown, KeyUp), (seen[0].Message, seen[^1].Message));
+        Assert.True(seen[^1].Look > seen[0].Look);
+    }
+
     // A hidden window on a thread of its own, which looks at its messages every 250 ms.
     private sealed class SlowWindow : NativeWindow, IInputHook, IDisposable
     {
