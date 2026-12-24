@@ -283,6 +283,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             // fire meanwhile takes them away from it).
             var deadline = Now().AddSeconds(3);
             var castAt = Player().Position;
+            using var home = _roles.Hazards.OnTheWayHome(castAt);
             while (Now() < deadline && !(opened = _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && New(o)
                        && (Player().Position.DistanceTo(o.Position) < 8 || castAt.DistanceTo(o.Position) < 8))))
             {
@@ -526,6 +527,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                         && (o.Owner.Length == 0 || o.Owner == me.Name) && (which is null || which(o)))
                     .MinBy(o => me.Position.DistanceTo(o.Position)) is not { } portal)
                 return false;
+            using var home = _roles.Hazards.OnTheWayHome(portal.Position);
             if (modes.Count == 0 || modes[^1] != portal.Mode)
                 modes.Add(portal.Mode);
             if (portal.Mode != 1)

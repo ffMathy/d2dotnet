@@ -207,6 +207,25 @@ public sealed partial class CombatTests
         Assert.Equal("stepping out of the fire", told);
     }
 
+    // (Their portal just up, a walk 12 off out of a Venom Lord's stream, and dead a step short of it: run4003 13:49:07, 24 December 2026.)
+    [Fact]
+    public async Task Beside_their_open_portal_the_character_goes_in_rather_than_step_far_out_of_a_fire()
+    {
+        var f = new Fixture();
+        f.World.Missiles.Add(Fire(1, new Point(101, 100), "flamefront"));
+        using (f.Hazards.OnTheWayHome(new Point(102, 100)))
+        {
+            Assert.False(await f.Hazards.StepOutOfFireAsync(f.Player));
+            Assert.Empty(f.Movement.Escapes);
+        }
+
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
+        // A portal still far off is no reason to burn on the way to it.
+        using (f.Hazards.OnTheWayHome(new Point(125, 100)))
+            Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
+        Assert.Single(f.Movement.Escapes);
+    }
+
     [Fact]
     public async Task Lightning_is_dodged_off_a_boss_line_at_most_every_six_tenths_of_a_second()
     {

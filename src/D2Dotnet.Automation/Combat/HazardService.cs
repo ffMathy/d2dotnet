@@ -191,6 +191,14 @@ public sealed partial class HazardService
         var grid = _grid.GridHere();
         if ((OutOfTheirSight(grid, player.Position, fire, enemies, hazards) ?? WayOut(grid, player.Position, fire, enemies)) is not { } to)
             return false;
+        if (_wayHome is { } home && player.Position.DistanceTo(home) <= AtTheWayHome
+            && (to.DistanceTo(home) > BesideTheWayHome || !OpenWay.Past(grid.FindPath(player.Position, to) ?? [], [.. Monsters?.Enemies(player.Position, 45) ?? []])))
+        {
+            _through = Now() + BetweenStreams;
+            Log($"Standing in {under.Words.The} ({under.Name}, {under.At.DistanceTo(player.Position):F0} off) beside their portal: into the portal, not {player.Position.DistanceTo(to):F0} away from it.");
+            return false;
+        }
+
         Log($"Standing in {under.Words.The} ({under.Name}, {under.At.DistanceTo(player.Position):F0} off) at {player.Position}: out to {to}.");
         var runs = HopIsDear?.Invoke(player) == true && grid.FindPath(player.Position, to) is { } way
             && OpenWay.RunsInstead(true, player, way, [.. Monsters?.Enemies(player.Position, 45) ?? []]);
@@ -220,6 +228,29 @@ public sealed partial class HazardService
         NoteStanding(after, Hazards(after).FirstOrDefault(h => h.Covers(after.Position)));
         return true;
     }
+
+    /// <summary>
+    /// While what this returns is not disposed, the character is on the way into their portal at <paramref name="portal"/>: beside it, no step out of
+    /// dangerous ground leads away from it.
+    /// </summary>
+    // (At 60 % with ten Venom Lords about, their portal just up, the character walked 12 off out of a Venom Lord's stream, through them, and died
+    // a step short of it a second later; run4003 13:49:07, 24 December 2026. A portal lets them in some 0.8 s after it shows.)
+    internal IDisposable OnTheWayHome(Point portal)
+    {
+        _wayHome = portal;
+        return new WayHome(this);
+    }
+
+    private sealed class WayHome(HazardService hazards) : IDisposable
+    {
+        public void Dispose() => hazards._wayHome = null;
+    }
+
+    private Point? _wayHome;
+
+    // This near their portal the character is at it, and a step aside goes no farther from it than that.
+    private const int AtTheWayHome = 12;
+    private const int BesideTheWayHome = 4;
 
     private static readonly TimeSpan BackAndForth = TimeSpan.FromSeconds(5);
 

@@ -290,6 +290,7 @@ when the monsters are no danger to the character.
   Travincal) and the traps, which are never fought but never stood on either. A stream of fire a monster breathes
   (a Venom Lord's, a shaman's) is stepped out of sideways, off the line it comes along. Caught by a hydra, the character steps out beyond the
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
+  Beside their own town portal on the way home, the character goes in rather than walk off out of a fire: it lets them in within a second.
 - **Diablo's seals on foot**: before a seal's boss and their pack come out, the character walks off the seal to their own town portal
   when one stands near, or opens one where the character waits, so that running from the pack is a trip to town and back in the same
   game, the seals still open. A Necromancer with Corpse Explosion waits behind the guards already killed there, so that the pack
