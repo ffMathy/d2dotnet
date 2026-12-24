@@ -192,7 +192,7 @@ when the monsters are no danger to the character.
   seconds, its blows weighed against what their healing potions give a second, with the rejuvenation potions in their belt
   counted as life the character still has, so a full belt keeps them fighting where an empty one takes them out; and only while their life
   is really falling at that pace (what the character lost in the last three seconds would empty it within ten), not while the character holds. Wherever the character
-  teleports out of monsters (a pack, a curse, their mercenary's rescue, those the character cannot hurt), the character lands clear of where
+  teleports out of monsters (a pack, a curse, their mercenary's rescue at half their life, or three quarters in a big pack, those the character cannot hurt), the character lands clear of where
   each of them will be once the character has landed and cast, by how fast each one runs, not of where it stands now; only when no
   spot is clear of that does the character take the clearest of where they stand.
 - **A guarded spot from as far as the character sees its guard**: on the way to a place a boss guards (the Hellforge, the Tree of

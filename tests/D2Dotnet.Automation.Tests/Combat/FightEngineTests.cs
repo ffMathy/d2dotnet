@@ -548,6 +548,8 @@ public sealed partial class FightEngineTests
     [InlineData(40, 5, true)]
     [InlineData(80, 5, false)]
     [InlineData(40, 2, false)]
+    [InlineData(70, 9, true)] // among nine Doom Knights, dead within two seconds
+    [InlineData(70, 4, false)]
     public async Task Their_mercenary_dying_in_a_pack_is_teleported_out_with_them(int life, int pack, bool hops)
     {
         var f = new Fixture(Golden.GoldenGame.Install!.Data);
@@ -562,6 +564,19 @@ public sealed partial class FightEngineTests
         var move = Assert.Single(f.Movement.Blinks).Item1;
         Assert.All(f.World.Monsters.Where(m => !m.IsMercenary), m => Assert.True(move.DistanceTo(m.Position) >= OutOfThePack.Clear));
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
+        // Put down a dozen steps from the landing, as the game does, and the pack on them again: out once more, the sooner the more there are.
+        f.Clock.Fake.Advance(TimeSpan.FromMinutes(1));
+        f.Movement.Landed = to =>
+        {
+            f.World.Monsters.Clear();
+            f.World.Monsters.AddRange(Enumerable.Range(0, pack).Select(n => Foe((uint)n + 20, new Point(to.X + 14, to.Y - 2 + n), kind: MonsterId.DoomKnight)));
+            f.World.Monsters.Add(new Monster { Id = new UnitId(90), Class = MonsterId.Guard, Position = new Point(to.X + 12, to.Y), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * life / 100)]) });
+        };
+        f.Movement.Blinks.Clear();
+        await tactic.TryAsync(context);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(16.0 / Math.Min(pack, 8) + 0.1));
+        await tactic.TryAsync(context);
+        Assert.Equal(2, f.Movement.Blinks.Count);
     }
 
     // One undead Stygian Doll near them is enough: it blows up as it dies. A living one is not.
@@ -846,6 +861,9 @@ public sealed partial class FightEngineTests
 
         public List<(Point Point, bool Quick, bool Fleeing)> Blinks { get; } = [];
 
+        /// <summary>What else happens as a blink lands (the mercenary put down beside them).</summary>
+        public Action<Point>? Landed { get; set; }
+
         public MobilityKind Kind { get; set; } = MobilityKind.Walk;
 
         /// <summary>A blink can be used (Teleport and the mana for it).</summary>
@@ -878,6 +896,7 @@ public sealed partial class FightEngineTests
                 if (!Blink)
                     return null;
                 Blinks.Add((request.To, request.Quick ?? request.Fleeing, request.Fleeing));
+                Landed?.Invoke(request.To);
                 return MobilityKind.Blink;
             }
 

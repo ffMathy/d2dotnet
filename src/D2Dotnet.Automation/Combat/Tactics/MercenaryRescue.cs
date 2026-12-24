@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// Their mercenary below half their life in the middle of a pack: the character teleports clear of them all, which takes them along (the
+/// Their mercenary below half their life in the middle of a pack, or three quarters in a bigger one: the character teleports clear of them all, which takes them along (the
 /// game puts them beside them where the character lands), and the fight starts anew from there.
 /// </summary>
 // (The Chaos Sanctuary, 2026-12-14, 12:24:46: one monster near them, eleven Doom Knights round them; they fell from 45% to nothing
@@ -25,12 +25,19 @@ public sealed class MercenaryRescue : IFightTactic
     /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
-    /// <summary>The life (percent) they are taken out below, how many round them are a pack, and how near they count.</summary>
+    /// <summary>The life (percent) they are taken out below (more in a bigger pack), how many round them are a pack, and how near they count.</summary>
     public const int Below = 50, Pack = 4, Round = 8;
 
-    // Beside them after the hop, and the time between two hops; longer after one that left them where they were.
-    private const int Beside = 10;
+    // Beside them after the hop (the game puts them down up to a dozen steps off), and the time between two hops; longer after one that left them
+    // where they were. (At 10 steps, 9 of the 37 hops of runs 4001 to 4037 were taken for failed at 10 to 12, no other followed for 20 s, and the
+    // mercenary died 3 to 9 s after five of them; 24 December 2026.)
+    private const int Beside = 15;
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(4), AfterLeft = TimeSpan.FromSeconds(20);
+
+    // The more round them, the sooner they are dead: taken out at more life, and again the sooner. (Among six to thirteen Doom Knights 85 % was
+    // 10 % within 1.2 s, run4032 22:28:31; and out at 46 % they were back among nine at once, dead 4 s later, run4037 23:05:09.)
+    private static int BelowAmong(int pack) => Math.Clamp(Below * pack / Pack, Below, 75);
+    private static TimeSpan BetweenAmong(int pack) => Between * Pack / Math.Clamp(pack, Pack, 2 * Pack);
 
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
@@ -40,7 +47,7 @@ public sealed class MercenaryRescue : IFightTactic
     private readonly ILogger _logger;
     private readonly TeleportPlanner? _casts;
     private readonly WalkedGround? _walked;
-    private DateTime _notBefore = DateTime.MinValue;
+    private DateTime _lastHop = DateTime.MinValue, _notBefore = DateTime.MinValue;
 
     /// <summary>Takes them along through <paramref name="movement"/>.</summary>
     /// <param name="reader">The mercenary.</param>
@@ -71,15 +78,16 @@ public sealed class MercenaryRescue : IFightTactic
     {
         ArgumentNullException.ThrowIfNull(context);
         var (player, now) = (context.Player, _time.GetUtcNow().UtcDateTime);
-        if (now < _notBefore || player.Area.IsTown() || Mercenary() is not { LifePercent: > 0 and < Below } mercenary
+        if (now < _notBefore || player.Area.IsTown() || Mercenary() is not { LifePercent: > 0 } mercenary
             || _monsters.Enemies(mercenary.Position, Round).Count() is var pack && pack < Pack
+            || mercenary.LifePercent >= BelowAmong(pack) || now < _lastHop + BetweenAmong(pack)
             || !_movement.Can(MobilityKind.Blink, new MoveContext(player)))
             return TacticResult.Pass;
         var enemies = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).Concat(_monsters.Enemies(mercenary.Position, 20)).DistinctBy(m => m.Id).ToList();
         if (OutOfThePack.LandingAhead(context.Grid, player, enemies, _monsters, _casts is null ? null : p => _casts.Reaches(player.Position, p),
                 _walked is null ? null : p => _walked.Since(player.Area, p)) is not { } to)
             return TacticResult.Pass;
-        _notBefore = now + Between;
+        _lastHop = now;
         await Steps.MarkAsync($"teleporting their mercenary out of {pack} monsters round them", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
