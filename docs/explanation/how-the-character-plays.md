@@ -281,6 +281,7 @@ when the monsters are no danger to the character.
   Before there is gold for a tome of town portals, one scroll is carried for the way home. A quest's item lying among
   monsters is fought for until it is picked up.
   With no scroll for a portal, the character fights the boss with the weapon, past one or two plain monsters on the way.
+  Four of them come first; more only beside room for four healing spares and for a rejuvenation from the cube.
   Having to flee with a kind of potion all gone adds a belt column more of it to the spares for the next hour, a restart or not.
 - **Only potions worth a belt slot**: one that heals less than half of the strongest of its kind the character carries (a Healing
   Potion beside Super ones) is left on the ground.

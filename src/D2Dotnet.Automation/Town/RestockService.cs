@@ -384,8 +384,28 @@ public sealed partial class RestockService
         var carried = Carried();
         var (mana, free) = (carried.Count(i => i.IsManaPotion), InventoryRoom.FreeCellsOf(carried));
         var room = Math.Max(free - ProfileRestockPlan.LootRoom / 2, Math.Min(_plan.MinimumSpareMana - _manaSparesForTheCube - mana, free - 2));
-        return Math.Max(0, Math.Min(room, _plan.SpareMana - _manaSparesForTheCube - mana));
+        // (What is still to be bought after them: the healing spares, and a rejuvenation's potions and gem.)
+        var others = Math.Max(0, Math.Min(OneColumn, _plan.SpareHealing) - carried.Count(i => i.IsHealingPotion))
+            + (_plan.WantsCubeRejuvenation() ? CubeRecipes.RejuvenationHealingPotions + CubeRecipes.RejuvenationManaPotions + 2 : 0);
+        return ManaSpares(_plan.SpareMana - _manaSparesForTheCube - mana, room, mana, others);
     }
+
+    // A belt column's worth of potions.
+    private const int OneColumn = 4;
+
+    /// <summary>
+    /// The spare mana potions bought with so much room: a column's worth first, the rest only in what is left beside the healing spares and
+    /// a rejuvenation from the cube.
+    /// </summary>
+    /// <param name="wanted">The mana spares still short.</param>
+    /// <param name="room">The cells they may take.</param>
+    /// <param name="carried">The mana potions in the bag.</param>
+    /// <param name="others">The cells the other potions still to be bought need.</param>
+    // (Ten mana spares took the bag, the cube the three healing ones there was room for: Ysmira met Duriel with eighteen mana potions and the
+    // belt's three of healing, two of them given to the mercenary; one drunk in 45 s, and the game left at 17 % life with Duriel at 8 %;
+    // run4021 19:50:12 and 19:51:06-19:51:52, 24 December 2026.)
+    internal static int ManaSpares(int wanted, int room, int carried, int others) =>
+        Math.Max(0, Math.Min(wanted, Math.Max(Math.Min(room, OneColumn - carried), room - others)));
 
     // Room for so many antidotes or thawing potions, with four cells left free for loot.
     private bool SpecialPotionsFit(int wanted) => InventoryRoom.FreeCellsOf(Carried()) >= 4 + wanted;
