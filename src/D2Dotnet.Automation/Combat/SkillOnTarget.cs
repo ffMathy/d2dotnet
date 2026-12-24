@@ -116,7 +116,7 @@ public sealed class SkillOnTarget
             return 0;
         if (ShareOf(skill) is { } share)
             return ShareTaken(player, share, monster);
-        int Points(SkillId s) => player.Skills.TryGetValue(s, out var points) ? points.Level : 0;
+        int Points(SkillId s) => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0;
         var own = _damage.Value.At(skill, level, Points);
         var resistance = SkillTableAttack.ResistanceOf(skill) is { } stat ? _monsters.Resistance(player, monster, stat) : 0;
         var element = _data.SkillTraits.Find(skill)?.Element;

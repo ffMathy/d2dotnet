@@ -261,7 +261,7 @@ public sealed partial class GameUi
         }
     }
 
-    private int LevelOf(SkillId skill) => _player().Skills.TryGetValue(skill, out var points) ? points.Level : -1;
+    private int LevelOf(SkillId skill) => _player().Skills.TryGetValue(skill, out var points) ? points.Learned : -1;
 
     // False when it did not open: the points wait for the next quiet moment. (They stopped the bot, and the game was left for them: after the
     // Ancients at run2835, run3935 and run3976 02:00:05, 24 December 2026, where the key is answered late, 2.2 s at run3832 and 4.4 s at

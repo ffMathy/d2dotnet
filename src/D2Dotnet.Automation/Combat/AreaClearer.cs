@@ -143,7 +143,6 @@ public sealed class AreaClearer : INearbyFight
             }
             else
             {
-                await Steps.MarkAsync("getting clear of monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
                 await GetClearOfImmunesAsync(_player.Player(), worth, cancellationToken).ConfigureAwait(false);
             }
             // (Kept: the pace at which their mercenary's progress is looked at; their blows show in no flag of theirs to wait on.)
@@ -200,6 +199,8 @@ public sealed class AreaClearer : INearbyFight
         if (Movement is not { } movement || player.Area.IsTown()
             || !_monsters.Enemies(player.Position, ImmuneClose).Any(m => _monsters.IsImmune(player, m)))
             return false;
+        // (Said only with such a one near: the panel said it over Fetishes a Fire Ball had just killed, each time a fight was over.)
+        await Steps.MarkAsync("getting clear of monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
         var near = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).ToList();
         var grid = _grid.GridHere();
         // (On foot, only a spot with a way to it that stays about as near: not one across a ravine.)
@@ -287,7 +288,6 @@ public sealed class AreaClearer : INearbyFight
                     them.NeededAgainstImmunes = true;
 
                 // And not stood among them: they hit them while nothing of theirs hurts them.
-                await Steps.MarkAsync("getting clear of monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
                 // (In the way again and again, and their mercenary dead: to town for them. Witch Doctor Endugu's pack, fire enchanted,
                 // stood at Khalim's Brain; Thornwyn, all of whose skills are fire, got clear of them 20 times in 70 s, was stuck
                 // three times and left the game, run3863 18:25:06-18:26:15, 22 December 2026.)

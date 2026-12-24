@@ -370,6 +370,13 @@ public sealed class PlayerTests
 
     [Fact]
     // (An item's Cloak of Shadows at 13 in charges read as their points, over their 1: run3827, 22 December 2026.)
+    public void A_skill_of_an_item_s_charges_is_not_learned()
+    {
+        Assert.Equal(0, new SkillPoints(13, 0, 20).Learned);
+        Assert.Equal(7, new SkillPoints(7, 0, 0).Learned);
+    }
+
+    [Fact]
     public void A_skill_s_points_come_from_its_entry_without_charges()
     {
         var points = new SkillPoints(1, 0, 0);

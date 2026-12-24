@@ -102,7 +102,7 @@ public sealed class ProfileBuffs : IBuffStrategy
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(canSelect);
-        return profile.TravelAura is { } aura && !player.Area.IsTown() && player.Skills.TryGetValue(aura, out var points) && points.Level > 0
+        return profile.TravelAura is { } aura && !player.Area.IsTown() && player.Skills.TryGetValue(aura, out var points) && points.Learned > 0
             && canSelect(aura) ? aura : null;
     }
 
@@ -136,7 +136,7 @@ public sealed class ProfileBuffs : IBuffStrategy
         if (profile.Buffs.Count == 0 || player.Area.IsTown())
             return [];
         return profile.Buffs
-            .Where(b => player.Level >= b.From && player.Skills.TryGetValue(b.Skill, out var points) && points.Level > 0
+            .Where(b => player.Level >= b.From && player.Skills.TryGetValue(b.Skill, out var points) && points.Learned > 0
                         && !b.IsUpOn(player, WornBelow) && canCast(b.Skill))
             .ToList();
     }

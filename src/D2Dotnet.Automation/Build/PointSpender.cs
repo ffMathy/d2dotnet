@@ -110,7 +110,7 @@ public sealed partial class PointSpender : IPointSpender
             await _ui.ClosePanelsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        if (Keys is { } keys && _player.Player().Skills.Any(s => s.Value.Level > 0 && !(known.TryGetValue(s.Key, out var before) && before.Level > 0)))
+        if (Keys is { } keys && _player.Player().Skills.Any(s => s.Value.Learned > 0 && !(known.TryGetValue(s.Key, out var before) && before.Learned > 0)))
             await keys.BindAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -214,7 +214,7 @@ public sealed partial class PointSpender : IPointSpender
     }
 
     // Hard points: a skill the character has at 0 points reads 0 (a new Sorceress's Fire Bolt).
-    private static int Level(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
+    private static int Level(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var p) ? p.Learned : 0;
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

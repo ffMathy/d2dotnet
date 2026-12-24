@@ -11,3 +11,4 @@ D2Dotnet.Data.SkillDamage.WeaponPercent(D2Dotnet.Game.SkillId skill, int level, 
 D2Dotnet.Memory.GameReader.ReadSkillsOf(D2Dotnet.Game.UnitId monster) -> System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.SkillId, D2Dotnet.Game.SkillPoints>!
 D2Dotnet.Memory.GameReader.IsNpcMenuUp() -> bool
 D2Dotnet.Memory.GameReader.IsNpcSpeaking() -> bool
+D2Dotnet.Game.SkillPoints.Learned.get -> int

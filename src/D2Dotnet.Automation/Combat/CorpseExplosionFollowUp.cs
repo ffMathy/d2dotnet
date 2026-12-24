@@ -186,7 +186,7 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         return pick;
     }
 
-    private static bool HasPoints(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var points) && points.Level > 0;
+    private static bool HasPoints(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var points) && points.Learned > 0;
 }
 
 /// <summary>

@@ -176,7 +176,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     }
 
     private bool AnyHurts(MainPlayer player, Monster target, IEnumerable<SkillId> skills) =>
-        skills.Any(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0 && WeaponCasts(s)
+        skills.Any(s => player.Skills.TryGetValue(s, out var points) && points.Learned > 0 && WeaponCasts(s)
             && (!TryResistance(s, out var element) || _monsters.Resistance(player, target, element) < 95));
 
     // Skills that land where they are aimed, go through monsters or jump between them.
@@ -333,7 +333,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // 26 attack rating, swung 12 times at a Tainted beside them for nothing and 9 at an Arach, run3822 23:13:46-23:14:11,
         // 21 December 2026.)
         if (skill is null && Traps is { } traps && _profiles.For(player) is { Style.Kind: CombatKind.Trapper } trapper
-            && TrapPlacement.SkillFrom(trapper.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
+            && TrapPlacement.SkillFrom(trapper.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0
                 && _mana.CanCast(player, s, false) && traps.CanSelect(player, s)) is { } trap)
         {
             var spot = (Grid is { } grid ? TrapPlacement.Spot(player.Position, target.Position, grid.GridHere()) : null) ?? target.Position;
@@ -622,7 +622,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     public SkillId? AreaSkillToLay(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return TableOf(player).FirstOrDefault(s => AreaSkills.Contains(s) && player.Skills.TryGetValue(s, out var points) && points.Level > 0
+        return TableOf(player).FirstOrDefault(s => AreaSkills.Contains(s) && player.Skills.TryGetValue(s, out var points) && points.Learned > 0
             && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null) && WeaponCasts(s)) is var skill && skill != default ? skill : null;
     }
 
@@ -707,7 +707,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             castable = [.. usable.Select(s => s.Skill)];
             Lap("Meteor");
             // The strongest skill (the table's order) once it has a few points: 4, or as many as the best has.
-            int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Level : 0;
+            int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Learned : 0;
             // A pack round the target (three or more within 5): a skill that hits them all (Fire Ball's blast), with any
             // points in it; one at a time is too slow against a crowd.
             // (Also four or more within 10 of them: a crowd closing in from several sides was fought with Fire Bolt, one at
@@ -781,7 +781,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         ArgumentNullException.ThrowIfNull(monster);
         // (The attacks the character plays with, as Choose has them: at least 4 points, or as many as the best. A point on the way to
         // another skill is no attack.)
-        var character = TableAt(player, monster).Where(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0 && WeaponCasts(s)).ToList();
+        var character = TableAt(player, monster).Where(s => player.Skills.TryGetValue(s, out var points) && points.Learned > 0 && WeaponCasts(s)).ToList();
         var most = character.Select(s => (int)player.Skills[s].Level).DefaultIfEmpty(0).Max();
         var skills = _profiles.For(player).Skills;
         return character.Where(s => skills.Ready(s, player.Skills[s].Level, most)).Select(s => TryResistance(s, out var element) ? _monsters.Resistance(player, monster, element) : 0).DefaultIfEmpty(0).Min();

@@ -146,7 +146,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     {
         ArgumentNullException.ThrowIfNull(player);
         if (Cooldowns?.Cooling(SkillId.Meteor) == true || Cooldowns?.FallingOn(SkillId.Meteor, at, Blast) == true || Line?.Open(SkillId.Meteor, player.Position, at) == false || !CanCast(player, SkillId.Meteor)
-            || !player.Skills.TryGetValue(SkillId.Meteor, out var meteor) || meteor.Level < 10
+            || !player.Skills.TryGetValue(SkillId.Meteor, out var meteor) || meteor.Learned < 10
             || (player.RightSkill != SkillId.Meteor && KeyFor(SkillId.Meteor) is null))
             return false;
         await CastMeteorAsync(player, at, cancellationToken).ConfigureAwait(false);

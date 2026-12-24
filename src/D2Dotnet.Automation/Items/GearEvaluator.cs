@@ -205,7 +205,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
     public GearNeeds NeedsOf(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        var points = player.Skills.Where(s => s.Value.Level > 0).ToDictionary(s => s.Key, s => (int)s.Value.Level);
+        var points = player.Skills.Where(s => s.Value.Learned > 0).ToDictionary(s => s.Key, s => (int)s.Value.Level);
         var attacks = _attackSkills(player.Class).Where(points.ContainsKey).Concat(_profiles.For(player).AsPlayed(player).Skills.Attacks.Where(points.ContainsKey)).ToList();
         // (Nothing of it yet: the build's end. Their life without gear, which wearing other gear does not change: with it, two
         // sets of unlike life could each look better while the other is worn.)
@@ -379,7 +379,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
         var defense = DefenseFor(player);
         if (_theirs is { } character && character.Difficulty == Difficulty && character.Needs.Resist == resist && character.Needs.Defense == defense && ReferenceEquals(character.Skills, player.Skills) && ReferenceEquals(character.Stats, player.BaseStats) && character.Needs.Class == player.Class)
             return character.Needs;
-        var key = $"{player.BaseStats.GetValue(StatId.MaxLife)} {string.Join(' ', player.Skills.Where(s => s.Value.Level > 0).OrderBy(s => s.Key).Select(s => $"{(int)s.Key}:{s.Value.Level}"))}";
+        var key = $"{player.BaseStats.GetValue(StatId.MaxLife)} {string.Join(' ', player.Skills.Where(s => s.Value.Learned > 0).OrderBy(s => s.Key).Select(s => $"{(int)s.Key}:{s.Value.Level}"))}";
         var needs = _theirs is { } before && before.Difficulty == Difficulty && before.Key == key && before.Needs.Class == player.Class && before.Needs.Resist == resist && before.Needs.Defense == defense
             ? before.Needs : NeedsOf(player) with { Resist = resist, Defense = defense };
         _theirs = new Character(player.Skills, player.BaseStats, Difficulty, key, needs);
@@ -629,7 +629,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
         // (Asked for each of thousands of weapons weighed for the same them.)
         if (_wanted is { } known && ReferenceEquals(known.Character, player))
             return known.Types;
-        var skill = _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Level : 0).Cast<SkillId?>().FirstOrDefault();
+        var skill = _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0).Cast<SkillId?>().FirstOrDefault();
         var types = skill is { } first ? WeaponSkills.WeaponsFor(_data, first) : [];
         _wanted = new(player, types);
         return types;

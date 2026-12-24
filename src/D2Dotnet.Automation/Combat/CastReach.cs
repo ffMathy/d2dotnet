@@ -52,7 +52,7 @@ public sealed class CastReach
         // to LayTraps) says. (Kessra, the Trap Assassin, their reach taken for a swing's 3, walked at every Tainted and Arach
         // into the pack by it and gave each up "no shot": 121 of 134 fights, run3822, 21 December 2026.)
         if (style.Kind == CombatKind.Trapper && TrapPlacement.SkillFrom(_profiles.For(player).Skills.Attacks,
-                s => player.Skills.TryGetValue(s, out var p) && p.Level > 0 && Mana?.CanCast(player, s, false) != false) is not null)
+                s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0 && Mana?.CanCast(player, s, false) != false) is not null)
             return cap;
         // A bow or a crossbow in hand shoots without mana: from their range, not walked up with. (Ysmira's Leadcrow was never shot, the character
         // stepping up to a swing's reach with it once their mana was out, run3980-3983, 24 December 2026.)

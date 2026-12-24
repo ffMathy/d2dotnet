@@ -246,7 +246,7 @@ public sealed partial class LeapMobility : IMobility
         return false;
     }
 
-    private static int Points(MainPlayer player) => player.Skills.TryGetValue(SkillId.Leap, out var points) ? points.Level : 0;
+    private static int Points(MainPlayer player) => player.Skills.TryGetValue(SkillId.Leap, out var points) ? points.Learned : 0;
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

@@ -42,7 +42,7 @@ public sealed partial class OutfitPlanner
         {
             Points = toSpend, SlotOf = _gear.SlotOf, More = i => _gear.Extra(i, needs), Allowed = i => _gear.IsForClass(i, player.Class), Hands = hands, Charms = charms,
             WeaponsWanted = WeaponSkills.Shootable(_data, _gear.WeaponsWanted(player), items),
-            TwoHandersInOneHand = hands.TwoHandersBy is not { } skill || (player.Skills.TryGetValue(skill, out var points) && points.Level > 0),
+            TwoHandersInOneHand = hands.TwoHandersBy is not { } skill || (player.Skills.TryGetValue(skill, out var points) && points.Learned > 0),
         };
     }
 

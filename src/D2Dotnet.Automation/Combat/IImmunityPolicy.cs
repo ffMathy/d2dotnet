@@ -100,7 +100,7 @@ public sealed class ProfileImmunityPolicy : IImmunityPolicy
         ArgumentNullException.ThrowIfNull(target);
         var player = context.Player;
         var fallback = _profiles.For(player).Immunity;
-        bool Usable(SkillId skill) => player.Skills.TryGetValue(skill, out var points) && points.Level > 0 && _canCast(player, skill);
+        bool Usable(SkillId skill) => player.Skills.TryGetValue(skill, out var points) && points.Learned > 0 && _canCast(player, skill);
         if (fallback.Secondary is { } secondary && Usable(secondary))
             return new ImmunityPlan(ImmunityAction.Cast, secondary);
         // (Stage 45: a corpse beside it blown up, the Bone Necromancer's Corpse Explosion at a magic immune.)

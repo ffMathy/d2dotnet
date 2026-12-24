@@ -262,7 +262,7 @@ public sealed class CrowdBlast : IAttackTactics
     // (Those named first, then any other of theirs that comes down on a spot: a Druid's Fissure, a Warlock's Abyss.)
     internal SkillId? Blast(MainPlayer player, IReadOnlyCollection<Monster> about)
     {
-        var usable = _options.Blasts.Concat(player.Skills.Keys.Where(s => _cooldowns.CoverOf(s) > TimeSpan.Zero).Order()).Distinct().Where(s => player.Skills.TryGetValue(s, out var points) && points.Level >= _options.MinimumLevel && !_cooldowns.Cooling(s)
+        var usable = _options.Blasts.Concat(player.Skills.Keys.Where(s => _cooldowns.CoverOf(s) > TimeSpan.Zero).Order()).Distinct().Where(s => player.Skills.TryGetValue(s, out var points) && points.Learned >= _options.MinimumLevel && !_cooldowns.Cooling(s)
                 && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null)).ToList();
         if (usable.Count < 2 || Damage?.Value is not { } damage || about.Count == 0)
             return usable.Count == 0 ? null : usable[0];

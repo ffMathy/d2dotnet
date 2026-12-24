@@ -76,7 +76,7 @@ public sealed class LayTraps : IFightTactic
         if (profile.Style.Kind != CombatKind.Trapper)
             return TacticResult.Pass;
         var (player, target, session) = (context.Player, context.Target, context.Session);
-        if (TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
+        if (TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0
                 && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } trap
             || TrapPlacement.Spot(player.Position, target.Position, context.Grid) is not { } spot)
             return TacticResult.Pass;
@@ -118,7 +118,7 @@ public sealed class LayTraps : IFightTactic
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name} trap{(laid == 1 ? "" : "s")} laid by it; "
                 + $"{traps.Count} of theirs standing before{(traps.Count > 0 ? $", at {string.Join(", ", traps.Take(5).Select(t => t.Position.DistanceTo(spot).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)))} from the spot" : "")}; its reach {reach}, {standing} of theirs within it of {session.Said} ({string.Join(", ", traps.Take(5).Select(t => $"{t.Class} {t.Position.DistanceTo(target.Position):F0}"))}).");
         }
-        else if (TrapPlacement.HasAttackBesides(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
+        else if (TrapPlacement.HasAttackBesides(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0
                      && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)))
         {
             // (Stage 49: their traps all laid, an attack besides them thrown while they work, the trap Assassin's Fire Blast

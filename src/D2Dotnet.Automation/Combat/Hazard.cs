@@ -189,7 +189,7 @@ internal sealed class HazardReader
         var skills = Table.ClassSkillsOf(name);
         if (skills.Count == 0)
             return true;
-        if (skills.Any(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0))
+        if (skills.Any(s => player.Skills.TryGetValue(s, out var points) && points.Learned > 0))
             return false;
         var casters = Table.MonstersOf(name);
         return casters.Count > 0 && _monsters()?.Enemies(player.Position, 45).Any(m => casters.Contains(m.Class)) == true;

@@ -21,7 +21,7 @@ public static class SkillLevels
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(player);
-        var spent = player.Skills.TryGetValue(skill, out var points) ? points.Level : 0;
+        var spent = player.Skills.TryGetValue(skill, out var points) ? points.Learned : 0;
         if (data.Skills.Find(skill) is not { CharacterClass.Length: > 0 } info)
             return spent;
 

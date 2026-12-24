@@ -563,7 +563,7 @@ public sealed record CharacterProfile
     public bool OnLeft(SkillId skill) =>
         Auras.Count > 0 && (skill == SkillId.AttackSkill || Skills.All.Contains(skill) || Phases.Any(p => p.Skills.All.Contains(skill)));
 
-    private static bool HasPoints(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var points) && points.Level > 0;
+    private static bool HasPoints(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var points) && points.Learned > 0;
 
     // (Stage 69: each phase's profile is made at each ask, no longer cached in a static table: a copy of a record is
     // cheap, and equal to the cached one, as its lists are the same.)

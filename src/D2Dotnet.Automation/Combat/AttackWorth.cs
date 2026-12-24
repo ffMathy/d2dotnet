@@ -22,7 +22,7 @@ public static class AttackWorth
         ArgumentNullException.ThrowIfNull(player);
         if (resistance >= ResistancePierce.Immune)
             return 0;
-        int Points(SkillId of) => player.Skills.TryGetValue(of, out var points) ? points.Level : 0;
+        int Points(SkillId of) => player.Skills.TryGetValue(of, out var points) ? points.Learned : 0;
         var more = 0;
         foreach (var mastery in player.Skills.Keys)
         {

@@ -58,7 +58,7 @@ public sealed class SkillMana
     {
         ArgumentNullException.ThrowIfNull(player);
         var table = _profileOf(player).AsPlayed(player).Skills;
-        int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? (int)points.Level : 0;
+        int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Learned : 0;
         var played = table.Played(Points);
         if (hurts is not null && played.Concat(table.Reserve.Where(s => Points(s) > 0)).Where(hurts).ToList() is { Count: > 0 } hurting)
             played = hurting;
@@ -89,7 +89,7 @@ public sealed class SkillMana
     }
 
     private IReadOnlyList<SkillId> Played(MainPlayer player) =>
-        [.. _profileOf(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Level : 0)];
+        [.. _profileOf(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0)];
 
     private bool IsFree(MainPlayer player, SkillId skill) => Math.Max(ManaCostOf(player, skill), _data.SkillTraits.Find(skill)?.StartMana ?? 0) <= 0;
 

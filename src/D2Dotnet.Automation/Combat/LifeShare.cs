@@ -102,7 +102,7 @@ public sealed class LifeShare
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
-        if (_profiles.For(player).LifeShare is not { } skill || !player.Skills.TryGetValue(skill, out var points) || points.Level == 0
+        if (_profiles.For(player).LifeShare is not { } skill || !player.Skills.TryGetValue(skill, out var points) || points.Learned == 0
             || _time.GetUtcNow() < _letBeUntil || !_cast.CanSelect(player, skill) || !_mana.CanCast(player, skill, false) || KindOf(skill) is not { } kind)
             return null;
         var least = FloorOf(_acts.KnownAct?.Difficulty ?? Difficulty.Normal) + _options.OverFloor;
@@ -113,7 +113,7 @@ public sealed class LifeShare
     public IReadOnlyList<Monster> Worth(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        if (_profiles.For(player).LifeShare is not { } skill || !player.Skills.TryGetValue(skill, out var points) || points.Level == 0
+        if (_profiles.For(player).LifeShare is not { } skill || !player.Skills.TryGetValue(skill, out var points) || points.Learned == 0
             || _time.GetUtcNow() < _letBeUntil || !_cast.CanSelect(player, skill) || !_mana.CanCast(player, skill, false) || KindOf(skill) is not { } kind)
             return [];
         // (The user's rule: only when what it takes off those it reaches is more than their best other attack would take off
@@ -149,7 +149,7 @@ public sealed class LifeShare
         // be in the game's subtiles. 15 December 2026: 6 of 41 casts took nothing off the one aimed at.) Their lives are read
         // before the cast: the cast returns once their mana is spent, and the game has taken its share by then (run2782: Doom
         // Knights read 74% -> 59% before the cast's own "before" was read, and 20 of 53 casts were logged as taking nothing).
-        var near = _monsters.Enemies(player.Position, (KindOf(skill)?.ReachAt(player.Skills.TryGetValue(skill, out var points) ? points.Level : 0) ?? 0) * 2).Where(m => m.LifePercent > 0).ToList();
+        var near = _monsters.Enemies(player.Position, (KindOf(skill)?.ReachAt(player.Skills.TryGetValue(skill, out var points) ? points.Learned : 0) ?? 0) * 2).Where(m => m.LifePercent > 0).ToList();
         var went = false;
         await Steps.StepAsync(doing, async ct => went = await _blast.CastAsync(player, skill, player.Position,
             $"at the {reached.Count} round them, {first.Class} at {first.LifePercent}% life, {_weighed.Share:0} a second against {_weighed.OtherPerSecond:0} by {_weighed.Other}", ct).ConfigureAwait(false),

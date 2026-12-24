@@ -38,7 +38,7 @@ public static class SwapCurses
 
     // Their own points in the skill: a level read with no charges (a skill the swapped hands give has charges).
     private static bool Own(MainPlayer player, SkillId skill) =>
-        player.Skills.TryGetValue(skill, out var points) && points.Level > 0 && points.Charges == 0;
+        player.Skills.TryGetValue(skill, out var points) && points.Learned > 0;
 
     /// <summary>True when one of <paramref name="owned"/> (worn, on the swap, carried or stashed) holds charges of <paramref name="curse"/>.</summary>
     public static bool Holds(IEnumerable<Item> owned, SkillId curse)

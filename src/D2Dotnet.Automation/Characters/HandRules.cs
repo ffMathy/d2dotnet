@@ -33,7 +33,7 @@ public sealed record HandRules
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(weapon);
         return weapon.Info?.IsTwoHanded == true
-               && !((TwoHandersBy is not { } skill || (player.Skills.TryGetValue(skill, out var points) && points.Level > 0))
+               && !((TwoHandersBy is not { } skill || (player.Skills.TryGetValue(skill, out var points) && points.Learned > 0))
                     && weapon.TypeCode is { } type && TwoHandersInOneHand.Any(t => data.IsItemType(type, t)));
     }
 }

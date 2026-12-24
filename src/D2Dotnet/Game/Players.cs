@@ -35,7 +35,12 @@ public enum CharacterClass : uint
 /// <param name="Level">The skill level (hard points plus bonuses).</param>
 /// <param name="Quantity">The quantity (for skills that use one).</param>
 /// <param name="Charges">The charges left (for skills given by an item with charges).</param>
-public readonly record struct SkillPoints(ushort Level, ushort Quantity, ushort Charges);
+public readonly record struct SkillPoints(ushort Level, ushort Quantity, ushort Charges)
+{
+    /// <summary>The level the character has learned it at: 0 for one an item only gives charges of, whose level is the charges'.</summary>
+    // (A Cloak of Shadows at level 13 in an item's charges counted as 13 points of a level 18 Sorceress, run3990 10:06, 24 December 2026.)
+    public int Learned => Charges > 0 ? 0 : Level;
+}
 
 /// <summary>
 /// A player unit from the game's player unit table: the main player, other players in the game, the player's corpse

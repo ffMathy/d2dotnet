@@ -331,7 +331,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
                 + $"mana {me.GetStat(StatId.MaxMana)}; resistances fire {me.GetStat(StatId.FireResist) ?? 0}, cold {me.GetStat(StatId.ColdResist) ?? 0}, "
                 + $"lightning {me.GetStat(StatId.LightningResist) ?? 0}, poison {me.GetStat(StatId.PoisonResist) ?? 0}; "
                 + $"faster cast rate {me.GetStat(StatId.FasterCastRate) ?? 0}.");
-            Log("Skills: " + string.Join(", ", Player().Skills.Where(k => k.Value.Level > 0)
+            Log("Skills: " + string.Join(", ", Player().Skills.Where(k => k.Value.Learned > 0)
                 .OrderByDescending(k => k.Value.Level).Select(k => $"{k.Key} {k.Value.Level}")) + ".");
             Log("Waypoints missing: " + string.Join(", ", Enum.GetValues<ActId>().Where(a => _roles.Waypoints.HasBeenInAct(a, _roles.Act.Act.Act))
                 .SelectMany(a => _roles.Waypoints.WaypointsOf(a)).Where(w => !_roles.Waypoints.Has(Player(), w))) + ".");

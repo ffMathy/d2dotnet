@@ -47,7 +47,7 @@ public sealed partial class ThreatAssessment
         var (_, best) = BestOn(character, them);
         var cast = _options.AttackSeconds / (afar ? _options.ShotsLanding : 1);
         double life = might.Life, killing = 0, sharing = 0;
-        if (_profiles.For(character).LifeShare is { } share && character.Skills.TryGetValue(share, out var points) && points.Level > 0 && ShareOfLife.Of(_data, share) is { } kind)
+        if (_profiles.For(character).LifeShare is { } share && character.Skills.TryGetValue(share, out var points) && points.Learned > 0 && ShareOfLife.Of(_data, share) is { } kind)
         {
             var part = kind.Percent / 100.0 * (100 - Math.Clamp(_monsters.Resistance(character, them, LifeShare.ResistanceTo(kind.Element)), -100, 100)) / 100.0;
             var floor = might.Life * ShareOfLife.Floor(_data, difficulty) / 100.0;
