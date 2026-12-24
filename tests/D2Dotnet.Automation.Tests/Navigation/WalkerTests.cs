@@ -200,6 +200,16 @@ public sealed class WalkerTests
     }
 
     [Theory]
+    [InlineData(100)] // a hop is a quarter of it
+    [InlineData(60)]
+    public void A_hunt_keeps_three_shots_beside_the_hop_while_a_hop_is_dear(int manaPercent)
+    {
+        Assert.False(manaPercent < Walker.HuntingManaKept(dear: true));
+        Assert.True(manaPercent - 25 >= 3 * 10); // (a Fire Ball a tenth of a small orb)
+        Assert.True(Walker.HuntingManaKept(dear: false) < Walker.HuntingManaKept(dear: true));
+    }
+
+    [Theory]
     [InlineData(true, false, 5184, true)]
     [InlineData(true, false, 5194, true)] // the hop that landed them in a dozen
     [InlineData(true, false, 5215, false)] // farther off: a hop still

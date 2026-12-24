@@ -564,3 +564,4 @@ D2Dotnet.Automation.Combat.HazardService.HopIsDear.init -> void
 static D2Dotnet.Automation.Navigation.Walker.EndsOnFoot(bool dear, bool farming, D2Dotnet.Point at, D2Dotnet.Point target, int hop) -> bool
 D2Dotnet.Automation.Survival.GoldHunt.Empty(D2Dotnet.AreaId area) -> void
 D2Dotnet.Automation.Survival.GoldHunt.IsEmpty(D2Dotnet.AreaId area) -> bool
+static D2Dotnet.Automation.Navigation.Walker.HuntingManaKept(bool dear) -> int

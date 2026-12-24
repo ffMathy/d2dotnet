@@ -58,10 +58,14 @@ public sealed partial class Walker
 
     // After champions and chests the character hops past the rest, so more of their mana is for hopping: a quarter is kept for the fight
     // with a leader, whose Fire Balls or Bone Spears it pays for, and one within reach is fought before the next hop.
-    private const int HuntingManaKept = 25;
+    // (While a hop is dear a quarter is two or three shots: three hops to a champion in Tal Rasha's second tomb and two shots at it, then out
+    // of mana with 15 about, three hunts in a row; run3997 12:13:00, 12:14:54 and 12:17:10, 24 December 2026.)
+    /// <summary>The mana (percent) a hunt for champions and chests keeps for its fights: below it the character walks; more while a hop is dear.</summary>
+    /// <param name="dear">Whether a hop is dear for the character (<see cref="Combat.SkillMana.IsDearHop"/>).</param>
+    public static int HuntingManaKept(bool dear) => dear ? 60 : 25;
 
     private bool HopsAfterPrizes(MainPlayer me) =>
-        !_walkState.Retreating && !(me.ManaPercent < HuntingManaKept) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me))
+        !_walkState.Retreating && !(me.ManaPercent < HuntingManaKept(HopDear(me))) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me))
         && !Enemies(me.Position, ThreatTracker.FightRange).Any(m => Engagement!.IsWanted(m) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m) && _threats.CanReach(me, m));
 
     /// <summary>
