@@ -81,6 +81,19 @@ public sealed class WorldMapTests
         Assert.Throws<NotInGameException>(() => maps.Act);
     }
 
+    // (Placed by its row of superuniques.txt, not by its class: the Sewers were searched room by room, run4015, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(0x1437E69Eu)]
+    [InlineData(0x3CF40E7Au)]
+    public void A_super_unique_asked_for_by_its_class_is_found_where_the_level_places_it(uint seed)
+    {
+        var maps = Maps(new MapWorld { Map = new MapContext(seed, Difficulty.Nightmare, AreaId.LutGholein) });
+        var radament = Assert.NotNull(maps.PresetMonster(AreaId.SewersLevel3Act2, MonsterId.Radament));
+        var chest = Assert.NotNull(maps.PresetPosition(AreaId.SewersLevel3Act2, ObjectId.HoradricScrollChest));
+        Assert.True(radament.DistanceTo(chest) < 15);
+        Assert.Null(maps.PresetMonster(AreaId.SewersLevel3Act2, MonsterId.Diablo));
+    }
+
     [GoldenFact]
     public void An_act_taken_in_is_not_generated_again()
     {

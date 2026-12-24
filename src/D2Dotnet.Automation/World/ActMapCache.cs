@@ -83,11 +83,24 @@ public sealed class ActMapCache : IActMap, ILevelPresets
         _act = act;
     }
 
-    /// <summary>Where the level places a monster of the class (a boss's preset), or null.</summary>
+    /// <summary>Where the level places a monster of the class (a boss's preset, by its class or by its name among the super uniques), or null.</summary>
     /// <param name="area">The level the character stands in.</param>
     /// <param name="monster">The monster's class.</param>
     // (The lookup moved to D2Dotnet.Maps.MapLevel.FindPreset, stage 11.)
-    public Point? PresetMonster(AreaId area, MonsterId monster) => ActOf(area)[area].FindPreset(monster);
+    // (A super unique is placed by its row of superuniques.txt, after monstats.txt's rows: Radament beside the Horadric Scroll's chest.
+    // Looked for by class alone the boss was placed nowhere, and the Sewers were searched room by room through every pack, driven out four
+    // times; run4014 and run4015, 24 December 2026.)
+    public Point? PresetMonster(AreaId area, MonsterId monster)
+    {
+        var level = ActOf(area)[area];
+        if (level.FindPreset(monster) is { } at)
+            return at;
+        if (_data.Monsters.Find(monster)?.Code is not { Length: > 0 } code)
+            return null;
+        var named = _data.SuperUniques.Where(s => string.Equals(s.MonsterCode, code, StringComparison.OrdinalIgnoreCase))
+            .Select(s => _data.Monsters.Count + s.Index).ToHashSet();
+        return level.Presets.Where(p => p.Kind == PresetKind.Npc && named.Contains(p.ClassId)).Select(p => (Point?)level.ToWorld(p.Position)).FirstOrDefault();
+    }
 
     /// <summary>Where the level places an object of the class, or null.</summary>
     /// <param name="area">The level.</param>
