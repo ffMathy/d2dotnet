@@ -331,6 +331,10 @@ public sealed class MonsterQueries
         return _data.Monsters.Find(monster.Class)?.IsSummoner == true;
     }
 
+    // One that only stands there, whatever is done to it (monstats.txt's AI Idle: the siege's barricades and doors, a cage's door, a Bone
+    // Prison's bars): it hurts nobody, and matters only where it walls the way.
+    internal bool OnlyStands(Monster monster) => _data.Monsters.Find(monster.Class)?.Ai == "Idle";
+
     /// <summary>True when it blows up as it dies, at what stands beside it: not to be killed, nor let come, at arm's length.</summary>
     /// <param name="monster">The monster.</param>
     public bool ExplodesOnDeath(Monster monster)

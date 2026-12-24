@@ -33,13 +33,15 @@ internal static class AnotherTarget
     // (Never one the selector passes over for now, a blast of theirs coming down on it: a World Killer left for that, the
     // Strangler picked instead out of range, and that one left for the World Killer again, some twenty fights in a second and
     // not a shot; run3870 19:48:42, 22 December 2026, 77 fights ended so in twelve minutes.)
+    // (Nor one that only stands there, a barricade, for one that can hurt them: run3972 01:23:51, 24 December 2026.)
     public static Monster? Instead(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int reach, int killFirst = 0,
         SummonersFirstSelector? selector = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         var far = player.Position.DistanceTo(target.Position);
         return Find(monsters, blacklist, player, target, grid, Math.Max(reach, StepOrTwo),
-            m => player.Position.DistanceTo(m.Position) is var d && (d <= reach || d < far) && (killFirst == 0 || monsters.KillFirstRank(m) >= killFirst)
+            m => player.Position.DistanceTo(m.Position) is var d && (d <= reach || d < far) && (!monsters.OnlyStands(m) || monsters.OnlyStands(target))
+                && (killFirst == 0 || monsters.KillFirstRank(m) >= killFirst)
                 && selector?.Waits(player, m) != true);
     }
 

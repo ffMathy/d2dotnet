@@ -130,7 +130,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
 - **What is in range first**: the character never walks towards a monster out of range while another the character can hurt is in range with a
   clear line: that one is fought first. For a character who swings, "in range" is a step or two away, not only the
   weapon's reach, when it is nearer than the one they were walking to. One who raises the dead, lays curses, heals the others or spreads an
-  aura is never left for one that matters less: Radament is not left for the Burning Dead they raise.
+  aura is never left for one that matters less: Radament is not left for the Burning Dead they raise. What only stands there (a barricade, a
+  siege's door) is fought after everything that can hurt them.
 - **A fight nearly won is finished**: each fight has a time it is given up after, but when the monster's life, at the
   pace it has fallen, would be gone within four seconds more, the character stays on it. One that is well on its way down when
   the time is out is taken up again at the next look round; only one the fight got nowhere with is left alone for a minute.

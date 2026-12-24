@@ -376,6 +376,20 @@ public sealed partial class CombatTests
     }
 
     [GoldenFact]
+    public void A_barricade_is_fought_after_all_that_can_hurt_them()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var wall = Foe(1, new Point(104, 100), kind: MonsterId.BarricadeWallRight);
+        var zombie = Foe(2, new Point(112, 100));
+        var selector = new SummonersFirstSelector(f.Monsters);
+        Assert.Equal(2u, selector.Next(f.Player, Open(), [wall, zombie])?.Id.Value);
+        Assert.Equal(1u, selector.Next(f.Player, Open(), [wall])?.Id.Value);
+        // Nor is the one fought left for the barricade beside them.
+        f.World.Monsters.AddRange([wall, zombie]);
+        Assert.Null(AnotherTarget.Instead(f.Monsters, null, f.Player, zombie, Open(), 6));
+    }
+
+    [GoldenFact]
     public void A_summoner_behind_a_wall_waits_for_those_the_character_can_shoot()
     {
         var f = new Fixture(GoldenGame.Install!.Data);

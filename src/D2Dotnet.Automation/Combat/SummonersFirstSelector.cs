@@ -24,7 +24,7 @@ public interface ITargetSelector
     Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates);
 }
 
-/// <summary>Summoners with a clear line first, then those that curse them, then the mana drainers (for a spell), then a clear line, then the nearest.</summary>
+/// <summary>Summoners with a clear line first, then those that curse them, then the mana drainers (for a spell), then a clear line, then the nearest; what only stands there (a barricade) last.</summary>
 public sealed class SummonersFirstSelector : ITargetSelector
 {
     private readonly MonsterQueries _monsters;
@@ -85,7 +85,7 @@ public sealed class SummonersFirstSelector : ITargetSelector
         long waits = 0, bursts = 0, ranks = 0, rest = 0;
         long lapStart = 0;
         void Lap(ref long part) { var now = watch.ElapsedTicks; part += now - lapStart; lapStart = now; }
-        var keyed = new List<(Monster M, int Wait, int Burst, int Rank, int Drain, int Line, double Distance)>(candidates.Count);
+        var keyed = new List<(Monster M, int Wait, int Stands, int Burst, int Rank, int Drain, int Line, double Distance)>(candidates.Count);
         foreach (var m in candidates)
         {
             var wait = Waits(player, m) ? 1 : 0;
@@ -101,7 +101,9 @@ public sealed class SummonersFirstSelector : ITargetSelector
             Lap(ref ranks);
             // (One that drains their mana with a line to it alone, as a raiser: behind a wall it was left for one in line, and picked again.)
             var line = grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth);
-            keyed.Add((m, wait, burst, rank, line && MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1, line ? 0 : 1, player.Position.DistanceTo(m.Position)));
+            // (What only stands there after all that can hurt them: a barricade was fought for 7 s with Death Maulers' minions about, run3972
+            // 01:23:51, 24 December 2026.)
+            keyed.Add((m, wait, _monsters.OnlyStands(m) ? 1 : 0, burst, rank, line && MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1, line ? 0 : 1, player.Position.DistanceTo(m.Position)));
             Lap(ref rest);
         }
 
@@ -112,7 +114,7 @@ public sealed class SummonersFirstSelector : ITargetSelector
                 + $"those that blow up {Ms(bursts):0} ms, those to kill first and whether the character reaches them {Ms(ranks):0} ms, the rest {Ms(rest):0} ms.");
         }
 
-        return keyed.OrderBy(k => k.Wait).ThenBy(k => k.Burst).ThenByDescending(k => k.Rank).ThenBy(k => k.Drain).ThenBy(k => k.Line).ThenBy(k => k.Distance)
+        return keyed.OrderBy(k => k.Stands).ThenBy(k => k.Wait).ThenBy(k => k.Burst).ThenByDescending(k => k.Rank).ThenBy(k => k.Drain).ThenBy(k => k.Line).ThenBy(k => k.Distance)
             .Select(k => k.M).FirstOrDefault();
     }
 }

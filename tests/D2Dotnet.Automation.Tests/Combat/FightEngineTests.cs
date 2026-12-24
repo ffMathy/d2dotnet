@@ -1014,7 +1014,11 @@ public sealed partial class FightEngineTests
     {
         public bool Exists(string path) => false;
 
-        public byte[]? ReadFile(string path) => null;
+        // (monstats.txt with its columns and no row: no monster there is anything special.)
+        public byte[]? ReadFile(string path) => path.EndsWith("/monstats.txt", StringComparison.Ordinal)
+            ? System.Text.Encoding.ASCII.GetBytes(string.Join('\t', new[] { "Id", "NameStr", "AI", "spawn", "deathDmg", "killable" }
+                .Concat(Enumerable.Range(1, 8).SelectMany(n => new[] { $"Skill{n}", $"aip{n}" })).Concat(Enumerable.Range(1, 3).Select(n => $"El{n}Type"))) + "\r\n")
+            : null;
 
         public IEnumerable<string> EnumerateFiles(string directory) => [];
     }
