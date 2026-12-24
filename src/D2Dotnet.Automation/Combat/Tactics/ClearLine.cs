@@ -55,6 +55,18 @@ public sealed class ClearLine : IFightTactic
         _logger = logger ?? NullLogger.Instance;
     }
 
+    /// <summary>Hops past one that cannot be hurt when it is close (null: walked past).</summary>
+    public IMovement? Movement { get; init; }
+
+    /// <summary>Which landings a cast reaches (null: any).</summary>
+    public TeleportPlanner? Casts { get; init; }
+
+    /// <summary>Whether a hop is dear for the character now (<see cref="SkillMana.IsDearHop"/>): walked then (null: never).</summary>
+    public Func<MainPlayer, bool>? HopIsDear { get; init; }
+
+    // One that cannot be hurt is hopped away from within this of the character: it is beside them by the end of a walk of a few steps.
+    private const int Beside = 14;
+
     /// <inheritdoc/>
     public int Order => 1400;
 
@@ -79,6 +91,25 @@ public sealed class ClearLine : IFightTactic
             && _monsters.Enemies(player.Position, 40).Concat(_monsters.ConjuredWalls(player.Position, 40)).ToList() is var around
             && MonsterQueries.InTheWay(player.Position, monster, around) is { } blocker)
         {
+            // Close to one that cannot be hurt, a hop to a free line clear of them all, not steps beside it. (Five walks of 2 to 4 steps round one Doom
+            // Knight in 1.2 s, not a shot, 57 % to 28 % life and out of the game with every seal open; run4040 23:51:40-23:51:42, 24 December 2026.)
+            if (session.Repositions < 4 && Movement is { } movement && HopIsDear?.Invoke(player) != true && _monsters.IsImmune(player, blocker)
+                && blocker.Position.DistanceTo(player.Position) <= Beside
+                && movement.Can(MobilityKind.Blink, new MoveContext(player))
+                && OutOfThePack.LandingAhead(context.Grid, player, [.. _monsters.Enemies(player.Position, 45)], _monsters,
+                    p => Casts?.Reaches(player.Position, p) != false && p.DistanceTo(monster.Position) <= context.Reach
+                        && context.Grid.IsLineClear(p, monster.Position, RangedPositioning.MissileHalfWidth) && MonsterQueries.InTheWay(p, monster, around) is null) is { } landing)
+            {
+                session.Repositions++;
+                await Steps.MarkAsync($"hopping past the one in the way to {session.Said}", cancellationToken).ConfigureAwait(false);
+                if (await movement.MoveAsync(new MoveRequest(landing) { CastTo = landing, Quick = true, Only = MobilityKind.Blink }, cancellationToken)
+                        .ConfigureAwait(false) == MobilityKind.Blink)
+                {
+                    Log($"{blocker.Class} is in the way of {name}, and none of their skills hurts it: hopped to {landing} for a clear shot, {landing.DistanceTo(monster.Position):0} from the {name}.");
+                    return TacticResult.Handled;
+                }
+            }
+
             if (session.Repositions < 4 && (Matters(monster) && !Matters(blocker) && !MonsterQueries.OnTheMove(blocker) || _monsters.IsImmune(player, blocker)) && _positioning.WayToClearShot(context.Grid, monster, around, context.Reach - 1) is { Count: > 1 } way)
             {
                 session.Repositions++;

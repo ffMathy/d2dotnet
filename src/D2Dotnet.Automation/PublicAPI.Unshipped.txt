@@ -696,3 +696,9 @@ D2Dotnet.Automation.Navigation.Walker.LeadOff.init -> void
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.Returns.get -> System.Collections.Generic.IDictionary<int, int>!
 D2Dotnet.Automation.Combat.AreaClearer.BeltDry.get -> System.Func<bool>?
 D2Dotnet.Automation.Combat.AreaClearer.BeltDry.init -> void
+D2Dotnet.Automation.Combat.ClearLine.Movement.get -> D2Dotnet.Automation.Movement.IMovement?
+D2Dotnet.Automation.Combat.ClearLine.Movement.init -> void
+D2Dotnet.Automation.Combat.ClearLine.Casts.get -> D2Dotnet.Automation.Movement.TeleportPlanner?
+D2Dotnet.Automation.Combat.ClearLine.Casts.init -> void
+D2Dotnet.Automation.Combat.ClearLine.HopIsDear.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Combat.ClearLine.HopIsDear.init -> void

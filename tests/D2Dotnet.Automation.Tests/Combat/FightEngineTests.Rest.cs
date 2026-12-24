@@ -771,6 +771,23 @@ public sealed partial class FightEngineTests
         Assert.Empty(f.Fight.Walks);
     }
 
+    // (Five walks of a few steps beside a Doom Knight, and 57 % to 28 % life: run4040 23:51:40, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task One_that_cannot_be_hurt_in_the_line_is_hopped_past_with_a_blink_and_walked_past_without(bool blink)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = blink;
+        var target = Foe(1, new Point(112, 100));
+        f.World.Monsters.AddRange([target, Foe(2, new Point(105, 100), kind: MonsterId.DoomKnight)]);
+        f.Roles.Unhurt.Add(new UnitId(2));
+        var tactic = new ClearLine(f.Monsters, Positioning(f), new KeptAttack { StopsAtFirst = true }, f.Fight, f.Reporter, f.Clock) { Movement = f.Movement };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(blink ? 1 : 0, f.Movement.Blinks.Count);
+        Assert.Equal(blink ? 0 : 1, f.Fight.Walks.Count);
+    }
+
     [GoldenFact]
     public async Task One_in_the_line_of_a_bolt_to_a_unique_is_stepped_past_four_times_then_hit()
     {

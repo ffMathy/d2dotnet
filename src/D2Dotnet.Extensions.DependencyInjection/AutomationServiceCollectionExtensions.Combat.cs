@@ -303,7 +303,10 @@ public static partial class AutomationServiceCollectionExtensions
             new ShareOfABossFirst(sp.Get<LifeShare>(), monsters, clock) { Vitals = sp.Get<VitalsHistory>() },
             new ShareOfLifeCast(sp.Get<LifeShare>(), clock),
             new ArmsLengthAttacker(monsters, attack, clock),
-            new ForCombatKinds(new ClearLine(monsters, positioning, attack, walking, reporter, clock, sp.Log<ClearLine>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
+            new ForCombatKinds(new ClearLine(monsters, positioning, attack, walking, reporter, clock, sp.Log<ClearLine>())
+            {
+                Steps = sp.Get<StepScope>(), Movement = movement, Casts = sp.Get<TeleportPlanner>(), HopIsDear = p => sp.Get<SkillMana>().IsDearHop(p, SkillId.Teleport),
+            }, profiles, ForCombatKinds.RangedKinds),
             new NoDamageReposition(monsters, walking, reporter, clock, sp.Log<NoDamageReposition>()) { Steps = sp.Get<StepScope>() },
             new CasterMeleeGiveUp(monsters, attack, acts, sp.Log<CasterMeleeGiveUp>(), profiles) { Weapons = sp.Get<WeaponSkills>() },
             new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles) { Steps = sp.Get<StepScope>() },

@@ -157,6 +157,7 @@ when the monsters are no danger to the character.
 - **A share of a boss's life first**: a boss that has come close loses a share of its life to a Sorceress's Static Field, cast after cast,
   before the character hops away from it, as long as the character is healthy, has not just lost much life and has no pack about them.
 - **A guard in the line to its boss** is walked round for a clear shot only while it stands still; one that is running itself is hit instead.
+  One that nothing hurts, close to a character who teleports, is hopped past to a clear shot.
 - **A boss nearly dead is finished**: when the next two seconds of casts kill a boss and the mana is there for them, a healthy character stands and casts
   rather than step away.
 - **A step back before they are on them**: two or more monsters beside them, a boss or a champion, and the character steps back to a
