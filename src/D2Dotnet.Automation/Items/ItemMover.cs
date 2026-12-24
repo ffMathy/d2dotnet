@@ -60,6 +60,20 @@ public sealed partial class ItemMover
         return await InBagAsync(ui, room.Moves, cancellationToken).ConfigureAwait(false) ? room.Place : null;
     }
 
+    /// <summary>
+    /// The bag laid out so that the block for a big item (<see cref="InventoryRoom.HasReserve"/>) is free, where moving things does it: before
+    /// a shop's goods are weighed, each of which is passed over when it fits nowhere.
+    /// </summary>
+    /// <param name="ui">The panels' clicks.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    // (With 17 cells free, no hole of two by three among them, a Chain Mail with two sockets for the Stealth the character was after was
+    // passed over at Hratli's and at Asheara's without a word; Ysmira, run3991 10:30:14 and 10:30:33, 24 December 2026.)
+    public async Task ReserveInBagAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        if (!InventoryRoom.HasReserve(Carried()))
+            await RoomInBagAsync(ui, InventoryRoom.ReserveWidth, InventoryRoom.ReserveHeight, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>The moves made in the open bag; false when one did not go as it should (nothing is held then).</summary>
     internal async Task<bool> InBagAsync(GameUi ui, IReadOnlyList<ItemMove> moves, CancellationToken cancellationToken)
     {

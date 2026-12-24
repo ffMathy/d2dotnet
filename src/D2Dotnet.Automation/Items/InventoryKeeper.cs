@@ -162,6 +162,14 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
             await MakingRoom(width, height, dropKept, keepPotions, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Lays the bag out anew where that alone makes the room; null: room is made by giving things up only.</summary>
+    public Lazy<ItemMover>? Mover { get; init; }
+
+    // Whether moving what is carried makes the room, nothing given up. ("Still no free 2x4 block (only kept items left)" 99 times in the runs
+    // of 21 to 24 December 2026, with up to 28 cells free: things were dropped and sold for a hole that lay there in pieces.)
+    private bool LaidOutFits(IReadOnlyList<Item> carried, int width, int height) =>
+        Mover is not null && Packing.ItemPacking.RoomInBag([.. carried.Where(i => i.Location == ItemLocation.Inventory)], width, height) is not null;
+
     /// <summary>What the panel says the character is doing (the tree's task "making room"); null, nothing is said.</summary>
     public IActivityReporter? Reporter { get; init; }
 
@@ -169,6 +177,13 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
     private async Task MakingRoom(int width, int height, bool dropKept, bool keepPotions,
         CancellationToken cancellationToken)
     {
+        if (LaidOutFits(_reader.ReadInventory().Items, width, height))
+        {
+            await Steps.MarkAsync("moving things together in the bag", cancellationToken).ConfigureAwait(false);
+            await Mover!.Value.RoomInBagAsync(_ui, width, height, cancellationToken).ConfigureAwait(false);
+            await _panel.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
         for (var dropped = 0; dropped < 8; dropped++)
         {
             var inventory = _reader.ReadInventory();
@@ -199,11 +214,11 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
     /// <param name="height">The item's height, in cells.</param>
     /// <param name="dropKept">Kept items may go too (for a quest item).</param>
     /// <param name="keepPotions">No potion goes.</param>
-    /// <returns>The item, or null when it fits already or no place is free of items that never go.</returns>
+    /// <returns>The item, or null when it fits already, moving things makes the room, or no place is free of items that never go.</returns>
     public Item? GivenUpFor(int width, int height, bool dropKept = false, bool keepPotions = false)
     {
         var inventory = _reader.ReadInventory();
-        if (InventoryRoom.Fits(inventory.Items, width, height))
+        if (InventoryRoom.Fits(inventory.Items, width, height) || LaidOutFits(inventory.Items, width, height))
             return null;
         var player = _player();
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();

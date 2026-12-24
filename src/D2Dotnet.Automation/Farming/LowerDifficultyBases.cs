@@ -262,6 +262,8 @@ public sealed partial class LowerDifficultyBases : IActivity
                 {
                     await _shops.On(ui).ShownAsync("LowerDifficultyBases", cancellationToken).ConfigureAwait(false);
                     var goods = await _shops.AllGoodsAsync(ui, cancellationToken).ConfigureAwait(false);
+                    if (_hunter.Mover is { } mover)
+                        await mover.ReserveInBagAsync(ui, cancellationToken).ConfigureAwait(false);
                     var fit = goods.Where(g => target.Kinds.ContainsKey(g.Class)).ToList();
                     Log(_logger, $"{vendor}'s shop in {difficulty}: {goods.Count(RunewordPlanner.IsPlain)} of {goods.Count} goods not magic; of the kinds wanted "
                                  + (fit.Count == 0 ? "none." : $"{string.Join(", ", fit.Select(g => $"{g.Quality} {g.Info?.Name?.Trim()} with {g.GetStat(StatId.NumSockets) ?? 0} sockets"))}."));

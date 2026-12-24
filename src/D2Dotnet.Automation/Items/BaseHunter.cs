@@ -58,6 +58,9 @@ public sealed partial class BaseHunter
     private readonly ILogger _logger;
     private readonly ICharacterProfileProvider? _profiles;
 
+    /// <summary>Lays the bag out for what a shop may have; null: what fits as it lies is all that is bought.</summary>
+    public ItemMover? Mover { get; init; }
+
     /// <summary>The look over the shops and the hunt for bases.</summary>
     /// <param name="reader">The inventory, the gold, the mercenary.</param>
     /// <param name="clock">The waits and the time.</param>
@@ -256,6 +259,9 @@ public sealed partial class BaseHunter
                 await _shops.On(ui).ShownAsync("TownChores.InspectShops", cancellationToken).ConfigureAwait(false);
                 var goods = await _shops.AllGoodsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
                 phases.Ended("open and read");
+                if (Mover is { } mover)
+                    await mover.ReserveInBagAsync(ui, cancellationToken).ConfigureAwait(false);
+                phases.Ended("room in the bag");
                 var player = _roles.Player.Player();
                 var equipped = Equipped();
                 var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);

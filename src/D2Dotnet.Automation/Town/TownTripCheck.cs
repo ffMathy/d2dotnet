@@ -122,6 +122,9 @@ public sealed partial class TownTripCheck
 
     private readonly HashSet<UnitId> _leftFor = [];
 
+    // The finds the bag was laid out for.
+    private readonly HashSet<UnitId> _laidOutFor = [];
+
     // What the character carries is worth the trip; for a runeword's base, a unique or a set item, anything that makes room for it is:
     // a sale, or a treasure for the stash. (Such a find does not come again, whatever the rest brings: with their pack full of
     // treasures kept, worth nothing to a vendor, the next one was left lying.)
@@ -170,6 +173,16 @@ public sealed partial class TownTripCheck
             || item.Class is ItemId.Arrows or ItemId.Bolts && item.Quality is ItemQuality.LowQuality or ItemQuality.Normal or ItemQuality.Superior)
             return false;
         int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
+        // Room there is, in pieces: what the character carries moved together, half a second a move, once for each find and with no pack about.
+        var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+        if (!_walk.Retreating && WayBackClosed?.Invoke() != true && !InventoryRoom.Fits(carried, width, height)
+            && Items.Packing.ItemPacking.RoomInBag(carried, width, height) is not null && _laidOutFor.Add(item.Id))
+        {
+            await _bus.InvokeAsync(new Items.MakeRoom(width, height, KeepPotions: true), cancellationToken).ConfigureAwait(false);
+            if (InventoryRoom.FitsFind(_reader.ReadInventory().Items, item, valuable: true))
+                return true;
+        }
+
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
         // (Not with only what the last trip left: nothing would be sold and no room made. Run 2629, farming gold, when no
         // five minutes are kept between the trips: to town and back again and again for one Magic Crossbow.)
@@ -287,6 +300,7 @@ public sealed partial class TownTripCheck
     {
         _keptAtLastTrip.Clear();
         _leftFor.Clear();
+        _laidOutFor.Clear();
         _brokenSentToTown.Clear();
     }
 

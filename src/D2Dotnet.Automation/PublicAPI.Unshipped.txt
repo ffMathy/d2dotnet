@@ -541,3 +541,8 @@ D2Dotnet.Automation.Town.TownTripCheck.WayBackClosed.init -> void
 D2Dotnet.Automation.Town.TownPortalService.WayBackClosedHere() -> bool
 D2Dotnet.Automation.Survival.VitalDemand.Hardest.get -> double
 D2Dotnet.Automation.Survival.VitalDemand.Hardest.init -> void
+D2Dotnet.Automation.Items.BaseHunter.Mover.get -> D2Dotnet.Automation.Items.ItemMover?
+D2Dotnet.Automation.Items.BaseHunter.Mover.init -> void
+D2Dotnet.Automation.Items.InventoryKeeper.Mover.get -> System.Lazy<D2Dotnet.Automation.Items.ItemMover!>?
+D2Dotnet.Automation.Items.InventoryKeeper.Mover.init -> void
+D2Dotnet.Automation.Items.ItemMover.ReserveInBagAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

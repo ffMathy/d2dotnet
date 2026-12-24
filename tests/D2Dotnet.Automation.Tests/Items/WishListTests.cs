@@ -129,6 +129,16 @@ public sealed class WishListTests
     }
 
     [GoldenFact]
+    public void Nothing_is_given_up_for_room_that_moving_things_makes()
+    {
+        // Eight clubs' worth of holes: a club in every third column, so that no place two wide is free (run3991 10:30:14).
+        var clubs = Enumerable.Range(0, 4).Select(i => Of("clb", 70 + (uint)i) with { Location = ItemLocation.Inventory, Position = new Point(1 + 2 * i, 0) }).ToArray();
+        var bank = new Bank([.. clubs, Of("clb", 80) with { Location = ItemLocation.Inventory, Position = new Point(9, 0) }]);
+        Assert.False(InventoryRoom.HasReserve([.. clubs, Of("clb", 80) with { Location = ItemLocation.Inventory, Position = new Point(9, 0) }]));
+        Assert.Null(bank.Get<InventoryKeeper>().GivenUpFor(2, 4));
+    }
+
+    [GoldenFact]
     public void A_set_item_gives_way_to_a_quest_item_alone_wished_as_gear_or_not()
     {
         // A bag of runes but for a Set Kite Shield, 2x3 (run3542 13:18:38: the Hellforge Hammer left lying by Hephasto).

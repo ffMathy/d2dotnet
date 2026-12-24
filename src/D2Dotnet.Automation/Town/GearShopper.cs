@@ -126,6 +126,8 @@ public sealed partial class GearShopper
             await _shops.On(ui).ShownAsync("TownChores.BuyMissingGear", cancellationToken).ConfigureAwait(false);
             // (The goods come page by page: read until they stop coming, VendorPanel.AllGoodsAsync.)
             var goods = await _shops.AllGoodsAsync(ui, cancellationToken).ConfigureAwait(false);
+            if (_wearer.Mover is { } room)
+                await room.ReserveInBagAsync(ui, cancellationToken).ConfigureAwait(false);
             if (weaponWanted)
             {
                 // (The best the character can wear of the types wanted, within what a plain one costs them: the purse's share.)
@@ -254,6 +256,8 @@ public sealed partial class GearShopper
         {
             await _shops.On(ui).ShownAsync("TownChores.BuyBetterWeapon", cancellationToken).ConfigureAwait(false);
             var goods = await _shops.AllGoodsAsync(ui, cancellationToken).ConfigureAwait(false);
+            if (_wearer.Mover is { } room)
+                await room.ReserveInBagAsync(ui, cancellationToken).ConfigureAwait(false);
             var worn = Equipped();
             var weapons = goods.Where(g => InventoryRoom.Fits(Carried(), g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1))
                 .Select(g => (Item: g, Gain: gear.WeaponGain(player, g, worn) ?? 0)).Where(g => g.Gain >= WeaponGainWorth)
