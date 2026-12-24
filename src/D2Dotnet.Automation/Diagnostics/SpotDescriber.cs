@@ -33,6 +33,7 @@ public sealed class SpotDescriber : ISpotDescriber
     public string Describe(Point at)
     {
         var reader = _reader;
+        var names = reader.Database.Localization;
         try
         {
             // (Their mercenary follows them, so they stand by where the character goes: they name the spot only when nothing else there does.
@@ -41,7 +42,7 @@ public sealed class SpotDescriber : ISpotDescriber
             if (monsters.Where(m => !m.IsMercenary).MinBy(m => m.Position.DistanceTo(at)) is { } who)
                 return who.IsFriendlyNpc ? who.Class.ToString() : $"{(who.Type == MonsterType.Normal ? "" : who.Type + " ")}{who.Class}";
             if (reader.ReadObjects().Where(o => o.Position.DistanceTo(at) <= 4).MinBy(o => o.Position.DistanceTo(at)) is { } thing)
-                return $"the {thing.Class}";
+                return Shown(names, thing.Class) is { } called ? $"the {called}" : "something in the way";
             if (reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(at) <= 3)
                     .MinBy(i => i.Position.DistanceTo(at)) is { } item)
                 return item.Class == ItemId.Gold ? "gold on the ground" : $"a {item.Quality} {item.Class} on the ground";
@@ -51,20 +52,20 @@ public sealed class SpotDescriber : ISpotDescriber
             var me = reader.ReadMainPlayer();
             if (me is not null && _act.Act.Levels.FirstOrDefault(l => l.Id == me.Area) is { } level)
             {
-                var named = level.Exits.Select(e => (Name: $"the way to {e.Destination}", e.Position))
+                var named = level.Exits.Select(e => (Name: $"the way to {names.NameOf(e.Destination)}", e.Position))
                     .Concat(level.Presets.Where(p => p.Kind == PresetKind.Npc && Enum.IsDefined((MonsterId)p.ClassId))
                         .Select(p => (Name: ((MonsterId)p.ClassId).ToString(), p.Position)))
-                    .Concat(level.Presets.Where(p => p.Kind == PresetKind.Object && Enum.IsDefined((ObjectId)p.ClassId))
-                        .Select(p => (Name: $"the {(ObjectId)p.ClassId}", p.Position)))
+                    .Concat(level.Presets.Where(p => p.Kind == PresetKind.Object && Shown(names, (ObjectId)p.ClassId) is not null)
+                        .Select(p => (Name: $"the {Shown(names, (ObjectId)p.ClassId)}", p.Position)))
                     .MinBy(n => n.Position.DistanceTo(at));
                 if (named.Name is { } name)
                     return named.Position.DistanceTo(at) <= 8 ? name
                         : named.Position.DistanceTo(at) <= 30 ? $"a spot near {name}"
-                        : $"on through {me.Area}";
+                        : $"on through {names.NameOf(me.Area)}";
             }
 
             if (me is not null)
-                return $"on through {me.Area}";
+                return $"on through {names.NameOf(me.Area)}";
         }
         catch (Exception e) when (e is not AutomationInterruptedException)
         {
@@ -72,4 +73,10 @@ public sealed class SpotDescriber : ISpotDescriber
 
         return "a spot ahead";
     }
+
+    // What the game calls an object on the screen; null for one it never names (a torch on a wall is a "Dummy" in its tables), which
+    // tells a person watching nothing. (The panel read "walking to the TombsWallTorchRight" in Radament's Lair, 24 December 2026.)
+    private static string? Shown(D2Dotnet.Data.Localization names, ObjectId id) =>
+        names[id] is { Length: > 0 } name && !name.Equals("dummy", StringComparison.OrdinalIgnoreCase) && !name.Equals("not used", StringComparison.OrdinalIgnoreCase)
+            ? names.NameOf(id) : null;
 }
