@@ -64,7 +64,7 @@ public static partial class AutomationServiceCollectionExtensions
                     sp.Get<IQuestPanels>(), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()) { SocketBases = sp.Get<ISocketBases>(), ImbueBases = sp.Get<IImbueBases>(), Field = sp.Get<FieldMode>(), Costs = sp.Get<SkillMana>(), Sanctuary = sp.Get<ChaosSanctuaryProgress>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryState>(), BringBackMercenary = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), KilledHere = sp.Get<TargetBlacklist>().WasKilled, SuperUniqueKilled = sp.Get<TargetBlacklist>().WasKilled, ByMercenary = sp.Get<MercenaryBossFight>(), Owed = sp.Get<OwedLoot>(), Bus = sp.Get<IMessageBus>(), Precast = sp.Get<AreaPrecast>(), Belt = sp.Get<IBeltRefill>(), Held = sp.Get<HeldGround>(), CorpsesReady = sp.Get<CorpseExplosionFollowUp>().Ready, Reporter = sp.GetService<IActivityReporter>(),
                         Folder = sp.Get<DataFolder>(),
                     },
-                sp.Get<EquipmentService>(), sp.Log<QuestActivity>()) { Steps = sp.Get<StepScope>(), Names = sp.Get<GameDatabase>().Localization };
+                sp.Get<EquipmentService>(), sp.Log<QuestActivity>()) { Steps = sp.Get<StepScope>(), Names = sp.Get<GameDatabase>().Localization, Sightings = sp.Get<MonsterSightings>() };
         });
         // The catalogue of the quests (shared by the run and the agent).
         services.TryAddSingleton(sp => QuestCatalog.Build(sp.Get<QuestServices>(), sp.Get<IQuestProgressStore>(), sp.Get<IItemEvaluator>(), sp.Get<IMovement>(),

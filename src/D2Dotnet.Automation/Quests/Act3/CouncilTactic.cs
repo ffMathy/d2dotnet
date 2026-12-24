@@ -83,6 +83,18 @@ public sealed class CouncilTactic : IBossTactic
     // No nearer than this, in among them.
     private const int NearestWalk = 10;
 
+    // How far from the orb what was seen of the council is Travincal's own, not that of a level beside it.
+    private const int Travincal = 200;
+
+    // The member seen alive in this game nearest to where the character stands, the dead forgotten; null when none is known of.
+    private Monster? LastSeen(Point orb)
+    {
+        foreach (var dead in _services.ReadCorpses().Where(m => IsCouncilClass(m.Class)))
+            _services.Sightings.Forget(dead.Id);
+        var here = _services.Player().Position;
+        return _services.Sightings.Of(m => IsCouncil(m) && m.Position.DistanceTo(orb) <= Travincal).MinBy(m => here.DistanceTo(m.Position));
+    }
+
     /// <summary>
     /// The High Council round the temple at Travincal fought, the nearest member still standing next, picking up what
     /// they drop, until <paramref name="until"/> holds or none is in sight.
@@ -136,6 +148,19 @@ public sealed class CouncilTactic : IBossTactic
                 pickedUp = true;
                 if (until())
                     break;
+                // (Where a member was last seen alive first, the nearest of them: only then round all of Travincal.)
+                if (LastSeen(orb) is { } last)
+                {
+                    QuestSteps.Log(_services.Logger, $"A {bot.NameOf(last.Class)} is alive still, last seen {bot.Player().Position.DistanceTo(last.Position):0} off: looking there.");
+                    await bot.WalkAsync(last.Position, arriveWithin: NearestWalk, until: () => until() || CouncilInSight(),
+                        what: $"where the {bot.NameOf(last.Class)} was last seen", cancellationToken: cancellationToken).ConfigureAwait(false);
+                    if (!CouncilInSight())
+                        bot.Sightings.Forget(last.Id);
+                    pickedUp = false;
+                    idle--; // (a look, no round of the fight: there are as many as members)
+                    continue;
+                }
+
                 await bot.ExploreAsync(() => until() || CouncilInSight(), cancellationToken: cancellationToken).ConfigureAwait(false);
                 pickedUp = false;
                 if (!CouncilInSight())

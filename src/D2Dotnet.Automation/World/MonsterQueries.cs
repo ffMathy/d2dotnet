@@ -102,6 +102,7 @@ public sealed class MonsterQueries
     {
         var read = _reader.ReadMonsters();
         Motion?.Read(read);
+        Sightings?.Read(read);
         // (Not the barbarians freed from their cages in the Frigid Highlands, POW: the character stepped back from one as from a monster.)
         return read.Where(m => m.IsEnemy && m.Class != MonsterId.POW && from.DistanceTo(m.Position) <= range).OrderBy(m => from.DistanceTo(m.Position));
     }
@@ -136,6 +137,9 @@ public sealed class MonsterQueries
 
     /// <summary>Told of every read of the monsters, so it knows how long each has stood still (none: nobody is told).</summary>
     public Combat.MonsterMotionTracker? Motion { get; init; }
+
+    /// <summary>Told of every read of the monsters, so it knows where each was last seen (none: nobody is told).</summary>
+    public MonsterSightings? Sightings { get; init; }
 
     /// <summary>
     /// Monster levels this far below the character's give little experience (the game cuts it once the character is

@@ -130,6 +130,23 @@ public sealed class Act3QuestsTests
             .Select(c => int.Parse(c["WalkTo (1400, 1400) within ".Length..], System.Globalization.CultureInfo.InvariantCulture)));
     }
 
+    // (All of Travincal was gone through for one last seen 16 steps away: run4026 21:07:12-21:09:30, 24 December 2026.)
+    [Fact]
+    public async Task A_council_member_out_of_sight_is_looked_for_where_it_was_last_seen()
+    {
+        var (bot, services, log) = World(AreaId.Travincal);
+        CouncilWorld(bot);
+        var away = Unit(MonsterId.CouncilMember3, new Point(1360, 1300), id: 23);
+        services.Sightings.Read([away, Unit(MonsterId.CouncilMember, new Point(3000, 3000), id: 24)]); // (24: in the Durance)
+
+        await new CouncilTactic(services).FightUntilAsync(() => false);
+
+        Assert.Single(bot.Calls, c => c.StartsWith("WalkTo (1360, 1300)", StringComparison.Ordinal));
+        Assert.True(bot.Calls.ToList().FindIndex(c => c.StartsWith("WalkTo (1360, 1300)", StringComparison.Ordinal))
+            < bot.Calls.ToList().FindIndex(c => c.StartsWith("Explore", StringComparison.Ordinal)));
+        Assert.Contains(log.Lines, l => l.Contains("is alive still, last seen", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task The_council_without_the_orb_s_temple_is_stuck()
     {

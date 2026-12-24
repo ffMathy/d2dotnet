@@ -64,6 +64,7 @@ public static partial class AutomationServiceCollectionExtensions
 
     private static IServiceCollection AddCombat(this IServiceCollection services)
     {
+        services.TryAddSingleton<MonsterSightings>();
         // What the monsters near them are: enemies, worth their experience, immune, deadly, summoners (stage 47: the curses the character
         // cast count in their resistances).
         services.TryAddSingleton(sp => new MonsterQueries(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IActMap>(), sp.Late<IHurtCheck>())
@@ -71,6 +72,7 @@ public static partial class AutomationServiceCollectionExtensions
             Curses = sp.Get<CurseMarks>(),
             Pierce = new ResistancePierce(new(() => new SkillDamage(sp.Get<GameDatabase>()))),
             Motion = sp.Get<MonsterMotionTracker>(),
+            Sightings = sp.Get<MonsterSightings>(),
         });
         // What is round a spot, for the lines of a death or a big blow.
         services.TryAddSingleton(sp => new SceneDescriber(sp.Get<GameReader>(), sp.Get<MonsterQueries>()));

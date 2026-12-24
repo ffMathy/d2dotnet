@@ -635,3 +635,13 @@ const D2Dotnet.Automation.Items.RunewordPlanner.WorthATrip = 50 -> double
 D2Dotnet.Automation.Combat.NearlyDead.ByDirectCasts(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> bool
 D2Dotnet.Automation.Combat.SkillTableAttack.Finisher.get -> D2Dotnet.Automation.Combat.NearlyDead?
 D2Dotnet.Automation.Combat.SkillTableAttack.Finisher.init -> void
+D2Dotnet.Automation.Quests.QuestServices.Sightings.get -> D2Dotnet.Automation.World.MonsterSightings!
+D2Dotnet.Automation.Quests.QuestServices.Sightings.init -> void
+D2Dotnet.Automation.World.MonsterQueries.Sightings.get -> D2Dotnet.Automation.World.MonsterSightings?
+D2Dotnet.Automation.World.MonsterQueries.Sightings.init -> void
+D2Dotnet.Automation.World.MonsterSightings
+D2Dotnet.Automation.World.MonsterSightings.Forget(D2Dotnet.Game.UnitId id) -> void
+D2Dotnet.Automation.World.MonsterSightings.ForgetGame() -> void
+D2Dotnet.Automation.World.MonsterSightings.MonsterSightings() -> void
+D2Dotnet.Automation.World.MonsterSightings.Of(System.Func<D2Dotnet.Game.Monster!, bool>! which) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.World.MonsterSightings.Read(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters) -> void

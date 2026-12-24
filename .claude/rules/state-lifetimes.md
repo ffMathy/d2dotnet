@@ -23,7 +23,7 @@ collection). Each piece of state is one of four kinds; pick it before adding a f
   `IGameLifecycleHandler`: refusals by the mercenary, the visit's state (`TownVisitState`), given-up targets
   (`TargetBlacklist`), the portal (`PortalTracker`: every new-game path clears it), avoided areas (`Retreat`), bad landings
   (`TeleportPlanner`), failed warps and seams (`NavigationMemory`), the act map (`ActMapCache`, keyed by seed, difficulty and
-  act), monster stillness (`MonsterMotionTracker`), potion timing (`PotionDrinker`, `VitalsHistory`), the Chaos Sanctuary's
+  act), monster stillness (`MonsterMotionTracker`), where each was last seen (`MonsterSightings`), potion timing (`PotionDrinker`, `VitalsHistory`), the Chaos Sanctuary's
   seals (`ChaosSanctuaryProgress`), Baal's waves (`BaalWavesTactic`).
 - **One call's**: a plain object made by the call (`WalkSession`, `FightSession`, `MoveContext`, a visit's `ToSell` list).
 

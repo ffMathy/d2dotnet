@@ -241,7 +241,15 @@ public sealed partial class QuestServices
     public IReadOnlyList<GameObject> ReadObjects() => _reader.ReadObjects();
 
     /// <summary>The monsters about them (no safe point).</summary>
-    public IReadOnlyList<Monster> ReadMonsters() => _reader.ReadMonsters();
+    public IReadOnlyList<Monster> ReadMonsters()
+    {
+        var read = _reader.ReadMonsters();
+        Sightings.Read(read);
+        return read;
+    }
+
+    /// <summary>Where each enemy was last seen alive in this game.</summary>
+    public MonsterSightings Sightings { get; init; } = new();
 
     /// <summary>The dead monsters about them (no safe point).</summary>
     public IReadOnlyList<Monster> ReadCorpses() => _reader.ReadCorpses();
