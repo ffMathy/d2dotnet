@@ -152,16 +152,20 @@ public sealed partial class GameReader
             _ => read,
         };
 
-    // Six 32-bit flag words at +0xB50 (Reign of the Warlock; +0xAD0 before): bit b of word i is state 32 * i + b. Found
-    // by drinking an antidote: bit 18 of word 5 (state 178, Antidote) at +0xB64.
+    // The states the unit is in now: eight 32-bit flag words at +0xB30 (d2go +0xAD0), bit b of word i is state 32 * i + b. The eight
+    // that follow, at +0xB50, are those it was in at any time of the game and never clear: read for these, Frozen Armor was cast once a
+    // game, and a character once cursed or poisoned stayed so. (`probe stats --seconds 90` shows both as they change: beside Duriel the
+    // potion's state came and went at +0xB30 and stood at +0xB50 with Stunned and the Frozen Armor of minutes ago; 24 December 2026.)
     internal IReadOnlyList<StateId> ReadStates(nuint statsEx)
     {
-        var words = Process.ReadBytes(unchecked(statsEx + 0xB50), 6 * 4).AsSpan();
+        var words = Process.ReadBytes(unchecked(statsEx + StatesOffset), StateWords * 4).AsSpan();
         var states = new List<StateId>();
-        for (var i = 0; i < 6; i++)
+        for (var i = 0; i < StateWords; i++)
             states.AddRange(StatesOfWord(BinaryPrimitives.ReadUInt32LittleEndian(words[(i * 4)..]), i));
         return states;
     }
+
+    private const int StatesOffset = 0xB30, StateWords = 8;
 
     // The states of flag word `word`, lowest bit first.
     internal static IEnumerable<StateId> StatesOfWord(uint flags, int word)

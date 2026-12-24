@@ -308,7 +308,7 @@ public sealed record BuffSpec(SkillId Skill, StateId State, int From = 1)
     /// The stats that hold what a buff that soaks damage has left and what it began with (skills.txt's aurastat columns: Bone Armor's
     /// and Cyclone Armor's <see cref="StatId.BoneArmor"/> and <see cref="StatId.BoneArmorMax"/>); null for one that only lasts.
     /// </summary>
-    // (The game keeps the state when all of it is soaked up: Osmund fought Duriel with Bone Armor "on" and nothing left of it, 77 % to
+    // (Cast again before all of it is soaked up, not only once the state is gone: Osmund fought Duriel with Bone Armor "on" and nothing left of it, 77 % to
     // 34 % of their life in 2 s, run3909 10:51:18, 23 December 2026.)
     public (StatId Left, StatId Full)? Soaks { get; init; }
 

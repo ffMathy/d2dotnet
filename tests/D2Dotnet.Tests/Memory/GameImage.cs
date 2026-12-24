@@ -190,11 +190,14 @@ internal sealed class GameImage
             Memory.WriteU64(unit + 0x90, inventory);
         }
 
-        var statsEx = Memory.Alloc(0xB00);
+        var statsEx = Memory.Alloc(0xB80);
         WriteStatList(statsEx + 0x30, p.BaseStats);
         WriteStatList(statsEx + 0xE8, p.Stats); // the full list (GameReader.FullStatsOffset)
         for (var i = 0; i < 6; i++)
-            Memory.WriteU32(statsEx + 0xB50 + (ulong)(i * 4), p.StateWords[i]);
+            Memory.WriteU32(statsEx + 0xB30 + (ulong)(i * 4), p.StateWords[i]);
+        // (The states it was in at any time of the game: every one here, and none of them may be read as one it is in.)
+        for (var i = 0; i < 8; i++)
+            Memory.WriteU32(statsEx + 0xB50 + (ulong)(i * 4), uint.MaxValue);
         Memory.WriteU64(unit + 0x88, statsEx);
 
         Memory.WriteU64(unit + 0xD8, p.StashOrder);

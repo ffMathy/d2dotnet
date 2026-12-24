@@ -30,6 +30,20 @@ public sealed class StatsProbe : LiveProbeCommand
         output.WriteLine("base: " + string.Join(", ", me.BaseStats.Select(s => $"{s.Id}{(s.Layer > 0 ? $"[{s.Layer}]" : "")}={s.Value}")));
         output.WriteLine("full: " + string.Join(", ", me.Stats.Select(s => $"{s.Id}{(s.Layer > 0 ? $"[{s.Layer}]" : "")}={s.Value}")));
         output.WriteLine("states: " + string.Join(", ", me.States));
+        output.WriteLine("shared stash tabs: " + reader.ReadPlayers().Count(p => p.HasState(StateId.SharedStash)));
+        // The two arrays of state flags, as they change: those the unit is in now (+0xB30), and those it was in at any time of the game (+0xB50).
+        var block = process.ReadPointer(unchecked(me.Address + 0x88));
+        string StatesAt(nuint offset) => string.Join(", ", Enumerable.Range(0, 8).SelectMany(w => Enumerable.Range(0, 32)
+            .Where(b => (process.ReadUInt32(unchecked(block + offset + (nuint)(4 * w))) & (1u << b)) != 0).Select(b => ((StateId)(uint)(32 * w + b)).ToString())));
+        var (until, told) = (DateTime.UtcNow.AddSeconds(int.Parse(arguments.Option("seconds") ?? "0")), "");
+        do
+        {
+            if (StatesAt(0xB30) is var now && now != told)
+                output.WriteLine($"{DateTime.Now:HH:mm:ss.fff} in now: {told = now}");
+            Thread.Sleep(50);
+        }
+        while (DateTime.UtcNow < until);
+        output.WriteLine("in at any time: " + StatesAt(0xB50));
         // The game's collision round them: how often each flag bit is set in the loaded rooms, and the flags 12 round them.
         var collisions = reader.ReadRoomCollisions();
         output.WriteLine("collision bits: " + string.Join(", ", Enumerable.Range(0, 16)
