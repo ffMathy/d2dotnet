@@ -32,6 +32,7 @@
     <Compile Include="../D2Dotnet.Automation.Tests/Golden/GoldenMoments.cs" Link="Shared/GoldenMoments.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/Golden/RecordingGameInput.cs" Link="Shared/RecordingGameInput.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/Golden/ReplaySource.cs" Link="Shared/ReplaySource.cs" />
+    <Compile Include="../D2Dotnet.Automation.Tests/RecordingBus.cs" Link="Shared/RecordingBus.cs" />
     <Compile Include="../D2Dotnet.Automation.Windows.Tests/Golden/GoldenServices.cs" Link="Shared/GoldenServices.cs" />
   </ItemGroup>
 
