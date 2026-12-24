@@ -79,7 +79,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   last time they looked. One whose attack swings or shoots the weapon (a Paladin with Sacrifice or Zeal, an Amazon with Fire
   Arrow) looks over the smith's and the potion seller's weapons once a level, before any potion is bought, and buys the best that is worth a quarter more damage to them, the shield
   it would take the place of counted, for at most three quarters of their gold.
-- **Runs** for a runeword's runes (the Countess), three in a row and then twenty minutes of the game, a restart or not; put off while the character is short of the
+- **Runs** for a runeword's runes (the Countess), none for one that already lies made and can be worn within a few levels; three in a row and then twenty minutes of the game, a restart or not; put off while the character is short of the
   level they ask.
 
 ## How the character judges danger

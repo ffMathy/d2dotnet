@@ -85,6 +85,21 @@ public sealed class RunewordsMadeTests
         }
     }
 
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Necromancer)]
+    public void The_Countess_is_not_farmed_for_a_runeword_that_lies_ready_for_a_few_levels_on(CharacterClass characterClass)
+    {
+        // Strength for a Broad Sword (48) and not for a Long Sword (55), all of Spirit's runes but the Amn.
+        ItemId[] runes = [.. Spirit.Where(r => r != ItemId.AmnRune)];
+        var none = Planner(Character(characterClass, 41, 50), runes).Planner.CountessTarget(Difficulty.Nightmare, 30);
+        Assert.Equal(("Spirit", false), (none?.Plan.Runeword.Name, none?.Plan.ForMercenary));
+
+        var lying = Made("Spirit", "lsd", 4, GemSlot.Weapon) with { Location = ItemLocation.Stash };
+        var target = Planner(Character(characterClass, 41, 50), runes, lying).Planner.CountessTarget(Difficulty.Nightmare, 30);
+        Assert.False(target is { Plan: { ForMercenary: false, Runeword.Name: "Spirit" } });
+    }
+
     [GoldenFact]
     public void An_item_tells_which_runeword_it_is() =>
         Assert.Equal(["Hearth", "Spirit"], new[] { Made("Hearth", "crn", 3, GemSlot.Helm), Made("Spirit", "bsd", 4, GemSlot.Weapon) }
