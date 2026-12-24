@@ -207,6 +207,22 @@ public sealed partial class CombatTests
         Assert.Equal("stepping out of the fire", told);
     }
 
+    // (Eight Venom Lords about, a hop 5 off out of a stream, and 100 % to 47 % among them: run4028 21:56:54, 24 December 2026.)
+    [Theory]
+    [InlineData(4, true)]
+    [InlineData(3, false)]
+    public async Task Out_of_a_fire_with_a_pack_round_them_the_hop_goes_clear_of_the_pack_too(int about, bool clear)
+    {
+        var f = new Fixture();
+        f.World.Missiles.Add(Fire(1, new Point(101, 100), "flamefront"));
+        Point[] at = [new(104, 100), new(104, 104), new(100, 105), new(97, 103)];
+        f.World.Monsters.AddRange(at.Take(about).Select((p, i) => Foe((uint)(20 + i), p)));
+        Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
+        var to = Assert.Single(f.Movement.Escapes);
+        Assert.True(to.DistanceTo(new Point(101, 100)) >= 5);
+        Assert.Equal(clear, at.Take(about).All(p => p.DistanceTo(to) >= OutOfThePack.Clear));
+    }
+
     // (Their portal just up, a walk 12 off out of a Venom Lord's stream, and dead a step short of it: run4003 13:49:07, 24 December 2026.)
     [Fact]
     public async Task Beside_their_open_portal_the_character_goes_in_rather_than_step_far_out_of_a_fire()

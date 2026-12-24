@@ -1289,6 +1289,44 @@ public sealed partial class FightEngineTests
         Assert.Equal([1u], fights);
     }
 
+    // (Lord De Seis left at 67 %, each round ended by a hop out of their pack: run4028 21:59:10, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(4, true, 25)] // 4 % off at a time: fought to the end
+    [InlineData(0, false, 12)] // nothing off it: left after the twelve
+    public async Task A_boss_is_fought_on_for_as_long_as_it_loses_life(int off, bool killed, int rounds)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(110, 100), kind: MonsterId.OblivionKnight, type: MonsterType.SuperUnique, life: 32_768));
+        var (fights, life) = (0, 100);
+        f.Roles.OnFight = (_, _) =>
+        {
+            fights++;
+            f.Clock.Fake.Advance(TimeSpan.FromSeconds(2));
+            life = Math.Max(0, life - off);
+            f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 32_768 * life / 100)]) };
+        };
+        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles, new StepByStep(f.Roles)), f.Fight.Proof, f.Clock);
+
+        Assert.Equal(killed, await plain.FightAsync(new BossContext(m => m.Class == MonsterId.OblivionKnight, "Lord De Seis", f.Roles.Character)));
+        Assert.Equal(rounds, fights);
+    }
+
+    // (A Meteor cast as a mana potion worked: its cost hidden, the wait for the next begun; run4028 21:59:08, 24 December 2026.)
+    [Fact]
+    public void A_cast_has_gone_when_the_mana_falls_or_the_wait_for_the_next_begins()
+    {
+        static MainPlayer With(int mana, bool cooling) => new() { Class = CharacterClass.Sorceress, Stats = new StatList([new Stat(StatId.Mana, mana)]), States = cooling ? [StateId.Cooldown] : [] };
+        var sign = new CastSign(With(180, false), 24, cools: true);
+        Assert.False(sign.Went(With(180, false)));
+        Assert.True(sign.Went(With(205, true)));
+        // Another skill's wait, on since before the click, is no sign of this one.
+        sign = new CastSign(With(180, true), 24, cools: true);
+        Assert.False(sign.Went(With(205, true)));
+        Assert.True(sign.Went(With(181, true)));
+        // Nor is it for a skill without one.
+        Assert.False(new CastSign(With(180, false), 9, cools: false).Went(With(180, true)));
+    }
+
     // Their walked a subtile at a time along the row, until what the walk is told to stop at.
     private sealed class StepByStep(Roles roles) : IWalker
     {

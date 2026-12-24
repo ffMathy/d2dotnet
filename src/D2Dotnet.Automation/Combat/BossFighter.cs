@@ -349,6 +349,9 @@ internal sealed class BossRounds
         Point? lastSeen = null;
         var waits = 0;
         var crowdFights = 0;
+        // (Rounds that take life off the boss are never the last: a hop out of the pack ends one, and Lord De Seis was left at 67 % of theirs, their
+        // seal open, for the next seal's boss with no healing potion left, out of the game 8 s on; run4028 21:59:10, 24 December 2026.)
+        var lowest = 100;
         for (var round = 0; round < 12; round++)
         {
             if (_reader.ReadMonsters().FirstOrDefault(IsBoss) is { } found)
@@ -472,6 +475,8 @@ internal sealed class BossRounds
                 var bossLife = found.LifePercent;
                 var bossBegan = _clock.Time.GetUtcNow();
                 await _bus.InvokeAsync(new Combat.FightMonster(found.Id, Seconds: 120), cancellationToken).ConfigureAwait(false);
+                if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == found.Id)?.LifePercent is { } left && left < lowest)
+                    (lowest, round) = (left, 0);
                 // A round at the boss that did nothing, ended at once (no shot: a crowd between, not walked into): the nearest of
                 // those about is fought first, as they come, so the way to the boss clears; not the next round at the boss at once. (Blood
                 // Raven, who raises their own and so has no guards fought first: their Hungry Dead between, twelve rounds of "no

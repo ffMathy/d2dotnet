@@ -304,7 +304,9 @@ when the monsters are no danger to the character.
   Travincal) and the traps, which are never fought but never stood on either. A stream of fire a monster breathes
   (a Venom Lord's, a shaman's) is stepped out of sideways, off the line it comes along, once a flame of it is nearly on them; until then the character goes on casting. Caught by a hydra, the character steps out beyond the
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
+  With four or more monsters round them, one who teleports hops clear of those in the same cast.
   Beside their own town portal on the way home, the character goes in rather than walk off out of a fire: it lets them in within a second.
+- **A boss that loses life is fought on**: hops out of its pack end no fight for as long as its life keeps falling.
 - **Going back to a seal's boss**: before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other: the Grand
   Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first, the
   seals still open.

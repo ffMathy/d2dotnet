@@ -86,6 +86,9 @@ public sealed partial class HazardService
     // young Sorceress's mana: from full to 24 % in the first two seconds back in the Chaos Sanctuary, run3997 12:02:29, 24 December 2026.)
     public Func<MainPlayer, bool>? HopIsDear { get; init; }
 
+    /// <summary>Where a cast of Teleport reaches in the window; null: anywhere.</summary>
+    public TeleportPlanner? Casts { get; init; }
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
@@ -189,7 +192,7 @@ public sealed partial class HazardService
         var fire = Cover(hazards);
         var enemies = (Monsters?.Enemies(player.Position, 45) ?? []).Select(m => m.Position).ToList();
         var grid = _grid.GridHere();
-        if ((OutOfTheirSight(grid, player.Position, fire, enemies, hazards) ?? WayOut(grid, player.Position, fire, enemies)) is not { } to)
+        if ((OutOfThePackToo(grid, player, fire, hazards) ?? OutOfTheirSight(grid, player.Position, fire, enemies, hazards) ?? WayOut(grid, player.Position, fire, enemies)) is not { } to)
             return false;
         if (_wayHome is { } home && player.Position.DistanceTo(home) <= AtTheWayHome
             && (to.DistanceTo(home) > BesideTheWayHome || !OpenWay.Past(grid.FindPath(player.Position, to) ?? [], [.. Monsters?.Enemies(player.Position, 45) ?? []])))
@@ -200,7 +203,8 @@ public sealed partial class HazardService
         }
 
         Log($"Standing in {under.Words.The} ({under.Name}, {under.At.DistanceTo(player.Position):F0} off) at {player.Position}: out to {to}.");
-        var runs = HopIsDear?.Invoke(player) == true && grid.FindPath(player.Position, to) is { } way
+        // (A hop out of a pack is never run instead: the way leads through it.)
+        var runs = HopIsDear?.Invoke(player) == true && !InThePack(player) && grid.FindPath(player.Position, to) is { } way
             && OpenWay.RunsInstead(true, player, way, [.. Monsters?.Enemies(player.Position, 45) ?? []]);
         _stepsOut.Add((player.Position, Now()));
         _stepping = true;
@@ -317,6 +321,18 @@ public sealed partial class HazardService
         bool Good(Point p) => shooting.All(h => p.DistanceTo(h.At) > h.Sight) && fire.All(f => p.DistanceTo(f) >= 5) && enemies.All(e => p.DistanceTo(e) >= 7);
         return grid.FindPathTo(at, Good, maxLength: 30) is { Count: > 1 } way ? way[^1] : null;
     }
+
+    // With a pack about them the hop out of its fire goes clear of the pack as well: the cast is the same one, and the step of 5 left them where
+    // they were. (Decrepified among eight Venom Lords, out of a stream to a spot 5 away and beside the same lords: 100 % to 47 % in 2 s
+    // and out of the game; run4028 21:56:54, 24 December 2026.)
+    private Point? OutOfThePackToo(MapGrid grid, MainPlayer player, IReadOnlyList<Point> fire, IReadOnlyList<Hazard> hazards) =>
+        Monsters is { } monsters && InThePack(player)
+            ? OutOfThePack.LandingAhead(grid, player, [.. monsters.Enemies(player.Position, OutOfThePack.Reach + 45)], monsters,
+                p => Casts?.Reaches(player.Position, p) != false && fire.All(f => p.DistanceTo(f) >= 5) && hazards.All(h => h.Sight <= 0 || p.DistanceTo(h.At) > h.Sight))
+            : null;
+
+    private bool InThePack(MainPlayer player) => Monsters?.Enemies(player.Position, OutOfThePack.Close).Count() >= OutOfThePack.Pack
+        && _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true));
 
     /// <summary>
     /// Where a hop aimed at <paramref name="to"/> lands instead when that is dangerous ground: the nearest walkable spot within
