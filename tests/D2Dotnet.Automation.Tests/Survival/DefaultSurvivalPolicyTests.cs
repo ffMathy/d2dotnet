@@ -274,6 +274,19 @@ public sealed class DefaultSurvivalPolicyTests
 
     [Theory]
     [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Assassin)]
+    public void Landed_clear_only_what_is_lost_from_there_on_sends_the_character_out_of_the_game(CharacterClass who)
+    {
+        // (run4028 21:44:30: 55 % losing 236 of 607 a second, hopped clear, and the game left in the same second.)
+        var falling = Falling(InNightmare(Context(life: 55, belt: BeltOf(Greater), enemies: Pack(6, 13), @class: who)), 39);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(falling).Action);
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(falling with { Timers = new SurvivalTimers { LastHopAway = Now.AddMilliseconds(-50) } }).Action);
+        // Struck there as well: out, as anywhere.
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(falling with { Timers = new SurvivalTimers { LastHopAway = Now.AddSeconds(-2) } }).Action);
+    }
+
+    [Theory]
+    [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Necromancer)]
     public void A_hop_the_character_could_not_leave_the_game_after_is_not_taken(CharacterClass who)
     {

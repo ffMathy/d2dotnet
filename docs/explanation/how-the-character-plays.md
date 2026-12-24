@@ -242,7 +242,8 @@ when the monsters are no danger to the character.
 - **A watch of their own**: while the bot is busy thinking (a path searched) and not looking, a second thread looks at them
   life every 50 ms: it drinks for them, and when the character must leave it opens the game's menu, which stops the game at once.
 - **A teleport away first**, to a spot clear of the monsters with their potions drunk there, but only while the character would
-  still live to leave the game from where the character lands: lower than that, the character leaves the game at once. Out of potions the character
+  still live to leave the game from where the character lands: lower than that, the character leaves the game at once. Landed clear,
+  only what is lost from there on counts against staying. Out of potions the character
   teleports clear all the same: leaving would bring the whole level back. When only a poison's seconds still to come
   would bring them down, the character goes to town by portal to be cured instead of leaving: what the character killed stays dead.
 - **Home from a boss, not out of the game**: leaving would give the boss all their life back. So the character sets off for
@@ -309,6 +310,8 @@ when the monsters are no danger to the character.
   seals still open.
 - **Nothing that begins a new game while Diablo's seals stand open**: the Countess runs and the trips to an easier difficulty's shops wait
   until Diablo is dead.
+- **Never a last hop into a pack behind a wall**: where the trip ends among monsters no shot reaches yet, the character first hops to a spot
+  clear of them with a line on them, and fights from there.
 - **To Diablo's seals by teleport**: with the mana to hop on, the character goes from the entrance to each seal without a stop, round the packs
   where there is a way and past them where there is none, and fights what stands at the seal.
 - **Diablo's seals on foot**: before a seal's boss and their pack come out, the character walks off the seal to their own town portal

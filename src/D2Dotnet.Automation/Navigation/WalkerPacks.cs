@@ -96,6 +96,22 @@ public sealed partial class Walker
             ? Said(threat, there.Count) : 0;
     }
 
+    // How often a trip looks in on the pack at its end from another spot before the last hop is made all the same.
+    private const int MostLooksIn = 2;
+
+    // Where to hop instead of among the pack where the trip ends, when none of it can be fought from here: in one cast, clear of them all, with
+    // one of those their skills hurt in reach. Null: no pack there, one that can be fought from here (PackAt's), or no such spot.
+    private Point? LookIn(MapGrid grid, Point landing)
+    {
+        var me = Player();
+        var there = Enemies(landing, PackWithin(tripEnds: true)).Where(m => !InTheWall(m) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id)).ToList();
+        if (there.Count < PackStoppedFor(ends: true) || there.Any(m => FightableFromHere(grid, me, m)))
+            return null;
+        return OutOfThePack.Landing(grid, me.Position, [.. Enemies(landing, TeleportHop + 20).Select(m => m.Position)],
+            p => _planner.Reaches(me.Position, p) && there.Any(m => m.Position.DistanceTo(p) <= RangedPositioning.CastRange
+                && grid.IsLineClear(p, m.Position, RangedPositioning.MissileHalfWidth)), reach: RangedPositioning.CastRange);
+    }
+
     // Whether the fight from where the character stands reaches it: the same test the fight makes before it takes one on.
     private static bool FightableFromHere(MapGrid grid, MainPlayer me, Monster monster) =>
         ThreatTracker.InReach(grid, me.Position, monster.Position, RangedPositioning.MissileHalfWidth);

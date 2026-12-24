@@ -87,6 +87,9 @@ public sealed class PotionDrinker
     /// <summary>The last flight to town from a fast fall (not twice within a minute: then out of the game).</summary>
     public DateTime LastFleeToTown { get; private set; } = DateTime.MinValue;
 
+    /// <summary>When the character last landed clear of the monsters after a hop out of a fall.</summary>
+    public DateTime LastHopAway { get; private set; } = DateTime.MinValue;
+
     /// <summary>The potions drunk from the belt of late, oldest first: what they still give is reckoned from it.</summary>
     public IReadOnlyCollection<PotionDrunk> Drunk
     {
@@ -107,7 +110,11 @@ public sealed class PotionDrinker
         LastAntidote = LastAntidote,
         LastThawing = LastThawing,
         LastFleeToTown = LastFleeToTown,
+        LastHopAway = LastHopAway,
     };
+
+    /// <summary>The character landed clear of the monsters at <paramref name="at"/>, after a hop out of a fall.</summary>
+    public void HoppedAway(DateTime at) => LastHopAway = at;
 
     /// <summary>A potion was drunk at <paramref name="at"/> (the next waits a second).</summary>
     public void Drank(DateTime at) => LastPotion = at;

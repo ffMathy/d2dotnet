@@ -122,7 +122,11 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         if (c.Area.IsTown()) // (the healer heals)
             return SurvivalDecision.Continue;
         var life = LifeDemand(c);
-        if (WayOut(c, life) is { } leaving)
+        // (What struck them before a hop clear of it strikes there, not at the landing: a way out is judged by what was lost since. At 55 % a
+        // second's fall of 236 sent them out of the game in the very second they had landed clear of it; run4028 21:44:30, 24 December 2026.)
+        var sinceLanding = c.LifeSeen.Any(r => r.At < c.Timers.LastHopAway)
+            ? LifeDemand(c with { LifeSeen = [.. c.LifeSeen.Where(r => r.At >= c.Timers.LastHopAway)] }) : life;
+        if (WayOut(c, sinceLanding) is { } leaving)
             return leaving;
         // One potion a second at most (the leaving above is checked every time).
         if (c.Now - c.Timers.LastPotion < TimeSpan.FromSeconds(1))

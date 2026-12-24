@@ -261,6 +261,8 @@ public sealed partial class SurvivalCheck
                 if (decision.Landing is { } to && Movement?.Value is { } movement
                     && await movement.MoveAsync(new MoveRequest(to) { CastTo = to, Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken).ConfigureAwait(false) == MobilityKind.Blink)
                 {
+                    lock (_gate)
+                        _drinker.HoppedAway(Now());
                     CombatLog.Line(_logger, $"Hopped away to {to}: {decision.Reason}");
                     return true;
                 }

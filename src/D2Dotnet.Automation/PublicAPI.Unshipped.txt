@@ -649,3 +649,7 @@ D2Dotnet.Automation.Farming.BossRun.KeepsGame.get -> System.Func<bool>?
 D2Dotnet.Automation.Farming.BossRun.KeepsGame.init -> void
 D2Dotnet.Automation.Farming.LowerDifficultyBases.KeepsGame.get -> System.Func<bool>?
 D2Dotnet.Automation.Farming.LowerDifficultyBases.KeepsGame.init -> void
+D2Dotnet.Automation.Survival.PotionDrinker.HoppedAway(System.DateTime at) -> void
+D2Dotnet.Automation.Survival.PotionDrinker.LastHopAway.get -> System.DateTime
+D2Dotnet.Automation.Survival.SurvivalTimers.LastHopAway.get -> System.DateTime
+D2Dotnet.Automation.Survival.SurvivalTimers.LastHopAway.init -> void

@@ -358,6 +358,7 @@ public sealed partial class Walker : IWalker
         // their bolts): three, then the hop is taken all the same.
         var packsAhead = 0;
         var roundPacks = 0;
+        var looksIn = 0;
         var refusal = ""; // (why the character went on foot last, though the character travels by hops)
         var lastPack = (Landing: default(Point), Count: int.MaxValue);
         // (The spots the character teleported over a wall the map does not show from, the Flayer Jungle's 90 minutes of it: the
@@ -597,6 +598,16 @@ public sealed partial class Walker : IWalker
                         && _planner.LandingShortOf(grid, Player().Position, target, arriveWithin * 3 / 4, arriveWithin,
                             Enemies(target, 40).Select(m => m.Position).ToList()) is { } shortOf)
                         landing = shortOf;
+                    // Where the trip ends among a pack no shot from here reaches: first to a spot clear of them all with a line on them, to
+                    // fight from there. (On the ledge of De Seis's seal behind its wall stood ten and more: no pack to fight from here, so the
+                    // last hop went among them, and life went from 100 % to 63 % in a second; run4028 21:47:04 and 21:47:59, 24 December 2026.)
+                    else if (fight && looksIn < MostLooksIn && TripEnds(landing, target, TeleportHop) && LookIn(grid, landing) is { } lookIn)
+                    {
+                        looksIn++;
+                        Log($"{Enemies(landing, PackWithin(tripEnds: true)).Count()} monsters where the trip ends, out of reach from here: first to {lookIn}, clear of them and in sight of them.");
+                        landing = lookIn;
+                    }
+
                     hopper = blink;
                     if (await blink.TimedHopAsync(landing, teleportMs, raw: true, cancellationToken).ConfigureAwait(false))
                     {

@@ -39,6 +39,9 @@ public sealed record SurvivalTimers
 
     /// <summary>The last flight to town from a fast fall (not twice within a minute: then out of the game).</summary>
     public DateTime LastFleeToTown { get; init; } = DateTime.MinValue;
+
+    /// <summary>When the character last landed clear of the monsters after a <see cref="SurvivalAction.HopAway"/>: what was lost before it was lost elsewhere.</summary>
+    public DateTime LastHopAway { get; init; } = DateTime.MinValue;
 }
 
 /// <summary>
