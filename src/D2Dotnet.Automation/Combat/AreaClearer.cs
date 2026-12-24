@@ -100,6 +100,10 @@ public sealed class AreaClearer : INearbyFight
     private const int RaiserBeside = 5;
     private static readonly TimeSpan MercenaryStalls = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan MercenaryLongest = TimeSpan.FromSeconds(60);
+    // More of them than this about, in a level only crossed for something in it, are not waited for: the character goes on. (Ysmira stood off from
+    // three to ten Doom Knights a time for a minute in the Chaos Sanctuary's entrance, their mercenary killing none, the crowd grown to
+    // 24, and died of it, run4026 21:21:20-21:22:18; of 19 such waits on 24 December 2026, the mercenary ended nine, eight of them for one.)
+    private const int MostForTheMercenary = 2;
 
     private async Task<bool> LeaveImmunesToOwnMercenary(int range, Func<Monster, bool>? worth, HashSet<UnitId> skipped, CancellationToken cancellationToken)
     {
@@ -116,16 +120,19 @@ public sealed class AreaClearer : INearbyFight
         var left = Left();
         if (left.Count == 0)
             return false;
+        bool TooMany() => Engagement is { LevelCrossed: true } && left.Count > MostForTheMercenary;
+        if (TooMany())
+            return false;
         // (Those about already were not to be fought: the search before this found no fight among them.)
         List<Monster> Hurt() => _monsters.Enemies(_player.Player().Position, range).Where(m => !_monsters.IsImmune(_player.Player(), m) && !skipped.Contains(m.Id) && !_blacklist.GivenUp(m.Id)
             && !_blacklist.Hopeless(_player.Player(), m) && worth?.Invoke(m) != false && ThreatTracker.InReach(_grid.GridHere(), _player.Player().Position, m.Position, RangedPositioning.MissileHalfWidth)).ToList();
         var about = Hurt().Select(m => m.Id).ToHashSet();
         var started = clock.Time.GetUtcNow();
         var progress = started;
-        var life = left.Sum(m => m.LifePercent);
+        var life = left.ToDictionary(m => m.Id, m => m.LifePercent);
         CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Left {left.Count} monsters immune to their skills ({string.Join(", ", left.Select(m => m.Class).Distinct())}) to their mercenary.");
         while (left.Count > 0 && clock.Time.GetUtcNow() - progress < MercenaryStalls && clock.Time.GetUtcNow() - started < MercenaryLongest
-               && Mercenary is { MercenaryDead: not true })
+               && Mercenary is { MercenaryDead: not true } && !TooMany())
         {
             // (A mark a round: the wait for them is ended between two looks, as any other step.)
             await Steps.MarkAsync("keeping clear while their mercenary kills the monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
@@ -140,7 +147,7 @@ public sealed class AreaClearer : INearbyFight
                 // (Theirs is progress too: what is left of them is less for their mercenary.)
                 progress = clock.Time.GetUtcNow();
                 left = Left();
-                life = left.Sum(m => m.LifePercent);
+                life = left.ToDictionary(m => m.Id, m => m.LifePercent);
                 continue;
             }
 
@@ -174,10 +181,10 @@ public sealed class AreaClearer : INearbyFight
             // (Kept: the pace at which their mercenary's progress is looked at; their blows show in no flag of theirs to wait on.)
             await clock.DelayAsync(TimeSpan.FromMilliseconds(150), "AreaClearer.Mercenary", cancellationToken).ConfigureAwait(false);
             left = Left();
-            var now = left.Sum(m => m.LifePercent);
-            if (now < life)
+            // (Of one that was there before: the sum of their life fell with each that only stepped out of reach, and the wait went on.)
+            if (left.Any(m => life.TryGetValue(m.Id, out var before) && m.LifePercent < before) || left.Count == 0)
                 progress = clock.Time.GetUtcNow();
-            life = now;
+            life = left.ToDictionary(m => m.Id, m => m.LifePercent);
         }
 
         // Not got: given up on for a while, not waited for again at the next look. (run2941 18:55:58-18:56:31, the Tower

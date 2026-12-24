@@ -20,11 +20,17 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>The walker's judgments of the packs on the way: what is passed by, what is a pack where a hop lands.</summary>
 public sealed partial class Walker
 {
-    // The level is only crossed for something in it, and their attacks hardly hurt this one (FieldMode.Passing): not stopped
-    // for. (The Chaos Sanctuary's Venom Lords to a Fire Sorceress: four fifths resisted, 2,900 life each.)
-    private bool PassesBy(MainPlayer me, Monster monster) => Passing && _monsters.Resisted(me, monster) >= MonsterQueries.HardlyHurtFrom;
-
+    // The level is only crossed for something in it (FieldMode.Passing): with the mana to hop on, nothing on the way is stopped for, whatever
+    // the character's attacks do to it; what stands where the trip ends is fought there. (The Chaos Sanctuary, thirteen hops, 5 s, from the entrance
+    // to the first seal: two Venom Lords where the next hop landed were fought from the entrance, their pack of 20 Doom Knights immune to fire
+    // came to that, and Ysmira was driven out four times and died without having seen a seal; run4026-4027 21:19-21:25, 24 December 2026.)
     private bool Passing => Clearing && _fieldMode?.Passing == true;
+
+    // The level is cleared, every pack on the way is what the character came for.
+    private bool FightsItsWay => Clearing && !Passing;
+
+    // How many where a hop lands are fought from here first; none are on the way through a level only crossed.
+    private int PackStoppedFor(bool ends) => Passing && !ends ? int.MaxValue : Clearing ? 2 : 4;
 
     // Passing through, and a pack where the next hop lands, immune ones too (they hit as hard, and nothing of theirs stops
     // them: 91% of their life to 19% in 2 s among Doom Knights): is the teleport path laid round those in sight?

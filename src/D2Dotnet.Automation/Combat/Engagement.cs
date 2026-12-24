@@ -58,6 +58,9 @@ public sealed class Engagement
         : _field.Searching ? FieldPurpose.OnOwnWay
         : FieldPurpose.Monsters;
 
+    // True while the level is only crossed for something in it (the seals of the Chaos Sanctuary).
+    internal bool LevelCrossed => _field.Passing;
+
     /// <summary>
     /// True for a monster the character came for: all of them when they are what the field is for, those that are worth it
     /// (<see cref="FieldMode.OnlyWorth"/>) when only some are, none on their way to something.

@@ -45,7 +45,7 @@ public sealed class FieldMode
 
     /// <summary>
     /// True while a level is crossed for something in it (the seals of the Chaos Sanctuary), <see cref="Clearing"/> for what
-    /// stands in the way: a pack where a hop lands is gone round when there is a way, and what their attacks hardly hurt is not
+    /// stands where a trip ends: on the way, with the mana to hop on, a pack where a hop lands is gone round when there is a way, and nothing is
     /// stopped for.
     /// </summary>
     public bool Passing { get; set; }

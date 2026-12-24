@@ -486,6 +486,38 @@ public sealed partial class CombatTests
         }
     }
 
+    // (The entrance of the Chaos Sanctuary, three to ten Doom Knights immune to fire waited beside until 24 were about; run4026 21:21:20-21:22:18, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(3, true, false)]
+    [InlineData(2, true, true)] // as many as a mercenary gets
+    [InlineData(3, false, true)] // the monsters are what the character came for
+    public async Task A_crowd_none_of_their_skills_hurts_is_not_waited_beside_where_a_level_is_only_crossed(int count, bool crossed, bool waited)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        for (var i = 0; i < count; i++)
+        {
+            f.World.Monsters.Add(Foe((uint)(i + 1), new Point(108, 100 + i), kind: MonsterId.DoomKnight));
+            f.Roles.Unhurt.Add(new UnitId((uint)(i + 1)));
+        }
+
+        var clearer = new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter)
+        {
+            Clock = f.Clock, Movement = f.Movement, Mercenary = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = false },
+            Engagement = new Engagement(ThreatAssessmentTests.Threat(Difficulty.Nightmare), f.Monsters,
+                new D2Dotnet.Automation.Survival.FieldMode { Clearing = true, Passing = crossed }, f.Roles),
+        };
+        var began = f.Clock.Fake.GetUtcNow();
+        var fight = clearer.FightNearbyAsync(20);
+        for (var i = 0; i < 2000 && !fight.IsCompleted; i++)
+        {
+            f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(50));
+            await Task.Yield();
+        }
+
+        await fight;
+        Assert.Equal(waited, f.Clock.Fake.GetUtcNow() - began >= TimeSpan.FromSeconds(8));
+    }
+
     // (Eight seconds beside three of them in the Plains of Despair; run3870 19:37:50, 22 December 2026.)
     [GoldenFact]
     public async Task A_trapped_soul_in_the_wall_is_not_waited_for_to_be_killed_by_the_mercenary()

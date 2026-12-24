@@ -184,7 +184,6 @@ const D2Dotnet.Automation.World.AreaArrivalGuard.DefaultOrder = 300 -> int
 const D2Dotnet.Automation.World.DeathGuard.DefaultOrder = 200 -> int
 const D2Dotnet.Automation.World.GameFrames.PerSecond = 25 -> int
 const D2Dotnet.Automation.World.MonsterQueries.DeadlyBelowLevel = 13 -> int
-const D2Dotnet.Automation.World.MonsterQueries.HardlyHurtFrom = 75 -> int
 const D2Dotnet.Automation.World.MonsterQueries.LowExperienceGap = 5 -> int
 const D2Dotnet.Automation.World.MonsterQueries.SummonerReach = 10 -> int
 const D2Dotnet.Automation.World.MonsterQueries.WorthFightingFor = 0.4 -> double
@@ -6169,7 +6168,6 @@ D2Dotnet.Automation.World.MonsterQueries.Pierce.get -> D2Dotnet.Automation.World
 D2Dotnet.Automation.World.MonsterQueries.Pierce.set -> void
 D2Dotnet.Automation.World.MonsterQueries.Resistance(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster, D2Dotnet.StatId resistance) -> int
 D2Dotnet.Automation.World.MonsterQueries.Resistance(D2Dotnet.Game.Monster! monster, D2Dotnet.StatId resistance) -> int
-D2Dotnet.Automation.World.MonsterQueries.Resisted(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> int
 D2Dotnet.Automation.World.NavigationStuckException
 D2Dotnet.Automation.World.NavigationStuckException.NavigationStuckException(string! reason) -> void
 D2Dotnet.Automation.World.NeedTownException

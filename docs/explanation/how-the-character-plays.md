@@ -97,7 +97,8 @@ follows them) and keeps clear of their reach. A Sorceress takes the first share 
 fights whatever else comes that their skills do hurt. Only those the character could reach count: one round a wall, which they would not go
 to either, is not waited for, nor held as a pack to fight where their next hop lands. When the mercenary does not get them within
 seconds they are left behind for a minute, not waited for again. On the way somewhere with the mana to
-teleport on, the character hops past them instead. A boss immune to all their skills whom their mercenary
+teleport on, the character hops past them instead, and more than two of them are not waited beside where a level is only crossed
+for something in it. A boss immune to all their skills whom their mercenary
 cannot kill (the mercenary dies, or takes nothing off it) is left with the game: a new game rolls the boss's modifiers anew. Whatever the character waits for, the mercenary included, the character keeps giving
 the mercenary potions from the belt when the mercenary's life falls: the mercenary is looked after at every wait, not only while the character fights or walks.
 The last healing potions of the belt are kept for the character, unless the bag holds more to refill it with, or a rejuvenation
@@ -306,6 +307,8 @@ when the monsters are no danger to the character.
 - **Going back to a seal's boss**: before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other: the Grand
   Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first, the
   seals still open.
+- **To Diablo's seals by teleport**: with the mana to hop on, the character goes from the entrance to each seal without a stop, round the packs
+  where there is a way and past them where there is none, and fights what stands at the seal.
 - **Diablo's seals on foot**: before a seal's boss and their pack come out, the character walks off the seal to their own town portal
   when one stands near, or opens one where the character waits, so that running from the pack is a trip to town and back in the same
   game, the seals still open. A Necromancer with Corpse Explosion waits behind the guards already killed there, so that the pack

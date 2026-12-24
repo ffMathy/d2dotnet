@@ -146,15 +146,15 @@ public sealed partial class Walker : IWalker
         // drunk for teleporting.)
         // (Gold farming keeps half of their mana for the fights: there every potion is paid for out of what is earned, and a
         // blink past the monsters earns nothing. Eight hops to the first room of Tal Rasha's Tomb left them one Meteor.)
-        !_walkState.Retreating && !KeepsManaToFight((_fieldMode?.NoPotions == true || Clearing) && Current?.Crossing != true, me.ManaPercent, HopDear(me))
+        !_walkState.Retreating && !KeepsManaToFight((_fieldMode?.NoPotions == true || FightsItsWay) && Current?.Crossing != true, me.ManaPercent, HopDear(me))
         && !(Current is { } on && EndsOnFoot(HopDear(me), _fieldMode?.NoPotions == true, me.Position, on.Target, TeleportHop)) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me))
         // (Clearing a farming spot, what is within reach is fought, not hopped past: its gold and items are what the character came
         // for. Run 2627, the Sewers: seven hops and two chests among five Burning Dead with not a shot fired, 100% life to
         // 18% in 5 s.)
         // (A level cleared for its monsters the same: levelling and the quests that clear one. Run 2658, 04:24, levelling in
         // Travincal: 58 rooms in 80 s, hopping past everything, 2 kills, every mana potion gone; "driven out" at 4% mana.)
-        && !FightsBeforeHopping(_fieldMode?.NoPotions == true || Clearing, _walkState.Travelling, Enemies(me.Position, ThreatTracker.FightRange)
-            .Any(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m) && !PassesBy(me, m) && _threats.CanReach(me, m)));
+        && !FightsBeforeHopping(_fieldMode?.NoPotions == true || FightsItsWay, _walkState.Travelling, Enemies(me.Position, ThreatTracker.FightRange)
+            .Any(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m) && _threats.CanReach(me, m)));
 
     // A hop is dear for the character, and none of a way over a wall or the lava, which is hopped to its end.
     private bool HopDear(MainPlayer me) => Current?.Crossing != true && HopIsDear?.Invoke(me, Hopper().Skill) == true;
@@ -288,12 +288,12 @@ public sealed partial class Walker : IWalker
         if (fight && PackToPass(me, next, session.Target))
             return null;
         // (A pack there, in sight from here as the round looks: the round goes round it or fights it from here.)
-        if (fight && PackAt(grid, [next], TeleportHop + (Clearing ? 20 : 12), PackWithin(Clearing && !Passing), Clearing ? 2 : 4, ends: false) > 0)
+        if (fight && PackAt(grid, [next], TeleportHop + (Clearing ? 20 : 12), PackWithin(FightsItsWay), PackStoppedFor(ends: false), ends: false) > 0)
             return null;
         // (What the check saw, for a hop that lands among them all the same: the Ruined Temple, 17 December 2026, 16:49:57,
         // the second hop onto eight round a vampire's meteor, no pack found before it.)
         if (fight)
-            Log($"Hopping on to {next}: {Enemies(me.Position, TeleportHop + (Clearing ? 20 : 12)).Count()} enemies known in sight of them, {Enemies(next, PackWithin(Clearing && !Passing)).Count()} within {PackWithin(Clearing && !Passing)} of the landing, {Enemies(next, 12).Count()} within 12.");
+            Log($"Hopping on to {next}: {Enemies(me.Position, TeleportHop + (Clearing ? 20 : 12)).Count()} enemies known in sight of them, {Enemies(next, PackWithin(FightsItsWay)).Count()} within {PackWithin(FightsItsWay)} of the landing, {Enemies(next, 12).Count()} within 12.");
         // (After champions and chests each landing is looked round at: what is worth a stop shows there.)
         if (Engagement is { Purpose: FieldPurpose.Prizes })
             return null;
@@ -532,8 +532,8 @@ public sealed partial class Walker : IWalker
                     // (Only passing through, what the character lands beside on the way is left behind by the next hop, not fought.)
                     // (Where the trip ends the character stands among those about it, not hops past them: there the pack counts from
                     // further off, below, and is fought from here.)
-                    && (Clearing && !Passing || TripEnds(reach[^1], target, TeleportHop)) is var ends && (ends ? TeleportHop + 20 : TeleportHop + 12) is var sight
-                    && PackAt(grid, reach, sight, PackWithin(ends), Clearing ? 2 : 4, ends) is var waiting and > 0
+                    && (FightsItsWay || TripEnds(reach[^1], target, TeleportHop)) is var ends && (ends ? TeleportHop + 20 : TeleportHop + 12) is var sight
+                    && PackAt(grid, reach, sight, PackWithin(ends), PackStoppedFor(ends), ends) is var waiting and > 0
                     && (packsAhead < 3 || reach[^1] != lastPack.Landing))
                 {
                     // Round them, when there is a way of few more hops with no landing near a monster in sight: a pack is
@@ -563,7 +563,7 @@ public sealed partial class Walker : IWalker
                     await _bus.InvokeAsync(new Combat.ClearAround(sight, PassingBy ? OncePerRead(() => PackAt(grid, reach, sight, PackWithin(ends), 4, ends) > 0) : null), cancellationToken).ConfigureAwait(false);
                     hopper?.NotePart("a fight", stop: true);
                     // (Why the same landing is still held as a pack after the fight: run2941 18:55:58, four rounds of it.)
-                    if (PackAt(grid, reach, sight, PackWithin(ends), Clearing ? 2 : 4, ends) is var still and > 0 && still >= waiting)
+                    if (PackAt(grid, reach, sight, PackWithin(ends), PackStoppedFor(ends), ends) is var still and > 0 && still >= waiting)
                         Log($"Still {still} at the landing after the fight: {string.Join(", ", Enemies(Player().Position, sight).Where(m => reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends))).Select(m => $"{m.Class} {m.Id.Value} ({Player().Position.DistanceTo(m.Position):0} off, life {m.LifePercent}%{(_blacklist.Hopeless(Player(), m) ? ", hopeless" : "")}{(InTheWall(m) ? ", in the wall" : "")}{(FightableFromHere(grid, Player(), m) ? "" : ", out of reach from here")})"))}.");
                     continue;
                 }

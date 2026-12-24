@@ -494,6 +494,7 @@ public sealed class WalkerTests
     [Theory]
     [InlineData(100)] // immune
     [InlineData(80)] // hardly hurt
+    [InlineData(0)] // theirs to kill (run4026-4027: two at the next landing, fought from the entrance of the Chaos Sanctuary)
     public async Task Crossing_a_level_for_something_in_it_the_character_hops_round_a_pack_and_fights_none_of_it(int resisted)
     {
         var (walker, _, landings, fights) = Beside(resisted, passing: true);
@@ -504,11 +505,11 @@ public sealed class WalkerTests
     }
 
     [Theory]
-    [InlineData(80, true, true)] // hardly hurt, on the way to something: hopped on past them
+    [InlineData(80, true, true)] // on the way to something: hopped on past them
     [InlineData(80, false, false)] // the level cleared for its monsters: fought first
-    [InlineData(40, true, false)] // theirs to kill
+    [InlineData(40, true, true)] // theirs to kill, but not what the character came for
     [InlineData(100, false, true)] // immune: never stopped for
-    public void What_the_character_hardly_hurts_is_stopped_for_only_where_the_monsters_are_what_the_character_came_for(int resisted, bool passing, bool hopsOn)
+    public void What_the_character_can_hurt_is_stopped_for_only_where_the_monsters_are_what_the_character_came_for(int resisted, bool passing, bool hopsOn)
     {
         var (walker, movement, _, _) = Beside(resisted, passing);
         movement.At = new Point(90, 100);
