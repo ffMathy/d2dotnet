@@ -161,6 +161,21 @@ public sealed class MercenaryTenderTests
         Assert.Equal(given, f.Input.Keys.Count);
     }
 
+    /// <summary>Run3986, 09:41:54: one of two healing potions refused at 47% life, and a rejuvenation given at 18% four seconds later.</summary>
+    [Theory]
+    [InlineData(2, 2, 83, 1)]
+    [InlineData(1, 2, 83, 0)]
+    [InlineData(2, 2, 40, 0)] // the character's own life in question
+    public void A_rejuvenation_stands_in_for_one_of_the_healing_potions_kept(int healing, int rejuvenations, int own, int given)
+    {
+        var f = new Fixture { Healings = healing, Rejuvenations = rejuvenations, OwnLife = own };
+        f.Mercenary(life: 80);
+        f.Tend();
+        f.Mercenary(life: 47);
+        f.Tend();
+        Assert.Equal(given, f.Input.Keys.Count);
+    }
+
     /// <summary>Run2777, 09:11: 72% still read 1.5 s after a potion among Doom Knights paused their potions; dead 55 s later.</summary>
     [Fact]
     public void A_reading_held_by_a_potion_among_monsters_does_not_pause_their_potions()

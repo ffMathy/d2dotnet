@@ -97,7 +97,8 @@ to either, is not waited for, nor held as a pack to fight where their next hop l
 seconds they are left behind for a minute, not waited for again. A boss immune to all their skills whom their mercenary
 cannot kill (the mercenary dies, or takes nothing off it) is left with the game: a new game rolls the boss's modifiers anew. Whatever the character waits for, the mercenary included, the character keeps giving
 the mercenary potions from the belt when the mercenary's life falls: the mercenary is looked after at every wait, not only while the character fights or walks.
-The last healing potions of the belt are kept for the character, unless the bag holds more to refill it with. A mercenary below half their
+The last healing potions of the belt are kept for the character, unless the bag holds more to refill it with, or a rejuvenation
+potion is there for them. A mercenary below half their
 life with two or more monsters on them is helped first: the character fights those monsters before opening a chest, picking anything up or walking on, also
 when the monsters are no danger to the character.
 

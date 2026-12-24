@@ -169,9 +169,12 @@ public sealed partial class MercenaryTender
         // in the belt and nine in the bag, the character at 89% life; run3984 09:01:30, 24 December 2026. One stays in the belt while
         // the character's own life is in question.)
         var spare = inventory.Items.Count(i => i.Location == ItemLocation.Inventory && i.IsHealingPotion);
-        var healingKept = Math.Min(kept, Math.Max((player.LifePercent ?? 0) >= OwnLifeSafe ? 0 : 1, kept - spare));
         var theCharacterNeedsThem = !theirNeedFirst && _plan.Rejuvenations > Town.ProfileRestockPlan.Rejuvenations;
         var rejuvenations = belt.Items.Count(i => i.IsRejuvenationPotion);
+        // (With the character's own life out of question, a rejuvenation in the belt stands in for one of the healing potions: refused one of two at
+        // 47% life, the mercenary was given a rejuvenation at 18% four seconds later, the dearer potion; run3986 09:41:54, 24 December 2026.)
+        var ownSafe = (player.LifePercent ?? 0) >= OwnLifeSafe;
+        var healingKept = Math.Min(kept, Math.Max(ownSafe ? 0 : 1, kept - spare - (ownSafe && rejuvenations > 0 ? 1 : 0)));
         var rejuvenation = (life < 25 || pack >= Pack) && !theCharacterNeedsThem && rejuvenations > kept
             ? belt.FindPotion(PotionType.Rejuvenation, largest: false) : null;
         var potion = rejuvenation ?? (healing > healingKept ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null);
