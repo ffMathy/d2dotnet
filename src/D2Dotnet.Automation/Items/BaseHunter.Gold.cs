@@ -61,7 +61,8 @@ public sealed partial class BaseHunter
             ? _data.ShopSupply.AlwaysSells(vendor, _rules.Difficulty, plan.Base.Class)
             : _seen.MayHave(vendor, _rules.Difficulty, plan.Base.Class, plan.Runeword.Runes.Count));
 
-    private static string Words(RunewordPlan plan) => $"{plan.Base.Info?.Name ?? plan.Base.Class.ToString()} for {plan.Runeword.Name}";
+    // (A plain one is another thing to ask for than one with its sockets: asked for the one in vain says nothing of the other.)
+    private static string Words(RunewordPlan plan) => $"{(plan.Route == SocketRoute.Socketed ? "" : "plain ")}{plan.Base.Info?.Name ?? plan.Base.Class.ToString()} for {plan.Runeword.Name}";
 
     private void AskForGold((RunewordPlan Plan, int Gold) wanted, int gold)
     {

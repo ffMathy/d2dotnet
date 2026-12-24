@@ -45,6 +45,9 @@ public sealed partial class RunewordPlanner : ISocketBases
         return best?.Base;
     }
 
+    /// <summary>Whether Larzuk's sockets, the siege's reward, wait to be put in something.</summary>
+    internal bool LarzukWaits => Routes().Larzuk;
+
     // The ways open now: Larzuk's reward waiting, and the socket recipes' perfect gems at hand with the cube.
     private (bool Larzuk, IReadOnlySet<ItemId> Gems) Routes()
     {

@@ -119,6 +119,14 @@ public sealed partial class BaseHunter
     /// </summary>
     public void ForgetGame() => (LookedOverIn, _seenIn) = (null, null);
 
+    // Their gold at the last look over the shops, and whether Larzuk's sockets waited then.
+    private (int Gold, bool Larzuk) _lookedWith;
+
+    /// <summary>Whether shops looked over with <paramref name="then"/> gold are worth another look, their goods the same: with twice as much to spend, and 5,000 or more.</summary>
+    /// <param name="then">Their gold (carried and stashed) at the last look.</param>
+    /// <param name="gold">Their gold now.</param>
+    public static bool WorthAnotherLook(int then, int gold) => ShopBudget(gold) >= Math.Max(5_000, 2 * ShopBudget(then));
+
     /// <summary>
     /// No hunt before this, for the character and the difficulty the character plays (each has its own gold, runes and shops; kept in
     /// <c>next-base-hunt-&lt;character&gt;[-&lt;difficulty&gt;].txt</c>: at each restart the character went round all five towns again,
@@ -221,7 +229,11 @@ public sealed partial class BaseHunter
         // (Its own mark, 10,000: gold farming stops at 5,000 now, and shopping from there spent it all.)
         // Once a game, at its start (the shops' goods are new each game), in this town only: a look over every shop
         // takes a minute or more.
-        if (!now && LookedOverIn == _roles.Act.Act.Seed)
+        // (Again with far more gold, or once a plain base can have Larzuk's sockets: looked over with 9,000 gold at 15:24, and not again with
+        // 66,000 and the sockets waiting, the base for Spirit still the one thing missing; run4010, 24 December 2026.)
+        var larzuk = _runewords.LarzukWaits;
+        if (!now && LookedOverIn == _roles.Act.Act.Seed && !WorthAnotherLook(_lookedWith.Gold, inventory.Gold + inventory.StashGold.Sum())
+            && (!larzuk || _lookedWith.Larzuk))
             return false;
         // Not while the character saves up, but for the base of a runeword clearly better than what the character has: a few thousand gold.
         var (gold, forBasesOnly) = (inventory.Gold + inventory.StashGold.Sum(), false);
@@ -232,7 +244,7 @@ public sealed partial class BaseHunter
             forBasesOnly = true;
         }
 
-        LookedOverIn = _roles.Act.Act.Seed;
+        (LookedOverIn, _lookedWith) = (_roles.Act.Act.Seed, (gold, larzuk));
         // The visit's budget counted, not carried: the game pays from the stash too, so no trips there to carry only the
         // budget (four a visit, 25 s each); buying stops once it is spent. (Unbounded, a magic Gothic Plate for the
         // mercenary took 106,496 of 157,000, and they died the same hour.)

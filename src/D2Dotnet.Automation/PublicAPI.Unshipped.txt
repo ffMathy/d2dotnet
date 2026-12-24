@@ -600,3 +600,4 @@ D2Dotnet.Automation.Combat.Kite.NearlyDead.init -> void
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.DiabloDead.get -> bool
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.DiabloDead.set -> void
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.UnderWay.get -> bool
+static D2Dotnet.Automation.Items.BaseHunter.WorthAnotherLook(int then, int gold) -> bool

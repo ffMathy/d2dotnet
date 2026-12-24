@@ -215,8 +215,17 @@ public sealed class SocketRoutesTests
         after.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
         var asked = after.GetRequiredService<BaseHunter>().Round(vendors, gold: 12_000).Asked;
         Assert.Contains(MonsterId.Fara, asked.Keys);
-        Assert.Contains(asked[MonsterId.Fara], k => k == "Broad Sword for Spirit");
+        Assert.Contains(asked[MonsterId.Fara], k => k == "plain Broad Sword for Spirit");
     }
+
+    // (9,000 gold at 15:24, 66,000 at 15:41, the shops not looked over again: run4010, 24 December 2026.)
+    [Theory]
+    [InlineData(9_000, 66_000, true)]
+    [InlineData(9_000, 12_000, false)]
+    [InlineData(1_000, 9_000, false)]
+    [InlineData(66_000, 90_000, false)]
+    public void The_shops_are_looked_over_again_with_twice_as_much_to_spend(int then, int gold, bool again) =>
+        Assert.Equal(again, BaseHunter.WorthAnotherLook(then, gold));
 
     [Fact]
     public void A_vendor_seen_with_twenty_of_a_kind_and_never_the_sockets_is_not_asked_again()
