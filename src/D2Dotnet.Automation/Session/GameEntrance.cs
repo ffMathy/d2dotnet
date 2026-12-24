@@ -62,6 +62,9 @@ public sealed class GameEntrance
     /// </summary>
     public CharacterChoice? Character { get; init; }
 
+    /// <summary>The difficulty each character played last, begun on when <see cref="Character"/> names none; null: the one played last by any.</summary>
+    public ICharacterDifficultyStore? CharacterDifficulties { get; init; }
+
     /// <summary>
     /// Gets them into an offline game (a read-only look only checks that the character is in one): the game the character is in, or null when
     /// there is none to play, said on the output with why.
@@ -74,7 +77,7 @@ public sealed class GameEntrance
         {
             // (Stage 26: the library's GameEntry, a key a second for up to two minutes.)
             var titleWindow = _windows.Open();
-            var title = new GameEntry(_reader, titleWindow.Input, titleWindow.Area, _clock, _difficulties, logger: _logger);
+            var title = new GameEntry(_reader, titleWindow.Input, titleWindow.Area, _clock, _difficulties, logger: _logger) { Characters = CharacterDifficulties };
             await title.PassTitleScreenAsync(TimeSpan.FromMinutes(2), cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
@@ -82,7 +85,7 @@ public sealed class GameEntrance
         if (!_windows.IsReadOnly && Character?.Name is { } wanted && _reader.IsInGame() && _reader.ReadMainPlayer()?.Name is { } playing && playing != wanted)
         {
             var leaveWindow = _windows.Open();
-            var leave = new GameEntry(_reader, leaveWindow.Input, leaveWindow.Area, _clock, _difficulties, logger: _logger);
+            var leave = new GameEntry(_reader, leaveWindow.Input, leaveWindow.Area, _clock, _difficulties, logger: _logger) { Characters = CharacterDifficulties };
             _output.WriteLine($"[{DateTime.Now:HH:mm:ss}] In a game with \"{playing}\", \"{wanted}\" wanted: Save and Exit.");
             await leave.LeaveToCharacterSelectionAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -91,7 +94,7 @@ public sealed class GameEntrance
         if (!_windows.IsReadOnly && Character?.Difficulty is { } difficulty && _reader.ReadMapContext() is { } current && current.Difficulty != difficulty)
         {
             var leaveWindow = _windows.Open();
-            var leave = new GameEntry(_reader, leaveWindow.Input, leaveWindow.Area, _clock, _difficulties, logger: _logger);
+            var leave = new GameEntry(_reader, leaveWindow.Input, leaveWindow.Area, _clock, _difficulties, logger: _logger) { Characters = CharacterDifficulties };
             _output.WriteLine($"[{DateTime.Now:HH:mm:ss}] In a game on {current.Difficulty}, {difficulty} wanted: Save and Exit.");
             await leave.LeaveToCharacterSelectionAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -102,7 +105,7 @@ public sealed class GameEntrance
         {
             var chooseWindow = _windows.Open();
             var choose = new GameEntry(_reader, chooseWindow.Input, chooseWindow.Area, _clock, _difficulties,
-                reason => EntryShot(chooseWindow, reason), _logger);
+                reason => EntryShot(chooseWindow, reason), _logger) { Characters = CharacterDifficulties };
             if (SavedCharacters.IsOffline(name, _characters))
             {
                 // (Left at the character creation by an earlier run: back to the selection first.)
@@ -137,7 +140,7 @@ public sealed class GameEntrance
         {
             var startWindow = _windows.Open();
             var entry = new GameEntry(_reader, startWindow.Input, startWindow.Area, _clock, _difficulties,
-                reason => EntryShot(startWindow, reason), _logger);
+                reason => EntryShot(startWindow, reason), _logger) { Characters = CharacterDifficulties };
             if (!SavedCharacters.IsOffline(_reader.ReadCharacterSelectionName(), _characters))
             {
                 if (!await entry.SelectOfflineCharacterAsync(SavedCharacters.LastPlayed(_characters), cancellationToken: cancellationToken).ConfigureAwait(false)

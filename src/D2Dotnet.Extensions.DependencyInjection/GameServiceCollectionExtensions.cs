@@ -56,7 +56,7 @@ public static class GameServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(sp => new GameEntrance(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameEntryWindows>(),
             sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<IChosenDifficultyStore>(), sp.GetRequiredService<ActivityLog>(),
-            sp.GetRequiredService<DataFolder>(), Console.Out, sp.GetRequiredService<ILogger<GameEntry>>()) { Character = sp.GetService<CharacterChoice>() });
+            sp.GetRequiredService<DataFolder>(), Console.Out, sp.GetRequiredService<ILogger<GameEntry>>()) { Character = sp.GetService<CharacterChoice>(), CharacterDifficulties = sp.GetService<ICharacterDifficultyStore>() });
         return services;
     }
 
