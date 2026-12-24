@@ -46,12 +46,12 @@ public sealed class AbyssWarlockProfileTests
     // ---- The profile ----
 
     [Fact]
-    public void The_warlock_plays_the_abyss_warlock_marked_as_a_preview()
+    public void The_warlock_plays_the_abyss_warlock_proven_live()
     {
         Assert.Same(Warlock, Profiles.Builtin[CharacterClass.Warlock]);
         Assert.Same(Warlock, CharacterProfileProvider.Default.For(CharacterClass.Warlock));
         Assert.Equal(("Abyss Warlock", CharacterClass.Warlock), (Warlock.Build, Warlock.Class));
-        Assert.True(Warlock.Preview);
+        Assert.False(Warlock.Preview);
         Assert.Empty(Warlock.Auras);
         Assert.Empty(Warlock.Buffs);
         Assert.Empty(Warlock.FightBuffs);

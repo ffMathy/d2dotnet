@@ -11,8 +11,8 @@ public static partial class Profiles
     /// Arrow with a bow from 12 to 31; at 38 in Nightmare (where fire immunes stop the arrows) the Den of Evil's reset into
     /// Lightning Fury and Charged Strike with Pierce and the dodges, thrown from javelins with a shield, then Lightning Fury,
     /// Charged Strike, Lightning Bolt and Power Strike maxed. A Wand of Lower Resistance on the weapon swap from Nightmare
-    /// and level 30, cast at a monster their element does not hurt; else it is left to the mercenary. [Preview] until a live
-    /// run proves it (stage 47's deferred check).
+    /// and level 30, cast at a monster their element does not hurt; else it is left to the mercenary. Proven live: Sereth played every quest of
+    /// Normal with it, Baal killed by level 35 (21 December 2026).
     /// </summary>
     /// <remarks>
     /// (Stage 47 of the architecture's migration. Departures from the guide, and why: the attack table is today's list shape by
@@ -116,6 +116,5 @@ public static partial class Profiles
         ManaPerEnergy = 1.5,
         // No Teleport: no mana kept for one.
         MobilityManaReserve = [],
-        Preview = true,
     };
 }

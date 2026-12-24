@@ -38,12 +38,12 @@ public sealed class JavazonProfileTests
     // ---- The profile ----
 
     [Fact]
-    public void The_amazon_plays_the_javazon_marked_as_a_preview()
+    public void The_amazon_plays_the_javazon_proven_live()
     {
         Assert.Same(Zon, Profiles.Builtin[CharacterClass.Amazon]);
         Assert.Same(Zon, CharacterProfileProvider.Default.For(CharacterClass.Amazon));
         Assert.Equal(("Javazon", CharacterClass.Amazon), (Zon.Build, Zon.Class));
-        Assert.True(Zon.Preview);
+        Assert.False(Zon.Preview);
         Assert.Empty(Zon.Auras);
         Assert.Empty(Zon.Summons);
         Assert.Empty(Zon.Buffs);

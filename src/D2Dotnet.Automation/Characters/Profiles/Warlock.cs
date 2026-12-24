@@ -14,7 +14,8 @@ public static partial class Profiles
     /// and sigil, then Abyss and Miasma Bolt maxed. Miasma Bolt thrown from afar, Miasma Chains from its first point, Abyss
     /// from its; Blade Warp their blink from 18 (<see cref="Movement.BladeWarpMobility"/>); after the respec their best demon kept
     /// up beside them (the Defiler, else the Tainted, else the Goatman); a magic immune left to the mercenary.
-    /// [Preview] until a live run proves it (stage 50's deferred check).
+    /// Proven live: Velmora played every quest of
+    /// Normal with it, Baal killed by level 31 (19 December 2026).
     /// </summary>
     /// <remarks>
     /// (Stage 50 of the architecture's migration. Departures from the guide, and why: the guide's Miasma Bolt "for bosses" has no
@@ -124,6 +125,5 @@ public static partial class Profiles
         // A Blade Warp leaves the mana for one Miasma Chains and one Miasma Bolt (those the character has), as a Teleport leaves the
         // Sorceress's.
         MobilityManaReserve = [SkillId.MiasmaChains, SkillId.MiasmaBolt],
-        Preview = true,
     };
 }

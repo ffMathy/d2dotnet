@@ -34,12 +34,12 @@ public sealed class HammerdinProfileTests
     // ---- The profile ----
 
     [Fact]
-    public void The_paladin_plays_the_hammerdin_marked_as_a_preview()
+    public void The_paladin_plays_the_hammerdin_proven_live()
     {
         Assert.Same(Hammerdin, Profiles.Builtin[CharacterClass.Paladin]);
         Assert.Same(Hammerdin, CharacterProfileProvider.Default.For(CharacterClass.Paladin));
         Assert.Equal(("Hammerdin", CharacterClass.Paladin), (Hammerdin.Build, Hammerdin.Class));
-        Assert.True(Hammerdin.Preview);
+        Assert.False(Hammerdin.Preview);
         Assert.False(Profiles.FireSorceress.Preview);
     }
 
@@ -348,8 +348,9 @@ public sealed class HammerdinProfileTests
         GearNeeds Needs(int points) => gear.NeedsOf(Strong(Character(10, skills: [(SkillId.FireArrow, points)]) with { Class = CharacterClass.Amazon }));
         Assert.True(Needs(1).WeaponDamageLife > 0);
         Assert.True(Needs(10).AttackDamage > Needs(1).AttackDamage);
-        // The more fire of its own, the less a better bow adds.
-        double Gain(GearNeeds needs) => GearValue.WeaponDamage(Weapon("spr"), needs, oneHand: false) - GearValue.WeaponDamage(Weapon("ssd"), needs, oneHand: true);
+        // The more fire of its own, the less a better bow adds. (Bows: what shoots no arrow counts next to nothing for one.)
+        double Gain(GearNeeds needs) => GearValue.WeaponDamage(Weapon("lbw"), needs, oneHand: false) - GearValue.WeaponDamage(Weapon("sbw"), needs, oneHand: false);
+        Assert.True(Gain(Needs(1)) > 0);
         Assert.True(Gain(Needs(10)) < Gain(Needs(1)));
     }
 

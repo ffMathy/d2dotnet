@@ -11,7 +11,8 @@ public static partial class Profiles
     /// from 24, Battle Command and War Cry at 30), in melee; at 31 in Normal the Den of Evil's reset into War Cry and its
     /// synergies (Battle Cry, Battle Orders, Battle Command), then War Cry maxed. Battle Command, Battle Orders and Shout
     /// kept up; Leap the way out of a danger; an Act 1 Fire Rogue, whose fire hurts what their physical blows do not.
-    /// [Preview] until a live run proves it (stage 46's deferred check).
+    /// Proven live: Brakka played every quest of
+    /// Normal with it, Baal killed by level 35 (20 December 2026).
     /// </summary>
     /// <remarks>
     /// (Stage 46 of the architecture's migration. Departures from the guide, and why: the guide levels with two weapons (Double
@@ -121,6 +122,5 @@ public static partial class Profiles
         ManaPerEnergy = 1.5,
         // No Teleport: no mana kept for one.
         MobilityManaReserve = [],
-        Preview = true,
     };
 }

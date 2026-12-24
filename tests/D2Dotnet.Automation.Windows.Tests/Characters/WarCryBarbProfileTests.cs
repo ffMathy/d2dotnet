@@ -35,13 +35,13 @@ public sealed class WarCryBarbProfileTests
     // ---- The profile ----
 
     [Fact]
-    public void The_barbarian_plays_the_war_cry_barbarian_marked_as_a_preview()
+    public void The_barbarian_plays_the_war_cry_barbarian_proven_live()
     {
         Assert.Same(Barb, Profiles.Builtin[CharacterClass.Barbarian]);
         Assert.Same(Barb, CharacterProfileProvider.Default.For(CharacterClass.Barbarian));
         Assert.Same(Barb, CharacterProfileProvider.Default.For(Character(31, skills: [(SkillId.WarCry, 2)])));
         Assert.Equal(("War Cry Barbarian", CharacterClass.Barbarian), (Barb.Build, Barb.Class));
-        Assert.True(Barb.Preview);
+        Assert.False(Barb.Preview);
         Assert.Empty(Barb.Phases);
         Assert.Empty(Barb.Auras);
         Assert.Empty(Barb.Summons);

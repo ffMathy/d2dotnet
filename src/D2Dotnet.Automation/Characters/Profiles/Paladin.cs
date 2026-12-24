@@ -9,7 +9,8 @@ public static partial class Profiles
     /// A Hammerdin, levelled as the guides have it (section 6.2's row, from Maxroll's Paladin leveling guide, read
     /// 2026-12-10): Might, Sacrifice, then Holy Fire and Zeal with Charge, swinging in melee; at 19 in Normal the Den of
     /// Evil's reset into Blessed Hammer with Concentration, Blessed Aim and Vigor, cast standing where the hammers spiral;
-    /// Holy Shield from 24. [Preview] until a live run proves it (stage 44's deferred check).
+    /// Holy Shield from 24. Proven live: Aldren played every quest of
+    /// Normal with it, Baal killed by level 31 (24 December 2026).
     /// </summary>
     /// <remarks>
     /// (Stage 44 of the architecture's migration. Departures from section 6.1's sketch, and why: the attack table is today's shape,
@@ -102,6 +103,5 @@ public static partial class Profiles
         ManaPerEnergy = 1.5,
         // No Teleport: no mana kept for one.
         MobilityManaReserve = [],
-        Preview = true,
     };
 }

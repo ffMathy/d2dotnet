@@ -11,7 +11,8 @@ public static partial class Profiles
     /// 2026-12-11): Teeth from 2, Clay Golem at 6, Amplify Damage, Iron Maiden, Bone Armor at 14, Bone Wall, Corpse Explosion
     /// at 17 and Bone Spear from 18; at 24 the Den of Evil's reset into Corpse Explosion, Bone Spear and
     /// Bone Prison (the guide's comes on reaching Nightmare), then Bone Spear, Bone Prison, Bone Wall and Teeth maxed. Bone Armor and the Clay Golem kept up; a corpse
-    /// among the monsters blown up before each attack. [Preview] until a live run proves it (stage 45's deferred check).
+    /// among the monsters blown up before each attack. Proven live: Osmund played every quest of
+    /// Normal with it, Baal killed by level 32 (23 December 2026).
     /// </summary>
     /// <remarks>
     /// (Stage 45 of the architecture's migration. Departures from section 6.2's row, and why: the attack table is today's list
@@ -104,6 +105,5 @@ public static partial class Profiles
         ManaPerEnergy = 2,
         // No Teleport: no mana kept for one.
         MobilityManaReserve = [],
-        Preview = true,
     };
 }

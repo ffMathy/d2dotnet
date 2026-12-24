@@ -39,12 +39,12 @@ public sealed class WindDruidProfileTests
     // ---- The profile ----
 
     [Fact]
-    public void The_druid_plays_the_wind_druid_marked_as_a_preview()
+    public void The_druid_plays_the_wind_druid_proven_live()
     {
         Assert.Same(Druid, Profiles.Builtin[CharacterClass.Druid]);
         Assert.Same(Druid, CharacterProfileProvider.Default.For(CharacterClass.Druid));
         Assert.Equal(("Wind Druid", CharacterClass.Druid), (Druid.Build, Druid.Class));
-        Assert.True(Druid.Preview);
+        Assert.False(Druid.Preview);
         Assert.Empty(Druid.Auras);
         Assert.Empty(Druid.Summons);
         Assert.Null(Druid.CorpseFollowUp);

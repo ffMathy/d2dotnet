@@ -11,8 +11,8 @@ public static partial class Profiles
     /// (the quests' points to Firestorm), then Firestorm, Fissure and Firestorm again and Volcano at 38, cast from afar; at
     /// 38 in Nightmare the Den of Evil's reset into Tornado, Hurricane and Cyclone Armor, then those and Twister maxed.
     /// Cyclone Armor kept up, Hurricane cast round them as a fight begins; what their element does not hurt (a fire immune
-    /// before the respec, a physical one after it) left to the mercenary. [Preview] until a live run proves it (stage 48's
-    /// deferred check).
+    /// before the respec, a physical one after it) left to the mercenary. Proven live: Thornwyn played every quest of
+    /// Normal with it, Baal killed by level 32 (23 December 2026).
     /// </summary>
     /// <remarks>
     /// (Stage 48 of the architecture's migration. Departures from the guide, and why: the attack table is today's list shape by
@@ -122,6 +122,5 @@ public static partial class Profiles
         MobilityManaReserve = [],
         // Molten Boulder's trail of fire on the ground, which does not hurt them: not stepped out of.
         OwnGroundFire = ["moltenboulderfirepath"],
-        Preview = true,
     };
 }

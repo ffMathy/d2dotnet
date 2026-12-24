@@ -56,13 +56,13 @@ public sealed class BoneNecroProfileTests
     // ---- The profile ----
 
     [Fact]
-    public void The_necromancer_plays_the_bone_necromancer_marked_as_a_preview()
+    public void The_necromancer_plays_the_bone_necromancer_proven_live()
     {
         Assert.Same(Necro, Profiles.Builtin[CharacterClass.Necromancer]);
         Assert.Same(Necro, CharacterProfileProvider.Default.For(CharacterClass.Necromancer));
         Assert.Same(Necro, CharacterProfileProvider.Default.For(Character(30, skills: [(SkillId.BoneSpear, 9)])));
         Assert.Equal(("Bone Necromancer", CharacterClass.Necromancer), (Necro.Build, Necro.Class));
-        Assert.True(Necro.Preview);
+        Assert.False(Necro.Preview);
         Assert.Empty(Necro.Phases);
         Assert.Empty(Necro.Auras);
     }
