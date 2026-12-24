@@ -667,3 +667,5 @@ D2Dotnet.Automation.Farming.GoldFarmRun.KeepsGame.get -> System.Func<bool>?
 D2Dotnet.Automation.Farming.GoldFarmRun.KeepsGame.init -> void
 D2Dotnet.Automation.Combat.HazardService.Casts.get -> D2Dotnet.Automation.Movement.TeleportPlanner?
 D2Dotnet.Automation.Combat.HazardService.Casts.init -> void
+D2Dotnet.Automation.Combat.Kite.Casts.get -> D2Dotnet.Automation.Movement.TeleportPlanner?
+D2Dotnet.Automation.Combat.Kite.Casts.init -> void

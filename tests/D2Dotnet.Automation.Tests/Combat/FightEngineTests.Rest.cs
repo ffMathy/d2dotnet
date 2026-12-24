@@ -600,9 +600,9 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         Assert.Equal(1, context.Session.Kites);
         Assert.Equal(Here, context.Session.KiteFrom);
-        var move = Assert.Single(f.Movement.Moves);
-        Assert.True(move.To.DistanceTo(new Point(102, 100)) >= 8 && move.To.DistanceTo(new Point(100, 102)) >= 8);
-        Assert.True(move.Quick == true && move.Straight == true && !move.Fleeing);
+        var hop = Assert.Single(f.Movement.Blinks);
+        Assert.True(hop.Point.DistanceTo(new Point(102, 100)) >= 8 && hop.Point.DistanceTo(new Point(100, 102)) >= 8);
+        Assert.True(hop is { Quick: true, Fleeing: false });
         Assert.Contains("stepping back from the Zombie", f.Reporter.Told);
         // (The fake moves never move them.) A step back that got them nowhere: no more of them this fight (6 with Teleport
         // and no boss about), the character fights from here.
@@ -610,7 +610,23 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
         Assert.Equal(6, context.Session.Kites);
         Assert.Null(context.Session.KiteFrom);
-        Assert.Single(f.Movement.Moves);
+        Assert.Single(f.Movement.Blinks);
+    }
+
+    // (Stepped back to 8 from the nearest, the pack beside the character again by the next cast: run4032 22:29:29, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(2, true)] // from two, with the mana for it: as far as every hop out goes
+    [InlineData(2, false)] // on foot, a short run
+    public async Task A_step_back_by_a_hop_lands_as_far_off_as_any_hop_out(int beside, bool blinks)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = blinks;
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        var pack = Enumerable.Range(0, beside).Select(i => Foe((uint)i + 1, new Point(102, 100 + i))).ToList();
+        f.World.Monsters.AddRange(pack);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(pack[0])));
+        var to = blinks ? Assert.Single(f.Movement.Blinks).Point : Assert.Single(f.Movement.Moves).To;
+        Assert.Equal(blinks, pack.All(m => m.Position.DistanceTo(to) >= OutOfThePack.Clear));
     }
 
     // (A quarter of a small pool went into hops of 5 to 7 steps: run3994 11:12:19-11:19, 24 December 2026.)
@@ -625,7 +641,9 @@ public sealed partial class FightEngineTests
         f.World.Monsters.AddRange([target, Foe(2, new Point(100, 102))]);
         f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.MaxMana), new Stat(StatId.MaxMana, pool)]) };
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
-        Assert.Equal(hops, Assert.Single(f.Movement.Moves).Cast);
+        Assert.Equal(hops ? 1 : 0, f.Movement.Blinks.Count);
+        if (!hops)
+            Assert.False(Assert.Single(f.Movement.Moves).Cast);
     }
 
     // (Step by step out of the ground fought clear, and into the next pack: run3999 12:51:40-12:52:56, 24 December 2026.)
@@ -635,6 +653,7 @@ public sealed partial class FightEngineTests
     public async Task A_step_back_goes_to_ground_the_character_came_over_before_ground_a_step_back_has_just_reached(bool noted)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = false; // (a walk; a hop's landing is every hop out's: OutOfThePack)
         var walked = new D2Dotnet.Automation.World.WalkedGround();
         foreach (var at in new[] { new Point(140, 100), new Point(108, 100), new Point(100, 100) })
             walked.Note(f.Roles.Character.Area, at);

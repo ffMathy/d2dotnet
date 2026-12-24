@@ -50,6 +50,9 @@ public sealed class Kite : IFightTactic
     // 12:51:40-12:52:56, 24 December 2026.)
     public WalkedGround? Walked { get; init; }
 
+    /// <summary>Where a cast of Teleport reaches in the window; null: anywhere within a hop.</summary>
+    public TeleportPlanner? Casts { get; init; }
+
     // Ground the character came to no later than to where they stand: one step after another onto what the last had just reached led on.
     private Func<Point, bool>? BackAlong(MainPlayer player) =>
         Walked is { } walked && walked.Since(player.Area, player.Position) is { } here ? p => walked.Since(player.Area, p) is { } since && since <= here : null;
@@ -185,7 +188,8 @@ public sealed class Kite : IFightTactic
             // (With a shot at the target from there first; else, from a danger, a spot clear of them all the same: the Bone Mage
             // the character cast at stood behind a unique Dark One's pack, no spot within a hop had a line to it, and the character stood and cast for
             // 4 s while the pack struck them, 97 % to 42 %, Hell's Jail, run3586 22:35:37-22:35:41.)
-            && ((BackAlong(player) is { } back ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, back) : null)
+            && ((HopClear(context, player, near, atArm.Concat(bossNear).Concat(closing).Select(m => m.Id).Distinct().Count(), canHop, danger, fire) is { } landing ? new List<Point> { player.Position, landing } : (IReadOnlyList<Point>?)null)
+                ?? (BackAlong(player) is { } back ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, back) : null)
                 ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, true)
                 ?? (danger ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, false) : null)
                 ?? (danger && !canHop ? Roomiest(grid, player, near, fire, bossNear.Count > 0) : null)
@@ -199,6 +203,8 @@ public sealed class Kite : IFightTactic
             session.AttacksAtKite = session.Attacks;
             session.KiteFrom = drainerClose ? null : player.Position;
             session.KiteLength = away[^1].DistanceTo(player.Position);
+            // (A landing of a hop: the way there is the hop, and it is not walked.)
+            var hopOnly = away.Count == 2 && session.KiteLength > 4;
             await Steps.MarkAsync($"stepping back from {session.Said}", cancellationToken).ConfigureAwait(false);
             // Teleport, one cast, for anything more than 4 steps off (a walk back waits until the character is there: too
             // slow); it lands where the cursor points, within its reach.
@@ -207,12 +213,28 @@ public sealed class Kite : IFightTactic
             // longer than 4 steps, else a straight run to its end; canHop is the teleport's own CanUse there.)
             // (With a hop, straight to the spot clear of them: it is within one hop's reach, see Away.)
             var hopped = await _movement.MoveAsync(new MoveRequest(away[^1])
-                { CastTo = canHop ? away[^1] : away[Math.Min(away.Count - 1, 16)], Cast = away.Count - 1 > 4 && !RunsBack(player, away, near), Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
-            Log($"Stepped back from {(drainerClose ? "a mana drainer" : string.Join(", ", atArm.Concat(bossNear).Concat(closing).Select(m => m.Class).Distinct()) + (closing.Count > 0 ? $" ({closing.Count} running up)" : ""))} (life {player.LifePercent}%, stamina {player.GetStat(StatId.Stamina) ?? 0}/{player.GetStat(StatId.MaxStamina) ?? 0}): {away.Count - 1} steps, {(hopped ? "teleported" : "walked")} in {stepWatch.ElapsedMilliseconds} ms, {(drainerClose ? session.DrainerKites : session.Kites)} this fight.");
+                { CastTo = canHop ? away[^1] : away[Math.Min(away.Count - 1, 16)], Cast = hopOnly || away.Count - 1 > 4 && !RunsBack(player, away, near), Only = hopOnly ? MobilityKind.Blink : null, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
+            Log($"Stepped back from {(drainerClose ? "a mana drainer" : string.Join(", ", atArm.Concat(bossNear).Concat(closing).Select(m => m.Class).Distinct()) + (closing.Count > 0 ? $" ({closing.Count} running up)" : ""))} (life {player.LifePercent}%, stamina {player.GetStat(StatId.Stamina) ?? 0}/{player.GetStat(StatId.MaxStamina) ?? 0}): {(hopOnly ? (int)session.KiteLength : away.Count - 1)} steps, {(hopped ? "teleported" : "walked")} in {stepWatch.ElapsedMilliseconds} ms, {(drainerClose ? session.DrainerKites : session.Kites)} this fight.");
             return TacticResult.Handled;
         }
 
         return TacticResult.Pass;
+    }
+
+    // With a hop, from two or more: the landing every hop out has (OutOfThePack.LandingAhead), the farthest from them all that a shot still
+    // reaches from, with a clear shot at the target first. The nearest spot 8 clear, a walker's, costs the same cast and has them beside the
+    // character again by the next. (Among the Venom Lords by the Chaos Sanctuary's first seal: stepped back 23 to 8 from one, a Meteor cast,
+    // ten of them round the character, the next hop broken off by their blows, 86 % to 37 % in 2 s; run4032 22:29:29-31, 24 December 2026.)
+    // (While a hop is dear, only from a pack: from fewer a short step back is run.)
+    private Point? HopClear(FightContext context, MainPlayer player, IReadOnlyList<Monster> near, int from, bool canHop, bool danger, IReadOnlyList<Point> fire)
+    {
+        if (!canHop || !danger || from < (HopIsDear?.Invoke(player) == true ? OutOfThePack.Pack : 2))
+            return null;
+        Func<Point, int?>? known = Walked is { } walked ? p => walked.Since(player.Area, p) : null;
+        bool Lands(Point p) => Casts?.Reaches(player.Position, p) != false && fire.All(f => p.DistanceTo(f) >= 5);
+        return OutOfThePack.LandingAhead(context.Grid, player, near, _monsters,
+                   p => Lands(p) && context.Grid.IsLineClear(p, context.Target.Position, RangedPositioning.MissileHalfWidth), known, reach: context.Reach)
+               ?? OutOfThePack.LandingAhead(context.Grid, player, near, _monsters, Lands, known, reach: context.Reach);
     }
 
     // The farthest a monster is kept from where a step back ends, before what it runs meanwhile (a mana drainer's 12, with room
