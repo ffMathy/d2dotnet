@@ -180,7 +180,9 @@ public sealed class WaypointTraveler : IWaypointActivation
         // the Cold Plains' waypoint they had come there for, run3894 07:42:57, 23 December 2026.)
         var toExit = act.FindRoute(player.Area, area) is { Count: > 0 } onFoot
             ? onFoot[0].Exits.Select(e => player.Position.DistanceTo(onFoot[0].From.ToWorld(e.Position))).DefaultIfEmpty(0).Min() : 0;
-        if (!player.Area.IsTown() && toWaypoint > toExit + 60 * (walking - best.Left - 1))
+        // (No way on foot saves without end, as a double: 60 times that many levels ran over into less than none, and no waypoint was ever taken
+        // where no walk leads on. From the Halls of Pain, walked to for its waypoint, by a portal home instead: run3976 01:52:44, 24 December 2026.)
+        if (!player.Area.IsTown() && toWaypoint > toExit + 60.0 * (walking - best.Left - 1))
             return null;
         return new WaypointChoice(best.Area, best.Left, walking);
     }

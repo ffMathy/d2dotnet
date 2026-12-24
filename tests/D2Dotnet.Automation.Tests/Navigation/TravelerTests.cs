@@ -504,6 +504,23 @@ public sealed class TravelerTests
         Assert.Null(f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
     }
 
+    // (The Halls of Pain, for the Arreat Summit: run3976 01:52:44, 24 December 2026.)
+    [Fact]
+    public void Where_no_walk_leads_on_the_level_s_waypoint_is_taken_however_far_off_it_is()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.ColdPlains;
+        f.Registry.Areas.Add(AreaId.DarkWood);
+        var act = Act();
+        f.Navigation.Act = new GeneratedAct
+        {
+            Act = act.Act, Seed = act.Seed,
+            Levels = [.. act.Levels.Select(l => l.Id != AreaId.ColdPlains ? l : new MapLevel { Id = l.Id, Bounds = l.Bounds, Waypoints = l.Waypoints, Exits = [] })],
+        };
+        f.Movement.At = new Point(65, 95);
+        Assert.Equal(new WaypointChoice(AreaId.DarkWood, 1, int.MaxValue), f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
+    }
+
     [Fact]
     public void No_waypoint_from_a_level_with_none_but_one_on_a_retreat_too()
     {

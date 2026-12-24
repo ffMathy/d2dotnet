@@ -181,7 +181,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, Standing))
         {
             // (Why, for when the character had just come by it: run 2636, sold and refused the portal of 40 s before, nothing said.)
-            Log(_logger, $"Not back to {there} through the town portal for {destination}: {fromThere} levels from there, {fromTown} from town; "
+            Log(_logger, $"Not back to {there} through the town portal for {destination}: {(fromThere == int.MaxValue ? "no way on foot" : $"{fromThere} levels")} from there, {(fromTown == int.MaxValue ? "none" : fromTown)} from town; "
                 + $"town portals in sight from {Player().Position}: {string.Join(", ", _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal).Select(o => $"{o.Position} mode {o.Mode}").DefaultIfEmpty("none"))}.");
             _tracker.Forget();
             return false;
