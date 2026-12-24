@@ -231,7 +231,11 @@ public sealed class Traveler : ITraveler
             {
                 // (Its marks are the journey's, so it can be ended between two.)
                 took = await leg.TryTravelAsync(state, cancellationToken).ConfigureAwait(false);
-                if (took)
+                // (Or it left them over a border without meaning to: the legs after it would go on from a level the character is not in. A
+                // chest on Upper Kurast's edge had its gold picked up a step back in the Kurast Bazaar, on the way to the waypoint, and the
+                // way on was sought from Upper Kurast: "Walked to ... but the game does not say", a portal home, 15 s; run3993 10:49:36,
+                // 24 December 2026.)
+                if (took |= _player.Player().Area is var now && now != here && now != AreaId.None)
                     break;
             }
 

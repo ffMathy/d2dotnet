@@ -148,6 +148,13 @@ public sealed class WaypointTraveler : IWaypointActivation
             return true;
         }
 
+        // (Over the border on the way, for a chest's gold: the journey finds its way back in, and to the waypoint, from there.)
+        if (Player().Area is var now && now != player.Area)
+        {
+            Log($"In {now} on the way to the {player.Area} waypoint: from there again.");
+            return false;
+        }
+
         _proof.Failure($"Could not activate the {player.Area} waypoint.");
         return false;
     }

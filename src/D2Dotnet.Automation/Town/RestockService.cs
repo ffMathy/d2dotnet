@@ -128,13 +128,15 @@ public sealed partial class RestockService
         // spare healing ones carried skipped the shop with no mana potion at all; out of mana in a fight, again and again
         // in Act 5.)
         var caster = _plan.UsesMana(_roles.Player.Player().Class);
-        var manaMissing = _plan.ManaMissing();
         // What the belt lacks of the kinds a shop sells: its rejuvenation slots are filled from the cube, never here.
         // (Two empty rejuvenation slots sent them back to Jamella for "2 potions for the belt" and nothing bought, 4 s, run2736 05:47:09.)
         var beltNeeds = BeltNeeds.Of(_reader.ReadInventory().Belt, _plan.BeltLayout());
         room = new[] { PotionType.Healing, PotionType.Mana }
             .Sum(t => Math.Max(0, beltNeeds.GetValueOrDefault(t) - Carried().Count(i => InventoryRoom.FitsColumn(i, t))));
         KeepRoomForTheCube();
+        // (With cells for them, as the purchase below asks: the bag full, "0 potions for the belt, 0 spare, mana" had Ysmira walk to Ormus for
+        // nothing, 3.7 s; run3993 10:47:25, 24 December 2026, and 8 more times in three days.)
+        var manaMissing = _plan.ManaMissing() && (room > 0 || SpareManaToBuy() > 0);
         var cubeShort = _plan.WantsCubeRejuvenation() && CubePotionsWanted() is var each
                         && (ForTheCube(PotionType.Healing).Count < each || ForTheCube(PotionType.Mana).Count < each);
         var keysShort = _roles.Carried.KeysCarried() < _plan.MinKeys;
@@ -269,13 +271,8 @@ public sealed partial class RestockService
             Phase("tomes and scrolls");
             async Task BuySpareMana()
             {
-                // Spares of mana beside the belt only for a build that asks for them (the built-in ones while their mana is small:
-                // ProfileRestockPlan.SmallPoolSpareMana); half the loot room at most.
-                var manaCarried = Carried().Count(i => i.IsManaPotion);
-                var manaRoom = Math.Max(InventoryRoom.FreeCellsOf(Carried()) - ProfileRestockPlan.LootRoom / 2,
-                    Math.Min(_plan.MinimumSpareMana - _manaSparesForTheCube - manaCarried, InventoryRoom.FreeCellsOf(Carried()) - 2));
-                if (caster && manaRoom > 0)
-                    await _shops.BuyAsync(ui, mana, Math.Min(manaRoom, Math.Max(0, _plan.SpareMana - _manaSparesForTheCube - manaCarried)), cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (caster && SpareManaToBuy() is > 0 and var spares)
+                    await _shops.BuyAsync(ui, mana, spares, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // (A small pool's mana before the healing spares: what the gold buys last is what a new character goes without. Eight healing
@@ -357,6 +354,16 @@ public sealed partial class RestockService
         }
 
         return 0;
+    }
+
+    // Spares of mana beside the belt only for a build that asks for them (the built-in ones while their mana is small:
+    // ProfileRestockPlan.SmallPoolSpareMana); half the loot room at most.
+    private int SpareManaToBuy()
+    {
+        var carried = Carried();
+        var (mana, free) = (carried.Count(i => i.IsManaPotion), InventoryRoom.FreeCellsOf(carried));
+        var room = Math.Max(free - ProfileRestockPlan.LootRoom / 2, Math.Min(_plan.MinimumSpareMana - _manaSparesForTheCube - mana, free - 2));
+        return Math.Max(0, Math.Min(room, _plan.SpareMana - _manaSparesForTheCube - mana));
     }
 
     // Room for so many antidotes or thawing potions, with four cells left free for loot.

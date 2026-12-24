@@ -107,13 +107,12 @@ public sealed class SeamCrosser
         if (path is null)
             throw new NavigationStuckException($"No way from {Player().Position} into {step.To.Id}.");
         var inside = path[^1];
-        var from = Player().Area;
         await _bus.InvokeAsync(new Navigation.WalkTo(grid, inside, ArriveWithin: 4, fight, Until: () => Player().Area == step.To.Id), cancellationToken).ConfigureAwait(false);
         if (Player().Area != step.To.Id && !await _transitions.WaitForAreaAsync(step.To.Id, seconds: 3, cancellationToken).ConfigureAwait(false))
         {
             // Into another level on the way (back over a border close by: the Monastery Gate's to the Tamoe
             // Highland): the route starts again from there.
-            if (Player().Area != from)
+            if (Player().Area != step.From.Id)
             {
                 NavigationLog.Line(_logger, $"Crossed into {Player().Area} instead of {step.To.Id}; finding the way from there.");
                 return;

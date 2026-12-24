@@ -477,6 +477,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         (uint Mode, int Away)? seen = null;
         Point? goal = null;
         DateTime? open = null, leaving = null;
+        // On this side of it still: a portal leads into town or out of it, so a step over the border of two levels on the way to it is none.
+        // (Opened on the edge of the Kurast Bazaar and Upper Kurast, "in after 0.7 s", and 10 s waited for town beside it, three monsters
+        // about; run3993 10:49:41-10:49:52, 24 December 2026.)
+        bool Here(MainPlayer p) => p.Area == from || (p.Area != AreaId.None && !p.Area.IsTown() && !from.IsTown());
+
         // Gone from the level: three reads in a row (one read with no player, or a flicker of the loading screen, said
         // the character was in with no click made, and the character stood 10 s under the High Council's fire waiting for town).
         async Task<bool> LeftAsync()
@@ -485,7 +490,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             {
                 if (read > 0)
                     await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Left", cancellationToken: cancellationToken).ConfigureAwait(false);
-                if (_reader.ReadMainPlayer() is { } p && p.Area == from && !_reader.ReadMenus().LoadingScreen)
+                if (_reader.ReadMainPlayer() is { } p && Here(p) && !_reader.ReadMenus().LoadingScreen)
                     return false;
             }
 
@@ -495,7 +500,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // The first sign of it, asked between two clicks: no click goes after it, into the town behind the loading screen.
         bool Leaving()
         {
-            if (_reader.ReadMainPlayer() is { } p && p.Area == from && !_reader.ReadMenus().LoadingScreen)
+            if (_reader.ReadMainPlayer() is { } p && Here(p) && !_reader.ReadMenus().LoadingScreen)
             {
                 if (goal is { } to && ((uint)p.Mode, (int)p.Position.DistanceTo(to)) is var now && now != seen && own.Count < 24)
                 {
@@ -515,7 +520,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             if (Leaving() && await LeftAsync().ConfigureAwait(false))
                 break;
             leaving = null;
-            if (_reader.ReadMainPlayer() is not { } me || me.Area != from)
+            if (_reader.ReadMainPlayer() is not { } me || !Here(me))
                 continue;
             if (_reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && me.Position.DistanceTo(o.Position) < reach
                         && (o.Owner.Length == 0 || o.Owner == me.Name) && (which is null || which(o)))
