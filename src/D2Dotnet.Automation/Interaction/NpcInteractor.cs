@@ -101,8 +101,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
     /// <summary>
-    /// Walks up to the NPC and talks to them: opens their dialog, lets any quest speech run for up to
-    /// <paramref name="speech"/> seconds, and closes it with Esc. False when the NPC is not in sight or the dialog did
+    /// Walks up to the NPC and talks to them: opens their dialog, clicks a quest speech away, or lets one its quest
+    /// waits for (<paramref name="speech"/> of 20 seconds or more) run, and closes the dialog with Esc. False when the NPC is not in sight or the dialog did
     /// not open.
     /// </summary>
     // (The task "talking to …": the speech's step ends with the talk, as the task closes: "listening to Jerhyn" stood on the
@@ -137,9 +137,12 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         await Steps.MarkAsync($"listening to {npc}", cancellationToken).ConfigureAwait(false);
         // (Until the speech's panel is gone, where it was seen; else for as long as asked, which caps it either way.)
         var seen = _reader.IsNpcSpeaking();
-        if (seen)
+        // (One no quest waits to have heard out is clicked away at once, below: listened to for its 4 to 6 s first, it was still running every time,
+        // and what quest it moved on had moved within 4 ms of that click, 12 of 16 talks; the other four moved none after the wait
+        // either. Drognan's, 6 s: run3985 09:20:17, 24 December 2026.)
+        if (seen && quests is not null)
             await _clock.UntilAsync(() => !_reader.IsNpcSpeaking(), TimeSpan.FromSeconds(speech), "TalkTo", cancellationToken).ConfigureAwait(false);
-        else
+        else if (!seen)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo", cancellationToken: cancellationToken).ConfigureAwait(false);
         // (But one that has to be heard out moves its quest on, and until that it is not over: Tyrael's after Duriel, cut at 25 s with
         // the text still coming, did not count; Meshif sailed for no one, and the way back to Tyrael took minutes. Kessra's run3816
@@ -150,7 +153,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
             Log($"{npc}'s speech heard on past {speech} s: {(moved ? "a quest moved on" : seen && !_reader.IsNpcSpeaking() ? "over, and no quest moved on" : $"no quest moved on in {LongestSpeech.TotalSeconds:F0} s")}.");
         }
 
-        // (One still running after the time it was given is clicked away, for their menu and out of it, and the quest it is about looked at only
+        // (One no quest waits to have heard out is clicked away, for their menu and out of it, and the quest it is about looked at only
         // then: Ormus's over the Gidbinn ran on past its 6 s, the quest read as not done with their ring already in the bag, and the character
         // went back to the jungle for a second Gidbinn; run3962 23:07:02, 23 December 2026.)
         if (quests is null && seen && _reader.IsNpcSpeaking())
@@ -159,7 +162,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
             await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
             var closed = Now();
             var on = await _clock.UntilAsync(() => Moved(before), MovesOnWithin, "TalkTo.MovesOn", cancellationToken).ConfigureAwait(false);
-            Log($"{npc}'s speech clicked away after its {speech} s: {(on ? $"a quest moved on, seen {(Now() - closed).TotalMilliseconds:F0} ms after" : "no quest moved on")}.");
+            Log($"{npc}'s speech clicked away: {(on ? $"a quest moved on, seen {(Now() - closed).TotalMilliseconds:F0} ms after" : "no quest moved on")}.");
             return true;
         }
 
@@ -352,7 +355,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
                 if (spoke && speechIsEnough)
                 {
-                    Log($"{npc}: the click began their speech; it is let run, not clicked through{Came(flagsCame)}.");
+                    Log($"{npc}: the click began their speech; it is not clicked again for the menu{Came(flagsCame)}.");
                     await Steps.MarkAsync($"listening to {npc}", cancellationToken).ConfigureAwait(false);
                     return true;
                 }

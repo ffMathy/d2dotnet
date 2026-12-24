@@ -813,13 +813,14 @@ public sealed partial class InteractionTests
             if (f.Clock.Time.GetUtcNow() - began > TimeSpan.FromSeconds(7))
                 f.Scene.Panels.Clear();
         };
-        Assert.True(await f.Npcs.TalkToAsync(MonsterId.Akara, 10));
+        Assert.True(await f.Npcs.TalkToAsync(MonsterId.Akara, 25));
         Assert.InRange((f.Clock.Time.GetUtcNow() - began).TotalSeconds, 7, 8);
     }
 
-    // (Ormus's over the Gidbinn, still running after its 6 s: the quest read before it was over, run3962 23:07:02.)
+    // (Ormus's over the Gidbinn: the quest read before the speech was over, run3962 23:07:02. Drognan's, listened to for 6 s first and its quest
+    // moved on as it was clicked away: run3985 09:20:17, 24 December 2026.)
     [Fact]
-    public async Task A_speech_still_running_after_its_time_is_clicked_away_and_its_quest_waited_for()
+    public async Task A_speech_nothing_waits_for_is_clicked_away_at_once_and_its_quest_waited_for()
     {
         var f = new Fixture();
         f.Movement.Area = AreaId.RogueEncampment;
@@ -829,14 +830,21 @@ public sealed partial class InteractionTests
         f.Navigation.OnClick = _ =>
         {
             if (f.Scene.Panels.Remove("ScrollSpeechPanel"))
+            {
                 f.Scene.Menus = f.Scene.Menus with { NpcInteract = true };
+                f.Scene.Quests[QuestId.Act2TaintedSun] = QuestStatus.RewardGranted;
+            }
             else
+            {
                 f.Scene.Panels.UnionWith(["NpcDialogPanel", "ScrollSpeechPanel"]);
+            }
+
             return true;
         };
         Assert.True(await f.Npcs.TalkToAsync(MonsterId.Akara, 6));
+        Assert.Contains(f.NpcLines.Lines, l => l.StartsWith("Akara's speech clicked away: a quest moved on", StringComparison.Ordinal));
         Assert.DoesNotContain("ScrollSpeechPanel", f.Scene.Panels);
-        Assert.InRange((f.Clock.Time.GetUtcNow() - began).TotalSeconds, 6, 14);
+        Assert.InRange((f.Clock.Time.GetUtcNow() - began).TotalSeconds, 0, 1);
     }
 
     [Fact]
@@ -848,7 +856,7 @@ public sealed partial class InteractionTests
         // (Standing still beside them with no menu after more than a second: their speech began.)
         f.Movement.Mode = 1;
         Assert.True(await f.Npcs.OpenDialogAsync(MonsterId.Akara, speechIsEnough: true));
-        Assert.Contains("Akara: the click began their speech; it is let run, not clicked through.", f.NpcLines.Lines);
+        Assert.Contains("Akara: the click began their speech; it is not clicked again for the menu.", f.NpcLines.Lines);
         Assert.Contains("listening to Akara", f.Reporter!.Told);
     }
 
