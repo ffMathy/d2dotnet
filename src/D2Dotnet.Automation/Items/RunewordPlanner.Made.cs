@@ -45,7 +45,7 @@ public sealed partial class RunewordPlanner
             + Math.Max(0, GearEvaluator.RequiredDexterity(item) - (player.GetStat(StatId.Dexterity) ?? 0)) <= GearEvaluator.PointsToCome(player, OutfitPlanner.LevelsAhead);
 
     // Whether the runeword already lies made for the same place, to be worn in a few levels: no runs for a second one until then.
-    // (Spirit made in a Long Sword, 7 points of Dexterity short, and off to the Countess four minutes later for an Amn and a second
+    // (Spirit made in a Long Sword, 7 points of Dexterity short, and off to the Countess six minutes later for an Amn and a second
     // Spirit in a Broad Sword; run4024 20:19:30 and 20:25:09, 24 December 2026.)
     private bool WaitsReady(RunewordPlan plan, Worn worn) =>
         worn.Soon.Any(m => m.Runeword == plan.Runeword && m.Slot == _gear.SlotOf(plan.Base) && (!m.TwoHanded || _gear.TakesBoth(worn.Player, plan.Base)));
