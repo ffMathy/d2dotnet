@@ -536,3 +536,6 @@ D2Dotnet.Automation.Combat.CasterMeleeGiveUp.Weapons.get -> D2Dotnet.Automation.
 D2Dotnet.Automation.Combat.CasterMeleeGiveUp.Weapons.init -> void
 D2Dotnet.Automation.Survival.SurvivalContextReader.Weapons.get -> D2Dotnet.Automation.Items.WeaponSkills?
 D2Dotnet.Automation.Survival.SurvivalContextReader.Weapons.init -> void
+D2Dotnet.Automation.Town.TownTripCheck.WayBackClosed.get -> System.Func<bool>?
+D2Dotnet.Automation.Town.TownTripCheck.WayBackClosed.init -> void
+D2Dotnet.Automation.Town.TownPortalService.WayBackClosedHere() -> bool

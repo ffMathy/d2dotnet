@@ -81,6 +81,7 @@ public static partial class AutomationServiceCollectionExtensions
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
             Selling = sp.Get<SellPolicy>(),
             Wishes = sp.Get<IWishList>(),
+            WayBackClosed = () => sp.Get<TownPortalService>().WayBackClosedHere(),
             BringBackMercenary = () => sp.Get<MercenaryService>().BringBackOnTheWay(),
         });
 

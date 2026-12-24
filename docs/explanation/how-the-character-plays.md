@@ -304,6 +304,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   the bag free for loot, keys and tomes; a weaker one is sold at the next visit.
 - **Event pieces in the stash**: the Pandemonium keys, organs, essences and token, the Standard of Heroes and the like
   (quest items of no quest, by the game's tables) go to the stash at the next visit, not carried in the bag.
+- **A trip to sell when it is quiet**: a find the bag has no room for is worth a trip to town, but not while a pack stands where the
+  portal would be: the character kills it first, and then goes, sells and comes back through the same portal.
 - **A quest item before any treasure**: with no room in the bag for a quest item (the Hellforge Hammer, Khalim's Flail),
   the character drops what costs least to lose right there, a unique or set item too, even one the character meant to wear, but never a
   runeword, a tome, the cube or another quest item. One the character already holds one of (a second Wirt's Leg) is left lying: the

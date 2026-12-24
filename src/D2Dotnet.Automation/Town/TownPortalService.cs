@@ -392,7 +392,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     {
         // (The Chaos Sanctuary, 2026-12-14 12:03:01: fled from ten at 61%, healed, back through the portal among the same ten, at
         // 38% three seconds later and out of the game, all of it to do again. Its waypoint is a level away.)
-        if ((_roles.Clearing() || _roles.WaypointNear(area)) && beset >= Crowd)
+        if (ClosedBy(area, beset))
         {
             _tracker.Forget();
             Log(_logger, $"{beset} monsters round their portal in {area}: not back through it, but over the ground, from the waypoint.");
@@ -403,10 +403,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _tracker.Remember(area);
     }
 
+    private bool ClosedBy(AreaId area, int beset) => beset >= Crowd && (_roles.Clearing() || _roles.WaypointNear(area));
+
+    /// <summary>Whether a portal opened here now would not be come back through: a pack that is a danger to the character stands round it.</summary>
+    public bool WayBackClosedHere() => Player() is var here && ClosedBy(here.Area, BesetAt(here.Position, told: false));
+
     // (None with an act boss there: they are worn down through the portal, and walks after them anyway. None either where the
     // fight with them is no danger to them: five monsters said to take 3 % of their life closed the Disused Reliquary to them, the
     // rest of their best area with it, 2026-12-14, 23:23:04.)
-    private int BesetAt(Point portal)
+    private int BesetAt(Point portal, bool told = true)
     {
         var near = _roles.Monsters.Enemies(portal, ClearToOpen).ToList();
         if (near.Count < Crowd || near.Exists(m => _options.AmbushBosses.Contains(m.Class)))
@@ -415,7 +420,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return near.Count;
         var met = threats.Assess(Player(), portal, near, ThreatStay.Fighting);
         var closed = met.IsDanger || met.MetAtOnce >= _options.PortalClosedFrom;
-        Log(_logger, $"{near.Count} round their portal would take {met.MetAtOnce:P0} of their life, all at them at once: {(closed ? "a danger to them" : "no danger to them")}.");
+        if (told)
+            Log(_logger, $"{near.Count} round their portal would take {met.MetAtOnce:P0} of their life, all at them at once: {(closed ? "a danger to them" : "no danger to them")}.");
         return closed ? near.Count : 0;
     }
 

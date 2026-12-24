@@ -101,6 +101,25 @@ public sealed partial class TownTripCheck
     /// <summary>What the character wants now: worth a trip that makes any room for it. Null: the bases, unique and set items alone.</summary>
     public IWishList? Wishes { get; init; }
 
+    /// <summary>Whether a portal opened here now would not be come back through (<see cref="TownPortalService.WayBackClosedHere"/>); null: never.</summary>
+    public Func<bool>? WayBackClosed { get; init; }
+
+    // The one the wait was last told for.
+    private UnitId? _waitsFor;
+
+    // Not while a pack would close the way back: the item lies where it is, and is asked for again once they are dead. (Ysmira's two trips
+    // out of the Pit to sell for a Bardiche, each with a pack round the portal: the item was lost with the portal, and the Pit walked anew from the
+    // waypoint; run3983 08:43:03 and 08:45:03, 24 December 2026. A quest's own item too.)
+    private bool WaitsForQuiet(Item item)
+    {
+        if (WayBackClosed?.Invoke() != true)
+            return false;
+        if (_waitsFor != item.Id)
+            Log(_logger, $"No room for the {item.Quality} {item.Class}: to town to sell once the monsters here are dead, they would close the way back.");
+        _waitsFor = item.Id;
+        return true;
+    }
+
     private readonly HashSet<UnitId> _leftFor = [];
 
     // What the character carries is worth the trip; for a runeword's base, a unique or a set item, anything that makes room for it is:
@@ -155,7 +174,7 @@ public sealed partial class TownTripCheck
         // (Not with only what the last trip left: nothing would be sold and no room made. Run 2629, farming gold, when no
         // five minutes are kept between the trips: to town and back again and again for one Magic Crossbow.)
         if (!_walk.Retreating && (Now() > _nextSellingTrip || _field.NoPotions) && _portals.ScrollsCarried() > 0
-            && CarriedIds().Any(id => !_keptAtLastTrip.Contains(id)) && Pays(item))
+            && CarriedIds().Any(id => !_keptAtLastTrip.Contains(id)) && !WaitsForQuiet(item) && Pays(item))
         {
             _nextSellingTrip = Now().AddMinutes(5);
             // To town to sell and straight back through the portal, picking up on where the character was (the old way, a town

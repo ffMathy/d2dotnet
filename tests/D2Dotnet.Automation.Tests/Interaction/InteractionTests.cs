@@ -241,6 +241,29 @@ public sealed partial class InteractionTests
 
     // ---- The town trips (TownTripCheck) ----
 
+    // (Ysmira out of the Pit for a Bardiche, a pack round the portal, twice: run3983 08:43:03 and 08:45:03, 24 December 2026.)
+    [Fact]
+    public async Task No_trip_to_sell_while_a_pack_would_close_the_way_back()
+    {
+        var f = new Fixture();
+        var ring = Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare);
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        f.Portals.Back = true;
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
+        var closed = true;
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
+        {
+            WayBackClosed = () => closed,
+        };
+        Assert.False(await trips.NoRoomForAsync(ring));
+        Assert.False(await trips.NoRoomForAsync(ring));
+        Assert.Empty(f.Portals.Calls);
+        Assert.Single(f.TripLines.Lines);
+        // (The pack dead: at once, no five minutes counted from the trip not made.)
+        closed = false;
+        Assert.True(await trips.NoRoomForAsync(ring));
+    }
+
     [Fact]
     public async Task A_valuable_find_with_no_room_goes_to_town_to_sell_and_back_once_in_five_minutes()
     {
