@@ -20,6 +20,13 @@ public sealed class SummonerPriority : IFightTactic
 
     private UnitId? _leftFor;
 
+    // The one a fight was last left for, until the next fight shows whether it was taken up; and those that were not, let be until then.
+    private (UnitId Id, int Rank)? _expected;
+    private readonly Dictionary<UnitId, DateTimeOffset> _passedBy = [];
+
+    // How long one not taken up is let be: a few fights, for it to come nearer or the character to stand elsewhere.
+    private static readonly TimeSpan LetBe = TimeSpan.FromSeconds(5);
+
     /// <summary>Asks <paramref name="monsters"/> for the summoners near them.</summary>
     /// <param name="monsters">The enemies near them, the summoners, the immune and the monster in the way.</param>
     /// <param name="blacklist">The summoners given up on.</param>
@@ -40,6 +47,9 @@ public sealed class SummonerPriority : IFightTactic
     // (Without it the character left six Doom Knights in 2 s, 0.2 s each with not a shot, for a curser the next pick passed over, and
     // stood among ten of them: 100 % to 55 %, out of the game, the Chaos Sanctuary, run3585 22:31:05-22:31:07.)
     public SummonersFirstSelector? Selector { get; init; }
+
+    /// <summary>What time it is.</summary>
+    public TimeProvider Time { get; init; } = TimeProvider.System;
 
     /// <summary>Where a blast of theirs is on its way down (null: nothing is known of any).</summary>
     public SkillCooldowns? Blasts { get; init; }
@@ -63,16 +73,30 @@ public sealed class SummonerPriority : IFightTactic
         // fought nothing at all while they hit them: three times driven out of the Flayer Jungle.
         // And one that makes the makers before what it made: an egg's fight is left for the sand maggot that lays them.
         var rank = _monsters.KillFirstRank(monster);
+        // (Whoever picks the next fight may not have the one left for on their list: a boss's guards do not hold one that curses from beyond them.
+        // 31 guards' fights in 11 s at Lord De Seis, 29 left for such a one with nothing cast, the mercenary dead and the character at 30 %;
+        // run4036 22:57:12-22:57:17, 24 December 2026. Not taken up, it is let be.)
+        if (_expected is { } expected)
+        {
+            _expected = null;
+            if (monster.Id != expected.Id && rank < expected.Rank)
+                _passedBy[expected.Id] = Time.GetUtcNow() + LetBe;
+        }
+
         var blows = _monsters.ExplodesOnDeath(monster);
         // (Nor a fight aside from a boss's: the boss is what the fight was asked for, and it goes back to that one.)
         if (!context.Session.AsideFromABoss && !(blows && monster.Position.DistanceTo(player.Position) <= SummonersFirstSelector.BlastComing) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange + MonsterQueries.SummonerReach).ToList() is var nearSummoners
-            && nearSummoners.Any(m => _monsters.KillFirstRank(m) > rank && Blasts?.SeenTo(m.Position) != true && Selector?.Waits(player, m) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
+            && nearSummoners.Where(m => _monsters.KillFirstRank(m) > rank && !(_passedBy.TryGetValue(m.Id, out var until) && until > Time.GetUtcNow()) && Blasts?.SeenTo(m.Position) != true && Selector?.Waits(player, m) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
                                       && !_blacklist.Hopeless(player, m)
                                       && (Reach?.Reaches(player, m, context.Grid)
                                           ?? (context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)
-                                              && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))))
+                                              && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null)))
+                .MaxBy(_monsters.KillFirstRank) is { } first)
+        {
+            _expected = (first.Id, _monsters.KillFirstRank(first));
             return TacticResult.End(rank == 0 && nearSummoners.All(m => _monsters.MakerRank(m) == 0) ? ForACurser : ForASummoner);
+        }
 
         // One that blows up as it dies is shot while it is still on its way: before anything that only shoots or strikes them.
         if (monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique) && !blows

@@ -37,6 +37,15 @@ public sealed partial class FightEngineTests
         // Come into reach while the character fights a Doom Knight: that fight ends for them.
         f.World.Monsters.AddRange([doom, other, knight]);
         Assert.Equal(TacticResult.End("left for one that curses them or whose aura is on them"), await new SummonerPriority(f.Monsters, f.Blacklist).TryAsync(f.Context(doom)));
+        // Not again and again for one the next pick passes by (31 fights in 11 s at Lord De Seis: run4036 22:57:12); once it was fought, it is.
+        var priority = new SummonerPriority(f.Monsters, f.Blacklist) { Time = f.Clock.Time };
+        Assert.Equal(TacticVerdict.End, (await priority.TryAsync(f.Context(doom))).Verdict);
+        Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(doom)));
+        Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(doom)));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(6));
+        Assert.Equal(TacticVerdict.End, (await priority.TryAsync(f.Context(doom))).Verdict);
+        Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(knight)));
+        Assert.Equal(TacticVerdict.End, (await priority.TryAsync(f.Context(doom))).Verdict);
         // Not their own fight for another Oblivion Knight.
         Assert.Equal(TacticResult.Pass, await new SummonerPriority(f.Monsters, f.Blacklist).TryAsync(f.Context(knight)));
     }
