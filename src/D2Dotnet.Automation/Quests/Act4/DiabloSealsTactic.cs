@@ -315,6 +315,11 @@ public sealed class DiabloSealsTactic : IBossTactic
         }
 
         Progress.MercenaryTrips++;
+        // (The town weighs a dead one by their last life, unless told that they are needed: two trips home in half a minute, "the mercenary
+        // stays dead for now: they lived less than 10 minutes" with 5,493 gold and 2,430 of their price, and the Vizier fought without
+        // them; run4002 13:30:50-13:31:43, 24 December 2026.)
+        if (bot.Acts.Mercenary is { } them)
+            them.NeededAgainstImmunes = true;
         throw new NeedTownException($"Only their mercenary can hurt {side.Name}, and they are not with them: to town for them.");
     }
 

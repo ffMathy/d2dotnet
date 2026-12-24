@@ -127,6 +127,9 @@ public sealed class ActQuestRoles
     /// <summary>What the field is played for (a level fought clear, not crossed); null: not said.</summary>
     public FieldMode? Field { get; init; }
 
+    /// <summary>What is known of their mercenary: told when a quest cannot do without them, so that the town brings them back (null: not told).</summary>
+    public D2Dotnet.Automation.Town.MercenaryState? Mercenary { get; init; }
+
     /// <summary>What is done of the Chaos Sanctuary in this game.</summary>
     public ChaosSanctuaryProgress Sanctuary { get; init; } = new();
 

@@ -502,6 +502,8 @@ public sealed partial class Act4QuestsTests
         {
             var need = await Assert.ThrowsAsync<NeedTownException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
             Assert.Equal("Only their mercenary can hurt the Grand Vizier of Chaos, and they are not with them: to town for them.", need.Message);
+            // (Or the town leaves them dead after a short life: run4002 13:30:51, 24 December 2026.)
+            Assert.True(bot.Mercenary.NeededAgainstImmunes);
         }
 
         Assert.DoesNotContain("UseObject DiabloSeal5", bot.Calls);
