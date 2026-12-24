@@ -96,14 +96,15 @@ public sealed class AreaClearer : INearbyFight
     // (Hell's Den of Evil, run2907 13:20-13:27: its fire immunes left alive at each pass, the level never cleared, the character went
     // back to Akara and in again eight times. Their mercenary kills them while the character stands clear; given up on when none of them
     // loses life for this long, or at all after the longest.)
+    // (True when one the character can hurt came meanwhile: that is fought, not waited beside.)
     private const int RaiserBeside = 5;
     private static readonly TimeSpan MercenaryStalls = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan MercenaryLongest = TimeSpan.FromSeconds(60);
 
-    private async Task LeaveImmunesToOwnMercenary(int range, Func<Monster, bool>? worth, CancellationToken cancellationToken)
+    private async Task<bool> LeaveImmunesToOwnMercenary(int range, Func<Monster, bool>? worth, HashSet<UnitId> skipped, CancellationToken cancellationToken)
     {
         if (Clock is not { } clock || Mercenary is not { MercenaryDead: not true } || _player.Player().Area.IsTown())
-            return;
+            return false;
         // (Only those within reach as their own fights judge it (ThreatTracker.InReach): their mercenary keeps by them and goes no
         // further round a wall than the character would. Run2943 21:17:48-21:17:57, the Tower Cellar: the Countess, immune to both
         // their elements in Hell, 38 off but round a wall; 8 s of "keeping clear" while they never came near them.)
@@ -114,7 +115,11 @@ public sealed class AreaClearer : INearbyFight
                 && ThreatTracker.InReach(_grid.GridHere(), _player.Player().Position, m.Position, RangedPositioning.MissileHalfWidth)).ToList();
         var left = Left();
         if (left.Count == 0)
-            return;
+            return false;
+        // (Those about already were not to be fought: the search before this found no fight among them.)
+        List<Monster> Hurt() => _monsters.Enemies(_player.Player().Position, range).Where(m => !_monsters.IsImmune(_player.Player(), m) && !skipped.Contains(m.Id) && !_blacklist.GivenUp(m.Id)
+            && !_blacklist.Hopeless(_player.Player(), m) && worth?.Invoke(m) != false && ThreatTracker.InReach(_grid.GridHere(), _player.Player().Position, m.Position, RangedPositioning.MissileHalfWidth)).ToList();
+        var about = Hurt().Select(m => m.Id).ToHashSet();
         var started = clock.Time.GetUtcNow();
         var progress = started;
         var life = left.Sum(m => m.LifePercent);
@@ -124,6 +129,21 @@ public sealed class AreaClearer : INearbyFight
         {
             // (A mark a round: the wait for them is ended between two looks, as any other step.)
             await Steps.MarkAsync("keeping clear while their mercenary kills the monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
+            if (Hurt().FirstOrDefault(m => !about.Contains(m.Id)) is { } came)
+            {
+                CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"{came.Class} came, which their skills hurt: fighting it; {left.Count} immune to them left to their mercenary meanwhile.");
+                return true;
+            }
+
+            if (await ShareTheirLifeAsync(left, cancellationToken).ConfigureAwait(false))
+            {
+                // (Theirs is progress too: what is left of them is less for their mercenary.)
+                progress = clock.Time.GetUtcNow();
+                left = Left();
+                life = left.Sum(m => m.LifePercent);
+                continue;
+            }
+
             // The one that raises or makes the others first, as in their own fights (KillFirstRank): their mercenary goes for what
             // is by them, so the character stands by it. (Hell's Den of Evil, run2911 13:41-13:43: fire-immune Fallen Shamans raised the
             // Fallen their mercenary had killed, the character kept clear of all alike, and the Den was never emptied.)
@@ -168,7 +188,39 @@ public sealed class AreaClearer : INearbyFight
         CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, left.Count == 0
             ? $"Their mercenary killed the monsters immune to their skills in {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s."
             : $"Their mercenary did not get them: {left.Count} immune to their skills left after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s ({string.Join(", ", left.Select(m => $"{m.Class} {_player.Player().Position.DistanceTo(m.Position):0} from them, life {m.LifePercent}%"))}).");
+        return false;
     }
+
+    /// <summary>The skill of theirs that takes a share of the life round them (Static Field), used on what else none of their skills hurts; null: not used so.</summary>
+    public LifeShare? Share { get; init; }
+
+    // What is immune to every attack of theirs, a skill that takes a share of life still takes down to the difficulty's floor: the character goes up to
+    // the nearest that stands alone, and casts. (Radament's Lair: six Burning Dead mages, no resistance to lightning, left to the mercenary
+    // for 60 s with the character's mana full, two of them alive after it; run4019 19:10:40-19:11:40, 24 December 2026.)
+    private async Task<bool> ShareTheirLifeAsync(List<Monster> left, CancellationToken cancellationToken)
+    {
+        var player = _player.Player();
+        if (Share is not { } share || player.LifePercent < HalfTheirLife)
+            return false;
+        foreach (var immune in left.OrderBy(m => player.Position.DistanceTo(m.Position)))
+        {
+            if (share.ReachFor(player, immune) is not { } reach || _monsters.Crowding(immune.Position, immune.Id).Count > 0)
+                continue;
+            if (player.Position.DistanceTo(immune.Position) <= reach)
+                return await share.CastAsync(player, cancellationToken).ConfigureAwait(false);
+            if (Movement is not { } movement || _grid.GridHere().NearestWalkable(Toward(immune.Position, player.Position, Math.Max(1, reach - 1)), 1) is not { } beside)
+                continue;
+            await Steps.MarkAsync($"up to the {immune.Class} their other skills cannot hurt", cancellationToken).ConfigureAwait(false);
+            await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(beside) { CastTo = beside, Quick = true }, cancellationToken).ConfigureAwait(false);
+            return _player.Player() is var now && now.Position.DistanceTo(immune.Position) <= reach
+                && await share.CastAsync(now, cancellationToken).ConfigureAwait(false);
+        }
+
+        return false;
+    }
+
+    // Under this share of their own life the character does not go up to one.
+    private const int HalfTheirLife = 50;
 
     // The point <paramref name="off"/> from <paramref name="from"/> on the way to <paramref name="to"/>.
     private static Point Toward(Point from, Point to, int off)
@@ -306,8 +358,8 @@ public sealed class AreaClearer : INearbyFight
                     && Mercenary is { MercenaryDead: true } && BringBack?.Invoke() is { } why)
                     throw new NeedTownException($"{why}; none of their skills hurts what is in the way");
                 // And left to their mercenary to kill, not walked away from (a level to clear is never cleared so).
-                await LeaveImmunesToOwnMercenary(range, worth, cancellationToken).ConfigureAwait(false);
-
+                if (await LeaveImmunesToOwnMercenary(range, worth, skipped, cancellationToken).ConfigureAwait(false))
+                    continue;
                 return;
             }
 

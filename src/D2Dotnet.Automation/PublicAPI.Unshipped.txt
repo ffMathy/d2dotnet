@@ -616,3 +616,5 @@ D2Dotnet.Automation.Persistence.FarmRounds
 D2Dotnet.Automation.Persistence.FarmRounds.FarmRounds(D2Dotnet.Automation.Persistence.DataFolder! folder, System.Func<(string! Character, D2Dotnet.Difficulty Difficulty)?>! who) -> void
 D2Dotnet.Automation.Persistence.FarmRounds.Keep(string! name, int runsLeft, System.DateTimeOffset nextRound) -> void
 D2Dotnet.Automation.Persistence.FarmRounds.Of(string! name) -> (int RunsLeft, System.DateTimeOffset NextRound)?
+D2Dotnet.Automation.Combat.AreaClearer.Share.get -> D2Dotnet.Automation.Combat.LifeShare?
+D2Dotnet.Automation.Combat.AreaClearer.Share.init -> void
