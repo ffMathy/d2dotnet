@@ -119,8 +119,13 @@ public sealed class HopRestTests
     }
 
     [Theory]
-    [InlineData(99, 100, 24, 40, true)] // three hops and the reserve are 112, more than the character has: full is enough
-    [InlineData(100, 100, 24, 40, false)]
+    [InlineData(95, 111, 24, 42, false)] // three hops and the reserve are 114, more than the character has: no potion at 85%
+    [InlineData(66, 111, 24, 42, true)]
+    [InlineData(67, 111, 24, 42, false)]
+    [InlineData(63, 100, 24, 40, true)] // never short of the hop itself with its reserve
+    [InlineData(64, 100, 24, 40, false)]
+    [InlineData(59, 60, 24, 40, true)] // a pool that cannot hold even that: full is enough
+    [InlineData(60, 60, 24, 40, false)]
     [InlineData(111, 200, 24, 40, true)]
     public void No_more_mana_is_waited_for_than_the_character_can_have(double mana, double most, double cost, double reserve, bool wanted) =>
         Assert.Equal(wanted, HopRest.Wanted(100, mana, cost, reserve, most));

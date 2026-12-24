@@ -206,6 +206,8 @@ when the monsters are no danger to the character.
 - **Potions before a boss**: before going down to Duriel, or beside one of Diablo's seals that calls a boss, a character with too few
   healing potions left fetches more in town first, a melee build with a column more than a caster. Back through the portal beside a boss
   alone, a melee build strikes at once, where the others get clear first.
+- **Mana on the way**: from Nightmare on, a character travelling by teleport hops on with the mana for this hop and a fight where it lands.
+  Short of it, one potion is drunk and the trip goes on while it works: a mana potion stops the moment the mana is full.
 - **Mana before a boss**: a build that lives on mana fills up before going down to Duriel, or beside one of Diablo's seals that calls a boss, once all
   about it are dead; with
   less than half of it and no mana potion left, it fetches more in town first. One that fights from afar also does with mana, in its pool and its

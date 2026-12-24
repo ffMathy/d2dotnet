@@ -113,9 +113,19 @@ public sealed partial class HopRest : IHopRest
     /// <param name="mana">Their mana, in points.</param>
     /// <param name="hopCost">What a hop costs, in points.</param>
     /// <param name="reserve">The mana no hop is cast with: kept for the fight.</param>
-    /// <param name="most">Their mana when full, in points: no more than that is waited for.</param>
+    /// <param name="most">
+    /// Their mana when full, in points: no more than six tenths of it is waited for, unless the hop itself with
+    /// its reserve needs more.
+    /// </param>
+    // (A mana potion works until the mana is full and no longer: with 111 mana, three hops of 24 and the 42 kept for the fight
+    // were more than all of it, so a potion was drunk at 85% before every hop, 16 of its 300 points taken; fourteen went on the
+    // way to the Countess and none was left for the fight there, run4013 17:59-18:01, 24 December 2026. Drunk lower, and hopped
+    // on with while it works, one lasts for its whole five seconds of hops.)
     public static bool Wanted(int life, double mana, double hopCost, double reserve, double most = double.PositiveInfinity) =>
-        life < LifeToHopOn || mana < Math.Min(reserve + 3 * hopCost, most);
+        life < LifeToHopOn || mana < Math.Min(Math.Min(reserve + 3 * hopCost, Math.Max(reserve + hopCost, most * ShareOfASmallPool)), most);
+
+    // The share of all their mana that is enough to hop on with when three hops and the reserve are more than that.
+    private const double ShareOfASmallPool = 0.6;
 
     /// <inheritdoc/>
     public Task CheckAsync(CancellationToken cancellationToken = default) => _upkeep.DrinkIfNeededAsync(_player(), cancellationToken);
