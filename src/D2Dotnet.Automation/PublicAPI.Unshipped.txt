@@ -561,3 +561,4 @@ D2Dotnet.Automation.Navigation.Walker.HopIsDear.init -> void
 static D2Dotnet.Automation.Navigation.Walker.KeepsManaToFight(bool clearing, int? manaPercent, bool dear = false) -> bool
 D2Dotnet.Automation.Combat.HazardService.HopIsDear.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
 D2Dotnet.Automation.Combat.HazardService.HopIsDear.init -> void
+static D2Dotnet.Automation.Navigation.Walker.EndsOnFoot(bool dear, bool farming, D2Dotnet.Point at, D2Dotnet.Point target, int hop) -> bool

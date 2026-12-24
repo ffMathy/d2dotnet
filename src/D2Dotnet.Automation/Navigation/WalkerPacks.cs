@@ -145,6 +145,16 @@ public sealed partial class Walker
     public static bool TripEnds(Point landing, Point target, int hop) => landing.DistanceTo(target) <= hop * 1.5;
 
     /// <summary>
+    /// True when the rest of the trip is run: a hop is dear for the character and the target within three hops. What waits there comes into
+    /// sight a few at a time, and the character meets it with the mana of the hops. Not while gold farming, which passes the monsters by.
+    /// </summary>
+    // (The last hop to the Chaos Sanctuary's third seal, from one monster in sight to a dozen about them: the mercenary dead 4 s later, the
+    // character driven out after 20; run3997 12:04:17, 24 December 2026. Three, as one across the open went 29 steps, not a hop's 18: a hop
+    // from farther off lands no nearer than some 25, from where what stands there is seen.)
+    public static bool EndsOnFoot(bool dear, bool farming, Point at, Point target, int hop) =>
+        dear && !farming && at.DistanceTo(target) <= 3 * hop;
+
+    /// <summary>
     /// How near a landing the monsters are a pack to fight before the hop: 8 on the way past them, 16 where the trip ends.
     /// (The Chaos Sanctuary's steps, run 2669: "round the 26 monsters in sight", landed 12 from fifteen of them, and that was
     /// where the character was going: cursed, 39% life and out of the game 3 s later.)

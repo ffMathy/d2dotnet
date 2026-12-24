@@ -146,8 +146,8 @@ public sealed partial class Walker : IWalker
         // drunk for teleporting.)
         // (Gold farming keeps half of their mana for the fights: there every potion is paid for out of what is earned, and a
         // blink past the monsters earns nothing. Eight hops to the first room of Tal Rasha's Tomb left them one Meteor.)
-        !_walkState.Retreating && !KeepsManaToFight((_fieldMode?.NoPotions == true || Clearing) && Current?.Crossing != true, me.ManaPercent,
-            Current?.Crossing != true && HopIsDear?.Invoke(me, Hopper().Skill) == true) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me))
+        !_walkState.Retreating && !KeepsManaToFight((_fieldMode?.NoPotions == true || Clearing) && Current?.Crossing != true, me.ManaPercent, HopDear(me))
+        && !(Current is { } on && EndsOnFoot(HopDear(me), _fieldMode?.NoPotions == true, me.Position, on.Target, TeleportHop)) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me))
         // (Clearing a farming spot, what is within reach is fought, not hopped past: its gold and items are what the character came
         // for. Run 2627, the Sewers: seven hops and two chests among five Burning Dead with not a shot fired, 100% life to
         // 18% in 5 s.)
@@ -155,6 +155,9 @@ public sealed partial class Walker : IWalker
         // Travincal: 58 rooms in 80 s, hopping past everything, 2 kills, every mana potion gone; "driven out" at 4% mana.)
         && !FightsBeforeHopping(_fieldMode?.NoPotions == true || Clearing, _walkState.Travelling, Enemies(me.Position, ThreatTracker.FightRange)
             .Any(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m) && !PassesBy(me, m) && _threats.CanReach(me, m)));
+
+    // A hop is dear for the character, and none of a way over a wall or the lava, which is hopped to its end.
+    private bool HopDear(MainPlayer me) => Current?.Crossing != true && HopIsDear?.Invoke(me, Hopper().Skill) == true;
 
     // The ways round packs looked for on one walk at most (each search takes up to 0.3 s).
     private const int MostRoundPacks = 8;

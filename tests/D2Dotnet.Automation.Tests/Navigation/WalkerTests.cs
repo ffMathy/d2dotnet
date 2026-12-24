@@ -199,6 +199,15 @@ public sealed class WalkerTests
         Assert.Equal(8, Walker.PackWithin(tripEnds: false));
     }
 
+    [Theory]
+    [InlineData(true, false, 5184, true)]
+    [InlineData(true, false, 5194, true)] // the hop that landed them in a dozen
+    [InlineData(true, false, 5215, false)] // farther off: a hop still
+    [InlineData(true, true, 5184, false)] // gold farming
+    [InlineData(false, false, 5184, false)] // the mana to spare
+    public void The_last_stretch_is_run_while_a_hop_is_dear(bool dear, bool farming, int y, bool runs) =>
+        Assert.Equal(runs, Walker.EndsOnFoot(dear, farming, new Point(7789, y), new Point(7815, 5155), 18));
+
     [Fact]
     public void A_hop_that_leaves_their_farther_on_foot_is_the_start_of_a_crossing_until_the_character_is_over()
     {
