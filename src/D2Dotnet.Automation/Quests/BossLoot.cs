@@ -140,7 +140,7 @@ public sealed class BossLoot(QuestServices services)
         var left = lay.Count - taken.Count;
         var things = taken.Count == 1 ? "1 thing" : $"{taken.Count} things";
         Log($"Looted {drop.From}: " + (lay.Count == 0 ? "nothing lay there."
-            : taken.Count == 0 ? $"nothing worth taking among the {left} lying there."
+            : taken.Count == 0 ? $"nothing worth taking among the {left} lying there ({string.Join(", ", lay.Select(Named))})."
             : $"{things} taken ({string.Join(", ", taken.Select(Named))}), {left} left{(left > 0 ? $" ({string.Join(", ", lay.Where(i => !carried.Contains(i.Id)).Select(Named))})" : "")}."));
         Owed.Settle();
     }

@@ -73,6 +73,7 @@ public sealed class EveOfDestruction : QuestActivity
             && !bot.ReadMonsters().Any(m => m.Class == MonsterId.BaalCrab && m.LifePercent > 0))
         {
             q.Log("Eve of Destruction: Baal is dead; waiting in the chamber while the worldstone breaks, for the quest to be counted.");
+            await bot.Steps.MarkAsync("waiting for the Worldstone to break", cancellationToken).ConfigureAwait(false);
             await bot.Clock.UntilAsync(() => IsDone(q.Context) || bot.ReadMonsters().Any(m => m.Class == MonsterId.Tyrael3), WorldstoneBreaks,
                 "Eve.WorldstoneBreaks", cancellationToken).ConfigureAwait(false);
             await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
