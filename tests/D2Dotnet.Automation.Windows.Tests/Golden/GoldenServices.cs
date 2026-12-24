@@ -79,7 +79,10 @@ internal sealed partial class GoldenServices
     /// <paramref name="game"/>, validated as the GoalHost validates its own.
     /// </summary>
     public static ServiceProvider For(GameReader reader, IGameInput input, GameWindow window, GameInstall game) =>
-        Registrations(reader, input, window, game).BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        // (No host is started here, so no command has a handler: the bag laid out anew for a find moves nothing, as no click does in a replay.)
+        Registrations(reader, input, window, game)
+            .AddSingleton<Wolverine.IMessageBus>(RecordingBus.Of(command => _ = command as Automation.Items.MakeRoom ?? throw new InvalidOperationException($"No handler for {command} in a replay.")))
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 
     /// <summary>What <see cref="For"/> builds the provider of.</summary>
     public static IServiceCollection Registrations(GameReader reader, IGameInput input, GameWindow window, GameInstall game) =>
