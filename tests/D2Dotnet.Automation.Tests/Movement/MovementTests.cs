@@ -25,6 +25,14 @@ public sealed class MovementTests
 
     // ---- Options ----
 
+    // (Cast at the last landing of a broken path, 106 off up the screen; run4008 14:58:48, 24 December 2026.)
+    [Theory]
+    [InlineData(-28, -28, true)]
+    [InlineData(-88, -60, false)]
+    [InlineData(-64, -52, false)]
+    public void A_landing_farther_than_a_cast_goes_is_out_of_reach_up_the_screen_too(int dx, int dy, bool reaches) =>
+        Assert.Equal(reaches, Planner().Planner.CanTeleportBy(dx, dy, halfWidth: 640));
+
     [Fact]
     public void The_options_are_the_bots_numbers()
     {
@@ -939,8 +947,8 @@ public sealed class MovementTests
     public async Task An_escape_is_fleeing()
     {
         var (movement, teleport, _) = Movement(teleportUsable: true);
-        Assert.True(await movement.EscapeAsync(new Point(101, 100)));
-        Assert.Equal(["101,100 True"], teleport.Moves);
+        Assert.True(await movement.EscapeAsync(new Point(110, 100)));
+        Assert.Equal(["110,100 True"], teleport.Moves);
     }
 
     [Fact]
@@ -1021,6 +1029,17 @@ public sealed class MovementTests
         Assert.Equal(MobilityKind.Blink, await movement.MoveAsync(new MoveRequest(new Point(108, 100)) { CastTo = new Point(115, 100), OnFootFirst = true, Quick = true, Straight = true }));
         Assert.Equal(["115,100 False"], teleport.Moves);
         Assert.Equal(2, walk.Moves.Count);
+    }
+
+    // (Walked to within a step of a clear shot and teleported to it all the same; run4004 14:13:12, 24 December 2026.)
+    [Fact]
+    public async Task No_teleport_is_cast_at_the_ground_the_character_stands_on()
+    {
+        var (movement, teleport, walk) = Movement(teleportUsable: true);
+        walk.Moving = false;
+        Assert.Equal(MobilityKind.Walk, await movement.MoveAsync(new MoveRequest(new Point(101, 100)) { OnFootFirst = true, Quick = true, Straight = true }));
+        Assert.Null(await movement.MoveAsync(new MoveRequest(new Point(100, 100)) { Only = MobilityKind.Blink }));
+        Assert.Empty(teleport.Moves);
     }
 
     [Fact]

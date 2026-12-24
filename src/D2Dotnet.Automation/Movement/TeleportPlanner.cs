@@ -106,7 +106,7 @@ public sealed partial class TeleportPlanner
 
     /// <summary>
     /// True when a cast reaches a spot <paramref name="dx"/>, <paramref name="dy"/> subtiles from them: within
-    /// <see cref="TeleportOptions.Across"/> across the screen, and not over the bottom panel.
+    /// <see cref="TeleportOptions.Across"/> across the screen, no farther than a cast goes, and not over the bottom panel.
     /// </summary>
     /// <param name="dx">Subtiles east.</param>
     /// <param name="dy">Subtiles south.</param>
@@ -115,6 +115,11 @@ public sealed partial class TeleportPlanner
     {
         var across = Math.Abs(dx - dy);
         if (across > _options.Across)
+            return false;
+        // Nor farther than a cast goes, up the screen too, where nothing else bounds it: a planned hop from a few steps off its start is
+        // still in reach (45 to 52 landed, 54 did not). (Knocked off a path of seven hops, the character cast at the last of them, 106
+        // off, twice, the click off the screen: 1.7 s for nothing; run4008 14:58:48, 24 December 2026. 10 of 18 failed hops in five runs.)
+        if (Math.Sqrt((double)dx * dx + (double)dy * dy) > _options.Reach + _options.AtLandingWithin)
             return false;
         // In reference pixels (720 high) from them: a subtile is 19.8 across and 9.9 down.
         var down = (dx + dy) * 9.9;

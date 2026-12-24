@@ -101,6 +101,16 @@ public sealed class DefaultMovement : IMovement
             // can be used is asked when it comes to it, as the copies asked CanCast only after the walk had failed.)
             if (tried)
                 context = context with { Player = _player.Player() };
+            // Nothing is cast at the ground they stand on, or a step beside it: there on foot when a walk went before, else that step is the
+            // walk's. (Walked to within a step of a clear shot, which counted as not there, and teleported to it: 0 or 1 off in 4 of 18 failed
+            // hops, each a cast's mana and a third of a second; run4004 14:13:12, run4006 14:27:58, run4008 15:00:09, 24 December 2026.)
+            if (mobility.Kind != MobilityKind.Walk && context.Player.Position.DistanceTo(request.TargetFor(mobility)) < BesideIt)
+            {
+                if (tried)
+                    return MobilityKind.Walk;
+                continue;
+            }
+
             if (!mobility.CanUse(context))
                 continue;
             tried = true;
@@ -114,6 +124,9 @@ public sealed class DefaultMovement : IMovement
 
         return null;
     }
+
+    // Nearer than this a spot is stood on.
+    private const int BesideIt = 2;
 
     /// <summary>The mobilities that can be used to <paramref name="to"/>, best first.</summary>
     public IReadOnlyList<IMobility> Usable(MoveContext context, Point to) =>
