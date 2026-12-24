@@ -202,8 +202,11 @@ public sealed class AreaClearer : INearbyFight
 
     private async Task<bool> GetClearOfImmunesAsync(MainPlayer player, Func<Monster, bool>? worth, CancellationToken cancellationToken)
     {
+        // (Only of those worth a stop: on the way somewhere with the mana to hop on, the next hop takes the character past them. Radament's
+        // Lair, its Burning Dead mages immune to fire: a hop on, a hop back to get clear, and on again, until the mana was out and the
+        // character stood among fourteen, driven out three times; run4015 18:36:30-18:36:59 and 18:38:53-18:39:12, 24 December 2026.)
         if (Movement is not { } movement || player.Area.IsTown()
-            || !_monsters.Enemies(player.Position, ImmuneClose).Any(m => _monsters.IsImmune(player, m)))
+            || !_monsters.Enemies(player.Position, ImmuneClose).Any(m => _monsters.IsImmune(player, m) && worth?.Invoke(m) != false))
             return false;
         // (Said only with such a one near: the panel said it over Fetishes a Fire Ball had just killed, each time a fight was over.)
         await Steps.MarkAsync("getting clear of monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);

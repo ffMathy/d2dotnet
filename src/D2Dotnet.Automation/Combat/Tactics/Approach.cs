@@ -89,6 +89,12 @@ public sealed class Approach : IFightTactic
     /// <summary>What picks the next monster: one it passes over for now is not left for (null: not asked).</summary>
     public SummonersFirstSelector? Selector { get; init; }
 
+    /// <summary>
+    /// How far their shots fly: one the way closer to leads into a crowd is shot at from where the character stands when a shot flies that far
+    /// past nothing. Null: it is given up.
+    /// </summary>
+    public CastReach? Shots { get; init; }
+
     // From so near the spot to stand on is walked to straight, in subtiles.
     private const double StraightToTheSpot = 10;
 
@@ -184,6 +190,17 @@ public sealed class Approach : IFightTactic
                     session.SpotTried = true;
                     Log($"Closer to {name}: {others.Count} monsters by where the way leads ({closer}); to {spot} instead, {spot.DistanceTo(monster.Position):F0} from it and clear of them.");
                     return TacticResult.Handled;
+                }
+
+                // Nor given up while a shot flies there: the build's range is where an aim is still on the screen, and a Fire Ball goes on
+                // past it. (Radament 22 off, one Burning Dead by the way to them: "no shot" twice with full life, then a fight with the
+                // Burning Dead round Radament that emptied the belt; run4014 18:34:01, 24 December 2026.)
+                if (Shots is { } shots && player.Position.DistanceTo(monster.Position) is var away && shots.Flight(player, monster) >= away
+                    && grid.IsLineClear(player.Position, monster.Position, RangedPositioning.MissileHalfWidth)
+                    && MonsterQueries.InTheWay(player.Position, monster, _monsters.Enemies(player.Position, (int)away + 5)) is null)
+                {
+                    Log($"Not closer to {name}, {others.Count} monsters by where the way leads: shooting from here, {away:F0} off, as far as it flies.");
+                    return TacticResult.Pass;
                 }
 
                 Log($"Closer to {name}: {others.Count} monsters by where the way leads ({closer}), {others.Count(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique)} of them unique or champion; not walking into them.");

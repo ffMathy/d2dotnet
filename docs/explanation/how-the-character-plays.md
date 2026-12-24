@@ -94,7 +94,8 @@ level 30, from a wand on their weapon swap: it breaks an immunity just over 100)
 element kept for them (a fire Druid's Arctic Blast, held on them as a stream) fights them with that. The rest are left to their mercenary: the character comes up near enough for them to fight them (they
 follows them) and keeps clear of their reach. Only those the character could reach count: one round a wall, which they would not go
 to either, is not waited for, nor held as a pack to fight where their next hop lands. When the mercenary does not get them within
-seconds they are left behind for a minute, not waited for again. A boss immune to all their skills whom their mercenary
+seconds they are left behind for a minute, not waited for again. On the way somewhere with the mana to
+teleport on, the character hops past them instead. A boss immune to all their skills whom their mercenary
 cannot kill (the mercenary dies, or takes nothing off it) is left with the game: a new game rolls the boss's modifiers anew. Whatever the character waits for, the mercenary included, the character keeps giving
 the mercenary potions from the belt when the mercenary's life falls: the mercenary is looked after at every wait, not only while the character fights or walks.
 The last healing potions of the belt are kept for the character, unless the bag holds more to refill it with, or a rejuvenation

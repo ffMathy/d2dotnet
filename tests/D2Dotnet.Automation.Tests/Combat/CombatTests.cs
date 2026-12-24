@@ -455,6 +455,9 @@ public sealed partial class CombatTests
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(5));
         var town = await Assert.ThrowsAsync<NeedTownException>(() => clearer.FightNearbyAsync(20));
         Assert.Contains("their mercenary is dead", town.Message, StringComparison.Ordinal);
+        // Not worth a stop, the character on the way past them: no hop back to get clear of them. (Radament's Lair, run4015, 24 December 2026.)
+        await clearer.FightNearbyAsync(20, _ => false);
+        Assert.Equal(1, asked);
         // Not to be brought back (no gold, or fetched lately): on without them.
         var poor = Clearer(dead: true, null);
         await poor.FightNearbyAsync(20);

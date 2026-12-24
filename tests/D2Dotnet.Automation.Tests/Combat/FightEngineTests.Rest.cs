@@ -128,6 +128,23 @@ public sealed partial class FightEngineTests
         Assert.NotEqual(TacticResult.Pass, await tactic.TryAsync(f.Context(far, reach: 4)));
     }
 
+    // (Radament 22 off, a Burning Dead by the way to them, "no shot": run4014 18:34:01, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task One_the_way_to_leads_into_a_crowd_is_shot_at_from_afar_when_the_shot_flies_that_far(bool shot)
+    {
+        var f = new Fixture();
+        f.Movement.Blink = false;
+        var shots = new CastReach(CharacterProfileProvider.Default, () => GoldenGame.Install!.Data.SkillTraits, () => new KeptAttack());
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Shots = shot ? shots : null };
+        var at = f.Roles.Character.Position;
+        var target = Foe(1, new Point(at.X + 22, at.Y));
+        // (Beside the way, not on the line of the shot; out of their range of 5 here.)
+        f.World.Monsters.AddRange([target, Foe(2, new Point(at.X + 6, at.Y + 3)), Foe(3, new Point(at.X + 7, at.Y - 3))]);
+        Assert.Equal(shot ? TacticResult.Pass : TacticResult.End("no shot"), await tactic.TryAsync(f.Context(target, reach: 5)));
+    }
+
     // (Diablo's Bone Prison: run3877 22:03:18, 22 December 2026.)
     [Fact]
     public async Task Shut_in_by_a_bone_prison_its_nearest_piece_is_broken_and_none_of_it_is_an_enemy()

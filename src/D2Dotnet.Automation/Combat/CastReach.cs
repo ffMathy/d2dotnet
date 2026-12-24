@@ -61,6 +61,16 @@ public sealed class CastReach
             : style.SwingsWithoutSkills(Difficulty?.Invoke()) ? Math.Min(Least, cap) : cap;
     }
 
+    /// <summary>
+    /// How far the missile of the skill the character would use on <paramref name="target"/> flies, whatever their build's range: 0 when it
+    /// has none (it comes down where it is aimed, and an aim that far is off the screen).
+    /// </summary>
+    /// <param name="player">The character.</param>
+    /// <param name="target">What the character casts at.</param>
+    internal double Flight(MainPlayer player, Monster target) =>
+        _attack()?.Choose(player, target) is { } skill && _traits().Find(skill) is { MissileVelocity: > 0 and var velocity, MissileFrames: > 0 and var frames }
+            ? FlightOf(velocity, frames) : 0;
+
     /// <summary>What stops a missile that runs along the ground: walls, and whatever cannot be walked on.</summary>
     internal const ushort GroundBlocks = CollisionMap.BlockPlayer | CollisionMap.MissileBarrier;
 
