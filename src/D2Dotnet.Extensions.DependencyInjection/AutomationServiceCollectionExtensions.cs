@@ -145,6 +145,7 @@ public static partial class AutomationServiceCollectionExtensions
             kind => sp.GetRequiredService<MonsterStrength>().Of(kind, Difficulty.Normal, 0, MonsterType.Normal)?.Reach == MonsterStrength.ShotReach));
         services.TryAddSingleton(sp => new PlayingCharacter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<CachedGameState>()));
         services.TryAddSingleton(sp => new FoughtPlaces(sp.GetRequiredService<DataFolder>(), () => WhoPlays(sp)));
+        services.TryAddSingleton(sp => new FarmRounds(sp.GetRequiredService<DataFolder>(), () => WhoPlays(sp)));
 
         // The goal's next activity, the first not done with an open request for gold put first, and what every activity of a
         // run shares (stage 69, step 20: were made by the SampleBot's QuestRunner).

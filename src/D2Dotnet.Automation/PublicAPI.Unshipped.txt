@@ -610,3 +610,9 @@ D2Dotnet.Automation.Quests.ActQuestRoles.BringBackMercenary.init -> void
 D2Dotnet.Automation.Quests.QuestServices.StockUpFor(string! boss, System.TimeSpan every) -> void
 D2Dotnet.Automation.Combat.Approach.Shots.get -> D2Dotnet.Automation.Combat.CastReach?
 D2Dotnet.Automation.Combat.Approach.Shots.init -> void
+D2Dotnet.Automation.Farming.BossRun.Rounds.get -> D2Dotnet.Automation.Persistence.FarmRounds?
+D2Dotnet.Automation.Farming.BossRun.Rounds.init -> void
+D2Dotnet.Automation.Persistence.FarmRounds
+D2Dotnet.Automation.Persistence.FarmRounds.FarmRounds(D2Dotnet.Automation.Persistence.DataFolder! folder, System.Func<(string! Character, D2Dotnet.Difficulty Difficulty)?>! who) -> void
+D2Dotnet.Automation.Persistence.FarmRounds.Keep(string! name, int runsLeft, System.DateTimeOffset nextRound) -> void
+D2Dotnet.Automation.Persistence.FarmRounds.Of(string! name) -> (int RunsLeft, System.DateTimeOffset NextRound)?

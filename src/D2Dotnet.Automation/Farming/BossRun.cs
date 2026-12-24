@@ -68,6 +68,9 @@ public sealed class BossRunState
 
     /// <summary>When <see cref="Target"/> was last worked out.</summary>
     public DateTimeOffset TargetAt { get; set; } = DateTimeOffset.MinValue;
+
+    // Whether the round kept from before the restart was asked for.
+    internal bool Recalled { get; set; }
 }
 
 /// <summary>
@@ -118,6 +121,11 @@ public sealed partial class BossRun : IDeferrableActivity
 
     private DateTimeOffset Now => _clock.Time.GetUtcNow();
 
+    /// <summary>Where the round is kept across restarts; null: a restart begins a new one.</summary>
+    public Persistence.FarmRounds? Rounds { get; init; }
+
+    private void Keep() => Rounds?.Keep(_preset.Name, _state.RunsLeft, _state.NextRound);
+
     // (The SampleBot's list keeps it as the Countess runes it was.)
     /// <inheritdoc/>
     public string Title => _state.Target is { } t ? $"Countess runes for {t.Plan.Runeword.Name}" : "Countess runes";
@@ -137,6 +145,14 @@ public sealed partial class BossRun : IDeferrableActivity
     /// <summary>True between rounds, below the level, or with no runeword the runs are worth.</summary>
     public bool IsDone(ActivityContext context)
     {
+        // (Asked in the game, once: who plays, and so whose round it is, cannot be told before.)
+        if (!_state.Recalled && Rounds is { } rounds)
+        {
+            _state.Recalled = true;
+            if (rounds.Of(_preset.Name) is { } kept && kept.NextRound <= Now + _options.Between)
+                (_state.RunsLeft, _state.NextRound) = (Math.Clamp(kept.RunsLeft, 1, _options.RunsInARow), kept.NextRound);
+        }
+
         if (Now < _state.NextRound || _roles.Reader.ReadMainPlayer() is not { } player || player.Level < _options.MinimumLevel)
             return true;
         // (Worked out again every 5 minutes: it weighs every runeword in every base kind.)
@@ -191,6 +207,8 @@ public sealed partial class BossRun : IDeferrableActivity
             Log(_logger, $"Countess runes: {runsInARow} runs done; on with the game, three more in {_options.Between.TotalMinutes:F0} minutes if still wanted.");
         }
 
+        Keep();
+
         await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
@@ -200,6 +218,7 @@ public sealed partial class BossRun : IDeferrableActivity
         _state.RunsLeft = _options.RunsInARow;
         _state.NextRound = Now + _options.Between;
         _state.TargetAt = DateTimeOffset.MinValue;
+        Keep();
         Log(_logger, $"{Title}: put off for {_options.Between.TotalMinutes:F0} minutes ({why}); on with the game.");
     }
 

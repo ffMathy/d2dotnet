@@ -979,8 +979,8 @@ public sealed class LevellingFundsFarmingTests
         public GoldFarmRun GoldFarm(GameDatabase data, IFundsRequests funds, ILogger<GoldFarmRun>? logger = null, GoldHunt? hunt = null, Func<bool>? bossWaits = null) =>
             new(Roles, FakeGame.Heart(() => Me), this, RecordingBus.Over(this), new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt, BossWaits = bossWaits };
 
-        public BossRun Countess(IGameClock clock, BossRunState state, ILogger<BossRun>? logger = null) =>
-            new(Roles, this, this, clock, BossRuns.CountessForRunewordRunes, state, logger: logger);
+        public BossRun Countess(IGameClock clock, BossRunState state, ILogger<BossRun>? logger = null, FarmRounds? rounds = null) =>
+            new(Roles, this, this, clock, BossRuns.CountessForRunewordRunes, state, logger: logger) { Rounds = rounds };
 
         public bool HasItem(ItemId item) => Items.Contains(item);
 
@@ -1257,6 +1257,41 @@ public sealed class LevellingFundsFarmingTests
         Assert.True(Run().IsDone(context));
         time.Advance(TimeSpan.FromMinutes(21));
         Assert.False(Run().IsDone(context));
+    }
+
+    // (Run4018, 24 December 2026: a restart after two of the three runs began at the first again.)
+    [Fact]
+    public async Task A_restart_goes_on_with_the_countess_round_where_it_was()
+    {
+        var path = Directory.CreateTempSubdirectory("d2-rounds-").FullName;
+        try
+        {
+            var bot = new FakeFarming { Me = Character(12), Target = Leaf() };
+            bot.Monsters.Add(new Monster { Id = new UnitId(3), Class = MonsterId.DarkStalker, Type = MonsterType.SuperUnique, Stats = new StatList([new Stat(StatId.Life, 100)]) });
+            var clock = new FakeClock();
+            var logger = new ListLogger<BossRun>();
+            var who = "Testing";
+            BossRun Restarted() => bot.Countess(clock, new BossRunState(), logger, new FarmRounds(new DataFolder(path), () => (who, Difficulty.Nightmare)));
+            for (var run = 1; run <= 3; run++)
+            {
+                var countess = Restarted();
+                Assert.False(countess.IsDone(Context()));
+                await countess.RunAsync(Context());
+                Assert.Contains(logger.Lines, l => l.Contains($"run {run} of 3", StringComparison.Ordinal));
+            }
+
+            // Between rounds after a restart too; another character has a round of their own.
+            Assert.True(Restarted().IsDone(Context()));
+            who = "Another";
+            Assert.False(Restarted().IsDone(Context()));
+            who = "Testing";
+            clock.Fake.Advance(TimeSpan.FromMinutes(21));
+            Assert.False(Restarted().IsDone(Context()));
+        }
+        finally
+        {
+            Directory.Delete(path, recursive: true);
+        }
     }
 
     [Fact]
