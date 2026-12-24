@@ -529,3 +529,4 @@ D2Dotnet.Automation.Town.MercenaryService.WorthATripOnTheWay() -> bool
 D2Dotnet.Automation.Town.TownTripCheck.BringBackMercenary.get -> System.Func<string?>?
 D2Dotnet.Automation.Town.TownTripCheck.BringBackMercenary.init -> void
 D2Dotnet.Automation.Town.TownTripCheck.MercenaryTripAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Navigation.CoverWarpObstacle.WalksUpTo(D2Dotnet.Game.GameObject! cover, D2Dotnet.Point me) -> bool

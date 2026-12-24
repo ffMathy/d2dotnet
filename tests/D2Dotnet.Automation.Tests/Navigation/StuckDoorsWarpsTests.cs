@@ -256,7 +256,18 @@ public sealed class StuckDoorsWarpsTests
         Assert.Null(CoverWarpObstacle.Cover([trapDoor with { Position = new Point(108, 100) }], warp, attempt: 0));
         Assert.Null(CoverWarpObstacle.Cover([door], warp, attempt: 0));
         Assert.Equal(door, CoverWarpObstacle.Cover([door], warp, attempt: 1));
+        // (The Worldstone Keep's is the way in itself: at the first click too.)
+        var keep = door with { Class = ObjectId.ArreatSummitDoorToWorldstone };
+        Assert.Equal(keep, CoverWarpObstacle.Cover([keep], warp, attempt: 0));
     }
+
+    // (From 5 off the click walked them up to it and no further; from 2 to 3 off it took them in.)
+    [Theory]
+    [InlineData(ObjectId.ArreatSummitDoorToWorldstone, 5, true)]
+    [InlineData(ObjectId.ArreatSummitDoorToWorldstone, 3, false)]
+    [InlineData(ObjectId.TrappDoor, 5, false)]
+    public void A_door_that_is_the_way_in_is_walked_up_to_before_its_click(ObjectId cover, int off, bool walkedUpTo) =>
+        Assert.Equal(walkedUpTo, CoverWarpObstacle.WalksUpTo(new GameObject { Id = new UnitId(12), Class = cover, Position = new Point(100, 100) }, new Point(100 + off, 100)));
 
     [Fact]
     public void A_trap_door_opened_from_close_up_is_clicked_from_a_few_steps_off()

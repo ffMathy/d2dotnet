@@ -168,6 +168,9 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
     // Nearer than this to the cover, the character steps off to where a straight walk leads to it (WarpStand).
     private const double TooNear = 3.9;
 
+    // A door that is the way in is clicked from no further than this.
+    private const int BesideDoor = 3;
+
     private void Log(string line) => NavigationLog.Line(_logger, line);
 
     /// <summary>
@@ -178,6 +181,13 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
     {
         ArgumentNullException.ThrowIfNull(grid);
         return me.DistanceTo(cover) < TooNear && WarpStand.PathTo(grid, me, cover, 5, 7, maxLength: 60) is { Count: > 1 } off ? off : null;
+    }
+
+    /// <summary>True when the <paramref name="cover"/> is a door, clicked from beside it, and the character at <paramref name="me"/> is further off.</summary>
+    public static bool WalksUpTo(GameObject cover, Point me)
+    {
+        ArgumentNullException.ThrowIfNull(cover);
+        return cover.IsDoor && me.DistanceTo(cover.Position) > BesideDoor;
     }
 
     /// <summary>Of <paramref name="objects"/>, what covers <paramref name="warp"/>, if anything.</summary>
@@ -191,7 +201,9 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
     public static GameObject? Cover(IEnumerable<GameObject> objects, Point warp, int attempt)
     {
         ArgumentNullException.ThrowIfNull(objects);
-        return objects.Where(o => (o.OpensWarp || attempt > 0 && o.IsDoor && o.Position.DistanceTo(warp) <= 3)
+        // (The Worldstone Keep's is the way in itself, at the first click too: the warp under it took none of six characters in, 3 s each,
+        // the last at run3978 02:05:20, 24 December 2026.)
+        return objects.Where(o => (o.OpensWarp || (attempt > 0 || o.Class == ObjectId.ArreatSummitDoorToWorldstone) && o.IsDoor && o.Position.DistanceTo(warp) <= 3)
                                   && o.Position.DistanceTo(warp) <= 6)
             .MinBy(o => o.Position.DistanceTo(warp));
     }
@@ -227,8 +239,16 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
         // Off it first when the character opened it from closer than 4, as with a bare warp (see EnterWarpAsync). (The sewers' trap door:
         // from 3 east of it none of 15 clicks took them in, 8 s each; from 3 west of it the click did. Where the character stands
         // counts, not how near: WarpStand.)
+        // A door is clicked from beside it instead: from 5 off the click walked them up to it and no further, five times of five, from 2 to 3
+        // off it took them in, six of six (the Worldstone Keep's, runs 3713 to 3978).
         var me = _player.Player().Position;
-        if (_grid.GridHere() is var grid && StepsOff(grid, me, cover.Position) is { } off)
+        var grid = _grid.GridHere();
+        if (WalksUpTo(cover, me))
+        {
+            using (_steps.Task($"walking up to the {Name(cover.Class)}"))
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, cover.Position, ArriveWithin: BesideDoor, Fight: true), cancellationToken).ConfigureAwait(false);
+        }
+        else if (!cover.IsDoor && StepsOff(grid, me, cover.Position) is { } off)
         {
             Log($"{me.DistanceTo(cover.Position):0.0} from the {cover.Class}: {off.Count - 1} steps off it before the click.");
             using (_steps.Task($"stepping off the {Name(cover.Class)}"))
