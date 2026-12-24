@@ -319,6 +319,9 @@ public sealed class TownVisitProfile
         new(TownTaskNames.TopUpPotions),
         new(TownTaskNames.HireWithSaleGold, "a mercenary wanted at their side: brought back with the sale's gold"),
         new(TownTaskNames.CloseDialog),
+        // (The potions just bought for the cube's rejuvenation made into it: carried out again, the six filled the bag, and the long sword the
+        // trip was made for had no room; run3991 10:36:26-10:36:29, 24 December 2026.)
+        new(TownTaskNames.CubeRejuvenations),
         new(TownTaskNames.MergeKeys),
         new(TownTaskNames.PackInventory),
         new(TownTaskNames.StashGold),

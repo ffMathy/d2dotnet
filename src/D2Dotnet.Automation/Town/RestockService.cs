@@ -532,6 +532,12 @@ public sealed partial class RestockService
 
         // The gems out of the stash's stacks, for as many as the potions carried make.
         var enough = Math.Min(ForTheCube(PotionType.Healing).Count / CubeRecipes.RejuvenationHealingPotions, ForTheCube(PotionType.Mana).Count / CubeRecipes.RejuvenationManaPotions);
+        if (enough == 0)
+        {
+            Log(_logger, $"No rejuvenation from the cube: {ForTheCube(PotionType.Healing).Count} healing and {ForTheCube(PotionType.Mana).Count} mana potions beyond the trip's spares (3 of each wanted).");
+            return;
+        }
+
         var missing = Math.Min(enough, _plan.Rejuvenations - _plan.RejuvenationsCarried());
         var stacked = ProfileRestockPlan.RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Take(Math.Max(0, missing)).Where(g => g.Location == ItemLocation.StackedStash).ToList();
         if (stacked.Count > 0)
