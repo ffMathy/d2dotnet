@@ -40,7 +40,7 @@ public static class BeltNeeds
 
     /// <summary>
     /// A column to drink empty so that a kind <paramref name="layout"/> plans gets one: while the planned kinds lack more
-    /// columns than are empty, the shortest of a kind holding more columns than planned (a rejuvenation's last); null when
+    /// columns than are empty, the shortest of a kind holding more columns than planned (a rejuvenation's last, and only for healing or mana that has no column); null when
     /// the empty columns are enough for what is missing.
     /// </summary>
     // (Only with no column empty, it was: one empty column and both mana columns held by healing potions picked up, the
@@ -55,7 +55,9 @@ public static class BeltNeeds
             return null;
         int Held(PotionType kind) => columns.Count(c => c.Kind == kind);
         int Planned(PotionType kind) => layout.Count(t => t == kind);
-        return columns.Where(c => Held(c.Kind) > Planned(c.Kind)).OrderBy(c => c.Kind == PotionType.Rejuvenation).ThenBy(c => c.Count).ThenBy(c => c.Column)
+        // (Never a rejuvenation for an antidote or a thawing potion: BeltRefiller.ToClear.)
+        var vital = layout.Any(t => t is PotionType.Healing or PotionType.Mana && Held(t) == 0);
+        return columns.Where(c => Held(c.Kind) > Planned(c.Kind) && (vital || c.Kind != PotionType.Rejuvenation)).OrderBy(c => c.Kind == PotionType.Rejuvenation).ThenBy(c => c.Count).ThenBy(c => c.Column)
             .Select(c => (int?)c.Column).FirstOrDefault();
     }
 

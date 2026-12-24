@@ -619,3 +619,19 @@ D2Dotnet.Automation.Persistence.FarmRounds.Of(string! name) -> (int RunsLeft, Sy
 D2Dotnet.Automation.Combat.AreaClearer.Share.get -> D2Dotnet.Automation.Combat.LifeShare?
 D2Dotnet.Automation.Combat.AreaClearer.Share.init -> void
 override D2Dotnet.Automation.Quests.Act2.RadamentsLair.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+D2Dotnet.Automation.Farming.BaseTripTarget.Carried.get -> D2Dotnet.ItemId?
+D2Dotnet.Automation.Farming.BaseTripTarget.Carried.init -> void
+D2Dotnet.Automation.Farming.BaseTripTarget.Where.get -> D2Dotnet.Difficulty?
+D2Dotnet.Automation.Farming.BaseTripTarget.Where.init -> void
+D2Dotnet.Automation.Farming.LowerDifficultyBases.Rewards.get -> D2Dotnet.Automation.Persistence.WaitingRewards?
+D2Dotnet.Automation.Farming.LowerDifficultyBases.Rewards.init -> void
+D2Dotnet.Automation.Items.RunewordPlanner.Rewards.get -> D2Dotnet.Automation.Persistence.WaitingRewards?
+D2Dotnet.Automation.Items.RunewordPlanner.Rewards.init -> void
+D2Dotnet.Automation.Persistence.WaitingRewards
+D2Dotnet.Automation.Persistence.WaitingRewards.Below(D2Dotnet.QuestId quest, D2Dotnet.Difficulty played) -> D2Dotnet.Difficulty?
+D2Dotnet.Automation.Persistence.WaitingRewards.Keep(D2Dotnet.Difficulty difficulty, System.Collections.Generic.IEnumerable<D2Dotnet.QuestId>! waiting) -> void
+D2Dotnet.Automation.Persistence.WaitingRewards.WaitingRewards(D2Dotnet.Automation.Persistence.DataFolder! folder, System.Func<string?>! character) -> void
+const D2Dotnet.Automation.Items.RunewordPlanner.WorthATrip = 50 -> double
+D2Dotnet.Automation.Combat.NearlyDead.ByDirectCasts(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> bool
+D2Dotnet.Automation.Combat.SkillTableAttack.Finisher.get -> D2Dotnet.Automation.Combat.NearlyDead?
+D2Dotnet.Automation.Combat.SkillTableAttack.Finisher.init -> void

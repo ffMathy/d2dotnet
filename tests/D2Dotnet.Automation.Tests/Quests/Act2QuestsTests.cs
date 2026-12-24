@@ -50,6 +50,10 @@ public sealed class Act2QuestsTests
         bot.SetQuest(QuestId.Act2RadamentsLair, QuestStatus.RewardPending | QuestStatus.PrimaryGoalCompleted);
         Assert.False(quest.IsDone(Context));
 
+        // (In the next game: completed, with nothing said of the reward.)
+        bot.SetQuest(QuestId.Act2RadamentsLair, QuestStatus.EnterFirstArea | QuestStatus.UpdateQuestLogCompleted);
+        Assert.False(quest.IsDone(Context));
+
         bot.SetQuest(QuestId.Act2RadamentsLair, QuestStatus.RewardGranted);
         Assert.True(quest.IsDone(Context));
     }

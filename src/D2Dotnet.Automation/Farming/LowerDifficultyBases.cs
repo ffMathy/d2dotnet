@@ -20,7 +20,14 @@ namespace D2Dotnet.Automation.Farming;
 /// <summary>What a <see cref="LowerDifficultyBases"/> trip is for: the runeword, and the kinds it is wanted in with what it would add in each.</summary>
 /// <param name="Runeword">The runeword their runes make.</param>
 /// <param name="Kinds">The base kinds, with the gain (weighed for the difficulty the character plays).</param>
-public sealed record BaseTripTarget(RunewordInfo Runeword, IReadOnlyDictionary<ItemId, double> Kinds);
+public sealed record BaseTripTarget(RunewordInfo Runeword, IReadOnlyDictionary<ItemId, double> Kinds)
+{
+    /// <summary>The plain base the character carries already, for Larzuk's sockets in <see cref="Where"/>; null: one is to be bought.</summary>
+    public ItemId? Carried { get; init; }
+
+    /// <summary>The difficulty of the trip; null: the one below.</summary>
+    public Difficulty? Where { get; init; }
+}
 
 /// <summary>The ways a plain base gets its sockets on a <see cref="LowerDifficultyBases"/> trip.</summary>
 /// <param name="Larzuk">Whether their reward waits in the lower difficulty.</param>
@@ -31,12 +38,13 @@ public sealed record SocketWays(bool Larzuk, IReadOnlyDictionary<ItemId, int> Ge
 /// A base for a runeword of theirs bought in the shops of the difficulty below, when this one's show nothing but magic gear
 /// (Nightmare's at level 65): a short game there for the shops only, no quest and no fight, Larzuk's sockets put in when their reward
 /// waits there, and back. What has the sockets already is taken first; a plain one only while there is a way to give it exactly
-/// the sockets wanted (see <see cref="Choose"/>).
+/// the sockets wanted (see <see cref="Choose"/>). With a plain base carried for which Larzuk's reward waits in an easier difficulty,
+/// the trip is to Larzuk alone.
 /// </summary>
 public sealed partial class LowerDifficultyBases : IActivity
 {
     /// <summary>What the runeword must add to their set for a trip of some minutes.</summary>
-    public const double WorthTheTrip = 50;
+    public const double WorthTheTrip = RunewordPlanner.WorthATrip;
 
     /// <summary>A trip that brought nothing is not made again before this, unless the character has a perfect gem for the cube since.</summary>
     public static readonly TimeSpan Between = TimeSpan.FromHours(2);
@@ -94,12 +102,18 @@ public sealed partial class LowerDifficultyBases : IActivity
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>What is kept of the rewards waiting in each difficulty, set right on every trip.</summary>
+    public WaitingRewards? Rewards { get; init; }
+
+    // (After a trip to Larzuk that came to nothing: not again at once.)
+    private DateTimeOffset _larzukNext = DateTimeOffset.MinValue;
+
     private Difficulty Here => _roles.Act.Act.Difficulty;
 
     private DateTimeOffset Now => _clock.Time.GetUtcNow();
 
     /// <inheritdoc/>
-    public string Title => _target is { } t ? $"A base for {t.Runeword.Name} from {Here - 1}'s shops" : "A base from easier shops";
+    public string Title => _target is { Carried: not null } l ? $"Larzuk's sockets in {l.Where} for {l.Runeword.Name}" : _target is { } t ? $"A base for {t.Runeword.Name} from {Here - 1}'s shops" : "A base from easier shops";
 
     /// <inheritdoc/>
     public string LogName => nameof(LowerDifficultyBases);
@@ -128,6 +142,8 @@ public sealed partial class LowerDifficultyBases : IActivity
 
     private BaseTripTarget? Target()
     {
+        if (Now >= _larzukNext && _runewords.ForLarzukBelow() is var (plan, where))
+            return new BaseTripTarget(plan.Runeword, new Dictionary<ItemId, double> { [plan.Base.Class] = plan.Gain }) { Carried = plan.Base.Class, Where = where };
         var inventory = _reader.ReadInventory();
         if (!BaseHunter.WorthTheRound(inventory.Gold + inventory.StashGold.Sum(), savingUp: _roles.Field.Farming)
             || _runewords.Wanted().FirstOrDefault(p => !p.ForMercenary) is not { Gain: >= WorthTheTrip } best)
@@ -212,19 +228,34 @@ public sealed partial class LowerDifficultyBases : IActivity
     {
         if (_target is not { } target || Here == Difficulty.Normal)
             return;
-        var (home, lower, gem) = (Here, Here - 1, HasGem(target.Kinds.Keys));
+        var (home, lower) = (Here, target.Where ?? Here - 1);
         _targetAt = DateTimeOffset.MinValue;
-        Keep(Now + Between, gem);
+        if (target.Carried is { } carried)
+        {
+            _larzukNext = Now + Between;
+            var kind = _data.Items.Find(carried)?.Name?.Trim() ?? carried.ToString();
+            Log(_logger, $"To {lower} with the {kind}: Larzuk's sockets wait there, and make it the base of {target.Runeword.Name} ({target.Kinds[carried]:+0}).");
+            using var why = context.Reporter.Because($"Larzuk's sockets wait in {lower}, and the {kind} needs them for {target.Runeword.Name}");
+            await ThereAndBackAsync(home, lower, () => LarzukAsync(carried, target, lower, cancellationToken), cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        Keep(Now + Between, HasGem(target.Kinds.Keys));
         Log(_logger, $"The shops of {home} have only magic gear for them: to {lower}'s for a base for {target.Runeword.Name} "
                      + $"({string.Join(", ", target.Kinds.OrderByDescending(k => k.Value).Select(k => $"{_data.Items.Find(k.Key)?.Name?.Trim()} {k.Value:+0}"))}).");
         using var reason = context.Reporter.Because($"{home}'s shops have only magic gear, and {target.Runeword.Name} needs a plain base: {lower}'s shops have those");
+        await ThereAndBackAsync(home, lower, () => ShopCore(target, lower, cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task ThereAndBackAsync(Difficulty home, Difficulty lower, Func<Task> there, CancellationToken cancellationToken)
+    {
         try
         {
             await _games.NewGameAsync(lower, cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMapContext()?.Difficulty != lower)
                 return;
             await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
-            await ShopCore(target, lower, cancellationToken).ConfigureAwait(false);
+            await there().ConfigureAwait(false);
         }
         finally
         {
@@ -233,9 +264,46 @@ public sealed partial class LowerDifficultyBases : IActivity
         }
     }
 
+    // The carried base onto Larzuk's anvil. What waits there is kept anew before and after: a memory of a reward that is gone sends nobody twice.
+    private async Task LarzukAsync(ItemId kind, BaseTripTarget target, Difficulty difficulty, CancellationToken cancellationToken)
+    {
+        KeepWaiting(difficulty);
+        if (!LarzukWaits())
+        {
+            Log(_logger, $"Larzuk's sockets do not wait in {difficulty} after all.");
+            return;
+        }
+
+        if (Carried().Find(i => i.Class == kind && RunewordPlanner.IsPlain(i) && !i.IsSocketed) is not { } forThem)
+        {
+            Log(_logger, "The base for Larzuk is not in the bag.");
+            return;
+        }
+
+        await SocketsAsync(forThem, target, cancellationToken).ConfigureAwait(false);
+        KeepWaiting(difficulty);
+    }
+
+    private async Task SocketsAsync(Item forThem, BaseTripTarget target, CancellationToken cancellationToken)
+    {
+        await _roles.Bus.InvokeAsync(new Navigation.TravelTo(AreaId.Harrogath), cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"Larzuk's sockets in the {forThem.Info?.Name?.Trim()}", cancellationToken).ConfigureAwait(false);
+        var given = await _anvil.AnvilAsync(QuestId.Act5SiegeOnHarrogath, MonsterId.Larzuk, "Larzuk's sockets", i => i.Id == forThem.Id, cancellationToken).ConfigureAwait(false);
+        Log(_logger, given ? $"Larzuk put sockets in the {forThem.Info?.Name?.Trim()} for {target.Runeword.Name}." : "Larzuk took no base.");
+        _roles.Proof.Proof("Larzuk's sockets");
+    }
+
+    private bool LarzukWaits() => (_reader.ReadQuests().GetValueOrDefault(QuestId.Act5SiegeOnHarrogath) & QuestStatus.RewardPending) != 0;
+
+    private void KeepWaiting(Difficulty difficulty)
+    {
+        var quests = _reader.ReadQuests();
+        Rewards?.Keep(difficulty, TownNpcs.RewardGivers.Keys.Where(q => (quests.GetValueOrDefault(q) & QuestStatus.RewardPending) != 0));
+    }
+
     private async Task ShopCore(BaseTripTarget target, Difficulty difficulty, CancellationToken cancellationToken)
     {
-        var ways = new SocketWays((_reader.ReadQuests().GetValueOrDefault(QuestId.Act5SiegeOnHarrogath) & QuestStatus.RewardPending) != 0, Gems());
+        var ways = new SocketWays(LarzukWaits(), Gems());
         var sockets = target.Runeword.Runes.Count;
         var level = _roles.Player.Player().Level;
         // (First where a plain one gets exactly the sockets: in Normal a sword of Act 3 on has room for four, one of Act 1 may not.)
@@ -286,11 +354,8 @@ public sealed partial class LowerDifficultyBases : IActivity
                 var mine = Carried().Where(i => bought.Contains(i.Class) && before.TrueForAll(b => b.Id != i.Id)).ToList();
                 if (ways.Larzuk && mine.Find(i => !i.IsSocketed && _data.SocketRules.Cap(i.Info!, ShopItemLevel(difficulty, act, level)) == sockets) is { } forThem)
                 {
-                    await _roles.Bus.InvokeAsync(new Navigation.TravelTo(AreaId.Harrogath), cancellationToken).ConfigureAwait(false);
-                    await Steps.MarkAsync($"Larzuk's sockets in the {forThem.Info?.Name?.Trim()}", cancellationToken).ConfigureAwait(false);
-                    var given = await _anvil.AnvilAsync(QuestId.Act5SiegeOnHarrogath, MonsterId.Larzuk, "Larzuk's sockets", i => i.Id == forThem.Id, cancellationToken).ConfigureAwait(false);
-                    Log(_logger, given ? $"Larzuk put sockets in the {forThem.Info?.Name?.Trim()} for {target.Runeword.Name}." : "Larzuk took no base.");
-                    _roles.Proof.Proof("Larzuk's sockets");
+                    await SocketsAsync(forThem, target, cancellationToken).ConfigureAwait(false);
+                    KeepWaiting(difficulty);
                 }
 
                 return;

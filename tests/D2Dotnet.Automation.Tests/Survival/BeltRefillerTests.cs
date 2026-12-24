@@ -19,16 +19,31 @@ public sealed class BeltRefillerTests
     public void A_few_in_a_fight_are_one_of_each_kind_in_turn()
         => Assert.Equal([Healing[0], Mana[0], Healing[1]], BeltRefiller.InOrder([Healing, Mana], room: 8, most: 3), ReferenceEqualityComparer.Instance);
 
+    private static Item Potion(ItemId id, string type, int column) => new()
+    {
+        Class = id, Info = new ItemInfo(id, ItemKind.Misc, "", "", "", "", "", "", type, 1, 1, 0, 0), Position = new Point(column, 0),
+    };
+
+    // (Run4019 19:31:00, 24 December 2026: a rejuvenation drunk at full life for a thawing potion.)
+    [Theory]
+    [InlineData(ItemId.ThawingPotion, "wpot", false)]
+    [InlineData(ItemId.AntidotePotion, "apot", false)]
+    [InlineData(ItemId.LightManaPotion, "mpot", true)] // no mana in the belt at all
+    public void A_rejuvenation_is_drunk_for_room_only_for_healing_or_mana_with_no_column(ItemId waits, string type, bool drunk)
+    {
+        List<Item> belt = [Potion(ItemId.LightHealingPotion, "hpot", 0), Potion(ItemId.RejuvenationPotion, "rpot", 1), Potion(ItemId.RejuvenationPotion, "rpot", 2)];
+        if (!drunk)
+            belt.Add(Potion(ItemId.LightManaPotion, "mpot", 3));
+        Assert.Equal(drunk ? [1] : [], BeltRefiller.ToClear(belt, [PotionType.Healing, PotionType.Rejuvenation, PotionType.Mana, PotionType.Thawing],
+            new HashSet<int> { 1 }, [Potion(waits, type, 0)]));
+    }
+
     // (Run3983 08:39:22, 24 December 2026: a fifth mana potion clicked for a second with an antidote in the column planned for it.)
     [Theory]
     [InlineData(ItemId.AntidotePotion, 1)] // only the place left over the one column of mana
     [InlineData(null, 3)] // that place and the empty column's two
     public void A_kind_has_the_places_of_its_own_columns_and_of_the_empty_ones(ItemId? third, int mana)
     {
-        static Item Potion(ItemId id, string type, int column) => new()
-        {
-            Class = id, Info = new ItemInfo(id, ItemKind.Misc, "", "", "", "", "", "", type, 1, 1, 0, 0), Position = new Point(column, 0),
-        };
         List<Item> held = [Potion(ItemId.LightHealingPotion, "hpot", 0), Potion(ItemId.LightHealingPotion, "hpot", 1), Potion(ItemId.LightManaPotion, "mpot", 3)];
         if (third is { } other)
             held.Add(Potion(other, "apot", 2));

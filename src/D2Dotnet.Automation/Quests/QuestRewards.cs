@@ -131,19 +131,10 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
         if (folder is null || services.ReadPlayer()?.Name is not { Length: > 0 } character)
             return line + ".";
         var on = services.Acts.Act.Act.Difficulty;
-        string PathOf(Difficulty difficulty) => folder.PathOf(StoreKey.ForCharacterDifficulty("rewards-waiting", character, difficulty), ".txt");
-        try
-        {
-            DataFolder.WriteAllLines(PathOf(on), here.Select(q => q.ToString()));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // (Only a memory of the other difficulties.)
-        }
-
+        WaitingRewards.Write(folder, character, on, here);
         foreach (var other in Enum.GetValues<Difficulty>().Where(d => d != on))
         {
-            var there = Kept(PathOf(other));
+            var there = WaitingRewards.Read(folder, character, other);
             if (there.Count > 0)
                 line += $"; in {other}: {string.Join(", ", there.Select(NameOf))}";
         }
@@ -151,17 +142,6 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
         return line + ".";
     }
 
-    private static List<QuestId> Kept(string path)
-    {
-        try
-        {
-            return File.Exists(path) ? DataFolder.ReadAllLines(path).Where(l => Enum.TryParse<QuestId>(l, out _)).Select(Enum.Parse<QuestId>).ToList() : [];
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return [];
-        }
-    }
 
     // (The game's ids name Anya by their old name, and Cain and Tyrael by the act.)
     private static string NameOf(MonsterId giver) => giver switch

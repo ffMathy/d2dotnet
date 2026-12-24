@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -19,9 +20,15 @@ public sealed partial class RunewordPlanner : ISocketBases
     // What can be done to a plain base now: read again after this long (every plain item in sight is asked about).
     private static readonly TimeSpan RoutesFor = TimeSpan.FromSeconds(2);
 
-    private (bool Larzuk, IReadOnlySet<ItemId> Gems)? _routes;
+    private (bool Larzuk, Difficulty? Below, IReadOnlySet<ItemId> Gems)? _routes;
     private DateTime _routesAt;
     private bool _larzukLogged;
+
+    /// <summary>What a runeword must add for a short game in an easier difficulty, for its base or for Larzuk's sockets there.</summary>
+    public const double WorthATrip = 50;
+
+    /// <summary>The rewards that wait in the other difficulties: Larzuk's sockets of one below count for a base too; null: only those here.</summary>
+    public WaitingRewards? Rewards { get; init; }
 
     /// <summary>A normal or superior item that is no runeword: what a base is, with sockets or without.</summary>
     public static bool IsPlain(Item item)
@@ -38,8 +45,7 @@ public sealed partial class RunewordPlanner : ISocketBases
     {
         if (!Routes().Larzuk)
             return null;
-        var best = BestFor(_reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory && IsPlain(i)))
-            .Where(p => p.Route == SocketRoute.Larzuk).MaxBy(p => p.Gain);
+        var best = CarriedForLarzuk();
         if (best is null && !_larzukLogged)
             Log(_logger, "Larzuk's sockets wait: the character carries no plain base that gets exactly the sockets of the best runeword their runes make"
                          + (LarzukBest() is { } wanted ? $" ({wanted.Runeword.Name} in a {wanted.Base.Info?.Name ?? wanted.Base.Class.ToString()} would)." : "."));
@@ -47,11 +53,18 @@ public sealed partial class RunewordPlanner : ISocketBases
         return best?.Base;
     }
 
-    /// <summary>Whether Larzuk's sockets, the siege's reward, wait to be put in something.</summary>
-    internal bool LarzukWaits => Routes().Larzuk;
+    private RunewordPlan? CarriedForLarzuk() => BestFor(_reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory && IsPlain(i)))
+        .Where(p => p.Route == SocketRoute.Larzuk).MaxBy(p => p.Gain);
 
-    // The ways open now: Larzuk's reward waiting, and the socket recipes' perfect gems at hand with the cube.
-    private (bool Larzuk, IReadOnlySet<ItemId> Gems) Routes()
+    /// <summary>The base carried that Larzuk's sockets of an easier difficulty are for, and which one; null when they wait here, nowhere, or for a base.</summary>
+    internal (RunewordPlan Plan, Difficulty Where)? ForLarzukBelow() =>
+        Routes() is { Larzuk: false, Below: { } below } && CarriedForLarzuk() is { } plan ? (plan, below) : null;
+
+    /// <summary>Whether Larzuk's sockets, the siege's reward, wait to be put in something, here or in an easier difficulty.</summary>
+    internal bool LarzukWaits => Routes() is { Larzuk: true } or { Below: not null };
+
+    // The ways open now: Larzuk's reward waiting here, else the easier difficulty it waits in, and the socket recipes' perfect gems at hand with the cube.
+    private (bool Larzuk, Difficulty? Below, IReadOnlySet<ItemId> Gems) Routes()
     {
         if (_routes is { } kept && UtcNow - _routesAt < RoutesFor)
             return kept;
@@ -61,8 +74,9 @@ public sealed partial class RunewordPlanner : ISocketBases
             ? items.Where(i => i.IsOwned)
                 .Select(i => i.Class).Where(c => SocketRules.Recipes.Any(r => r.Gem == c)).ToHashSet()
             : [];
-        (_routes, _routesAt) = ((larzuk, gems), UtcNow);
-        return (larzuk, gems);
+        var below = larzuk ? null : Rewards?.Below(QuestId.Act5SiegeOnHarrogath, _gear.Difficulty);
+        (_routes, _routesAt) = ((larzuk, below, gems), UtcNow);
+        return (larzuk, below, gems);
     }
 
     // The best runeword for a plain base by Larzuk's sockets (certain, so before the cube's roll), else by the cube's.
@@ -71,11 +85,15 @@ public sealed partial class RunewordPlanner : ISocketBases
         if (!IsPlain(@base) || @base.Info is not { MaxSockets: > 1 } kind)
             return null;
         var routes = Routes();
-        if (!routes.Larzuk && routes.Gems.Count == 0)
+        // (Ysmira came to Nightmare with the sockets of Normal unused, and every plain Broad Sword and Voulge lay where it fell while their
+        // Spirit and the mercenary's Insight waited for a base: run4019, 24 December 2026. Nightmare's drops are of level 36 and up: exactly four.)
+        var larzukWaits = routes.Larzuk || routes.Below is not null;
+        if (!larzukWaits && routes.Gems.Count == 0)
             return null;
         var rules = _data.SocketRules;
         var caps = rules.Caps(kind, rules.LeastItemLevel(_gear.Difficulty));
-        if (routes.Larzuk && caps is [var most] && BestSocketed(@base, Planned(kind, most), owned, worn) is { } larzuk
+        if (larzukWaits && caps is [var most] && BestSocketed(@base, Planned(kind, most), owned, worn) is { } larzuk
+            && (routes.Larzuk || larzuk.Gain >= WorthATrip)
             && (anyForLarzuk || larzuk.Gain >= LarzukShare * (LarzukBest()?.Gain ?? 0)))
             return larzuk with { Route = SocketRoute.Larzuk };
 

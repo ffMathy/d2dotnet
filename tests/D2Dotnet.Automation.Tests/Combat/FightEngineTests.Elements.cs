@@ -228,6 +228,7 @@ public sealed partial class FightEngineTests
             new Stat(StatId.Life, most * life / 100), new Stat(StatId.Mana, mana)]) };
         var nearly = new NearlyDead(new SkillOnTarget(f.Data, f.Monsters, () => Difficulty.Normal), f.Mana, CharacterProfileProvider.Default, f.Clock);
         Assert.Equal(finished, nearly.Is(f.Roles.Character, boss));
+        Assert.Equal(bossLife == 1 && mana > 3, nearly.ByDirectCasts(f.Roles.Character, boss)); // (however hurt: no Meteor at it then)
         await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines) { NearlyDead = nearly.Is }.TryAsync(f.Context(boss));
         Assert.Equal(finished ? 0 : 1, f.Movement.Moves.Count);
     }

@@ -45,13 +45,23 @@ public sealed class NearlyDead
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(boss);
-        if (!Steady(player, Vitals, _time.GetUtcNow().UtcDateTime) || _damage.LifeLeft(player, boss) is not (> 0 and var left))
+        return Steady(player, Vitals, _time.GetUtcNow().UtcDateTime) && ByDirectCasts(player, boss);
+    }
+
+    /// <summary>True when casts that fly straight at <paramref name="target"/> finish it within <see cref="Within"/>, however the character fares.</summary>
+    /// <param name="player">Them, as just read.</param>
+    /// <param name="target">The monster.</param>
+    public bool ByDirectCasts(MainPlayer player, Monster target)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(target);
+        if (_damage.LifeLeft(player, target) is not (> 0 and var left))
             return false;
         var mana = player.GetStat(StatId.Mana) ?? 0;
         var most = Within.TotalSeconds * 25 / Math.Max(1, player.CastingFrames);
         return _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0)
             .Where(s => _damage.CooldownOf(s) == TimeSpan.Zero)
-            .Any(s => _damage.DamageTo(player, s, boss) is > 0 and var hit && Math.Ceiling(left / hit) is var casts && casts <= most && casts * _mana.ManaCostOf(player, s) <= mana);
+            .Any(s => _damage.DamageTo(player, s, target) is > 0 and var hit && Math.Ceiling(left / hit) is var casts && casts <= most && casts * _mana.ManaCostOf(player, s) <= mana);
     }
 
     /// <summary>Healthy enough to stand beside a boss for a cast: over half their life, and no great part of it lost a moment ago.</summary>

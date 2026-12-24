@@ -276,6 +276,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     public AttackAims? Aims { get; init; }
 
 
+    /// <summary>Whether direct casts finish a target (null: what falls from above is cast at one nearly dead too).</summary>
+    public NearlyDead? Finisher { get; init; }
+
+    // A skill the game makes them wait for after a cast: those that fall from above among them.
+    private bool Delayed(SkillId skill) => _reader.Database.SkillTraits.Find(skill) is { Cooldown.Ticks: > 0 };
+
     // True while the skill's cooldown since its last cast is not over.
     private bool Cooling(SkillId skill) => Casts.Cooling(skill);
 
@@ -696,6 +702,13 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 usable = [.. usable.OrderByDescending(s => AttackWorth.Of(damage, player, s.Skill, hits.GetValueOrDefault(s.Skill, 1), TryResistance(s.Skill, out var by) ? _monsters.Resistance(player, target, by) : 0))
                     .Select((s, order) => (s.Skill, order))];
             }
+
+            // One alone that direct casts finish within two seconds gets those: what falls from above comes down after it. (Duriel at 0 % of their
+            // life: a Meteor, 2.4 s in the air, instead of the one Fire Ball left to do; the character was at 24 % before it fell and left
+            // the game, run4019 19:33:47-49, 24 December 2026.)
+            if (target is not null && Finisher is { } finisher && usable.Exists(s => !Delayed(s.Skill)) && usable.Exists(s => Delayed(s.Skill))
+                && !_monsters.Enemies(target.Position, 6).Any(m => m.Id != target.Id) && finisher.ByDirectCasts(player, target))
+                usable.RemoveAll(s => Delayed(s.Skill));
 
             Lap("usable");
             // What the class's own rules want at this one before all else (a Meteor at one standing still), when it can be cast.

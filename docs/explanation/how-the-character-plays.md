@@ -314,7 +314,8 @@ when the monsters are no danger to the character.
 
 - **One judge of "better"**: the outfit planner weighs whole outfits (one hand and a shield against two hands, their charms
   counted) for them and their mercenary; what the character keeps, sells, buys, gambles and crafts all asks it.
-- Runewords from the runes the character has, with bases bought or hunted, the guides' picks for their build first (Stealth, Lore,
+- Runewords from the runes the character has, with bases bought or hunted (a plain one that Larzuk gives exactly the sockets is picked up too,
+  and taken to them in a short game when their reward still waits in an easier difficulty), the guides' picks for their build first (Stealth, Lore,
   Spirit for a Sorceress; each class's from its levelling guides), and none whose stats do nothing for the build (Steel for a caster). Runes a better runeword needs are kept for it, and a
   base a shop sells far better is waited for, each for an hour at most: then what the character can make now is made. No trip is made
   to another town for a base that costs more than its runeword is worth or the character can pay, and before the way the bag is given room for the biggest one asked for; crafts and rejuvenations made in the Horadric Cube, the rejuvenations put in the belt at once, a few healing spares given up when the bag has no room for their potions, and mana spares too between two rounds of the same fight;

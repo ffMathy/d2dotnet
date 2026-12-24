@@ -18,7 +18,8 @@ public sealed class RadamentsLair(QuestServices services)
     protected override int LogLineShown => 2;
 
     /// <summary>True once Radament is dead and their Book of Skill read, carried, or not to be had.</summary>
-    // (The quest log's reward stays pending until the book is read; one left lying in an old game is dropped by Radament again:
+    // (The quest log's reward is granted when the book is read, and in the next game no longer says pending: 230 quest logs of characters that
+    // read it all say granted, Ysmira's only completed, run4020, 24 December 2026; one left lying in an old game is dropped by Radament again:
     // almarsguides.com's Radament's Lair. Others say it is not, so a kill that brings none is the last.)
     public override bool IsDone(ActivityContext context) => base.IsDone(context) && (_noBook || !BookLeft);
 
@@ -34,6 +35,6 @@ public sealed class RadamentsLair(QuestServices services)
             q.Log("No Book of Skill from Radament this time: left at that.");
     }
 
-    private bool BookLeft => (Services.QuestState(Quest) & (QuestStatus.RewardPending | QuestStatus.RewardGranted)) == QuestStatus.RewardPending
+    private bool BookLeft => Services.QuestState(Quest) is var state && state.IsGoalMet() && (state & QuestStatus.RewardGranted) == 0
         && !Services.HasItem(ItemId.BookOfSkill);
 }

@@ -177,6 +177,7 @@ public static partial class AutomationServiceCollectionExtensions
             Casts = sp.Get<SkillCooldowns>(),
             Economy = sp.Get<SkillEconomy>(),
             Hits = sp.Get<SkillOnTarget>(),
+            Finisher = sp.Get<NearlyDead>(),
             Shots = sp.Get<ShotsInFlight>(),
             Aims = sp.Get<AttackAims>(),
             Traps = sp.Get<SkillCast>(),

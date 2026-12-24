@@ -104,6 +104,38 @@ public sealed class SocketRoutesTests
         Assert.Null(planner.ForLarzuk());
     }
 
+    [GoldenFact]
+    public async Task Larzuk_s_sockets_left_in_Normal_are_for_a_plain_base_found_in_Nightmare()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "D2Dotnet-rewards", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var rewards = new WaitingRewards(new DataFolder(folder), () => "Someone");
+            foreach (var (runes, code) in new[] { (Spirit, "bsd"), (Insight, "vou") })
+            {
+                rewards.Keep(Difficulty.Normal, [QuestId.Act5SiegeOnHarrogath]);
+                var game = new FakeGame { Player = Character(), Inventory = new Inventory { Items = [.. Owned(runes), Plain(code, 42)] } };
+                game.Monsters.Add(Guard);
+                await using var provider = Host(game, s => s.AddSingleton(rewards));
+                provider.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
+                var planner = provider.GetRequiredService<RunewordPlanner>();
+                Assert.True(planner.IsWorthyBase(Plain(code, 43))); // (picked up and kept)
+                Assert.Null(planner.ForLarzuk()); // (the reward does not wait here)
+                Assert.Equal((new UnitId(42), Difficulty.Normal), (planner.ForLarzukBelow()?.Plan.Base.Id, planner.ForLarzukBelow()?.Where));
+
+                // Not once it is given there.
+                rewards.Keep(Difficulty.Normal, []);
+                await using var after = Host(game, s => s.AddSingleton(rewards));
+                after.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
+                Assert.False(after.GetRequiredService<RunewordPlanner>().IsWorthyBase(Plain(code, 43)));
+            }
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     // ---- The cube ----
 
     [GoldenFact]

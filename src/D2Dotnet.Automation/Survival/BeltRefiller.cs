@@ -113,6 +113,23 @@ public sealed partial class BeltRefiller : IBeltRefill
     }
 
     /// <summary>
+    /// The belt's columns drunk empty for the potions waiting: those of <paramref name="surplus"/> and of a kind the layout does
+    /// not plan. Rejuvenations only for healing or mana that has no column at all, never for an antidote or a thawing potion.
+    /// </summary>
+    /// <param name="belt">The potions in the belt.</param>
+    /// <param name="layout">The kinds planned for the four columns.</param>
+    /// <param name="surplus">The columns of a kind beyond its share.</param>
+    /// <param name="waiting">The potions in the bag.</param>
+    // (A rejuvenation drunk at full life in Tal Rasha's Tomb, for a thawing potion to have its column: run4019 19:31:00, 24 December 2026.)
+    internal static IReadOnlySet<int> ToClear(IReadOnlyList<Item> belt, IReadOnlyList<PotionType> layout, IReadOnlySet<int> surplus, IReadOnlyList<Item> waiting)
+    {
+        var vital = waiting.Any(i => i.IsHealingPotion) && !belt.Any(i => i.IsHealingPotion) || waiting.Any(i => i.IsManaPotion) && !belt.Any(i => i.IsManaPotion);
+        return belt.GroupBy(i => i.Position.X % 4)
+            .Where(g => surplus.Contains(g.Key) || !layout.Any(type => g.All(i => InventoryRoom.FitsColumn(i, type))))
+            .Where(g => vital || !g.Any(i => i.IsRejuvenationPotion)).Select(g => g.Key).ToHashSet();
+    }
+
+    /// <summary>
     /// Moves potions from the inventory into the belt's free slots (a shift click on each): healing potions first, a
     /// third of the room for mana potions. Returns how many moved.
     /// </summary>
@@ -148,12 +165,14 @@ public sealed partial class BeltRefiller : IBeltRefill
             // (Also a column of a kind beyond its columns in the layout, the one with the fewest: the two mana columns
             // held healing potions picked up, and their mana potions stayed in the inventory, none bought, the inventory
             // counted; the character fought Diablo's seals at 0 to 10% mana.)
-            await ShutTheShopAsync(cancellationToken).ConfigureAwait(false);
             var surplus = layout.Distinct().Select(type => _plan.Surplus(inventory.Belt, type)).OfType<Item>().Select(i => i.Position.X % 4).ToHashSet();
-            if (surplus.Count > 0)
-                Log(_logger, $"Belt columns {string.Join(", ", surplus.Select(c => c + 1))} hold a kind beyond the layout's ({string.Join(", ", layout)}): drunk, for the potions waiting.");
+            var cleared = ToClear(inventory.Belt.Items, layout, surplus, potions);
+            if (cleared.Count > 0)
+                await ShutTheShopAsync(cancellationToken).ConfigureAwait(false);
+            if (cleared.Any(surplus.Contains))
+                Log(_logger, $"Belt columns {string.Join(", ", cleared.Where(surplus.Contains).Select(c => c + 1))} hold a kind beyond the layout's ({string.Join(", ", layout)}): drunk, for the potions waiting.");
             foreach (var column in inventory.Belt.Items.GroupBy(i => i.Position.X % 4)
-                         .Where(g => surplus.Contains(g.Key) || !layout.Any(type => g.All(i => InventoryRoom.FitsColumn(i, type)))))
+                         .Where(g => cleared.Contains(g.Key)))
             {
                 Log(_logger, $"Drinking the {column.First().Class} in belt column {column.Key + 1} (more of its kind than the layout plans, or none planned): room for the potions waiting.");
                 foreach (var _ in column)
