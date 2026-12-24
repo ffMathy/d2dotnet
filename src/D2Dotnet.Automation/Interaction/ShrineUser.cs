@@ -177,7 +177,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
         var level = _act.Act[player.Area];
         bool InLevel(Point p) => level.ToLocal(p) is var local && level.Collision?.IsCovered(local.X, local.Y) != false;
         var target = _reader.ReadObjects()
-            .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id) && InLevel(o.Position)
+            .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id) && InLevel(o.Position) && !NeverOpens(o, player.Area)
                         && (o.Shrine is { } shrine
                             ? player.Position.DistanceTo(o.Position) <= ShrineReach && Helps(shrine, player)
                             : chests && (o.IsSuperChest || o.IsChest && Field is not { LeavesPlainChests: true }) && player.Position.DistanceTo(o.Position) <= ObjectReach * (o.IsSuperChest && Hunt is { On: true } ? SuperChestReach : 1)
@@ -218,6 +218,11 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
 
         await _loot.PickUpNearbyAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
+
+    // The chest in the Countess's own room opens at no click, though the game gives it as one that can be: 20 clicks from every side of
+    // it in two runs, 14 s each time, where every other kind opened (run3805, run4024 20:32:37, 24 December 2026). Nothing read of it tells
+    // it from the others, so it is named.
+    private static bool NeverOpens(GameObject o, AreaId area) => o.Class == ObjectId.LargeChestR && area == AreaId.TowerCellarLevel5;
 
     // Clicks the object until the game has it open, and waits for a chest's drop, a mark at each point where a peril may
     // break it off; false when it did not open.
