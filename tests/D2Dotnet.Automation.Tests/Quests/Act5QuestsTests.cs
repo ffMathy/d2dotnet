@@ -135,7 +135,7 @@ public sealed class Act5QuestsTests
         PrisonWorld(bot);
         var quest = new PrisonOfIce(services);
 
-        Assert.Equal([MonsterId.Malah], quest.RewardGivers);
+        Assert.Equal([MonsterId.Malah, MonsterId.Drehya], quest.RewardGivers);
         await quest.RunAsync(Context);
 
         Assert.Equal(
@@ -143,13 +143,13 @@ public sealed class Act5QuestsTests
             "KeepQuestItem MalahsPotion", "KeepQuestItem ScrollOfResistance", "TravelTo FrozenRiver", "WalkTo (1200, 1000) within 6",
             "FightNearby 25", "UseObject FrozenAnya", "TravelTo Harrogath", "TalkTo Malah 5", "TravelTo FrozenRiver",
             "WalkTo (1200, 1000) within 6", "FightNearby 25", "UseObject FrozenAnya", "Proof Anya thawed", "TravelTo Harrogath",
-            "TalkTo Malah 5", "ProofQuestLog Act5PrisonOfIce (RewardPending)",
+            "TalkTo Malah 5", "TalkTo Drehya 5", "ProofQuestLog Act5PrisonOfIce (RewardPending)",
         ], bot.Calls);
         Assert.Equal(
         [
             "Prison of Ice: to Anya in the Frozen River.", $"Prison of Ice: Anya is placed at {Anya}.", "Malah gave MalahsPotion.",
             "Prison of Ice: Anya thawed with Malah's potion.", $"Prison of Ice: Anya is placed at {Anya}.",
-            "Malah gave ScrollOfResistance.",
+            "Malah gave ScrollOfResistance.", "Anya gave Targe.",
         ], log.Lines);
         // (What the game shows at once is not waited for: the waits end on it, no fixed time after.)
         Assert.Equal(["PrisonOfIceQuest.Run"], bot.Clock.Waits);
@@ -174,7 +174,7 @@ public sealed class Act5QuestsTests
         [
             "KeepQuestItem MalahsPotion", "KeepQuestItem ScrollOfResistance", "TravelTo FrozenRiver", "WalkTo (1250, 1000) within 6",
             "FightNearby 25", "UseObject FrozenAnya", "Proof Anya thawed", "TravelTo Harrogath", "TalkTo Malah 5",
-            "ProofQuestLog Act5PrisonOfIce (RewardPending)",
+            "TalkTo Drehya 5", "ProofQuestLog Act5PrisonOfIce (RewardPending)",
         ], bot.Calls);
     }
 
@@ -616,6 +616,8 @@ public sealed class Act5QuestsTests
         bot.Presets[ObjectId.FrozenAnya] = Anya;
         bot.OnTalk = npc =>
         {
+            if (npc == MonsterId.Drehya)
+                bot.SetItemsTo([.. bot.ReadItems(), new Item { Id = new UnitId(990), Class = ItemId.Targe, Quality = ItemQuality.Rare, Location = ItemLocation.Inventory }]);
             if (npc != MonsterId.Malah)
                 return;
             if (bot.QuestState(QuestId.Act5PrisonOfIce).IsGoalMet())

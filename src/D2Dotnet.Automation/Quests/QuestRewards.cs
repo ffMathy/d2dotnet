@@ -23,6 +23,8 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
     {
         MonsterId.QualKehk => (3, 1, 3, i => i.Class is ItemId.TalRune or ItemId.RalRune or ItemId.OrtRune),
         MonsterId.Malah => (2, 2, 1, i => i.Class == ItemId.ScrollOfResistance),
+        // (A rare item of the character's class, up to a two-handed weapon's size.)
+        MonsterId.Drehya => (2, 4, 1, i => i.Quality is ItemQuality.Rare or ItemQuality.Magic),
         _ => null,
     };
 
@@ -101,7 +103,7 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
         QuestId.Act4TheFallenAngel => "Tyrael's skill points",
         QuestId.Act5SiegeOnHarrogath => "Larzuk's sockets",
         QuestId.Act5RescueOnMountArreat => "Qual-Kehk's runes",
-        QuestId.Act5PrisonOfIce => "Malah's scroll of resistance",
+        QuestId.Act5PrisonOfIce => "Malah's scroll of resistance or Anya's gift",
         QuestId.Act5BetrayalOfHarrogath => "Anya's name on an item",
         _ => TownNpcs.RewardGivers.TryGetValue(quest, out var giver) ? $"{NameOf(giver)}'s reward for {QuestTitles.Of(quest)}" : QuestTitles.Of(quest),
     };

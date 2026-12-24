@@ -13,8 +13,8 @@ namespace D2Dotnet.Automation.Quests.Act5;
 
 /// <summary>
 /// Prison of Ice: Anya frozen in the Frozen River found (their first word asks for Malah's thawing potion), the potion
-/// fetched from Malah, Anya thawed with it, and Malah told: their Scroll of Resistance (read for +10 to every
-/// resistance, by the town's routine).
+/// fetched from Malah, Anya thawed with it, Malah told: their Scroll of Resistance (read for +10 to every
+/// resistance, by the town's routine), and then Anya, who gives a rare item of the character's class.
 /// </summary>
 public sealed class PrisonOfIce : QuestActivity
 {
@@ -31,7 +31,7 @@ public sealed class PrisonOfIce : QuestActivity
     public override QuestId Quest => QuestId.Act5PrisonOfIce;
 
     /// <inheritdoc/>
-    public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.Malah];
+    public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.Malah, MonsterId.Drehya];
 
     /// <inheritdoc/>
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.MalahsPotion, ItemId.ScrollOfResistance];
@@ -79,6 +79,9 @@ public sealed class PrisonOfIce : QuestActivity
 
         if (!bot.HasItem(ItemId.ScrollOfResistance))
             await bot.Rewards.TalkAsync(MonsterId.Malah, cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (The reward waits until Anya has given theirs too. Every character asked Malah once more for it, two potions dropped for the room,
+        // and got nothing: run3975 01:47:06 and run3976 01:47:35, 24 December 2026. The order: Almar's Guides' Prison of Ice.)
+        await bot.Rewards.TalkAsync(MonsterId.Drehya, cancellationToken: cancellationToken).ConfigureAwait(false);
         await Services.ProofQuestLogAsync($"{Quest} ({q.Status})", cancellationToken).ConfigureAwait(false);
     }
 

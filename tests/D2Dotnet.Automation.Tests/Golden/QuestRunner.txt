@@ -43,7 +43,7 @@
 42: Act4TerrorsEnd, "To Harrogath with Tyrael2", from level 1, givers [], not waiting for the guide's level
 43: Act5SiegeOnHarrogath, "Siege on Harrogath", from level 1, givers [Larzuk]
 44: Act5RescueOnMountArreat, "Rescue on Mount Arreat", from level 1, givers [QualKehk]
-45: Act5PrisonOfIce, "Prison of Ice", from level 1, givers [Malah]
+45: Act5PrisonOfIce, "Prison of Ice", from level 1, givers [Malah, Drehya]
 46: Act5BetrayalOfHarrogath, "Betrayal of Harrogath", from level 1, givers [Drehya]
 47: Act5RiteOfPassage, "Rite of Passage", from level 1, givers [QualKehk]
 48: Act5EveOfDestruction, "Act 5: every reward", from level 1, givers [], not waiting for the guide's level
