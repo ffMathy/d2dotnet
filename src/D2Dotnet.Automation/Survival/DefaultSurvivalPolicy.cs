@@ -185,15 +185,16 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // (The user, 15 December 2026: "Teleporting away should be faster than town portaling. So that should always be the first
         // choice when there are potions left, and there is a spot that is far away from monsters to teleport to in one or two
         // hops." Runs 2777 and 2778: 20 game leaves and 9 town trips at 30-50 %, cursed among Oblivion Knights, their belt full.)
-        // (Only while the character outlives the hop and the way out of the game after it, should the landing not be clear of what hits
-        // them: a hop that left them only just alive died at the landing, run2946 00:42:54, at 41 % losing 327 a second to a
-        // lightning-enchanted Misshapen whose bolts reach past any landing; leaving the game at 32 % losing 419 a second came
-        // through, 01:20:10.)
+        // (Only while the hop leaves them more than just alive, the worst second struck once more: one that did died at the landing, run2946
+        // 00:42:54, at 41 % losing 327 a second to a lightning-enchanted Misshapen whose bolts reach past any landing; leaving the game at 32 %
+        // losing 419 a second came through, 01:20:10. Not the way out of the game after it as well: the landing is 25 from them all, beyond what
+        // they shoot. Counted too, it cost 23 of the 34 games left in runs 4001 to 4036, a seal's boss and all, at 54 % with four monsters
+        // about, run4036 22:57:24, 24 December 2026.)
         // (Also with no potion left: clear of them the character is no longer hemmed in, and the rules decide again from there; leaving
         // brings the whole level back. Out of potions and hemmed in at the Hellforge the character left the game at 76 % losing 14 a
         // second, run3534 12:37:23, and the next try met Hephasto's whole pack again.)
         SurvivalDecision? HopAway(string why) =>
-            LifeAfter(v, Seconds(_options.HopAwayTakes + _options.QuitTakes), threat.Loss, best) > 0 && c.SafeLanding() is { } to
+            LifeAfter(v, Seconds(_options.HopAwayTakes), threat.Loss, best) >= v.Max * _options.HopAwayLeaves / 100 && c.SafeLanding() is { } to
                 ? new SurvivalDecision(SurvivalAction.HopAway, $"{why}: a teleport clear of them{(InBelt(c, PotionType.Healing).Any() || InBelt(c, PotionType.Rejuvenation).Any() ? ", their potions drunk there" : "")}.") { Landing = to }
                 : null;
 

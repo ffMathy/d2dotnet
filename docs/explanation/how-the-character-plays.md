@@ -243,8 +243,8 @@ when the monsters are no danger to the character.
   (only for a Shift-held one, so it is not given to their mercenary).
 - **A watch of their own**: while the bot is busy thinking (a path searched) and not looking, a second thread looks at them
   life every 50 ms: it drinks for them, and when the character must leave it opens the game's menu, which stops the game at once.
-- **A teleport away first**, to a spot clear of the monsters with their potions drunk there, but only while the character would
-  still live to leave the game from where the character lands: lower than that, the character leaves the game at once. Landed clear,
+- **A teleport away first**, to a spot clear of the monsters with their potions drunk there, but only while the character
+  outlives the cast with a tenth of their life to spare: lower than that, the character leaves the game at once. Landed clear,
   only what is lost from there on counts against staying. Out of potions the character
   teleports clear all the same: leaving would bring the whole level back. When only a poison's seconds still to come
   would bring them down, the character goes to town by portal to be cured instead of leaving: what the character killed stays dead.

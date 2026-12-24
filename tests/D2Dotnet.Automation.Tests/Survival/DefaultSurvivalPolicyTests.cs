@@ -273,6 +273,16 @@ public sealed class DefaultSurvivalPolicyTests
     }
 
     [Theory]
+    [InlineData(CharacterClass.Sorceress, 54, 44, SurvivalAction.HopAway)] // among Doom Knights: run4036 22:57:24, 24 December 2026
+    [InlineData(CharacterClass.Assassin, 54, 44, SurvivalAction.HopAway)]
+    [InlineData(CharacterClass.Sorceress, 41, 39, SurvivalAction.LeaveGame)] // just alive at the landing, and dead there: run2946 00:42:54
+    public void A_hop_away_is_taken_while_it_leaves_them_more_than_just_alive(CharacterClass who, int life, int losing, SurvivalAction taken)
+    {
+        var struck = Falling(InNightmare(Context(life: life, belt: BeltOf(Greater), enemies: Pack(4, 3), @class: who)), losing);
+        Assert.Equal(taken, Policy.Evaluate(struck with { SafeLanding = () => new Point(Here.X - 30, Here.Y) }).Action);
+    }
+
+    [Theory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Assassin)]
     public void Landed_clear_only_what_is_lost_from_there_on_sends_the_character_out_of_the_game(CharacterClass who)

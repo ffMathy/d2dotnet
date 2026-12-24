@@ -676,3 +676,5 @@ D2Dotnet.Automation.Movement.LeapMobility.HoverNone.init -> void
 D2Dotnet.Automation.Steps.IUnitTargeter.HoldNone() -> System.IDisposable?
 D2Dotnet.Automation.Combat.SummonerPriority.Time.get -> System.TimeProvider!
 D2Dotnet.Automation.Combat.SummonerPriority.Time.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.HopAwayLeaves.get -> double
+D2Dotnet.Automation.Survival.SurvivalOptions.HopAwayLeaves.init -> void

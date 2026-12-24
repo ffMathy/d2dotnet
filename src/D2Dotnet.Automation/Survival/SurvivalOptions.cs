@@ -54,6 +54,12 @@ public sealed record SurvivalOptions
     public TimeSpan HopAwayTakes { get; init; } = TimeSpan.FromSeconds(0.5);
 
     /// <summary>
+    /// The life, in percent, a hop away must leave them, the worst second of late struck once more as it is cast: for a shot still on its way.
+    /// The landing is out of reach of them all, so the way out of the game after it is not counted.
+    /// </summary>
+    public double HopAwayLeaves { get; init; } = 10;
+
+    /// <summary>
     /// A new town portal opened and entered (909 of them in the runs 3600 to 3910: in after 1.5 s at the
     /// median, 1.7 s at one in ten).
     /// </summary>
