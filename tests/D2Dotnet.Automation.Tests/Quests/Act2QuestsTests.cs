@@ -38,6 +38,12 @@ public sealed class Act2QuestsTests
             "TalkTo Atma 6", "Proof talked to Atma", "Proof Act2RadamentsLair goal met",
         ], bot.Calls);
         Assert.Equal("Act2RadamentsLair: to SewersLevel3Act2 for Radament.", log.Lines[0]);
+        Assert.False(quest.IsDone(Context)); // (the character left without the book: killed once more for it)
+
+        // The second one brings it; read, while the quest log says nothing yet of the reward granted.
+        bot.Carry(ItemId.BookOfSkill);
+        await quest.RunAsync(Context);
+        bot.Put("Inventory", new Inventory());
         Assert.True(quest.IsDone(Context));
     }
 
