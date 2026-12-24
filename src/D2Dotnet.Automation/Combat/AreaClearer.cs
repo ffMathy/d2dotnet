@@ -384,7 +384,10 @@ public sealed class AreaClearer : INearbyFight
             // One that raises the others stays the first to fight: a hop out of the pack ended their fight with an Unraveler,
             // it was not picked again, and every other fight was left for it at once, ten of them in a second. After three
             // it is let be for a while, by the fights with the others too.
-            if (_monsters.IsSummoner(target) && !_blacklist.GivenUp(target.Id))
+            // (And every other a fight is left for, by the same rank as SummonerPriority: an Oblivion Knight hopped away from without a shot was
+            // not picked again, five Venom Lords' fights were left for it in 0.6 s with nothing cast, and the way went on into the pack: 87 % to
+            // 41 %, out of the game, the Chaos Sanctuary, run4034 22:44:29, 24 December 2026.)
+            if (_monsters.KillFirstRank(target) > 0 && !_blacklist.GivenUp(target.Id))
             {
                 raisers[target.Id] = raisers.GetValueOrDefault(target.Id) + 1;
                 if (raisers[target.Id] < 3)

@@ -396,6 +396,26 @@ public sealed partial class CombatTests
         Assert.Equal("clearing the Den", f.Reporter.Step);
     }
 
+    // (Every other fight is left for one that curses: struck off after a hop from it, five Venom Lords' fights were left for it with nothing
+    // cast, 87 % to 41 %, the Chaos Sanctuary, run4034 22:44:29, 24 December 2026.)
+    [GoldenFact]
+    public async Task One_that_curses_stays_the_first_to_fight_as_one_that_raises_the_others_does()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.AddRange(
+        [
+            Foe(1, new Point(104, 100), kind: MonsterId.VenomLord),
+            Foe(2, new Point(112, 100), kind: MonsterId.OblivionKnight),
+        ]);
+        f.Roles.OnFight = (id, _) =>
+        {
+            if (f.Roles.Fights.Count == 2) // (hopped away from without a shot once, killed then)
+                f.World.Monsters.RemoveAll(m => m.Id == id);
+        };
+        await f.Clearer(new SummonersFirstSelector(f.Monsters)).FightNearbyAsync(20);
+        Assert.Equal([2u, 2u, 1u], f.Roles.Fights.Select(x => x.Id.Value));
+    }
+
     [GoldenFact]
     public void A_spell_goes_for_the_mana_drainer_before_the_nearer_monster()
     {
