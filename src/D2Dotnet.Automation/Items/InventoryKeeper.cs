@@ -82,12 +82,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
             return;
         Log(_logger, $"Holding {held.Class}: putting it back.");
         await _panel.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (InventoryPanel.FreePlace(_reader.ReadInventory().Items, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1) is { } place)
-        {
-            _ui.ClickRightPanel(_panel.CentreOfCells(place, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1));
-            // (Until it left the cursor; 300 ms caps a click the game did not take.)
-            await CursorItem.ChangedAsync(_clock, _reader, held.Id, TimeSpan.FromMilliseconds(300), "ClearCursor", cancellationToken).ConfigureAwait(false);
-        }
+        await PutAwayAsync(held, cancellationToken).ConfigureAwait(false);
 
         // No room for a quest item: swapped in for one droppable item (a place it covers that only item), which then
         // goes to the ground in its stead (a transmuted Horadric Staff was dropped in town). (Any wanted item likewise.)
@@ -102,7 +97,11 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
             if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } now)
             {
                 held = now;
-                _loot.Value.Ignore(now.Id);
+                // (A small one swapped out for a long one goes in elsewhere: a rejuvenation potion was dropped for the Horadric Staff with
+                // five cells free; run4019 19:23:10, 24 December 2026.)
+                await PutAwayAsync(held, cancellationToken).ConfigureAwait(false);
+                if (CursorItem.Held(_reader) is not null)
+                    _loot.Value.Ignore(held.Id);
             }
         }
 
@@ -115,6 +114,17 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
             await _clock.UntilAsync(() => CursorItem.Held(_reader) is null, TimeSpan.FromMilliseconds(300), "ClearCursor", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"No room for {held.Class}: dropped it.");
         }
+    }
+
+    // The held item put in the first free place it fits; left on the cursor when there is none.
+    private async Task PutAwayAsync(Item held, CancellationToken cancellationToken)
+    {
+        int width = held.Info?.InventoryWidth ?? 1, height = held.Info?.InventoryHeight ?? 1;
+        if (InventoryPanel.FreePlace(_reader.ReadInventory().Items, width, height) is not { } place)
+            return;
+        _ui.ClickRightPanel(_panel.CentreOfCells(place, width, height));
+        // (Until it left the cursor; 300 ms caps a click the game did not take.)
+        await CursorItem.ChangedAsync(_clock, _reader, held.Id, TimeSpan.FromMilliseconds(300), "ClearCursor", cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Where the held item can go in for exactly one droppable item (the game swaps them): the cell, and that item.</summary>
@@ -130,12 +140,14 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
         var grid = ItemGrid.Inventory(inventory.Items);
         // (A spare potion, wanted as it is, gives way to anything but another potion: a shop sells it again.)
         bool Droppable(Item i) => (_guard.Wishes.For(i) is null || (i.IsPotion && !held.IsPotion)) && !KeepPolicy.IsKept(i) && !(KeepPolicy.IsSupply(i) && !i.IsPotion) && !_selling.IsKeptCharm(i, player, inventory.Items);
+        // (What is sold first, a rejuvenation potion last: no shop has one.)
+        int Cost(Item i) => _selling.IsToSell(i, player, equipped) ? 0 : i.IsRejuvenationPotion ? 2 : 1;
         ((int X, int Y) Cell, Item Out)? best = null;
         foreach (var (x, y) in grid.Positions(width, height))
         {
             var under = grid.Covering(x, y, width, height);
             if (under is [var only] && Droppable(only)
-                && (best is null || (_selling.IsToSell(only, player, equipped) && !_selling.IsToSell(best.Value.Out, player, equipped))))
+                && (best is null || Cost(only) < Cost(best.Value.Out)))
                 best = ((x, y), only);
         }
 
