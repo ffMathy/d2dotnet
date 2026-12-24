@@ -23,7 +23,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   Inifuss comes first, as only its key opens the Cairn Stones the first time; there each dark stone is touched once a round, as
   they light only in the order on the scroll. At Travincal every member of the High Council is killed, the
   plain Council Members as well as the three named ones, as the Blackened Temple asks; those that wandered out of sight
-  are looked for round the temple.
+  are looked for where they were last seen, and with none known to live Cain is told.
 - **Levelling** where a minute gives them the most experience of the places safe for them: each area ranked by what its
   kills give by the game's tables, the trip there and the new game included. Where an area's ordinary monsters give them
   nothing the character passes them by for its champions, uniques and bosses. Once they can be reached, **Baal's waves** are them

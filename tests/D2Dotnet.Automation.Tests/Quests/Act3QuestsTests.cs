@@ -196,6 +196,27 @@ public sealed class Act3QuestsTests
         Assert.True(quest.IsDone(Context));
     }
 
+    // (The log moves on only at Cain: run4026 21:04:22-21:10:16, 24 December 2026.)
+    [Fact]
+    public async Task With_all_of_the_council_dead_Cain_is_told_and_Travincal_searched_only_when_that_did_not_count()
+    {
+        var (bot, services, _) = World(AreaId.KurastDocks);
+        CouncilWorld(bot);
+        bot.OnFight = _ =>
+        {
+            bot.Put("Corpses", bot.ReadMonsters().Concat(services.ReadCorpses()).ToList());
+            bot.Put("Monsters", new List<Monster>());
+        };
+        var quest = new BlackenedTemple(services, new CouncilTactic(services));
+
+        await quest.RunAsync(Context);
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("Explore", StringComparison.Ordinal));
+        Assert.Contains("TalkTo DeckardCain3 6", bot.Calls);
+
+        await quest.RunAsync(Context);
+        Assert.Contains(bot.Calls, c => c.StartsWith("Explore", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task The_Blackened_Temple_done_at_the_council_needs_no_Cain()
     {

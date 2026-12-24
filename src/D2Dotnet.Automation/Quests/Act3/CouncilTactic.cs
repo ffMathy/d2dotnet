@@ -100,7 +100,16 @@ public sealed class CouncilTactic : IBossTactic
     /// they drop, until <paramref name="until"/> holds or none is in sight.
     /// </summary>
     // (The walks up to the council, the fights and the pick-ups nested.)
-    public async Task FightUntilAsync(Func<bool> until, CancellationToken cancellationToken = default)
+    public Task FightUntilAsync(Func<bool> until, CancellationToken cancellationToken = default) => FightUntilAsync(until, allDeadIsEnough: false, cancellationToken);
+
+    /// <summary>
+    /// As <see cref="FightUntilAsync(Func{bool}, CancellationToken)"/>; with <paramref name="allDeadIsEnough"/> also over once some of them lie dead
+    /// and none is known to live.
+    /// </summary>
+    // (The Blackened Temple's log line moves on only once Cain is told, never at the last death: with all of the council dead the character went
+    // through Travincal's 58 rooms twice, 5 min 40, and Cain counted it at once; run4026 21:04:22-21:10:16, 24 December 2026, and the same
+    // at Cain in run3918 13:38:19.)
+    internal async Task FightUntilAsync(Func<bool> until, bool allDeadIsEnough, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(until);
         var bot = _services;
@@ -124,8 +133,9 @@ public sealed class CouncilTactic : IBossTactic
         var fallen = new HashSet<UnitId>();
         int Fallen()
         {
-            foreach (var m in bot.ReadMonsters())
-                if (IsCouncilClass(m.Class) && !(m.GetStat(StatId.Life) > 0))
+            // (Among the bodies: the monsters read are the living only, and by them none had ever fallen.)
+            foreach (var m in bot.ReadCorpses())
+                if (IsCouncilClass(m.Class))
                     fallen.Add(m.Id);
             return fallen.Count;
         }
@@ -161,6 +171,12 @@ public sealed class CouncilTactic : IBossTactic
                     continue;
                 }
 
+                if (allDeadIsEnough && Fallen() > 0)
+                {
+                    QuestSteps.Log(_services.Logger, $"The High Council: {fallen.Count} of them lie dead here and none is known to live.");
+                    break;
+                }
+
                 await bot.ExploreAsync(() => until() || CouncilInSight(), cancellationToken: cancellationToken).ConfigureAwait(false);
                 pickedUp = false;
                 if (!CouncilInSight())
@@ -186,6 +202,9 @@ public sealed class BlackenedTemple : QuestActivity
 {
     private readonly CouncilTactic _council;
 
+    // Cain was told and the log had not moved on: one of the council lives somewhere, and all of Travincal is looked through for it.
+    private bool _oneLives;
+
     /// <summary>The quest through <paramref name="services"/>, the council fought by <paramref name="council"/>.</summary>
     public BlackenedTemple(QuestServices services, CouncilTactic council)
         : base(services)
@@ -210,11 +229,12 @@ public sealed class BlackenedTemple : QuestActivity
         var bot = Services;
         q.Log("The Blackened Temple: the High Council at Travincal.");
         await bot.TravelAsync(AreaId.Travincal, cancellationToken).ConfigureAwait(false);
-        await _council.FightUntilAsync(() => IsDone(q.Context), cancellationToken).ConfigureAwait(false);
+        await _council.FightUntilAsync(() => IsDone(q.Context), allDeadIsEnough: !_oneLives, cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
         {
             await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
             await bot.TalkToAsync(MonsterId.DeckardCain3, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            _oneLives = !IsDone(q.Context);
         }
 
         await Services.ProofQuestLogAsync($"{Quest} ({bot.QuestState(Quest)})", cancellationToken).ConfigureAwait(false);
