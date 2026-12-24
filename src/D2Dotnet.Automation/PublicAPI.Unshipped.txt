@@ -23,6 +23,8 @@ D2Dotnet.Automation.Session.CharacterChoice
 D2Dotnet.Automation.Session.CharacterChoice.CharacterChoice(string? Name = null, D2Dotnet.Game.CharacterClass? CreateAs = null) -> void
 D2Dotnet.Automation.Session.CharacterChoice.CreateAs.get -> D2Dotnet.Game.CharacterClass?
 D2Dotnet.Automation.Session.CharacterChoice.CreateAs.init -> void
+D2Dotnet.Automation.Session.CharacterChoice.Difficulty.get -> D2Dotnet.Difficulty?
+D2Dotnet.Automation.Session.CharacterChoice.Difficulty.init -> void
 D2Dotnet.Automation.Session.CharacterChoice.Name.get -> string?
 D2Dotnet.Automation.Session.CharacterChoice.Name.init -> void
 D2Dotnet.Automation.Session.GameEntry.CreateOfflineCharacterAsync(string! name, D2Dotnet.Game.CharacterClass class, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

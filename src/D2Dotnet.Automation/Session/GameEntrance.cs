@@ -87,6 +87,15 @@ public sealed class GameEntrance
             await leave.LeaveToCharacterSelectionAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        // The right character in a game on another difficulty than the one wanted: out of it too, to begin one there.
+        if (!_windows.IsReadOnly && Character?.Difficulty is { } difficulty && _reader.ReadMapContext() is { } current && current.Difficulty != difficulty)
+        {
+            var leaveWindow = _windows.Open();
+            var leave = new GameEntry(_reader, leaveWindow.Input, leaveWindow.Area, _clock, _difficulties, logger: _logger);
+            _output.WriteLine($"[{DateTime.Now:HH:mm:ss}] In a game on {current.Difficulty}, {difficulty} wanted: Save and Exit.");
+            await leave.LeaveToCharacterSelectionAsync(cancellationToken).ConfigureAwait(false);
+        }
+
         // The character wanted, chosen at the character selection, or made when this computer has no save of them.
         if (!_windows.IsReadOnly && Character?.Name is { } name && _reader.ReadMapContext() is null
             && (_reader.IsInCharacterSelection() || _reader.IsInCharacterCreation()))
@@ -144,7 +153,7 @@ public sealed class GameEntrance
 
             try
             {
-                await entry.EnterFromCharacterSelectionAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await entry.EnterOnAsync(Character?.Difficulty ?? entry.HighestOpen(), cancellationToken).ConfigureAwait(false);
             }
             catch (AutomationStoppedException e)
             {

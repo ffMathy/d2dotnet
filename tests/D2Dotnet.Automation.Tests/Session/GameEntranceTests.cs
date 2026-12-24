@@ -29,9 +29,9 @@ public sealed class GameEntranceTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    private Task<MapContext?> EnterAsync() =>
+    private Task<MapContext?> EnterAsync(CharacterChoice? character = null) =>
         new GameEntrance(_game.Reader, _windows, new FakeClock(), new Difficulties(), new ActivityLog(new ActivityReporter(), new AutomationEventBus(), TextWriter.Null),
-            new DataFolder(_folder), _output, characters: _folder).EnterAsync();
+            new DataFolder(_folder), _output, characters: _folder) { Character = character }.EnterAsync();
 
     private string[] Pictures() => Directory.GetFiles(Path.Combine(_folder, "screenshots")).Select(f => Path.GetFileNameWithoutExtension(f)[16..]).Order().ToArray();
 
@@ -43,6 +43,32 @@ public sealed class GameEntranceTests : IDisposable
         (_game.Map, _game.Character) = (Camp, "Ayla");
 
         Assert.Equal(Camp, await EnterAsync());
+        Assert.Equal((0, ""), (_windows.Opened, _output.ToString()));
+    }
+
+    [Fact]
+    public async Task In_a_game_on_another_difficulty_than_the_one_wanted_the_character_leaves_it_and_begins_one_there()
+    {
+        (_game.Map, _game.Character, _game.Selected) = (Camp, "Ayla", "Ayla");
+        _windows.Input.OnKey = _ => _game.QuitMenu = true;
+        _windows.Input.OnClick = _ =>
+        {
+            // Save and Exit, then Play (this fake's Play goes straight in), on the difficulty asked for by the run.
+            (_game.Map, _game.Selecting, _game.QuitMenu) = _game.Selecting
+                ? ((MapContext?)(Camp with { Difficulty = Difficulty.Nightmare }), false, false)
+                : (null, true, false);
+        };
+
+        Assert.Equal(Difficulty.Nightmare, (await EnterAsync(new CharacterChoice("Ayla") { Difficulty = Difficulty.Nightmare }))?.Difficulty);
+        Assert.Contains("In a game on Normal, Nightmare wanted: Save and Exit.", _output.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task In_a_game_on_the_difficulty_wanted_the_character_stays()
+    {
+        (_game.Map, _game.Character) = (Camp with { Difficulty = Difficulty.Nightmare }, "Ayla");
+
+        Assert.Equal(_game.Map, await EnterAsync(new CharacterChoice("Ayla") { Difficulty = Difficulty.Nightmare }));
         Assert.Equal((0, ""), (_windows.Opened, _output.ToString()));
     }
 
@@ -161,6 +187,8 @@ public sealed class GameEntranceTests : IDisposable
 
         public bool Online { get; set; }
 
+        public bool QuitMenu { get; set; }
+
         public bool Selecting { get; set; }
 
         public string Selected { get; set; } = "";
@@ -168,6 +196,8 @@ public sealed class GameEntranceTests : IDisposable
         public T Read<T>(string read) => (T)(read switch
         {
             "Map" => Map,
+            "IsInGame" => Map is not null,
+            "Menus" => new OpenMenus { QuitMenu = QuitMenu },
             "IsOnline" => (object)Online,
             "MainPlayer" => new MainPlayer { Name = Character, IsMainPlayer = true },
             "CharacterSelectionName" => Selected,

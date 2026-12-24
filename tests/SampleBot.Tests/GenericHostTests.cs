@@ -1,3 +1,4 @@
+using D2Dotnet;
 using D2Dotnet.Automation.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,6 +51,15 @@ public sealed class GenericHostTests
 
         foreach (var property in typeof(BotOptions).GetProperties().Where(p => p.PropertyType == typeof(bool)))
             Assert.Equal(property.Name == option, (bool)property.GetValue(options)!);
+    }
+
+    [Fact]
+    public void The_character_and_the_difficulty_are_given_with_their_values()
+    {
+        var options = Bind(["--character=Ayla", "--difficulty=Nightmare", "--trail"]);
+
+        Assert.Equal(("Ayla", Difficulty.Nightmare, true), (options.Character, options.Difficulty, options.Trail));
+        Assert.Null(Bind(["--trail"]).Difficulty);
     }
 
     [Fact]

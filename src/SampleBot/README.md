@@ -27,6 +27,8 @@ dotnet run --project src/SampleBot [-- [<flag>] [<the game's folder>]]
   --new-class=<class>    with --character, makes a new offline character of that class (Amazon,
                          Sorceress, Necromancer, Paladin, Barbarian, Druid, Assassin or Warlock) when this
                          computer has no save of that name; it starts on Normal
+  --difficulty=<difficulty>  starts on Normal, Nightmare or Hell (when not given, the one played last); a game
+                         on another difficulty is saved and left for it
   --help           this text
 ```
 

@@ -158,11 +158,17 @@ public sealed partial class GameEntry
     /// From the character selection (a run stopped between Save and Exit and Play): Play on <see cref="HighestOpen"/>,
     /// and waits until in the game. False when not at the character selection, or online.
     /// </summary>
-    public async Task<bool> EnterFromCharacterSelectionAsync(CancellationToken cancellationToken = default)
+    public Task<bool> EnterFromCharacterSelectionAsync(CancellationToken cancellationToken = default) =>
+        EnterOnAsync(HighestOpen(), cancellationToken);
+
+    /// <summary>
+    /// From the character selection: Play on <paramref name="difficulty"/>, and waits until in the game. False when not at the
+    /// character selection, or online.
+    /// </summary>
+    internal async Task<bool> EnterOnAsync(Difficulty difficulty, CancellationToken cancellationToken = default)
     {
         if (!_reader.IsInCharacterSelection() || _reader.IsOnline())
             return false;
-        var difficulty = HighestOpen();
         Log(_logger, $"At the character selection: starting a game on {difficulty}.");
         await PlayAsync(difficulty, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!await WaitForGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false))

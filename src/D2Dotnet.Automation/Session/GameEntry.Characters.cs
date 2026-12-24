@@ -10,7 +10,14 @@ namespace D2Dotnet.Automation.Session;
 /// </summary>
 /// <param name="Name">Their name (2 to 15 letters, as the game allows), or null for the one played last.</param>
 /// <param name="CreateAs">The class the character is made as when there is no save of <paramref name="Name"/>; null: never made.</param>
-public sealed record CharacterChoice(string? Name = null, CharacterClass? CreateAs = null);
+public sealed record CharacterChoice(string? Name = null, CharacterClass? CreateAs = null)
+{
+    /// <summary>
+    /// The difficulty the run starts on: a game the character is in on another one is left for it, and a game begun at the
+    /// character selection is on it. Null: the game they are in, or the difficulty chosen last.
+    /// </summary>
+    public Difficulty? Difficulty { get; init; }
+}
 
 // The character's choice and making: the character creation screen (charactercreatepanelhd.json) and the selection's Create
 // New button (characterselectpanelhd.json), from the game's HD layouts in its 2160-high units, as the rest of GameEntry.

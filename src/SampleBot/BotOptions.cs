@@ -1,3 +1,4 @@
+using D2Dotnet;
 using D2Dotnet.Game;
 using System.Collections.Frozen;
 
@@ -57,6 +58,9 @@ internal sealed class BotOptions
     /// <summary><c>--new-class=&lt;class&gt;</c>: with <c>--character</c>, makes them as a new offline character of that class when there is no save of their name.</summary>
     public CharacterClass? NewClass { get; set; }
 
+    /// <summary><c>--difficulty=&lt;difficulty&gt;</c>: the difficulty the run starts on, a game on another one left for it (the one played last when not given).</summary>
+    public Difficulty? Difficulty { get; set; }
+
     /// <summary>D2_RUN: a script or a command of <c>d2dotnet run</c> ("act 2", "run goto ..."), or null.</summary>
     public string? Run { get; set; }
 
@@ -67,7 +71,7 @@ internal sealed class BotOptions
     private static readonly FrozenDictionary<string, string> Flags = Kebab(nameof(Plan), nameof(SpendPoints), nameof(NewGame), nameof(Screenshot),
         nameof(Town), nameof(Trail), nameof(QuestLog), nameof(Record), nameof(HellRespec), nameof(ThisDifficultyOnly));
 
-    private static readonly FrozenDictionary<string, string> Valued = Kebab(nameof(Character), nameof(NewClass));
+    private static readonly FrozenDictionary<string, string> Valued = Kebab(nameof(Character), nameof(NewClass), nameof(Difficulty));
 
     private static FrozenDictionary<string, string> Kebab(params string[] names) => names.ToFrozenDictionary(
         n => "--" + string.Concat(n.Select((c, i) => char.IsUpper(c) && i > 0 ? $"-{char.ToLowerInvariant(c)}" : $"{char.ToLowerInvariant(c)}")), StringComparer.Ordinal);
