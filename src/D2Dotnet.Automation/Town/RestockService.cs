@@ -273,9 +273,9 @@ public sealed partial class RestockService
                 // ProfileRestockPlan.SmallPoolSpareMana); half the loot room at most.
                 var manaCarried = Carried().Count(i => i.IsManaPotion);
                 var manaRoom = Math.Max(InventoryRoom.FreeCellsOf(Carried()) - ProfileRestockPlan.LootRoom / 2,
-                    Math.Min(_plan.MinimumSpareMana - manaCarried, InventoryRoom.FreeCellsOf(Carried()) - 2));
+                    Math.Min(_plan.MinimumSpareMana - _manaSparesForTheCube - manaCarried, InventoryRoom.FreeCellsOf(Carried()) - 2));
                 if (caster && manaRoom > 0)
-                    await _shops.BuyAsync(ui, mana, Math.Min(manaRoom, Math.Max(0, _plan.SpareMana - manaCarried)), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _shops.BuyAsync(ui, mana, Math.Min(manaRoom, Math.Max(0, _plan.SpareMana - _manaSparesForTheCube - manaCarried)), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // (A small pool's mana before the healing spares: what the gold buys last is what a new character goes without. Eight healing
@@ -374,43 +374,55 @@ public sealed partial class RestockService
 
     // The potions of the kind the cube may take, the cheapest first: those carried beyond the spares of the trip.
     private List<Item> ForTheCube(PotionType kind) =>
-        BeyondTheSpares(Carried(), kind, kind == PotionType.Healing ? _plan.SpareHealing - _sparesForTheCube : _plan.SpareMana);
+        BeyondTheSpares(Carried(), kind, kind == PotionType.Healing ? _plan.SpareHealing - _sparesForTheCube : _plan.SpareMana - _manaSparesForTheCube);
 
-    // The healing spares this visit does without, so that the bag has room for a rejuvenation's potions and gem.
-    private int _sparesForTheCube;
+    // The healing and mana spares this visit does without, so that the bag has room for a rejuvenation's potions and gem.
+    private int _sparesForTheCube, _manaSparesForTheCube;
+
+    /// <summary>
+    /// Whether their town portal stands to go straight back through to the fight they came from: a round of seconds, where one rejuvenation
+    /// is worth more than spares of mana (null: never).
+    /// </summary>
+    // (Diablo went from 100 to 46 % in the round with two rejuvenations; the visit after it had a gem for a full one, bought seven spare mana
+    // potions into the bag's last cells and made none, and the next round took nothing; run3970 00:55:33-00:56:13, 24 December 2026.)
+    public Func<bool>? BackToTheFight { get; init; }
 
     private void KeepRoomForTheCube()
     {
-        _sparesForTheCube = 0;
+        (_sparesForTheCube, _manaSparesForTheCube) = (0, 0);
         if (!_plan.WantsCubeRejuvenation())
             return;
         var carried = Carried();
-        var others = Math.Max(0, _plan.Thawings() - carried.Count(i => i.IsThawingPotion)) + Math.Max(0, _plan.Antidotes() - carried.Count(i => i.IsAntidotePotion))
-            + Math.Max(0, _plan.SpareMana - carried.Count(i => i.IsManaPotion));
-        _sparesForTheCube = SparesForTheCube(_plan.SpareHealing, carried.Count(i => i.IsHealingPotion), ForTheCube(PotionType.Mana).Count, InventoryRoom.FreeCellsOf(carried) - others);
+        var others = Math.Max(0, _plan.Thawings() - carried.Count(i => i.IsThawingPotion)) + Math.Max(0, _plan.Antidotes() - carried.Count(i => i.IsAntidotePotion));
+        (_sparesForTheCube, _manaSparesForTheCube) = SparesForTheCube((_plan.SpareHealing, carried.Count(i => i.IsHealingPotion)),
+            (_plan.SpareMana, carried.Count(i => i.IsManaPotion)), InventoryRoom.FreeCellsOf(carried) - others, BackToTheFight?.Invoke() == true);
     }
 
     /// <summary>
-    /// How many healing spares a trip does without for one rejuvenation from the cube: the fewest that leave room for its potions and its
-    /// gem (one cell over), none when that is no use.
+    /// How many spares a trip does without for one rejuvenation from the cube: the fewest that leave room for its potions and its
+    /// gem (one cell over), the healing ones first, none when that is no use.
     /// </summary>
-    /// <param name="spares">The healing potions the trip takes beside the belt.</param>
-    /// <param name="healing">The healing potions in the bag.</param>
-    /// <param name="mana">The mana potions in the bag that are no spares.</param>
+    /// <param name="healing">The healing potions the trip takes beside the belt, and those in the bag.</param>
+    /// <param name="mana">The mana potions the trip takes beside the belt, and those in the bag.</param>
     /// <param name="cells">The bag's free cells, less those for what else is bought.</param>
+    /// <param name="manaToo">Whether mana spares may be done without too, once the healing ones are not enough.</param>
     // (Osmund's eight spares left no room for it, and with two dozen gems in the stash no rejuvenation was made in three visits; the
     // rounds with Duriel lasted 24 s with three of them and 5 s with none, run3913 11:54-11:56, 23 December 2026.)
-    internal static int SparesForTheCube(int spares, int healing, int mana, int cells)
+    internal static (int Healing, int Mana) SparesForTheCube((int Spares, int Carried) healing, (int Spares, int Carried) mana, int cells, bool manaToo)
     {
-        for (var without = 0; without <= spares; without++)
+        // (What is bought of a kind with so many of it kept as spares: up to those, and what the cube takes beyond them.)
+        static int Bought(int kept, int carried, int cube) => Math.Max(0, kept - carried) + Math.Max(0, cube - Math.Max(0, carried - kept));
+        for (var ofMana = 0; ofMana <= (manaToo ? mana.Spares : 0); ofMana++)
         {
-            var (kept, extra) = (spares - without, Math.Max(0, healing - (spares - without)));
-            var bought = Math.Max(0, kept - healing) + Math.Max(0, CubeRecipes.RejuvenationHealingPotions - extra) + Math.Max(0, CubeRecipes.RejuvenationManaPotions - mana);
-            if (bought + 2 <= cells)
-                return without;
+            var manaBought = Bought(mana.Spares - ofMana, mana.Carried, CubeRecipes.RejuvenationManaPotions);
+            for (var ofHealing = 0; ofHealing <= healing.Spares; ofHealing++)
+            {
+                if (Bought(healing.Spares - ofHealing, healing.Carried, CubeRecipes.RejuvenationHealingPotions) + manaBought + 2 <= cells)
+                    return (ofHealing, ofMana);
+            }
         }
 
-        return 0;
+        return (0, 0);
     }
 
     /// <summary>

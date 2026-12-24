@@ -106,7 +106,19 @@ public sealed class TownServicesTests
     // No room even so: the spares, as ever.
     [InlineData(8, 8, 0, 4, 0)]
     public void Spares_make_room_for_a_rejuvenation_from_the_cube(int spares, int healing, int mana, int cells, int without) =>
-        Assert.Equal(without, RestockService.SparesForTheCube(spares, healing, mana, cells));
+        Assert.Equal((without, 0), RestockService.SparesForTheCube((spares, healing), (0, mana), cells, manaToo: false));
+
+    [Theory]
+    // (Between two rounds with Diablo: run3970 00:55:53, 24 December 2026.) Ten cells, one mana potion carried of eight spares.
+    [InlineData(1, 10, true, 8, 5)]
+    // On a trip of its own the mana spares stay.
+    [InlineData(1, 10, false, 0, 0)]
+    // Those carried go into the cube, and none is bought.
+    [InlineData(8, 5, true, 8, 3)]
+    // Room for all.
+    [InlineData(8, 20, true, 0, 0)]
+    public void Between_two_rounds_mana_spares_make_room_for_it_too(int mana, int cells, bool back, int healingLess, int manaLess) =>
+        Assert.Equal((healingLess, manaLess), RestockService.SparesForTheCube((8, 0), (8, mana), cells, back));
 
     [Theory]
     [InlineData(4, 3, 1, 3)] // (two mana potions carried: all three healing ones fit)
