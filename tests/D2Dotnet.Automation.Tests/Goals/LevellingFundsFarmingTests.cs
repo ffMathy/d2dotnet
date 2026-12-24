@@ -954,6 +954,8 @@ public sealed class LevellingFundsFarmingTests
 
         public List<Monster> Monsters => _game.Monsters;
 
+        public List<Monster> Corpses => _game.Corpses;
+
         public HashSet<ActId> ActsBeenIn { get; } = [ActId.Act1];
 
         public HashSet<ItemId> Items { get; } = [];
@@ -1233,6 +1235,8 @@ public sealed class LevellingFundsFarmingTests
     {
         var bot = new FakeFarming { Me = Character(12), Target = Leaf() };
         bot.Monsters.Add(new Monster { Id = new UnitId(3), Class = MonsterId.DarkStalker, Type = MonsterType.SuperUnique, Stats = new StatList([new Stat(StatId.Life, 100)]) });
+        // (Their body, still falling: waited for before the pick-up.)
+        bot.Corpses.Add(bot.Monsters[0]);
         var clock = new FakeClock();
         var time = clock.Fake;
         var state = new BossRunState();

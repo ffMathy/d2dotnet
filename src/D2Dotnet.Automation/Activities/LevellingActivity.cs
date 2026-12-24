@@ -332,7 +332,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         var (found, told) = (new LeaderPacksFound(), false);
         return () =>
         {
-            found.See(_roles.Reader.ReadMonsters());
+            found.See([.. _roles.Reader.ReadMonsters(), .. _roles.Reader.ReadCorpses()]);
             if (found.Count < most || !found.AllDead)
                 return false;
             if (!told)

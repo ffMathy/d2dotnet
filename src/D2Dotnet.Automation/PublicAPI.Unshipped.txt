@@ -618,3 +618,4 @@ D2Dotnet.Automation.Persistence.FarmRounds.Keep(string! name, int runsLeft, Syst
 D2Dotnet.Automation.Persistence.FarmRounds.Of(string! name) -> (int RunsLeft, System.DateTimeOffset NextRound)?
 D2Dotnet.Automation.Combat.AreaClearer.Share.get -> D2Dotnet.Automation.Combat.LifeShare?
 D2Dotnet.Automation.Combat.AreaClearer.Share.init -> void
+override D2Dotnet.Automation.Quests.Act2.RadamentsLair.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool

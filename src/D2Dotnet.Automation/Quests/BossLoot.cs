@@ -114,7 +114,7 @@ public sealed class BossLoot(QuestServices services)
         Owed.Owe(drop);
         var clock = services.Clock;
         var since = clock.Time.GetUtcNow();
-        while (body is { } id && services.ReadMonsters().Any(m => m.Id == id && m.Mode == Dying) && clock.Time.GetUtcNow() - since < DownWithin)
+        while (body is { } id && services.ReadCorpses().Any(m => m.Id == id && m.Mode == Dying) && clock.Time.GetUtcNow() - since < DownWithin)
         {
             if (services.Enemies(services.Player().Position, FightWithin).Any())
                 await services.FightNearbyAsync(FightWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -182,7 +182,9 @@ public sealed class BossLoot(QuestServices services)
             Log($"What {lost.From} dropped is lost with the old game.");
     }
 
-    private Monster? Body(UnitId boss) => services.ReadMonsters().FirstOrDefault(m => m.Id == boss && m.Mode is Dying or Dead);
+    // (Among the bodies: the monsters read are the living only, so no boss's drop was ever owed after an interrupt. Radament fell at the last
+    // of the character's mana, off to town at once, and the Book of Skill was left lying; run4019 19:13:29-33, 24 December 2026.)
+    private Monster? Body(UnitId boss) => services.ReadCorpses().FirstOrDefault(m => m.Id == boss);
 
     private List<Item> Lying(Point at) =>
         services.ReadItems().Where(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(at) <= PickUpWithin).ToList();

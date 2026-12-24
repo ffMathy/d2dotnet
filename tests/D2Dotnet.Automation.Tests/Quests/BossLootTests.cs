@@ -54,14 +54,15 @@ public sealed class BossLootTests
             // (Their drop lies there with the body down, 1 s after they fell.)
             if (bot.Clock.Waits.Count != 20)
                 return;
-            bot.Put("Monsters", new List<Monster> { Izual(12, 0) });
+            bot.Put("Corpses", new List<Monster> { Izual(12, 0) });
             bot.DropOnGround(ItemId.Gold, Fell);
         };
 
         Assert.True(await services.BossLoot.KillAsync(IsIzual, "Izual", alive =>
         {
             Assert.Contains(services.ReadMonsters(), m => alive(m));
-            bot.Put("Monsters", new List<Monster> { Izual(0, 0) });
+            bot.Put("Monsters", new List<Monster>());
+            bot.Put("Corpses", new List<Monster> { Izual(0, 0) });
             return Task.FromResult(true);
         }));
 
@@ -102,7 +103,10 @@ public sealed class BossLootTests
 
         Task Interrupted(Monster then) => Assert.ThrowsAsync<LowLifeException>(() => services.BossLoot.KillAsync(IsIzual, "Izual", _ =>
         {
-            bot.Put("Monsters", new List<Monster> { then });
+            // (As the game's reads part them: the living among the monsters, a body among the corpses.)
+            var living = then.Mode is not (BossLoot.Dying or BossLoot.Dead);
+            bot.Put("Monsters", living ? new List<Monster> { then } : []);
+            bot.Put("Corpses", living ? [] : new List<Monster> { then });
             throw new LowLifeException("Life is at 20%.");
         }));
 

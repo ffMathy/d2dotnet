@@ -93,7 +93,8 @@ keep up with it.
 Monsters immune to all their skills get a Lower Resist first where their build carries one (a Sorceress, from Nightmare and
 level 30, from a wand on their weapon swap: it breaks an immunity just over 100). A build with a point in a skill of another
 element kept for them (a fire Druid's Arctic Blast, held on them as a stream) fights them with that. The rest are left to their mercenary: the character comes up near enough for them to fight them (they
-follows them) and keeps clear of their reach. Only those the character could reach count: one round a wall, which they would not go
+follows them) and keeps clear of their reach. A Sorceress takes the first share of their life with Static Field, one that stands alone at a time, and
+fights whatever else comes that their skills do hurt. Only those the character could reach count: one round a wall, which they would not go
 to either, is not waited for, nor held as a pack to fight where their next hop lands. When the mercenary does not get them within
 seconds they are left behind for a minute, not waited for again. On the way somewhere with the mana to
 teleport on, the character hops past them instead. A boss immune to all their skills whom their mercenary
@@ -333,6 +334,8 @@ when the monsters are no danger to the character.
   (quest items of no quest, by the game's tables) go to the stash at the next visit, not carried in the bag.
 - **A trip to sell when it is quiet**: a find the bag has no room for is worth a trip to town, but not while a pack stands where the
   portal would be: the character kills it first, and then goes, sells and comes back through the same portal.
+- **What a quest boss dropped is fetched**: called to town the moment they fell, the character goes back for it in the same game. Radament's
+  Lair counts as done once their Book of Skill is read; with the book lost with an old game, Radament is killed once more for it.
 - **A quest item before any treasure**: with no room in the bag for a quest item (the Hellforge Hammer, Khalim's Flail),
   the character drops what costs least to lose right there, a unique or set item too, even one the character meant to wear, but never a
   runeword, a tome, the cube or another quest item. One the character already holds one of (a second Wirt's Leg) is left lying: the

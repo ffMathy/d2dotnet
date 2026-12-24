@@ -42,6 +42,19 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
+    public void Radaments_Lair_is_not_done_while_their_Book_of_Skill_is_neither_read_nor_carried()
+    {
+        var (bot, services, _) = World(AreaId.LutGholein);
+        var quest = new RadamentsLair(services);
+
+        bot.SetQuest(QuestId.Act2RadamentsLair, QuestStatus.RewardPending | QuestStatus.PrimaryGoalCompleted);
+        Assert.False(quest.IsDone(Context));
+
+        bot.SetQuest(QuestId.Act2RadamentsLair, QuestStatus.RewardGranted);
+        Assert.True(quest.IsDone(Context));
+    }
+
+    [Fact]
     public async Task The_Horadric_Cube_is_fetched_from_its_chest_in_the_Halls_of_the_Dead()
     {
         var (bot, services, log) = World(AreaId.LutGholein);

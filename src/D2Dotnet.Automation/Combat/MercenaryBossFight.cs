@@ -93,7 +93,7 @@ public sealed class MercenaryBossFight
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     // Their body, or their life read as none.
-    private bool MercenaryDead() => Mercenary() is null && _reader.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent == 0);
+    private bool MercenaryDead() => Mercenary() is null && (_reader.ReadCorpses().Any(m => m.IsMercenary) || _reader.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent == 0));
 
     /// <summary>True when their profile leaves what the character cannot hurt to the mercenary, and they are not seen dead (they may be a moment behind them).</summary>
     public bool CanFight(MainPlayer player)
