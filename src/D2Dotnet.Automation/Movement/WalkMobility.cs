@@ -44,12 +44,14 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     // that blocks walking, else the next one. (A point five on, round a wall's corner, sent the click across it: the game's
     // own short path found no way and the character stood, "Walk stalled ... the game's flags on the way: 1090 90 15 10", a minute and
     // two tries of the Prison of Ice by the Frigid Highlands' waypoint, run3832 04:00:01-04:01:09, 22 December 2026.)
+    // (Traced from both ends: a slanting line passes on either side of a cell halfway, and the game took the side with the pillar. Three
+    // stalls by one in Travincal, "1080 80 1 0 0", run3993 10:51:23-10:51:25, 24 December 2026.)
     private Point AimAlong(IReadOnlyList<Point> path, int at, int last, Point here)
     {
         var grid = _grid.GridHere();
         for (var k = Math.Min(at + TileSubtiles, last); k > at + 1; k--)
         {
-            if (grid.IsLineClear(here, path[k], CollisionMap.BlockWalking))
+            if (grid.IsLineClear(here, path[k], CollisionMap.BlockWalking) && grid.IsLineClear(path[k], here, CollisionMap.BlockWalking))
                 return path[k];
         }
 
