@@ -87,6 +87,15 @@ public sealed class LeadOff
     /// <param name="cancellationToken">Cancels it.</param>
     public Task<bool> OffAsync(Point spot, string what, CancellationToken cancellationToken = default) => OffAsync(spot, what, AtLeast, cancellationToken);
 
+    /// <summary>What a trip is to, as it is said after "the": "a seal" is the seal, "where Lord De Seis was last seen" the spot where, "on through River of Flame" the way on through it.</summary>
+    internal static string Place(string what) => what.Split(' ', 2) switch
+    {
+        ["the" or "a" or "an", var rest] => rest,
+        ["where", _] => "spot " + what,
+        ["on", _] => "way " + what,
+        _ => what,
+    };
+
     /// <summary>Whether the character has the hop to lead any off now.</summary>
     internal bool Can() => _movement.Can(MobilityKind.Blink, new MoveContext(_player.Player(), Fleeing: true));
 

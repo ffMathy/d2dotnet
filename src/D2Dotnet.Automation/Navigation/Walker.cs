@@ -602,7 +602,7 @@ public sealed partial class Walker : IWalker
                         && Enemies(target, PackWithin(tripEnds: true)).Count(m => !InTheWall(m) && _monsters.IsImmune(Player(), m)) >= Combat.LeadOff.AtLeast)
                     {
                         ledOff = true;
-                        if (await lead.Value.OffAsync(target, session.What.StartsWith("the ", StringComparison.Ordinal) ? session.What[4..] : session.What, cancellationToken).ConfigureAwait(false))
+                        if (await lead.Value.OffAsync(target, Combat.LeadOff.Place(session.What), cancellationToken).ConfigureAwait(false))
                         {
                             hopper?.NotePart("a crowd led off", stop: true);
                             continue;

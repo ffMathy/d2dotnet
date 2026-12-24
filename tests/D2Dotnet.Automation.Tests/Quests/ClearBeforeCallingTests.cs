@@ -40,6 +40,15 @@ public sealed class ClearBeforeCallingTests
         Assert.False(D2Dotnet.Automation.Farming.GoldFarmRun.Full(spot, _ => true));
     }
 
+    // ("Led 7 monsters off the a seal", run4046 00:52:04, 25 December 2026.)
+    [Theory]
+    [InlineData("a seal", "seal")]
+    [InlineData("the Compelling Orb", "Compelling Orb")]
+    [InlineData("where Lord De Seis was last seen", "spot where Lord De Seis was last seen")]
+    [InlineData("on through River of Flame", "way on through River of Flame")]
+    [InlineData("Seal", "Seal")]
+    public void The_place_monsters_are_led_off_is_named_as_after_the(string what, string said) => Assert.Equal(said, D2Dotnet.Automation.Combat.LeadOff.Place(what));
+
     [Fact]
     public void WhatTheObjectCallsItselfIsNotCleared()
     {
