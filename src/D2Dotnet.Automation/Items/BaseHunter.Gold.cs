@@ -81,8 +81,18 @@ public sealed partial class BaseHunter
         {
             _runewords.RememberSockets(plan.Base);
             var (worth, purse) = (BasePrices.Worth(plan.Gain), _shops.Purse());
-            if (purse < Kept * 2 || !InventoryRoom.Fits(Carried(), plan.Base.Info?.InventoryWidth ?? 1, plan.Base.Info?.InventoryHeight ?? 1))
+            if (purse < Kept * 2)
+            {
+                Log(_logger, $"{vendor} has a {Words(plan)} ({plan.Gain:+0}), left: {purse:N0} gold, {Kept:N0} of it for repairs.");
                 return false;
+            }
+
+            if (!InventoryRoom.Fits(Carried(), plan.Base.Info?.InventoryWidth ?? 1, plan.Base.Info?.InventoryHeight ?? 1))
+            {
+                Log(_logger, $"{vendor} has a {Words(plan)} ({plan.Gain:+0}), left: no room for it in the bag.");
+                continue;
+            }
+
             if (worth > purse - Kept && await _shops.On(ui).PriceOfAsync(plan.Base, cancellationToken).ConfigureAwait(false) is { } price
                 && price <= worth && price > purse - Kept)
             {

@@ -423,7 +423,7 @@ public sealed partial class BaseHunter
         var home = _roles.Town;
         var shops = TownNpcs.All.Where(t => t.Town != home && _waypoints.HasBeenInAct(t.Act, _roles.Act.Act.Act))
             .SelectMany(t => t.GearShops.Select(v => (t.Town, Vendor: v))).ToList();
-        var (all, round) = Round(shops.Select(s => s.Vendor), gold, savingUp);
+        var (all, round, biggest) = RoundFor(shops.Select(s => s.Vendor), gold, savingUp);
         if (all.Count == 0)
         {
             return false;
@@ -449,6 +449,13 @@ public sealed partial class BaseHunter
             return false;
         }
 
+        // Room for the biggest of what is asked for, before the way is gone: no shop has a stash at hand.
+        // (Two minutes round three towns with the bag full of mana potions: Charsi's Bardiche and Elzix's Trident for the mercenary's Strength, each
+        // worth 100 more to them than their Pike, were seen and not bought, with not a word of it; run4007 14:36:34, 24 December 2026.)
+        var keep = Carried().Where(i => all.Any(p => p.Runeword.Runes.Contains(i.Class))).Select(i => i.Id).ToHashSet();
+        if (biggest is not null && !await _roles.Bus.InvokeAsync<bool>(new Town.ParkInStash([biggest], keep), cancellationToken).ConfigureAwait(false))
+            return false;
+
         var bought = false;
         foreach (var town in shops.Where(s => round.ContainsKey(s.Vendor)).GroupBy(s => s.Town))
         {
@@ -462,6 +469,7 @@ public sealed partial class BaseHunter
         {
             await _roles.Bus.InvokeAsync(new Navigation.TravelTo(home), cancellationToken).ConfigureAwait(false);
         }
+        await _roles.Bus.InvokeAsync(new Town.ReturnParked(), cancellationToken).ConfigureAwait(false);
         return bought;
     }
 
@@ -472,10 +480,14 @@ public sealed partial class BaseHunter
     /// have its sockets already only a chance: worth the round's (<see cref="WorthTheRound"/>). One clearly better than what
     /// the character has is asked for as soon as their gold reaches its price (<see cref="BasePrices"/>).
     /// </summary>
-    public (IReadOnlyList<RunewordPlan> All, IReadOnlyDictionary<MonsterId, IReadOnlyList<string>> Asked) Round(IEnumerable<MonsterId> vendors, int gold) =>
-        Round(vendors, gold, savingUp: false);
+    public (IReadOnlyList<RunewordPlan> All, IReadOnlyDictionary<MonsterId, IReadOnlyList<string>> Asked) Round(IEnumerable<MonsterId> vendors, int gold)
+    {
+        var (all, asked, _) = RoundFor(vendors, gold, savingUp: false);
+        return (all, asked);
+    }
 
-    private (IReadOnlyList<RunewordPlan> All, IReadOnlyDictionary<MonsterId, IReadOnlyList<string>> Asked) Round(IEnumerable<MonsterId> vendors, int gold, bool savingUp)
+    // (The biggest: the base asked for that takes the most room in the bag, the tallest of those as big.)
+    internal (IReadOnlyList<RunewordPlan> All, IReadOnlyDictionary<MonsterId, IReadOnlyList<string>> Asked, Item? Biggest) RoundFor(IEnumerable<MonsterId> vendors, int gold, bool savingUp)
     {
         var (carried, difficulty) = (CarriedPlan(), _rules.Difficulty);
         bool Worth(RunewordPlan p) => p.Gain >= ShopGain && p.Gain > carried + 1;
@@ -498,7 +510,10 @@ public sealed partial class BaseHunter
                 round[vendor] = kinds;
         }
 
-        return (all, round);
+        var words = round.Values.SelectMany(kinds => kinds).ToHashSet();
+        var biggest = plans.Where(p => words.Contains(Words(p))).Select(p => p.Base)
+            .MaxBy(b => (b.Info is { } kind ? kind.InventoryWidth * kind.InventoryHeight : 1, b.Info?.InventoryHeight ?? 1));
+        return (all, round, biggest);
     }
 
     // What the best base the character carries would give.

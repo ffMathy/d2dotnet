@@ -131,6 +131,18 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Empty(hunter.Round(vendors, gold: 5_000).Asked);
     }
 
+    // (Two minutes of shops with no room for what they had: run4007 14:36:34, 24 December 2026.)
+    [GoldenFact]
+    public async Task Room_is_made_for_the_biggest_base_a_round_asks_for()
+    {
+        await using var host = Host(out _, out _);
+        var (_, asked, biggest) = host.GetRequiredService<BaseHunter>().RoundFor([MonsterId.Charsi, MonsterId.Fara, MonsterId.Elzix, MonsterId.Asheara], 27_000, savingUp: false);
+        static int Cells(ItemInfo kind) => kind.InventoryWidth * kind.InventoryHeight;
+        var names = asked.Values.SelectMany(k => k).Select(k => k[..k.IndexOf(" for ", StringComparison.Ordinal)]).ToHashSet();
+        Assert.Contains(biggest!.Info!.Name, names);
+        Assert.Equal(Sold.Where(k => names.Contains(k.Name)).Max(Cells), Cells(biggest.Info));
+    }
+
     [GoldenFact]
     public async Task Gold_is_farmed_for_a_base_the_character_cannot_pay()
     {
