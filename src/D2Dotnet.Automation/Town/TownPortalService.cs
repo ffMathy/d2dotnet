@@ -175,10 +175,14 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // waypoint, 13 s for nothing, run3867 18:50:59-18:51:12, 22 December 2026.)
         if (_roles.LeftByWaypoint?.Invoke(destination) is { } left && left < fromTown)
             fromTown = left + 1;
-        if (WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, () => true))
+        // (A boss's level the way from town leads through anyway is no detour into a lair: with Izual dead beside their portal the character walked
+        // four levels to Hell's Forge, the Plains of Despair among them, where it was two from the portal; run4026 21:16:58, 24 December 2026.)
+        var lairs = _tracker.BesideBoss is null && RouteLength(Town, there) is { } toThere && toThere + fromThere == fromTown
+            ? new HashSet<AreaId>() : _retreat.Options.HitAndRunAreas;
+        if (WorthTakingBack(there, destination, fromThere, fromTown, lairs, () => true))
             await IntoSightAsync(cancellationToken).ConfigureAwait(false);
 
-        if (!WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, Standing))
+        if (!WorthTakingBack(there, destination, fromThere, fromTown, lairs, Standing))
         {
             // (Why, for when the character had just come by it: run 2636, sold and refused the portal of 40 s before, nothing said.)
             Log(_logger, $"Not back to {there} through the town portal for {destination}: {(fromThere == int.MaxValue ? "no way on foot" : $"{fromThere} levels")} from there, {(fromTown == int.MaxValue ? "none" : fromTown)} from town; "

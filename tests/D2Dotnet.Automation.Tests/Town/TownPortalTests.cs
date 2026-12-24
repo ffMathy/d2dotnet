@@ -119,6 +119,20 @@ public sealed class TownPortalTests
         Assert.Equal(AreaId.BlackMarsh, game.Player!.Area);
     }
 
+    // (Izual dead beside it, Hell's Forge two levels on, and the whole way walked from town: run4026 21:16:58, 24 December 2026.)
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)] // (the boss lives and stood at it)
+    public async Task A_boss_s_level_the_way_leads_through_anyway_is_gone_back_to(bool bossBeside, bool taken)
+    {
+        var (service, _, game) = Make(lairs: new RetreatOptions { HitAndRunAreas = new HashSet<AreaId> { AreaId.BlackMarsh } });
+        game.Objects.Add(Portal(1, new Point(100, 104), "Ayla"));
+        if (bossBeside)
+            service.Tracker.CameOut(AreaId.BlackMarsh, MonsterId.Izual);
+        service.Tracker.Remember(AreaId.BlackMarsh);
+        Assert.Equal(taken, await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.TamoeHighland), service, default));
+    }
+
     [Fact]
     public async Task A_portal_out_of_sight_in_town_is_walked_back_to()
     {
@@ -426,7 +440,7 @@ public sealed class TownPortalTests
     private static GameObject Portal(uint id, Point at, string owner) =>
         new() { Id = new UnitId(id), Class = ObjectId.TownPortal, Position = at, Owner = owner, Mode = 2 };
 
-    private static (TownPortalService Service, Legacy Legacy, Game Game) Make(IThreatAssessment? threats = null, IMovement? movement = null)
+    private static (TownPortalService Service, Legacy Legacy, Game Game) Make(IThreatAssessment? threats = null, IMovement? movement = null, RetreatOptions? lairs = null)
     {
         var game = new Game { Player = FakeGame.Alive(AreaId.RogueEncampment) };
         var legacy = new Legacy(game);
@@ -434,7 +448,7 @@ public sealed class TownPortalTests
         var input = new KeptInput();
         var reader = game.Reader;
         var none = new NoRetreat();
-        var retreat = new Retreat(new RetreatOptions(), clock, none.Player, RecordingBus.Over(none),
+        var retreat = new Retreat(lairs ?? new RetreatOptions(), clock, none.Player, RecordingBus.Over(none),
             new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(none));
         var ui = new GameUi(reader, new GameDatabase(new NoFiles()), input, new Area(), () => throw new InvalidOperationException("No player read."),
             () => throw new InvalidOperationException("No keys read."), clock, new NoCalibration(), message => throw new InvalidOperationException(message), HdLayout.Default);
@@ -526,7 +540,7 @@ public sealed class TownPortalTests
         public GeneratedAct Act { get; } = new()
         {
             Act = ActId.Act1,
-            Levels = [.. Chain(AreaId.RogueEncampment, AreaId.ColdPlains, AreaId.StonyField, AreaId.DarkWood, AreaId.BlackMarsh)],
+            Levels = [.. Chain(AreaId.RogueEncampment, AreaId.ColdPlains, AreaId.StonyField, AreaId.DarkWood, AreaId.BlackMarsh, AreaId.TamoeHighland)],
         };
 
         public GeneratedAct? KnownAct => Act;
