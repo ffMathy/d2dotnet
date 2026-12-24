@@ -388,6 +388,14 @@ public sealed partial class Act4QuestsTests
         Assert.DoesNotContain("TerrorsEndQuest.WaitForDiablo", bot.Clock.Waits);
     }
 
+    // (The Grand Vizier called with one healing potion left, the last trip 4 min 52 s before, for the Infector: run4040 23:49:32, 24 December 2026.)
+    [Theory]
+    [InlineData("the Grand Vizier of Chaos", 1, true)]
+    [InlineData("the Infector of Souls", 1, false)]
+    [InlineData("the Infector of Souls", 6, true)]
+    public void Potions_are_fetched_again_for_another_boss_and_for_the_same_only_after_a_while(string boss, int minutes, bool due) =>
+        Assert.Equal(due, QuestServices.TripDue(boss, "the Infector of Souls", TimeSpan.FromMinutes(minutes), QuestServices.ManaTripEvery));
+
     // (To town for the mercenary with Lord De Seis out, then on to the next seal with them alive: run4040 23:34:08, 24 December 2026.)
     [Fact]
     public async Task A_seal_boss_left_for_a_trip_to_town_is_gone_back_to_before_the_next_seal()

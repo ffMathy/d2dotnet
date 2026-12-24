@@ -546,6 +546,14 @@ public sealed partial class QuestServices
 
     private DateTimeOffset _healingTrip = DateTimeOffset.MinValue;
 
+    // Whom the last such trips were for: another boss is another fight, whose potions are not those already drunk.
+    // (To town for the Infector at 23:44:40, and the Grand Vizier called at 23:49:32 with one healing potion left, eight seconds short of the five
+    // minutes: none for the mercenary, dead with the Vizier at 85 %; run4040, 24 December 2026.)
+    private string? _healingTripFor, _manaTripFor;
+
+    /// <summary>Whether a trip to town for potions is made before <paramref name="boss"/>: not again for the same one before <paramref name="every"/> is over.</summary>
+    internal static bool TripDue(string boss, string? lastFor, TimeSpan since, TimeSpan every) => boss != lastFor || since >= every;
+
     /// <summary>
     /// Mana up before a boss is met; a build that lives on mana, with little of it and no mana potion left, goes to town for more first
     /// (a <see cref="NeedTownException"/>), while the boss is not there yet to strike at them. So does any build with too few healing potions left.
@@ -559,9 +567,9 @@ public sealed partial class QuestServices
         if (await TopUpManaAsync(ManaForABoss, cancellationToken).ConfigureAwait(false) || !Profile.UsesMana)
             return;
         var now = Clock.Time.GetUtcNow();
-        if (!WantsManaFirst(Player().ManaPercent ?? 100, _reader.ReadInventory()) || now - _manaTrip < ManaTripEvery)
+        if (!WantsManaFirst(Player().ManaPercent ?? 100, _reader.ReadInventory()) || !TripDue(boss, _manaTripFor, now - _manaTrip, ManaTripEvery))
             return;
-        _manaTrip = now;
+        (_manaTrip, _manaTripFor) = (now, boss);
         throw new NeedTownException($"{Player().ManaPercent}% mana and no mana potion left, too little for {boss}: to town for more first.");
     }
 
@@ -577,17 +585,17 @@ public sealed partial class QuestServices
         // later, and home after 6 s; run3954 21:26:41, 23 December 2026.)
         var began = Clock.Time.GetUtcNow();
         if (Player() is var player && (player.GetStat(StatId.Gold) ?? 0) + (player.GetStat(StatId.StashGold) ?? 0) >= GoldForPotions
-            && WantsHealingFirst(Profile, _reader.ReadInventory()) && began - _healingTrip >= every)
+            && WantsHealingFirst(Profile, _reader.ReadInventory()) && TripDue(boss, _healingTripFor, began - _healingTrip, every))
         {
-            _healingTrip = began;
+            (_healingTrip, _healingTripFor) = (began, boss);
             throw new NeedTownException($"Too few healing potions left for {boss}: to town for more first.");
         }
 
         if (Profile is { UsesMana: true, Style.FightsFromAfar: true } && Acts.Costs?.MainAttackCost(player) is > 0 and var cost
-            && (player.GetStat(StatId.Gold) ?? 0) + (player.GetStat(StatId.StashGold) ?? 0) >= GoldForPotions && began - _manaTrip >= every
+            && (player.GetStat(StatId.Gold) ?? 0) + (player.GetStat(StatId.StashGold) ?? 0) >= GoldForPotions && TripDue(boss, _manaTripFor, began - _manaTrip, every)
             && ManaInHand(player, _reader.ReadInventory(), new Survival.PotionEffects(Data)) is var inHand && inHand < CastsForABoss * cost)
         {
-            _manaTrip = began;
+            (_manaTrip, _manaTripFor) = (began, boss);
             throw new NeedTownException($"Mana for {inHand / cost:0} casts in the pool and the potions, too little for {boss} and their pack: to town for more first.");
         }
     }
