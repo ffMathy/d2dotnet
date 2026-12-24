@@ -113,7 +113,7 @@ public sealed class DiabloSealsTactic : IBossTactic
     /// </summary>
     public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
-        return await FightCore(context, cancellationToken).ConfigureAwait(false);
+        return Progress.DiabloDead = await FightCore(context, cancellationToken).ConfigureAwait(false);
     }
 
 

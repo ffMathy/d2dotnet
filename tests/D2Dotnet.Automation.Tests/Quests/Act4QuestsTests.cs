@@ -680,4 +680,19 @@ public sealed partial class Act4QuestsTests
         Assert.False(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(true, 75)); // (Static Field takes them down, the mercenary kills)
         Assert.False(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(false, 100));
     }
+
+    // (Off to the tombs for a sword's gold with four seals open; run4007 14:48:13, 24 December 2026.)
+    [Fact]
+    public void The_way_to_Diablo_is_under_way_from_the_first_seal_to_their_death_or_the_next_game()
+    {
+        var progress = new ChaosSanctuaryProgress();
+        Assert.False(progress.UnderWay);
+        progress.Open.Add(ObjectId.DiabloSeal3);
+        Assert.True(progress.UnderWay);
+        progress.DiabloDead = true;
+        Assert.False(progress.UnderWay);
+        progress.ForgetGame();
+        progress.Open.Add(ObjectId.DiabloSeal1);
+        Assert.True(progress.UnderWay);
+    }
 }

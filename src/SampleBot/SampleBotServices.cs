@@ -45,8 +45,11 @@ internal static class SampleBotServices
             sp.GetRequiredService<IWaypointRegistry>(), sp.GetRequiredService<Wolverine.IMessageBus>(), sp.GetRequiredService<FarmingMode>(), sp.GetRequiredService<GameDatabase>(),
             sp.GetRequiredService<IFundsRequests>(),
             new GoldFarmOptions { StartBelow = GoldStartBelow, StopAt = GoldFarmOptions.DefaultStopAt, FromLevel = GoldFromLevel }, sp.GetService<ILogger<GoldFarmRun>>()) { Hunt = sp.GetRequiredService<D2Dotnet.Automation.Survival.GoldHunt>(), Upkeep = sp.GetRequiredService<D2Dotnet.Automation.Town.Upkeep>(),
-                BossWaits = () => sp.GetRequiredService<D2Dotnet.Automation.Town.PortalTracker>().Area is { } there
-                    && sp.GetRequiredService<D2Dotnet.Automation.Survival.RetreatOptions>().HitAndRunAreas.Contains(there)
+                BossWaits = () => (sp.GetRequiredService<D2Dotnet.Automation.Town.PortalTracker>().Area is { } there
+                        && sp.GetRequiredService<D2Dotnet.Automation.Survival.RetreatOptions>().HitAndRunAreas.Contains(there)
+                        // (Nor with seals open, the portal to them gone: four open and two of their bosses dead, the mercenary back, and the character
+                        // farmed on for a Long Sword; run4007 14:48:13, 24 December 2026.)
+                        || sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().UnderWay)
                     // (Not a boss only their dead mercenary can hurt: the gold for them comes first, or the character stands before the Grand Vizier of
                     // Chaos without them, again and again; run4004 13:58:42-14:00:23, 24 December 2026.)
                     && sp.GetRequiredService<D2Dotnet.Automation.Town.MercenaryState>() is not { NeededAgainstImmunes: true, MercenaryDead: true } }))

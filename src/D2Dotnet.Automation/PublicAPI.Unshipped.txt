@@ -597,3 +597,6 @@ D2Dotnet.Automation.Combat.BossKite.NearlyDead.get -> System.Func<D2Dotnet.Game.
 D2Dotnet.Automation.Combat.BossKite.NearlyDead.init -> void
 D2Dotnet.Automation.Combat.Kite.NearlyDead.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Combat.Kite.NearlyDead.init -> void
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.DiabloDead.get -> bool
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.DiabloDead.set -> void
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.UnderWay.get -> bool

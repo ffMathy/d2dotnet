@@ -15,6 +15,12 @@ public sealed class ChaosSanctuaryProgress
     /// <summary>The seal bosses a fight ended with still alive.</summary>
     public ISet<int> Alive { get; } = new HashSet<int>();
 
+    /// <summary>Whether Diablo was killed in this game.</summary>
+    public bool DiabloDead { get; set; }
+
+    /// <summary>True while the way to Diablo is begun and Diablo not dead: a seal is open, and shut again with the next game.</summary>
+    public bool UnderWay => Open.Count > 0 && !DiabloDead;
+
     /// <summary>How many times the character went to town for their mercenary.</summary>
     public int MercenaryTrips { get; set; }
 
@@ -27,6 +33,7 @@ public sealed class ChaosSanctuaryProgress
         Open.Clear();
         Dead.Clear();
         Alive.Clear();
+        DiabloDead = false;
         MercenaryTrips = 0;
         HealingTrips = 0;
     }
