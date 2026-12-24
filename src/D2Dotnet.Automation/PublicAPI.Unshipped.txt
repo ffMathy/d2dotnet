@@ -170,7 +170,7 @@ static readonly D2Dotnet.Automation.Combat.TakeCover.Holds -> System.TimeSpan
 static D2Dotnet.Automation.Town.MercenaryService.HirelingOf(D2Dotnet.Automation.Characters.MercenaryKind kind) -> D2Dotnet.MonsterId?
 D2Dotnet.Automation.Combat.MeleeSwing.Attacks.get -> int
 const D2Dotnet.Automation.Town.ProfileRestockPlan.SmallPoolSpareMana = 4 -> int
-const D2Dotnet.Automation.Town.ProfileRestockPlan.SmallPoolMana = 100 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.SmallPoolMana = 150 -> int
 D2Dotnet.Automation.Items.GearWearer.WearsRepairable() -> bool
 const D2Dotnet.Automation.Items.WeaponSkills.SpareQuivers = 2 -> int
 D2Dotnet.Automation.Combat.LineOfSight.Clock.get -> D2Dotnet.Automation.World.IGameClock?
@@ -229,6 +229,7 @@ static readonly D2Dotnet.Automation.Survival.PotionDrinker.RanDryWindow -> Syste
 D2Dotnet.Automation.Town.ProfileRestockPlan.RanDryLately.get -> System.Func<D2Dotnet.Game.PotionType, int>?
 D2Dotnet.Automation.Town.ProfileRestockPlan.RanDryLately.init -> void
 const D2Dotnet.Automation.Town.ProfileRestockPlan.MostDryColumns = 1 -> int
+const D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.BossShotFrom = 35 -> int
 const D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.DryAmongPack = 3 -> int
 D2Dotnet.Automation.Goals.PriorityActivitySelector.Checks.get -> System.Collections.Generic.IReadOnlyList<(string! Title, long Milliseconds)>!
 D2Dotnet.Automation.World.MonsterQueries.IsImmuneEveryGame(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool

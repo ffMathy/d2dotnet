@@ -558,6 +558,21 @@ public sealed class DefaultSurvivalPolicyTests
     }
 
     [Fact]
+    public void Mana_is_drunk_for_a_boss_shot_at_from_afar_but_not_for_a_monster_there()
+    {
+        // Mephisto across the moat, 28 away, at 2% mana with a potion in the belt (run3994 11:01:42-11:04:13).
+        var moat = Context(life: 90, mana: 2, enemies: [Foe(28, MonsterType.Unique, MonsterId.Mephisto)], area: AreaId.DuranceOfHateLevel3) with
+        {
+            Class = CharacterClass.Sorceress, UsesMana = true, Fights = CombatKind.Ranged, Belt = BeltOf(Potion(PotionType.Mana, 0)),
+        };
+        Assert.Equal(SurvivalAction.DrinkMana, Policy.Evaluate(moat).Action);
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(moat with { Enemies = [Foe(28)] }));
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(moat with { Enemies = [Foe(40, MonsterType.Unique, MonsterId.Mephisto)] }));
+        // None left: shot at with what comes back, not waited for.
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(moat with { Belt = BeltOf() }));
+    }
+
+    [Fact]
     public void Gold_farming_without_potions_goes_to_town_to_heal()
     {
         var farming = Context(life: 45) with { NoPotions = true, TownPortals = 1 };

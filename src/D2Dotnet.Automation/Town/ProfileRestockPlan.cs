@@ -157,7 +157,9 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     public const int SmallPoolSpareMana = 4;
 
     /// <summary>The mana under which a build that lives on mana carries <see cref="SmallPoolSpareMana"/>.</summary>
-    public const int SmallPoolMana = 100;
+    // (100 until Ysmira, a Sorceress of just that much, met Mephisto with one mana potion in the belt and none beside it: ten Fire Balls and
+    // two and a half minutes of a bolt at a time; run3994 11:01:42-11:04:15, 24 December 2026. One of 200 never ran dry.)
+    public const int SmallPoolMana = 150;
 
     /// <summary>The mana under which such a build carries twice <see cref="SmallPoolSpareMana"/>: some ten casts, spent on one pack.</summary>
     // (Osmund's 55 mana pay for eleven Teeth, four monsters' worth: out of it at Blood Raven, Rakanishu and Treehead WoodFist one after

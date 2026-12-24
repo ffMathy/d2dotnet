@@ -418,7 +418,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     {
         // Mana potions only with monsters within 25 (for the spells of a fight): mana spent teleporting comes back on
         // its own, and a potion is not drunk just to teleport on.
-        var fighting = c.EnemiesWithin(25).Any();
+        var fighting = InAFight(c);
         var caster = UsesMana(c);
         var mana = ManaDemand(c);
         // A caster nearly out of mana cannot fight back at all: mana before healing while life holds (at 1% mana with
@@ -451,7 +451,8 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // in this wait 24 s among them, 55% to dead, no potion drunk.)
         // (Not one whose weapon fights on here: a Warlock of level 3 stood 25 s in the Den of Evil for mana, run3608 19
         // December 2026, whose dagger killed a Fallen a round.)
-        if (c.OutOfMana && !c.Retreating && !c.SwingsWithoutMana && !c.EnemiesWithin(20).Any())
+        // (Nor with a boss shot at from beyond that: every bolt their mana pays for is life off it.)
+        if (c.OutOfMana && !c.Retreating && !c.SwingsWithoutMana && !c.EnemiesWithin(20).Any() && !BossShotAt(c))
             return new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {c.Mana}% and no mana potion is left: waiting for it to come back.") { Need = PotionType.Mana };
         // Among them with none to cast and nothing to drink for it, one whose weapon does not fight on here: to town by portal
         // for mana potions, what was killed staying dead, not stood among them unable to fight back. Not twice within a minute,
@@ -471,6 +472,17 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             return new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {c.Mana}%, no mana potion left and {c.EnemiesWithin(20).Count()} monsters about: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true };
         return SurvivalDecision.Continue;
     }
+
+    // A fight that mana is drunk for: monsters within 25, or a boss as far off as it is shot at. (Mephisto, kept across the moat, stands
+    // 26 to 32 away: the last mana potion stayed in the belt for two and a half minutes at 0 to 5 % mana, a Fire Bolt every 1.3 s, and was
+    // drunk the moment it came to 25; run3994 11:01:42-11:04:13, 24 December 2026.)
+    private static bool InAFight(SurvivalContext c) => c.EnemiesWithin(25).Any() || BossShotAt(c);
+
+    private static bool BossShotAt(SurvivalContext c) =>
+        c.EnemiesWithin(BossShotFrom).Any(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class));
+
+    /// <summary>How far off a boss is fought from: a bolt's flight, across Mephisto's moat with room to spare.</summary>
+    public const int BossShotFrom = 35;
 
     /// <summary>How near the monsters are among which a character out of mana does not stand.</summary>
     public const int DryAmong = 20;
@@ -567,7 +579,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             return c.TownPortals == 0
                 ? new SurvivalDecision(SurvivalAction.LeaveGame, $"Life {c.Life}%, mana {c.Mana}%, no potions while gold farming and no town portal.")
                 : new SurvivalDecision(SurvivalAction.Retreat, $"Life {c.Life}%, mana {c.Mana}%: no potions while gold farming, to town to heal.");
-        if (c.EnemiesWithin(25).Any() && Choose(c, _mana, PotionType.Mana, ManaDemand(c)) is { } mana)
+        if (InAFight(c) && Choose(c, _mana, PotionType.Mana, ManaDemand(c)) is { } mana)
             return mana;
         return c.Mana < 10 && UsesMana(c) && !c.SwingsWithoutMana && !c.EnemiesWithin(20).Any()
             ? new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {c.Mana}% and nothing is near: waiting for it to come back.") { Need = PotionType.Mana }

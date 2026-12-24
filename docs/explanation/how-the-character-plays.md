@@ -255,7 +255,8 @@ when the monsters are no danger to the character.
   weapon that does not fight on (or a boss or a pack of three or more, which a caster does not walk up to and swing at), the character goes to
   town by portal for more, at most once a minute, and comes back through it with what the character killed still dead. Out of
   mana means one cast of the cheapest attack that hurts any of those near, or none, not only a nearly empty pool: a small pool runs dry well above it. An empty
-  mana column is refilled from their spares at once, as an empty healing one is. A build that lives on mana with under 100 of it
+  mana column is refilled from their spares at once, as an empty healing one is. Mana potions are drunk only in a fight: with a monster within 25
+  steps, or a boss within 35, as Mephisto is when shot at across the moat. A build that lives on mana with under 150 of it
   always carries four mana potions beside the belt, with under 60, or a full pool of fewer than twelve casts, eight, bought before the spare healing potions and also when
   the bag is short of room for loot. Any such build carries four more for an hour after it ran out of mana, and another four when it
   did twice and the bag has room. A column of antidotes takes the place of mana only once Andariel is the next quest.
