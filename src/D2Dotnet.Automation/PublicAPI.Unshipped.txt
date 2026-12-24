@@ -559,3 +559,5 @@ D2Dotnet.Automation.Navigation.Walker.HopIsDear.get -> System.Func<D2Dotnet.Game
 D2Dotnet.Automation.Navigation.Walker.HopIsDear.init -> void
 *REMOVED*static D2Dotnet.Automation.Navigation.Walker.KeepsManaToFight(bool clearing, int? manaPercent) -> bool
 static D2Dotnet.Automation.Navigation.Walker.KeepsManaToFight(bool clearing, int? manaPercent, bool dear = false) -> bool
+D2Dotnet.Automation.Combat.HazardService.HopIsDear.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Combat.HazardService.HopIsDear.init -> void

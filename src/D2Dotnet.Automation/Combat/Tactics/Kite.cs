@@ -45,14 +45,11 @@ public sealed class Kite : IFightTactic
     public Func<MainPlayer, bool>? HopIsDear { get; init; }
 
     /// <summary>The longest step back that is run while a hop is dear.</summary>
-    public const int RunBack = 8;
-
-    // The life (percent) under which a hop is taken whatever it costs.
-    private const int HopsUnder = 50;
+    public const int RunBack = OpenWay.RunLongest;
 
     // Whether this step back is run to spare the mana: short, past none of them, and their life not low.
     private bool RunsBack(MainPlayer player, IReadOnlyList<Point> away, IReadOnlyList<Monster> near) =>
-        HopIsDear?.Invoke(player) == true && player.LifePercent >= HopsUnder && away.Count - 1 <= RunBack && OpenWay.Past(away, near);
+        OpenWay.RunsInstead(HopIsDear?.Invoke(player) == true, player, away, near);
 
     /// <summary>Steps back through <paramref name="movement"/>.</summary>
     /// <param name="monsters">The enemies near them, the mana drainers.</param>

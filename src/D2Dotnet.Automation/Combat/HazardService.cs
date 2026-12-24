@@ -81,6 +81,11 @@ public sealed partial class HazardService
     /// <summary>The game's difficulty, whose penalty is off their resistances; null: Normal's, none.</summary>
     public Func<Difficulty>? Difficulty { get; init; }
 
+    /// <summary>Whether a hop is dear for the character (<see cref="SkillMana.IsDearHop"/>): a short way out is run then. Null: never.</summary>
+    // (A Venom Lord's stream is 2 to 4 fire damage a touch, no life lost in 599 of 892 times in it, and each hop out of it was a quarter of a
+    // young Sorceress's mana: from full to 24 % in the first two seconds back in the Chaos Sanctuary, run3997 12:02:29, 24 December 2026.)
+    public Func<MainPlayer, bool>? HopIsDear { get; init; }
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
@@ -187,6 +192,8 @@ public sealed partial class HazardService
         if ((OutOfTheirSight(grid, player.Position, fire, enemies, hazards) ?? WayOut(grid, player.Position, fire, enemies)) is not { } to)
             return false;
         Log($"Standing in {under.Words.The} ({under.Name}, {under.At.DistanceTo(player.Position):F0} off) at {player.Position}: out to {to}.");
+        var runs = HopIsDear?.Invoke(player) == true && grid.FindPath(player.Position, to) is { } way
+            && OpenWay.RunsInstead(true, player, way, [.. Monsters?.Enemies(player.Position, 45) ?? []]);
         _stepsOut.Add((player.Position, Now()));
         _stepping = true;
         try
@@ -198,7 +205,10 @@ public sealed partial class HazardService
             await Steps.RunAsync(async ct =>
             {
                 await Steps.MarkAsync($"stepping out of {under.Words.The}", ct).ConfigureAwait(false);
-                await _movement.EscapeAsync(to, cancellationToken: ct).ConfigureAwait(false);
+                if (runs)
+                    await _movement.MoveAsync(new MoveRequest(to) { Fleeing = true, Cast = false }, cancellationToken: ct).ConfigureAwait(false);
+                else
+                    await _movement.EscapeAsync(to, cancellationToken: ct).ConfigureAwait(false);
             }, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         finally

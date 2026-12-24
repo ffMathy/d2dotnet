@@ -45,6 +45,22 @@ public sealed partial class CombatTests
     }
 
     [GoldenTheory]
+    [InlineData(true, false, false)] // the hop dear: run
+    [InlineData(false, false, true)]
+    [InlineData(true, true, true)] // their life low: whatever the hop costs
+    public async Task A_short_way_out_of_a_fire_is_run_while_a_hop_is_dear(bool dear, bool low, bool hops)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data) { DearHop = dear };
+        f.Roles.Character = With(f.Player, CharacterClass.Sorceress, SkillId.Teleport);
+        if (low)
+            f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Life), new Stat(StatId.Life, 1)]) };
+        f.World.Missiles.Add(Named("fetishinferno1", new Point(101, 100)));
+        Assert.True(await f.Hazards.StepOutOfFireAsync(f.Roles.Character));
+        Assert.Equal(hops ? 1 : 0, f.Movement.Escapes.Count);
+        Assert.Equal(hops ? 0 : 1, f.Movement.Moves.Count(m => !m.Cast));
+    }
+
+    [GoldenTheory]
     [InlineData(CharacterClass.Sorceress, SkillId.Meteor, "meteorfire")]
     [InlineData(CharacterClass.Sorceress, SkillId.Meteor, "meteorcenter")]
     [InlineData(CharacterClass.Sorceress, SkillId.FireWall, "firewall")]

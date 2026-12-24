@@ -542,7 +542,7 @@ public sealed partial class CombatTests
             Monsters = new MonsterQueries(reader, data ?? new GameDatabase(new NoFiles()), Roles, new Lazy<IHurtCheck>(() => Roles));
             Blacklist = new TargetBlacklist(Clock);
             Threats = new ThreatTracker(Monsters, Blacklist, Roles.Heart, Roles, Roles, Clock, RangedPositioning.MissileHalfWidth);
-            Hazards = new HazardService(reader, Roles.Heart, Roles, Movement, Reporter, Clock, HazardLines) { Monsters = Monsters };
+            Hazards = new HazardService(reader, Roles.Heart, Roles, Movement, Reporter, Clock, HazardLines) { Monsters = Monsters, HopIsDear = _ => DearHop };
             Positioning = new RangedPositioning(Hazards, Roles.Heart, Roles);
             Roles.OnFight = (id, _) => World.Monsters.RemoveAll(m => m.Id == id);
         }
@@ -558,6 +558,8 @@ public sealed partial class CombatTests
         public TargetBlacklist Blacklist { get; }
 
         public ThreatTracker Threats { get; }
+
+        public bool DearHop { get; init; }
 
         public HazardService Hazards { get; }
 
@@ -579,6 +581,8 @@ public sealed partial class CombatTests
     private sealed class Escaping : IMovement
     {
         public List<Point> Escapes { get; } = [];
+
+        public List<MoveRequest> Moves { get; } = [];
 
         public Action? OnEscape { get; set; }
 
@@ -603,7 +607,11 @@ public sealed partial class CombatTests
             return true;
         }
 
-        public MobilityKind? Move(MoveRequest request) => MobilityKind.Walk;
+        public MobilityKind? Move(MoveRequest request)
+        {
+            Moves.Add(request);
+            return MobilityKind.Walk;
+        }
     }
 
     /// <summary>

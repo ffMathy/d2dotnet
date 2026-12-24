@@ -122,7 +122,8 @@ when the monsters are no danger to the character.
   When the pack stands between them and a raiser, the character hops to a spot with a free shot at it, out of reach of where the
   others will be by the end of their next two casts.
 - **No mana wasted on hops**: while one teleport costs a tenth of all their mana or more, as it does a young Sorceress, the
-  character runs, and teleports only with the orb nearly full, which fills by itself. The mana potions go into the fights.
+  character runs, and teleports only with the orb nearly full, which fills by itself. A short step back from a monster or out of a
+  fire is run too, while their life is not low. The mana potions go into the fights.
 - **Teleporting round packs**: every landing on their way costs more for each monster the character knows of near it, so their
   teleports go round a pack when the way round is a few hops at most, and the way is planned again as soon as more come
   into sight ahead. Each monster is weighed where it can be by the time the character lands, by how fast it is: a fast one, such as
