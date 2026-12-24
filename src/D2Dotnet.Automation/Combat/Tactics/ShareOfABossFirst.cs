@@ -1,0 +1,67 @@
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// A boss that has come within reach of the skill that takes a share of its life (<see cref="LifeShare"/>, the Sorceress's Static Field): the
+/// cast, before the hop away from it. Only while the character is healthy and has not just lost much life, and with no pack about them.
+/// </summary>
+// (Diablo came within 7 of Ysmira five times in 27 s, and each time the character hopped off to throw Fire Balls: 130 of Diablo's 6,427 life each,
+// where a cast of Static Field takes a sixth of what is left, some 1,070 at first, for less mana. 64 % left when the character had to go; the skill's own
+// step comes after the hop's and never had its turn. run4002 13:40:20-13:40:47, 24 December 2026. The guides have Static Field do the first
+// part of every boss: maxroll.gg's Meteor Sorceress, gamerguides.com's Diablo.)
+public sealed class ShareOfABossFirst : IFightTactic
+{
+    /// <summary>The least life, in percent, the character stays beside a boss for a cast with.</summary>
+    public const int LeastLife = 55;
+
+    /// <summary>The life, in percent, lost within <see cref="Lately"/> that sends the character away first.</summary>
+    public const int MostLost = 25;
+
+    /// <summary>How many others round them make a pack: no cast among it.</summary>
+    public const int Pack = 3;
+
+    /// <summary>How long back lost life is looked at: a cast and the blow that came during it.</summary>
+    public static readonly TimeSpan Lately = TimeSpan.FromSeconds(1.5);
+
+    private readonly LifeShare _share;
+    private readonly ShareOfLifeCast _cast;
+    private readonly MonsterQueries _monsters;
+    private readonly TimeProvider _time;
+
+    /// <summary>Casts <paramref name="share"/>.</summary>
+    /// <param name="share">When it is worth it, and the cast.</param>
+    /// <param name="monsters">The enemies about them.</param>
+    /// <param name="clock">The time.</param>
+    public ShareOfABossFirst(LifeShare share, MonsterQueries monsters, IGameClock clock)
+    {
+        ArgumentNullException.ThrowIfNull(share);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_share, _monsters, _time) = (share, monsters, clock.Time);
+        _cast = new ShareOfLifeCast(share, clock);
+    }
+
+    /// <summary>Their life as the character has really lost it of late (null: only the life left counts).</summary>
+    public VitalsHistory? Vitals { get; init; }
+
+    /// <inheritdoc/>
+    public int Order => 545;
+
+    /// <inheritdoc/>
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var player = context.Player;
+        if (player.LifePercent is not (>= LeastLife and var life)
+            || Vitals is { } vitals && vitals.HighestWithin(_time.GetUtcNow().UtcDateTime, Lately, life) - life >= MostLost
+            || !_monsters.Enemies(player.Position, OutOfThePack.Reach).Any(m => IsBoss(m) && _share.ReachFor(player, m) is { } reach && m.Position.DistanceTo(player.Position) <= reach)
+            || _monsters.Enemies(player.Position, OutOfThePack.Close).Count(m => !IsBoss(m)) >= Pack)
+            return TacticResult.Pass;
+        return await _cast.TryAsync(context, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static bool IsBoss(Monster monster) => monster.Type is MonsterType.Unique or MonsterType.SuperUnique;
+}

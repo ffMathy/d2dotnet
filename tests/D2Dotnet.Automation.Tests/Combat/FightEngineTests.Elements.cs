@@ -191,6 +191,35 @@ public sealed partial class FightEngineTests
         Assert.True(await share.CastAsync(f.Roles.Character));
     }
 
+    // (Diablo within 7 of them five times in 27 s, and each time a hop away instead: run4002 13:40:20-13:40:47, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(100, 5, 1, 100, true)]
+    [InlineData(100, 5, 1, 50, false)] // hurt: away first
+    [InlineData(60, 5, 1, 90, false)] // a third of their life lost within a second: away first
+    [InlineData(100, 16, 1, 100, false)] // out of its reach: never walked up to
+    [InlineData(100, 5, 4, 100, false)] // among a pack: out of it first
+    public async Task A_boss_beside_them_loses_a_share_of_its_life_before_the_character_hops_away(int life, int off, int about, int before, bool cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var boss = Resisting(1, new Point(100 + off, 100), fire: 33, lifePercent: 100, type: MonsterType.Unique);
+        f.World.Monsters.Add(boss);
+        for (var i = 1; i < about; i++)
+            f.World.Monsters.Add(Resisting((uint)(i + 1), new Point(100, 100 + i + 1), fire: 0, lifePercent: 100, type: MonsterType.Normal));
+        var (share, input) = ShareOf(f);
+        var now = f.Clock.Time.GetUtcNow().UtcDateTime;
+        var most = f.Roles.Character.GetStat(StatId.MaxLife)!.Value;
+        var left = Math.Min(life, before);
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Life), new Stat(StatId.Life, most * left / 100)]) };
+        var vitals = new D2Dotnet.Automation.Survival.VitalsHistory();
+        vitals.Add(now - TimeSpan.FromSeconds(1), Math.Max(life, before));
+        if (before == 50)
+            vitals.Clear();
+        var tactic = new ShareOfABossFirst(share, f.Monsters, f.Clock) { Vitals = vitals };
+        Assert.True(tactic.Order < 550, "before the hop out of a pack and the hop away from a boss");
+        Assert.Equal(cast ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(boss)));
+        Assert.Equal(cast ? 1 : 0, input.RightClicks);
+    }
+
     [GoldenFact]
     public async Task What_the_cast_takes_is_measured_from_their_life_before_it_even_when_the_game_shows_it_at_once()
     {
