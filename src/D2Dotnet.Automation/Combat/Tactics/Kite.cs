@@ -38,6 +38,26 @@ public sealed class Kite : IFightTactic
     /// <summary>How far a hop reaches: a step back by one is looked for that far.</summary>
     public TeleportOptions Teleport { get; init; } = new();
 
+    /// <summary>What a hop costs the character in mana, points (null, or 0: not asked, a hop is always cheap).</summary>
+    public Func<MainPlayer, double>? HopMana { get; init; }
+
+    /// <summary>The share (percent) of the whole pool from which a hop is dear: a short step back is run then.</summary>
+    // (Ysmira's 106 mana, a hop 24 of it and a Fire Ball 10: 33 steps back in seven minutes of the Chaos Sanctuary were hops, most of 5 to 7
+    // steps, 0.35 s each where the run took 0.4; the mana of 80 Fire Balls, a quarter of all the character had, and three trips to town for
+    // more; run3994 11:12:19-11:19, 24 December 2026.)
+    public const int DearHop = 10;
+
+    /// <summary>The longest step back that is run while a hop is dear.</summary>
+    public const int RunBack = 8;
+
+    // The life (percent) under which a hop is taken whatever it costs.
+    private const int HopsUnder = 50;
+
+    // Whether this step back is run to spare the mana: short, past none of them, and their life not low.
+    private bool RunsBack(MainPlayer player, IReadOnlyList<Point> away, IReadOnlyList<Monster> near) =>
+        HopMana?.Invoke(player) is { } cost && cost * 100 >= DearHop * (double)(player.GetStat(StatId.MaxMana) ?? int.MaxValue)
+        && player.LifePercent >= HopsUnder && away.Count - 1 <= RunBack && OpenWay.Past(away, near);
+
     /// <summary>Steps back through <paramref name="movement"/>.</summary>
     /// <param name="monsters">The enemies near them, the mana drainers.</param>
     /// <param name="hazards">The fire on the ground (not stepped into).</param>
@@ -177,7 +197,7 @@ public sealed class Kite : IFightTactic
             // longer than 4 steps, else a straight run to its end; canHop is the teleport's own CanUse there.)
             // (With a hop, straight to the spot clear of them: it is within one hop's reach, see Away.)
             var hopped = await _movement.MoveAsync(new MoveRequest(away[^1])
-                { CastTo = canHop ? away[^1] : away[Math.Min(away.Count - 1, 16)], Cast = away.Count - 1 > 4, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
+                { CastTo = canHop ? away[^1] : away[Math.Min(away.Count - 1, 16)], Cast = away.Count - 1 > 4 && !RunsBack(player, away, near), Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
             Log($"Stepped back from {(drainerClose ? "a mana drainer" : string.Join(", ", atArm.Concat(bossNear).Concat(closing).Select(m => m.Class).Distinct()) + (closing.Count > 0 ? $" ({closing.Count} running up)" : ""))} (life {player.LifePercent}%, stamina {player.GetStat(StatId.Stamina) ?? 0}/{player.GetStat(StatId.MaxStamina) ?? 0}): {away.Count - 1} steps, {(hopped ? "teleported" : "walked")} in {stepWatch.ElapsedMilliseconds} ms, {(drainerClose ? session.DrainerKites : session.Kites)} this fight.");
             return TacticResult.Handled;
         }

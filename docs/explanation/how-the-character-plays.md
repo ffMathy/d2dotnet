@@ -147,7 +147,7 @@ when the monsters are no danger to the character.
   spot with a clear shot. Monsters still running up count as beside them once they would be by the end of their next two
   casts, by how fast each kind runs, and the character steps back clear of where they will be by their next cast, not only of where
   they stand. The character does not wait for a whole pack to arrive. With Teleport, or another hop, the character looks for that spot as
-  far as one hop reaches and goes straight there; on foot, within a short run. Between two steps back the character casts once:
+  far as one hop reaches and goes straight there; on foot, within a short run. While one hop costs a tenth of all their mana or more, a step back of up to eight steps is run instead. Between two steps back the character casts once:
   a step, a cast, a step. On foot, a boss that would be back beside the
   character before one cast is over (Duriel, Andariel) is not stepped back from: the character stands and casts, as every step would only
   cost a cast. One that a golem or the mercenary holds does not follow, and is stepped back from; one that comes along
