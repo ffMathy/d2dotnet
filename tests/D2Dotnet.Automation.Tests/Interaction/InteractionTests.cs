@@ -614,6 +614,32 @@ public sealed partial class InteractionTests
         Assert.Single(f.Navigation.Calls);
     }
 
+    // (run4021 19:46:12, 24 December 2026: a plain Broad Sword wanted for Spirit, forgotten once the character had stepped off.)
+    [Fact]
+    public async Task A_wanted_item_passed_over_for_the_monsters_over_it_is_fetched_from_further_off_once_they_are_gone()
+    {
+        var f = new Fixture();
+        var ring = Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare) with { Id = new UnitId(91), Position = new Point(110, 100) };
+        var other = ring with { Id = new UnitId(92), Position = new Point(130, 100) };
+        f.Movement.Enemy = true;
+        f.Movement.EnemyAway = 12;
+        f.Scene.Inventory = new Inventory { Items = [ring] };
+        await f.Loot.PickUpNearbyAsync();
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Empty(f.Navigation.Calls);
+        Assert.Single(f.LootLines.Lines, l => l.Contains("is wanted, with monsters over it", StringComparison.Ordinal));
+
+        // They are gone, and it lies 30 off now; another that far off, never seen from near, is none of the pick-up's.
+        f.Movement.Enemy = false;
+        f.Scene.Inventory = new Inventory { Items = [other] };
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Empty(f.Loot.Ignored);
+        f.Scene.Inventory = new Inventory { Items = [ring with { Position = new Point(130, 100) }] };
+        // (The walk there is begun, and given up: nothing moves them on here.)
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Equal([ring.Id], f.Loot.Ignored);
+    }
+
     [Fact]
     public async Task An_item_that_stays_is_tried_three_times_then_left_for_good_and_a_quest_item_never()
     {

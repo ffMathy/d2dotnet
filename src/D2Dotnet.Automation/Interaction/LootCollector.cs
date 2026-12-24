@@ -147,6 +147,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         _unreachableItems.Clear();
         _pickTries.Clear();
         _left.Clear();
+        _waiting.Clear();
     }
 
     // What was left lying, and what the character had and was then: not weighed again until that changes, or a minute later. (Weighing
@@ -237,6 +238,12 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     // seen", and off to level for the quest.)
     private const int QuestItemReach = 60;
 
+    // What the character wants and passed over for the monsters standing over it: fetched from this far off once they are gone. (A plain Broad Sword
+    // for their Spirit, 7 minutes into looking for one: monsters stood over it, a corpse was opened meanwhile, and from there it lay past the 15 of
+    // the pick-up on the way; run4021 19:46:12, 24 December 2026.)
+    private const int WaitingReach = 40;
+    private readonly HashSet<UnitId> _waiting = [];
+
     /// <summary>
     /// Picks up the potions and gold on the ground within <paramref name="range"/>, and the quest's items within 60,
     /// nearest first.
@@ -290,19 +297,23 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             }
 
             foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && !inventory.HoldsAnother(i)
-                         && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : range)
+                         && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : _waiting.Contains(i.Id) ? Math.Max(range, WaitingReach) : range)
                          && (LevelOf(i.Position) is not { } level || level == player.Area))
                          .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1).ThenBy(i => player.Position.DistanceTo(i.Position)).ToList())
             {
                 // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (The character gave up the
                 // shot at a pack in the Chaos Sanctuary so as not to walk into it, then went for the potion under it: 50% life
                 // and home by portal.) A quest's item is fetched all the same.
-                if ((QuestItems.Contains(i.Class) || (beset ? i.IsQuestItem : await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false)))
-                    && (_walk.Retreating || QuestItems.Contains(i.Class) || i.IsQuestItem || !Beset(player, i.Position)))
+                if (!QuestItems.Contains(i.Class) && !(beset ? i.IsQuestItem : await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false)))
+                    continue;
+                if (_walk.Retreating || QuestItems.Contains(i.Class) || i.IsQuestItem || !Beset(player, i.Position))
                 {
                     item = i;
                     break;
                 }
+
+                if (i.Class != ItemId.Gold && !i.IsPotion && _waiting.Add(i.Id))
+                    Log($"The {WantedGuard.NameOf(i)} is wanted, with monsters over it: fetched once they are gone.");
             }
 
             var away = _awayForRoom - awayBefore;

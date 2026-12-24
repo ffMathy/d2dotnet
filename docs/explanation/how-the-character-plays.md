@@ -289,6 +289,8 @@ when the monsters are no danger to the character.
   the game's missile table, and 6 more for its walk and their landing), to a spot out of reach of every such monster
   about to die and with no more of the others round it than where the character stood, and shoots from there.
   With other monsters standing in the way out, the character fights on from where they are.
+- **What the character wants under a pack waits, and is not forgotten**: an item with dangerous monsters over it is left until they are
+  gone, then fetched from as far as 40 steps off (`LootCollector`).
 - **A pick-up or a chest breaks off on peril**: picking up, opening a chest or a shrine stops the moment their life falls a tenth within
   a second or monsters that are a danger come near (`PerilWatch`), and the fight or the flight takes over. The character stops at
   the next safe point of it: on the way to the item, between the looks for it to leave the ground, in the wait for a
