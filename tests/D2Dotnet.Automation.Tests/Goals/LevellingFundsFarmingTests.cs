@@ -981,8 +981,8 @@ public sealed class LevellingFundsFarmingTests
         public GoldFarmRun GoldFarm(GameDatabase data, IFundsRequests funds, ILogger<GoldFarmRun>? logger = null, GoldHunt? hunt = null, Func<bool>? bossWaits = null) =>
             new(Roles, FakeGame.Heart(() => Me), this, RecordingBus.Over(this), new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt, BossWaits = bossWaits };
 
-        public BossRun Countess(IGameClock clock, BossRunState state, ILogger<BossRun>? logger = null, FarmRounds? rounds = null) =>
-            new(Roles, this, this, clock, BossRuns.CountessForRunewordRunes, state, logger: logger) { Rounds = rounds };
+        public BossRun Countess(IGameClock clock, BossRunState state, ILogger<BossRun>? logger = null, FarmRounds? rounds = null, Func<bool>? keepsGame = null) =>
+            new(Roles, this, this, clock, BossRuns.CountessForRunewordRunes, state, logger: logger) { Rounds = rounds, KeepsGame = keepsGame };
 
         public bool HasItem(ItemId item) => Items.Contains(item);
 
@@ -1229,6 +1229,18 @@ public sealed class LevellingFundsFarmingTests
     private static CountessRunewordPlan Leaf() => new(
         new RunewordPlan(new RunewordInfo("Leaf", "Leaf", true, [], [], [ItemId.TirRune, ItemId.RalRune], []), new Item { Class = ItemId.ShortStaff }, 40, false),
         [ItemId.RalRune], 4);
+
+    // (De Seis's seal open, and a new game for an errand; run4028 21:40:29, 24 December 2026.)
+    [Fact]
+    public void No_countess_run_while_diablos_seals_stand_open()
+    {
+        var bot = new FakeFarming { Me = Character(12), Target = Leaf() };
+        var open = true;
+        var runs = bot.Countess(new FakeClock(), new BossRunState(), keepsGame: () => open);
+        Assert.True(runs.IsDone(Context()));
+        open = false;
+        Assert.False(runs.IsDone(Context()));
+    }
 
     [Fact]
     public async Task The_countess_runs_three_in_a_row_then_twenty_minutes_of_the_game()

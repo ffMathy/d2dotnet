@@ -645,3 +645,7 @@ D2Dotnet.Automation.World.MonsterSightings.ForgetGame() -> void
 D2Dotnet.Automation.World.MonsterSightings.MonsterSightings() -> void
 D2Dotnet.Automation.World.MonsterSightings.Of(System.Func<D2Dotnet.Game.Monster!, bool>! which) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
 D2Dotnet.Automation.World.MonsterSightings.Read(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters) -> void
+D2Dotnet.Automation.Farming.BossRun.KeepsGame.get -> System.Func<bool>?
+D2Dotnet.Automation.Farming.BossRun.KeepsGame.init -> void
+D2Dotnet.Automation.Farming.LowerDifficultyBases.KeepsGame.get -> System.Func<bool>?
+D2Dotnet.Automation.Farming.LowerDifficultyBases.KeepsGame.init -> void

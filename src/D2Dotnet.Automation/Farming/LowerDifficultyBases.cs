@@ -102,6 +102,12 @@ public sealed partial class LowerDifficultyBases : IActivity
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>
+    /// True while what is done in the game the character is in is lost with it (the seals open in the Chaos Sanctuary): no trip then, which begins
+    /// a new one. Null: never.
+    /// </summary>
+    public Func<bool>? KeepsGame { get; init; }
+
     /// <summary>What is kept of the rewards waiting in each difficulty, set right on every trip.</summary>
     public WaitingRewards? Rewards { get; init; }
 
@@ -133,7 +139,8 @@ public sealed partial class LowerDifficultyBases : IActivity
     /// </summary>
     public bool IsDone(ActivityContext context)
     {
-        if (Here == Difficulty.Normal)
+        // (De Seis's seal open and the way to Diablo begun, and off to Normal for a shield, the seal shut again; run4028 21:40:29, 24 December 2026.)
+        if (Here == Difficulty.Normal || KeepsGame?.Invoke() == true)
             return true;
         if (Now - _targetAt > TimeSpan.FromMinutes(2))
             (_target, _targetAt) = (Target(), Now);

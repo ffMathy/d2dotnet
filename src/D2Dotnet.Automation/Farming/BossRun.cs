@@ -121,6 +121,12 @@ public sealed partial class BossRun : IDeferrableActivity
 
     private DateTimeOffset Now => _clock.Time.GetUtcNow();
 
+    /// <summary>
+    /// True while what is done in the game the character is in is lost with it (the seals open in the Chaos Sanctuary): no run then, which begins
+    /// a new one. Null: never.
+    /// </summary>
+    public Func<bool>? KeepsGame { get; init; }
+
     /// <summary>Where the round is kept across restarts; null: a restart begins a new one.</summary>
     public Persistence.FarmRounds? Rounds { get; init; }
 
@@ -153,7 +159,7 @@ public sealed partial class BossRun : IDeferrableActivity
                 (_state.RunsLeft, _state.NextRound) = (Math.Clamp(kept.RunsLeft, 1, _options.RunsInARow), kept.NextRound);
         }
 
-        if (Now < _state.NextRound || _roles.Reader.ReadMainPlayer() is not { } player || player.Level < _options.MinimumLevel)
+        if (KeepsGame?.Invoke() == true || Now < _state.NextRound || _roles.Reader.ReadMainPlayer() is not { } player || player.Level < _options.MinimumLevel)
             return true;
         // (Worked out again every 5 minutes: it weighs every runeword in every base kind.)
         if (Now - _state.TargetAt > TimeSpan.FromMinutes(5))

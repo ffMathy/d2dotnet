@@ -307,6 +307,8 @@ when the monsters are no danger to the character.
 - **Going back to a seal's boss**: before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other: the Grand
   Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first, the
   seals still open.
+- **Nothing that begins a new game while Diablo's seals stand open**: the Countess runs and the trips to an easier difficulty's shops wait
+  until Diablo is dead.
 - **To Diablo's seals by teleport**: with the mana to hop on, the character goes from the entrance to each seal without a stop, round the packs
   where there is a way and past them where there is none, and fights what stands at the seal.
 - **Diablo's seals on foot**: before a seal's boss and their pack come out, the character walks off the seal to their own town portal
