@@ -508,8 +508,7 @@ public sealed partial class BaseHunter
 
     // An item's stats in a line, for the log.
     private static string Describe(Item item) =>
-        string.Join(", ", item.Stats.Where(s => s.Id is not (StatId.Durability or StatId.MaxDurability or StatId.Quantity))
-            .Select(s => s.Layer == 0 ? $"{s.Id}={s.Value}" : $"{s.Id}[{s.Layer}]={s.Value}"));
+        StatWords.Bonuses(item);
 
     private List<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 

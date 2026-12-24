@@ -563,7 +563,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
 
     private string Describe(RunewordInfo runeword) =>
         $"{runeword.Name} ({string.Join(" ", runeword.Runes.Select(r => r.ToString().Replace("Rune", "", StringComparison.Ordinal)))}) in {string.Join("/", runeword.Types)}: "
-        + string.Join(", ", _data.StatsOf(runeword.Properties).Select(s => s.Layer == 0 ? $"{s.Id}={s.Value}" : $"{s.Id}[{s.Layer}]={s.Value}"));
+        + StatWords.Of(_data.StatsOf(runeword.Properties));
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

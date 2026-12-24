@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -118,6 +119,10 @@ public sealed partial class IdentifyService
         await WithTheTomeAsync(ui, Unknown(Carried()), cancellationToken).ConfigureAwait(false);
     }
 
+    // What it turned out to give. (A Magic Short Staff was sold for 5,000, the most a shop pays, and nothing told whether it had
+    // given the Fire Bolt a new Sorceress lives by: run3980 06:57:29, 24 December 2026.)
+    private string Now(Item item) => Carried().FirstOrDefault(i => i.Id == item.Id) is { } known ? StatWords.Bonuses(known) : "gone";
+
     // At Deckard Cain, all at once; true when every one is known.
     private async Task<bool> AtCainAsync(MonsterId cain, List<Item> unknown, CancellationToken cancellationToken)
     {
@@ -125,7 +130,7 @@ public sealed partial class IdentifyService
         await _shops.ChooseOptionByKeysAsync(cain, AllKnown, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (AllKnown())
-            Log(_logger, $"Identified {unknown.Count} items at Deckard Cain: {string.Join(", ", unknown.Select(i => $"{i.Quality} {i.Class}"))}.");
+            Log(_logger, $"Identified {unknown.Count} items at Deckard Cain: {string.Join(", ", unknown.Select(i => $"{i.Quality} {i.Class} ({Now(i)})"))}.");
         return AllKnown();
     }
 
@@ -166,7 +171,7 @@ public sealed partial class IdentifyService
                 }
 
                 if (identified)
-                    Log(_logger, $"Identified {item.Quality} {item.Class}{(attempt > 1 ? ", the tome taken again: its first click picked the item up" : "")}.");
+                    Log(_logger, $"Identified {item.Quality} {item.Class}{(attempt > 1 ? ", the tome taken again: its first click picked the item up" : "")}: {Now(item)}.");
             }
 
             if (identified)
