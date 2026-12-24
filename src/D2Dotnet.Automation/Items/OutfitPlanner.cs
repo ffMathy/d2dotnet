@@ -234,8 +234,10 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
             if (then.Lacks.Count == 0)
                 continue;
             var (strength, dexterity) = (then.Lacks.Sum(l => l.Short.Strength), then.Lacks.Sum(l => l.Short.Dexterity));
+            // The most for each point first, the greater one after it: a point of Dexterity put the Leadcrow back in Ysmira's hands, and all five
+            // of level 13 went to a set 19 short instead (run3984 08:53:31, 24 December 2026).
             var gain = then.Worth - now.Worth - (strength + dexterity) * price;
-            if (gain >= WorthWaiting && gain > (best is null ? 0 : best.Gain - (best.Strength + best.Dexterity) * price))
+            if (gain >= WorthWaiting && gain / (strength + dexterity) > (best is null ? 0 : best.Gain / (best.Strength + best.Dexterity) - price))
                 best = new WaitingOutfit(then, strength, dexterity, then.Worth - now.Worth)
                 {
                     For = string.Join(" and ", then.Lacks.Select(l => l.For).DistinctBy(i => i.Id).Select(PossessiveOf)), Why = Difference(now, then),

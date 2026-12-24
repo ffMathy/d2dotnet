@@ -70,6 +70,24 @@ public sealed class WearableTests
         Assert.True(gear.IsUpgrade(other, Character(characterClass, 71, 45), worn));
     }
 
+    // (A point of Dexterity put the Leadcrow back in Ysmira's hands, and all five of level 13 went to a set 19 short: run3984 08:53:31, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Necromancer)]
+    public void One_point_for_a_weapon_goes_before_the_many_for_a_greater_outfit(CharacterClass characterClass)
+    {
+        var bow = Of("lxb", 21, (StatId.MaxLife, 30), (StatId.PoisonResist, 30));
+        var sword = Of("wsd", 22, (StatId.AllSkills, 1), (StatId.MaxLife, 90)); // (71 Strength, 45 Dexterity)
+        var bank = new Bank(characterClass, [bow, sword]);
+        bank.Game.Player = Character(characterClass, 71, 26, points: 5);
+        var first = bank.Get<OutfitPlanner>().Waiting();
+        Assert.Equal((0, 1), (first?.Strength, first?.Dexterity));
+        // (The greater one after it.)
+        var then = new Bank(characterClass, [bow, sword]);
+        then.Game.Player = Character(characterClass, 71, 27, points: 5);
+        Assert.Equal((0, 18), then.Get<OutfitPlanner>().Waiting() is { } next ? (next.Strength, next.Dexterity) : default);
+    }
+
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Necromancer)]

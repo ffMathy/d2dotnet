@@ -60,12 +60,13 @@ public sealed class CastReachTests
 
     // (Ysmira, a Sorceress with a Leadcrow, walked up to a swing's reach with it once their mana was out, run3983, 24 December 2026.)
     [GoldenTheory]
-    [InlineData(CharacterClass.Sorceress, true, 500, 20)]
-    [InlineData(CharacterClass.Necromancer, true, 500, 20)]
-    [InlineData(CharacterClass.Sorceress, true, 0, 3)] // no bolts left
-    [InlineData(CharacterClass.Sorceress, false, 500, 3)] // a staff
-    [InlineData(CharacterClass.Barbarian, true, 500, 3)] // a build of the front line
-    public void Without_a_skill_to_cast_a_crossbow_reaches_the_range_of_a_build_from_afar(CharacterClass characterClass, bool crossbow, int bolts, int reaches)
+    [InlineData(CharacterClass.Sorceress, true, 500, 27, 20)]
+    [InlineData(CharacterClass.Necromancer, true, 500, 27, 20)]
+    [InlineData(CharacterClass.Sorceress, true, 500, 26, 3)] // a point of Dexterity short: it hangs in the hand
+    [InlineData(CharacterClass.Sorceress, true, 0, 27, 3)] // no bolts left
+    [InlineData(CharacterClass.Sorceress, false, 500, 27, 3)] // a staff
+    [InlineData(CharacterClass.Barbarian, true, 500, 27, 3)] // a build of the front line
+    public void Without_a_skill_to_cast_a_crossbow_reaches_the_range_of_a_build_from_afar(CharacterClass characterClass, bool crossbow, int bolts, int dexterity, int reaches)
     {
         var data = GoldenGame.Install!.Data;
         Item Worn(ItemId id, int hand, params Stat[] stats) => new()
@@ -74,7 +75,7 @@ public sealed class CastReachTests
         };
         Item[] worn = [Worn(crossbow ? ItemId.LightCrossbow : ItemId.ShortStaff, 4), Worn(ItemId.Bolts, 5, new Stat(StatId.Quantity, bolts))];
         var reach = new CastReach(CharacterProfileProvider.Default, () => data.SkillTraits, () => null) { Difficulty = () => Difficulty.Normal, Weapons = new(data, () => worn) };
-        var player = new MainPlayer { Class = characterClass, IsMainPlayer = true, Name = "Ayla", BaseStats = new StatList([new Stat(StatId.Level, 12)]) };
+        var player = new MainPlayer { Class = characterClass, IsMainPlayer = true, Name = "Ayla", BaseStats = new StatList([new Stat(StatId.Level, 12), new Stat(StatId.Strength, 40), new Stat(StatId.Dexterity, dexterity)]) };
         Assert.Equal(reaches, reach.For(player));
     }
 }

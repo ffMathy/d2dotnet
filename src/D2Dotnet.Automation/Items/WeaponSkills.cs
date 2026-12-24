@@ -53,11 +53,19 @@ public sealed class WeaponSkills
         return WeaponsFor(_data, skill).Count == 0 || CanCast(_data, skill, Worn());
     }
 
-    /// <summary>True when the weapon the character wears now shoots on its own, with no skill: a bow or a crossbow with ammunition left.</summary>
-    internal bool Shoots() => Shoots(_data, Worn());
-
-    /// <summary>True when the weapon in hand among <paramref name="equipped"/> is a bow or a crossbow with ammunition left.</summary>
-    internal static bool Shoots(GameDatabase data, IReadOnlyList<Item> equipped) => AmmunitionWorn(data, equipped) is { } quiver && Left(quiver) > 0;
+    /// <summary>
+    /// True when the weapon <paramref name="player"/> wears now shoots on its own, with no skill: a bow or a crossbow with ammunition left,
+    /// whose Strength and Dexterity the character has.
+    /// </summary>
+    // (Worn on without them it hangs in the hand, red, and does nothing: the Leadcrow, 27 Dexterity, when new boots took 3 of the
+    // character's away; run3984, 24 December 2026.)
+    internal bool Shoots(MainPlayer player)
+    {
+        var worn = Worn();
+        return AmmunitionWorn(_data, worn) is { } quiver && Left(quiver) > 0 && WeaponOf(_data, worn) is { IsBroken: false } weapon
+               && (player.GetStat(StatId.Strength) ?? 0) >= GearEvaluator.RequiredStrength(weapon)
+               && (player.GetStat(StatId.Dexterity) ?? 0) >= GearEvaluator.RequiredDexterity(weapon);
+    }
 
     private IReadOnlyList<Item> Worn()
     {

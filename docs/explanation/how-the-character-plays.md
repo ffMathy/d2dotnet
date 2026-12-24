@@ -314,4 +314,5 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   is worth the casts a second it adds, so gear that would cost them a step must make up for it.
 - Stat points: a Sorceress's first ten levels go into life, and Strength follows from there.
 - Stat points: Strength and Dexterity only for what their gear needs, their gear's own Strength counted; the rest Vitality,
-  as the guides have it. A level gained in the field has its points spent there, as soon as no monster is near.
+  as the guides have it. Of two better outfits that wait for points, the one that gains most for each point comes first.
+  A level gained in the field has its points spent there, as soon as no monster is near.

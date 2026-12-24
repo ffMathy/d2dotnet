@@ -61,7 +61,7 @@ public sealed class CasterMeleeGiveUp : IFightTactic
         // Burning Dead Mages, one fought with the staff for 11 s while the rest shot lightning: 65% to dead in one
         // read, Radament's sewers in Nightmare). Left alone, the fight goes on with the others.
         // (A bow or a crossbow in hand is shot at it from afar.)
-        if (!style.SwingsWithoutSkills(_acts.KnownAct?.Difficulty) && !CastReach.ShootsWeapon(style, Weapons) && _attack.Melees(player, monster)
+        if (!style.SwingsWithoutSkills(_acts.KnownAct?.Difficulty) && !CastReach.ShootsWeapon(player, style, Weapons) && _attack.Melees(player, monster)
             && _monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id) >= 2)
         {
             CombatLog.Line(_logger, $"{name} {id.Value}: no skill of theirs hurts it (mana {player.GetStat(StatId.Mana)}), and {_monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id)} others about: not with the staff, left alone.");
