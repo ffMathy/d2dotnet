@@ -309,7 +309,8 @@ when the monsters are no danger to the character.
   With four or more monsters round them, one who teleports hops clear of those in the same cast.
   Beside their own town portal on the way home, the character goes in rather than walk off out of a fire: it lets them in within a second.
 - **Up to a boss, but not into its pack**: with Teleport, one who fights from afar goes from out of range to a spot with a clear shot at the boss,
-  as far from the others as there is one, not up to the boss itself.
+  as far from the others as there is one, not up to the boss itself. The same when only monsters that the character's attacks do not hurt
+  stand between the two: the character hops to where the shot is clear.
 - **A boss that loses life is fought on**: hops out of its pack end no fight for as long as its life keeps falling.
 - **Going back to a seal's boss**: before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other: the Grand
   Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first, the

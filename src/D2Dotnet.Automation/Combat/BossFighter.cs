@@ -340,6 +340,9 @@ internal sealed class BossRounds
     private static readonly TimeSpan NoShotRound = TimeSpan.FromSeconds(1);
     private const int MostCrowdFights = 30;
 
+    // The hops past those the character cannot hurt that one fight with a boss takes.
+    private const int MostSideHops = 12;
+
     public async Task<bool> FightAsync(BossContext context, Func<CancellationToken, Task>? whenFound, CancellationToken cancellationToken)
     {
         var name = context.Name;
@@ -374,6 +377,7 @@ internal sealed class BossRounds
         var crowdFights = 0;
         // (Not looked for again once a hop to one did not go: walked then.)
         var hops = Movement is not null && ShotSpot is not null;
+        var sideHops = 0;
         // (Rounds that take life off the boss are never the last: a hop out of the pack ends one, and Lord De Seis was left at 67 % of theirs, their
         // seal open, for the next seal's boss with no healing potion left, out of the game 8 s on; run4028 21:59:10, 24 December 2026.)
         var lowest = 100;
@@ -525,9 +529,10 @@ internal sealed class BossRounds
                     && _reader.ReadMonsters().FirstOrDefault(m => m.Id == found.Id) is { LifePercent: > 0 } still && still.LifePercent >= bossLife)
                 {
                     var me = _player.Player();
+                    bool ToFight(Monster m) => m.IsEnemy && m.LifePercent > 0 && !IsBoss(m) && m.Position.DistanceTo(me.Position) <= PlainBossTactic.InReach
+                                               && !_monsters.IsImmune(me, m) && Blacklist?.GivenUp(m.Id) != true && guardFights.GetValueOrDefault(m.Id) < 8;
                     var nearest = _reader.ReadMonsters()
-                        .Where(m => m.IsEnemy && m.LifePercent > 0 && !IsBoss(m) && m.Position.DistanceTo(me.Position) <= PlainBossTactic.InReach
-                                    && !_monsters.IsImmune(me, m) && Blacklist?.GivenUp(m.Id) != true && guardFights.GetValueOrDefault(m.Id) < 8)
+                        .Where(ToFight)
                         .MinBy(m => m.Position.DistanceTo(me.Position));
                     if (nearest is not null)
                     {
@@ -539,8 +544,32 @@ internal sealed class BossRounds
                         continue;
                     }
 
-                    // None in reach yet: a moment for them to come, not the next round at once.
-                    await _clock.UntilAsync(() => _reader.ReadMonsters().Any(m => m.IsEnemy && !IsBoss(m) && m.Position.DistanceTo(_player.Player().Position) <= PlainBossTactic.InReach),
+                    // Only those the character cannot hurt between: to where the boss can be shot past them, when there is such a place within a hop.
+                    // (Three Doom Knights no fire hurts before Lord De Seis, 18 off: the wait below ended at once as they were in reach, twelve
+                    // rounds went by in a second, and De Seis was left at full life for the next seal; run4033 22:35:57-58, 24 December 2026.)
+                    if (hops && sideHops < MostSideHops && ShotSpot!(me, still) is { } aside)
+                    {
+                        sideHops++;
+                        await _steps.MarkAsync($"hopping to where the character can shoot {name} past the others", cancellationToken).ConfigureAwait(false);
+                        hops = await Movement!.MoveAsync(new MoveRequest(aside) { CastTo = aside, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
+                        if (hops)
+                        {
+                            Log($"Hopped to {aside} for a shot at {name} past those the character cannot hurt: {aside.DistanceTo(still.Position):F0} from it.");
+                            round = Math.Max(0, round - 1); // (not one of the boss's rounds)
+                            continue;
+                        }
+                    }
+
+                    // None to fight in reach yet: a moment for them to come, or for the line to the boss to clear, not the next round at once.
+                    bool Between(Monster boss, IEnumerable<Monster> about) => MonsterQueries.InTheWay(me.Position, boss, about.Where(m => m.IsEnemy && m.Id != boss.Id)) is not null;
+                    me = _player.Player();
+                    var blocked = Between(still, _reader.ReadMonsters());
+                    await _clock.UntilAsync(() =>
+                        {
+                            me = _player.Player();
+                            var about = _reader.ReadMonsters();
+                            return about.Any(ToFight) || about.FirstOrDefault(IsBoss) is not { } boss || blocked && !Between(boss, about);
+                        },
                         NoShotRound, "BossRounds.CrowdComes", cancellationToken).ConfigureAwait(false);
                 }
             }

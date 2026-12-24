@@ -1343,6 +1343,36 @@ public sealed partial class FightEngineTests
         Assert.Equal([goes ? 18 : 20], from);
     }
 
+    // (Twelve rounds in a second behind Doom Knights no fire hurts, De Seis left at full life: run4033 22:35:57, 24 December 2026.)
+    [GoldenFact]
+    public async Task A_boss_with_no_shot_at_it_from_here_is_hopped_to_one()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(118, 100), kind: MonsterId.OblivionKnight, type: MonsterType.SuperUnique, life: 32_768));
+        var spot = new Point(118, 116);
+        var fights = 0;
+        f.Roles.OnFight = (_, _) =>
+        {
+            fights++;
+            if (f.Roles.Character.Position == spot)
+                f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
+        };
+        var hop = new Moving();
+        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles, new StepByStep(f.Roles)), f.Fight.Proof, f.Clock)
+        {
+            Movement = hop,
+            ShotSpot = (_, _) =>
+            {
+                f.Roles.Character = f.Roles.Character with { Position = spot };
+                return spot;
+            },
+        };
+
+        Assert.True(await plain.FightAsync(new BossContext(m => m.Class == MonsterId.OblivionKnight, "Lord De Seis", f.Roles.Character)));
+        Assert.Equal(spot, Assert.Single(hop.Blinks).Point);
+        Assert.Equal(2, fights);
+    }
+
     // (Lord De Seis left at 67 %, each round ended by a hop out of their pack: run4028 21:59:10, 24 December 2026.)
     [GoldenTheory]
     [InlineData(4, true, 25)] // 4 % off at a time: fought to the end
