@@ -443,6 +443,27 @@ public sealed partial class CombatTests
         Assert.Equal(2, asked);
     }
 
+    // (WorldKillers of the River of Flame, picked again and again while the mana to hop on was back; run3994 11:12:11, 24 December 2026.)
+    [GoldenFact]
+    public async Task Nothing_more_is_fought_once_the_fights_are_to_be_left_not_even_what_goes_first()
+    {
+        Assert.NotEqual(0, await Fights(leave: false));
+        Assert.Equal(0, await Fights(leave: true));
+
+        static async Task<int> Fights(bool leave)
+        {
+            var f = new Fixture(GoldenGame.Install!.Data);
+            f.World.Monsters.Add(Foe(1, new Point(108, 100), kind: MonsterId.FallenShaman));
+            var fights = 0;
+            var signal = new FightLeave();
+            using var left = signal.When(() => leave || fights++ > 0);
+            var picks = new Nearest();
+            var clearer = new AreaClearer(f.Monsters, f.Blacklist, picks, f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter) { Leave = signal };
+            await clearer.FightNearbyAsync(20, _ => false);
+            return picks.Asked;
+        }
+    }
+
     // (Eight seconds beside three of them in the Plains of Despair; run3870 19:37:50, 22 December 2026.)
     [GoldenFact]
     public async Task A_trapped_soul_in_the_wall_is_not_waited_for_to_be_killed_by_the_mercenary()
@@ -502,8 +523,13 @@ public sealed partial class CombatTests
     /// <summary>The nearest first, no table asked.</summary>
     private sealed class Nearest : ITargetSelector
     {
-        public Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates) =>
-            candidates.OrderBy(m => player.Position.DistanceTo(m.Position)).FirstOrDefault();
+        public int Asked { get; private set; }
+
+        public Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates)
+        {
+            Asked++;
+            return candidates.OrderBy(m => player.Position.DistanceTo(m.Position)).FirstOrDefault();
+        }
     }
 
     private sealed class Fixture

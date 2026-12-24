@@ -70,6 +70,12 @@ public sealed class AreaClearer : INearbyFight
     /// <summary>Which of those that raise the others the character can shoot, from here or a hop away (null: not asked, each counts from as far as it is seen).</summary>
     public RaiserReach? Raisers { get; init; }
 
+    /// <summary>When the fights are left unfinished, what goes first among the monsters too (null: never).</summary>
+    // (What raises the others is fought whatever the way there makes it worth, and each such fight was left as it began, the mana back to
+    // hop on: 18 fights of nothing in four bursts, half a second each, with a pack of Abyss Knights about; run3994 11:11:11-11:12:17, 24
+    // December 2026.)
+    public FightLeave? Leave { get; init; }
+
     /// <summary>The hunt for gold its fights are told to (null: none).</summary>
     public D2Dotnet.Automation.Survival.GoldHunt? Hunt { get; init; }
 
@@ -245,6 +251,8 @@ public sealed class AreaClearer : INearbyFight
         while (true)
         {
             await Steps.MarkAsync("looking for a fight", cancellationToken).ConfigureAwait(false);
+            if (Leave?.Now == true)
+                return;
             // (No leaving on what a monster is foreseen to do: the user, 17 December 2026, "we should never chicken out just
             // based on predictions". A lightning-enchanted Night Lord 14 away, foreseen at 60% of their life, ended six tries at
             // the High Council. The character leaves on what is taken from them, by the survival watch.)
