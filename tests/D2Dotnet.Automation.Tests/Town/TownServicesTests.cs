@@ -76,6 +76,7 @@ public sealed class TownServicesTests
     // (What the potions of 20 to 150 give a Sorceress, and a Barbarian.)
     [Theory]
     [InlineData(93, 200, 2)] // a young pool: the plain one fills it
+    [InlineData(113, 200, 2)]
     [InlineData(150, 200, 3)]
     [InlineData(600, 200, 3)] // none is too strong
     [InlineData(12, 200, 0)]

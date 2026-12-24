@@ -211,7 +211,9 @@ public sealed partial class RestockService
             int Lacking(PotionType type) => Math.Max(0, BeltNeeds.Of(_reader.ReadInventory().Belt, layout).GetValueOrDefault(type) - Carried().Count(i => InventoryRoom.FitsColumn(i, type)));
             ItemId Kind(PotionType type, ItemId none)
             {
-                var bought = Lacking(type) + (type == PotionType.Healing ? spare : 0);
+                // (The mana spares too: six for the belt priced, twelve spare ones bought with them, 9,000 gold for all, and the mercenary stayed
+                // dead for want of 8,113; run4001 13:01:56-13:02:05, 24 December 2026.)
+                var bought = Lacking(type) + (type == PotionType.Healing ? spare : caster ? Math.Max(0, SpareManaToBuy()) : 0);
                 var kinds = goods.Where(g => g.IsPotionOf(type)).GroupBy(g => g.Class).OrderBy(k => k.Key).ToList();
                 if (kinds.Count == 0)
                     return none;
@@ -347,15 +349,15 @@ public sealed partial class RestockService
     // Diablo; run3930 16:31:18, 23 December 2026.)
     internal static int HealingForTheCube(int cells, int healing, int mana) => Math.Clamp(cells - mana, 0, healing);
 
-    // How strong a mana potion the character has use for, of kinds giving them amounts from the weakest up: the first that gives one and a
-    // half times their pool (what is empty when they drink, three quarters of it, and as much again as they cast away while it works), else
-    // the strongest. (Level 23, a pool of 93: fifteen Greater Mana Potions of 300 each at 500 gold gave 65 each in 65 s in the Chaos Sanctuary,
+    // How strong a mana potion the character has use for, of kinds giving them amounts from the weakest up: the first that gives their
+    // pool and a quarter (what is empty when they drink, three quarters of it, and half as much again cast away while it works), else the
+    // strongest. (Level 23, a pool of 93: fifteen Greater Mana Potions of 300 each at 500 gold gave 65 each in 65 s in the Chaos Sanctuary,
     // where plain ones hold 160 for 300 gold; 9,000 gold a trip, run3999 12:47:37-12:49:07, 24 December 2026.)
     internal static int EnoughFor(IReadOnlyList<double> amounts, double pool)
     {
         for (var i = 0; i < amounts.Count; i++)
         {
-            if (amounts[i] >= 1.5 * pool)
+            if (amounts[i] >= 1.25 * pool)
                 return i;
         }
 
