@@ -153,6 +153,21 @@ public sealed partial class CombatTests
         Assert.True(Math.Abs(to.Y - 100) >= 4 || to.X >= 110, $"{to} is on the stream's line");
     }
 
+    // (43 casts in 111 s of the Chaos Sanctuary's fights, the rest hopping out of streams that flew past: run4042 to run4044, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Barbarian)]
+    public async Task A_stream_that_flies_past_them_is_not_stepped_out_of(CharacterClass characterClass)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f.Player, characterClass, SkillId.Zeal);
+        f.World.Monsters.Add(Foe(1, new Point(95, 92), kind: MonsterId.VenomLord));
+        f.World.Missiles.Add(Named("fetishinferno1", new Point(95, 100))); // (5 off, going south past them)
+        Assert.False(await f.Hazards.StepOutOfFireAsync(f.Player));
+        f.World.Missiles.Add(Named("fetishinferno1", new Point(98, 100))); // (its edge on them)
+        Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
+    }
+
     [Fact]
     public async Task Put_back_into_the_same_patch_twice_the_character_goes_on_through_it()
     {

@@ -51,7 +51,10 @@ internal sealed record Hazard(string Name, Point At, int Reach, HazardWords Word
     // (Stepped out of wherever its line came by: 13 steps in 20 s against the Infector's pack for 14 casts, the character driven out of the game, run4005
     // 14:24:45, 24 December 2026. Of that day's 129 times on a stream's way, the 63 with the nearest flame 6 or more off took 2 % of their life in all;
     // within 2 steps it is a tenth of it a second.)
-    public bool Burns(Point p) => Sweeps ? At.DistanceTo(p) <= FlameIsThere : Covers(p);
+    // (And only one that comes their way: 298 of 451 steps out of a Venom Lord's stream were from a flame 3 to 5 off, some three quarters of them with no life
+    // lost, half a second and a hop's mana each, while the character cast 43 times in 111 s of the Sanctuary's fights; run4042 to run4044, 25 December 2026.)
+    // (Where it goes is not known without its breather: near is enough then.)
+    public bool Burns(Point p) => Sweeps ? At.DistanceTo(p) <= FlameIsThere && (Ahead.Count == 0 || Covers(p)) : Covers(p);
 
     // (A flame flies some 15 steps a second: from 5 off it is on them in a third of one.)
     private const int FlameIsThere = 5;
