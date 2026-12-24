@@ -139,10 +139,31 @@ public sealed partial class TownTripCheck
         if (item.Quality is ItemQuality.Unique or ItemQuality.Set || selling.IsBase(item) || Wishes?.For(item) is not null
                 ? worth > 0 || items.Any(i => i.Location == ItemLocation.Inventory && KeepPolicy.IsTreasure(i) && !selling.IsCharm(i))
                 : worth >= WorthATrip)
-            return true;
+        {
+            if (RoomAfter(selling, item, items))
+                return true;
+            if (_leftFor.Add(item.Id))
+                Log(_logger, $"No room for the {item.Quality} {item.Class}, nor would there be after a sale, with the potions, charms and tomes that stay in the bag: left lying, no trip to sell.");
+            return false;
+        }
+
         if (_leftFor.Add(item.Id))
             Log(_logger, $"No room for the {item.Quality} {item.Class}, and the loot the character carries would bring only about {worth:N0} gold: left lying, no trip to sell.");
         return false;
+    }
+
+    // Whether the bag would have room for it with all sold and stashed that can be: what stays (potions, tomes, the cube, charms, a wand for the swap)
+    // laid out together. (One trip in three came back without room, 28 of 81 in the runs of 23 and 24 December 2026: 23 s for a
+    // Double Axe with 39 cells of such things, run4018 18:59:53.)
+    private bool RoomAfter(SellPolicy selling, Item find, IReadOnlyList<Item> items)
+    {
+        var player = _player.Player();
+        IReadOnlyList<Item> worn = [.. items.Where(i => i.Location == ItemLocation.Equipped)];
+        // (Of what is never sold, the gems, runes, unique and set items and runewords go into the stash.)
+        bool Stays(Item i) => i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || i.IsQuestItem
+                              || i.IsPotion || i.IsAntidotePotion || i.IsThawingPotion || selling.Keeps?.Invoke(i) == true
+                              || (!KeepPolicy.IsKept(i) && selling.IsCharm(i) && !selling.IsToSell(i with { IsIdentified = true }, player, worn));
+        return Items.Packing.ItemPacking.RoomInBag([.. items.Where(i => i.Location == ItemLocation.Inventory && Stays(i))], find.Info?.InventoryWidth ?? 1, find.Info?.InventoryHeight ?? 1) is not null;
     }
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;

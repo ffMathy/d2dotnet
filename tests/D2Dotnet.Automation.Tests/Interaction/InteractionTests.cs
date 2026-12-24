@@ -323,6 +323,31 @@ public sealed partial class InteractionTests
         Assert.True(await trips.NoRoomForAsync(unique));
     }
 
+    // (39 cells of potions, charms, tomes and the cube, and a ring to sell, 23 s to town and back for a Double Axe there was no room for
+    // after it either; run4018 18:59:53, 24 December 2026.)
+    [Fact]
+    public async Task No_selling_trip_when_what_stays_in_the_bag_leaves_no_room_for_the_find()
+    {
+        var f = new Fixture();
+        f.Portals.Back = true;
+        await using var host = TestHost.Over(new FakeGame(), _ => { });
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
+        {
+            Selling = host.GetRequiredService<SellPolicy>(),
+        };
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
+        Item amulet = new() { Id = new UnitId(902), Class = ItemId.Amulet, Quality = ItemQuality.Set, IsIdentified = true, Location = ItemLocation.Inventory };
+        IEnumerable<Item> Keys(int count) => Fill().Take(count).Select(i => Carried(ItemId.Key, "key", i.Position.X, i.Position.Y));
+        var axe = Ground(ItemId.DoubleAxe, "axe", 2, 3, ItemQuality.Unique);
+        f.Scene.Inventory = new Inventory { Items = [.. Keys(39), amulet] };
+        Assert.False(await trips.NoRoomForAsync(axe));
+        Assert.False(await trips.NoRoomForAsync(axe));
+        Assert.Empty(f.Portals.Calls);
+        Assert.Single(f.TripLines.Lines, l => l.Contains("nor would there be after a sale", StringComparison.Ordinal));
+        // The cell of the amulet, stashed, does for a find of one.
+        Assert.True(await trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Unique)));
+    }
+
     [Fact]
     public async Task In_town_before_a_round_the_bag_is_emptied_when_room_runs_short_once_and_only_of_what_sells()
     {
