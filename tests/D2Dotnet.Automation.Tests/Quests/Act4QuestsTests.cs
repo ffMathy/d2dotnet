@@ -287,6 +287,28 @@ public sealed partial class Act4QuestsTests
         Assert.DoesNotContain("TerrorsEndQuest.FightSealBosses", bot.Clock.Waits);
     }
 
+    // (They came up 2 steps from the character, whose life went from 95 % to 29 % in half a second: run4042 00:07:30, 25 December 2026.)
+    [Fact]
+    public async Task With_a_blink_Diablo_is_waited_for_beside_the_star_the_way_out_open()
+    {
+        var (bot, services, _) = World();
+        SealsWorld(bot);
+        var star = new Point(150, 150); // (on the fake's ground)
+        bot.Presets[ObjectId.DiabloStartPoint] = star;
+        bot.Clock.OnWait = () =>
+        {
+            if (bot.Calls.Contains("Proof the seals open"))
+                bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Diablo, star, id: 99) });
+        };
+        Assert.True(await new DiabloSealsTactic(services, new Act3QuestsTests.Mover(bot)).FightAsync(TerrorsEnd.Diablo(bot.Player())));
+        var after = bot.Calls.SkipWhile(c => c != "Proof the seals open").ToList();
+        var walk = after.FindIndex(c => c.StartsWith("WalkTo ", StringComparison.Ordinal));
+        Assert.DoesNotContain("(150, 150)", after[walk], StringComparison.Ordinal);
+        Assert.EndsWith("within 1", after[walk], StringComparison.Ordinal);
+        Assert.Equal("OpenPortalHere", after[walk + 1]);
+        Assert.Contains("FightBoss Diablo", after);
+    }
+
     [Fact]
     public async Task Diablo_lying_dead_when_the_character_comes_back_ends_the_wait_for_them()
     {

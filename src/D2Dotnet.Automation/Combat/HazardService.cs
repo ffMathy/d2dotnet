@@ -401,7 +401,12 @@ public sealed partial class HazardService
             return false;
         var grid = _grid.GridHere();
         var fire = GroundFire();
-        var way = grid.FindPathTo(player.Position, p => bolts.All(b => p.DistanceTo(b.Position) >= 7) && p.DistanceTo(player.Position) >= 5
+        // Not into the others: a bolt costs less than their blows. With no such spot, only where no pack stands. (Out of the bolts of Lord De Seis's
+        // guards and in among five of them, Doom Knights: 100 % to 36 % life and out of the game; run4042 00:11:34, 25 December 2026.)
+        var others = Monsters?.Enemies(player.Position, 45).Where(m => m.Id != from?.Id).Select(m => m.Position).ToList() ?? [];
+        var way = Way(0) ?? Way(OutOfThePack.PackByBoss - 1);
+        IReadOnlyList<Point>? Way(int beside) => grid.FindPathTo(player.Position, p => bolts.All(b => p.DistanceTo(b.Position) >= 7) && p.DistanceTo(player.Position) >= 5
+                && (others.Count == 0 || others.Count(o => p.DistanceTo(o) <= OutOfThePack.Close) <= beside)
                 && !InFire(p, fire) && (from is null || FromRay(from.Position, player.Position, p) >= 6 && p.DistanceTo(from.Position) >= 12),
             maxLength: 30);
         if (way is not { Count: > 1 })

@@ -697,6 +697,25 @@ public sealed partial class FightEngineTests
         Assert.Single(f.Fight.Proofs); // (pictured the first time only)
     }
 
+    // (95 % to 29 % life before the first step aside: run4042 00:07:31, 25 December 2026.)
+    [Fact]
+    public async Task Diablo_s_beam_is_dodged_as_they_cast_it_once_a_cast_and_before_a_share_of_their_life_is_taken()
+    {
+        var f = new Fixture();
+        Monster Diablo(uint mode) => Foe(1, new Point(107, 100), kind: MonsterId.Diablo, type: MonsterType.Unique) with { Mode = mode };
+        var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight.Proof, f.Movement, f.Reporter, f.Clock, f.Lines);
+        Assert.True(tactic.Order < 545); // (ShareOfABossFirst)
+        var stands = f.Context(Diablo(mode: 1));
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(stands));
+        var context = new FightContext(stands.Session, f.Roles.Character, Diablo(mode: 7), f.Roles.GridHere) { Reach = stands.Reach };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        Assert.True(HazardService.FromRay(new Point(107, 100), Here, Assert.Single(f.Movement.Blinks).Point) >= 6);
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context)); // (the same cast)
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(stands));
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context)); // (the next)
+        Assert.Equal(2, f.Movement.Blinks.Count);
+    }
+
     [Fact]
     public async Task Only_Diablo_s_beam_is_dodged_so()
     {

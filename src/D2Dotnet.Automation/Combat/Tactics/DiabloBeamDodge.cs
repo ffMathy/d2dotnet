@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Combat;
 // Teleport asked of the seam by name.
 // Stage 69 (step 10): the ILegacyFight seam retired; the picture is the ProofTrail's (Bot.Proof forwarded to it).
 
-/// <summary>Diablo's Red Lightning Hose: when their life falls fast near them, sideways off their line: a teleport, else a few steps.</summary>
+/// <summary>Diablo's Red Lightning Hose: the moment they cast it, or when the character's life falls fast near them, sideways off their line: a teleport, else a few steps.</summary>
 public sealed class DiabloBeamDodge : IFightTactic
 {
     private StepScope? _steps;
@@ -57,7 +57,11 @@ public sealed class DiabloBeamDodge : IFightTactic
     public Func<AreaId, Point?>? Portal { get; init; }
 
     /// <inheritdoc/>
-    public int Order => 700;
+    // (Before the share of a boss's life, ShareOfABossFirst: cast on at Diablo through their lightning, the character lost two thirds of their life; run4042.)
+    public int Order => 540;
+
+    // The mode of a monster's cast; Diablo's lightning alone is cast in it (monstats.txt: Skill1 DiabLight, Sk1mode SC).
+    private const int Casting = 7;
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
@@ -81,14 +85,20 @@ public sealed class DiabloBeamDodge : IFightTactic
         var aSide = blink ? 22 : 10;
         // (On foot only for one who shoots from 14 or more, as the spots aside are: a melee build fights them at their side.)
         var farthest = blink ? 24 : Math.Min(24, context.Reach);
+        // As they begin to cast it, not once the life is lost: all 16 of the big blows Diablo struck in runs 39xx to 4042 came in this mode, 40 to 66 % of
+        // the character's life within a second. Once a cast: from off the line the character shoots on.
+        var casts = monster.Class == MonsterId.Diablo && monster.Mode == Casting;
+        if (!casts)
+            session.BeamDodged = false;
+        var begins = casts && !session.BeamDodged;
         // Off the line from Diablo to them, in range with a clear shot, and out of the fire.
         bool OffTheLine(Point p, Maps.MapGrid ground, IReadOnlyList<Point> burning) => HazardService.FromRay(monster.Position, player.Position, p) >= 6
             && p.DistanceTo(monster.Position) >= 14 && p.DistanceTo(monster.Position) <= farthest && p.DistanceTo(player.Position) <= aSide
             && !HazardService.InFire(p, burning) && ground.IsLineClear(p, monster.Position, RangedPositioning.MissileHalfWidth);
-        if (monster.Class == MonsterId.Diablo && (blink || context.Reach >= 14) && session.BeamDodges < 30 && Now() - session.LastBeamDodge > TimeSpan.FromSeconds(1)
+        if (monster.Class == MonsterId.Diablo && (blink || context.Reach >= 14) && session.BeamDodges < 30 && (begins || Now() - session.LastBeamDodge > TimeSpan.FromSeconds(1))
             && player.Position.DistanceTo(monster.Position) <= 40
-            && _vitals.Seen.Where(l => Now() - l.At <= TimeSpan.FromMilliseconds(1000)).Select(l => l.Life)
-                .DefaultIfEmpty(0).Max() - (player.LifePercent ?? 100) >= 6
+            && (begins || _vitals.Seen.Where(l => Now() - l.At <= TimeSpan.FromMilliseconds(1000)).Select(l => l.Life)
+                .DefaultIfEmpty(0).Max() - (player.LifePercent ?? 100) >= 6)
             && context.Grid is var grid
             // (Read once: asked for each spot of the search, it read all the game's missiles again for every one.)
             && _hazards.GroundFire() is var fire
@@ -97,9 +107,10 @@ public sealed class DiabloBeamDodge : IFightTactic
                 ?? grid.FindPathTo(player.Position, p => OffTheLine(p, grid, fire), maxLength: 40)) is { Count: > 1 } aside)
         {
             session.BeamDodges++;
+            session.BeamDodged = casts;
             session.LastBeamDodge = Now();
             var lost = _vitals.HighestWithin(Now(), TimeSpan.FromSeconds(3), 0) - (player.LifePercent ?? 100);
-            Log($"Diablo's lightning: life {player.LifePercent}% (down {lost} lately): {(blink ? "teleporting" : "walking")} aside to {aside[^1]}, {HazardService.FromRay(monster.Position, player.Position, aside[^1]):F0} off their line.");
+            Log($"Diablo's lightning{(begins ? ", as they cast it" : "")}: life {player.LifePercent}% (down {lost} lately): {(blink ? "teleporting" : "walking")} aside to {aside[^1]}, {HazardService.FromRay(monster.Position, player.Position, aside[^1]):F0} off their line.");
             await Steps.MarkAsync($"out of {name}'s lightning", cancellationToken).ConfigureAwait(false);
             if (session.BeamDodges == 1)
                 _proof.Proof("out of Diablo's lightning", log: true);

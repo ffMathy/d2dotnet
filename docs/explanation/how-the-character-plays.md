@@ -196,7 +196,8 @@ when the monsters are no danger to the character.
   is really falling at that pace (what the character lost in the last three seconds would empty it within ten), not while the character holds. Wherever the character
   teleports out of monsters (a pack, a curse, their mercenary's rescue at half their life, or three quarters in a big pack, those the character cannot hurt), the character lands clear of where
   each of them will be once the character has landed and cast, by how fast each one runs, not of where it stands now; only when no
-  spot is clear of that does the character take the clearest of where they stand.
+  spot is clear of that does the character take the clearest of where they stand. Nor does the character dodge a bolt of lightning into a pack: the step or hop aside ends
+  more than 8 from the other monsters, or where fewer than three stand, else the character stays.
 - **A guarded spot from as far as the character sees its guard**: on the way to a place a boss guards (the Hellforge, the Tree of
   Inifuss, the Cairn Stones) the character stops as soon as the boss is in sight, and the fight starts from there, not on the spot
   among their pack.

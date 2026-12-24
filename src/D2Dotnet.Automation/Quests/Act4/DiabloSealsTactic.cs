@@ -158,7 +158,13 @@ public sealed class DiabloSealsTactic : IBossTactic
             // Mana up before they come (the character met them at 2%, after the teleports round the seals: one cast, then running).
             await _steps.MarkAsync("waiting for Diablo at the star", cancellationToken).ConfigureAwait(false);
             await _services.TopUpManaAsync(70, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.WalkAsync(star, arriveWithin: 10, until: () => DiabloNear() || DiabloDead(), what: "the pentagram", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // By teleport to a spot beside the star, not onto it: Diablo comes up on it. (They came up 2 steps from the character: 95 % to 29 % life in half a
+            // second of their lightning, and out of the game with all five seals open and Diablo at 57 %; run4042 00:07:30, 25 December 2026.)
+            var spot = _movement?.Can(MobilityKind.Blink, new MoveContext(bot.Player())) == true ? BesideTheStar(star) : null;
+            await bot.WalkAsync(spot ?? star, arriveWithin: spot is null ? 10 : 1, until: () => DiabloNear() || DiabloDead(), what: "the pentagram", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (The way out opened while the character waits for them, not under their first blows.)
+            if (!DiabloNear() && !DiabloDead())
+                await bot.OpenPortalHereAsync(cancellationToken).ConfigureAwait(false);
             var waitUntil = clock.Time.GetUtcNow().AddSeconds(20);
             while (!DiabloNear() && !DiabloDead() && clock.Time.GetUtcNow() < waitUntil)
             {
@@ -197,6 +203,20 @@ public sealed class DiabloSealsTactic : IBossTactic
         }
 
         return await bot.KillBossAsync(m => m.IsEnemy && context.IsBoss(m), context.Name, cancellationToken).ConfigureAwait(false);
+    }
+
+    // How far beside the star Diablo is waited for: within the reach of a cast that takes a share of their life (Static Field's is 5 and 1 more for each
+    // level after the first, skills.txt), and out of the first blows.
+    private const int BesideStar = 7;
+
+    // The spot so far from the star, a clear line to it, nearest to where the character is.
+    private Point? BesideTheStar(Point star)
+    {
+        var (grid, at) = (_services.Grid.GridHere(), _services.Player().Position);
+        return Enumerable.Range(0, 16).Select(i => 2 * Math.PI * i / 16)
+            .Select(a => new Point(star.X + (int)Math.Round(BesideStar * Math.Cos(a)), star.Y + (int)Math.Round(BesideStar * Math.Sin(a))))
+            .Where(p => grid.IsWalkable(p) && grid.IsLineClear(p, star))
+            .OrderBy(p => p.DistanceTo(at)).Select(p => (Point?)p).FirstOrDefault();
     }
 
     private void Log(string line) => QuestSteps.Log(_services.Logger, line);

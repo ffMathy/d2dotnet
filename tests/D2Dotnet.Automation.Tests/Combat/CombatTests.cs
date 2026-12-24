@@ -277,6 +277,23 @@ public sealed partial class CombatTests
         Assert.True((await f.Hazards.DodgeLightningAsync(f.Player, boss)));
     }
 
+    // (Out of the bolts and in among five Doom Knights, 100 % to 36 % life: run4042 00:11:34, 25 December 2026.)
+    [Fact]
+    public async Task Lightning_is_dodged_away_from_the_other_monsters_never_into_a_pack()
+    {
+        var f = new Fixture();
+        f.World.Missiles.Add(Bolt(1, new Point(102, 100)));
+        f.World.Monsters.AddRange([Foe(1, new Point(90, 98)), Foe(2, new Point(90, 100)), Foe(3, new Point(90, 102))]);
+        Assert.True(await f.Hazards.DodgeLightningAsync(f.Player));
+        var to = Assert.Single(f.Movement.Escapes);
+        Assert.All(f.World.Monsters, m => Assert.True(m.Position.DistanceTo(to) > OutOfThePack.Close));
+        // A pack on every side: from where the character stands.
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(10));
+        f.World.Monsters.Clear();
+        f.World.Monsters.AddRange(from x in Enumerable.Range(0, 20) from y in Enumerable.Range(0, 20) select Foe((uint)(100 + 20 * x + y), new Point(60 + 4 * x, 60 + 4 * y)));
+        Assert.False(await f.Hazards.DodgeLightningAsync(f.Player));
+    }
+
     [Fact]
     public void A_ray_is_the_line_ahead_of_its_caster_and_fire_reaches_three()
     {

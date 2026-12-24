@@ -65,11 +65,15 @@ public sealed class ToTheRaiser : IFightTactic
         if (inRange && !_attack.StopsAtFirstHit(player, raiser) || _reach.Landing(player, raiser, grid) is not { } to)
             return TacticResult.Pass;
         session.RaiserHops++;
+        // (How far the nearest of the others was from the landing, as it was chosen and as the character stood on it: Lord De Seis's Doom Knights were 2 to 4
+        // from the character right after one, chosen 7 clear of where they would be by then; run4042 00:09:48, 25 December 2026.)
+        double Nearest() => _monsters.Enemies(to, 45).Where(m => m.Id != raiser.Id).Select(m => (double)m.Position.DistanceTo(to)).DefaultIfEmpty(45).Min();
+        var nearest = Nearest();
         var why = _monsters.MakerRank(raiser) > 0 || _monsters.IsSummoner(raiser) ? "which raises the others" : MonsterQueries.SpreadsAura(raiser) && !_monsters.LaysCurses(raiser) ? "whose aura is on them" : "which curses them";
         await Steps.MarkAsync($"hopping to where the character can shoot {session.Said}, {why}", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
-        CombatLog.Line(_logger, $"Hopped to {to} for a shot at {session.Name} {session.Id.Value}, {why} ({(inRange ? "one of them stood between" : "it was out of reach")}, {player.Position.DistanceTo(raiser.Position):0} away): {to.DistanceTo(raiser.Position):0} from it now.");
+        CombatLog.Line(_logger, $"Hopped to {to} for a shot at {session.Name} {session.Id.Value}, {why} ({(inRange ? "one of them stood between" : "it was out of reach")}, {player.Position.DistanceTo(raiser.Position):0} away): {to.DistanceTo(raiser.Position):0} from it now, the nearest other {nearest:0} from there before, {Nearest():0} on landing.");
         return TacticResult.Handled;
     }
 }

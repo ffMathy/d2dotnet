@@ -26,7 +26,8 @@ Infector of Souls) are dead. The sanctuary's layout differs per game, and a seal
    for this game, whom the mercenary does not kill, is left with the game: the next one rolls them anew. One immune in every
    game is not, as another game would bring them back the same. The Trap Assassin takes up Lightning Sentry at 24 in Normal
    for this pack: their fire traps never hurt the Vizier.
-6. **Mana before Diablo.** The character fills it to 70% and goes to the star. Once the character met them with 2%, after the teleports between the
+6. **Mana before Diablo.** The character fills it to 70% and goes to the star: with Teleport to a spot 7 beside it, since Diablo comes up on it, and opens
+   a town portal there as the way out before they come. Once the character met them with 2%, after the teleports between the
    seals.
 7. **The wait**, up to 20 seconds. If they do not come, a seal boss was missed: the character goes round the seals of those not seen dead
    and fights whoever is there, twice at most, then gives up the try.
@@ -37,7 +38,8 @@ What is open and who is dead is kept for the game ([`ChaosSanctuaryProgress`](xr
 ## The lightning
 
 Their Red Lightning Hose is a beam along the line from them to them. Standing in it took them from 76% to 24% in four seconds.
-[`DiabloBeamDodge`](xref:D2Dotnet.Automation.Combat.DiabloBeamDodge) is a rule of the fight's loop (order 700). When their life fell by six points or more within a second near
+[`DiabloBeamDodge`](xref:D2Dotnet.Automation.Combat.DiabloBeamDodge) is a rule of the fight's loop (order 540), asked before anything is cast at them.
+The moment Diablo casts it (their casting mode, which no other skill of theirs uses), or when the character's life fell by six points or more within a second near
 them, the character blinks *sideways*: at least 6 subtiles off the line, 14 to 24 from them, with a clear line for their next cast. Away
 along the line, the beam would still reach them. A character without a blink who shoots from 14 or more walks aside instead,
 to the nearest such spot within 10 steps and within their reach; one who fights them up close goes *in*, to Diablo's
