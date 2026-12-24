@@ -200,6 +200,12 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     // Pressing move and not a subtile moved for this long: something is in the way that the map does not show.
     private static readonly TimeSpan StuckAfter = TimeSpan.FromMilliseconds(400);
 
+    // How long a way round a near spot's corner a straight run takes: the steps its callers ask for at once, and a few.
+    private const int MostRound = 10;
+
+    // On a straight run, moving and yet no nearer for this long: the same, with a step to the side now and then.
+    private static readonly TimeSpan NoNearerAfter = 2 * StuckAfter;
+
     // How near a step's goal short of the path's end counts as reached.
     private const int ShortOfTheEnd = 4;
 
@@ -329,6 +335,15 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         var start = _player.Player().Position;
         bool Beside(Point at) => at != start && at.DistanceTo(point) < 2;
         var (began, stoodAt) = (Now(), start);
+        // Round a corner the run follows the way, not the line into the wall. (Slayers beyond a rampart of the Arreat Plateau, the way to them
+        // through its gate: run at straight, 7.5 s of five walks and 5.2 s of two against the stones, run3973 01:34:57 and 01:36:45, 24 December
+        // 2026; 13 such fights of 117 took 49 of the 112 s walked into reach.)
+        var grid = _grid.GridHere();
+        var way = grid.IsWalkClear(start, point) ? null : ShortWalk.To(grid, start, point, Math.Max(MostRound, start.DistanceTo(point)));
+        double Left(Point at) => way is null ? at.DistanceTo(point) : way.Select((p, i) => p.DistanceTo(at) + way.Count - 1 - i).Min();
+        Point Onward(Point at) => way is null || grid.IsWalkClear(at, point) ? point
+            : way.Skip(1).LastOrDefault(p => p != at && grid.IsWalkClear(at, p)) is var on && on != default ? on : point;
+        var (least, nearerAt) = (Left(start), Now());
         // (A cap on a run that ends on their place. Three subtiles take a third of a second; round and round the spot, none ended on it and
         // each took 2.6 s with a pack about them, run3965 00:00:11, 00:02:52, 00:04:02.)
         var shortStep = within == 0;
@@ -357,13 +372,18 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             // each 0.4 s spent flinching, run3681 23:51:50-53.)
             if (player.IsInAction || player.Position != stoodAt)
                 (began, stoodAt) = (Now(), player.Position);
-            if (Now() - began > StuckAfter)
+            // (Nor to and fro before what blocks them, a subtile now and then and no nearer.)
+            var left = Left(player.Position);
+            if (player.IsInAction || left <= least - 1)
+                (least, nearerAt) = (Math.Min(least, left), Now());
+            if (Now() - began > StuckAfter || Now() - nearerAt > NoNearerAfter)
             {
                 // (An urn in a narrow passage of the Maggot Lair: nine monsters behind it given up in 25 s, Coldworm among them, each
                 // walk up to them against the urn; run3950 20:46:36-20:46:59, 23 December 2026.)
-                if (ClearTheWay is { } clear && await clear(Between(player.Position, point), cleared, cancellationToken).ConfigureAwait(false))
+                if (ClearTheWay is { } clear && await clear(Between(player.Position, Onward(player.Position)), cleared, cancellationToken).ConfigureAwait(false))
                 {
                     (began, stoodAt, deadline) = (Now(), _player.Player().Position, Now().AddSeconds(2.5));
+                    (least, nearerAt) = (Left(stoodAt), Now());
                     continue;
                 }
 
@@ -381,7 +401,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             }
 
             pressed = true;
-            var on = _aim.Aim(player.Position, point, aimHeight: 0);
+            var on = _aim.Aim(player.Position, Onward(player.Position), aimHeight: 0);
             _input.Press(_keys().ForceMove);
             // (In which mode they were as it was pressed, how far from their feet on the screen, and where they had got to once the game had it.)
             if (shortStep && _aim.ToScreen(player.Position, player.Position) is var feet)

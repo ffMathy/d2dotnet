@@ -652,6 +652,28 @@ public sealed class MovementTests
         Assert.Contains("drink", legacy.Calls);
     }
 
+    // (Slayers behind a rampart, the way to them through its gate: 7.5 s of five runs against the stones, run3973 01:34:57, 24 December 2026.)
+    [Fact]
+    public async Task A_straight_run_to_a_spot_round_a_corner_goes_round_it()
+    {
+        var (walk, legacy, input, _, _) = Walk();
+        // A wall across their way at column 102, open from row 103 on.
+        var cells = new ushort[200 * 200];
+        for (var y = 90; y < 103; y++)
+            cells[y * 200 + 102] = CollisionMap.BlockPlayer;
+        legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        input.OnKey = key =>
+        {
+            var before = legacy.At;
+            if (key == ForceMoveKey)
+                legacy.StepTowardAim(1);
+            if (!legacy.Grid.IsWalkable(legacy.At))
+                legacy.At = before;
+        };
+        Assert.True(await walk.MoveToAsync(new Point(106, 100), default));
+        Assert.True(legacy.At.X > 102);
+    }
+
     // (Every step of three subtiles or less was no step: a Hammerdin beside Diablo, one step off their hammers' way, run3963 23:49:48.)
     [Fact]
     public async Task A_short_straight_step_to_a_chosen_spot_is_taken_to_the_spot_itself()
