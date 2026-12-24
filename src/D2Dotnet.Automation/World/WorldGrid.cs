@@ -64,8 +64,8 @@ public sealed partial class WorldGrid : IWalkableGround
     public Point? NearestWalkable(AreaId here, Point target, int within) => GridHere(here).NearestWalkable(target, within);
 
     /// <summary>
-    /// The game's collision flags (hex) from one subtile to another, a subtile at a time (why a walk the map holds open
-    /// stalls).
+    /// The game's collision flags (hex) from one subtile to another, a subtile at a time, and of the ground within
+    /// four of the first, row by row (why a walk the map holds open stalls).
     /// </summary>
     /// <param name="here">The level the character stands in.</param>
     /// <param name="from">The first subtile.</param>
@@ -74,10 +74,18 @@ public sealed partial class WorldGrid : IWalkableGround
     {
         var grid = GridHere(here);
         var steps = Math.Max(Math.Abs(to.X - from.X), Math.Abs(to.Y - from.Y));
-        return string.Join(" ", Enumerable.Range(0, steps + 1)
-            .Select(i => new Point(from.X + (to.X - from.X) * i / Math.Max(1, steps), from.Y + (to.Y - from.Y) * i / Math.Max(1, steps)))
-            .Select(p => grid.LiveFlags(p) is { } f ? f.ToString("X", System.Globalization.CultureInfo.InvariantCulture) : "?"));
+        string Flags(Point p) => grid.LiveFlags(p) is { } f ? f.ToString("X", System.Globalization.CultureInfo.InvariantCulture) : "?";
+        var way = string.Join(" ", Enumerable.Range(0, steps + 1)
+            .Select(i => Flags(new Point(from.X + (to.X - from.X) * i / Math.Max(1, steps), from.Y + (to.Y - from.Y) * i / Math.Max(1, steps)))));
+        // (A character takes up more than the subtile they stand on: 40 stalls in Lut Gholein, the Durance and the Pandemonium Fortress
+        // had nothing on the line itself, 24 December 2026.)
+        var ground = string.Join(" / ", Enumerable.Range(-GroundRound, 2 * GroundRound + 1)
+            .Select(y => string.Join(" ", Enumerable.Range(-GroundRound, 2 * GroundRound + 1).Select(x => Flags(new Point(from.X + x, from.Y + y))))));
+        return $"{way}; round them, north to south: {ground}";
     }
+
+    // How far round where the character stands the ground is told.
+    private const int GroundRound = 4;
 
     // The game's own collision of the rooms loaded round them laid over the generated map (twice a second at most):
     // where the generator is wrong (a row of the Durance of Hate's first level the map holds open is a wall in the
