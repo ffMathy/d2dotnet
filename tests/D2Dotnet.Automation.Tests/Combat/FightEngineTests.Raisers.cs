@@ -165,6 +165,24 @@ public sealed partial class FightEngineTests
         Assert.Equal(TimeSpan.Zero, motion.StillFor(foe with { Position = new Point(111, 100) }));
     }
 
+    // (The Chaos Sanctuary's Oblivion Knights behind Doom Knights, immune to fire; run4028, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.OblivionKnight, MonsterId.Zombie, SkillId.Meteor)] // (it curses: over whoever stands before it)
+    [InlineData(MonsterId.Zombie, MonsterId.DoomKnight, SkillId.Meteor)] // (a ball bursts on one it does not burn)
+    [InlineData(MonsterId.Zombie, MonsterId.Zombie, SkillId.FireBall)] // (the one in front is as good)
+    public void One_standing_behind_another_gets_a_Meteor_over_its_head_where_a_ball_is_lost_on_that_one(MonsterId target, MonsterId front, SkillId cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = Fiery(f, mana: 1000);
+        var (attack, _) = AttackOf(f);
+        var foe = Foe(1, new Point(114, 100)) with { Class = target };
+        f.World.Monsters.AddRange([foe, Foe(2, new Point(106, 100)) with { Class = front, Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.FireResist, front == MonsterId.DoomKnight ? 100 : 0)]) }]);
+        attack.Motion.Read([foe]);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(0.6));
+        attack.Motion.Read([foe]);
+        Assert.Equal(cast, attack.Choose(f.Roles.Character, foe));
+    }
+
     [GoldenFact]
     public void One_that_stood_still_for_more_than_two_seconds_among_two_others_gets_a_Meteor_before_a_ball_or_bolt()
     {

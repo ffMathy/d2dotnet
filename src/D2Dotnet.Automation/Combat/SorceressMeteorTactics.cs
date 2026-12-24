@@ -93,8 +93,8 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     /// <inheritdoc/>
     /// <remarks>
     /// Meteor at one that has stood still for more than two seconds (it stands there when the Meteor comes down too) with at least two others it can burn within its blast (for fewer it is not worth its mana: the cheaper Fire
-    /// Ball or Fire Bolt), and at one that raises the others, standing, with one of them in the line to it: a Meteor falls on it over
-    /// their heads, a bolt or a ball bursts on the first of them.
+    /// Ball or Fire Bolt), and at one standing with another in the line to it, when it is one to kill first (it raises, heals or curses) or
+    /// the one between takes no harm from fire: a Meteor falls on it over their heads, a bolt or a ball bursts on the first of them.
     /// </remarks>
     public SkillId? Prefers(MainPlayer player, Monster target)
     {
@@ -104,15 +104,21 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
             return null; // (one is on its way down on it)
         if (_motion.StillFor(target) > LongStill && OthersInBlast(target) >= 2)
             return SkillId.Meteor;
-        return _monsters.IsSummoner(target) && _motion.StillFor(target) > TimeSpan.FromMilliseconds(400)
-               && MonsterQueries.InTheWay(player.Position, target, _monsters.Enemies(player.Position, RangedPositioning.CastRange + 5)) is not null
+        // (Oblivion Knights behind Doom Knights, immune to fire: 15 fights given up for "one the character cannot hurt in the way" against 4 of them
+        // killed, and their curses and bone spirits ended the tries at De Seis's seal; run4028, 24 December 2026.)
+        return _motion.StillFor(target) > TimeSpan.FromMilliseconds(400)
+               && MonsterQueries.InTheWay(player.Position, target, _monsters.Enemies(player.Position, RangedPositioning.CastRange + 5)) is { } between
+               && (_monsters.KillFirstRank(target) > 0 || _monsters.Resistance(between, StatId.FireResist) >= Unburnt)
             ? SkillId.Meteor
             : null;
     }
 
     // How many others a Meteor on this one burns too.
     private int OthersInBlast(Monster target) =>
-        _monsters.Enemies(target.Position, Blast).Count(m => m.Id != target.Id && _monsters.Resistance(m, StatId.FireResist) < 95);
+        _monsters.Enemies(target.Position, Blast).Count(m => m.Id != target.Id && _monsters.Resistance(m, StatId.FireResist) < Unburnt);
+
+    // The fire resistance from which a monster hardly burns at all, or not.
+    private const int Unburnt = 95;
 
     // How far from where it falls a Meteor counts as hitting, in subtiles.
     private const int Blast = 5;

@@ -978,8 +978,8 @@ public sealed class LevellingFundsFarmingTests
 
         private FarmRoles Roles => new(_game.Reader, this, this, this, this, this) { Bus = RecordingBus.Over(this) };
 
-        public GoldFarmRun GoldFarm(GameDatabase data, IFundsRequests funds, ILogger<GoldFarmRun>? logger = null, GoldHunt? hunt = null, Func<bool>? bossWaits = null) =>
-            new(Roles, FakeGame.Heart(() => Me), this, RecordingBus.Over(this), new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt, BossWaits = bossWaits };
+        public GoldFarmRun GoldFarm(GameDatabase data, IFundsRequests funds, ILogger<GoldFarmRun>? logger = null, GoldHunt? hunt = null, Func<bool>? bossWaits = null, Func<bool>? keepsGame = null) =>
+            new(Roles, FakeGame.Heart(() => Me), this, RecordingBus.Over(this), new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt, BossWaits = bossWaits, KeepsGame = keepsGame };
 
         public BossRun Countess(IGameClock clock, BossRunState state, ILogger<BossRun>? logger = null, FarmRounds? rounds = null, Func<bool>? keepsGame = null) =>
             new(Roles, this, this, clock, BossRuns.CountessForRunewordRunes, state, logger: logger) { Rounds = rounds, KeepsGame = keepsGame };
@@ -1090,6 +1090,25 @@ public sealed class LevellingFundsFarmingTests
         var poor = new FakeFarming { GoldHeld = 900, Me = Character(27) };
         Assert.True(poor.GoldFarm(new GameDatabase(new NoFiles()), new FundsRequests(0) { Held = () => (poor.GoldHeld, 10_000_000) }, bossWaits: () => true).IsDone(Context()));
         Assert.False(poor.GoldFarm(new GameDatabase(new NoFiles()), new FundsRequests(0) { Held = () => (poor.GoldHeld, 10_000_000) }, bossWaits: () => false).IsDone(Context()));
+    }
+
+    // (Farming on for three times what the mercenary lacked, a new game at its end, with De Seis's seal open; run4028 21:52:38, 24 December 2026.)
+    [Fact]
+    public void With_the_seals_open_gold_is_farmed_only_until_the_purchase_is_paid_for()
+    {
+        var bot = new FakeFarming { GoldHeld = 3_300, Me = Character(27) };
+        var funds = new FundsRequests(0) { Held = () => (bot.GoldHeld, 10_000_000) };
+        var open = true;
+        var run = bot.GoldFarm(new GameDatabase(new NoFiles()), funds, keepsGame: () => open);
+        funds.Request(9_554, "a mercenary");
+        Assert.False(run.IsDone(Context()));
+        Assert.True(funds.Target > 9_554);
+        bot.GoldHeld = 9_554;
+        open = false;
+        Assert.False(run.IsDone(Context()));
+        open = true;
+        Assert.True(run.IsDone(Context()));
+        Assert.False(funds.Farming);
     }
 
     [Fact]

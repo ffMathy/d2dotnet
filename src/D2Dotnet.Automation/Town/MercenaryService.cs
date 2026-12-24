@@ -421,9 +421,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // With the upkeep always (repairs and a belt of potions): paid for them without it, the character is farmed for it at once.
     private int GoldForThem() => ResurrectionCostAtMost() + UpkeepKept() + KeptForGear();
 
+    // (Nor when none of the character's skills hurts what is in the way: with De Seis's seal open and 27,518 gold, 6,642 of it kept for a shield, the
+    // character went farming for their 15,870; run4028 21:52:27, 24 December 2026.)
     // (Only for gear that costs less than they do: a mercenary of 2,430 gold waited for a dearer base with 10,665 there, and the
     // character left the Chaos Sanctuary to farm the Catacombs for 13 minutes, run3870 19:54:24-20:08:12, 22 December 2026.)
-    private int KeptForGear() => State.NeededForBoss ? 0 : KeptForGear(GoldKept?.Invoke() ?? 0, ResurrectionCostAtMost());
+    private int KeptForGear() => State.NeededForBoss || State.NeededAgainstImmunes ? 0 : KeptForGear(GoldKept?.Invoke() ?? 0, ResurrectionCostAtMost());
 
     /// <summary>What is kept for the character's own gear before the mercenary is brought back: the gear's price, when it is the cheaper of the two.</summary>
     /// <param name="gear">What the gear costs.</param>

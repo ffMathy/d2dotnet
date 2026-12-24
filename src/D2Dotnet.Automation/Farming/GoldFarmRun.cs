@@ -129,6 +129,12 @@ public sealed partial class GoldFarmRun : IFundsActivity
     /// </summary>
     public Func<bool>? BossWaits { get; init; }
 
+    /// <summary>
+    /// True while what is done in the game the character is in is lost with it (the seals open in the Chaos Sanctuary): farming stops at what the
+    /// purchase needs then, not at the more that is farmed for otherwise, so no new game is begun for it. Null: never.
+    /// </summary>
+    public Func<bool>? KeepsGame { get; init; }
+
     private readonly FarmRoles _roles;
     private readonly HeartbeatPlayer _player;
     private readonly IWaypointRegistry _waypoints;
@@ -207,15 +213,15 @@ public sealed partial class GoldFarmRun : IFundsActivity
         var upkeep = Upkeep?.Gold() ?? 0;
         if (!_funds.Farming && _funds.Open is null && gold < Math.Max(_options.StartBelow, upkeep))
             _funds.Request(Math.Max(_options.StopAt, 2 * upkeep), "repairs and potions");
-        if (_funds.Open is not null && gold < _funds.Target)
+        if (_funds.Open is not null && !Enough(gold))
         {
             _funds.BeginFarming();
         }
-        else if (_funds.Open is not null && gold >= _funds.Target)
+        else if (_funds.Open is not null)
         {
             _funds.Withdraw();
         }
-        else if (_funds.Farming && gold >= _funds.Target)
+        else if (_funds.Farming && Enough(gold))
         {
             _funds.Satisfied();
             Hunt?.Done();
@@ -284,7 +290,9 @@ public sealed partial class GoldFarmRun : IFundsActivity
     }
 
     // True once their gold is what is farmed for.
-    private bool Enough() => Gold() >= _funds.Target;
+    private bool Enough() => Enough(Gold());
+
+    private bool Enough(int gold) => gold >= _funds.Target || KeepsGame?.Invoke() == true && _funds is IFundsGoal { Goal: { } goal } && gold >= goal.Needed;
 
     // Their gold, carried and stashed.
     private int Gold()

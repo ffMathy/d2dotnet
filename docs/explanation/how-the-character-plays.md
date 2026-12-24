@@ -309,7 +309,9 @@ when the monsters are no danger to the character.
   Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first, the
   seals still open.
 - **Nothing that begins a new game while Diablo's seals stand open**: the Countess runs and the trips to an easier difficulty's shops wait
-  until Diablo is dead.
+  until Diablo is dead, and gold is farmed only until the mercenary is paid for.
+- **A Meteor over those in front**: a monster that curses, heals or raises others, or one behind a monster fire does not hurt, gets a Meteor when
+  it stands still, as a ball bursts on the first it meets.
 - **Never a last hop into a pack behind a wall**: where the trip ends among monsters no shot reaches yet, the character first hops to a spot
   clear of them with a line on them, and fights from there.
 - **To Diablo's seals by teleport**: with the mana to hop on, the character goes from the entrance to each seal without a stop, round the packs
