@@ -150,7 +150,8 @@ public sealed partial class MercenaryTender
         if (mercenary is null || life is 0 or >= HealBelow || player.Area.IsTown() || !_mercenaryReadsLife.Contains(mercenary.Id)
             || Now() < _mercenaryFeedingPausedUntil || Now() - _mercenaryFedAt < (life < 50 ? Between : Works))
             return;
-        var belt = _reader.ReadInventory().Belt;
+        var inventory = _reader.ReadInventory();
+        var belt = inventory.Belt;
         var healing = belt.Items.Count(i => i.IsHealingPotion);
         var pack = life < 50 ? _monsters.Enemies(mercenary.Position, PackWithin).Count() : 0;
         // (Their own come first: two healing and two rejuvenations stay in the belt for them whatever their life. In the first try of
@@ -164,17 +165,22 @@ public sealed partial class MercenaryTender
         // and Venom Lords, their life at 73%, and got nothing: their last two were kept. They are the one who hurts what resists them.)
         var theirNeedFirst = life < 25 && (player.LifePercent ?? 0) >= OwnLifeSafe;
         var kept = theirNeedFirst ? 1 : KeptForCharacter;
+        // (Healing potions in the bag refill the belt, so they are the character's reserve as well: the mercenary fell with one healing potion left
+        // in the belt and nine in the bag, the character at 89% life; run3984 09:01:30, 24 December 2026. One stays in the belt while
+        // the character's own life is in question.)
+        var spare = inventory.Items.Count(i => i.Location == ItemLocation.Inventory && i.IsHealingPotion);
+        var healingKept = Math.Min(kept, Math.Max((player.LifePercent ?? 0) >= OwnLifeSafe ? 0 : 1, kept - spare));
         var theCharacterNeedsThem = !theirNeedFirst && _plan.Rejuvenations > Town.ProfileRestockPlan.Rejuvenations;
         var rejuvenations = belt.Items.Count(i => i.IsRejuvenationPotion);
         var rejuvenation = (life < 25 || pack >= Pack) && !theCharacterNeedsThem && rejuvenations > kept
             ? belt.FindPotion(PotionType.Rejuvenation, largest: false) : null;
-        var potion = rejuvenation ?? (healing > kept ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null);
+        var potion = rejuvenation ?? (healing > healingKept ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null);
         if (potion is null || _keys().UseBelt[potion.Position.X].VirtualKey() is not { } key)
         {
             if (life < 50 && Now() - _toldNoneAt > TimeSpan.FromSeconds(5))
             {
                 _toldNoneAt = Now();
-                Log(_logger, $"The mercenary's life is {life}%, and no potion for them: {healing} healing and {rejuvenations} rejuvenations in their belt, their life {player.LifePercent}%{(theCharacterNeedsThem ? ", the character has needed rejuvenations lately" : "")}.");
+                Log(_logger, $"The mercenary's life is {life}%, and no potion for them: {healing} healing and {rejuvenations} rejuvenations in the belt, {spare} healing in the bag, their life {player.LifePercent}%{(theCharacterNeedsThem ? ", the character has needed rejuvenations lately" : "")}.");
             }
 
             return;

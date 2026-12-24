@@ -343,6 +343,24 @@ public sealed class MonsterQueries
         return _data.Monsters.Find(monster.Class)?.ExplodesOnDeath == true;
     }
 
+    /// <summary>
+    /// The monsters the character can hurt that are round their mercenary, when the mercenary is below half their life among two or more
+    /// and near the character: helped first, before anything is picked up or walked on to. Empty: the mercenary needs no help.
+    /// </summary>
+    // (What was no danger to the character counted as none at all: with a dozen monsters on the mercenary, 43% to 8% in 1.3 s, the character,
+    // at full life, went to pick up a Studded Leather; run3984 09:01:28 in the Rocky Waste, 24 December 2026.)
+    internal IReadOnlyList<Monster> OnTheMercenary(MainPlayer player)
+    {
+        if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary) is not { LifePercent: > 0 and < MercenaryInNeed } mercenary
+            || mercenary.Position.DistanceTo(player.Position) > MercenaryBeside)
+            return [];
+        var round = Enemies(mercenary.Position, MercenaryReached).Where(m => !IsImmune(player, m)).ToList();
+        return round.Count >= MercenaryPack ? round : [];
+    }
+
+    // (Below half their life, what is round them wins; one monster alone is theirs to kill. As near as the character's shots reach.)
+    private const int MercenaryInNeed = 50, MercenaryBeside = 25, MercenaryReached = 8, MercenaryPack = 2;
+
     // Those on the run to blow up at them, from as far off as they need a second and a half from.
     // (Durance of Hate, 14 December 2026: at 23:54:39 the character hopped clear of two undead Stygian Dolls, one was 19 off; nothing within
     // 14 of them, so the character picked up what lay there for 968 ms, and it took 300 of their 771. At 23:51:39 the same at a chest, 279.

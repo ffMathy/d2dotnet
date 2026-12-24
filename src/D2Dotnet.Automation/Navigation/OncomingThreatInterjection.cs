@@ -119,7 +119,9 @@ public sealed class OncomingThreatInterjection : IInterjection
         // (By what they are to them, with an Engagement: a blow or four about them is no reason to stop for what costs them a
         // twentieth of their life on the way by.)
         var passing = Engagement is { Purpose: not FieldPurpose.Monsters };
-        var worth = passing ? Engagement!.Choosing(_player.Player, ThreatTracker.FightRange, _time) : static _ => true;
+        // (Nor is what the mercenary is losing to passed by, though it is no danger to the character.)
+        var danger = passing ? Engagement!.Choosing(_player.Player, ThreatTracker.FightRange, _time) : static _ => true;
+        bool worth(Game.Monster m) => danger(m) || _monsters.OnTheMercenary(_player.Player()).Any(o => o.Id == m.Id);
         var hemmed = session.Failures > 0 || (!passing && (_monsters.Enemies(me.Position, 5).Count() >= 4 || me.LifePercent < 75 || walker.HitWhileWalking));
         if (walker.HitWhileWalking && !passing)
             NavigationLog.Line(_logger, $"Hit while walking (life {me.LifePercent}%): fighting back.");

@@ -115,10 +115,12 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     /// <summary>Breaks a pick-up off when their life falls fast or monsters that are a danger come near (null: never).</summary>
     public PerilWatch? Peril { get; init; }
 
-    // Too much to stand at: monsters the character could fight about the spot, that are a danger for the moment it takes.
+    // Too much to stand at: monsters the character could fight about the spot, that are a danger for the moment it takes, or a pack
+    // their mercenary is losing to.
     private bool Beset(MainPlayer player, Point spot) =>
         _monsters.Enemies(spot, Engagement is null ? 10 : 14).Concat(_monsters.ComingToBurst(spot)).DistinctBy(m => m.Id).Where(m => !_monsters.IsImmune(player, m) || Engagement is not null).ToList() is { Count: > 0 } near
-        && (Engagement?.Of(player, spot, near, ThreatStay.Working).IsDanger ?? true);
+        && (Engagement?.Of(player, spot, near, ThreatStay.Working).IsDanger ?? true)
+        || _monsters.OnTheMercenary(player).Count > 0;
 
     /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>
     public HashSet<ItemId> QuestItems { get; } = [];

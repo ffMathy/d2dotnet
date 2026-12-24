@@ -145,6 +145,22 @@ public sealed class MercenaryTenderTests
         Assert.Contains(f.Lines, l => l.Contains("14%: gave them a RejuvenationPotion", StringComparison.Ordinal));
     }
 
+    /// <summary>Run3984, 09:01:30: one healing potion left in the belt and nine in the bag, the character at 89% life, and they got nothing.</summary>
+    [Theory]
+    [InlineData(1, 9, 89, 1)]
+    [InlineData(1, 0, 89, 0)] // the last one there is
+    [InlineData(1, 9, 40, 0)] // the character's own life in question
+    [InlineData(2, 9, 40, 1)]
+    public void Healing_potions_in_the_bag_count_for_what_stays_in_the_belt(int belt, int bag, int own, int given)
+    {
+        var f = new Fixture { Healings = belt, Bag = bag, OwnLife = own };
+        f.Mercenary(life: 80);
+        f.Tend();
+        f.Mercenary(life: 35);
+        f.Tend();
+        Assert.Equal(given, f.Input.Keys.Count);
+    }
+
     /// <summary>Run2777, 09:11: 72% still read 1.5 s after a potion among Doom Knights paused their potions; dead 55 s later.</summary>
     [Fact]
     public void A_reading_held_by_a_potion_among_monsters_does_not_pause_their_potions()
@@ -237,6 +253,8 @@ public sealed class MercenaryTenderTests
 
         public int Rejuvenations { get; init; }
 
+        public int Bag { get; init; }
+
         private MainPlayer Character => new()
         {
             Area = AreaId.BloodMoor, IsMainPlayer = true, Name = "Ayla", Position = new Point(100, 100),
@@ -246,6 +264,7 @@ public sealed class MercenaryTenderTests
         // Three healing potions in their belt (one more than are kept for them), or as a test has it.
         private Inventory Inventory => new()
         {
+            Items = [.. Enumerable.Range(0, Bag).Select(n => Potion(100 + n, ItemId.SuperHealingPotion, ItemTypeCode.HealingPotion) with { Location = ItemLocation.Inventory })],
             Belt = new Belt
             {
                 Items = [.. Enumerable.Range(0, Healings + Rejuvenations).Select(n => n < Healings

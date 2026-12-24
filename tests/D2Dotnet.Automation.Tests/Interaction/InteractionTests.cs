@@ -1008,6 +1008,23 @@ public sealed partial class InteractionTests
         Assert.Equal(clicks > 0, f.Navigation.Calls.Any(c => c.StartsWith("click Item", StringComparison.Ordinal)));
     }
 
+    // (At full life the character picked up a Studded Leather while a dozen monsters took the mercenary from 43% to 8%: run3984 09:01:28, 24 December 2026.)
+    [Theory]
+    [InlineData(40, 0)]
+    [InlineData(80, 2)]
+    public async Task No_chest_or_drop_while_a_pack_is_on_a_mercenary_below_half_their_life(int life, int clicks)
+    {
+        var f = new Fixture(ThreatGrade.Harmless);
+        Opens(f);
+        (f.Movement.Enemy, f.Movement.MercenaryLife) = (true, life);
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(122), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true });
+        f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, "gold", 1, 1)] };
+        await f.Shrines.UseNearbyObjectsAsync();
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Equal(clicks > 0, f.Navigation.Calls.Any(c => c.StartsWith("click Object", StringComparison.Ordinal)));
+        Assert.Equal(clicks > 0, f.Navigation.Calls.Any(c => c.StartsWith("click Item", StringComparison.Ordinal)));
+    }
+
     // ---- Helpers ----
 
     private static MainPlayer Character() => FakeGame.Alive(AreaId.BloodMoor) with { Position = Here };
@@ -1085,7 +1102,7 @@ public sealed partial class InteractionTests
             Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, RecordingBus.Of((command, ct) => command is MakeRoom room ? Rules.MakeRoomForAsync(room.Width, room.Height, room.DropKept, room.KeepPotions)
                     : walker.WalkToAsync(((WalkTo)command).Grid, ((WalkTo)command).Target, ((WalkTo)command).ArriveWithin, ((WalkTo)command).Fight, ((WalkTo)command).Until, ((WalkTo)command).What, ct)),
                 reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines) { Engagement = engagement };
-            Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Engagement = engagement, Field = Rules.Field };
+            Shrines = new ShrineUser(Movement.Heart, Movement.Queries(Rules), Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Engagement = engagement, Field = Rules.Field };
         }
 
         public TellingReporter? Reporter { get; }

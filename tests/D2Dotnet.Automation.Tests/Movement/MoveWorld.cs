@@ -78,6 +78,9 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
 
     public bool Enemy { get; set; }
 
+    /// <summary>Their mercenary's life in per cent, beside that Zombie and one more; none: no mercenary.</summary>
+    public int? MercenaryLife { get; set; }
+
     /// <summary>How far off that Zombie stands.</summary>
     public int EnemyAway { get; set; } = 1;
 
@@ -240,15 +243,32 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
 
     private sealed class Reads(MoveWorld world) : IGameReadSource
     {
+        private List<Monster> Monsters()
+        {
+            var all = new List<Monster>();
+            if (!world.Enemy)
+                return all;
+            all.Add(Zombie(7, world.EnemyAway));
+            if (world.MercenaryLife is not { } life)
+                return all;
+            all.Add(Zombie(8, world.EnemyAway + 1));
+            all.Add(new Monster
+            {
+                Id = new UnitId(9), Class = MonsterId.Guard, Position = new Point(world.At.X + world.EnemyAway, world.At.Y + 1),
+                Stats = new StatList([new Stat(StatId.Life, (Monster.FullLife * life + 99) / 100)]),
+            });
+            return all;
+        }
+
+        private Monster Zombie(uint id, int away) => new()
+        {
+            Id = new UnitId(id), Class = MonsterId.Zombie, Position = new Point(world.At.X + away, world.At.Y),
+            Stats = new StatList([new Stat(StatId.Life, 100)]),
+        };
+
         public T Read<T>(string read) => (T)(read switch
         {
-            "Monsters" => (object)(world.Enemy
-                ? new List<Monster> { new()
-                {
-                    Id = new UnitId(7), Class = MonsterId.Zombie, Position = new Point(world.At.X + world.EnemyAway, world.At.Y),
-                    Stats = new StatList([new Stat(StatId.Life, 100)]),
-                } }
-                : new List<Monster>()),
+            "Monsters" => (object)Monsters(),
             "Menus" => default(OpenMenus),
             _ => throw new InvalidOperationException($"No {read} in this world."),
         });
