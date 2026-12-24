@@ -19,6 +19,9 @@ public interface IButtonHold
     /// <param name="length">How long it is held.</param>
     void HoldLeft(TimeSpan length);
 
+    /// <summary>Lets go of the buttons and Shift the game may still take for held: no move is taken while it does.</summary>
+    void LetGoOfHeld();
+
     /// <summary>Moves the cursor to the aim while the button is held: the skill turns with it.</summary>
     void FollowHeld();
 }

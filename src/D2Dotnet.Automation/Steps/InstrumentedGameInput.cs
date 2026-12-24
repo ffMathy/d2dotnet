@@ -159,6 +159,13 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
     public void HoldLeft(TimeSpan length) =>
         Sent(() => { if (input is IButtonHold hold) hold.HoldLeft(length); else input.LeftClick(); });
 
+    /// <summary>Lets go of what the game may still take for held, when the input it forwards to offers it (<see cref="IButtonHold"/>); otherwise nothing.</summary>
+    public void LetGoOfHeld()
+    {
+        if (input is IButtonHold hold)
+            Sent(hold.LetGoOfHeld);
+    }
+
     /// <summary>The aim followed by the button held, or one more click when the input it forwards to holds none.</summary>
     public void FollowHeld()
     {

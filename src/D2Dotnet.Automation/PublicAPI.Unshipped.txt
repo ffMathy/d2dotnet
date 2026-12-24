@@ -513,3 +513,5 @@ D2Dotnet.Automation.Combat.LightningDodge.Profiles.get -> D2Dotnet.Automation.Ch
 D2Dotnet.Automation.Combat.LightningDodge.Profiles.init -> void
 D2Dotnet.Automation.Town.RestockService.BackToTheFight.get -> System.Func<bool>?
 D2Dotnet.Automation.Town.RestockService.BackToTheFight.init -> void
+D2Dotnet.Automation.Steps.IButtonHold.LetGoOfHeld() -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.LetGoOfHeld() -> void

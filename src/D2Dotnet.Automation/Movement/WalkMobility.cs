@@ -293,6 +293,8 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                     + $"{string.Join("/", _reader.ReadObjects().Where(o => o.Position.DistanceTo(player.Position) <= 3).Select(o => o.Class))}, "
                     + $"the game's flags on the way: {_grid.StallFlags(player.Position, AimAlong(path, at, last, player.Position))}.");
                 Log(_logger, $"Walk stalled: {stallInput(player)}.");
+                // (A button the game takes for held keeps every move key from it, as after a film: let go of first.)
+                (_input as IButtonHold)?.LetGoOfHeld();
                 if (panel)
                     _panels.ClosePanels();
                 else

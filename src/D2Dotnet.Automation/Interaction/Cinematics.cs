@@ -81,7 +81,13 @@ public sealed partial class Cinematics : ICinematics
             if (_reader.ReadMainPlayer()?.Area == area && !menus.LoadingScreen || done?.Invoke() == true)
             {
                 if (holds > 0)
+                {
                     LogOver(Logger, area, (Now() - began).TotalSeconds, holds, last, (Now() - lastAt).TotalSeconds);
+                    // (What was held as the film went over into the town the game may take for held on: the character stood in Harrogath with
+                    // every move key ignored, 50 s and until a new game; run3883 23:33:40, 22 December 2026, and run3972 01:17:58, 24 December.)
+                    (_input as IButtonHold)?.LetGoOfHeld();
+                }
+
                 return true;
             }
 

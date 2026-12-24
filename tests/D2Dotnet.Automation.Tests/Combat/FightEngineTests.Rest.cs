@@ -1310,6 +1310,10 @@ public sealed partial class FightEngineTests
         {
         }
 
+        public void LetGoOfHeld()
+        {
+        }
+
         public void FollowHeld()
         {
         }

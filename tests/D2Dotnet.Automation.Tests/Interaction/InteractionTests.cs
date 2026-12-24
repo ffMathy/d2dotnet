@@ -854,6 +854,7 @@ public sealed partial class InteractionTests
         };
         Assert.True(await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein));
         Assert.Equal([0x20, KeyInput.LeftHeld, 0x20], f.Input.Keys);
+        Assert.Equal(1, f.Input.LetGo); // (else the character may stand in the town with no move key taken: run3972 01:17:58)
     }
 
     [Fact]
@@ -1252,6 +1253,11 @@ public sealed partial class InteractionTests
         public const int LeftHeld = 1;
 
         public void HoldLeft(TimeSpan length) => Keys.Add(LeftHeld);
+
+        /// <summary>How often what the game may take for held was let go of.</summary>
+        public int LetGo { get; private set; }
+
+        public void LetGoOfHeld() => LetGo++;
 
         public IDisposable HoldRight() => throw new NotSupportedException();
 
