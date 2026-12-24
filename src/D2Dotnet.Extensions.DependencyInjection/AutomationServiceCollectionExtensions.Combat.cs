@@ -268,7 +268,9 @@ public static partial class AutomationServiceCollectionExtensions
             {
                 Steps = sp.Get<StepScope>(), WayOut = token => sp.Get<D2Dotnet.Automation.Town.TownPortalService>().OpenWithinBarsAsync(token) },
             new LightningDodge(hazards) { Profiles = profiles },
-            new ForCombatKinds(new DeathNovaDodge(monsters, sp.Get<GameDatabase>().Missiles.Values, movement, reporter, sp.Log<DeathNovaDodge>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
+            new ForCombatKinds(new DeathNovaDodge(monsters, sp.Get<GameDatabase>().Missiles.Values, movement, reporter, sp.Log<DeathNovaDodge>())
+            {
+                Steps = sp.Get<StepScope>(), NextCastKills = (me, m) => sp.Get<NearlyDead>().ByTheNextCast(me, m, sp.Get<ShotsInFlight>().Expected(me, m)) }, profiles, ForCombatKinds.RangedKinds),
             new FireStep(hazards),
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Steps = sp.Get<StepScope>() },

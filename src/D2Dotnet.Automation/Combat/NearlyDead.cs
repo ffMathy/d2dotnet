@@ -64,6 +64,25 @@ public sealed class NearlyDead
             .Any(s => _damage.DamageTo(player, s, target) is > 0 and var hit && Math.Ceiling(left / hit) is var casts && casts <= most && casts * _mana.ManaCostOf(player, s) <= mana);
     }
 
+    /// <summary>
+    /// Whether one more cast, with <paramref name="coming"/> points of damage on their way already, may kill <paramref name="target"/>; null when what the
+    /// character's skills take off it is not known.
+    /// </summary>
+    /// <param name="player">Them, as just read.</param>
+    /// <param name="target">The monster.</param>
+    /// <param name="coming">What is on its way to it, in points (<see cref="ShotsInFlight.Expected"/>).</param>
+    public bool? ByTheNextCast(MainPlayer player, Monster target, double coming)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(target);
+        var most = _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0)
+            .Select(s => _damage.DamageTo(player, s, target)).DefaultIfEmpty(0).Max();
+        return most > 0 && _damage.LifeLeft(player, target) is > 0 and var left ? left <= AtTheMost * (coming + most) : null;
+    }
+
+    // What a cast and the shots on their way take at the most, by their middle: a Fire Ball strays a fifth either way, and the life read is a percent.
+    private const double AtTheMost = 1.5;
+
     /// <summary>Healthy enough to stand beside a boss for a cast: over half their life, and no great part of it lost a moment ago.</summary>
     internal static bool Steady(MainPlayer player, VitalsHistory? vitals, DateTime now) =>
         player.LifePercent is >= ShareOfABossFirst.LeastLife and var life

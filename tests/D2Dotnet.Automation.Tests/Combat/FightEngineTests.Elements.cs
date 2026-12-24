@@ -233,6 +233,29 @@ public sealed partial class FightEngineTests
         Assert.Equal(finished ? 0 : 1, f.Movement.Moves.Count);
     }
 
+    // (Hopped away from the deaths of Venom Lords at 60 % life, 24 times in 25 s: run4045 00:40:21, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(1, true)]
+    [InlineData(55, false)] // several casts from dead: shot at
+    public async Task Only_one_the_next_cast_may_kill_is_hopped_away_from_for_the_nova_of_its_death(int bossLife, bool dodged)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var cold = Resisting(1, new Point(105, 100), fire: 0, lifePercent: bossLife, type: MonsterType.Unique) with { Class = MonsterId.Diablo, Mods = [(int)MonsterMod.ColdEnchanted] };
+        f.World.Monsters.Add(cold);
+        f.Movement.Blink = true;
+        f.Roles.Character = With(f, (SkillId.FireBall, 20));
+        var nearly = new NearlyDead(new SkillOnTarget(f.Data, f.Monsters, () => Difficulty.Normal), f.Mana, CharacterProfileProvider.Default, f.Clock);
+        var dodge = new DeathNovaDodge(f.Monsters, f.Data.Missiles.Values, f.Movement, f.Reporter) { NextCastKills = (me, m) => nearly.ByTheNextCast(me, m, 0) };
+
+        await dodge.TryAsync(f.Context(cold));
+
+        Assert.Equal(dodged ? 1 : 0, f.Movement.Moves.Count);
+        // What is on its way counts, and one of which nothing is known is dodged by its life alone.
+        Assert.True(nearly.ByTheNextCast(f.Roles.Character, cold, 1e9));
+        await new DeathNovaDodge(f.Monsters, f.Data.Missiles.Values, f.Movement, f.Reporter) { NextCastKills = (_, _) => null }.TryAsync(f.Context(cold));
+        Assert.Equal(dodged ? 2 : 1, f.Movement.Moves.Count);
+    }
+
     // (Diablo within 7 of them five times in 27 s, and each time a hop away instead: run4002 13:40:20-13:40:47, 24 December 2026.)
     [GoldenTheory]
     [InlineData(100, 5, 1, 100, true)]

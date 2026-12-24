@@ -702,3 +702,6 @@ D2Dotnet.Automation.Combat.ClearLine.Casts.get -> D2Dotnet.Automation.Movement.T
 D2Dotnet.Automation.Combat.ClearLine.Casts.init -> void
 D2Dotnet.Automation.Combat.ClearLine.HopIsDear.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
 D2Dotnet.Automation.Combat.ClearLine.HopIsDear.init -> void
+D2Dotnet.Automation.Combat.DeathNovaDodge.NextCastKills.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool?>?
+D2Dotnet.Automation.Combat.DeathNovaDodge.NextCastKills.init -> void
+D2Dotnet.Automation.Combat.NearlyDead.ByTheNextCast(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target, double coming) -> bool?

@@ -66,6 +66,14 @@ public sealed class DeathNovaDodge : IFightTactic
     // (40 was too late: their orbs and balls on their way kill from more, and the nova hit them too often, 17 December 2026.)
     public int AboutToDieAt { get; init; } = 60;
 
+    /// <summary>
+    /// Whether the character's next cast, with the shots on their way, may kill a monster under <see cref="AboutToDieAt"/>; null, or its answer null: not known, and that
+    /// life alone says it is about to die.
+    /// </summary>
+    // (A Fire Ball took 8 % of a Venom Lord in Nightmare, and the character hopped away from their deaths at 60 % life, 24 times in 25 s and four of them in 4 s
+    // without a cast, till the mana was gone; run4045 00:40:21-00:40:45, 25 December 2026.)
+    public Func<MainPlayer, Monster, bool?>? NextCastKills { get; init; }
+
     /// <summary>The subtiles kept beyond the nova's reach (the monster moves; so does the character while it is cast).</summary>
     // (2 left their 15 away of a 15.7 reach: the monster walks after them and a teleport lands a few subtiles off, and the character
     // stepped six times for one Horror in a second, 17 December 2026.)
@@ -96,7 +104,8 @@ public sealed class DeathNovaDodge : IFightTactic
         // Every one about to die whose nova would reach them (the target or ones beside it), the nearest first: the spot the character
         // steps to is beyond them all.
         var dying = _monsters.Enemies(me, 30)
-            .Where(m => m.LifePercent is { } life && life <= AboutToDieAt)
+            .Where(m => m.LifePercent is { } life && life <= AboutToDieAt && m.Mods.Any(mod => _reach.ContainsKey((MonsterMod)mod))
+                && NextCastKills?.Invoke(context.Player, m) != false)
             .Select(m => (Monster: m, Reach: m.Mods.Select(mod => ReachOf((MonsterMod)mod) ?? 0).DefaultIfEmpty(0).Max()))
             .Where(d => d.Reach > 0)
             .ToList();
