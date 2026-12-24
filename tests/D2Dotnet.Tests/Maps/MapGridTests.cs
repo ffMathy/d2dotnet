@@ -41,6 +41,28 @@ public sealed class MapGridTests
         "..........",
         "    ......");
 
+    [Theory]
+    [InlineData(5, 5, true)]
+    [InlineData(2, 2, true)] // the rock's corner beside them
+    [InlineData(3, 2, false)] // the rock right below them
+    [InlineData(4, 3, false)] // in the rock
+    [InlineData(5, 0, false)] // at the level's edge
+    public void HasRoomToStand_TheFourSubtilesBesideThem_AreFreeToo(int x, int y, bool room)
+    {
+        var grid = new MapGrid(Level(AreaId.BloodMoor, 0, 0,
+            "..........",
+            "..........",
+            "..........",
+            "...###....",
+            "..........",
+            "..........",
+            "..........",
+            "..........",
+            "..........",
+            ".........."));
+        Assert.Equal(room, grid.HasRoomToStand(new Point(x, y)));
+    }
+
     [Fact]
     public void Overlay_TheGamesCollision_DecidesWhereItLies()
     {

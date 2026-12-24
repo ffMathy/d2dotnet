@@ -12,3 +12,4 @@ D2Dotnet.Memory.GameReader.ReadSkillsOf(D2Dotnet.Game.UnitId monster) -> System.
 D2Dotnet.Memory.GameReader.IsNpcMenuUp() -> bool
 D2Dotnet.Memory.GameReader.IsNpcSpeaking() -> bool
 D2Dotnet.Game.SkillPoints.Learned.get -> int
+D2Dotnet.Maps.MapGrid.HasRoomToStand(D2Dotnet.Point world) -> bool

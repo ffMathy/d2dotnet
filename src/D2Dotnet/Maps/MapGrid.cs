@@ -73,6 +73,16 @@ public sealed partial class MapGrid
     /// </summary>
     public bool IsWalkable(Point world) => Inside(world) && IsWalkable(IndexOf(world), world);
 
+    /// <summary>
+    /// True when a character can stand on <paramref name="world"/>: they take up the four subtiles beside it too, and the game lets none
+    /// of the five into a wall or an object (one that is only <see cref="IsWalkable(Point)"/> may lie right beside a wall).
+    /// </summary>
+    // (Of 35 recorded positions of a character with the game's collision read round them, none had a blocked subtile beside it, three had
+    // one off its corner; their own flag, 0x80, lies on all five.)
+    public bool HasRoomToStand(Point world) =>
+        IsWalkable(world) && IsWalkable(world with { X = world.X - 1 }) && IsWalkable(world with { X = world.X + 1 })
+        && IsWalkable(world with { Y = world.Y - 1 }) && IsWalkable(world with { Y = world.Y + 1 });
+
     // (Kept for each subtile once looked up: a path search asks some 400,000 times, and the Chaos Sanctuary's took 0.8 s
     // of the bot's heartbeat, in the middle of packs, with 60 of its rooms read live.)
     private bool IsWalkable(int index, Point world)

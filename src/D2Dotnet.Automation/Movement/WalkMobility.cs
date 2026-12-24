@@ -46,16 +46,23 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     // two tries of the Prison of Ice by the Frigid Highlands' waypoint, run3832 04:00:01-04:01:09, 22 December 2026.)
     // (Traced from both ends: a slanting line passes on either side of a cell halfway, and the game took the side with the pillar. Three
     // stalls by one in Travincal, "1080 80 1 0 0", run3993 10:51:23-10:51:25, 24 December 2026.)
+    // (Of those the farthest where the character has room to stand, or the first such point a little farther on: aimed at a subtile right
+    // beside a wall or an object, where the game lets no character stand, they pressed on for 0.4 s and stood, three times in a row at each
+    // visit by the Pandemonium Fortress's siege machine, run3995 11:29:41, run3996 11:38:39, 24 December 2026.)
     private Point AimAlong(IReadOnlyList<Point> path, int at, int last, Point here)
     {
         var grid = _grid.GridHere();
-        for (var k = Math.Min(at + TileSubtiles, last); k > at + 1; k--)
+        bool Clear(int k) => grid.IsLineClear(here, path[k], CollisionMap.BlockWalking) && grid.IsLineClear(path[k], here, CollisionMap.BlockWalking);
+        var clear = Enumerable.Range(at + 2, Math.Max(0, Math.Min(at + TileSubtiles, last) - at - 1)).Reverse().Where(Clear).ToList();
+        if (clear.FirstOrDefault(k => grid.HasRoomToStand(path[k])) is > 0 and var roomy)
+            return path[roomy];
+        for (var k = at + TileSubtiles + 1; k <= Math.Min(at + 2 * TileSubtiles, path.Count - 1); k++)
         {
-            if (grid.IsLineClear(here, path[k], CollisionMap.BlockWalking) && grid.IsLineClear(path[k], here, CollisionMap.BlockWalking))
+            if (grid.HasRoomToStand(path[k]) && Clear(k))
                 return path[k];
         }
 
-        return path[Math.Min(at + 1, last)];
+        return path[clear.Count > 0 ? clear[0] : Math.Min(at + 1, last)];
     }
 
     /// <summary>Subtiles between the points the bot moves to.</summary>
