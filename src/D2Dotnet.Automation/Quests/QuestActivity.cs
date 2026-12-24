@@ -371,7 +371,10 @@ public sealed partial class QuestServices
             // run 2794: opened beside them, and they joined their fight).
             // (Only a few: in among thirteen of them the mercenary was dead in 8 s with one Doom Knight at 8 %, 17,000 gold to bring them back, and the seal
             // opened a second later all the same; run4042 00:20:49-00:20:59, 25 December 2026. More are led off below.)
-            if (fightable.Count == 0 && ForTheMercenary(left.Count) && Acts.ByMercenary is { } them && them.CanFight(me))
+            // (Nor by one who can lead them off: the mercenary died to five in 20 s with 15 % off one of them, and right after all five were led off in 5 s, the seal
+            // of the Grand Vizier waiting, whom only the mercenary could hurt; run4045 00:49:29-00:49:54, 25 December 2026.)
+            var leads = Acts.LeadOff?.Can() == true;
+            if (fightable.Count == 0 && !leads && ForTheMercenary(left.Count) && Acts.ByMercenary is { } them && them.CanFight(me))
             {
                 foreach (var immune in left.OrderBy(m => me.Position.DistanceTo(m.Position)).Take(MostCallClearRounds))
                 {
@@ -391,7 +394,7 @@ public sealed partial class QuestServices
                                            + (fightable.Count == 0 ? " (none the character can hurt)." : $" after {round} rounds."));
                 // (Not opened among them: led off first, by whoever has the hop for it.)
                 if (Acts.LeadOff is { } lead && spots.Count > 0)
-                    await lead.OffAsync(spots[0], what, cancellationToken).ConfigureAwait(false);
+                    await lead.OffAsync(spots[0], what, atLeast: 1, cancellationToken).ConfigureAwait(false);
                 return fightable.Count == 0;
             }
 

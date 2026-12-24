@@ -323,7 +323,7 @@ when the monsters are no danger to the character.
   seals still open.
 - **Nothing that begins a new game while Diablo's seals stand open**: the Countess runs and the trips to an easier difficulty's shops wait
   until Diablo is dead, and gold is farmed only until the mercenary is paid for, in levels not yet emptied in that game while there are any.
-  Nor is the mercenary sent at more than three monsters by a seal that the character cannot hurt: those are led off instead.
+  Monsters by a seal that the character cannot hurt are led off by one who can hop; the mercenary fights them only for one who cannot, and at most three.
 - **No hop back in while cursed**: with Decrepify, Amplify Damage or Lower Resist on them, the character hops to where one can be shot only when nothing
   reaches the landing before the shot and the hop away are over.
 - **A Meteor over those in front**: a monster that curses, heals or raises others, or one behind a monster fire does not hurt, gets a Meteor when

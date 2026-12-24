@@ -85,7 +85,13 @@ public sealed class LeadOff
     /// <param name="spot">The spot to be cleared.</param>
     /// <param name="what">What is there, for the panel and the log.</param>
     /// <param name="cancellationToken">Cancels it.</param>
-    public async Task<bool> OffAsync(Point spot, string what, CancellationToken cancellationToken = default)
+    public Task<bool> OffAsync(Point spot, string what, CancellationToken cancellationToken = default) => OffAsync(spot, what, AtLeast, cancellationToken);
+
+    /// <summary>Whether the character has the hop to lead any off now.</summary>
+    internal bool Can() => _movement.Can(MobilityKind.Blink, new MoveContext(_player.Player(), Fleeing: true));
+
+    /// <summary>As above, from <paramref name="atLeast"/> of them on.</summary>
+    internal async Task<bool> OffAsync(Point spot, string what, int atLeast, CancellationToken cancellationToken)
     {
         var me = _player.Player();
         // (Those about the spot, not any monster: two Storm Casters chasing the character passed for them, and the ten Knights at De Seis's seal
@@ -93,7 +99,7 @@ public sealed class LeadOff
         var those = _monsters.Enemies(spot, ThreatTracker.OncomingRange).Select(m => m.Id).ToHashSet();
         var before = those.Count;
         int Come() => _monsters.Enemies(_player.Player().Position, Comes).Count(m => those.Contains(m.Id));
-        if (before < AtLeast || !_movement.Can(MobilityKind.Blink, new MoveContext(me, Fleeing: true)))
+        if (before < atLeast || !_movement.Can(MobilityKind.Blink, new MoveContext(me, Fleeing: true)))
             return false;
         var (started, hops, outs, farthest) = (_clock.Time.GetTimestamp(), 0, 0, 0.0);
         await Steps.MarkAsync($"leading {before} monsters away from the {what}", cancellationToken).ConfigureAwait(false);
