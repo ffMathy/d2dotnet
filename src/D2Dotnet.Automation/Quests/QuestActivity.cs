@@ -355,9 +355,10 @@ public sealed partial class QuestServices
     /// <summary>
     /// Before an object that calls a boss is opened: fights every enemy within <see cref="ThreatTracker.OncomingRange"/> of
     /// <paramref name="spots"/> (the object, and where what it calls comes out) until none is left, apart from what
-    /// <paramref name="called"/> says the object calls itself; true when none is left that the character could fight.
+    /// <paramref name="called"/> says the object calls itself; true when none is left that the character could fight. Those that are left are
+    /// led off the first of the spots (<see cref="Combat.LeadOff"/>). <paramref name="what"/> names the object.
     /// </summary>
-    public async Task<bool> ClearBeforeCallingAsync(IReadOnlyList<Point> spots, Func<Monster, bool>? called = null, CancellationToken cancellationToken = default)
+    public async Task<bool> ClearBeforeCallingAsync(IReadOnlyList<Point> spots, string what, Func<Monster, bool>? called = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(spots);
         bool About(Monster m) => LeftAbout([m], spots, called).Count > 0;
@@ -386,6 +387,9 @@ public sealed partial class QuestServices
                 if (left.Count > 0)
                     QuestSteps.Log(Logger, $"Still about it before it is opened: {string.Join(", ", left.Select(m => m.Class))}"
                                            + (fightable.Count == 0 ? " (none the character can hurt)." : $" after {round} rounds."));
+                // (Not opened among them: led off first, by whoever has the hop for it.)
+                if (Acts.LeadOff is { } lead && spots.Count > 0)
+                    await lead.OffAsync(spots[0], what, cancellationToken).ConfigureAwait(false);
                 return fightable.Count == 0;
             }
 

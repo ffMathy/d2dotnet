@@ -424,7 +424,7 @@ public sealed partial class QuestSteps
             if (o.Operate && o.CallsABossAt is { } calls && Idle())
             {
                 await _scope.MarkAsync($"clearing round the {_bot.NameOf(next.Object)} before it calls its boss", cancellationToken).ConfigureAwait(false);
-                await _bot.ClearBeforeCallingAsync([next.Spot, .. calls(next.Spot)], cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _bot.ClearBeforeCallingAsync([next.Spot, .. calls(next.Spot)], _bot.NameOf(next.Object), cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (OverTheEdge())
                     continue;
             }

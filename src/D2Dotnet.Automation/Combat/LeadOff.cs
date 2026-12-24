@@ -1,0 +1,145 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Steps.Routines;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// (Run4038 23:13:15-19, 24 December 2026: Lord De Seis's seal opened among 14 Doom Knights immune to all the character casts, which the mercenary
+// had not killed; 94 % to dead within four seconds. A Doom Knight runs some 8 a second, a hop covers 24 in a third of one.)
+
+/// <summary>
+/// Monsters the character cannot get killed about a spot they need (a seal, an altar), led off it: a few hops away, waited for at each so that they
+/// come after, and straight back over them. They need several seconds for the way the character hops in one.
+/// </summary>
+public sealed class LeadOff
+{
+    /// <summary>How many about the spot are worth leading off.</summary>
+    public const int AtLeast = 4;
+
+    /// <summary>How far from the spot they are led.</summary>
+    public const int Away = 50;
+
+    // How near they are let come before the next hop: a second's run and a little, out of a blow's reach.
+    private const int Comes = 12;
+
+    // How clear of them all a landing is, on the way out and on the way back.
+    private const int ClearOut = 13, ClearBack = 8;
+
+    // The hops out and back at the most, and where the way back is over.
+    private const int MostOut = 4, MostBack = 5, There = 6;
+
+    // A cap on the wait for them at each stop: those that have not come by then do not follow.
+    private static readonly TimeSpan Follow = TimeSpan.FromSeconds(2.5);
+
+    private readonly MonsterQueries _monsters;
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
+    private readonly IMovement _movement;
+    private readonly IGameClock _clock;
+    private readonly ILogger _logger;
+    private readonly IActivityReporter _reporter;
+    private StepScope? _steps;
+
+    /// <summary>Monsters led off through <paramref name="movement"/>.</summary>
+    /// <param name="monsters">The enemies about.</param>
+    /// <param name="player">The character, read afresh at a safe point.</param>
+    /// <param name="grid">The walkable grid of the level the character stands in.</param>
+    /// <param name="movement">The hops.</param>
+    /// <param name="reporter">The step on the panel.</param>
+    /// <param name="clock">The waits for them to come.</param>
+    /// <param name="logger">The log lines.</param>
+    public LeadOff(MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMovement movement, IActivityReporter reporter, IGameClock clock, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_monsters, _player, _grid, _movement, _reporter, _clock) = (monsters, player, grid, movement, reporter, clock);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <summary>Its checkpoints: the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
+
+    /// <summary>Where a cast reaches in the window, if known.</summary>
+    public TeleportPlanner? Casts { get; init; }
+
+    /// <summary>Where the character has been, if noted: led back over it before any other ground.</summary>
+    public WalkedGround? Walked { get; init; }
+
+    /// <summary>
+    /// Leads what stands within <see cref="ThreatTracker.OncomingRange"/> of <paramref name="spot"/> off it and comes back; false when there is too little to lead,
+    /// or the character has no hop.
+    /// </summary>
+    /// <param name="spot">The spot to be cleared.</param>
+    /// <param name="what">What is there, for the panel and the log.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
+    public async Task<bool> OffAsync(Point spot, string what, CancellationToken cancellationToken = default)
+    {
+        var me = _player.Player();
+        var before = About(spot);
+        if (before < AtLeast || !_movement.Can(MobilityKind.Blink, new MoveContext(me, Fleeing: true)))
+            return false;
+        var (started, hops, farthest) = (_clock.Time.GetTimestamp(), 0, 0.0);
+        await Steps.MarkAsync($"leading {before} monsters away from the {what}", cancellationToken).ConfigureAwait(false);
+        while (hops < MostOut)
+        {
+            await _clock.UntilAsync(() => Near(_player.Player().Position), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
+            me = _player.Player();
+            farthest = Math.Max(farthest, me.Position.DistanceTo(spot));
+            if (me.Position.DistanceTo(spot) >= Away || Out(me, spot) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
+                break;
+            hops++;
+        }
+
+        if (hops == 0)
+            return false;
+        await Steps.MarkAsync($"back to the {what}, ahead of the monsters led away", cancellationToken).ConfigureAwait(false);
+        for (var back = 0; back < MostBack; back++, hops++)
+        {
+            me = _player.Player();
+            if (me.Position.DistanceTo(spot) <= There || Back(me, spot) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
+                break;
+        }
+
+        CombatLog.Line(_logger, $"Led {before} monsters off the {what}: {About(spot)} still about it, {farthest:0} away and back in {_clock.Time.GetElapsedTime(started).TotalSeconds:0.0} s, {hops} hops; {_player.Player().Position.DistanceTo(spot):0} from it now.");
+        return true;
+    }
+
+    private int About(Point spot) => _monsters.Enemies(spot, ThreatTracker.OncomingRange).Count();
+
+    private bool Near(Point at) => _monsters.Enemies(at, Comes).Any();
+
+    // The next hop away from the spot: clear of them all, over ground the character knows before any other.
+    private Point? Out(MainPlayer me, Point spot)
+    {
+        var off = me.Position.DistanceTo(spot);
+        return OutOfThePack.LandingAhead(_grid.GridHere(), me, [.. _monsters.Enemies(me.Position, OutOfThePack.Reach + 45)], _monsters,
+            p => p.DistanceTo(spot) >= off + 8 && Casts?.Reaches(me.Position, p) != false,
+            Walked is null ? null : p => Walked.Since(me.Area, p), ClearOut);
+    }
+
+    // The landing nearest the spot, clear of those on the way.
+    private Point? Back(MainPlayer me, Point spot)
+    {
+        var (grid, off) = (_grid.GridHere(), me.Position.DistanceTo(spot));
+        var enemies = _monsters.Enemies(me.Position, OutOfThePack.Reach + 45).Select(m => m.Position).ToList();
+        var steps = Enumerable.Range(-OutOfThePack.Reach, 2 * OutOfThePack.Reach + 1);
+        return steps.SelectMany(x => steps.Select(y => new Point(me.Position.X + x, me.Position.Y + y)))
+            .Where(p => p.DistanceTo(me.Position) <= OutOfThePack.Reach && p.DistanceTo(spot) < off - 4 && grid.IsWalkable(p))
+            .OrderBy(p => p.DistanceTo(spot))
+            .Where(p => enemies.All(e => e.DistanceTo(p) >= ClearBack) && Casts?.Reaches(me.Position, p) != false)
+            .Select(p => (Point?)p).FirstOrDefault();
+    }
+
+    private async Task<bool> HopAsync(Point to, CancellationToken cancellationToken) =>
+        await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
+}

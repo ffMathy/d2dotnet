@@ -1227,6 +1227,40 @@ public sealed partial class FightEngineTests
     }
 
     // The character is where the character was to go at once.
+    // Fourteen Doom Knights about Lord De Seis's seal, immune to all of theirs: opened among them, the character was dead 4 s later (run4038 23:13:19).
+    [Theory]
+    [InlineData(14, true, true)]
+    [InlineData(2, true, false)] // too few to be worth it
+    [InlineData(14, false, false)] // no hop
+    public async Task What_cannot_be_killed_about_a_seal_is_led_off_it(int about, bool blink, bool led)
+    {
+        var f = new Fixture();
+        var seal = f.Roles.Character.Position;
+        f.World.Monsters.AddRange(Enumerable.Range(0, about).Select(i => Foe((uint)i + 1, new Point(seal.X - 4 - i % 3, seal.Y - 7 + i), kind: MonsterId.DoomKnight)));
+        f.Movement.Blink = blink;
+        f.Movement.Landed = to => f.Roles.Character = f.Roles.Character with { Position = to };
+        // They run after the character, 1 step at each look.
+        f.Clock.OnWait = () =>
+        {
+            for (var i = 0; i < f.World.Monsters.Count; i++)
+            {
+                var (m, me) = (f.World.Monsters[i], f.Roles.Character.Position);
+                if (m.Position.DistanceTo(me) > 2)
+                    f.World.Monsters[i] = m with { Position = new Point(m.Position.X + Math.Sign(me.X - m.Position.X), m.Position.Y + Math.Sign(me.Y - m.Position.Y)) };
+            }
+        };
+        var lead = new LeadOff(f.Monsters, f.Roles.Heart, f.Roles, f.Movement, f.Reporter, f.Clock, f.Lines);
+        Assert.Equal(led, await lead.OffAsync(seal, "Seal"));
+        if (!led)
+        {
+            Assert.Empty(f.Movement.Blinks);
+            return;
+        }
+
+        Assert.True(f.Roles.Character.Position.DistanceTo(seal) <= 8, $"{f.Roles.Character.Position}");
+        Assert.All(f.World.Monsters, m => Assert.True(m.Position.DistanceTo(seal) > 20, $"{m.Position}"));
+    }
+
     private sealed class Lands(Roles roles) : IWalker
     {
         public List<Point> To { get; } = [];

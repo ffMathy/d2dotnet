@@ -678,3 +678,16 @@ D2Dotnet.Automation.Combat.SummonerPriority.Time.get -> System.TimeProvider!
 D2Dotnet.Automation.Combat.SummonerPriority.Time.init -> void
 D2Dotnet.Automation.Survival.SurvivalOptions.HopAwayLeaves.get -> double
 D2Dotnet.Automation.Survival.SurvivalOptions.HopAwayLeaves.init -> void
+const D2Dotnet.Automation.Combat.LeadOff.AtLeast = 4 -> int
+const D2Dotnet.Automation.Combat.LeadOff.Away = 50 -> int
+D2Dotnet.Automation.Combat.LeadOff
+D2Dotnet.Automation.Combat.LeadOff.Casts.get -> D2Dotnet.Automation.Movement.TeleportPlanner?
+D2Dotnet.Automation.Combat.LeadOff.Casts.init -> void
+D2Dotnet.Automation.Combat.LeadOff.LeadOff(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.LeadOff.OffAsync(D2Dotnet.Point spot, string! what, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Combat.LeadOff.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
+D2Dotnet.Automation.Combat.LeadOff.Steps.init -> void
+D2Dotnet.Automation.Combat.LeadOff.Walked.get -> D2Dotnet.Automation.World.WalkedGround?
+D2Dotnet.Automation.Combat.LeadOff.Walked.init -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.LeadOff.get -> D2Dotnet.Automation.Combat.LeadOff?
+D2Dotnet.Automation.Quests.ActQuestRoles.LeadOff.init -> void

@@ -226,6 +226,8 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<IMonsterFight, FightEngine>();
 
         // A boss fought until dead: in an act boss's level with a town portal standing first.
+        services.TryAddSingleton(sp => new LeadOff(sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMovement>(), sp.Get<IActivityReporter>(),
+            sp.Get<IGameClock>(), sp.Log<LeadOff>()) { Steps = sp.Get<StepScope>(), Casts = sp.Get<TeleportPlanner>(), Walked = sp.Get<WalkedGround>() });
         services.TryAddSingleton(sp => new MercenaryBossFight(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(),
             sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<MercenaryBossFight>()) { Steps = sp.Get<StepScope>(), Share = sp.Get<LifeShare>(), Blacklist = sp.Get<TargetBlacklist>() });
         services.TryAddSingleton(sp => new BossFighter(sp.Get<HeartbeatPlayer>(),
