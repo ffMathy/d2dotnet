@@ -126,6 +126,21 @@ public sealed class WearableTests
         Assert.True(gear.IsMercenaryUpgrade(armour, Guard(6), []));
     }
 
+    // Ysmira's Guard, hired without a spear and sent into the Sewers with none (run3983 08:25:23, 24 December 2026).
+    [GoldenFact]
+    public void A_mercenary_with_only_a_helm_is_unarmed_and_takes_the_best_weapon_of_their_kind()
+    {
+        var guard = new Monster { Id = new UnitId(9), Class = MonsterId.Guard, Stats = new StatList([new Stat(StatId.Level, 11), new Stat(StatId.Strength, 62), new Stat(StatId.Dexterity, 45)]) };
+        var rogue = guard with { Class = MonsterId.Rogue2 };
+        var gear = Gear();
+        Item Sold(string code) => Base(code) with { IsIdentified = true };
+        var (spear, trident, bow, pike) = (Sold("spr"), Sold("tri"), Sold("sbw"), Sold("7p7"));
+        Assert.True(gear.IsUnarmed(guard, [Sold("cap") with { Location = ItemLocation.Mercenary }, spear with { Location = ItemLocation.Inventory }]));
+        Assert.False(gear.IsUnarmed(guard, [spear with { Location = ItemLocation.Mercenary }]));
+        Assert.Equal([trident, spear], gear.WeaponsFor(guard, [spear, bow, pike, trident]));
+        Assert.Equal([bow], gear.WeaponsFor(rogue, [spear, bow, trident]));
+    }
+
     // Manald Heal, "+10 and not worn": its 10% of faster casts were counted one by one; with 73% on, the next step is 105.
     [GoldenFact]
     public void Manald_Heals_faster_casts_are_worth_something_only_where_they_reach_a_step()

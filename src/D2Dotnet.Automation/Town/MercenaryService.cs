@@ -457,7 +457,17 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
            && gold >= ResurrectionCostAtMost() + SwapGold()
         || Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is not { Died: { } died } life
         || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter
+        // (A short life with nothing in their hands says nothing of the next one: they are given a weapon in the same visit, GearShopper.
+        // Ysmira's stayed dead twice for it, run3983 08:34:31 and 08:37:31, 24 December 2026.)
+        || (DiedUnarmed() && gold >= ResurrectionCostAtMost() + ForPotions)
         || (gold >= ResurrectionCostAtMost() + GoldForThem() && !(NoHelpHere(life) && UtcNow - died < WorthALife));
+
+    // Whether the dead one's gear is there to see, and no weapon in it.
+    private bool DiedUnarmed()
+    {
+        var worn = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        return worn.Count > 0 && !worn.Exists(i => i.Info?.Kind == Data.ItemKind.Weapon);
+    }
 
     /// <summary>Whether a mercenary's last life ended within <see cref="TooShortALife"/> of being brought back: no help at the boss that took it.</summary>
     /// <param name="life">When they were brought back, and when they died.</param>

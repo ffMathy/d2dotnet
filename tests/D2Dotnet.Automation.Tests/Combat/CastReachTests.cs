@@ -57,4 +57,24 @@ public sealed class CastReachTests
         Assert.Equal(CharacterProfileProvider.Default.For(trapper).Style.CastRange, reach.For(trapper));
         Assert.Equal(CastReach.Least, reach.For(Character()));
     }
+
+    // (Ysmira, a Sorceress with a Leadcrow, walked up to a swing's reach with it once their mana was out, run3983, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress, true, 500, 20)]
+    [InlineData(CharacterClass.Necromancer, true, 500, 20)]
+    [InlineData(CharacterClass.Sorceress, true, 0, 3)] // no bolts left
+    [InlineData(CharacterClass.Sorceress, false, 500, 3)] // a staff
+    [InlineData(CharacterClass.Barbarian, true, 500, 3)] // a build of the front line
+    public void Without_a_skill_to_cast_a_crossbow_reaches_the_range_of_a_build_from_afar(CharacterClass characterClass, bool crossbow, int bolts, int reaches)
+    {
+        var data = GoldenGame.Install!.Data;
+        Item Worn(ItemId id, int hand, params Stat[] stats) => new()
+        {
+            Id = new UnitId((uint)hand), Class = id, Info = data.Items.FirstOrDefault(i => i.Id == id), Location = ItemLocation.Equipped, Position = new Point(hand, 0), Stats = new StatList(stats),
+        };
+        Item[] worn = [Worn(crossbow ? ItemId.LightCrossbow : ItemId.ShortStaff, 4), Worn(ItemId.Bolts, 5, new Stat(StatId.Quantity, bolts))];
+        var reach = new CastReach(CharacterProfileProvider.Default, () => data.SkillTraits, () => null) { Difficulty = () => Difficulty.Normal, Weapons = new(data, () => worn) };
+        var player = new MainPlayer { Class = characterClass, IsMainPlayer = true, Name = "Ayla", BaseStats = new StatList([new Stat(StatId.Level, 12)]) };
+        Assert.Equal(reaches, reach.For(player));
+    }
 }

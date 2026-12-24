@@ -55,6 +55,9 @@ public sealed class SurvivalContextReader
     /// <summary>Whether something holds the bot up; null: never asked.</summary>
     public HeldUpWatch? HeldUp { get; init; }
 
+    /// <summary>The weapon the character wears; null: not asked, no weapon shoots.</summary>
+    public Items.WeaponSkills? Weapons { get; init; }
+
     /// <summary>The skills' mana costs, for the casts their mana pays for; none: not counted.</summary>
     public Combat.SkillMana? SkillMana { get; init; }
 
@@ -89,7 +92,7 @@ public sealed class SurvivalContextReader
             Fights = _profileOf(player).Style.Kind,
             States = player.States,
             Difficulty = _actMap.KnownAct?.Difficulty,
-            SwingsWithoutMana = _profileOf(player).Style.SwingsWithoutSkills(_actMap.KnownAct?.Difficulty),
+            SwingsWithoutMana = _profileOf(player).Style.SwingsWithoutSkills(_actMap.KnownAct?.Difficulty) || Combat.CastReach.ShootsWeapon(_profileOf(player).Style, Weapons),
             CastsLeft = SkillMana?.CastsLeft(player, Hurts is { } hurts && near.Count > 0 ? skill => near.Any(m => hurts(player, skill, m)) : null),
             PoisonLengthReduced = player.GetStat(StatId.PoisonLengthReduced) ?? 0,
             PoisonResist = player.GetStat(StatId.PoisonResist) ?? 0,

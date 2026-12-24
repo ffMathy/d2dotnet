@@ -232,7 +232,7 @@ public sealed class TownVisitProfile
         {
             IfChanged = [new(TownTaskNames.CloseDialog), new(TownTaskNames.TakeStashedUpgrades), GearMercenaryStep],
         },
-        new(TownTaskNames.BuyMissingGear, "empty gear slots: filled from the smith's goods") { IfChanged = [new(TownTaskNames.CloseDialog), BeforeWearing, WearUpgradesStep] },
+        new(TownTaskNames.BuyMissingGear, "empty gear slots, their mercenary's hands too: filled from the smith's goods") { IfChanged = [new(TownTaskNames.CloseDialog), BeforeWearing, WearUpgradesStep, GearMercenaryStep] },
         // (Stage 47: a bow shoots from a quiver in the other hand.)
         new(TownTaskNames.Ammunition, "their bow's arrows: a spare quiver carried, a full one in their other hand"),
         new(TownTaskNames.InspectShops, "gold to spare: the shops looked over for something better to wear")

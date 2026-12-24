@@ -54,7 +54,10 @@ public sealed class CastReach
         if (style.Kind == CombatKind.Trapper && TrapPlacement.SkillFrom(_profiles.For(player).Skills.Attacks,
                 s => player.Skills.TryGetValue(s, out var p) && p.Level > 0 && Mana?.CanCast(player, s, false) != false) is not null)
             return cap;
+        // A bow or a crossbow in hand shoots without mana: from their range, not walked up with. (Ysmira's Leadcrow was never shot, the character
+        // stepping up to a swing's reach with it once their mana was out, run3980-3983, 24 December 2026.)
         return _attack()?.Choose(player, target) is { } skill ? Of(skill, cap)
+            : ShootsWeapon(style, Weapons) ? cap
             : style.SwingsWithoutSkills(Difficulty?.Invoke()) ? Math.Min(Least, cap) : cap;
     }
 
@@ -76,6 +79,12 @@ public sealed class CastReach
 
     /// <summary>The difficulty the character plays (whether a build whose melee is a fallback swings there); null: only a melee build swings.</summary>
     public Func<Difficulty?>? Difficulty { get; init; }
+
+    /// <summary>The weapon the character wears; null: not asked, no weapon shoots.</summary>
+    public Items.WeaponSkills? Weapons { get; init; }
+
+    /// <summary>Whether a build of <paramref name="style"/> shoots the bow or crossbow it wears when it has no skill to cast.</summary>
+    internal static bool ShootsWeapon(CombatStyle style, Items.WeaponSkills? weapons) => style.FightsFromAfar && weapons?.Shoots() == true;
 
     /// <summary>How far <paramref name="skill"/> reaches, at most <paramref name="cap"/>.</summary>
     /// <param name="skill">The skill.</param>

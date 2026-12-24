@@ -77,7 +77,7 @@ public sealed partial class GearShopper
 
     /// <summary>
     /// An empty belt, gloves, boots or helm slot: the best item for it the character can wear bought from the town's smith (gold
-    /// out of the stash for it if need be). The character lost theirs with a corpse, and with no belt only four potions fit in it.
+    /// out of the stash for it if need be); and a weapon for a mercenary who has none. The character lost theirs with a corpse, and with no belt only four potions fit in it.
     /// True when something was bought.
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
@@ -97,7 +97,11 @@ public sealed partial class GearShopper
         // (One in the stash counts: the outfit wears it once it can shoot, WeaponSkills.Shootable.)
         var weaponWanted = wanted.Count > 0 && !Equipped().Any(Fits) && !Carried().Any(c => Fits(c) && _rules.CanWear(player, c))
                            && !_reader.ReadInventory().Items.Any(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && Fits(i) && _rules.CanWear(player, i));
-        if (empty.Count == 0 && !weaponWanted)
+        // A mercenary with nothing in their hands: Ysmira's, hired in Lut Gholein for 402 gold, went through the Sewers with no spear, as only the
+        // look over the shops from 10,000 gold on buys for them, and the character was driven out five times in ten minutes
+        // (run3983 08:25:23-08:37:19, 24 December 2026).
+        var unarmed = UnarmedMercenary();
+        if (empty.Count == 0 && !weaponWanted && unarmed is null)
             return false;
         await _roles.Bus.InvokeAsync(new BringGoldWithinReach(5000), cancellationToken).ConfigureAwait(false);
         var smith = ShopService.SmithIn(_roles.Town);
@@ -140,8 +144,21 @@ public sealed partial class GearShopper
                 }
             }
 
+            var arms = unarmed is null ? [] : WeaponsFor(unarmed, goods);
+            if (unarmed is not null && arms.Count == 0)
+                Log(_logger, $"{smith} sells no weapon their mercenary can use.");
+            foreach (var one in arms)
+            {
+                if (!await _shops.BuyThisAsync(ui, one, Math.Max(1000, BaseHunter.ShopBudget(_shops.Purse())), cancellationToken: cancellationToken).ConfigureAwait(false))
+                    continue;
+                _boughtForMercenary.Add(one.Class);
+                Log(_logger, $"Bought a {one.Class} from {smith} for the mercenary, who has no weapon.");
+                bought = true;
+                break;
+            }
+
             // The least the goods wanted here cost, for the next visit's purse.
-            var wantedGoods = goods.Where(g => _rules.CanWear(player, g) && (weaponWanted && Fits(g) || empty.Contains(_rules.SlotOf(g))))
+            var wantedGoods = goods.Where(g => arms.Contains(g) || _rules.CanWear(player, g) && (weaponWanted && Fits(g) || empty.Contains(_rules.SlotOf(g))))
                 .Select(g => g.Info?.Cost ?? 0).Where(c => c > 0).ToList();
             if (wantedGoods.Count > 0)
                 _cheapest[smith] = wantedGoods.Min();
@@ -176,6 +193,19 @@ public sealed partial class GearShopper
             _roles.Proof.Proof("gear bought");
         return bought;
     }
+
+    // Their mercenary, alive and with no weapon worn, and none in the bag for them; null otherwise.
+    private Monster? UnarmedMercenary() =>
+        _rules is GearEvaluator gear && _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is { } mercenary
+        && gear.IsUnarmed(mercenary, _reader.ReadInventory().Items) && WeaponsFor(mercenary, Carried()).Count == 0 ? mercenary : null;
+
+    // The weapons among them the mercenary can use, the best first; not of a kind bought for them before (they are without it still: refused).
+    private List<Item> WeaponsFor(Monster mercenary, IEnumerable<Item> items) =>
+        _rules is not GearEvaluator gear ? [] : [.. gear.WeaponsFor(mercenary, items).Where(i => !_boughtForMercenary.Contains(i.Class)
+            && (i.Location == ItemLocation.Inventory || InventoryRoom.Fits(Carried(), i.Info?.InventoryWidth ?? 1, i.Info?.InventoryHeight ?? 1)))];
+
+    // The kinds bought for an unarmed mercenary (the process's).
+    private readonly HashSet<ItemId> _boughtForMercenary = [];
 
     /// <summary>
     /// For those whose attack swings the weapon: the best the potion seller (sceptres, staves) or the smith has that is worth enough more than

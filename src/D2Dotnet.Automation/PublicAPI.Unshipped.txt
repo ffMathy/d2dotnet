@@ -530,3 +530,9 @@ D2Dotnet.Automation.Town.TownTripCheck.BringBackMercenary.get -> System.Func<str
 D2Dotnet.Automation.Town.TownTripCheck.BringBackMercenary.init -> void
 D2Dotnet.Automation.Town.TownTripCheck.MercenaryTripAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 static D2Dotnet.Automation.Navigation.CoverWarpObstacle.WalksUpTo(D2Dotnet.Game.GameObject! cover, D2Dotnet.Point me) -> bool
+D2Dotnet.Automation.Combat.CastReach.Weapons.get -> D2Dotnet.Automation.Items.WeaponSkills?
+D2Dotnet.Automation.Combat.CastReach.Weapons.init -> void
+D2Dotnet.Automation.Combat.CasterMeleeGiveUp.Weapons.get -> D2Dotnet.Automation.Items.WeaponSkills?
+D2Dotnet.Automation.Combat.CasterMeleeGiveUp.Weapons.init -> void
+D2Dotnet.Automation.Survival.SurvivalContextReader.Weapons.get -> D2Dotnet.Automation.Items.WeaponSkills?
+D2Dotnet.Automation.Survival.SurvivalContextReader.Weapons.init -> void

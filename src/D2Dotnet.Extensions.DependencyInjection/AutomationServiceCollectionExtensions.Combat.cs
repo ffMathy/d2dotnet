@@ -106,6 +106,7 @@ public static partial class AutomationServiceCollectionExtensions
             {
                 Difficulty = () => sp.Get<IActMap>().KnownAct?.Difficulty,
                 Mana = sp.Get<SkillMana>(),
+                Weapons = sp.Get<WeaponSkills>(),
             };
         });
         services.TryAddSingleton(sp => new RangedPositioning(sp.Get<HazardService>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>()) { Reach = sp.Get<CastReach>() });
@@ -291,7 +292,7 @@ public static partial class AutomationServiceCollectionExtensions
             new ArmsLengthAttacker(monsters, attack, clock),
             new ForCombatKinds(new ClearLine(monsters, positioning, attack, walking, reporter, clock, sp.Log<ClearLine>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
             new NoDamageReposition(monsters, walking, reporter, clock, sp.Log<NoDamageReposition>()) { Steps = sp.Get<StepScope>() },
-            new CasterMeleeGiveUp(monsters, attack, acts, sp.Log<CasterMeleeGiveUp>(), profiles),
+            new CasterMeleeGiveUp(monsters, attack, acts, sp.Log<CasterMeleeGiveUp>(), profiles) { Weapons = sp.Get<WeaponSkills>() },
             new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles) { Steps = sp.Get<StepScope>() },
             new EnoughOnItsWay(sp.Get<ShotsInFlight>(), monsters, sp.Get<TargetBlacklist>(), clock),
             new AttackTarget(attack, reporter, clock) { Steps = sp.Get<StepScope>() },

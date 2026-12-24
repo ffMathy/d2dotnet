@@ -297,7 +297,7 @@ public sealed class TownRoutineTests
             "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to them: sold for gold, room made]",
             "BuyBetterWeapon [their attack swings the weapon: a better one, before the gold goes on potions]", "BuyPotions",
             "HireWithSaleGold [a mercenary wanted at their side: brought back with the sale's gold]",
-            "BuyMissingGear [empty gear slots: filled from the smith's goods]",
+            "BuyMissingGear [empty gear slots, their mercenary's hands too: filled from the smith's goods]",
             // (Stage 47.)
             "Ammunition [their bow's arrows: a spare quiver carried, a full one in their other hand]",
             "InspectShops [gold to spare: the shops looked over for something better to wear]", "CloseDialog",
@@ -324,13 +324,13 @@ public sealed class TownRoutineTests
         Assert.Equal("WearUpgrades", Follows("WearSetGroup"));
         Assert.Equal("CloseDialog, WearUpgrades", Follows("BuyBetterWeapon"));
         // (The potions bought for the cube used before the new gear needs their room.)
-        Assert.Equal("CloseDialog, CubeRejuvenations, WearUpgrades", Follows("BuyMissingGear"));
+        Assert.Equal("CloseDialog, CubeRejuvenations, WearUpgrades, GearMercenary", Follows("BuyMissingGear"));
         Assert.Equal("CloseDialog, CubeRejuvenations, WearUpgrades, GearMercenary", Follows("InspectShops"));
         Assert.Equal("CubeRejuvenations, WearUpgrades, GearMercenary", Follows("HuntBases"));
         Assert.Equal("WearUpgrades, GearMercenary", Follows("MakeRunewords"));
         Assert.Equal("WearUpgrades, GearMercenary", Follows("CraftItems"));
         // (Within the step's reason, as the using round the if was.)
-        Assert.Contains("WearUpgrades [empty gear slots: filled from the smith's goods]", h.Log);
+        Assert.Contains("WearUpgrades [empty gear slots, their mercenary's hands too: filled from the smith's goods]", h.Log);
     }
 
     [Fact]

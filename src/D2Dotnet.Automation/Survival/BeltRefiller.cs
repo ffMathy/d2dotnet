@@ -176,9 +176,10 @@ public sealed partial class BeltRefiller : IBeltRefill
             return 0;
 
         var kinds = new List<IReadOnlyList<Item>>();
+        var places = Places(inventory.Belt, layout);
         foreach (var type in layout.Distinct())
         {
-            var wanted = inventory.Belt.Rows * layout.Count(t => t == type) - inventory.Belt.Items.Count(i => InventoryRoom.FitsColumn(i, type));
+            var wanted = Math.Min(places[type], inventory.Belt.Rows * layout.Count(t => t == type) - inventory.Belt.Items.Count(i => InventoryRoom.FitsColumn(i, type)));
             kinds.Add([.. potions.Where(p => InventoryRoom.FitsColumn(p, type) && !kinds.Any(k => k.Contains(p))).Take(Math.Max(0, wanted))]);
         }
 
@@ -221,6 +222,25 @@ public sealed partial class BeltRefiller : IBeltRefill
         if (moved > 0)
             Log(_logger, $"Moved {moved} potions from the inventory to the belt.");
         return moved;
+    }
+
+    // How many potions of each kind the belt can take: what is free in its own columns, and the empty columns, each to the first kind of the
+    // layout that is short of one. (With an antidote in the third column, a fifth mana potion was clicked for the second mana column planned:
+    // a second with the inventory open for nothing, three Burning Dead Mages shooting; run3983 08:39:22, 24 December 2026.)
+    internal static IReadOnlyDictionary<PotionType, int> Places(Belt belt, IReadOnlyList<PotionType> layout)
+    {
+        var columns = Enumerable.Range(0, 4).Select(c => belt.Items.Where(i => i.Position.X % 4 == c).ToList()).ToList();
+        var empty = columns.Count(c => c.Count == 0);
+        var places = new Dictionary<PotionType, int>();
+        foreach (var kind in layout.GroupBy(t => t))
+        {
+            var own = columns.Where(c => c.Count > 0 && InventoryRoom.FitsColumn(c[0], kind.Key)).ToList();
+            var taken = Math.Clamp(kind.Count() - own.Count, 0, empty);
+            empty -= taken;
+            places[kind.Key] = own.Sum(c => belt.Rows - c.Count) + taken * belt.Rows;
+        }
+
+        return places;
     }
 
     // Kind by kind while all may go; one of each in turn where only a few may (else the first kind took them all, and the one

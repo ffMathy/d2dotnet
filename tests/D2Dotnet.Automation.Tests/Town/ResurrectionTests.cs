@@ -170,6 +170,22 @@ public sealed class ResurrectionTests : IDisposable
         Assert.Equal(back, town.Talks.Contains(MonsterId.Greiz));
     }
 
+    // (Ysmira's Guard, 103 seconds in the Sewers with nothing in their hands: left dead at two visits, so never armed; run3983 08:34:31, 24 December 2026.)
+    [Fact]
+    public void Who_fell_at_once_without_a_weapon_is_brought_back_to_be_given_one()
+    {
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true };
+        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var now = town.Clock.Time.GetUtcNow().UtcDateTime;
+        record.BroughtBack("Ayla", Difficulty.Normal, now.AddSeconds(-123));
+        record.Died("Ayla", Difficulty.Normal, now.AddSeconds(-20));
+        (town.Service.State.MercenaryDead, town.Service.State.DiedIn, town.Service.State.RightMercenaryKind) = (true, ActId.Act2, true);
+        Assert.False(town.Service.WorthBringingBack(60_000));
+        town.Disarm();
+        Assert.True(town.Service.WorthBringingBack(60_000));
+        Assert.False(town.Service.WorthBringingBack(100));
+    }
+
     // (Diablo's first round alone, with 38,844 gold: run3969 00:47:00, 24 December 2026.)
     [Fact]
     public async Task Who_fell_at_once_is_brought_back_in_a_new_game()
@@ -231,8 +247,12 @@ public sealed class ResurrectionTests : IDisposable
 
         public bool TheirGear
         {
-            init => _game.Inventory = _game.Inventory with { Items = [new Item { Id = new UnitId(50), Class = ItemId.Cap, Location = ItemLocation.Mercenary }] };
+            init => _game.Inventory = _game.Inventory with { Items = [new Item { Id = new UnitId(50), Class = ItemId.Cap, Location = ItemLocation.Mercenary },
+                new Item { Id = new UnitId(51), Class = ItemId.Spear, Info = new ItemInfo(ItemId.Spear, ItemKind.Weapon, "Spear", "", "", "", "", "", "weap", 1, 1, 0, 0), Location = ItemLocation.Mercenary }] };
         }
+
+        /// <summary>Their gear without a weapon in it.</summary>
+        public void Disarm() => _game.Inventory = _game.Inventory with { Items = [.. _game.Inventory.Items.Where(i => i.Class != ItemId.Spear)] };
 
         public List<MonsterId> Talks { get; } = [];
 

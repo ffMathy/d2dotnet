@@ -56,6 +56,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   comes off first and the new one wears it. A mercenary under two thirds of the character's level is swapped the same
   way, in Act 1 too. Which kind one is shows in their own skills the moment they are hired: not the one wanted, and the
   hireling's next is taken at once, up to four and while the gold lasts. One brought back in town is given what waited for them in the stash.
+  One with no weapon is bought the best the town's smith sells that they can use, for 1,000 gold or a third of the
+  character's, whichever is more; how briefly they lived without one is not held against bringing them back.
 - **A barrel or an urn in the way**, such as one behind a narrow door, is broken as soon as the character walks against it, also on
   the way up to a monster.
 - **A town the character passes through**, by a portal and a waypoint to the next quest, is a visit: healed, potions bought, the loot sold.
@@ -242,7 +244,8 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   attacks go on the left one, so Zeal burns with Holy Fire and every Blessed Hammer flies with Concentration's damage. On the way, with no
   monster near, Vigor is held instead, and they run faster.
 - **Out of mana, their weapon**: with no skill the character can pay for, a caster swings their staff or dagger at the monster, held
-  on it as a melee build's blows are. In Normal the character fights on so, and waits for their mana only past Normal, where a swing
+  on it as a melee build's blows are. A build that fights from afar with a bow or a crossbow in hand, and ammunition for it, shoots
+  that from their own range instead, on every difficulty. In Normal the character fights on so, and waits for their mana only past Normal, where a swing
   of theirs does too little; there the character waits only with nothing near. Among monsters with no mana potion left and a
   weapon that does not fight on (or a boss or a pack of three or more, which a caster does not walk up to and swing at), the character goes to
   town by portal for more, at most once a minute, and comes back through it with what the character killed still dead. Out of

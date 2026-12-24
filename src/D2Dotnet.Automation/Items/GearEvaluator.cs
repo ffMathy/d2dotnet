@@ -803,6 +803,15 @@ public sealed partial class GearEvaluator : IItemEvaluator
         return worn.Count == 0 || score > worn.Max() + 1;
     }
 
+    /// <summary>True when none of the items is a weapon the mercenary has in hand.</summary>
+    internal bool IsUnarmed(Monster mercenary, IEnumerable<Item> items) =>
+        !items.Any(i => i.Location == ItemLocation.Mercenary && MercenarySlotOf(i, mercenary.Class) == GearSlot.Weapon);
+
+    /// <summary>The weapons among the items the mercenary can use, the best first.</summary>
+    internal IReadOnlyList<Item> WeaponsFor(Monster mercenary, IEnumerable<Item> items) =>
+        [.. items.Where(i => MercenarySlotOf(i, mercenary.Class) == GearSlot.Weapon && IsMercenaryUpgrade(i, mercenary, []))
+            .OrderByDescending(i => MercenaryScore(i, mercenary) ?? 0)];
+
     /// <summary>
     /// True for a broken item worth repairing: not ethereal (the smith repairs none), and once repaired a clear upgrade over
     /// what is worn (8, as a runeword worth making).

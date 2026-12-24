@@ -50,12 +50,21 @@ public sealed class WeaponSkills
     /// </summary>
     public bool CanCast(SkillId skill)
     {
-        if (WeaponsFor(_data, skill).Count == 0)
-            return true;
+        return WeaponsFor(_data, skill).Count == 0 || CanCast(_data, skill, Worn());
+    }
+
+    /// <summary>True when the weapon the character wears now shoots on its own, with no skill: a bow or a crossbow with ammunition left.</summary>
+    internal bool Shoots() => Shoots(_data, Worn());
+
+    /// <summary>True when the weapon in hand among <paramref name="equipped"/> is a bow or a crossbow with ammunition left.</summary>
+    internal static bool Shoots(GameDatabase data, IReadOnlyList<Item> equipped) => AmmunitionWorn(data, equipped) is { } quiver && Left(quiver) > 0;
+
+    private IReadOnlyList<Item> Worn()
+    {
         var now = _time.GetUtcNow();
         if (_worn is null || now - _readAt > TimeSpan.FromSeconds(1))
             (_worn, _readAt) = (_equipped(), now);
-        return CanCast(_data, skill, _worn);
+        return _worn;
     }
 
     /// <summary>Forgets the worn items read (a weapon was just put on or taken off).</summary>
