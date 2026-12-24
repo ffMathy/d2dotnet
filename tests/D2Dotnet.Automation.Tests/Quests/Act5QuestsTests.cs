@@ -151,8 +151,8 @@ public sealed class Act5QuestsTests
             "Prison of Ice: Anya thawed with Malah's potion.", $"Prison of Ice: Anya is placed at {Anya}.",
             "Malah gave ScrollOfResistance.", "Anya gave Targe.",
         ], log.Lines);
-        // (What the game shows at once is not waited for: the waits end on it, no fixed time after.)
-        Assert.Equal(["PrisonOfIceQuest.Run"], bot.Clock.Waits);
+        // (A click Anya answered is waited for no longer: the quest log never moves there, run3975 01:46:18, 24 December 2026.)
+        Assert.Empty(bot.Clock.Waits);
         // (Not done while Malah's scroll is carried: the town's routine reads it.)
         Assert.False(quest.IsDone(Context));
         bot.SetItemsTo(bot.ReadItems().Where(i => i.Class != ItemId.ScrollOfResistance).ToList());

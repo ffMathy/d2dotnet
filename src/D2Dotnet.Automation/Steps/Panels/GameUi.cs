@@ -131,7 +131,8 @@ public sealed partial class GameUi
             return false;
         LoadCalibration();
 
-        await OpenPanelAsync(() => _reader.ReadMenus().Character, _keys().CharacterScreen, cancellationToken).ConfigureAwait(false);
+        if (!await OpenPanelAsync(() => _reader.ReadMenus().Character, _keys().CharacterScreen, cancellationToken).ConfigureAwait(false))
+            return false;
         var before = _player().BaseStats.GetValue(stat) ?? 0;
         var points = _player().GetStat(StatId.StatPoints) ?? 0;
         // (Until the points left have dropped too: the game raises the stat before it takes the point, and a loop that asked
@@ -160,7 +161,8 @@ public sealed partial class GameUi
         if (description is not { Page: >= 1 and <= 3, Row: >= 1 and <= 6, Column: >= 1 and <= 3 })
             throw new ArgumentException($"{skill} is not in a skill tree.", nameof(skill));
 
-        await OpenPanelAsync(() => _reader.ReadMenus().SkillTree, _keys().SkillTree, cancellationToken).ConfigureAwait(false);
+        if (!await OpenPanelAsync(() => _reader.ReadMenus().SkillTree, _keys().SkillTree, cancellationToken).ConfigureAwait(false))
+            return false;
         // The tab of the skill's page: the tabs run from page 3 to page 1 (the Sorceress's first tab is Cold Spells,
         // page 3 in skilldesc.txt; their last is Fire Spells, page 1). Clicking the open tab changes nothing.
         var tab = 3 - description.Page;
@@ -261,22 +263,26 @@ public sealed partial class GameUi
 
     private int LevelOf(SkillId skill) => _player().Skills.TryGetValue(skill, out var points) ? points.Level : -1;
 
-    private async Task OpenPanelAsync(Func<bool> isOpen, KeyBinding key, CancellationToken cancellationToken)
+    // False when it did not open: the points wait for the next quiet moment. (They stopped the bot, and the game was left for them: after the
+    // Ancients at run2835, run3935 and run3976 02:00:05, 24 December 2026, where the key is answered late, 2.2 s at run3832 and 4.4 s at
+    // run3786; over Malah's speech at run3785.)
+    private async Task<bool> OpenPanelAsync(Func<bool> isOpen, KeyBinding key, CancellationToken cancellationToken)
     {
         if (isOpen())
-            return;
+            return true;
         // (Until the panel's flag is up; the 2 s cap a game that missed the key.)
         if (!await NpcMenu.PressAsync(_reader, _input, _clock, () => _input.Press(key), isOpen, TimeSpan.FromSeconds(2), "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false))
         {
-            // (What else was open and what the character was doing, for its cause: run 2835 stopped so at 19:41 after the Ancients,
-            // with nothing to tell why.)
+            // (What else was open, the widgets shown and what the character was doing, for its cause.)
             var me = _player();
-            PanelNotOpen(_logger, key.ToString(), _reader.ReadMenus().ToString(), me.Mode.ToString(), me.Area.ToString());
-            throw new AutomationStoppedException("A panel did not open.");
+            PanelNotOpen(_logger, key.ToString(), _reader.ReadMenus().ToString(),
+                string.Join(", ", _reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name)), me.Mode.ToString(), me.Area.ToString());
+            return false;
         }
 
         // (Its flag is up a frame before its buttons take a click.)
         await _clock.DelayAsync(GameFrames.ClickTaken, "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     // Clicks a button and waits for done(); the first time, tries the scales and the points inside the button.
@@ -324,8 +330,8 @@ public sealed partial class GameUi
         () => Math.Min(_window.ClientArea().Width / _layout.ReferenceWidth, _window.ClientArea().Height / _layout.ReferenceHeight),
     ];
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "A panel did not open with {Key}: open {Menus}; their mode {Mode}, in {Area}.")]
-    private static partial void PanelNotOpen(ILogger logger, string key, string menus, string mode, string area);
+    [LoggerMessage(Level = LogLevel.Information, Message = "A panel did not open with {Key}: open {Menus}; shown {Widgets}; their mode {Mode}, in {Area}.")]
+    private static partial void PanelNotOpen(ILogger logger, string key, string menus, string widgets, string mode, string area);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Spent a stat point on {Stat} ({Value}).")]
     private static partial void LogStatSpent(ILogger logger, StatId stat, int value);

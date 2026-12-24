@@ -14,9 +14,16 @@ internal static class NpcMenu
     // How long the game takes to take the menu down is read from it; this caps a key it missed.
     private static readonly TimeSpan AtMost = TimeSpan.FromSeconds(1);
 
-    /// <summary>Shuts an NPC's open menu, waiting for it to go.</summary>
+    /// <summary>Shuts an NPC's open menu, waiting for it to go; a speech still running first, which takes the keys as the menu does.</summary>
+    // (Malah's speech ran on past the wait for it, and the character screen's key went unanswered: run3785 15:08:29, 22 December 2026.)
     public static async Task ShutAsync(GameReader reader, IGameInput input, IGameClock clock, CancellationToken cancellationToken)
     {
+        if (reader.IsNpcSpeaking())
+        {
+            input.PressKey(VirtualKeys.Escape);
+            await clock.UntilAsync(() => !reader.IsNpcSpeaking(), AtMost, "NpcMenu.Shut", cancellationToken).ConfigureAwait(false);
+        }
+
         if (!reader.IsNpcMenuUp())
             return;
         input.PressKey(VirtualKeys.Escape);

@@ -59,9 +59,10 @@ public sealed class PrisonOfIce : QuestActivity
                 q.Log("Prison of Ice: to Anya in the Frozen River.");
                 await GoToAnya(q, cancellationToken: cancellationToken).ConfigureAwait(false);
                 var seen = bot.QuestState(Quest);
-                await bot.UseObjectAsync(ObjectId.FrozenAnya, cancellationToken: cancellationToken).ConfigureAwait(false);
-                // (Until the quest log moves on, Anya seen; 3 s, the fixed wait it was, caps it.)
-                await clock.UntilAsync(() => bot.QuestState(Quest) != seen, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
+                // (A click Anya answered is all of it: the quest log does not move there, and seven characters of seven stood the whole 3 s
+                // beside them, the last at run3975 01:46:18, 24 December 2026. Unanswered: until the log moves on, 3 s at most.)
+                if (!await bot.UseObjectAsync(ObjectId.FrozenAnya, cancellationToken: cancellationToken).ConfigureAwait(false))
+                    await clock.UntilAsync(() => bot.QuestState(Quest) != seen, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
                 await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
                 await bot.Rewards.TakeFromAsync(MonsterId.Malah, ItemId.MalahsPotion, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (!bot.HasItem(ItemId.MalahsPotion))
