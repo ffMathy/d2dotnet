@@ -97,7 +97,12 @@ public sealed class RunewordsMadeTests
 
         var lying = Made("Spirit", "lsd", 4, GemSlot.Weapon) with { Location = ItemLocation.Stash };
         var target = Planner(Character(characterClass, 41, 50), runes, lying).Planner.CountessTarget(Difficulty.Nightmare, 30);
-        Assert.False(target is { Plan: { ForMercenary: false, Runeword.Name: "Spirit" } });
+        Assert.False(target is { Plan.ForMercenary: false } && target.Plan.Base.Info!.Type == "swor");
+
+        // Nor for another weapon, Honor, whose runes are all there but the Amn too.
+        ItemId[] more = [.. runes, ItemId.ElRune, ItemId.IthRune, ItemId.TirRune, ItemId.SolRune];
+        target = Planner(Character(characterClass, 41, 50), more, lying).Planner.CountessTarget(Difficulty.Nightmare, 30);
+        Assert.False(target is { Plan: { ForMercenary: false, Runeword.Name: "Honor" or "Spirit" } });
     }
 
     [GoldenFact]

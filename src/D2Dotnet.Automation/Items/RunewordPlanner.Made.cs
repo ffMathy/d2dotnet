@@ -44,11 +44,14 @@ public sealed partial class RunewordPlanner
         && Math.Max(0, GearEvaluator.RequiredStrength(item) - (player.GetStat(StatId.Strength) ?? 0))
             + Math.Max(0, GearEvaluator.RequiredDexterity(item) - (player.GetStat(StatId.Dexterity) ?? 0)) <= GearEvaluator.PointsToCome(player, OutfitPlanner.LevelsAhead);
 
-    // Whether the runeword already lies made for the same place, to be worn in a few levels: no runs for a second one until then.
+    // Whether a runeword already lies made for the same place, to be worn in a few levels: the same one, or one that itself is clearly
+    // better than what is worn. No runs for another until it is worn and the next is weighed against it.
     // (Spirit made in a Long Sword, 7 points of Dexterity short, and off to the Countess six minutes later for an Amn and a second
-    // Spirit in a Broad Sword; run4024 20:19:30 and 20:25:09, 24 December 2026.)
-    private bool WaitsReady(RunewordPlan plan, Worn worn) =>
-        worn.Soon.Any(m => m.Runeword == plan.Runeword && m.Slot == _gear.SlotOf(plan.Base) && (!m.TwoHanded || _gear.TakesBoth(worn.Player, plan.Base)));
+    // Spirit in a Broad Sword; run4024 20:19:30 and 20:25:09. With that one ruled out, for Honor in a War Scepter: run4025 20:33:35,
+    // 24 December 2026.)
+    private bool WaitsReady(RunewordPlan plan, Worn worn, double minGain) =>
+        worn.Soon.Any(i => _gear.SlotOf(i) == _gear.SlotOf(plan.Base) && (!_gear.TakesBoth(worn.Player, i) || _gear.TakesBoth(worn.Player, plan.Base))
+            && (_data.RunewordCatalog.MadeIn(i) == plan.Runeword || _gear.Gain(i, worn.Player, worn.Equipped) >= minGain));
 
     private void LogNotWorthTheRuns(CountessRunewordPlan target)
     {

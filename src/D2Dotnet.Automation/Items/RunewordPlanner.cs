@@ -279,8 +279,8 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
 
         public IReadOnlyList<MadeRuneword> OfMercenary { get; init; } = [];
 
-        // Those of the character's that lie ready and can be worn within a few levels.
-        public IReadOnlyList<MadeRuneword> Soon { get; init; } = [];
+        // The runewords of the character's that lie ready and can be worn within a few levels.
+        public IReadOnlyList<Item> Soon { get; init; } = [];
 
         // What gives their Strength and Dexterity: what the character wears, and their charms.
         public IReadOnlyList<Item> Gives { get; init; } = [];
@@ -316,7 +316,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         return new Worn(player, equipped, mercenary, wears, hands)
         {
             Character = MadeFor(inventory.Items.Where(i => i.Location == ItemLocation.Equipped || (LiesReady(i) && _gear.CanWear(player, i, gives))), _gear.SlotOf, i => _gear.TakesBoth(player, i)),
-            Soon = MadeFor(inventory.Items.Where(i => LiesReady(i) && WornSoon(player, i)), _gear.SlotOf, i => _gear.TakesBoth(player, i)),
+            Soon = [.. inventory.Items.Where(i => i.IsRuneword && !KeepPolicy.IsBroken(i) && LiesReady(i) && WornSoon(player, i))],
             Gives = gives,
             OfMercenary = mercenary is null ? [] : MadeFor(wears.Concat(inventory.Items.Where(i => LiesReady(i) && GearEvaluator.MercenaryCanWear(mercenary, i))),
                 i => _gear.MercenarySlotOf(i, mercenary.Class), i => i.Info?.IsTwoHanded == true),
@@ -506,7 +506,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
             var plan = _data.Items.Where(i => i.Type.Length > 0 && i.MaxSockets >= runeword.Runes.Count && i.RequiredLevel <= level && !i.IsQuest)
                 .Select(i => Planned(i, runeword.Runes.Count))
                 .Where(b => Fits(runeword, b)).Select(b => BestFor(b, withThem, worn)).OfType<RunewordPlan>().Where(p => p.Runeword == runeword).MaxBy(p => p.Gain);
-            if (plan is null || plan.Gain < minGain || !plan.ForMercenary && WaitsReady(plan, worn))
+            if (plan is null || plan.Gain < minGain || !plan.ForMercenary && WaitsReady(plan, worn, minGain))
                 continue;
             var target = new CountessRunewordPlan(plan, missing, runs);
             if (target.GainPerHour < WorthAnHour)
