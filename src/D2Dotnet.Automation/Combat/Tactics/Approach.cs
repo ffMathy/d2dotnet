@@ -122,8 +122,13 @@ public sealed class Approach : IFightTactic
             // (A fifth of a second of it at the most for one who swings: they are to meet anyway, sooner with both walking, and one that circles never
             // comes. A Ghost was let come 41 times in four seconds and given up without a swing, a Devilkin the same, run3945 19:40:03 and 19:40:18,
             // 23 December 2026; at a second of it, 12.6 s of one tomb were stood waiting, up to 1.8 s at a time, run3955 21:43-21:44.)
-            if (Clock is not null && Motion?.ComesCloser(monster, player.Position) == true
-                && !(session.LetComeFrames >= GameFrames.PerSecond / 5 && Profiles?.For(player).Style.FightsFromAfar == false))
+            // (Nor towards one that stands behind a pack running at them: 33 steps clear of six cursing, shooting monsters after a hop, the
+            // character went back 24 of them for the Oblivion Knight behind, met the six half way and lost 77 a second; run4001
+            // 13:10:53-13:10:55, 24 December 2026.)
+            var pack = PackComing(player, monster, session);
+            if (Clock is not null && (Motion?.ComesCloser(monster, player.Position) == true
+                    && !(session.LetComeFrames >= GameFrames.PerSecond / 5 && Profiles?.For(player).Style.FightsFromAfar == false)
+                || pack && session.LetComeFrames < PackLetCome && !_monsters.Enemies(player.Position, castRange).Any()))
             {
                 session.LetComeFrames++;
                 await Steps.MarkAsync($"letting {session.Said} come into range", cancellationToken).ConfigureAwait(false);
@@ -139,7 +144,7 @@ public sealed class Approach : IFightTactic
             // off, and they walked after a Dark Shaman that kept away, 12 s and one kill, while the pack about them killed theirs
             // mercenary and drove them out of the Catacombs at 59%, run3667 21:48:48-21:49:00, 19 December 2026.)
             if (AnotherTarget.Instead(_monsters, Blacklist, player, monster, grid, castRange,
-                    AnotherTarget.RankOutOfReach(session.KillFirst, player, Profiles, _movement), Selector) is { } inRange)
+                    pack ? 0 : AnotherTarget.RankOutOfReach(session.KillFirst, player, Profiles, _movement), Selector) is { } inRange)
             {
                 Log($"Not closer to {name} ({player.Position.DistanceTo(monster.Position):F0} away): {inRange.Class} is in range, {player.Position.DistanceTo(inRange.Position):F0} off; that one first.");
                 session.Another = inRange;
@@ -224,6 +229,14 @@ public sealed class Approach : IFightTactic
 
         return TacticResult.Pass;
     }
+
+    // How many of the game's frames a pack is let come in one fight at the most: what one 45 off runs in, at a Doom Knight's pace.
+    private const int PackLetCome = 5 * GameFrames.PerSecond;
+
+    // Whether two or more others run at one who fights from afar, the target being none that raises others (what it raises never ends).
+    private bool PackComing(MainPlayer player, Monster target, FightSession session) =>
+        Motion is { } motion && session.KillFirst <= 1 && Profiles?.For(player).Style.FightsFromAfar == true
+        && _monsters.Enemies(player.Position, 45).Count(m => m.Id != target.Id && motion.ComesCloser(m, player.Position)) >= 2;
 
     // Half a boss's body, in subtiles: monstats2's SizeX is 3 for the act bosses. None for the others: with one of them at the edge of
     // their range, another that is well in it goes first.

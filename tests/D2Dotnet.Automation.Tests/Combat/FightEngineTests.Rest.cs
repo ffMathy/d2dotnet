@@ -523,6 +523,28 @@ public sealed partial class FightEngineTests
         Assert.Single(f.Fight.Walks);
     }
 
+    // (24 steps back towards an Oblivion Knight, into the six that ran ahead of it: run4001 13:10:53-13:10:55, 24 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_pack_on_its_way_is_let_come_by_one_who_casts_from_afar_not_walked_into(bool running)
+    {
+        var f = new Fixture();
+        var motion = new MonsterMotionTracker(f.Clock.Time);
+        var caster = new CharacterProfileProvider([CharacterProfileProvider.Default.For(f.Roles.Heart.Player())]);
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Motion = motion, Clock = f.Clock, Profiles = caster };
+        var target = Foe(1, new Point(136, 100));
+        Monster[] At(int x) => [target, Foe(2, new Point(x, 98)), Foe(3, new Point(x, 102))];
+        motion.Read(At(running ? 134 : 130));
+        f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(600));
+        f.World.Monsters.AddRange(At(130));
+        motion.Read(At(130));
+        var context = f.Context(target);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        Assert.Equal(running ? 1 : 0, context.Session.LetComeFrames);
+        Assert.Equal(running ? 0 : 1, f.Fight.Walks.Count);
+    }
+
     // (run3945 19:40:18, 23 December 2026: a Ghost let come 41 times in four seconds and given up without a swing.)
     [Fact]
     public async Task One_who_swings_lets_a_target_come_for_a_moment_and_then_walks_to_it()

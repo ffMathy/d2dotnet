@@ -139,6 +139,8 @@ when the monsters are no danger to the character.
   the character comes that close to cast it, while a Fire Ball or a Meteor reaches across the screen. The character walks closer for their best
   skill only when none of their others reaches from where the character stands: with a boss coming at their 20 steps away the character throws Fire
   Balls, not a walk to them for a Frozen Orb, as long as what reaches does at least half as much to them.
+- **A pack that comes is let come**: with two or more running at a character who fights from range, the character stands and lets them
+  come into range instead of walking on to one behind them.
 - **What is in range first**: the character never walks towards a monster out of range while another the character can hurt is in range with a
   clear line: that one is fought first. For a character who swings, "in range" is a step or two away, not only the
   weapon's reach, when it is nearer than the one they were walking to. One who raises the dead, lays curses, heals the others or spreads an
