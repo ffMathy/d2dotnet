@@ -1,6 +1,7 @@
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -150,6 +151,15 @@ public sealed class PlainBossTactic : IBossTactic
     /// <summary>Why the character goes to town for a mercenary lost to the boss's guards (<c>MercenaryService.BringBackBeforeBoss</c>); null: never.</summary>
     public Func<string?>? BringBack { get => _rounds.BringBack; init => _rounds.BringBack = value; }
 
+    /// <summary>
+    /// Where a character who fights from afar can shoot the boss from, a hop away and clear of its pack (<see cref="RaiserReach.Landing(MainPlayer, Monster, Maps.MapGrid)"/>):
+    /// hopped to instead of walking up to the boss. Null, or null for it: walked up to.
+    /// </summary>
+    public Func<MainPlayer, Monster, Point?>? ShotSpot { get => _rounds.ShotSpot; init => _rounds.ShotSpot = value; }
+
+    /// <summary>What the hop to <see cref="ShotSpot"/> is made with (null: none is made).</summary>
+    public IMovement? Movement { get => _rounds.Movement; init => _rounds.Movement = value; }
+
     private readonly BossRounds _rounds;
 
     /// <summary>The plain fight of a boss.</summary>
@@ -209,6 +219,15 @@ public sealed class PortalFirstBossTactic : IBossTactic
 
     /// <summary>Why the character goes to town for a mercenary lost to the boss's guards (<c>MercenaryService.BringBackBeforeBoss</c>); null: never.</summary>
     public Func<string?>? BringBack { get => _rounds.BringBack; init => _rounds.BringBack = value; }
+
+    /// <summary>
+    /// Where a character who fights from afar can shoot the boss from, a hop away and clear of its pack (<see cref="RaiserReach.Landing(MainPlayer, Monster, Maps.MapGrid)"/>):
+    /// hopped to instead of walking up to the boss. Null, or null for it: walked up to.
+    /// </summary>
+    public Func<MainPlayer, Monster, Point?>? ShotSpot { get => _rounds.ShotSpot; init => _rounds.ShotSpot = value; }
+
+    /// <summary>What the hop to <see cref="ShotSpot"/> is made with (null: none is made).</summary>
+    public IMovement? Movement { get => _rounds.Movement; init => _rounds.Movement = value; }
 
     private readonly BossRounds _rounds;
     private readonly ITownPortalHere _portals;
@@ -281,6 +300,10 @@ internal sealed class BossRounds
 
     internal Func<string?>? BringBack { get; set; }
 
+    internal Func<MainPlayer, Monster, Point?>? ShotSpot { get; set; }
+
+    internal IMovement? Movement { get; set; }
+
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
@@ -349,6 +372,8 @@ internal sealed class BossRounds
         Point? lastSeen = null;
         var waits = 0;
         var crowdFights = 0;
+        // (Not looked for again once a hop to one did not go: walked then.)
+        var hops = Movement is not null && ShotSpot is not null;
         // (Rounds that take life off the boss are never the last: a hop out of the pack ends one, and Lord De Seis was left at 67 % of theirs, their
         // seal open, for the next seal's boss with no healing potion left, out of the game 8 s on; run4028 21:59:10, 24 December 2026.)
         var lowest = 100;
@@ -444,8 +469,23 @@ internal sealed class BossRounds
                             continue;
                     }
 
+                    // One who fights from afar hops to where the boss can be shot from, clear of its pack, not up to the boss itself.
+                    // (Lord De Seis 36 off, nine Doom Knights no fire hurts beside them: teleported onto the spot they stood on, the mercenary dead 2 s
+                    // later and the character at 36 % after two casts, which had taken a quarter of the boss's life; run4031 22:14:32-38,
+                    // 24 December 2026.)
+                    // (Not with guards the character can hurt: those are fought first, from as far off as they are reached.)
+                    if (hops && Guards(found, PlainBossTactic.Coming).Count == 0 && ShotSpot!(_player.Player(), found) is { } spotForIt)
+                    {
+                        await _steps.MarkAsync($"hopping to where the character can shoot {name}, clear of the others", cancellationToken).ConfigureAwait(false);
+                        hops = await Movement!.MoveAsync(new MoveRequest(spotForIt) { CastTo = spotForIt, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
+                        if (hops)
+                            Log($"Hopped to {spotForIt} for a shot at {name}, clear of the others: {spotForIt.DistanceTo(found.Position):F0} from it.");
+                        continue;
+                    }
+
                     // (Nor any nearer once their guards are in reach: they come to them, the character never hops in among them.)
-                    await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), found.Position, 20, Fight: true, Until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && (_player.Player().Position.DistanceTo(b.Position) <= 20 || Guards(b).Count > 0), What: name), cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), found.Position, 20, Fight: true, Until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && (_player.Player().Position.DistanceTo(b.Position) <= 20 || Guards(b).Count > 0
+                        || hops && Guards(b, PlainBossTactic.Coming).Count == 0 && ShotSpot!(_player.Player(), b) is not null), What: name), cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 

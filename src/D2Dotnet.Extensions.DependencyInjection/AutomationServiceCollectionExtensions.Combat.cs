@@ -44,6 +44,10 @@ public static partial class AutomationServiceCollectionExtensions
         };
     }
 
+    // Where a build that fights from afar shoots a boss from, clear of its pack.
+    private static Func<MainPlayer, Monster, Point?> ShotSpotOf(IServiceProvider sp) => (player, boss) =>
+        ForCombatKinds.RangedKinds.Contains(sp.Get<ICharacterProfileProvider>().For(player).Style.Kind) ? sp.Get<RaiserReach>().Landing(player, boss, sp.Get<IPlayerGrid>().GridHere()) : null;
+
     private static Func<MainPlayer, double> HealingOf(IServiceProvider sp)
     {
         var (reader, effects) = (sp.Get<GameReader>(), new PotionEffects(sp.Get<GameDatabase>()));
@@ -228,10 +232,10 @@ public static partial class AutomationServiceCollectionExtensions
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Blacklist = sp.Get<TargetBlacklist>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss() },
+                { Blacklist = sp.Get<TargetBlacklist>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>() },
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<IGameClock>(), sp.Log<PlainBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Blacklist = sp.Get<TargetBlacklist>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss() },
+                { Blacklist = sp.Get<TargetBlacklist>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>() },
         ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>())
         {
             Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>(),

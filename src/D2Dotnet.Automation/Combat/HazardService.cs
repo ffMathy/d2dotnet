@@ -331,8 +331,16 @@ public sealed partial class HazardService
                 p => Casts?.Reaches(player.Position, p) != false && fire.All(f => p.DistanceTo(f) >= 5) && hazards.All(h => h.Sight <= 0 || p.DistanceTo(h.At) > h.Sight))
             : null;
 
-    private bool InThePack(MainPlayer player) => Monsters?.Enemies(player.Position, OutOfThePack.Close).Count() >= OutOfThePack.Pack
-        && _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true));
+    // About them by the end of the hop's cast and one more, not only as it begins. (Ten Venom Lords of the Infector's, extra fast, ran up as the character
+    // stepped 5 out of a flame: two hops broken off by their blows, 91 % to 42 % in 2 s; run4031 22:18:52, 24 December 2026.)
+    private bool InThePack(MainPlayer player)
+    {
+        if (Monsters is not { } monsters)
+            return false;
+        var casts = 2 * player.CastingFrames / 25.0;
+        return monsters.Enemies(player.Position, 45).Count(m => m.Position.DistanceTo(player.Position) - monsters.Comes(m, casts) <= OutOfThePack.Close) >= OutOfThePack.Pack
+            && _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true));
+    }
 
     /// <summary>
     /// Where a hop aimed at <paramref name="to"/> lands instead when that is dangerous ground: the nearest walkable spot within

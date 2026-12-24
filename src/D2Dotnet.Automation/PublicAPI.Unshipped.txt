@@ -1,4 +1,12 @@
 #nullable enable
+D2Dotnet.Automation.Combat.PlainBossTactic.Movement.get -> D2Dotnet.Automation.Movement.IMovement?
+D2Dotnet.Automation.Combat.PlainBossTactic.Movement.init -> void
+D2Dotnet.Automation.Combat.PlainBossTactic.ShotSpot.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, D2Dotnet.Point?>?
+D2Dotnet.Automation.Combat.PlainBossTactic.ShotSpot.init -> void
+D2Dotnet.Automation.Combat.PortalFirstBossTactic.Movement.get -> D2Dotnet.Automation.Movement.IMovement?
+D2Dotnet.Automation.Combat.PortalFirstBossTactic.Movement.init -> void
+D2Dotnet.Automation.Combat.PortalFirstBossTactic.ShotSpot.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, D2Dotnet.Point?>?
+D2Dotnet.Automation.Combat.PortalFirstBossTactic.ShotSpot.init -> void
 D2Dotnet.Automation.Movement.DefaultMovement.Fled.get -> System.Action?
 D2Dotnet.Automation.Movement.DefaultMovement.Fled.init -> void
 D2Dotnet.Automation.Combat.Kite.Teleport.get -> D2Dotnet.Automation.Movement.TeleportOptions!
