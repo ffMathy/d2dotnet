@@ -30,6 +30,14 @@ public sealed class ActivityPreparationTests
 {
     private static readonly string[] EveryTry = ["heal below 90", "points", "bind"];
 
+    // (8,800 gold spent in Harrogath on what costs half of it a town before; run4009 15:10:07-24, 24 December 2026.)
+    [Theory]
+    [InlineData(2.0, true, AreaId.PandemoniumFortress)]
+    [InlineData(1.0, true, AreaId.Harrogath)] // the siege lifted
+    [InlineData(2.0, false, AreaId.Harrogath)] // nowhere else to go
+    public void The_chores_before_a_quest_are_done_in_its_town_or_the_last_one_that_asks_less(double malah, bool beenElsewhere, AreaId town) =>
+        Assert.Equal(town, ActivityPreparation.ChoresTown(ActId.Act5, _ => beenElsewhere, npc => npc == MonsterId.Malah ? malah : 1));
+
     // With a town visit to come, the character is healed after it: its shop trip talks to the healer anyway (run2737).
     private static readonly string[] BeforeVisit = ["points", "bind"];
 

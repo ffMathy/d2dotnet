@@ -378,9 +378,13 @@ public sealed partial class VendorPanel
     private const int NoPriceMatters = 5_000;
 
     // The most goods cost whose price the game takes from its item table, not from the goods' own stats: potions and scrolls,
-    // at their table cost (a vendor may ask less, never more). Null for the rest, whose price is read.
+    // at their table cost, for a vendor npc.txt has no row of. Null for the rest, whose price is read.
     private static int? MostItCosts(Item goods) =>
         (goods.IsPotion || goods.IsAntidotePotion || goods.IsThawingPotion || goods.IsType(ItemTypeCode.Scroll)) && goods.Info is { Cost: > 0 } kind ? kind.Cost : null;
+
+    /// <summary>What the open shop asks for one of a kind it has; null: none there, or no price known without reading it.</summary>
+    internal int? AsksFor(ItemId item) =>
+        _reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is { } goods ? WorkedOutPrice(goods) ?? MostItCosts(goods) : null;
 
     /// <summary>From how many on one click that fills is worth looking at the price first.</summary>
     public const int FillFrom = 3;
@@ -414,7 +418,8 @@ public sealed partial class VendorPanel
             // Healing Potion of cost 500): that answers whether the fill is affordable, with no tooltip. (Run 3554, Jamella: the
             // tooltip of the Super Healing Potion at 9,9 read empty twice, a text of length 37 starting with a nul; no fill and
             // no healing potion bought, and the character went to the Hellforge with none in their belt.)
-            var price = MostItCosts(goods) is { } most ? ((long)most * fills <= Purse() - keepGold ? 0 : -1)
+            // (What this vendor asks, first: Malah asks double until the siege is lifted.)
+            var price = (WorkedOutPrice(goods) ?? MostItCosts(goods)) is { } most ? ((long)most * fills <= Purse() - keepGold ? 0 : -1)
                 : (long)NoPriceMatters * fills <= Purse() - keepGold ? 0 : await PriceOfAsync(goods, cancellationToken).ConfigureAwait(false) ?? -1;
             if (price >= 0 && (long)price * fills <= Purse() - keepGold)
             {

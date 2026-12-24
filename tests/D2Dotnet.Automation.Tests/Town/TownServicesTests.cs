@@ -108,10 +108,11 @@ public sealed class TownServicesTests
     }
 
     [Theory]
-    [InlineData(3200, 16, false)] // potions first
-    [InlineData(4800, 16, true)]
-    public void A_whole_tome_of_scrolls_takes_a_third_of_the_gold_at_most(int gold, int scrolls, bool filled) =>
-        Assert.Equal(filled, ShopService.FillsTome(gold, scrolls));
+    [InlineData(3200, 16, 100, false)] // potions first
+    [InlineData(4800, 16, 100, true)]
+    [InlineData(8700, 16, 200, false)] // Harrogath, its siege not lifted; run4009 15:10:07
+    public void A_whole_tome_of_scrolls_takes_a_third_of_the_gold_at_most(int gold, int scrolls, int price, bool filled) =>
+        Assert.Equal(filled, ShopService.FillsTome(gold, scrolls, price));
 
     [Theory]
     // Room for all: every spare kept.

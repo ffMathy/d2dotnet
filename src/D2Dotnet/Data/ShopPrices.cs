@@ -93,8 +93,7 @@ public sealed class ShopPrices
         cost = Scale(cost, seller.SellMultiply);
         foreach (var (flag, multiply) in seller.QuestSellMultiplies)
         {
-            if (QuestOfFlag(flag) is { } quest && quests.TryGetValue(quest, out var status)
-                && (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending)) != 0)
+            if (IsRewarded(flag, quests))
                 cost = Scale(cost, multiply);
         }
 
@@ -103,6 +102,23 @@ public sealed class ShopPrices
         cost -= cost * Math.Min(99, Math.Max(0, reducedPricesPercent)) / 100;
         return (int)Math.Clamp(cost, 1, int.MaxValue);
     }
+
+    /// <summary>
+    /// What <paramref name="vendor"/> asks against the item table's cost: 1 for most, 2 in Harrogath until its siege is lifted,
+    /// a tenth less where a quest's reward lowered it; null for a vendor npc.txt has no row of.
+    /// </summary>
+    /// <param name="vendor">The vendor.</param>
+    /// <param name="quests">Their quests' state.</param>
+    public double? Asks(MonsterId vendor, IReadOnlyDictionary<QuestId, QuestStatus> quests)
+    {
+        ArgumentNullException.ThrowIfNull(quests);
+        if (_data.Monsters.Find(vendor)?.Code is not { Length: > 0 } code || !_vendors.Value.TryGetValue(code, out var seller))
+            return null;
+        return seller.QuestSellMultiplies.Where(q => IsRewarded(q.Flag, quests)).Aggregate(seller.SellMultiply / 1024.0, (asks, q) => asks * q.Multiply / 1024);
+    }
+
+    private static bool IsRewarded(int flag, IReadOnlyDictionary<QuestId, QuestStatus> quests) =>
+        QuestOfFlag(flag) is { } quest && quests.TryGetValue(quest, out var status) && (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending)) != 0;
 
     // A price times a multiplier over 1024, as the game takes it: a big one divided first, so it does not overflow.
     private static long Scale(long cost, int multiply) => cost > 65535 && multiply != 0 ? multiply * (cost / 1024) : cost * multiply / 1024;

@@ -17,6 +17,7 @@ using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
@@ -165,7 +166,20 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
         if (activity is not IQuestActivity quest || quest.Quest.Act() is var act && act <= _roles.Act.Act.Act
             || !_roles.Waypoints.HasBeenInAct(act, _roles.Act.Act.Act))
             return null;
-        return _roles.Reader.Database.Levels.FirstOrDefault(l => l.Act == act && l.Id.IsTown())?.Id;
+        var quests = _roles.Reader.ReadQuests();
+        return ChoresTown(act, a => _roles.Waypoints.HasBeenInAct(a, _roles.Act.Act.Act), npc => _roles.Reader.Database.ShopPrices.Asks(npc, quests) ?? 1);
+    }
+
+    /// <summary>
+    /// Where the chores before a quest of <paramref name="act"/> are done: in its town, or, while the shops there ask more than
+    /// the usual price, in the last town before it that the character has been in and whose shops do not.
+    /// </summary>
+    // (Harrogath asks double until its siege is lifted (npc.txt): 8,800 gold went there on sixteen portals and twenty potions worth half of it,
+    // and the character went off to farm for the sword they had come home with the gold for; run4009 15:10:07-24, 24 December 2026.)
+    internal static AreaId? ChoresTown(ActId act, Func<ActId, bool> beenIn, Func<MonsterId, double> asks)
+    {
+        var towns = TownNpcs.All.Where(t => t.Act == act || t.Act < act && beenIn(t.Act)).OrderByDescending(t => t.Act).ToList();
+        return (towns.FirstOrDefault(t => asks(t.Potions) <= 1) ?? towns.FirstOrDefault())?.Town;
     }
 
     // A Book of Skill (Radament's) carried: read (a right click in the inventory), for its skill point.
@@ -359,8 +373,11 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
             // needs. (A new game put Sereth in the Rogue Encampment on their way to Diablo: Akara sells Minor potions only
             // (misc.txt: Greater ones from Jamella and Malah), their six mana potions were gone two minutes into the River
             // of Flame, and the character fought on at 0 mana; run3766, 21 December 2026.)
-            Log($"The town chores in {ahead}, where the quest is, not in {Town}: its shops have what that act needs.");
-            await _roles.Bus.InvokeAsync(new Navigation.TravelTo(ahead), cancellationToken).ConfigureAwait(false);
+            // (The act's own shops, or those of the act before it where they ask less.)
+            Log(ahead == Town ? $"The town chores here in {Town}: the shops where the quest is ask more."
+                : $"The town chores in {ahead}, not in {Town}: its shops have what the quest's act needs.");
+            if (ahead != Town)
+                await _roles.Bus.InvokeAsync(new Navigation.TravelTo(ahead), cancellationToken).ConfigureAwait(false);
         }
 
         if (Player().Area == Town && !choresDone)

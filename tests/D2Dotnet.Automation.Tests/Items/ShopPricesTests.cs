@@ -23,6 +23,16 @@ public sealed class ShopPricesTests
         Assert.Equal(price, Data.ShopPrices.Price(potion, MonsterId.Fara, quests));
     }
 
+    // (Malah's shop, 24 December 2026: sixteen portals for 3,200 gold with the siege not lifted.)
+    [GoldenFact]
+    public void Harrogath_asks_double_until_its_siege_is_lifted()
+    {
+        var lifted = new Dictionary<QuestId, QuestStatus> { [QuestId.Act5SiegeOnHarrogath] = QuestStatus.RewardGranted };
+        Assert.Equal(2, Data.ShopPrices.Asks(MonsterId.Malah, new Dictionary<QuestId, QuestStatus>()));
+        Assert.Equal(1, Data.ShopPrices.Asks(MonsterId.Malah, lifted));
+        Assert.Equal(1, Data.ShopPrices.Asks(MonsterId.Jamella, lifted));
+    }
+
     [GoldenFact]
     public void A_superior_or_magic_piece_costs_more_than_its_plain_base_and_armour_goes_by_its_defence()
     {
