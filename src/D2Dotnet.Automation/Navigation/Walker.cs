@@ -169,6 +169,9 @@ public sealed partial class Walker : IWalker
     /// <summary>Leap, taken on the way where leaping is quicker than walking (null: always walked).</summary>
     public LeapMobility? Leap { get; init; }
 
+    /// <summary>What cannot be hurt where a trip ends led off it before the last hop (null: landed among).</summary>
+    public Lazy<Combat.LeadOff>? LeadOff { get; init; }
+
     /// <summary>The walk in progress (the innermost, when one is made inside another); null when the character is not walking.</summary>
     public WalkSession? Current { get; private set; }
 
@@ -358,6 +361,7 @@ public sealed partial class Walker : IWalker
         // their bolts): three, then the hop is taken all the same.
         var packsAhead = 0;
         var roundPacks = 0;
+        var ledOff = false;
         var looksIn = 0;
         var refusal = ""; // (why the character went on foot last, though the character travels by hops)
         var lastPack = (Landing: default(Point), Count: int.MaxValue);
@@ -591,6 +595,20 @@ public sealed partial class Walker : IWalker
                 CastBlinkMobility? blink = null;
                 if (TeleportTravel(Player()) && (blink = Hopper()).CanCrossHiddenWalls && path.Count > 8 && NextTeleport(grid, session) is { } landing)
                 {
+                    // Where the trip ends among a crowd none of their attacks hurts: no pack to fight from here nor to look in on, so led off it
+                    // first, once a trip. (Sixteen Doom Knights round De Seis's seal, "0 within 12 of the landing" that could be hurt: landed among
+                    // them, out of the game at 63 % within two seconds; run4039 23:20:43, 24 December 2026.)
+                    if (fight && !ledOff && arriveWithin < 15 && LeadOff is { } lead && TripEnds(landing, target, TeleportHop)
+                        && Enemies(target, PackWithin(tripEnds: true)).Count(m => !InTheWall(m) && _monsters.IsImmune(Player(), m)) >= Combat.LeadOff.AtLeast)
+                    {
+                        ledOff = true;
+                        if (await lead.Value.OffAsync(target, session.What, cancellationToken).ConfigureAwait(false))
+                        {
+                            hopper?.NotePart("a crowd led off", stop: true);
+                            continue;
+                        }
+                    }
+
                     // Up to a monster the character comes to fight (arrived within 15 or more of it): short of it, never onto it, the
                     // hop that would land within half of that. (Twice in a night the last hop put them at Izual's feet, and
                     // their blows and cold kept every cast of theirs from going off: out at 37% and at 32% within 3 s.)

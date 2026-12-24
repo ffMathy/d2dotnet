@@ -31,8 +31,11 @@ public sealed class LeadOff
     // How clear of them all a landing is, on the way out and on the way back.
     private const int ClearOut = 13, ClearBack = 8;
 
+    // How near them the character shows themselves when none comes: in sight of them, and clear of them all.
+    private const int InSight = 14;
+
     // The hops out and back at the most, and where the way back is over.
-    private const int MostOut = 4, MostBack = 5, There = 6;
+    private const int MostOut = 5, MostBack = 5, There = 6;
 
     // A cap on the wait for them at each stop: those that have not come by then do not follow.
     private static readonly TimeSpan Follow = TimeSpan.FromSeconds(2.5);
@@ -77,7 +80,7 @@ public sealed class LeadOff
 
     /// <summary>
     /// Leads what stands within <see cref="ThreatTracker.OncomingRange"/> of <paramref name="spot"/> off it and comes back; false when there is too little to lead,
-    /// or the character has no hop.
+    /// the character has no hop, or none of them comes after.
     /// </summary>
     /// <param name="spot">The spot to be cleared.</param>
     /// <param name="what">What is there, for the panel and the log.</param>
@@ -88,30 +91,44 @@ public sealed class LeadOff
         var before = About(spot);
         if (before < AtLeast || !_movement.Can(MobilityKind.Blink, new MoveContext(me, Fleeing: true)))
             return false;
-        var (started, hops, farthest) = (_clock.Time.GetTimestamp(), 0, 0.0);
+        var (started, hops, outs, farthest) = (_clock.Time.GetTimestamp(), 0, 0, 0.0);
         await Steps.MarkAsync($"leading {before} monsters away from the {what}", cancellationToken).ConfigureAwait(false);
         while (hops < MostOut)
         {
-            await _clock.UntilAsync(() => Near(_player.Player().Position), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
+            var come = await _clock.UntilAsync(() => Near(_player.Player().Position), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
             me = _player.Player();
+            // None comes: from far off they have not seen the character yet, so once nearer, in sight of them; else they stay where they are.
+            if (!come)
+            {
+                if (hops > 0 || Nearer(me, spot, InSight) is not { } sight || !await HopAsync(sight, cancellationToken).ConfigureAwait(false))
+                    break;
+                hops++;
+                continue;
+            }
+
             farthest = Math.Max(farthest, me.Position.DistanceTo(spot));
             if (me.Position.DistanceTo(spot) >= Away || Out(me, spot) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
                 break;
             hops++;
+            outs++;
         }
 
-        if (hops == 0)
+        if (outs == 0)
+        {
+            CombatLog.Line(_logger, $"The {before} monsters about the {what} do not come after the character: not led off.");
             return false;
+        }
+
         await Steps.MarkAsync($"back to the {what}, ahead of the monsters led away", cancellationToken).ConfigureAwait(false);
         for (var back = 0; back < MostBack; back++, hops++)
         {
             me = _player.Player();
-            if (me.Position.DistanceTo(spot) <= There || Back(me, spot) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
+            if (me.Position.DistanceTo(spot) <= There || Nearer(me, spot, ClearBack) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
                 break;
         }
 
         CombatLog.Line(_logger, $"Led {before} monsters off the {what}: {About(spot)} still about it, {farthest:0} away and back in {_clock.Time.GetElapsedTime(started).TotalSeconds:0.0} s, {hops} hops; {_player.Player().Position.DistanceTo(spot):0} from it now.");
-        return true;
+        return About(spot) < before;
     }
 
     private int About(Point spot) => _monsters.Enemies(spot, ThreatTracker.OncomingRange).Count();
@@ -127,8 +144,8 @@ public sealed class LeadOff
             Walked is null ? null : p => Walked.Since(me.Area, p), ClearOut);
     }
 
-    // The landing nearest the spot, clear of those on the way.
-    private Point? Back(MainPlayer me, Point spot)
+    // The landing nearest the spot that is that clear of them all.
+    private Point? Nearer(MainPlayer me, Point spot, int clear)
     {
         var (grid, off) = (_grid.GridHere(), me.Position.DistanceTo(spot));
         var enemies = _monsters.Enemies(me.Position, OutOfThePack.Reach + 45).Select(m => m.Position).ToList();
@@ -136,7 +153,7 @@ public sealed class LeadOff
         return steps.SelectMany(x => steps.Select(y => new Point(me.Position.X + x, me.Position.Y + y)))
             .Where(p => p.DistanceTo(me.Position) <= OutOfThePack.Reach && p.DistanceTo(spot) < off - 4 && grid.IsWalkable(p))
             .OrderBy(p => p.DistanceTo(spot))
-            .Where(p => enemies.All(e => e.DistanceTo(p) >= ClearBack) && Casts?.Reaches(me.Position, p) != false)
+            .Where(p => enemies.All(e => e.DistanceTo(p) >= clear) && Casts?.Reaches(me.Position, p) != false)
             .Select(p => (Point?)p).FirstOrDefault();
     }
 

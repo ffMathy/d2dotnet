@@ -327,7 +327,8 @@ when the monsters are no danger to the character.
   where there is a way and past them where there is none, and fights what stands at the seal.
 - **Monsters led off a seal**: when four or more still stand about a seal or an altar that calls a boss and the character cannot kill
   them, a character who teleports does not open it among them. They hop some 50 steps away in a few hops, waiting at each for the monsters
-  to come after, and straight back over their heads: the monsters need several seconds for the way back.
+  to come after, and straight back over their heads: the monsters need several seconds for the way back. Nor do they land in such a crowd
+  where a trip ends: it is led off from the landing before.
 - **Diablo's seals on foot**: before a seal's boss and their pack come out, the character walks off the seal to their own town portal
   when one stands near, or opens one where the character waits, so that running from the pack is a trip to town and back in the same
   game, the seals still open. A Necromancer with Corpse Explosion waits behind the guards already killed there, so that the pack

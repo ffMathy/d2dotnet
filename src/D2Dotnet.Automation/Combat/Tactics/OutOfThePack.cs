@@ -309,7 +309,7 @@ public sealed class OutOfThePack : IFightTactic
 
     /// <summary>
     /// The first hop to a spot <see cref="Safe"/> from every one of <paramref name="enemies"/>: in one hop when there is one,
-    /// else the hop from whose landing a second one reaches such a spot; null when neither does.
+    /// else the hop from whose landing a second one reaches such a spot, else the landing farthest from them; null when none is <see cref="Clear"/> of them.
     /// </summary>
     /// <param name="grid">The level's grid.</param>
     /// <param name="at">Where the character stands.</param>
@@ -328,7 +328,9 @@ public sealed class OutOfThePack : IFightTactic
             .Select(d => new Point(at.X + (int)Math.Round(d.Off * Math.Cos(d.Angle)), at.Y + (int)Math.Round(d.Off * Math.Sin(d.Angle))))
             .Where(p => grid.IsWalkable(p) && (reached?.Invoke(p) ?? true) && enemies.Min(e => e.DistanceTo(p)) >= Clear)
             .OrderByDescending(p => enemies.Min(e => e.DistanceTo(p))).Select(p => (Point?)p);
-        return firsts.FirstOrDefault(p => Landing(grid, p!.Value, enemies, clear: Safe) is not null);
+        // (So many about that nothing is that clear: the farthest landing there is, off them all by <see cref="Clear"/> at the least, rather than
+        // out of the game. 63 % life among 19 at De Seis's seal, run4039 23:20:45, 24 December 2026.)
+        return firsts.FirstOrDefault(p => Landing(grid, p!.Value, enemies, clear: Safe) is not null) ?? Landing(grid, at, enemies, reached);
     }
 
     /// <summary>How far, of the farthest landing's distance, one on ground the character has been over may lie and still go first.</summary>

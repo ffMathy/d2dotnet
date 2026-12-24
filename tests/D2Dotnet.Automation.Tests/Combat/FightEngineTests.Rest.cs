@@ -1261,6 +1261,33 @@ public sealed partial class FightEngineTests
         Assert.All(f.World.Monsters, m => Assert.True(m.Position.DistanceTo(seal) > 20, $"{m.Position}"));
     }
 
+    // From the landing before they have not seen the character: shown to them once, clear of them all, then led off.
+    [Fact]
+    public async Task Those_that_have_not_seen_the_character_are_shown_them_first()
+    {
+        var f = new Fixture();
+        var seal = f.Roles.Character.Position;
+        f.Roles.Character = f.Roles.Character with { Position = new Point(seal.X + 35, seal.Y) };
+        f.World.Monsters.AddRange(Enumerable.Range(0, 10).Select(i => Foe((uint)i + 1, new Point(seal.X - i % 3, seal.Y - 5 + i), kind: MonsterId.DoomKnight)));
+        f.Movement.Landed = to =>
+        {
+            Assert.All(f.World.Monsters, m => Assert.True(m.Position.DistanceTo(to) >= 8));
+            f.Roles.Character = f.Roles.Character with { Position = to };
+        };
+        var seen = false;
+        f.Clock.OnWait = () =>
+        {
+            var me = f.Roles.Character.Position;
+            seen |= f.World.Monsters.Any(m => m.Position.DistanceTo(me) <= 20);
+            for (var i = 0; seen && i < f.World.Monsters.Count; i++)
+                if (f.World.Monsters[i] is var m && m.Position.DistanceTo(me) > 2)
+                    f.World.Monsters[i] = m with { Position = new Point(m.Position.X + Math.Sign(me.X - m.Position.X), m.Position.Y + Math.Sign(me.Y - m.Position.Y)) };
+        };
+        Assert.True(await new LeadOff(f.Monsters, f.Roles.Heart, f.Roles, f.Movement, f.Reporter, f.Clock, f.Lines).OffAsync(seal, "Seal"));
+        Assert.True(f.Roles.Character.Position.DistanceTo(seal) <= 8, $"{f.Roles.Character.Position}");
+        Assert.All(f.World.Monsters, m => Assert.True(m.Position.DistanceTo(seal) > 20, $"{m.Position}"));
+    }
+
     private sealed class Lands(Roles roles) : IWalker
     {
         public List<Point> To { get; } = [];
