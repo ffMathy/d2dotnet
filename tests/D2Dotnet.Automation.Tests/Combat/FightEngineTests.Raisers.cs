@@ -60,6 +60,21 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[1])));
     }
 
+    // (Decrepify on them, and the hop for a shot at Lord De Seis landed 12 from five Doom Knights: dead a second later; run4043 00:28:07, 25 December 2026.)
+    [GoldenFact]
+    public void While_a_curse_multiplies_what_they_take_the_hop_for_a_shot_stays_clear_for_a_cast_more()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var raiser = UnravelerBehindItsPack(f);
+        var player = f.Roles.Character;
+        var cursed = player with { States = [StateId.Decrepify] };
+        double Off(Point to, MainPlayer who) => f.World.Monsters.Skip(1).Min(m => m.Position.DistanceTo(to) - f.Monsters.Comes(m, RaiserReach.CastsClear(who) * who.CastingFrames / 25.0));
+
+        Assert.Equal((2, 3), (RaiserReach.CastsClear(player), RaiserReach.CastsClear(cursed)));
+        Assert.True(Raisers(f).Landing(player, raiser, f.Roles.GridHere()) is { } to && Off(to, player) >= 7);
+        Assert.True(Raisers(f).Landing(cursed, raiser, f.Roles.GridHere()) is not { } far || Off(far, cursed) >= 7);
+    }
+
     [GoldenFact]
     public async Task An_aura_enchanted_boss_is_hopped_to_as_one_that_curses_them_is()
     {

@@ -99,7 +99,10 @@ public sealed class RaiserReach
         var fire = _hazards.GroundFire();
         // Clear of where each will be by the end of their next two casts, not of where it stands: the Urdars round the
         // Hellforge closed 7 before their second shot, 97 % to 57 % of their life in 2 s (18 December 2026, run3509).
-        var casts = 2 * player.CastingFrames / 25.0;
+        // (Three with a curse on them that multiplies what they take: the hop, the shot and the hop away. Out of Lord De Seis's guards for Decrepify and a
+        // second later back for a shot, 12 from them, five Doom Knights beside the character at its end and 529 of 611 life in one volley; run4043
+        // 00:28:07, 25 December 2026.)
+        var casts = CastsClear(player) * player.CastingFrames / 25.0;
         var comes = others.ToDictionary(o => o.Id, o => _monsters.Comes(o, casts));
         var range = reach - 2;
         // (A boss themselves is no safer to stand beside than their guards: 10 from Lord De Seis, 69 % to 6 % in two seconds, run4040 23:35:37,
@@ -120,6 +123,9 @@ public sealed class RaiserReach
         return spots.Where(p => _castReaches(player.Position, p) && !HazardService.InFire(p, fire) && Free(p, raiser, others, grid, range + 2))
             .Select(p => (Point?)p).FirstOrDefault();
     }
+
+    /// <summary>How many of their casts a landing for a shot is clear of the others for: two, three while a curse multiplies what the character takes.</summary>
+    internal static int CastsClear(MainPlayer player) => player.States.Any(Survival.DefaultSurvivalPolicy.DangerousCurses.Contains) ? 3 : 2;
 
     /// <summary>How far the character casts at the raiser with the skill the character would use on it (<see cref="CastReach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
     public CastReach? Reach { get; init; }
