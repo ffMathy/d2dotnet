@@ -84,6 +84,9 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <summary>Asked before each blink, with its landing: a blast cast there first when what chases them will be there as it lands (null: nothing).</summary>
     public Func<Point, CancellationToken, Task>? BeforeHop { get; init; }
 
+    /// <summary>Holds no unit as hovered while a blink is cast (<see cref="Steps.IUnitTargeter.HoldNone"/>); null, or null from it: the cursor's is waited off.</summary>
+    public Func<IDisposable?>? HoverNone { get; init; }
+
     /// <summary>The skill cast.</summary>
     public abstract SkillId Skill { get; }
 
@@ -212,7 +215,7 @@ public abstract partial class CastBlinkMobility : IMobility
         // (For a cast that does not move them: what was hovered when it went, and their modes while it was waited for: the
         // High Council's lightning took them from 76% to 20% beside them after one such cast, and why it failed is open.)
         // (The ground, not a unit: GroundCasts.)
-        var hovered = await GroundCasts.UntilNoMonsterHoveredAsync(_reader.ReadHover, _clock, "TeleportTo.Hover", cancellationToken).ConfigureAwait(false);
+        var hovered = HoverNone is not null ? null : await GroundCasts.UntilNoMonsterHoveredAsync(_reader.ReadHover, _clock, "TeleportTo.Hover", cancellationToken).ConfigureAwait(false);
 
         // (Still in an action the game finishes before it takes another (a cast, an attack, a blow's recovery): the click would
         // be lost, then waited on until that action ended and clicked again, 650 ms for a hop of 330 with Hephasto at their heels,
@@ -226,6 +229,13 @@ public abstract partial class CastBlinkMobility : IMobility
         // 01:43:49.)
         if (!_mana.CanCast(_player.Player(), Skill, fleeing: true))
             return false;
+
+        // (In a pack the cursor is always on one of them: waited off for two frames in vain, the cast went at that monster and moved the character
+        // nowhere, the cast lost: 15 of the 64 hops that failed in runs 4000 to 4033, among them the hop away at 54 % that ended the try at Lord
+        // De Seis, run4033 22:36:56, 24 December 2026. Held as hovering nothing until the character has moved.)
+        using var none = HoverNone is { } hold && (hovered = _reader.ReadHover()) is not null ? hold() : null;
+        if (HoverNone is not null && none is null && hovered is not null)
+            hovered = await GroundCasts.UntilNoMonsterHoveredAsync(_reader.ReadHover, _clock, "TeleportTo.Hover", cancellationToken).ConfigureAwait(false);
 
         // (Still in the last cast or a step when the click goes: that one's end says nothing of this cast.)
         var busy = _player.Player().Mode.ToString() != Standing;

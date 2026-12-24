@@ -42,6 +42,11 @@ public sealed class HoveredUnitOverride : IDisposable
         BitConverter.TryWriteBytes(record.AsSpan(0), (ushort)1);
         BitConverter.TryWriteBytes(record.AsSpan(4), (uint)type);
         BitConverter.TryWriteBytes(record.AsSpan(8), id.Value);
+        Hold(record);
+    }
+
+    private void Hold(byte[] record)
+    {
         var changed = _record is not { } old || !old.AsSpan().SequenceEqual(record);
         _record = record;
         // The game takes it on its next frame: a moment for the first write before a click.
@@ -69,6 +74,13 @@ public sealed class HoveredUnitOverride : IDisposable
     public IDisposable Holding(UnitType type, UnitId id)
     {
         Hold(type, id);
+        return new Releaser(this);
+    }
+
+    /// <summary>A scope in which no unit is hovered (the record's flag off), whatever is under the cursor: a cast goes at the ground there.</summary>
+    public IDisposable HoldingNone()
+    {
+        Hold(new byte[12]);
         return new Releaser(this);
     }
 

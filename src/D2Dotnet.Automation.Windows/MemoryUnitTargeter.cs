@@ -140,6 +140,9 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
     /// <inheritdoc/>
     public IDisposable Hold(UnitRef unit) => Override.Holding(unit.Type, unit.Id);
 
+    /// <inheritdoc/>
+    public IDisposable HoldNone() => Override.HoldingNone();
+
     /// <summary>Stops the hover's writer, if it was started.</summary>
     public void Dispose()
     {

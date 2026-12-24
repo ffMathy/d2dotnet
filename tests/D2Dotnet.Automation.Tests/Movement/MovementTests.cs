@@ -283,6 +283,29 @@ public sealed class MovementTests
         Assert.Equal(["screen 140,100"], legacy.Calls);
     }
 
+    // (Cast at the monster under the cursor, the hop goes nowhere: the hop away at 54 % life, run4033 22:36:56, 24 December 2026.)
+    [Theory]
+    [InlineData(true, true, true)] // held as hovering nothing: goes at the ground
+    [InlineData(true, false, false)] // no hook to hold it: at the monster
+    [InlineData(false, true, true)] // nothing hovered: nothing held
+    public async Task A_hop_with_a_monster_under_the_cursor_goes_at_the_ground(bool hovered, bool hook, bool goes)
+    {
+        var world = new MoveWorld { Hover = hovered ? new HoveredUnit(UnitType.Monster, new UnitId(7)) : null };
+        var (input, held) = (new Input(), 0);
+        world.HoverNone = () =>
+        {
+            if (!hook)
+                return null;
+            held++;
+            world.Hover = null;
+            return new CancellationTokenSource();
+        };
+        var teleport = world.Teleport(new Caster(), input, Reads.Reader(world), new FakeClock());
+        input.OnRightClick = () => world.At = world.Hover is null ? new Point(120, 100) : world.At;
+        Assert.Equal(goes, await teleport.TeleportToAsync(new Point(120, 100)));
+        Assert.Equal(hovered && hook ? 1 : 0, held);
+    }
+
     /// <summary>
     /// A short hop, out of the fire: 3 off, landed where aimed (run2735 05:33:27) or one beside it (05:33:41), is a hop made, not
     /// one that did not move them and is cast again in the fire (465 of 531 such in runs 2700 to 2739 were under 5).
@@ -1354,7 +1377,7 @@ public sealed class MovementTests
         public T Read<T>(string read) => (T)(read switch
         {
             "MainPlayer" => legacy.Player(),
-            "Hover" => null,
+            "Hover" => legacy.Hover,
             "Menus" => default(OpenMenus),
             "Objects" => (object)new List<GameObject>(),
             "IsInGame" or "PlayerInWorld" => true,

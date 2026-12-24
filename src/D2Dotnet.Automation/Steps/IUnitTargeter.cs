@@ -53,4 +53,10 @@ public interface IUnitTargeter
 
     /// <summary>Holds the hover on a unit for a burst of casts; dispose to release. Without the hook, nothing is held.</summary>
     IDisposable Hold(UnitRef unit);
+
+    /// <summary>
+    /// Holds no unit as hovered, whatever is under the cursor, for a cast at the ground; dispose to release. Null: it cannot (without the hook the
+    /// game picks the hovered unit from the cursor alone).
+    /// </summary>
+    IDisposable? HoldNone() => null;
 }

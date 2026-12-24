@@ -82,6 +82,9 @@ public sealed partial class LeapMobility : IMobility
     /// <summary>The game's hovered unit (<c>GameReader.ReadHover</c>): a leap waits until no monster is under its landing's aim.</summary>
     public Func<HoveredUnit?>? Hovered { get; init; }
 
+    /// <summary>As <see cref="CastBlinkMobility.HoverNone"/>.</summary>
+    public Func<IDisposable?>? HoverNone { get; init; }
+
     /// <inheritdoc/>
     public MobilityKind Kind => MobilityKind.Dash;
 
@@ -215,7 +218,7 @@ public sealed partial class LeapMobility : IMobility
         _aim.Aim(start, landing, aimHeight: 0);
         // (The ground, not a unit: GroundCasts.)
         HoveredUnit? hoveredAtCast = null;
-        if (Hovered is { } hovered)
+        if (HoverNone is null && Hovered is { } hovered)
             hoveredAtCast = await GroundCasts.UntilNoMonsterHoveredAsync(hovered, _clock, "LeapTo.Hover", cancellationToken).ConfigureAwait(false);
         // (Still in a swing, a blow's recovery or a cast: the right click is lost. Mode 7, a swing, at the cast of each leap out
         // of a poison cloud that did not move them, run3678 23:28:03. Clicked as soon as it ends, as the teleport does; the
@@ -226,6 +229,9 @@ public sealed partial class LeapMobility : IMobility
         // need mana", a second lost in the lightning; an Apparition, run3691 01:43:49.)
         if (!_mana.CanCast(_player.Player(), SkillId.Leap, fleeing: true))
             return false;
+        using var none = HoverNone is { } hold && (hoveredAtCast = Hovered?.Invoke()) is not null ? hold() : null;
+        if (HoverNone is not null && none is null && hoveredAtCast is not null)
+            hoveredAtCast = await GroundCasts.UntilNoMonsterHoveredAsync(Hovered!, _clock, "LeapTo.Hover", cancellationToken).ConfigureAwait(false);
         var modeAtCast = _player.Player().Mode;
         _input.RightClick();
         // (A leap's flight is over in well under a second; slowed, longer: the second caps it. Until the character moved, looked at as
