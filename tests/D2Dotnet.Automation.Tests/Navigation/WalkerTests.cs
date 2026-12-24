@@ -41,6 +41,14 @@ public sealed class WalkerTests
         Assert.Equal(walks, Walker.KeepsManaToFight(farming, mana));
 
     [Theory]
+    [InlineData(false, 84, true)]
+    [InlineData(true, 84, true)]
+    [InlineData(false, 85, false)]
+    [InlineData(false, null, false)]
+    public void While_a_hop_is_dear_the_character_hops_from_a_nearly_full_orb_only(bool farming, int? mana, bool walks) =>
+        Assert.Equal(walks, Walker.KeepsManaToFight(farming, mana, dear: true));
+
+    [Theory]
     [InlineData(true, false, true, true)]
     [InlineData(true, true, true, false)] // on the way to the spot: hopped past
     [InlineData(true, false, false, false)]

@@ -131,8 +131,15 @@ public sealed partial class Walker
     /// <summary>The mana (percent) gold farming, or clearing a level, keeps for its fights: below it the character walks instead of blinking.</summary>
     public const int FarmingManaKept = 50;
 
-    /// <summary>True when the mana left is for fighting, not for travelling: gold farming or clearing a level with less than <see cref="FarmingManaKept"/>.</summary>
-    public static bool KeepsManaToFight(bool clearing, int? manaPercent) => clearing && manaPercent < FarmingManaKept;
+    /// <summary>The mana (percent) kept for the fights while a hop is dear (<see cref="Combat.SkillMana.IsDearHop"/>): a hop is made from a nearly full orb only, which fills by itself.</summary>
+    public const int DearHopManaKept = 85;
+
+    /// <summary>
+    /// True when the mana left is for fighting, not for travelling: gold farming or clearing a level with less than <see cref="FarmingManaKept"/>,
+    /// or anywhere with less than <see cref="DearHopManaKept"/> while a hop is dear.
+    /// </summary>
+    public static bool KeepsManaToFight(bool clearing, int? manaPercent, bool dear = false) =>
+        manaPercent < (dear ? DearHopManaKept : clearing ? FarmingManaKept : 0);
 
     /// <summary>True when a hop lands them where the trip ends, within a hop and a half of the target: the character stays there.</summary>
     public static bool TripEnds(Point landing, Point target, int hop) => landing.DistanceTo(target) <= hop * 1.5;

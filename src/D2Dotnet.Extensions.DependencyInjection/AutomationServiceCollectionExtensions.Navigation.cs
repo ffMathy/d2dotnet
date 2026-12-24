@@ -101,6 +101,7 @@ public static partial class AutomationServiceCollectionExtensions
             Steps = sp.Get<StepScope>(),
             Costs = character => sp.Get<HazardService>().Costs(character),
             Engagement = sp.Get<Engagement>(),
+            HopIsDear = (character, hop) => sp.Get<SkillMana>().IsDearHop(character, hop),
             Leap = sp.Get<LeapMobility>(),
         });
         services.TryAddRole<IWalker, Walker>();

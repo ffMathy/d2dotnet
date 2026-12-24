@@ -146,7 +146,8 @@ public sealed partial class Walker : IWalker
         // drunk for teleporting.)
         // (Gold farming keeps half of their mana for the fights: there every potion is paid for out of what is earned, and a
         // blink past the monsters earns nothing. Eight hops to the first room of Tal Rasha's Tomb left them one Meteor.)
-        !_walkState.Retreating && !KeepsManaToFight((_fieldMode?.NoPotions == true || Clearing) && Current?.Crossing != true, me.ManaPercent) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me))
+        !_walkState.Retreating && !KeepsManaToFight((_fieldMode?.NoPotions == true || Clearing) && Current?.Crossing != true, me.ManaPercent,
+            Current?.Crossing != true && HopIsDear?.Invoke(me, Hopper().Skill) == true) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me))
         // (Clearing a farming spot, what is within reach is fought, not hopped past: its gold and items are what the character came
         // for. Run 2627, the Sewers: seven hops and two chests among five Burning Dead with not a shot fired, 100% life to
         // 18% in 5 s.)
@@ -176,6 +177,9 @@ public sealed partial class Walker : IWalker
     /// and at the start of a walk that is not made inside another.
     /// </summary>
     public bool HitWhileWalking { get; set; }
+
+    /// <summary>Whether a hop is dear for the character (<see cref="Combat.SkillMana.IsDearHop"/>): from a nearly full orb only then. Null: never.</summary>
+    public Func<MainPlayer, SkillId, bool>? HopIsDear { get; init; }
 
     /// <summary>What the dangerous ground near them costs a path, as <see cref="Combat.HazardService.Costs"/> gives it; null: not looked at.</summary>
     public Func<MainPlayer, GroundCosts?>? Costs { get; init; }

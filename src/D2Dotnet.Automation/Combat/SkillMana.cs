@@ -45,6 +45,21 @@ public sealed class SkillMana
         return player.Skills.TryGetValue(skill, out var points) && _data.Skills.Find(skill) is { } info ? info.ManaCost(Math.Max(1, (int)points.Level)) : 0;
     }
 
+    /// <summary>The share (percent) of all their mana from which a hop is dear (<see cref="IsDearHop"/>).</summary>
+    // (Ysmira's 96 mana, a Teleport 24 of it, a Fire Ball 11: a quarter of the mana drunk in the Chaos Sanctuary went into hops, at 500
+    // gold for the 150 of a Greater Mana Potion, some 80 a hop: six seconds of gold farming for one or two of running; run3995
+    // 11:30:17-11:31:55, 24 December 2026.)
+    public const int DearHop = 10;
+
+    /// <summary>
+    /// Whether a hop costs so much of all their mana that the fights would miss it: short ways are run then, and long ones hopped only while
+    /// the orb is nearly full.
+    /// </summary>
+    /// <param name="player">Them.</param>
+    /// <param name="hop">The skill the character hops with.</param>
+    public bool IsDearHop(MainPlayer player, SkillId hop) =>
+        ManaCostOf(player, hop) * 100 >= DearHop * (double)(player.GetStat(StatId.MaxMana) ?? int.MaxValue);
+
     /// <summary>
     /// How many casts of the cheapest attack the character plays now (their profile's table, as played with their points) their
     /// mana pays for; null when one of those attacks costs nothing or none is played.

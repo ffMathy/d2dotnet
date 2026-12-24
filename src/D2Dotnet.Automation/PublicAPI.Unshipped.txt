@@ -549,7 +549,13 @@ D2Dotnet.Automation.Items.InventoryKeeper.Mover.init -> void
 D2Dotnet.Automation.Items.ItemMover.ReserveInBagAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Combat.AreaClearer.Leave.get -> D2Dotnet.Automation.Combat.FightLeave?
 D2Dotnet.Automation.Combat.AreaClearer.Leave.init -> void
-D2Dotnet.Automation.Combat.Kite.HopMana.get -> System.Func<D2Dotnet.Game.MainPlayer!, double>?
-D2Dotnet.Automation.Combat.Kite.HopMana.init -> void
-const D2Dotnet.Automation.Combat.Kite.DearHop = 10 -> int
 const D2Dotnet.Automation.Combat.Kite.RunBack = 8 -> int
+D2Dotnet.Automation.Combat.Kite.HopIsDear.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Combat.Kite.HopIsDear.init -> void
+const D2Dotnet.Automation.Combat.SkillMana.DearHop = 10 -> int
+D2Dotnet.Automation.Combat.SkillMana.IsDearHop(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId hop) -> bool
+const D2Dotnet.Automation.Navigation.Walker.DearHopManaKept = 85 -> int
+D2Dotnet.Automation.Navigation.Walker.HopIsDear.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.SkillId, bool>?
+D2Dotnet.Automation.Navigation.Walker.HopIsDear.init -> void
+*REMOVED*static D2Dotnet.Automation.Navigation.Walker.KeepsManaToFight(bool clearing, int? manaPercent) -> bool
+static D2Dotnet.Automation.Navigation.Walker.KeepsManaToFight(bool clearing, int? manaPercent, bool dear = false) -> bool

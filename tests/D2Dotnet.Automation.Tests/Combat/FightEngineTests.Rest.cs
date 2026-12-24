@@ -576,13 +576,12 @@ public sealed partial class FightEngineTests
 
     // (A quarter of a small pool went into hops of 5 to 7 steps: run3994 11:12:19-11:19, 24 December 2026.)
     [GoldenTheory]
-    [InlineData(0, 100, true)]
-    [InlineData(24, 300, true)]
-    [InlineData(24, 106, false)]
-    public async Task A_short_step_back_is_run_while_a_hop_is_dear(int cost, int pool, bool hops)
+    [InlineData(300, true)]
+    [InlineData(106, false)]
+    public async Task A_short_step_back_is_run_while_a_hop_is_dear(int pool, bool hops)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock) { HopMana = _ => cost };
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock) { HopIsDear = p => 24 * 100 >= SkillMana.DearHop * p.GetStat(StatId.MaxMana) };
         var target = Foe(1, new Point(102, 100));
         f.World.Monsters.AddRange([target, Foe(2, new Point(100, 102))]);
         f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.MaxMana), new Stat(StatId.MaxMana, pool)]) };
