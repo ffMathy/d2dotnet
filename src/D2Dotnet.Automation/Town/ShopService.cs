@@ -93,10 +93,15 @@ public sealed class ShopService : INpcMenu
     {
         // (The scrolls wanted are bought whatever the gold, a whole tome of them only with the reserve left.)
         var shop = _vendorOn(ui);
-        if (IsScroll(item) && shop.Purse() - RepairReserve < fills * 200)
+        if (IsScroll(item) && !FillsTome(shop.Purse() - RepairReserve, fills))
             fills = 0;
         return await shop.BuyFillAsync(item, fills, count, keepGold: IsEssential(item) ? 0 : RepairReserve, cancellationToken).ConfigureAwait(false);
     }
+
+    // A whole tome of scrolls (100 gold each, misc.txt) for a third of the gold at most, as the potions' kind is chosen (RestockService.StrongestFor).
+    // (For half of it, sixteen portals at 1,600 left no gold for healing potions between two rounds with the Chaos Sanctuary's seal
+    // bosses; run3998 12:30:59, 24 December 2026.)
+    internal static bool FillsTome(int gold, int scrolls) => gold >= scrolls * 300;
 
     /// <summary>True when a vendor's goods are in memory: the shop is open.</summary>
     public bool IsOpen() => _vendor.IsOpen();

@@ -97,6 +97,12 @@ public sealed class TownServicesTests
     }
 
     [Theory]
+    [InlineData(3200, 16, false)] // potions first
+    [InlineData(4800, 16, true)]
+    public void A_whole_tome_of_scrolls_takes_a_third_of_the_gold_at_most(int gold, int scrolls, bool filled) =>
+        Assert.Equal(filled, ShopService.FillsTome(gold, scrolls));
+
+    [Theory]
     // Room for all: every spare kept.
     [InlineData(8, 0, 0, 16, 0)]
     // The spares in the bag already: three of them go into the cube.
