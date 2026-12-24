@@ -1180,6 +1180,25 @@ public sealed class LevellingFundsFarmingTests
         Assert.Equal("travel JailLevel1", await CutShort());
     }
 
+    // (The first tomb walked through five times in one game: run3997 12:05-12:15, 24 December 2026.)
+    [GoldenFact]
+    public async Task A_level_emptied_in_this_game_is_not_hunted_through_again()
+    {
+        var bot = new FakeFarming { GoldHeld = 100, Me = Character(14) };
+        bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
+        var hunt = new GoldHunt(new Session.FakeClock());
+        var explored = 0;
+        bot.OnExplore = () => bot.CutShort = ++explored == 2;
+        var run = bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests(), hunt: hunt);
+        Assert.False(run.IsDone(Context()));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => run.RunAsync(Context())); // (home from the second level)
+        await run.RunAsync(Context());
+        Assert.Equal(["travel PitLevel1", "travel PitLevel2", "travel PitLevel2", "travel RogueEncampment"], bot.Log.Where(l => l.StartsWith("travel", StringComparison.Ordinal)));
+        hunt.ForgetGame();
+        await run.RunAsync(Context());
+        Assert.Equal(2, bot.Log.Count(l => l == "travel PitLevel1"));
+    }
+
     [GoldenFact]
     public async Task A_hunt_for_gold_passes_the_rest_by_and_tells_what_it_brought()
     {

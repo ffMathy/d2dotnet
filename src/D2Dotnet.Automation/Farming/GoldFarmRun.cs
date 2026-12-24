@@ -241,10 +241,18 @@ public sealed partial class GoldFarmRun : IFundsActivity
         _mode.Set(true);
         try
         {
-            foreach (var area in spot)
+            // (A trip home for life or mana begins the round again in the same game: from the first level it went through the emptied ones each
+            // time, and what mana the character had was gone before the next. Tal Rasha's first tomb five times in ten minutes, the last two
+            // hunts 0 gold and 182; run3997 12:05-12:15, 24 December 2026.)
+            var left = spot.Where(a => Hunt?.IsEmpty(a) != true).ToList();
+            if (left.Count < spot.Length)
+                Log(_logger, $"Emptied in this game already: {string.Join(", ", spot.Except(left))}.");
+            foreach (var area in left)
             {
                 await _bus.InvokeAsync(new Navigation.TravelTo(area), cancellationToken).ConfigureAwait(false);
                 await _bus.InvokeAsync(new Navigation.ExploreLevel(Enough), cancellationToken).ConfigureAwait(false);
+                if (!Enough())
+                    Hunt?.Empty(area);
                 await _steps.MarkAsync("picking up what lies about", cancellationToken).ConfigureAwait(false);
                 await _bus.InvokeAsync(new Interaction.PickUpNearby(30), cancellationToken).ConfigureAwait(false);
                 // (What the character farms for is paid for: no further. Looked at after the round only, the character cleared two more levels of

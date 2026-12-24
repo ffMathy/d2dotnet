@@ -87,7 +87,18 @@ public sealed class GoldHunt
         _passedBefore = Passed;
         _seen.Clear();
         _killed.Clear();
+        _emptied.Clear();
     }
+
+    private readonly HashSet<AreaId> _emptied = [];
+
+    /// <summary>Notes that this level was hunted through to its end: its chests are open and its leaders dead until the next game.</summary>
+    /// <param name="area">The level.</param>
+    public void Empty(AreaId area) => _emptied.Add(area);
+
+    /// <summary>Whether this level was hunted through to its end in this game.</summary>
+    /// <param name="area">The level.</param>
+    public bool IsEmpty(AreaId area) => _emptied.Contains(area);
 
     /// <summary>True once it was said this hunt that magic items are left lying (said once).</summary>
     public bool SaidNoMagic { get; set; }
