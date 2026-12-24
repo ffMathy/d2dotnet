@@ -388,6 +388,31 @@ public sealed partial class Act4QuestsTests
         Assert.DoesNotContain("TerrorsEndQuest.WaitForDiablo", bot.Clock.Waits);
     }
 
+    // (To town for the mercenary with Lord De Seis out, then on to the next seal with them alive: run4040 23:34:08, 24 December 2026.)
+    [Fact]
+    public async Task A_seal_boss_left_for_a_trip_to_town_is_gone_back_to_before_the_next_seal()
+    {
+        var (bot, services, log) = World();
+        SealsWorld(bot);
+        services.Acts.Sanctuary.Open.Add(ObjectId.DiabloSeal3);
+        bot.Put("Objects", bot.ReadObjects().Select(o => o.Class == ObjectId.DiabloSeal3 ? o with { Mode = 2 } : o).ToList());
+        services.Acts.Sanctuary.Alive.Add(37);
+        bot.Put("Monsters", new List<Monster> { Unit(MonsterId.OblivionKnight, new Point(1205, 1000), MonsterType.SuperUnique, id: 77, superUnique: 37) });
+
+        try
+        {
+            await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player()));
+        }
+        catch (NavigationStuckException)
+        {
+            // (Whether Diablo comes is another test's.)
+        }
+
+        Assert.Contains("Lord De Seis was left alive for the trip to town: back to them before the next seal.", log.Lines);
+        var fought = bot.Calls.ToList().IndexOf("FightBoss Lord De Seis");
+        Assert.True(fought >= 0 && fought < bot.Calls.ToList().FindIndex(c => c.StartsWith("UseObject", StringComparison.Ordinal)), string.Join("; ", bot.Calls));
+    }
+
     // (Dead at the first spot, and the next was walked to and watched for 5 s: run3880 22:37:38, 22 December 2026.)
     [Fact]
     public async Task A_seal_boss_gone_back_to_and_killed_is_not_looked_for_at_the_next_spot()

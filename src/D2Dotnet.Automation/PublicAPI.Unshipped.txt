@@ -693,3 +693,4 @@ D2Dotnet.Automation.Quests.ActQuestRoles.LeadOff.get -> D2Dotnet.Automation.Comb
 D2Dotnet.Automation.Quests.ActQuestRoles.LeadOff.init -> void
 D2Dotnet.Automation.Navigation.Walker.LeadOff.get -> System.Lazy<D2Dotnet.Automation.Combat.LeadOff!>?
 D2Dotnet.Automation.Navigation.Walker.LeadOff.init -> void
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.Returns.get -> System.Collections.Generic.IDictionary<int, int>!

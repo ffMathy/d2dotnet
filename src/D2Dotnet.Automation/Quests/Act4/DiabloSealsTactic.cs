@@ -69,6 +69,9 @@ public sealed class DiabloSealsTactic : IBossTactic
     // Back to town for their mercenary twice a game at most: a third time they are not to be had (no gold).
     private const int MostMercenaryTrips = 2;
 
+    // Straight back to a seal boss after a trip to town so many times a game; after that they wait until the other seals are done.
+    private const int MostReturns = 3;
+
     // Below this life no seal that calls a boss is opened: to town to be healed first, so many times a game at most. (At 40%
     // with no healing potion left the character opened the Infector of Souls's and was dead five seconds after, 2026-12-14, 14:08:56.)
     private const int LifeForASeal = 70, MostHealingTrips = 6;
@@ -205,6 +208,18 @@ public sealed class DiabloSealsTactic : IBossTactic
         foreach (var side in Sides)
         {
             NoteTheDead();
+            // Their fight ended for a trip to town (the mercenary, potions): back to them first, before another seal lets more out. (Home for the
+            // mercenary with Lord De Seis next, the character went on to the Infector's seals, 17 to 28 about, all healing potions drunk; then De Seis
+            // came after them: 46 % of their life left as the character fled at 7 %; run4040 23:34:08-23:35:38, 24 December 2026.)
+            if (Progress.Alive.Contains(side.Boss) && (Progress.Returns.TryGetValue(side.Boss, out var made) ? made : 0) is var returns && returns < MostReturns)
+            {
+                Progress.Returns[side.Boss] = returns + 1;
+                Log($"{Titled(side.Name)} was left alive for the trip to town: back to them before the next seal.");
+                await _steps.MarkAsync($"back to {side.Name}", cancellationToken).ConfigureAwait(false);
+                await ReadyForAsync(side, cancellationToken).ConfigureAwait(false);
+                await HuntAsync(SpotsOf(side), side, cancellationToken).ConfigureAwait(false);
+            }
+
             var shut = side.Seals.Where(s => !Progress.Open.Contains(s) && bot.PresetPosition(s) is not null).ToList();
             if (shut.Count == 0)
             {

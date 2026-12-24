@@ -24,6 +24,9 @@ public sealed class ChaosSanctuaryProgress
     /// <summary>How many times the character went to town for their mercenary.</summary>
     public int MercenaryTrips { get; set; }
 
+    /// <summary>The seal bosses gone straight back to after a trip to town from their fight, and how often.</summary>
+    public IDictionary<int, int> Returns { get; } = new Dictionary<int, int>();
+
     /// <summary>How many times the character went to town to be healed before a seal.</summary>
     public int HealingTrips { get; set; }
 
@@ -33,6 +36,7 @@ public sealed class ChaosSanctuaryProgress
         Open.Clear();
         Dead.Clear();
         Alive.Clear();
+        Returns.Clear();
         DiabloDead = false;
         MercenaryTrips = 0;
         HealingTrips = 0;

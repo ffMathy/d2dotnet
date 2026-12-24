@@ -102,6 +102,9 @@ public sealed class RaiserReach
         var casts = 2 * player.CastingFrames / 25.0;
         var comes = others.ToDictionary(o => o.Id, o => _monsters.Comes(o, casts));
         var range = reach - 2;
+        // (A boss themselves is no safer to stand beside than their guards: 10 from Lord De Seis, 69 % to 6 % in two seconds, run4040 23:35:37,
+        // 24 December 2026. The landing as far from them as from the others, when there is one.)
+        var boss = raiser.Type is MonsterType.Unique or MonsterType.SuperUnique;
         var spots = from x in Enumerable.Range(-range / 2, range + 1)
                     from y in Enumerable.Range(-range / 2, range + 1)
                     let p = new Point(raiser.Position.X + 2 * x, raiser.Position.Y + 2 * y)
@@ -109,7 +112,7 @@ public sealed class RaiserReach
                           && grid.IsWalkable(p)
                     let off = others.Select(o => o.Position.DistanceTo(p) - comes[o.Id]).DefaultIfEmpty(Hop).Min()
                     where off >= Clear
-                    orderby Math.Min(off, 14) descending, p.DistanceTo(player.Position)
+                    orderby Math.Min(boss ? Math.Min(off, p.DistanceTo(raiser.Position)) : off, 14) descending, p.DistanceTo(player.Position)
                     select p;
         // The costly tests (whether a cast lands there, the fire, the line) asked in that order until one passes, not of
         // every spot before the sort: 190 ms of the target's choice among 3 in Hell's Jail (run3589 23:04:00, "those to

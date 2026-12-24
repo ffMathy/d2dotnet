@@ -314,7 +314,8 @@ when the monsters are no danger to the character.
 - **Off what only the mercenary can fight**: while the mercenary fights one that resists every skill of the character's, the character keeps in sight
   but clear of its pack, and steps up for a Static Field only when fewer than three such monsters stand there.
 - **A boss that loses life is fought on**: hops out of its pack end no fight for as long as its life keeps falling.
-- **Going back to a seal's boss**: before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other: the Grand
+- **Going back to a seal's boss**: after a trip to town out of a seal boss's fight, the character goes straight back to that boss before
+  another seal is opened, three times a game at most. Before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other: the Grand
   Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first, the
   seals still open.
 - **Nothing that begins a new game while Diablo's seals stand open**: the Countess runs and the trips to an easier difficulty's shops wait
