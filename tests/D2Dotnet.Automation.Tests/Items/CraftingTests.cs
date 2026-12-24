@@ -327,6 +327,19 @@ public sealed class CraftingTests
         Assert.True(bank.Get<TownSeller>().HasLeftoversToIdentify());
     }
 
+    [GoldenFact]
+    public void Gold_is_short_below_what_a_town_visit_needs()
+    {
+        var bank = new Bank(Cube);
+        bank.Get<RepairCosts>().Paid(500);
+        var needed = bank.Get<D2Dotnet.Automation.Town.Upkeep>().Gold();
+        Assert.True(needed >= 500);
+        bank.Game.Inventory = bank.Game.Inventory with { Gold = needed - 1, StashGold = [] };
+        Assert.True(bank.Get<TownSeller>().ShortOfGold());
+        bank.Game.Inventory = bank.Game.Inventory with { Gold = needed };
+        Assert.False(bank.Get<TownSeller>().ShortOfGold());
+    }
+
     // ---- Fixture ----
 
     // Everything weighed, for Hell's item levels (a slow machine takes more than one look for it).

@@ -565,3 +565,7 @@ static D2Dotnet.Automation.Navigation.Walker.EndsOnFoot(bool dear, bool farming,
 D2Dotnet.Automation.Survival.GoldHunt.Empty(D2Dotnet.AreaId area) -> void
 D2Dotnet.Automation.Survival.GoldHunt.IsEmpty(D2Dotnet.AreaId area) -> bool
 static D2Dotnet.Automation.Navigation.Walker.HuntingManaKept(bool dear) -> int
+const D2Dotnet.Automation.Town.TownTaskNames.SellWhenShort = "SellWhenShort" -> string!
+D2Dotnet.Automation.Town.TownSeller.ShortOfGold() -> bool
+D2Dotnet.Automation.Town.TownSeller.Upkeep.get -> System.Func<int>?
+D2Dotnet.Automation.Town.TownSeller.Upkeep.init -> void

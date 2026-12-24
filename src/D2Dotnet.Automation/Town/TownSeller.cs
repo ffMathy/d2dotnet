@@ -155,6 +155,12 @@ public sealed partial class TownSeller
     private Item? GivenUpForReserve() =>
         InventoryRoom.HasReserve(Carried()) ? null : _roles.Room.GivenUpFor(InventoryRoom.ReserveWidth, InventoryRoom.ReserveHeight, keepPotions: true);
 
+    /// <summary>The gold a town visit needs (<see cref="Town.Upkeep"/>); null: never short of it.</summary>
+    public Func<int>? Upkeep { get; init; }
+
+    /// <summary>Whether their gold, carried and stashed, is less than a town visit needs for repairs and a belt of potions.</summary>
+    public bool ShortOfGold() => Upkeep is { } upkeep && _shops.Purse() < upkeep();
+
     /// <summary>
     /// True when items are still unidentified (the tome was empty until the scrolls just bought): identified and sold
     /// now, not carried until the inventory is full.

@@ -133,6 +133,9 @@ public static class TownTaskNames
     /// <summary>Something worn still broken replaced by another for the slot (the quick visit's).</summary>
     public const string ReplaceBroken = nameof(ReplaceBroken);
 
+    /// <summary>What the character has no use for sold when their gold is short of the mercenary or of a visit's potions (the quick visit's).</summary>
+    public const string SellWhenShort = nameof(SellWhenShort);
+
     /// <summary>Potions bought when the belt runs short, and the belt refilled (the quick visit's).</summary>
     public const string TopUpPotions = nameof(TopUpPotions);
 }
@@ -271,7 +274,7 @@ public sealed class TownVisitProfile
 
     /// <summary>
     /// Back from a hit-and-run fight (healed already): something worn broken repaired (or replaced), the belt refilled,
-    /// their mercenary brought back if they are dead, potions bought only when it runs short (TownChores.Run with quick). With their corpse in town, the full visit.
+    /// their mercenary brought back if they are dead, loot sold when gold is short, potions bought only when it runs short (TownChores.Run with quick). With their corpse in town, the full visit.
     /// </summary>
     public static TownVisitProfile Quick { get; } = new("quick", [
         new(TownTaskNames.AnnounceQuickVisit),
@@ -285,6 +288,11 @@ public sealed class TownVisitProfile
         // open, run3775 11:12:35-11:12:47, 21 December 2026.)
         new(TownTaskNames.HireMercenary, "a mercenary wanted at their side: hired again if they are gone"),
         new(TownTaskNames.RefillBelt),
+        // (Before the potions, which their gold is for: back to the seal bosses with an empty belt and their mercenary dead, 1,598 gold
+        // left and a Bone Wand of 8,749 in the bag; out of the game at 41 % life 30 s later, three opened seals lost with it, run3998
+        // 12:32:52-12:33:25, 24 December 2026.)
+        new(TownTaskNames.SellWhenShort),
+        new(TownTaskNames.HireWithSaleGold, "a mercenary wanted at their side: brought back with the sale's gold"),
         new(TownTaskNames.TopUpPotions),
         // (Every try at a hard boss starts with a quick visit: run2778 made 12 and no whole one, and with 2.5 million the character
         // never gambled. What a gamble gave is identified, and sold when of no use, in the same visit.)
