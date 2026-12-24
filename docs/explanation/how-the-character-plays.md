@@ -93,7 +93,8 @@ keep up with it.
 Monsters immune to all their skills get a Lower Resist first where their build carries one (a Sorceress, from Nightmare and
 level 30, from a wand on their weapon swap: it breaks an immunity just over 100). A build with a point in a skill of another
 element kept for them (a fire Druid's Arctic Blast, held on them as a stream) fights them with that. The rest are left to their mercenary: the character comes up near enough for them to fight them (they
-follows them) and keeps clear of their reach. A Sorceress takes the first share of their life with Static Field, one that stands alone at a time, and
+follows them) and keeps clear of their reach. A Sorceress takes the first share of their life with Static Field, where one or two of them stand and no more, fills an empty belt from
+the bag for the mercenary's sake, and
 fights whatever else comes that their skills do hurt. Only those the character could reach count: one round a wall, which they would not go
 to either, is not waited for, nor held as a pack to fight where their next hop lands. When the mercenary does not get them within
 seconds they are left behind for a minute, not waited for again. On the way somewhere with the mana to

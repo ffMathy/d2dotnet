@@ -572,6 +572,42 @@ public sealed partial class CombatTests
         Assert.Equal(waited, f.Clock.Fake.GetUtcNow() - began >= TimeSpan.FromSeconds(8));
     }
 
+    // (Two Doom Knights side by side, and the mercenary fell to them with four potions in the bag: run4040 23:34:27, 24 December 2026.)
+    [Fact]
+    public void Two_side_by_side_are_gone_up_to_and_more_or_a_champion_are_not()
+    {
+        var (one, other, third) = (Foe(1, new Point(100, 100)), Foe(2, new Point(102, 100)), Foe(3, new Point(103, 100)));
+        Assert.True(AreaClearer.MayShare([], [one]));
+        Assert.True(AreaClearer.MayShare([other], [one, other]));
+        Assert.False(AreaClearer.MayShare([other], [one])); // (one the mercenary is not left with)
+        Assert.False(AreaClearer.MayShare([other, third], [one, other, third]));
+        var champion = Foe(4, new Point(102, 100), type: MonsterType.Champion);
+        Assert.False(AreaClearer.MayShare([champion], [one, champion]));
+    }
+
+    [GoldenFact]
+    public async Task The_belt_is_filled_from_the_bag_while_the_mercenary_fights_alone()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(108, 100)));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        var filled = 0;
+        var bus = RecordingBus.Of((object command) => command is D2Dotnet.Automation.Survival.RefillBelt ? (object?)++filled : null);
+        var clearer = new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, bus, f.Reporter)
+        {
+            Clock = f.Clock, Movement = f.Movement, Mercenary = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = false }, BeltDry = () => filled == 0,
+        };
+        var fight = clearer.FightNearbyAsync(20);
+        for (var i = 0; i < 1000 && !fight.IsCompleted; i++)
+        {
+            f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(50));
+            await Task.Yield();
+        }
+
+        await fight;
+        Assert.Equal(1, filled);
+    }
+
     // (Eight seconds beside three of them in the Plains of Despair; run3870 19:37:50, 22 December 2026.)
     [GoldenFact]
     public async Task A_trapped_soul_in_the_wall_is_not_waited_for_to_be_killed_by_the_mercenary()

@@ -694,3 +694,5 @@ D2Dotnet.Automation.Quests.ActQuestRoles.LeadOff.init -> void
 D2Dotnet.Automation.Navigation.Walker.LeadOff.get -> System.Lazy<D2Dotnet.Automation.Combat.LeadOff!>?
 D2Dotnet.Automation.Navigation.Walker.LeadOff.init -> void
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.Returns.get -> System.Collections.Generic.IDictionary<int, int>!
+D2Dotnet.Automation.Combat.AreaClearer.BeltDry.get -> System.Func<bool>?
+D2Dotnet.Automation.Combat.AreaClearer.BeltDry.init -> void

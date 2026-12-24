@@ -142,6 +142,14 @@ public sealed class AreaClearer : INearbyFight
                 return true;
             }
 
+            // The belt out of healing potions with more in the bag: filled now, for the mercenary to be given them. (12 s of standing by with four in the
+            // bag and none in the belt, and the mercenary fell to two Doom Knights; run4040 23:34:27-23:34:39, 24 December 2026.)
+            if (BeltDry?.Invoke() == true && clock.Time.GetUtcNow() - _refilled >= BeltRunsDry.Every && _monsters.Enemies(_player.Player().Position, RaiserBeside).Count() == 0)
+            {
+                _refilled = clock.Time.GetUtcNow();
+                await _bus.InvokeAsync<int>(new Survival.RefillBelt { Most = 3 }, cancellationToken).ConfigureAwait(false);
+            }
+
             if (await ShareTheirLifeAsync(left, cancellationToken).ConfigureAwait(false))
             {
                 // (Theirs is progress too: what is left of them is less for their mercenary.)
@@ -211,7 +219,7 @@ public sealed class AreaClearer : INearbyFight
             return false;
         foreach (var immune in left.OrderBy(m => player.Position.DistanceTo(m.Position)))
         {
-            if (share.ReachFor(player, immune) is not { } reach || _monsters.Crowding(immune.Position, immune.Id).Count > 0)
+            if (share.ReachFor(player, immune) is not { } reach || !MayShare(_monsters.Crowding(immune.Position, immune.Id), left))
                 continue;
             if (player.Position.DistanceTo(immune.Position) <= reach)
                 return await share.CastAsync(player, cancellationToken).ConfigureAwait(false);
@@ -225,6 +233,19 @@ public sealed class AreaClearer : INearbyFight
 
         return false;
     }
+
+    /// <summary>
+    /// Whether the character goes up to one with these about it: with none, or with one other the mercenary is on as well, no unique or champion.
+    /// </summary>
+    // (Two Doom Knights side by side each kept the character from the other: not a cast in 12 s, and the mercenary fell to them, one at 13 % and one at
+    // 78 % of its life; run4040 23:34:27-23:34:39, 24 December 2026.)
+    internal static bool MayShare(IReadOnlyList<Monster> crowd, IReadOnlyList<Monster> left) =>
+        crowd.Count == 0 || crowd.Count == 1 && crowd[0].Type == MonsterType.Normal && left.Any(m => m.Id == crowd[0].Id);
+
+    /// <summary>Whether the belt holds no healing potion and the bag does (null: not asked, the belt is not filled while the mercenary fights alone).</summary>
+    public Func<bool>? BeltDry { get; init; }
+
+    private DateTimeOffset _refilled = DateTimeOffset.MinValue;
 
     // Under this share of their own life the character does not go up to one.
     private const int HalfTheirLife = 50;

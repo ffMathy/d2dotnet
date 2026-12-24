@@ -88,14 +88,18 @@ public sealed class LeadOff
     public async Task<bool> OffAsync(Point spot, string what, CancellationToken cancellationToken = default)
     {
         var me = _player.Player();
-        var before = About(spot);
+        // (Those about the spot, not any monster: two Storm Casters chasing the character passed for them, and the ten Knights at De Seis's seal
+        // stayed where they were; run4040 23:41:57, 24 December 2026.)
+        var those = _monsters.Enemies(spot, ThreatTracker.OncomingRange).Select(m => m.Id).ToHashSet();
+        var before = those.Count;
+        int Come() => _monsters.Enemies(_player.Player().Position, Comes).Count(m => those.Contains(m.Id));
         if (before < AtLeast || !_movement.Can(MobilityKind.Blink, new MoveContext(me, Fleeing: true)))
             return false;
         var (started, hops, outs, farthest) = (_clock.Time.GetTimestamp(), 0, 0, 0.0);
         await Steps.MarkAsync($"leading {before} monsters away from the {what}", cancellationToken).ConfigureAwait(false);
         while (hops < MostOut)
         {
-            var come = await _clock.UntilAsync(() => Near(_player.Player().Position), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
+            var come = await _clock.UntilAsync(() => Come() >= Math.Max(1, before / 3), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false) || Come() > 0;
             me = _player.Player();
             // None comes: from far off they have not seen the character yet, so once nearer, in sight of them; else they stay where they are.
             if (!come)
@@ -132,8 +136,6 @@ public sealed class LeadOff
     }
 
     private int About(Point spot) => _monsters.Enemies(spot, ThreatTracker.OncomingRange).Count();
-
-    private bool Near(Point at) => _monsters.Enemies(at, Comes).Any();
 
     // The next hop away from the spot: clear of them all, over ground the character knows before any other.
     private Point? Out(MainPlayer me, Point spot)

@@ -1261,6 +1261,25 @@ public sealed partial class FightEngineTests
         Assert.All(f.World.Monsters, m => Assert.True(m.Position.DistanceTo(seal) > 20, $"{m.Position}"));
     }
 
+    // (Run4040 23:41:57: a chaser beside the character passed for the crowd at the seal, and it was led off without coming along.)
+    [Fact]
+    public async Task One_chasing_the_character_does_not_pass_for_those_about_the_seal()
+    {
+        var f = new Fixture();
+        var seal = f.Roles.Character.Position;
+        f.Roles.Character = f.Roles.Character with { Position = new Point(seal.X + 30, seal.Y) };
+        f.World.Monsters.AddRange(Enumerable.Range(0, 6).Select(i => Foe((uint)i + 1, new Point(seal.X - i % 3, seal.Y - 3 + i), kind: MonsterId.DoomKnight)));
+        f.World.Monsters.Add(Foe(20, new Point(seal.X + 33, seal.Y), kind: MonsterId.StormCaster));
+        f.Movement.Landed = to => f.Roles.Character = f.Roles.Character with { Position = to };
+        f.Clock.OnWait = () =>
+        {
+            var me = f.Roles.Character.Position;
+            f.World.Monsters[^1] = f.World.Monsters[^1] with { Position = new Point(me.X + 3, me.Y) };
+        };
+        Assert.False(await new LeadOff(f.Monsters, f.Roles.Heart, f.Roles, f.Movement, f.Reporter, f.Clock, f.Lines).OffAsync(seal, "Seal"));
+        Assert.True(f.Movement.Blinks.Count <= 1, string.Join("; ", f.Movement.Blinks));
+    }
+
     // From the landing before they have not seen the character: shown to them once, clear of them all, then led off.
     [Fact]
     public async Task Those_that_have_not_seen_the_character_are_shown_them_first()
