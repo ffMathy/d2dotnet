@@ -99,7 +99,7 @@ to either, is not waited for, nor held as a pack to fight where their next hop l
 seconds they are left behind for a minute, not waited for again. On the way somewhere with the mana to
 teleport on, the character hops past them instead, and more than two of them are not waited beside where a level is only crossed
 for something in it. A boss immune to all their skills whom their mercenary
-cannot kill (the mercenary dies, or takes nothing off it) is left with the game: a new game rolls the boss's modifiers anew. Whatever the character waits for, the mercenary included, the character keeps giving
+cannot kill (the mercenary dies, or takes nothing off it) is left with the game: a new game rolls the boss's modifiers anew. One of Diablo's seal bosses that nothing hurts, with a crowd of guards that nothing hurts either, is not fought at all but left for that new game. Whatever the character waits for, the mercenary included, the character keeps giving
 the mercenary potions from the belt when the mercenary's life falls: the mercenary is looked after at every wait, not only while the character fights or walks.
 The last healing potions of the belt are kept for the character, unless the bag holds more to refill it with, or a rejuvenation
 potion is there for them. A mercenary below half their

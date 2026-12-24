@@ -676,9 +676,10 @@ public sealed partial class Act4QuestsTests
     [Fact]
     public void A_seal_boss_immune_to_all_the_character_casts_and_to_lightning_is_not_fought()
     {
-        Assert.True(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(true, 100));
-        Assert.False(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(true, 75)); // (Static Field takes them down, the mercenary kills)
-        Assert.False(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(false, 100));
+        Assert.True(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(true, 100, 0));
+        Assert.False(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(true, 75, 2)); // (Static Field takes them down, the mercenary kills)
+        Assert.False(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(false, 100, 6));
+        Assert.True(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(true, 75, 6)); // (six guards as immune: run4039 23:23:10)
     }
 
     // (Off to the tombs for a sword's gold with four seals open; run4007 14:48:13, 24 December 2026.)

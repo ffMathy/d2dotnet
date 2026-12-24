@@ -339,8 +339,11 @@ public sealed class DiabloSealsTactic : IBossTactic
     /// <summary>The seals that bring a boss out.</summary>
     internal static IReadOnlyList<ObjectId> Callers => [.. Sides.Select(s => s.Caller)];
 
-    /// <summary>A seal boss none of their attacks hurt and immune to lightning as well is not fought.</summary>
-    internal static bool NotToFight(bool immuneToCharacter, int lightningResisted) => immuneToCharacter && lightningResisted >= 100;
+    /// <summary>A seal boss none of their attacks hurt is not fought when immune to lightning as well, or with a crowd of guards none of them hurts either.</summary>
+    // (Fire enchanted, Lord De Seis and all six of their Doom Knights were left to the mercenary: from 76 % to dead within two seconds,
+    // run4039 23:23:10, 24 December 2026.)
+    internal static bool NotToFight(bool immuneToCharacter, int lightningResisted, int immuneGuards) =>
+        immuneToCharacter && (lightningResisted >= 100 || immuneGuards >= Combat.LeadOff.AtLeast);
 
     // Whether none of their attacks hurts the super unique of this row, by the game's tables (they are not there yet).
     private bool ImmuneToCharacter(int boss)
@@ -524,9 +527,10 @@ public sealed class DiabloSealsTactic : IBossTactic
             // only: not fought, a new game gives them other modifiers. The coordinator's condition for the try of 15 December 2026.)
             var monsters = _services.Acts.Monsters;
             // (Not when it is so in every game: a new game would bring it back the same, and their mercenary is all there is.)
-            if (monsters.IsImmune(bot.Player(), boss) && NotToFight(true, monsters.Resistance(bot.Player(), boss, StatId.LightningResist))
+            if (monsters.IsImmune(bot.Player(), boss) && NotToFight(true, monsters.Resistance(bot.Player(), boss, StatId.LightningResist),
+                    monsters.Enemies(boss.Position, 25).Count(m => m.Id != boss.Id && monsters.IsImmune(bot.Player(), m)))
                 && !monsters.IsImmuneEveryGame(bot.Player(), boss))
-                throw new TooDangerousException($"{Titled(name)} is immune to all the character casts, lightning too: a new game for other modifiers.");
+                throw new TooDangerousException($"{Titled(name)} is immune to all the character casts, their guards or lightning too: a new game for other modifiers.");
             Log($"{Titled(name)} is {bot.Player().Position.DistanceTo(boss.Position):F0} away: fighting them.");
             // (Still alive when a fight of them ends otherwise, a trip to town among it: kept so until they are seen dead.)
             if (boss.SuperUniqueId is { } id)
