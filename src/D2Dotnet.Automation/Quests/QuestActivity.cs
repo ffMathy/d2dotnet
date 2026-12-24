@@ -369,7 +369,9 @@ public sealed partial class QuestServices
             var fightable = left.Where(m => !Acts.Monsters.IsImmune(me, m)).ToList();
             // Those none of their skills hurt, left to their mercenary one by one while they live (Doom Knights by a Lord De Seis's seal,
             // run 2794: opened beside them, and they joined their fight).
-            if (fightable.Count == 0 && left.Count > 0 && Acts.ByMercenary is { } them && them.CanFight(me))
+            // (Only a few: in among thirteen of them the mercenary was dead in 8 s with one Doom Knight at 8 %, 17,000 gold to bring them back, and the seal
+            // opened a second later all the same; run4042 00:20:49-00:20:59, 25 December 2026. More are led off below.)
+            if (fightable.Count == 0 && ForTheMercenary(left.Count) && Acts.ByMercenary is { } them && them.CanFight(me))
             {
                 foreach (var immune in left.OrderBy(m => me.Position.DistanceTo(m.Position)).Take(MostCallClearRounds))
                 {
@@ -405,6 +407,9 @@ public sealed partial class QuestServices
             }
         }
     }
+
+    /// <summary>Whether so many that none of the character's skills hurt are left to the mercenary before an object that calls a boss is opened.</summary>
+    internal static bool ForTheMercenary(int left) => left is > 0 and <= MostCallClearRounds;
 
     /// <summary>The enemies alive within <see cref="ThreatTracker.OncomingRange"/> of any of <paramref name="spots"/>, but those <paramref name="called"/> picks.</summary>
     internal static IReadOnlyList<Monster> LeftAbout(IEnumerable<Monster> monsters, IReadOnlyList<Point> spots, Func<Monster, bool>? called) =>

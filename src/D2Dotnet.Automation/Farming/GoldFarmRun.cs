@@ -273,7 +273,9 @@ public sealed partial class GoldFarmRun : IFundsActivity
             // Loot sold in town, and the monsters back with a new game.
             await _bus.InvokeAsync(new Navigation.TravelTo(_roles.Traveler.Town), cancellationToken).ConfigureAwait(false);
             await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Full), cancellationToken).ConfigureAwait(false);
-            if (!Enough())
+            // (While this game is worth keeping, on to a spot not emptied in it yet: with four of Diablo's seals open, Lord De Seis and the Infector of Souls dead, a new
+            // game was begun because the Mausoleum and the Crypt were emptied before; run4042 00:22:16, 25 December 2026.)
+            if (!Enough() && !(KeepsGame?.Invoke() == true && Hunt is { } more && SpotsBestFirst().Any(s => Full(s, more.IsEmpty))))
             {
                 await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
@@ -315,6 +317,16 @@ public sealed partial class GoldFarmRun : IFundsActivity
     // (easy there: no potions needed); the lowest when none is.
     private AreaId[] Spot()
     {
+        var spots = SpotsBestFirst();
+        return KeepsGame?.Invoke() == true && Hunt is { } hunt && spots.FirstOrDefault(s => Full(s, hunt.IsEmpty)) is { } full ? full : spots[0];
+    }
+
+    /// <summary>Whether a level of <paramref name="spot"/> is not emptied in this game yet.</summary>
+    internal static bool Full(AreaId[] spot, Func<AreaId, bool> isEmpty) => spot.Any(a => !isEmpty(a));
+
+    // The spots the character can clear, the one that pays the most first; the lowest alone when none is.
+    private List<AreaId[]> SpotsBestFirst()
+    {
         var level = _player.Player().Level;
         var latest = Enum.GetValues<ActId>().Where(act => _waypoints.HasBeenInAct(act, _roles.Act.Act.Act)).DefaultIfEmpty(ActId.Act1).Max();
         var spots = _options.Spots[_roles.Act.Act.Difficulty]
@@ -322,7 +334,9 @@ public sealed partial class GoldFarmRun : IFundsActivity
             .OrderBy(s => MonsterLevel(s[0])).ToList();
         if (spots.Count == 0)
             spots = _options.Spots[_roles.Act.Act.Difficulty].OrderBy(s => MonsterLevel(s[0])).ToList();
-        return spots.OrderBy(Pays).LastOrDefault(s => _options.IsEasy(_roles.Act.Act.Difficulty, MonsterLevel(s[0]), level) && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds) ?? spots[0];
+        var easy = spots.Where(s => _options.IsEasy(_roles.Act.Act.Difficulty, MonsterLevel(s[0]), level) && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds)
+            .OrderBy(Pays).Reverse().ToList();
+        return easy.Count > 0 ? easy : [spots[0]];
     }
 
     // The round before judged once its loot is sold (the town visit before this round): one cut short that earned nothing

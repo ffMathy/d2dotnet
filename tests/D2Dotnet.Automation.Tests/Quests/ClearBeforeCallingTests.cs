@@ -22,6 +22,24 @@ public sealed class ClearBeforeCallingTests
         Assert.Equal([1u, 2u], left.Select(m => m.Id.Value));
     }
 
+    // (Thirteen Doom Knights by a seal and the mercenary among them, dead in 8 s: run4042 00:20:49, 25 December 2026.)
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(3, true)]
+    [InlineData(4, false)]
+    [InlineData(13, false)]
+    public void Only_a_few_that_nothing_of_theirs_hurts_are_left_to_the_mercenary(int left, bool theirs) => Assert.Equal(theirs, QuestServices.ForTheMercenary(left));
+
+    // (Four seals open and two of their bosses dead, and a new game for the monsters of two emptied levels: run4042 00:22:16, 25 December 2026.)
+    [Fact]
+    public void A_farming_spot_is_full_while_one_of_its_levels_is()
+    {
+        AreaId[] spot = [AreaId.Mausoleum, AreaId.Crypt];
+        Assert.True(D2Dotnet.Automation.Farming.GoldFarmRun.Full(spot, a => a == AreaId.Crypt));
+        Assert.False(D2Dotnet.Automation.Farming.GoldFarmRun.Full(spot, _ => true));
+    }
+
     [Fact]
     public void WhatTheObjectCallsItselfIsNotCleared()
     {
