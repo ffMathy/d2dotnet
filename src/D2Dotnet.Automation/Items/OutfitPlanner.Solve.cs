@@ -24,6 +24,9 @@ public sealed partial class OutfitPlanner
 
         public bool TwoHandersInOneHand { get; init; }
 
+        // The character's class, null for the mercenary: what an affix asks depends on it.
+        public CharacterClass? Class { get; init; }
+
         // The points that may still go into Strength and Dexterity, the two together.
         public int Points { get; init; }
     }
@@ -40,7 +43,7 @@ public sealed partial class OutfitPlanner
             [.. items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube
                 || (i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i)))])
         {
-            Points = toSpend, SlotOf = _gear.SlotOf, More = i => _gear.Extra(i, needs), Allowed = i => _gear.IsForClass(i, player.Class), Hands = hands, Charms = charms,
+            Points = toSpend, SlotOf = _gear.SlotOf, More = i => _gear.Extra(i, needs), Allowed = i => _gear.IsForClass(i, player.Class), Class = player.Class, Hands = hands, Charms = charms,
             WeaponsWanted = WeaponSkills.Shootable(_data, _gear.WeaponsWanted(player), items),
             TwoHandersInOneHand = hands.TwoHandersBy is not { } skill || (player.Skills.TryGetValue(skill, out var points) && points.Learned > 0),
         };
@@ -85,7 +88,7 @@ public sealed partial class OutfitPlanner
     }
 
     private bool Wearable(Wearer wearer, Item item) => wearer.SlotOf(item) != GearSlot.None && !item.IsQuestItem && !KeepPolicy.IsBroken(item) && wearer.Allowed(item)
-        && (item.IsIdentified || item.Quality is ItemQuality.Normal or ItemQuality.Superior or ItemQuality.LowQuality) && _gear.RequiredLevel(item) <= wearer.Level;
+        && (item.IsIdentified || item.Quality is ItemQuality.Normal or ItemQuality.Superior or ItemQuality.LowQuality) && _gear.RequiredLevel(item, wearer.Class) <= wearer.Level;
 
     // (The needs are the same object while the character has the same points, life and difficulty.)
     private static string KeyOf(Wearer wearer, List<Item> pieces) =>

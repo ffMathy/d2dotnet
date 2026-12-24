@@ -121,24 +121,26 @@ public sealed class ItemNames
             return null;
         var (prefix, suffix) = (MagicPrefix(item), MagicSuffix(item));
         return (affixes.MagicPrefix == 0 || prefix is not null) && (affixes.MagicSuffix == 0 || suffix is not null)
-            ? Math.Max(Asked(prefix), Asked(suffix)) : null;
-
-        int Asked(Affix? affix) => affix is null ? 0 : affix.Favoured is { } favoured && favoured == reader ? affix.FavouredLevel : affix.RequiredLevel;
+            ? Math.Max(Asked(prefix, reader), Asked(suffix, reader)) : null;
     }
 
+    private static int Asked(Affix? affix, CharacterClass? reader) =>
+        affix is null ? 0 : affix.Favoured is { } favoured && favoured == reader ? affix.FavouredLevel : affix.RequiredLevel;
+
     /// <summary>
-    /// The level the known affixes of an identified magic, rare or crafted item ask of any class: the highest of them; a crafted item
+    /// The level the known affixes of an identified magic, rare or crafted item ask of a <paramref name="reader"/> (as in
+    /// <see cref="AffixLevel"/>, less of the class whose own skill an affix gives; null: a mercenary, or any other class): the highest of them; a crafted item
     /// asks 10 more than that and 3 for each affix, 98 at the most (https://maxroll.gg/d2/items/crafted-items). 0 when none
     /// is known: it may ask for more than is known here.
     /// </summary>
-    public int RequiredLevel(Item item)
+    public int RequiredLevel(Item item, CharacterClass? reader = null)
     {
         ArgumentNullException.ThrowIfNull(item);
         if (item.Affixes is not { } affixes)
             return 0;
         var known = new[] { MagicPrefix(item), MagicSuffix(item) }
             .Concat(affixes.More.Select(n => Magic(item, _prefixes.Value, n) ?? Magic(item, _suffixes.Value, n))).OfType<Affix>().ToList();
-        var most = known.Select(a => a.Favoured is null ? a.RequiredLevel : Math.Min(a.RequiredLevel, a.FavouredLevel)).DefaultIfEmpty(0).Max();
+        var most = known.Select(a => Asked(a, reader)).DefaultIfEmpty(0).Max();
         return item.Quality == ItemQuality.Crafted && known.Count > 0 ? Math.Min(98, most + 10 + 3 * known.Count) : most;
     }
 

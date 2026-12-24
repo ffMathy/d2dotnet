@@ -66,17 +66,17 @@ public sealed partial class GearEvaluator
     }
 
     // (Asked of every item owned, again and again: an item's affixes never change.)
-    private int AffixesAsk(Item item)
+    private int AffixesAsk(Item item, CharacterClass? of)
     {
         if (item.Affixes is not { } affixes)
             return 0;
         if (_affixesAsk.Count > 2000)
             _affixesAsk.Clear();
-        return _affixesAsk.GetOrAdd((item.Id, item.Class, affixes.RarePrefix, affixes.RareSuffix, affixes.MagicPrefix, affixes.MagicSuffix), static (_, ask) => ask.Names.RequiredLevel(ask.Item),
-            (Names: _data.ItemNames, Item: item));
+        return _affixesAsk.GetOrAdd((item.Id, item.Class, affixes.RarePrefix, affixes.RareSuffix, affixes.MagicPrefix, affixes.MagicSuffix, of), static (_, ask) => ask.Names.RequiredLevel(ask.Item, ask.Of),
+            (Names: _data.ItemNames, Item: item, Of: of));
     }
 
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<(UnitId, ItemId, int, int, int, int), int> _affixesAsk = [];
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(UnitId, ItemId, int, int, int, int, CharacterClass?), int> _affixesAsk = [];
 
     // What a runeword asks: the highest of its base's and its runes'. (Told by its stats, a search of every runeword: asked
     // of every base the runeword planner weighs, again and again, so kept by the item and its stats.)

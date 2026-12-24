@@ -44,7 +44,7 @@ public sealed partial class GearEvaluator
     /// <summary>The strength and dexterity the character lacks for the item, with what the character wears beside it; null when points would not help (their class, their level).</summary>
     internal PointsShort? ShortOf(MainPlayer player, Item item, IReadOnlyList<Item> beside)
     {
-        if (item.Info is not { } info || !IsForClass(item, player.Class) || player.Level < RequiredLevel(item, info))
+        if (item.Info is not { } info || !IsForClass(item, player.Class) || player.Level < RequiredLevel(item, info, player.Class))
             return null;
         var (strength, dexterity) = (player.BaseStats.GetValue(StatId.Strength) ?? 0, player.BaseStats.GetValue(StatId.Dexterity) ?? 0);
         var (asksStrength, asksDexterity) = (RequiredStrength(item), RequiredDexterity(item));

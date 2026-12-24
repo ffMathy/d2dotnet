@@ -404,14 +404,14 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     private (double Gain, bool ForMercenary)? LaterWorth(Item item, Now now)
     {
         var gear = _of.Gear;
-        if (!item.IsIdentified || item.IsQuestItem || gear.RequiredLevel(item) is not { } level || KeepPolicy.IsBroken(item))
+        if (!item.IsIdentified || item.IsQuestItem || gear.RequiredLevel(item, now.Character.Class) is not { } level || KeepPolicy.IsBroken(item))
             return null;
         if (gear.SlotOf(item) != GearSlot.None && gear.IsForClass(item, now.Character.Class) && !gear.CanWear(now.Character, item, now.Worn) && level <= now.Character.Level + LevelsAhead
             && InReach(item, now)
             && gear.Gain(item, now.Character, now.Worn) is { } gain && gain >= WorthWaitingFor)
             return (gain, false);
         if (now.Mercenary is not { } them || gear.MercenarySlotOf(item, them.Class) is var slot && slot == GearSlot.None || gear.MercenaryMayWear(them, item)
-            || level > (them.GetStat(StatId.Level) ?? 0) + LevelsAhead
+            || gear.RequiredLevel(item, null) > (them.GetStat(StatId.Level) ?? 0) + LevelsAhead
             || GearEvaluator.RequiredStrength(item) > (them.GetStat(StatId.Strength) ?? int.MaxValue - LevelsAhead) + LevelsAhead
             || GearEvaluator.RequiredDexterity(item) > (them.GetStat(StatId.Dexterity) ?? int.MaxValue - LevelsAhead) + LevelsAhead
             || gear.MercenaryScore(item) is not { } score)

@@ -137,21 +137,23 @@ public sealed partial class GearEvaluator : IItemEvaluator
         ArgumentNullException.ThrowIfNull(item);
         return item.Info is { } info
                && IsForClass(item, player.Class)
-               && player.Level >= RequiredLevel(item, info)
+               && player.Level >= RequiredLevel(item, info, player.Class)
                && (player.BaseStats.GetValue(StatId.Strength) ?? 0) >= RequiredStrength(item)
                && (player.BaseStats.GetValue(StatId.Dexterity) ?? 0) >= RequiredDexterity(item);
     }
 
     // (A unique asks for far more than its base: one picked up above their level passed for wearable, and was clicked on and put
     // back at every visit.)
-    internal int? RequiredLevel(Item item) => item.Info is { } info ? RequiredLevel(item, info) : null;
+    // (Of a character of the class, null of the mercenary: a wand "of Lower Resistance" asks 30 of a Necromancer and 36 of anyone else. A
+    // Sorceress of level 34 bought one for 49,198 gold and could not wear it, run4017 18:48:52, 24 December 2026.)
+    internal int? RequiredLevel(Item item, CharacterClass? of) => item.Info is { } info ? RequiredLevel(item, info, of) : null;
 
-    private int RequiredLevel(Item item, ItemInfo info) => Math.Max(info.RequiredLevel, item.Quality switch
+    private int RequiredLevel(Item item, ItemInfo info, CharacterClass? of) => Math.Max(info.RequiredLevel, item.Quality switch
     {
         ItemQuality.Unique when item.IsIdentified => _data.UniqueItems.Find(item.FileIndex)?.RequiredLevel ?? 0,
         ItemQuality.Set when item.IsIdentified => _data.SetItems.Find(item.FileIndex)?.RequiredLevel ?? 0,
         // (A magic, rare or crafted one by its affixes, as far as they are known: what is not is refused by the game, see RefusedGear.)
-        ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Crafted when item.IsIdentified => AffixesAsk(item),
+        ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Crafted when item.IsIdentified => AffixesAsk(item, of),
         // (A runeword by its runes, the highest of them: a Stealth armour was put on a Barbarian of level 2 and refused, the
         // runes' level 17 not counted, run3651 18:42:33, 19 December 2026.)
         _ when item.IsRuneword => RunewordAsk(item),
@@ -756,7 +758,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
     // than what the mercenary wears", never given to them: the base alone was asked here, all of it when they were dressed;
     // run3946 19:51:30, 23 December 2026.)
     internal bool MercenaryMayWear(Monster mercenary, Item item) =>
-        MercenaryCanWear(mercenary, item) && (mercenary.GetStat(StatId.Level) ?? int.MaxValue) >= (RequiredLevel(item) ?? 0);
+        MercenaryCanWear(mercenary, item) && (mercenary.GetStat(StatId.Level) ?? int.MaxValue) >= (RequiredLevel(item, null) ?? 0);
 
     /// <summary>How good the item is for a mercenary: a fighter's weighing (damage, defence, life, resistances, leech).</summary>
     /// <remarks>

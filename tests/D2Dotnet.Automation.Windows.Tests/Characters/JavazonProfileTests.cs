@@ -176,6 +176,22 @@ public sealed class JavazonProfileTests
         Assert.True(SwapCurses.Keeps(Profiles.FireSorceress, Character(20), most));
     }
 
+    // (magicsuffix.txt: "of Lower Resistance", level 36, 30 for a Necromancer.)
+    [GoldenFact]
+    public void A_wand_of_lower_resistance_asks_a_necromancer_for_30_and_anyone_else_for_36()
+    {
+        var gear = new GearEvaluator(Data, _ => null);
+        var suffix = Enumerable.Range(1, 2000).First(n => Data.ItemNames.RequiredLevel(Wand(n)) == 36 && Data.ItemNames.RequiredLevel(Wand(n), CharacterClass.Necromancer) == 30);
+        Assert.False(gear.CanWear(Character(35) with { Class = CharacterClass.Sorceress }, Wand(suffix)));
+        Assert.True(gear.CanWear(Character(36) with { Class = CharacterClass.Sorceress }, Wand(suffix)));
+        Assert.True(gear.CanWear(Character(30) with { Class = CharacterClass.Necromancer }, Wand(suffix)));
+
+        static Item Wand(int suffix) => Weapon(ItemId.YewWand, charges: (SkillId.LowerResist, 1, 67)) with
+        {
+            Quality = ItemQuality.Magic, IsIdentified = true, Affixes = new ItemAffixes(0, 0, 0, suffix),
+        };
+    }
+
     [Fact]
     public void Lower_resist_takes_31_to_70_off_and_a_fifth_of_it_off_an_immune()
     {
