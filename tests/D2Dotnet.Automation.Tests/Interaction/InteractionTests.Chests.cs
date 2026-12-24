@@ -48,6 +48,28 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
+    public async Task An_open_chests_drop_lies_there_whole_and_is_not_waited_for_longer_than_a_frame_more()
+    {
+        var f = new Fixture();
+        Opens(f);
+        f.Scene.Objects.Add(Chest());
+        var opened = (DateTimeOffset?)null;
+        var looked = DateTimeOffset.MinValue;
+        f.Clock.OnWait = () =>
+        {
+            if (f.Scene.Objects[0].IsSelectable)
+                return;
+            opened ??= f.Clock.Time.GetUtcNow();
+            if (!f.ShrineLines.Lines.Any(l => l.Contains(" dropped ", StringComparison.Ordinal)))
+                looked = f.Clock.Time.GetUtcNow();
+            f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, "gold", 1, 1), Ground(ItemId.ChippedRuby, "gold", 1, 1)] };
+        };
+        await f.Shrines.UseNearbyObjectsAsync();
+        Assert.Contains(f.ShrineLines.Lines, l => l.StartsWith("The LargeChestRight dropped Gold, ChippedRuby, all there ", StringComparison.Ordinal));
+        Assert.InRange((looked - opened!.Value).TotalMilliseconds, 0, 100);
+    }
+
+    [Fact]
     public async Task What_falls_out_one_after_the_other_is_waited_for_until_no_more_comes()
     {
         var f = new Fixture();

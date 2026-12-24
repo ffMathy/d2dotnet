@@ -108,7 +108,10 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     // (Of 48 that gave something in run 2660 to 2706 the last lay there after 37 to 56 ms, a hidden stash's after 238 to 270.)
     // (Read again by kind, 290 drops of 14 December 2026: out of a chest, a stash or a body 36 to 56 ms after it opened, every
     // one of 270; out of the jungle's hidden ones 52 to 512. Each chest that held nothing had them standing the whole 400.)
-    private static readonly TimeSpan DropBegins = TimeSpan.FromMilliseconds(120), HiddenDropBegins = TimeSpan.FromMilliseconds(400), DropOver = TimeSpan.FromMilliseconds(150);
+    // (The game lays an open chest's drop whole: of 1081 drops up to 24 December 2026, 594 with several items, all but two that were no
+    // hidden stash's lay there within 75 ms of the lid, those two after 77 and 109. So one frame more is looked after an item there, where
+    // 150 ms had the character standing at every chest; what comes later still is seen by the look round for loot.)
+    private static readonly TimeSpan DropBegins = TimeSpan.FromMilliseconds(120), HiddenDropBegins = TimeSpan.FromMilliseconds(400), DropOver = GameFrames.One, HiddenDropOver = TimeSpan.FromMilliseconds(150);
 
     private static bool IsHidden(ObjectId chest) => chest.ToString().Contains("StashObject", StringComparison.Ordinal);
 
@@ -236,7 +239,8 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
             Hunt?.Opened();
             var (open, last) = (Now(), (DateTime?)null);
             var dropped = new List<Item>();
-            while (last is { } since ? Now() - since < DropOver : Now() - open < (IsHidden(target.Class) ? HiddenDropBegins : DropBegins))
+            var (begins, over) = IsHidden(target.Class) ? (HiddenDropBegins, HiddenDropOver) : (DropBegins, DropOver);
+            while (last is { } since ? Now() - since < over : Now() - open < begins)
             {
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "UseNearbyObjects", cancellationToken: cancellationToken).ConfigureAwait(false);
                 await Steps.MarkAsync(opening, cancellationToken).ConfigureAwait(false);
