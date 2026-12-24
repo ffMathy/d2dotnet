@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -217,6 +218,9 @@ public sealed partial class RestockService
                 // (Gold farming: the cheapest kind, minor potions cost a few gold.)
                 if (_roles.Field.NoPotions)
                     return kinds[0].Key;
+                // (No stronger mana potion than their pool has use for.)
+                if (type == PotionType.Mana && _reader.ReadMainPlayer() is { } me && me.GetStat(StatId.MaxMana) is > 0 and var pool)
+                    kinds = kinds.Take(1 + EnoughFor([.. kinds.Select(k => new PotionEffects(_reader.Database).Of(k.Key, me.Class)?.Amount ?? 0)], pool)).ToList();
                 return kinds[StrongestFor([.. kinds.Select(k => _reader.Database.ShopPrices.Price(k.First(), vendor, quests, reduced))], bought, purse)].Key;
             }
 
@@ -342,6 +346,21 @@ public sealed partial class RestockService
     // (Half the cells before, whatever was short of mana: two of three bought with room for four, and no rejuvenation for the round with
     // Diablo; run3930 16:31:18, 23 December 2026.)
     internal static int HealingForTheCube(int cells, int healing, int mana) => Math.Clamp(cells - mana, 0, healing);
+
+    // How strong a mana potion the character has use for, of kinds giving them amounts from the weakest up: the first that gives one and a
+    // half times their pool (what is empty when they drink, three quarters of it, and as much again as they cast away while it works), else
+    // the strongest. (Level 23, a pool of 93: fifteen Greater Mana Potions of 300 each at 500 gold gave 65 each in 65 s in the Chaos Sanctuary,
+    // where plain ones hold 160 for 300 gold; 9,000 gold a trip, run3999 12:47:37-12:49:07, 24 December 2026.)
+    internal static int EnoughFor(IReadOnlyList<double> amounts, double pool)
+    {
+        for (var i = 0; i < amounts.Count; i++)
+        {
+            if (amounts[i] >= 1.5 * pool)
+                return i;
+        }
+
+        return Math.Max(0, amounts.Count - 1);
+    }
 
     // Which of a shop's kinds of a potion, by their prices from the weakest to the strongest, is bought: the strongest of which so
     // many cost at most a third of the gold, else the weakest.

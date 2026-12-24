@@ -73,6 +73,16 @@ public sealed class TownServicesTests
         Assert.Equal("Healing Healing Mana Thawing", string.Join(" ", plan.BeltLayout()));
     }
 
+    // (What the potions of 20 to 150 give a Sorceress, and a Barbarian.)
+    [Theory]
+    [InlineData(93, 200, 2)] // a young pool: the plain one fills it
+    [InlineData(150, 200, 3)]
+    [InlineData(600, 200, 3)] // none is too strong
+    [InlineData(12, 200, 0)]
+    [InlineData(93, 100, 3)]
+    public void No_stronger_mana_potion_is_bought_than_the_pool_has_use_for(int pool, int share, int kind) =>
+        Assert.Equal(kind, RestockService.EnoughFor([.. new[] { 20, 40, 80, 150 }.Select(a => a * share / 100.0)], pool));
+
     // (Three missing beside Diablo with 5,977 gold: Light ones were bought, priced as a whole belt; run3879 22:24:02.)
     [Theory]
     [InlineData(3, 5977, 3)]
