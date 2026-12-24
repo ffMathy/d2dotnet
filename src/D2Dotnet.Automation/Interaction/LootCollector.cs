@@ -312,7 +312,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                     break;
                 }
 
-                if (i.Class != ItemId.Gold && !i.IsPotion && _waiting.Add(i.Id))
+                if (i.Class != ItemId.Gold && !i.IsPotion && !WantedGuard.GivesWay(i) && _waiting.Add(i.Id))
                     Log($"The {WantedGuard.NameOf(i)} is wanted, with monsters over it: fetched once they are gone.");
             }
 
