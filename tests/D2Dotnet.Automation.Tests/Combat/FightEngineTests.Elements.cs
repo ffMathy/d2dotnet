@@ -191,6 +191,26 @@ public sealed partial class FightEngineTests
         Assert.True(await share.CastAsync(f.Roles.Character));
     }
 
+    // (Beside Lister's pack, two casts given up on as they began, and the spell let be: run4011 16:05:12, 24 December 2026.)
+    [GoldenFact]
+    public async Task A_cast_begun_as_the_character_reels_from_a_blow_is_waited_for()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Resisting(1, new Point(109, 100), fire: 125, lifePercent: 100, type: MonsterType.SuperUnique));
+        var (share, input) = ShareOf(f);
+        var (spend, began) = (input.OnCast!, f.Clock.Time.GetUtcNow());
+        f.Roles.Character = f.Roles.Character with { Mode = 4 };
+        input.OnCast = () =>
+        {
+            var gone = f.Clock.Time.GetUtcNow() - began;
+            if (gone >= TimeSpan.FromMilliseconds(400))
+                f.Roles.Character = f.Roles.Character with { Mode = 10 };
+            if (gone >= TimeSpan.FromMilliseconds(700))
+                spend();
+        };
+        Assert.True(await share.CastAsync(f.Roles.Character));
+    }
+
     // (Diablo at 10 %, the mana for the last Fire Balls spent on a hop away: run4004 14:09:19, 24 December 2026.)
     [GoldenTheory]
     [InlineData(1, 100, 200, true)]

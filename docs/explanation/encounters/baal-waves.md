@@ -4,17 +4,24 @@
 
 ## The problem
 
-Baal sits on their throne and laughs while five waves of minions come out before it. Only when the last is dead does they leave,
+Baal sits on their throne and laughs while five waves of minions come out before it. Only when the last is dead do they leave,
 through a portal to the Worldstone Chamber. Most of the work is knowing *where* to stand and *what state* the waves are in:
 nothing in the game says it.
 
 ## Where the character stands
 
-Beside the throne, 26 subtiles east and 15 south of it, or the nearest open ground to that. The waves appear in front of it:
-waiting there, the fourth came out on top of them and killed them.
+In the open aisle straight south of the throne, 27 subtiles from it, or the nearest open ground to that: some ten behind where the
+waves come out, with no pillar between. Right where they come out, a wave would stand on top of the character.
 
 Between the waves the character does not pick anything up, for the same reason: the loot lies where the next wave comes out. It is
 collected when the portal is open.
+
+## Ready for the next wave
+
+The fifth wave, Lister and their Minions of Destruction, is the hardest: their blows stun, and a stunned character casts nothing. So the
+quiet after each wave is used. The belt is refilled from the bag, the area skill is laid where the next wave comes out, and the
+character looks once whether they are ready for it. If their mercenary is dead and can be paid for, or too few healing potions
+or too little mana are left, they go to town through a portal and come back by it. The waves wait meanwhile.
 
 ## Knowing the state
 

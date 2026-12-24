@@ -436,6 +436,27 @@ public sealed class Act5QuestsTests
         Assert.Contains("Baal killed.", freshLog.Lines);
     }
 
+    // (Dead in the third wave, and the fifth fought without them: driven out of the game at 12% life; run4011 16:02:47-16:05:21.)
+    [Fact]
+    public async Task Between_two_waves_the_character_goes_to_town_for_their_dead_mercenary_and_once_only()
+    {
+        var (bot, services, _) = World(AreaId.ThroneOfDestruction);
+        ThroneWorld(bot, leader: true, baalLeaves: false);
+        bot.BringBack = "their mercenary is dead";
+        // The wave's leader dead, Baal still on their throne.
+        bot.OnFightWorth = _ => bot.Put("Monsters", new List<Monster>());
+        var tactic = new BaalWavesTactic(services);
+
+        var trip = await Assert.ThrowsAsync<NeedTownException>(() => tactic.FightAsync(EveOfDestruction.Baal(bot.Player())));
+        Assert.Contains("Baal's next wave", trip.Message, StringComparison.Ordinal);
+
+        // Back, and no other wave out yet: not to town again.
+        bot.MoveTo(AreaId.ThroneOfDestruction);
+        ThroneWorld(bot, leader: false, baalLeaves: true);
+        await tactic.FightAsync(EveOfDestruction.Baal(bot.Player()));
+        Assert.Contains("FightBoss Baal", bot.Calls);
+    }
+
     [Fact]
     public async Task Baal_s_portal_not_opening_in_twelve_minutes_stops_the_quest()
     {

@@ -5,7 +5,9 @@ namespace D2Dotnet.Automation.Items;
 
 // A plain base (normal, no sockets) as the base of a runeword: what Larzuk's reward or the Horadric Cube makes of it. The
 // item level is not read from the game, so a base counts only when every level it can have in this difficulty gives it the
-// sockets wanted.
+// sockets wanted. (The item's data has a level field, +0x38, but it is 1 for every item: the game's client is not told it; read 24 December
+// 2026. A shop's goods are of the character's level + 5, capped by act in Normal, but the sources differ on act 3's cap, 25 or 28, which is
+// three sockets or four in a sword.)
 public sealed partial class RunewordPlanner : ISocketBases
 {
     /// <summary>The least chance of the sockets wanted for which a base goes into the cube with its runes and perfect gem.</summary>

@@ -601,3 +601,6 @@ D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.DiabloDead.get -> bool
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.DiabloDead.set -> void
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.UnderWay.get -> bool
 static D2Dotnet.Automation.Items.BaseHunter.WorthAnotherLook(int then, int gold) -> bool
+D2Dotnet.Automation.Quests.ActQuestRoles.BringBackMercenary.get -> System.Func<string?>?
+D2Dotnet.Automation.Quests.ActQuestRoles.BringBackMercenary.init -> void
+D2Dotnet.Automation.Quests.QuestServices.StockUpFor(string! boss, System.TimeSpan every) -> void

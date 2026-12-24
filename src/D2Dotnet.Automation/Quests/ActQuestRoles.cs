@@ -130,6 +130,9 @@ public sealed class ActQuestRoles
     /// <summary>What is known of their mercenary: told when a quest cannot do without them, so that the town brings them back (null: not told).</summary>
     public D2Dotnet.Automation.Town.MercenaryState? Mercenary { get; init; }
 
+    /// <summary>Why the character goes to town for their dead mercenary before a hard fight; null when they live, or it is not paid for (null: never asked).</summary>
+    public Func<string?>? BringBackMercenary { get; init; }
+
     /// <summary>What is done of the Chaos Sanctuary in this game.</summary>
     public ChaosSanctuaryProgress Sanctuary { get; init; } = new();
 

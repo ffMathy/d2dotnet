@@ -42,6 +42,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     private readonly HashSet<UnitId> _leaders = [];
     private DateTimeOffset _laid = DateTimeOffset.MinValue;
 
+    // The waves' leaders seen when the character last looked whether they are ready for the next (none yet: -1).
+    private int _readyAfter = -1;
+
     // How often it is laid while none is about: a Meteor falls in about a second, Blizzard lasts four.
     private static readonly TimeSpan LayEvery = TimeSpan.FromSeconds(1.2);
 
@@ -93,6 +96,20 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     {
         ArgumentNullException.ThrowIfNull(until);
         return BeatTheWavesAsync(cancellationToken, until);
+    }
+
+    // Between two waves, once after each: to town for their dead mercenary, or for potions, while none is there to follow them out.
+    // (Ysmira's mercenary died in the third wave and the mana ran out in the fifth, beside Lister's pack of Minions of Destruction: 74% to 30%
+    // life on the way to the portal and 52% to 12% on the next, out of the game, and five waves to fight again; run4011 16:02:47-16:05:21, 24
+    // December 2026.)
+    private void ReadyForTheNextWave()
+    {
+        if (_readyAfter == _leaders.Count)
+            return;
+        _readyAfter = _leaders.Count;
+        if (_services.Acts.BringBackMercenary?.Invoke() is { } why)
+            throw new NeedTownException($"{why}; Baal's next wave is to come");
+        _services.StockUpFor("Baal's next wave", TimeSpan.Zero);
     }
 
     private void Log(string line) => QuestSteps.Log(_services.Logger, line);
@@ -227,6 +244,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 // the Venom Lords and dead.)
                 if (_services.Acts.Belt is { } belt)
                     await belt.RefillBeltWhenQuietAsync(cancellationToken).ConfigureAwait(false);
+                if (!_services.Enemies(bot.Player().Position, 80).Any(InTheRoom))
+                    ReadyForTheNextWave();
                 // The next wave comes out into their area skill: laid where they come out while none is about.
                 if (throne is { } th && _services.Acts.Precast is { } precast && Now() - _laid > LayEvery
                     && bot.Player() is var character && character.GetStat(StatId.Mana) >= character.GetStat(StatId.MaxMana) / 2)

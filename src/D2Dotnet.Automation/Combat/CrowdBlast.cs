@@ -348,6 +348,13 @@ public sealed class CrowdBlast : IAttackTactics
         return went;
     }
 
+    // The mode of a character reeling from a blow.
+    private const int Reeling = 4;
+
+    // How long a cast is given to show in their mana, and how long blow after blow may put that off (then the fight looks again: a hop
+    // out, a potion).
+    private static readonly TimeSpan CastSeen = TimeSpan.FromMilliseconds(500), ReelsAtMost = TimeSpan.FromSeconds(1);
+
     /// <summary>Casts <paramref name="skill"/> at a spot, whoever is there: true when their mana says it went.</summary>
     /// <param name="player">Them.</param>
     /// <param name="skill">The spell.</param>
@@ -361,8 +368,12 @@ public sealed class CrowdBlast : IAttackTactics
         Aims?.Aimed(skill, at);
         // (Against the most mana the character had meanwhile, not what the character had as the round began: what the character regains, the mercenary's
         // Meditation with it, hid the cost.)
-        // Clicked on until their mana says it went (a click during the cast before is lost), half a second at the most.
-        var (before, cost, deadline) = (_player.Player().GetStat(StatId.Mana) ?? 0, _mana.ManaCostOf(player, skill), _clock.Time.GetUtcNow().AddMilliseconds(500));
+        // Clicked on until their mana says it went (a click during the cast before is lost), half a second at the most from when they are free
+        // to cast.
+        // (Reeling from a blow, no cast begins: nine of the fourteen Static Fields that "did not go" on 24 December 2026 were cast as the reeling
+        // ended, and given up on before the mana had fallen. Two in a row, and the spell was let be for 20 s beside Lister's pack; run4011 16:05:12.)
+        var (before, cost, began) = (_player.Player().GetStat(StatId.Mana) ?? 0, _mana.ManaCostOf(player, skill), _clock.Time.GetUtcNow());
+        var deadline = began + CastSeen;
         var went = false;
         // (What the character was at while it was clicked, for one that does not go: 30 of 130 did not in run 2705, with the line open in 2706.)
         var seen = new List<string>();
@@ -375,6 +386,8 @@ public sealed class CrowdBlast : IAttackTactics
             var character = _player.Player();
             var mana = character.GetStat(StatId.Mana) ?? 0;
             before = Math.Max(before, mana);
+            if (character.Mode == Reeling && _clock.Time.GetUtcNow() is var now && now - began < ReelsAtMost)
+                deadline = now + CastSeen;
             // (A quarter of it: a potion and the mercenary's Meditation gave back 18 of 26 between two looks.)
             went = before - mana >= cost / 4;
             seen.Add($"{character.Mode}/{character.RightSkill}/{character.GetStat(StatId.Mana)}{(character.States.Contains(StateId.Cooldown) ? "/cooling" : "")}");
@@ -384,8 +397,8 @@ public sealed class CrowdBlast : IAttackTactics
         {
             _cooldowns.Cast(skill, at);
             // (Which spell their mana went on: Static Field's casts took 25% off none of those in its reach, run2778.)
-            var now = _player.Player();
-            CombatLog.Line(_logger, $"Cast as {skill} ({cost} mana): mode {now.Mode}, right hand {now.RightSkill}, left hand {now.LeftSkill}, mana {before} to {now.GetStat(StatId.Mana) ?? 0}, at each click {string.Join(", ", seen)}.");
+            var after = _player.Player();
+            CombatLog.Line(_logger, $"Cast as {skill} ({cost} mana): mode {after.Mode}, right hand {after.RightSkill}, left hand {after.LeftSkill}, mana {before} to {after.GetStat(StatId.Mana) ?? 0}, at each click {string.Join(", ", seen)}.");
         }
         CombatLog.Line(_logger, went ? $"{skill} {why}." : $"{skill} {why}: not cast, their mana did not fall ({at.DistanceTo(_player.Player().Position):F0} off, the line {(Line?.Open(skill, _player.Player().Position, at) == false ? "blocked" : "open")}, mana {before} at the most and it costs {cost}; what the character was at, the spell in their hand and their mana at each click: {string.Join(", ", seen)}; theirs coming down there: {_reader.ReadMissiles().Count(m => m.Position.DistanceTo(at) <= 2)}).");
         return went;

@@ -542,25 +542,8 @@ public sealed partial class QuestServices
     // Duriel's blows, and it counted as beaten; run3909 10:49:33 and run3910 11:00:08, 23 December 2026.)
     public async Task ManaUpForAsync(string boss, CancellationToken cancellationToken = default)
     {
-        // (Aldren went down to Duriel with two healing potions and no rejuvenation, 10,000 gold in the stash: none for the mercenary, dead a second
-        // later, and home after 6 s; run3954 21:26:41, 23 December 2026.)
-        var began = Clock.Time.GetUtcNow();
-        if (Player() is var player && (player.GetStat(StatId.Gold) ?? 0) + (player.GetStat(StatId.StashGold) ?? 0) >= GoldForPotions
-            && WantsHealingFirst(Profile, _reader.ReadInventory()) && began - _healingTrip >= ManaTripEvery)
-        {
-            _healingTrip = began;
-            throw new NeedTownException($"Too few healing potions left for {boss}: to town for more first.");
-        }
-
-        // (Asked before the wait for mana to come back, which drinks what is left: that potion is the fight's.)
-        if (Profile is { UsesMana: true, Style.FightsFromAfar: true } && Acts.Costs?.MainAttackCost(player) is > 0 and var cost
-            && (player.GetStat(StatId.Gold) ?? 0) + (player.GetStat(StatId.StashGold) ?? 0) >= GoldForPotions && began - _manaTrip >= ManaTripEvery
-            && ManaInHand(player, _reader.ReadInventory(), new Survival.PotionEffects(Data)) is var inHand && inHand < CastsForABoss * cost)
-        {
-            _manaTrip = began;
-            throw new NeedTownException($"Mana for {inHand / cost:0} casts in the pool and the potions, too little for {boss} and their pack: to town for more first.");
-        }
-
+        // (The town asked first, before the wait for mana to come back, which drinks what is left: that potion is the fight's.)
+        StockUpFor(boss, ManaTripEvery);
         if (await TopUpManaAsync(ManaForABoss, cancellationToken).ConfigureAwait(false) || !Profile.UsesMana)
             return;
         var now = Clock.Time.GetUtcNow();
@@ -568,6 +551,33 @@ public sealed partial class QuestServices
             return;
         _manaTrip = now;
         throw new NeedTownException($"{Player().ManaPercent}% mana and no mana potion left, too little for {boss}: to town for more first.");
+    }
+
+    /// <summary>
+    /// To town (a <see cref="NeedTownException"/>) with too few healing potions for <paramref name="boss"/>, or, a build that fights from afar with
+    /// its mana, too little mana in the pool and the potions; nothing with enough of both, or with no gold for more.
+    /// </summary>
+    /// <param name="boss">Who comes next, for the log.</param>
+    /// <param name="every">The least time since the last such trip.</param>
+    public void StockUpFor(string boss, TimeSpan every)
+    {
+        // (Aldren went down to Duriel with two healing potions and no rejuvenation, 10,000 gold in the stash: none for the mercenary, dead a second
+        // later, and home after 6 s; run3954 21:26:41, 23 December 2026.)
+        var began = Clock.Time.GetUtcNow();
+        if (Player() is var player && (player.GetStat(StatId.Gold) ?? 0) + (player.GetStat(StatId.StashGold) ?? 0) >= GoldForPotions
+            && WantsHealingFirst(Profile, _reader.ReadInventory()) && began - _healingTrip >= every)
+        {
+            _healingTrip = began;
+            throw new NeedTownException($"Too few healing potions left for {boss}: to town for more first.");
+        }
+
+        if (Profile is { UsesMana: true, Style.FightsFromAfar: true } && Acts.Costs?.MainAttackCost(player) is > 0 and var cost
+            && (player.GetStat(StatId.Gold) ?? 0) + (player.GetStat(StatId.StashGold) ?? 0) >= GoldForPotions && began - _manaTrip >= every
+            && ManaInHand(player, _reader.ReadInventory(), new Survival.PotionEffects(Data)) is var inHand && inHand < CastsForABoss * cost)
+        {
+            _manaTrip = began;
+            throw new NeedTownException($"Mana for {inHand / cost:0} casts in the pool and the potions, too little for {boss} and their pack: to town for more first.");
+        }
     }
 
     /// <summary>
