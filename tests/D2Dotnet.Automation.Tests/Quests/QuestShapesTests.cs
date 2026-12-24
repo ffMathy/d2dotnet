@@ -156,6 +156,40 @@ public sealed class QuestShapesTests
         Assert.Equal(TimeSpan.FromSeconds(20), bot.Clock.Fake.GetUtcNow() - Noon);
     }
 
+    // (They came up two or three hops off while the character waited beside the altar; run4025 20:52:18, 24 December 2026.)
+    [Fact]
+    public async Task What_the_altar_calls_is_gone_to_when_it_comes_up_far_off()
+    {
+        var (bot, services, _) = World();
+        bot.Presets[ObjectId.GidbinnAltar] = new Point(1020, 1000);
+        bot.Show(new GameObject { Id = new UnitId(42), Class = ObjectId.GidbinnAltar, Position = new Point(1020, 1000) });
+        var old = Flayer(1, new Point(1080, 1000));
+        bot.Put("Monsters", new List<Monster> { old });
+        var ranges = new List<int>();
+        var opened = false;
+        bot.OnFight = range =>
+        {
+            if (!opened && bot.Calls.Contains("UseObject GidbinnAltar"))
+            {
+                opened = true;
+                bot.Put("Monsters", new List<Monster> { old, Flayer(2, new Point(bot.Player().Position.X + 50, 1000)) });
+                return;
+            }
+
+            if (!opened)
+                return;
+            ranges.Add(range);
+            if (range >= 50)
+                bot.DropOnGround(ItemId.TheGidbinn, new Point(1025, 1000));
+        };
+
+        await new QuestSteps(services, "Act3BladeOfTheOldReligion")
+            .FetchFrom(ObjectId.GidbinnAltar, ItemId.TheGidbinn, new FetchOptions { ArriveWithin = 6, FightWhatItCalls = true }).RunAsync();
+
+        Assert.Equal([50], ranges); // (the one new since it opened, not the nearest of what stood there)
+        Assert.True(bot.HasItem(ItemId.TheGidbinn));
+    }
+
     [Fact]
     public async Task FetchFrom_gives_up_on_the_called_after_a_minute()
     {

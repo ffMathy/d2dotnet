@@ -76,6 +76,8 @@ public sealed partial class QuestSteps
     // memory tells of them before), and "nothing near" says nothing until then. Left 2.4 s after it opened, three times and out of the game,
     // each time just before they came: run3960 22:59:40-22:59:48, 23 December 2026.
     private static readonly TimeSpan CalledComeWithin = TimeSpan.FromSeconds(20);
+    // How far off what it called is gone to: some four hops, the rooms the game keeps about a character.
+    private const int CalledReach = 90;
 
     private static readonly TimeSpan CalledFor = TimeSpan.FromSeconds(60);
 
@@ -337,6 +339,8 @@ public sealed partial class QuestSteps
         // (What calls monsters is done with once it opens: its item falls with one of them. The Gidbinn's altar, open after the first click, was
         // clicked six times more, 8 s, by every character; run3918 13:25:40, 23 December 2026.)
         bool Opened() => o.FightWhatItCalls && _bot.ReadObjects().Where(x => x.Class == shown).MinBy(x => _bot.Player().Position.DistanceTo(x.Position)) is { Mode: not 0 };
+        // (What stands about before it opens: any enemy beside these afterwards is one it called, however far off it came up.)
+        var before = Opened() ? [] : _bot.ReadMonsters().Select(m => m.Id).ToHashSet();
         if (!Dropped() && !Opened())
         {
             await _bot.UseObjectAsync(shown, until: () => Dropped() || Opened(), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -345,18 +349,32 @@ public sealed partial class QuestSteps
         {
             // What the container calls (the Gidbinn's altar: Flayers, one of them a unique that drops the Gidbinn near it)
             // fought round it for up to a minute, picking up as they fall, until the item is carried.
-            var until = _clock.Time.GetUtcNow() + CalledFor;
-            var come = _clock.Time.GetUtcNow() + CalledComeWithin;
+            var opened = _clock.Time.GetUtcNow();
+            var until = opened + CalledFor;
+            var come = opened + CalledComeWithin;
             var quiet = 0;
+            var told = false;
             while (!_bot.HasItem(item) && _clock.Time.GetUtcNow() < until && (quiet < 3 || _clock.Time.GetUtcNow() < come))
             {
                 // (The pace of the rounds, ended the moment the item is about, lying or carried: it is carried only once the
                 // pick-up below took it, so a wait for it carried always ran out, 805 ms at Lam Esen's tome, 17 December 2026.)
                 await _clock.UntilAsync(() => _bot.HasItem(item) || Dropped(), CalledWait, "QuestSteps.FetchFrom", cancellationToken).ConfigureAwait(false);
                 var here = _bot.Player().Position;
-                var near = _bot.ReadMonsters().Count(m => m.IsEnemy && here.DistanceTo(m.Position) <= 30);
-                quiet = near == 0 ? quiet + 1 : 0;
-                await _bot.FightNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var enemies = _bot.ReadMonsters().Where(m => m.IsEnemy).ToList();
+                // (They come up away from it, and may stand there: Ysmira waited out the 20 s at the altar with nothing within 30 steps, went to
+                // town, and met them on the way back two or three hops short of it, numbered next after the last the jungle had made; run4025
+                // 20:52:18-20:53:33, 24 December 2026. So they are gone to, by what is new since it opened.)
+                var called = enemies.Where(m => !before.Contains(m.Id)).Select(m => here.DistanceTo(m.Position)).Where(d => d <= CalledReach)
+                    .DefaultIfEmpty(0).Min();
+                if (called > 0 && !told)
+                {
+                    told = true;
+                    Log(_logger, $"{_name}: what the {shown} called is {called:0} off, {(_clock.Time.GetUtcNow() - opened).TotalSeconds:0.0} s after it opened.");
+                }
+
+                var reach = Math.Max(30, (int)Math.Ceiling(called));
+                quiet = enemies.Any(m => here.DistanceTo(m.Position) <= reach) ? 0 : quiet + 1;
+                await _bot.FightNearbyAsync(reach, cancellationToken: cancellationToken).ConfigureAwait(false);
                 await _bot.PickUpAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
