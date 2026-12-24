@@ -30,7 +30,7 @@ public sealed class SorceressProfileTests
         SkillId.FireBall, SkillId.Lightning, SkillId.IceBlast, SkillId.ChargedBolt, SkillId.IceBolt, SkillId.FireBolt,
     ];
 
-    private static readonly (StatId Stat, int UpTo)[] OldStats = [(StatId.Strength, 35)];
+    private static readonly (StatId Stat, int UpTo)[] OldStats = [(StatId.Strength, 25), (StatId.Strength, 47)];
 
     private static readonly (SkillId Skill, int Level)[] OldSkills =
     [
@@ -45,7 +45,7 @@ public sealed class SorceressProfileTests
     {
         var (from, to, fromLevel, toLevel) = difficulty switch
         {
-            Difficulty.Normal => (35, 50, 15, 40),
+            Difficulty.Normal => (10, 50, 10, 40),
             Difficulty.Nightmare => (50, 90, 40, 65),
             _ => (90, 156, 65, 80),
         };
@@ -100,6 +100,15 @@ public sealed class SorceressProfileTests
         Assert.Equal(156, build.GearStrengthCap);
         // (Stage 44: and the new builds' classes, each with its plan.)
         Assert.Equal(Profiles.Builtin.Where(p => p.Value.Plan is not null).Select(p => p.Key).Order(), CharacterBuild.ByClass.Keys.Order());
+    }
+
+    // (The build put its first 25 points into Strength: level 6 with 47 life, 24 December 2026.)
+    [Fact]
+    public void The_first_levels_points_are_life()
+    {
+        Assert.Equal([11, 17], Sorceress.Plan!.Stats.Select(s => s.FromLevel));
+        for (var level = 1; level <= 10; level++)
+            Assert.True(Sorceress.Plan.StrengthGoalAt(Difficulty.Normal, level) <= 10);
     }
 
     [Fact]

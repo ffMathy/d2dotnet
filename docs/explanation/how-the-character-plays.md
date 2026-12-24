@@ -307,5 +307,6 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
   game gives no second.
 - **Cast speed by the frame**: faster cast rate counts only at the steps that take a frame off their cast, and each step
   is worth the casts a second it adds, so gear that would cost them a step must make up for it.
+- Stat points: a Sorceress's first ten levels go into life, and Strength follows from there.
 - Stat points: Strength and Dexterity only for what their gear needs, their gear's own Strength counted; the rest Vitality,
   as the guides have it. A level gained in the field has its points spent there, as soon as no monster is near.

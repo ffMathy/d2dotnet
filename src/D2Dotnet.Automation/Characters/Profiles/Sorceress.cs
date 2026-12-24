@@ -35,7 +35,11 @@ public static partial class Profiles
         // 2026-12-14; Fire Bolt stood before it here until then). The skills each needs first
         // (Inferno, Blaze, Fire Wall for Meteor; Charged Bolt for Static Field) get their point on the way.
         Plan = new BuildPlan(
-            Stats: [new StatTarget(StatId.Strength, 35)],
+            // Life first: every point of the levels to 10 into Vitality, 15 into Strength from 11 and 22 more from 17 (Maxroll's
+            // Sorceress leveling guide, maxroll.gg/d2/guides/sorceress-leveling, read 2026-12-24); before that only what an
+            // outfit waiting asks. (With 35 of Strength first, Ysmira was level 6 with 47 life and nothing worn that asked
+            // for it, and was driven out of the search for Cain six times in 17 minutes, run3980, 24 December 2026.)
+            Stats: [new StatTarget(StatId.Strength, 25) { FromLevel = 11 }, new StatTarget(StatId.Strength, 47) { FromLevel = 17 }],
             RestOfTheStats: StatId.Vitality,
             Skills:
             [
@@ -58,7 +62,8 @@ public static partial class Profiles
             // points go there every level.
             StrengthGoal =
             [
-                new StrengthRamp(Difficulty.Normal, 35, 50, 15, 40),
+                // (Normal's from their own 10: the plan's steps above lead there, this only on past them.)
+                new StrengthRamp(Difficulty.Normal, 10, 50, 10, 40),
                 new StrengthRamp(Difficulty.Nightmare, 50, 90, 40, 65),
                 new StrengthRamp(Difficulty.Hell, 90, 156, 65, 80),
             ],
