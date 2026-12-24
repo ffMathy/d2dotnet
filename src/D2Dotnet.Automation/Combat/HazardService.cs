@@ -170,7 +170,7 @@ public sealed partial class HazardService
         if (_stepping)
             return false;
         var hazards = player.Area.IsTown() ? [] : Hazards(player);
-        var under = hazards.Where(h => h.Covers(player.Position)).MinBy(h => h.At.DistanceTo(player.Position));
+        var under = hazards.Where(h => h.Burns(player.Position)).MinBy(h => h.At.DistanceTo(player.Position));
         NoteStanding(player, under);
         if (under is null || Now() < _through)
             return false;
@@ -225,7 +225,7 @@ public sealed partial class HazardService
         }
 
         var after = _player.Player();
-        NoteStanding(after, Hazards(after).FirstOrDefault(h => h.Covers(after.Position)));
+        NoteStanding(after, Hazards(after).FirstOrDefault(h => h.Burns(after.Position)));
         return true;
     }
 

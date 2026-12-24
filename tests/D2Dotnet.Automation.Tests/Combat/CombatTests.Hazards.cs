@@ -146,7 +146,9 @@ public sealed partial class CombatTests
         f.Roles.Character = With(f.Player, characterClass, SkillId.Zeal);
         f.World.Monsters.Add(Foe(1, new Point(90, 100), kind: MonsterId.VenomLord));
         f.World.Missiles.Add(Named("fetishinferno1", new Point(94, 100)));
-        Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player)); // (on its way, the first flame still 6 off)
+        Assert.False(await f.Hazards.StepOutOfFireAsync(f.Player)); // (on its way, the first flame still 6 off: a cast meanwhile)
+        f.World.Missiles.Add(Named("fetishinferno1", new Point(95, 100)));
+        Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
         var to = Assert.Single(f.Movement.Escapes);
         Assert.True(Math.Abs(to.Y - 100) >= 4 || to.X >= 110, $"{to} is on the stream's line");
     }

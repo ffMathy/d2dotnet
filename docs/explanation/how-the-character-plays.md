@@ -151,6 +151,7 @@ when the monsters are no danger to the character.
   the time is out is taken up again at the next look round; only one the fight got nowhere with is left alone for a minute.
 - **A share of a boss's life first**: a boss that has come close loses a share of its life to a Sorceress's Static Field, cast after cast,
   before the character hops away from it, as long as the character is healthy, has not just lost much life and has no pack about them.
+- **A guard in the line to its boss** is walked round for a clear shot only while it stands still; one that is running itself is hit instead.
 - **A boss nearly dead is finished**: when the next two seconds of casts kill a boss and the mana is there for them, a healthy character stands and casts
   rather than step away.
 - **A step back before they are on them**: two or more monsters beside them, a boss or a champion, and the character steps back to a
@@ -291,7 +292,7 @@ when the monsters are no danger to the character.
   more before Save and Exit; when their potions have brought it back since, the menu closes and the character plays on.
 - Fire, poison and storms on the ground are walked round, never into; so are the hydras a monster raises (the Council's in
   Travincal) and the traps, which are never fought but never stood on either. A stream of fire a monster breathes
-  (a Venom Lord's, a shaman's) is stepped out of sideways, off the line it comes along. Caught by a hydra, the character steps out beyond the
+  (a Venom Lord's, a shaman's) is stepped out of sideways, off the line it comes along, once a flame of it is nearly on them; until then the character goes on casting. Caught by a hydra, the character steps out beyond the
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
   Beside their own town portal on the way home, the character goes in rather than walk off out of a fire: it lets them in within a second.
 - **Going back to a seal's boss**: before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other: the Grand

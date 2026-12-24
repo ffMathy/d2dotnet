@@ -755,6 +755,19 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, (await new ClearLine(f.Monsters, Positioning(f), new KeptAttack(), f.Fight, f.Reporter, f.Clock).TryAsync(context)));
     }
 
+    // (The Infector of Souls's guards, running up: run4005 14:24:53, 24 December 2026.)
+    [GoldenFact]
+    public async Task One_that_runs_into_the_line_to_a_unique_is_hit_not_walked_round()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var attack = new KeptAttack { StopsAtFirst = true };
+        var target = Foe(1, new Point(112, 100), type: MonsterType.Unique);
+        f.World.Monsters.AddRange([target, Foe(2, new Point(106, 100)) with { Mode = 2 }]);
+        Assert.Equal(TacticResult.Handled, await new ClearLine(f.Monsters, Positioning(f), attack, f.Fight, f.Reporter, f.Clock).TryAsync(f.Context(target)));
+        Assert.Equal(["attack 2"], attack.Attacks);
+        Assert.Empty(f.Fight.Walks);
+    }
+
     [GoldenFact]
     public async Task One_the_character_cannot_hurt_is_never_swung_at_in_the_line_or_at_arm_s_length()
     {

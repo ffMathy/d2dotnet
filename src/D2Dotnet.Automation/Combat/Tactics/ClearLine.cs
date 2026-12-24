@@ -73,11 +73,13 @@ public sealed class ClearLine : IFightTactic
         // (Only for a target that matters more than the one in front, or when that one takes no harm from them: one plain
         // monster is as good as the next. In the Chaos Sanctuary, 2026-12-14, the character stepped about 15 times in 80 s for a
         // line past one plain monster to another behind it, not casting, the pack closing in.)
+        // (Nor round one that is itself on the move: by the end of the walk it is elsewhere, and another in the way. Of 50 such walks on 24 December 2026
+        // half ended with one in the way again; the Infector of Souls's running guards took 1.4 s of a fight's 6 so, run4005 14:24:53.)
         if (_attack.StopsAtFirstHit(player, monster)
             && _monsters.Enemies(player.Position, 40).Concat(_monsters.ConjuredWalls(player.Position, 40)).ToList() is var around
             && MonsterQueries.InTheWay(player.Position, monster, around) is { } blocker)
         {
-            if (session.Repositions < 4 && (Matters(monster) && !Matters(blocker) || _monsters.IsImmune(player, blocker)) && _positioning.WayToClearShot(context.Grid, monster, around, context.Reach - 1) is { Count: > 1 } way)
+            if (session.Repositions < 4 && (Matters(monster) && !Matters(blocker) && !MonsterQueries.OnTheMove(blocker) || _monsters.IsImmune(player, blocker)) && _positioning.WayToClearShot(context.Grid, monster, around, context.Reach - 1) is { Count: > 1 } way)
             {
                 session.Repositions++;
                 Log($"{blocker.Class} is in the way of {name}: moving {way.Count - 1} steps for a clear shot.");

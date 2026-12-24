@@ -47,6 +47,15 @@ internal sealed record Hazard(string Name, Point At, int Reach, HazardWords Word
 
     public bool Covers(Point p) => Cover().Any(c => c.DistanceTo(p) <= Flame);
 
+    /// <summary>True when it burns whoever stands at <paramref name="p"/>, now or before a step aside is done: a stream only once a flame of it is there.</summary>
+    // (Stepped out of wherever its line came by: 13 steps in 20 s against the Infector's pack for 14 casts, the character driven out of the game, run4005
+    // 14:24:45, 24 December 2026. Of that day's 129 times on a stream's way, the 63 with the nearest flame 6 or more off took 2 % of their life in all;
+    // within 2 steps it is a tenth of it a second.)
+    public bool Burns(Point p) => Sweeps ? At.DistanceTo(p) <= FlameIsThere : Covers(p);
+
+    // (A flame flies some 15 steps a second: from 5 off it is on them in a third of one.)
+    private const int FlameIsThere = 5;
+
     /// <summary>Points that cover it, each with <see cref="Flame"/> round it: the patch itself, and for a wide one a ring or two.</summary>
     public IEnumerable<Point> Cover()
     {
