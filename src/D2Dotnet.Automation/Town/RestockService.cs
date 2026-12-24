@@ -227,6 +227,7 @@ public sealed partial class RestockService
             }
 
             Phase("reading the goods");
+            (_sparesForTheCube, _manaSparesForTheCube) = (0, 0);
             var healing = Kind(PotionType.Healing, ItemId.MinorHealingPotion);
             var mana = Kind(PotionType.Mana, ItemId.MinorManaPotion);
             // The belt first, then the tomes (a way back to town, identifying), then spares with what gold is left.
@@ -311,6 +312,9 @@ public sealed partial class RestockService
             // 17:08:58-17:12:02, 22 December 2026.)
             if (_plan.WantsCubeRejuvenation())
             {
+                // (The mana spares there was no room for are not waited for: the three bought for the cube counted as them, and none was made;
+                // run4023 20:01:50 and 20:08:49, 24 December 2026.)
+                _manaSparesForTheCube = Math.Max(_manaSparesForTheCube, _plan.SpareMana - Carried().Count(i => i.IsManaPotion));
                 var cheapHealing = goods.Where(g => g.IsPotionOf(PotionType.Healing)).Select(g => g.Class).DefaultIfEmpty(healing).Min();
                 var cheapMana = goods.Where(g => g.IsPotionOf(PotionType.Mana)).Select(g => g.Class).DefaultIfEmpty(mana).Min();
                 // (For as many as there are gems and cells for: what is left over would lie in the inventory.)
@@ -442,8 +446,12 @@ public sealed partial class RestockService
             return;
         var carried = Carried();
         var others = Math.Max(0, _plan.Thawings() - carried.Count(i => i.IsThawingPotion)) + Math.Max(0, _plan.Antidotes() - carried.Count(i => i.IsAntidotePotion));
+        // (Bought first, the mana spares are those carried: no more of them come this visit.)
+        var mana = carried.Count(i => i.IsManaPotion);
+        var manaSpares = _plan.MinimumSpareMana > 0 ? Math.Min(_plan.SpareMana, mana) : _plan.SpareMana;
         (_sparesForTheCube, _manaSparesForTheCube) = SparesForTheCube((_plan.SpareHealing, carried.Count(i => i.IsHealingPotion)),
-            (_plan.SpareMana, carried.Count(i => i.IsManaPotion)), InventoryRoom.FreeCellsOf(carried) - others, BackToTheFight?.Invoke() == true);
+            (manaSpares, mana), InventoryRoom.FreeCellsOf(carried) - others, BackToTheFight?.Invoke() == true);
+        _manaSparesForTheCube += _plan.SpareMana - manaSpares;
     }
 
     /// <summary>
