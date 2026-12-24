@@ -281,6 +281,19 @@ public sealed class Act2QuestsTests
         Assert.False(QuestServices.WantsManaFirst(15, new Inventory { Items = [potion] }));
     }
 
+    // (The Infector of Souls called with 100 mana and two Minor Mana Potions: dry 5 s later, run4004 13:56:36, 24 December 2026.)
+    [Theory]
+    [InlineData(CharacterClass.Sorceress, 100, 0, 100)]
+    [InlineData(CharacterClass.Sorceress, 100, 2, 260)] // 40 points each, twice that for a Sorceress
+    [InlineData(CharacterClass.Barbarian, 20, 2, 100)]
+    public void The_mana_in_hand_counts_what_the_potions_give_the_class(CharacterClass @class, int mana, int potions, double inHand)
+    {
+        var potion = new Item { Class = ItemId.LightManaPotion, Location = ItemLocation.Inventory,
+            Info = new D2Dotnet.Data.ItemInfo(ItemId.LightManaPotion, D2Dotnet.Data.ItemKind.Misc, "mp2", "", "", "", "", "", ItemTypeCode.ManaPotion, 1, 1, 0, 0) };
+        var player = new MainPlayer { Class = @class, Stats = new StatList([new Stat(StatId.Mana, mana)]) };
+        Assert.Equal(inHand, QuestServices.ManaInHand(player, new Inventory { Items = [.. Enumerable.Repeat(potion, potions)] }, D2Dotnet.Automation.Survival.PotionEffects.BuiltIn));
+    }
+
     [Fact]
     public async Task The_staff_placed_before_the_character_walks_to_the_orifice_and_goes_down()
     {

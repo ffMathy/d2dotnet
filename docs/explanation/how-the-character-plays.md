@@ -205,7 +205,8 @@ when the monsters are no danger to the character.
   alone, a melee build strikes at once, where the others get clear first.
 - **Mana before a boss**: a build that lives on mana fills up before going down to Duriel, or beside one of Diablo's seals that calls a boss, once all
   about it are dead; with
-  less than half of it and no mana potion left, it fetches more in town first. The belt is filled from the bag at the same time, whatever
+  less than half of it and no mana potion left, it fetches more in town first. One that fights from afar also does with mana, in its pool and its
+  potions together, for fewer than 25 casts of its main attack: that is what a boss and their pack take. The belt is filled from the bag at the same time, whatever
   the class, so all the potions carried are at hand when the boss comes.
 - **The belt runs dry in a fight**: with the last healing, rejuvenation or (for a build that lives on it) mana potion drunk and more in
   the bag, up to three are moved into the belt there and then, a rejuvenation first.
@@ -291,6 +292,9 @@ when the monsters are no danger to the character.
   (a Venom Lord's, a shaman's) is stepped out of sideways, off the line it comes along. Caught by a hydra, the character steps out beyond the
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
   Beside their own town portal on the way home, the character goes in rather than walk off out of a fire: it lets them in within a second.
+- **Going back to a seal's boss**: before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other: the Grand
+  Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first, the
+  seals still open.
 - **Diablo's seals on foot**: before a seal's boss and their pack come out, the character walks off the seal to their own town portal
   when one stands near, or opens one where the character waits, so that running from the pack is a trip to town and back in the same
   game, the seals still open. A Necromancer with Corpse Explosion waits behind the guards already killed there, so that the pack

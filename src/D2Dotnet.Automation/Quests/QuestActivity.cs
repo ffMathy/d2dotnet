@@ -517,6 +517,13 @@ public sealed partial class QuestServices
     /// <summary>The mana (percent) wanted before a boss, and the least a build that lives on mana goes to one with when no mana potion is left.</summary>
     public const int ManaForABoss = 70, LeastManaForABoss = 50;
 
+    /// <summary>
+    /// The casts of its main attack a build that fights from afar goes to a boss and their pack with, in its mana and its potions.
+    /// </summary>
+    // (The Infector of Souls called with some ten in hand, twice in ten minutes: out of mana 5 and 8 s into the fight with their nine Venom Lords,
+    // dead once and driven out once; run4003 13:48:56 and run4004 13:56:36, 24 December 2026. A Venom Lord took 2.5 casts, of 50 killed that day.)
+    public const int CastsForABoss = 25;
+
     /// <summary>The gold, carried and in the stash, under which no trip is made for healing potions: some five of them.</summary>
     public const int GoldForPotions = 500;
 
@@ -545,6 +552,15 @@ public sealed partial class QuestServices
             throw new NeedTownException($"Too few healing potions left for {boss}: to town for more first.");
         }
 
+        // (Asked before the wait for mana to come back, which drinks what is left: that potion is the fight's.)
+        if (Profile is { UsesMana: true, Style.FightsFromAfar: true } && Acts.Costs?.MainAttackCost(player) is > 0 and var cost
+            && (player.GetStat(StatId.Gold) ?? 0) + (player.GetStat(StatId.StashGold) ?? 0) >= GoldForPotions && began - _manaTrip >= ManaTripEvery
+            && ManaInHand(player, _reader.ReadInventory(), new Survival.PotionEffects(Data)) is var inHand && inHand < CastsForABoss * cost)
+        {
+            _manaTrip = began;
+            throw new NeedTownException($"Mana for {inHand / cost:0} casts in the pool and the potions, too little for {boss} and their pack: to town for more first.");
+        }
+
         if (await TopUpManaAsync(ManaForABoss, cancellationToken).ConfigureAwait(false) || !Profile.UsesMana)
             return;
         var now = Clock.Time.GetUtcNow();
@@ -566,6 +582,11 @@ public sealed partial class QuestServices
         return inventory.Belt.Items.Concat(inventory.Items.Where(i => i.Location == ItemLocation.Inventory))
             .Count(i => i.IsHealingPotion || i.IsRejuvenationPotion) < least;
     }
+
+    /// <summary>The mana they have, with what the mana potions in the belt and the bag give them.</summary>
+    internal static double ManaInHand(MainPlayer player, Inventory inventory, Survival.PotionEffects effects) =>
+        (player.GetStat(StatId.Mana) ?? 0) + inventory.Belt.Items.Concat(inventory.Items.Where(i => i.Location == ItemLocation.Inventory))
+            .Where(i => i.IsManaPotion).Sum(i => effects.Of(i.Class, player.Class)?.Amount ?? 0);
 
     /// <summary>True with less mana than <see cref="LeastManaForABoss"/> and no potion that gives any, in the belt or the bag.</summary>
     public static bool WantsManaFirst(int mana, Inventory inventory)

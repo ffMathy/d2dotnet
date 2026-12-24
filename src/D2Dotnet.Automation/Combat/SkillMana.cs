@@ -83,6 +83,18 @@ public sealed class SkillMana
         return cheapest <= 0 ? null : (int)((player.GetStat(StatId.Mana) ?? 0) / cheapest);
     }
 
+    /// <summary>
+    /// What one cast of the main attack costs: of those the character plays now, the one with the most points in it, the stronger of two with as many;
+    /// 0 when the character plays none, or one that costs nothing.
+    /// </summary>
+    /// <param name="player">Them.</param>
+    public double MainAttackCost(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return HasFreeAttack(player) || Played(player) is not { Count: > 0 } played ? 0
+            : ManaCostOf(player, played.MaxBy(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0));
+    }
+
     /// <summary>True when every attack the character plays now costs no mana (a Paladin's Sacrifice): potions of it are no use to them.</summary>
     /// <param name="player">Them.</param>
     public bool AttacksForFree(MainPlayer player)

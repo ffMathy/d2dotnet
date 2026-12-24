@@ -271,6 +271,10 @@ public sealed class DiabloSealsTactic : IBossTactic
             await HuntAsync(SpotsOf(alive), alive, cancellationToken).ConfigureAwait(false);
             NoteTheDead();
         }
+
+        // (Diablo can be hurt without them: no gold is farmed for them while Diablo waits.)
+        if (_services.Acts.Mercenary is { } them)
+            them.NeededAgainstImmunes = false;
     }
 
     // Those killed in any fight of theirs (on the way, beside another seal), or lying dead in sight (their mercenary's kill), are dead:
@@ -439,7 +443,7 @@ public sealed class DiabloSealsTactic : IBossTactic
             var here = bot.Player().Position;
             var spot = spots.MinBy(p => here.DistanceTo(p));
             spots.Remove(spot);
-            await bot.WalkAsync(spot, arriveWithin: 8, until: () => SealBossInSight() is not null, what: "a seal", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.WalkAsync(spot, arriveWithin: 8, until: () => SealBossInSight(lookedFor) is not null, what: "a seal", cancellationToken: cancellationToken).ConfigureAwait(false);
             // A seal here still shut (one never clicked holds its boss back, and Diablo with them): opened now.
             if (bot.ReadObjects().FirstOrDefault(o => Seals.Contains(o.Class) && o.Mode == 0 && o.Position.DistanceTo(spot) <= 10) is { } shut)
             {
@@ -447,7 +451,7 @@ public sealed class DiabloSealsTactic : IBossTactic
                 await bot.UseObjectAsync(shut.Class, until: () => !bot.ReadObjects().Any(o => o.Class == shut.Class && o.Mode == 0), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
-            await FightSealBossesAsync(cancellationToken).ConfigureAwait(false);
+            await FightSealBossesAsync(cancellationToken, lookedFor).ConfigureAwait(false);
             if (lookedFor is null)
                 continue;
             NoteTheDead();
@@ -456,27 +460,35 @@ public sealed class DiabloSealsTactic : IBossTactic
         }
     }
 
+    // One only a mercenary can hurt, none of theirs alive, while another is looked for: left be.
+    // (Both hunts for the Infector of Souls went on the Grand Vizier standing 2 off, the mercenary dead, and Diablo's way stayed shut; run4002
+    // 13:33 and run4004 13:59:38-14:00:23, 24 December 2026.)
+    private bool LeftBe(Monster boss, Side? lookedFor) =>
+        lookedFor is not null && boss.SuperUniqueId is { } id && id != lookedFor.Boss
+        && !_services.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0) && _services.Acts.Monsters.IsImmune(_services.Player(), boss);
+
     // The nearest seal boss alive within 60.
-    private Monster? SealBossInSight()
+    private Monster? SealBossInSight(Side? lookedFor = null)
     {
         var bot = _services;
         var here = bot.Player().Position;
         return bot.ReadMonsters().Where(m => m.IsEnemy && m.LifePercent > 0 && here.DistanceTo(m.Position) <= 60
-                                             && (m.SuperUniqueId is { } id ? Sides.Any(s => s.Boss == id) : m.Type == MonsterType.SuperUnique))
+                                             && (m.SuperUniqueId is { } id ? Sides.Any(s => s.Boss == id) : m.Type == MonsterType.SuperUnique)
+                                             && !LeftBe(m, lookedFor))
             .MinBy(m => here.DistanceTo(m.Position));
     }
 
     // A seal boss alive anywhere the game holds units for them, however far.
-    private Monster? SealBossLoaded()
+    private Monster? SealBossLoaded(Side? lookedFor = null)
     {
         var here = _services.Player().Position;
-        return _services.ReadMonsters().Where(m => m.IsEnemy && m.LifePercent > 0 && m.SuperUniqueId is { } id && Sides.Any(s => s.Boss == id))
+        return _services.ReadMonsters().Where(m => m.IsEnemy && m.LifePercent > 0 && m.SuperUniqueId is { } id && Sides.Any(s => s.Boss == id) && !LeftBe(m, lookedFor))
             .MinBy(m => here.DistanceTo(m.Position));
     }
 
     // The boss a seal calls (with its minions) fought until none is in sight. It comes a moment after the seal opens,
     // sometimes well off it: watched for up to 5 s, within 60 (one second within 45 missed Lord De Seis).
-    private async Task FightSealBossesAsync(CancellationToken cancellationToken)
+    private async Task FightSealBossesAsync(CancellationToken cancellationToken, Side? lookedFor = null)
     {
         var bot = _services;
         var clock = _services.Clock;
@@ -485,24 +497,24 @@ public sealed class DiabloSealsTactic : IBossTactic
         for (var round = 0; round < 6; round++)
         {
             Monster? boss;
-            while ((boss = SealBossInSight()) is null && round == 0 && clock.Time.GetUtcNow() < watchUntil)
+            while ((boss = SealBossInSight(lookedFor)) is null && round == 0 && clock.Time.GetUtcNow() < watchUntil)
             {
                 // A seal boss the game has already put down anywhere in the rooms it holds: to them at once, the watch over. Where
                 // and when they came is logged, for the spots they come out at by the game's own placing (kolbot's fixed points
                 // missed Lord De Seis five times, and the watch at their seal cost 5 to 7 s).
-                if (SealBossLoaded() is { } far)
+                if (SealBossLoaded(lookedFor) is { } far)
                 {
                     var here = bot.Player().Position;
                     Log($"{Titled(Sides.FirstOrDefault(s => s.Boss == far.SuperUniqueId)?.Name ?? far.Class.ToString())} came out at {far.Position.X},{far.Position.Y}, "
                         + $"{here.DistanceTo(far.Position):F0} from them, {(clock.Time.GetUtcNow() - started).TotalMilliseconds:F0} ms after the watch began: to them.");
-                    await bot.WalkAsync(far.Position, arriveWithin: 30, until: () => SealBossInSight() is not null, what: Sides.FirstOrDefault(s => s.Boss == far.SuperUniqueId)?.Name ?? bot.NameOf(far.Class), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await bot.WalkAsync(far.Position, arriveWithin: 30, until: () => SealBossInSight(lookedFor) is not null, what: Sides.FirstOrDefault(s => s.Boss == far.SuperUniqueId)?.Name ?? bot.NameOf(far.Class), cancellationToken: cancellationToken).ConfigureAwait(false);
                     watchUntil = clock.Time.GetUtcNow().AddSeconds(2);
                     continue;
                 }
 
                 await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
                 // (A look between fights, ended the moment a seal boss is loaded.)
-                await clock.UntilAsync(() => SealBossLoaded() is not null, TimeSpan.FromMilliseconds(100), "TerrorsEndQuest.FightSealBosses", cancellationToken).ConfigureAwait(false);
+                await clock.UntilAsync(() => SealBossLoaded(lookedFor) is not null, TimeSpan.FromMilliseconds(100), "TerrorsEndQuest.FightSealBosses", cancellationToken).ConfigureAwait(false);
             }
 
             if (boss is null)

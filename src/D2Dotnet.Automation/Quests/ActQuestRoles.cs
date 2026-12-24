@@ -133,6 +133,9 @@ public sealed class ActQuestRoles
     /// <summary>What is done of the Chaos Sanctuary in this game.</summary>
     public ChaosSanctuaryProgress Sanctuary { get; init; } = new();
 
+    /// <summary>What their attacks cost (null: not known, and only their mana's share is looked at before a boss).</summary>
+    public Combat.SkillMana? Costs { get; init; }
+
     /// <summary>Whether their fights killed one of a kind in an area in this game (<see cref="World.TargetBlacklist.WasKilled(AreaId, MonsterId)"/>).</summary>
     public Func<AreaId, MonsterId, bool> KilledHere { get; init; } = static (_, _) => false;
 

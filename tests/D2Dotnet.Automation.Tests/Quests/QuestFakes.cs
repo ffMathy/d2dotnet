@@ -133,8 +133,13 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     /// <summary>The highest fire resistance their fire hurts a monster through; null: not asked.</summary>
     public int? FireHurtsUpTo { get; set; }
 
+    /// <summary>Those none of their attacks hurts.</summary>
+    public HashSet<UnitId> Unhurt { get; } = [];
+
     bool IHurtCheck.CanHurt(MainPlayer player, Monster target)
     {
+        if (Unhurt.Contains(target.Id))
+            return false;
         // (No rule for it set: everything is hurt, as the seal bosses are asked whether they can be.)
         if (FireHurtsUpTo is null)
             return true;

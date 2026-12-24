@@ -514,6 +514,36 @@ public sealed partial class Act4QuestsTests
         Assert.Contains("Only a mercenary can hurt the Grand Vizier of Chaos, and the character has none: on without them.", log.Lines);
     }
 
+    // (Both hunts for the Infector went on the Vizier standing beside the character: run4004 13:59:38-14:00:23, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Going_back_to_a_seal_boss_one_beside_them_that_only_a_dead_mercenary_could_hurt_is_left_be(bool mercenary)
+    {
+        var (bot, _, _) = World();
+        bot.Database = GoldenGame.Install!.Data;
+        var log = new ListLogger();
+        var services = bot.Services(log);
+        SealsWorld(bot);
+        bot.Undying.Add(new UnitId(96)); // (the Infector)
+        var immune = Unit(MonsterId.StormCaster, new Point(1101, 1000), MonsterType.SuperUnique, id: 97, superUnique: 38);
+        List<Monster> them = mercenary ? [Unit(MonsterId.Guard, new Point(1100, 1000), id: 98)] : [];
+        var fought = 0;
+        bot.OnTopUpMana = _ =>
+        {
+            if (!services.Acts.Sanctuary.Alive.Contains(36) || !services.Acts.Sanctuary.Dead.Contains(38))
+                return;
+            fought = Math.Max(fought, 1);
+            bot.Unhurt.Add(immune.Id);
+            bot.Put("Monsters", new List<Monster> { immune, Unit(MonsterId.VenomLord, new Point(1110, 1000), MonsterType.SuperUnique, id: 96, superUnique: 36) }.Concat(them).ToList());
+        };
+
+        await Assert.ThrowsAsync<NavigationStuckException>(async () => await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Contains("The Infector of Souls is still alive: back to them before Diablo.", log.Lines);
+        Assert.Equal(mercenary, bot.Calls.Count(c => c == "FightBoss the Grand Vizier of Chaos") > fought);
+    }
+
     [Fact]
     public async Task A_sanctuary_with_no_seals_is_stuck()
     {

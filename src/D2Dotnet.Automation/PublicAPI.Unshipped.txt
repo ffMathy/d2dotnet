@@ -583,3 +583,7 @@ const D2Dotnet.Automation.Combat.ShareOfABossFirst.LeastLife = 55 -> int
 const D2Dotnet.Automation.Combat.ShareOfABossFirst.MostLost = 25 -> int
 const D2Dotnet.Automation.Combat.ShareOfABossFirst.Pack = 3 -> int
 static readonly D2Dotnet.Automation.Combat.ShareOfABossFirst.Lately -> System.TimeSpan
+D2Dotnet.Automation.Combat.SkillMana.MainAttackCost(D2Dotnet.Game.MainPlayer! player) -> double
+D2Dotnet.Automation.Quests.ActQuestRoles.Costs.get -> D2Dotnet.Automation.Combat.SkillMana?
+D2Dotnet.Automation.Quests.ActQuestRoles.Costs.init -> void
+const D2Dotnet.Automation.Quests.QuestServices.CastsForABoss = 25 -> int
