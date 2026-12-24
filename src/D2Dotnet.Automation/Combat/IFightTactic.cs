@@ -151,6 +151,9 @@ public sealed class FightSession
     /// <summary>Where the last step back started.</summary>
     public Point? KiteFrom { get; set; }
 
+    /// <summary>How far off that its end lay.</summary>
+    internal double KiteLength { get; set; }
+
     /// <summary>Where the last step off a lightning thrower started.</summary>
     public Point? ShockFrom { get; set; }
 

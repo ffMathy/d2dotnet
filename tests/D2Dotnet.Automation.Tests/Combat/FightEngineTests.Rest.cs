@@ -574,6 +574,24 @@ public sealed partial class FightEngineTests
         Assert.Single(f.Movement.Moves);
     }
 
+    // (A step of 3 done in full read as "got them nowhere", and none after it: run3981 08:09:17, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(3, 2, true)]
+    [InlineData(3, 1, false)]
+    [InlineData(10, 4, true)]
+    [InlineData(10, 2, false)]
+    public async Task A_step_back_got_them_somewhere_when_the_character_went_half_its_way(int length, int went, bool again)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        var target = Foe(1, new Point(102, 100));
+        f.World.Monsters.Add(target);
+        f.World.Monsters.Add(Foe(2, new Point(100, 102)));
+        var context = f.Context(target);
+        (context.Session.KiteFrom, context.Session.KiteLength, context.Session.Kites) = (new Point(100 - went, 100), length, 1);
+        Assert.Equal(again ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
+    }
+
     [GoldenFact]
     public async Task With_a_hop_the_step_back_looks_as_far_as_a_hop_reaches_on_foot_only_a_short_run()
     {

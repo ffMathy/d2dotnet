@@ -298,7 +298,7 @@ public sealed class TownVisitProfile
     ]) { WithCorpseInTown = Full };
 
     /// <summary>
-    /// A selling trip (no room left for loot): identified, what is better worn, the rest sold, potions bought when the belt runs short, keys merged, packed, the gold stashed; then back through
+    /// A selling trip (no room left for loot): identified, what is better worn, a dead mercenary brought back, the rest sold, potions bought when the belt runs short, keys merged, packed, the gold stashed; then back through
     /// the portal to the loot (TownChores.SellingVisit; made wherever the character is, as it was).
     /// </summary>
     public static TownVisitProfile Selling { get; } = new("selling", [
@@ -306,6 +306,9 @@ public sealed class TownVisitProfile
         // (What is better than what the character or the mercenary wears is put on now: left for the next whole visit, rare Sharkskin
         // Boots were carried through two selling trips, 2026-12-14, neither worn nor sold.)
         new(TownTaskNames.WearUpgrades, "carried items that beat what the character wears"),
+        // (Dead, they are brought back here too: Ysmira's lay dead through a sale with 10,000 gold carried, and the character went back into the
+        // Catacombs alone, driven out by four Ghouls 13 s later; run3981 08:08:33-08:09:25, 24 December 2026.)
+        new(TownTaskNames.HireMercenary, "a mercenary wanted at their side: hired again if they are gone"),
         new(TownTaskNames.GearMercenary, "items that beat what the mercenary wears"),
         // (The treasures the character keeps make room in the stash, not at the vendor; what it has no room for is sold next.)
         new(TownTaskNames.StoreTreasures, "unique and set items of no use now: kept in the stash"),
@@ -314,6 +317,7 @@ public sealed class TownVisitProfile
         // gone back without one, the character stood 30 s at the Hellforge for mana and was in town again for it 90 s later;
         // run3870 19:46:01-19:47:36, 22 December 2026.)
         new(TownTaskNames.TopUpPotions),
+        new(TownTaskNames.HireWithSaleGold, "a mercenary wanted at their side: brought back with the sale's gold"),
         new(TownTaskNames.CloseDialog),
         new(TownTaskNames.MergeKeys),
         new(TownTaskNames.PackInventory),

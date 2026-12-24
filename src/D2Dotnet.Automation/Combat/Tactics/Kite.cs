@@ -138,7 +138,10 @@ public sealed class Kite : IFightTactic
         var rested = bossNear.Count > 0 || session.Attacks > session.AttacksAtKite
                      || Now() - session.LastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
         // A step back that got them nowhere (hemmed in, a narrow corridor): no more of them this fight, the character fights.
-        if (session.KiteFrom is { } kitedFrom && session.Kites < kiteLimit && kitedFrom.DistanceTo(player.Position) < 3 && danger)
+        // (Less than half of what it was to be, 3 at most: held to 3 whatever its length, a step of 1 to 3 always failed, 260 of 415 such
+        // verdicts in the logs, and Ysmira stood among four Ghouls from 100 % to 44 % after one of 3 done in full, run3981 08:09:17,
+        // 24 December 2026.)
+        if (session.KiteFrom is { } kitedFrom && session.Kites < kiteLimit && kitedFrom.DistanceTo(player.Position) < Math.Min(3, session.KiteLength / 2) && danger)
         {
             Log($"The last step back from {name} got them nowhere: fighting from here instead.");
             session.Kites = kiteLimit;
@@ -165,6 +168,7 @@ public sealed class Kite : IFightTactic
             session.LastKite = Now();
             session.AttacksAtKite = session.Attacks;
             session.KiteFrom = drainerClose ? null : player.Position;
+            session.KiteLength = away[^1].DistanceTo(player.Position);
             await Steps.MarkAsync($"stepping back from {session.Said}", cancellationToken).ConfigureAwait(false);
             // Teleport, one cast, for anything more than 4 steps off (a walk back waits until the character is there: too
             // slow); it lands where the cursor points, within its reach.
