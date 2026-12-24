@@ -225,7 +225,7 @@ public sealed class Kite : IFightTactic
         foreach (var (at, _) in best)
         {
             if (ShortWalk.To(grid, me, at, reach) is { } way
-                && way.Skip(1).All(p => near.All(m => p.DistanceTo(m.Position) > 2)))
+                && OpenWay.Past(way, near))
                 return way;
         }
 
@@ -246,6 +246,8 @@ public sealed class Kite : IFightTactic
         var keep = near.Select(m => (m.Position, Keep: (_monsters.DrainsMana(m) && MonsterQueries.AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8)
             + (seconds > 0 && MonsterQueries.OnTheMove(m) ? _monsters.Comes(m, seconds) : 0))).ToList();
         return grid.FindPathTo(player.Position, p => keep.All(m => p.DistanceTo(m.Position) >= m.Keep)
-            && (!shot || grid.IsLineClear(p, target.Position, RangedPositioning.MissileHalfWidth)) && !HazardService.InFire(p, fire), maxLength: hop ? (int)Teleport.Reach : boss ? 20 : 14) is { Count: > 1 } away ? away : null;
+            && (!shot || grid.IsLineClear(p, target.Position, RangedPositioning.MissileHalfWidth)) && !HazardService.InFire(p, fire), maxLength: hop ? (int)Teleport.Reach : boss ? 20 : 14) is { Count: > 1 } away
+            // (On foot past none of them: see OpenWay.)
+            && (hop || OpenWay.Past(away, near)) ? away : null;
     }
 }

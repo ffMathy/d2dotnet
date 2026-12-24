@@ -94,6 +94,10 @@ public sealed class BossKite : IFightTactic
         double Keep(Monster b) => Math.Clamp(Reach(b) + keepBeyond, 11, farthest);
         // On foot, only from one the walk gains a cast on.
         var canHop = _movement.Can(MobilityKind.Blink, new MoveContext(player));
+        // (On foot a way the others stand in is none: five Tainted round Ysmira, their unique 5,8 off, and the walk to a spot
+        // 20 from it took 2 s without a cast, 72 % to 40 % of their life, driven out; run3981 08:03:01, 24 December 2026.
+        // The step back's roomiest spot, or the fight, comes after this rule.)
+        IReadOnlyList<Point>? Open(IReadOnlyList<Point>? way, List<Monster> about) => way is not null && (canHop || OpenWay.Past(way, about)) ? way : null;
         // (Too short a reach to keep a boss 11 away and still hit it: nothing to kite to.)
         if (session.BossKites < 40 && farthest >= 11
             && _monsters.Enemies(player.Position, 30).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique
@@ -103,13 +107,13 @@ public sealed class BossKite : IFightTactic
             && _monsters.Enemies(player.Position, 30).ToList() is var all
             && context.Grid is var grid
             && (canHop ? null : Portal?.Invoke(player.Area)) is var portal
-            && ((portal is { } home
+            && (Open(portal is { } home
                     ? grid.FindPathTo(player.Position, p => p.DistanceTo(home) <= BesidePortal && ClearOfAll(p, all, bosses, Keep)
                         && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 30)
-                    : null)
-                ?? grid.FindPathTo(player.Position, p => ClearOfAll(p, all, bosses, Keep)
-                    && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 24)
-                ?? grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= Keep(b)), maxLength: 30)) is { Count: > 1 } escape)
+                    : null, all)
+                ?? Open(grid.FindPathTo(player.Position, p => ClearOfAll(p, all, bosses, Keep)
+                    && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 24), all)
+                ?? Open(grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= Keep(b)), maxLength: 30), all)) is { Count: > 1 } escape)
         {
             session.BossKites++;
             if (!canHop)
@@ -131,8 +135,8 @@ public sealed class BossKite : IFightTactic
             var to = far is { Count: > 1 } ? far[^1] : escape[^1];
             // (Stage 29 of the architecture's migration: IMovement.Move, a teleport to the far spot with the fight's mana too
             // (not quick), else a straight run to the near one; the walking line and step said before the walk.)
-            void Said(bool teleported) =>
-                Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {_player.Player().GetStat(StatId.Mana)}).");
+            void Said(bool teleported, Point spot) =>
+                Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {spot}, {spot.DistanceTo(bosses[0].Position):0.#} from it (mana {_player.Player().GetStat(StatId.Mana)}).");
             await Steps.MarkAsync($"away from the boss, fighting {session.Said}", cancellationToken).ConfigureAwait(false);
             var moved = await _movement.MoveAsync(new MoveRequest(escape[^1])
             {
@@ -140,11 +144,11 @@ public sealed class BossKite : IFightTactic
                 Trying = m =>
                 {
                     if (m.Kind == MobilityKind.Walk)
-                        Said(teleported: false);
+                        Said(teleported: false, escape[^1]);
                 },
             }, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (moved == MobilityKind.Blink)
-                Said(teleported: true);
+                Said(teleported: true, to);
 
             return TacticResult.Handled;
         }

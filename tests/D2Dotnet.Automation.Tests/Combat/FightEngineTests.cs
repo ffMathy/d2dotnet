@@ -373,6 +373,34 @@ public sealed partial class FightEngineTests
         Assert.True(f.Movement.Moves[^1].To.DistanceTo(boss.Position) >= 11);
     }
 
+    // (Five Tainted round Ysmira, a Sorceress on foot, and 2 s of walking into them: run3981 08:03:01, 24 December 2026.)
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task Ringed_by_its_pack_a_boss_is_not_walked_away_from_on_foot(bool teleport, bool moves)
+    {
+        var f = new Fixture();
+        f.Movement.Blink = teleport;
+        var boss = Foe(1, new Point(103, 100), type: MonsterType.Unique);
+        f.World.Monsters.Add(boss);
+        uint id = 2;
+        foreach (var (x, y) in new[] { (3, 3), (0, 3), (-3, 3), (-3, 0), (-3, -3), (0, -3), (3, -3) })
+            f.World.Monsters.Add(Foe(id++, new Point(100 + x, 100 + y)));
+        Assert.Equal(moves ? TacticResult.Handled : TacticResult.Pass, await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines).TryAsync(f.Context(boss)));
+        Assert.Equal(moves ? 1 : 0, f.Movement.Moves.Count);
+    }
+
+    [Fact]
+    public void A_way_is_open_when_it_leads_up_against_no_monster()
+    {
+        IReadOnlyList<Point> way = [.. Enumerable.Range(0, 10).Select(i => new Point(100 + i, 100))];
+        Assert.True(OpenWay.Past(way, []));
+        Assert.False(OpenWay.Past(way, [Foe(1, new Point(105, 101))]));
+        Assert.True(OpenWay.Past(way, [Foe(1, new Point(105, 104))]));
+        // One already beside them, behind: walked off from.
+        Assert.True(OpenWay.Past(way, [Foe(1, new Point(99, 100))]));
+    }
+
     // (Izual at arm's length for 103 s, run3869, 22 December 2026: their build's reach was too short for the rule.)
     [Fact]
     public async Task A_Druid_who_casts_Fissure_or_Tornado_steps_back_from_a_boss_too()
