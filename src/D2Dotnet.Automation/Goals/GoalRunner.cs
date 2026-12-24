@@ -251,7 +251,10 @@ public sealed partial class GoalRunner
                 var first = Next(goal, context);
                 if (first is null ? activity.IsDone(context) : first.Activity != activity)
                 {
-                    choresDone = true;
+                    // (A gold hunt's chores buy no potion to speak of: they are done for another hunt only. The hunt's own visit made the gold full,
+                    // and the character went to the Chaos Sanctuary with 24,126 gold and six Minor Mana Potions, home without mana 48 s in;
+                    // run4002 13:17:05-13:18:20, 24 December 2026.)
+                    choresDone = activity is not Farming.IFundsActivity || first?.Activity is Farming.IFundsActivity;
                     continue;
                 }
                 laps.Add(("choosing again", between.ElapsedMilliseconds));

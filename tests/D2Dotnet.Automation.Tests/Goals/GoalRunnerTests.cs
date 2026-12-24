@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Tests.Goals;
 /// </summary>
 public sealed class GoalRunnerTests
 {
-    private sealed class FakeActivity(string title, List<string> log) : IActivity
+    private class FakeActivity(string title, List<string> log) : IActivity
     {
         public string Title => title;
 
@@ -230,6 +230,8 @@ public sealed class GoalRunnerTests
 
         public FakeActivity Activity(string title) => new(title, Log);
     }
+
+    private sealed class FakeHunt(string title, List<string> log) : FakeActivity(title, log), D2Dotnet.Automation.Farming.IFundsActivity;
 
     private static readonly CharacterDiedException Death = new(AreaId.BloodMoor, new Point(10, 20));
 
@@ -557,6 +559,21 @@ public sealed class GoalRunnerTests
             "try Khalim's Will", "prepare Khalim's Will",
             "try Gold farming", "prepare Gold farming (chores done)", "start Gold farming", "run Gold farming", "done Gold farming",
             "try Khalim's Will", "prepare Khalim's Will", "start Khalim's Will", "run Khalim's Will", "done Khalim's Will",
+        }, rig.Log);
+    }
+
+    // (To the Chaos Sanctuary with 24,126 gold and six Minor Mana Potions: run4002 13:17:18, 24 December 2026.)
+    [Fact]
+    public async Task The_chores_of_a_gold_hunt_are_not_those_of_the_quest_after_it()
+    {
+        var rig = new Rig();
+        var (gold, quest) = (new FakeHunt("Gold farming", rig.Log), rig.Activity("Terror's End"));
+        rig.Preparation.OnPrepare = (activity, _) => gold.Done |= activity == gold;
+        await rig.Runner.RunAsync(new FakeGoal(gold, quest), rig.Context);
+        Assert.Equal(new[]
+        {
+            "try Gold farming", "prepare Gold farming",
+            "try Terror's End", "prepare Terror's End", "start Terror's End", "run Terror's End", "done Terror's End",
         }, rig.Log);
     }
 
