@@ -60,6 +60,9 @@ public sealed record VitalDemand
     /// <summary>What the worst second of late took, fading: what the next may take.</summary>
     public double Burst { get; init; }
 
+    /// <summary>What the worst second of the readings took, not fading: how hard what stands there strikes.</summary>
+    public double Hardest { get; init; }
+
     /// <summary>What the character has to be given a second to hold or win back the level wanted.</summary>
     public double Needed { get; init; }
 
@@ -169,7 +172,8 @@ public sealed class VitalController
             Points = now.Points,
             Max = now.Max,
             Loss = loss,
-            Burst = BurstOf(readings),
+            Burst = BurstOf(readings, _settings.BurstMemory),
+            Hardest = BurstOf(readings, null),
             Needed = Math.Max(0, needs[^1].Needed),
             NeededAllAlong = needs[0].At <= since ? Math.Max(0, needs.Where(n => n.At >= since).Min(n => n.Needed)) : 0,
             Working = work,
@@ -177,8 +181,8 @@ public sealed class VitalController
         };
     }
 
-    // The worst fall within a second, of late.
-    private double BurstOf(IReadOnlyList<VitalReading> readings)
+    // The worst fall within a second, fading with its age over the memory given (null: not at all).
+    private static double BurstOf(IReadOnlyList<VitalReading> readings, TimeSpan? memory)
     {
         var now = readings[^1].At;
         var worst = 0.0;
@@ -194,7 +198,7 @@ public sealed class VitalController
             if (to > 0 && from == to)
                 fell = (readings[to - 1].Points - readings[to].Points) / (readings[to].At - readings[to - 1].At).TotalSeconds;
             if (fell > 0)
-                worst = Math.Max(worst, fell * Math.Exp(-(now - readings[to].At) / _settings.BurstMemory));
+                worst = Math.Max(worst, fell * (memory is { } fades ? Math.Exp(-(now - readings[to].At) / fades) : 1));
         }
 
         return worst;

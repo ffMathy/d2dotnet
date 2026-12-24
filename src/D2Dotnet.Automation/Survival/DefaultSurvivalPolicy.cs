@@ -237,13 +237,17 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         if (c.ShutIn && bossLoss is not null && !finishing && losing >= v.Max * StruckShutIn && (c.OwnPortalDistance is not null || c.TownPortals > 0)
             && LifeAfter(v, WayToTown(c), Math.Max(threat.Loss, losing), best) > 0)
             return new SurvivalDecision(SurvivalAction.Retreat, $"A boss near, {what}, shut in by a Bone Prison: to town through the portal between its bars (the boss stays hurt).");
+        // (Kept for its next blow: as much as its hardest of the last seconds took, not as that fades. Two of Duriel's took 53 and 35 of 131 life within
+        // a second; at 70 life, a second after one of 49, 39 were kept and the character stayed, and the next two killed them;
+        // run3986 09:43:47, 24 December 2026.)
+        var blowKept = Math.Max(v.Max * _options.BossBlow / 100.0, v.Hardest);
         if (bossLoss is { } hard && !finishing && (c.OwnPortalDistance <= 400 || c.TownPortals > 0)
-            && LifeAfterButABlow(v, WayToTown(c), hard / 100.0 * v.Max, best, v.Max * _options.BossBlow / 100) is var afterWay && afterWay < v.Max * _options.BossBlow / 100)
+            && LifeAfterButABlow(v, WayToTown(c), hard / 100.0 * v.Max, best, blowKept) is var afterWay && afterWay < blowKept)
         {
             // (What the rule weighed, to be held against what the next seconds took: it sent them to town from every seal boss at
             // 65 to 73 %, run2773 08:01:46 and 08:03:03, and no seal boss died.)
             what += string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                $" (weighed: the way to town {WayToTown(c):0.0} s, {Math.Max(v.Loss, hard / 100.0 * v.Max):0} a second over it (seen {v.Loss:0}, burst {v.Burst:0}, the boss {hard / 100.0 * v.Max:0}), {afterWay:0} left after it, {v.Max * _options.BossBlow / 100:0} kept)");
+                $" (weighed: the way to town {WayToTown(c):0.0} s, {Math.Max(v.Loss, hard / 100.0 * v.Max):0} a second over it (seen {v.Loss:0}, burst {v.Burst:0}, the boss {hard / 100.0 * v.Max:0}), {afterWay:0} left after it, {blowKept:0} kept)");
             // (A rejuvenation in the belt first, whatever their life: it heals at once, and the walk to town gives the boss the time
             // to heal. run2777 09:12:31: to town at 61 % from a seal boss with 4 rejuvenations in the belt; no seal boss died at
             // 65-73 % either, run2773.)

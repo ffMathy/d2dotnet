@@ -439,6 +439,21 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(Lair(42)).Action);
     }
 
+    // (Run3986 09:43:47, 24 December 2026: 53 % life beside Duriel, whose blow of 40 % had landed over a second before; dead a second later.)
+    [Theory]
+    [InlineData(48, SurvivalAction.Retreat)]
+    [InlineData(80, null)]
+    public void Beside_a_boss_its_hardest_blow_of_late_is_kept_for_also_seconds_after_it(int life, SurvivalAction? expected)
+    {
+        // 40 % in one blow 2.5 s ago, nothing since.
+        var lair = Context(life: life, enemies: [Foe(3, MonsterType.Unique, MonsterId.Duriel)], area: AreaId.DurielsLair) with
+        {
+            Difficulty = Difficulty.Normal, InHitAndRunLevel = true, OwnPortalDistance = 2, TownPortals = 5,
+            LifeSeen = [.. Enumerable.Range(0, 31).Select(i => new LifeReading(Now.AddSeconds(-3 + i / 10.0), i < 5 ? Math.Min(100, life + 40) : life))],
+        };
+        Assert.Equal(expected == SurvivalAction.Retreat, Policy.Evaluate(lair).Action == SurvivalAction.Retreat);
+    }
+
     // (Run3927 15:46:31, 23 December 2026: Diablo's lightning in the Bone Prison, from 90 % to 44 % in two seconds.)
     [Fact]
     public void Shut_in_by_a_bone_prison_and_struck_there_they_go_home_through_the_portal_between_its_bars()

@@ -539,3 +539,5 @@ D2Dotnet.Automation.Survival.SurvivalContextReader.Weapons.init -> void
 D2Dotnet.Automation.Town.TownTripCheck.WayBackClosed.get -> System.Func<bool>?
 D2Dotnet.Automation.Town.TownTripCheck.WayBackClosed.init -> void
 D2Dotnet.Automation.Town.TownPortalService.WayBackClosedHere() -> bool
+D2Dotnet.Automation.Survival.VitalDemand.Hardest.get -> double
+D2Dotnet.Automation.Survival.VitalDemand.Hardest.init -> void
