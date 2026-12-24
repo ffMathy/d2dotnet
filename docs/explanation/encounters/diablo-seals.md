@@ -51,7 +51,7 @@ Diablo shuts the character in with a Bone Prison and turns the lightning on it. 
 no guards of the boss, no pack and no danger. A character who cannot teleport out goes on casting at
 Diablo when the skill lands over the bars (a Fissure, not a bolt), and else breaks the nearest piece before
 anything else ([`BreakOut`](xref:D2Dotnet.Automation.Combat.BreakOut)); before either, the
-character opens a town portal between the bars. No step aside is left in there, so once the lightning strikes they go home through it at
+character opens a town portal between the bars, unless theirs stands there already. No step aside is left in there, so once the lightning strikes they go home through it at
 once, and come back to a Diablo who is still hurt.
 
 ## Change it

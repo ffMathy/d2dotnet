@@ -59,7 +59,7 @@ public sealed record SurvivalOptions
     /// </summary>
     public TimeSpan PortalTakes { get; init; } = TimeSpan.FromSeconds(1.7);
 
-    /// <summary>The click on a portal that stands already and the step through it, without the walk to it.</summary>
+    /// <summary>The click on a portal that stands already and the step through it, the first six steps to it in it.</summary>
     public TimeSpan StandingPortalTakes { get; init; } = TimeSpan.FromSeconds(0.7);
 
     /// <summary>One teleport to a portal that stands.</summary>

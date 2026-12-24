@@ -278,6 +278,14 @@ public sealed class TownPortalTests
         Assert.Contains(game.Objects, o => o.Id == new UnitId(99));
     }
 
+    // (Run3970 01:04:24: the prison closed round the portal opened a moment before, and another was cast.)
+    [Theory]
+    [InlineData(101, 100, true)]
+    [InlineData(103, 100, false)] // a step beyond the bars
+    [InlineData(102, 102, false)] // out between two of them
+    public void A_portal_the_bars_closed_round_with_them_is_the_way_out(int x, int y, bool inside) =>
+        Assert.Equal(inside, TownPortalService.Inside(new Point(x, y), [new Point(102, 100), new Point(98, 100), new Point(100, 102), new Point(100, 98)]));
+
     [Fact]
     public async Task Back_through_their_portal_only_to_its_own_area()
     {

@@ -342,10 +342,23 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // The portal opened between the bars of the prison the character was last shut in by.
     private UnitId? _withinBars;
 
-    /// <summary>Their own portal opened between the bars they are shut in by, if it stands; null otherwise.</summary>
+    /// <summary>Their own portal between the bars they are shut in by, if it stands; null otherwise.</summary>
     /// <param name="player">Them.</param>
+    // (Also one the bars closed round with them: opened on coming back to Diablo and at their feet when the prison came, it was not counted, and
+    // another was cast in Diablo's lightning, half their life; run3970 01:04:24, 24 December 2026.)
     public GameObject? OwnPortalWithinBars(MainPlayer player) =>
-        _withinBars is { } id && OwnPortalHere(player, WithinBars) is { } portal && portal.Id == id ? portal : null;
+        OwnPortalHere(player, WithinBars) is { } portal
+        && (portal.Id == _withinBars || Inside(portal.Position, [.. _roles.Monsters.ConjuredWalls(player.Position, WithinBars).Select(b => b.Position)])) ? portal : null;
+
+    // Nearer the middle of the bars than any of them.
+    internal static bool Inside(Point spot, IReadOnlyList<Point> bars)
+    {
+        if (bars.Count < 4)
+            return false;
+        var (x, y) = (bars.Average(b => b.X), bars.Average(b => b.Y));
+        double FromTheMiddle(Point p) => Math.Sqrt((p.X - x) * (p.X - x) + (p.Y - y) * (p.Y - y));
+        return FromTheMiddle(spot) < bars.Min(FromTheMiddle);
+    }
 
     // No farther than a prison's own bars stand.
     private const int WithinBars = 3;

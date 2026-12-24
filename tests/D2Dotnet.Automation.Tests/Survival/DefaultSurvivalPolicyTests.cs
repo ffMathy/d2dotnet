@@ -411,6 +411,19 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(lair with { OwnPortalDistance = null }).Action);
     }
 
+    // (Run3970 01:04:25, 24 December 2026: at 48 %, losing 254 a second, the game left 3 steps from the portal, which was nearer than the menu.)
+    [Fact]
+    public void On_the_way_to_a_portal_nearer_than_the_menu_the_game_is_not_left_while_they_live_to_it()
+    {
+        var home = Falling(Context(life: 31, enemies: [Foe(3, MonsterType.Unique, MonsterId.Diablo)], area: AreaId.ChaosSanctuary) with
+        {
+            Difficulty = Difficulty.Normal, InHitAndRunLevel = true, OwnPortalDistance = 3, TownPortals = 5, Retreating = true,
+        }, 35);
+        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(home).Action);
+        // Farther off than the menu, the menu.
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(home with { OwnPortalDistance = 12 }).Action);
+    }
+
     // (Run3955 21:53:32, 23 December 2026: home from Duriel at 63 % after two attacks, one burst counted as the way's rate and as the blow kept.)
     [Fact]
     public void Beside_a_boss_one_heavy_blow_is_counted_once_not_for_all_the_way_home_too()

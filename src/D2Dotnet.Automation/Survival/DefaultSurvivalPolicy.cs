@@ -203,7 +203,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             // poison's whole length, which runs on in town where nothing strikes; the poison has only to leave them alive.
             // (Run3814, 18:47:22, 21 December 2026: at 43 % losing 9 a second, poisoned for 40 s more at 1 a second, "the
             // portal would be too late", and the game left, the Radament's Sewers and their killed monsters with it.)
-            if (leftWithoutPoison >= kept && leftAtQuit > 0)
+            // (Through a portal that stands nearer than the menu: judged by that way, not by the longer one out of the game, and the worst second
+            // of late counted for as long as the way takes. At 48 %, losing 254 a second, 3 steps from it, "the portal would be too late" and
+            // Diablo's lost life given back; run3970 01:04:25, 24 December 2026.)
+            var there = PortalClose(c) && WayToStandingPortal(c) is { } way && way < quit
+                ? Math.Max(leftWithoutPoison, LifeAfter(v with { Burst = 0 }, way, Math.Max(threat.Loss, v.Burst), best)) : leftWithoutPoison;
+            if (there >= kept && (leftAtQuit > 0 || there > leftWithoutPoison))
                 return null;
             return Rejuvenate($"{what}, on the way to town")
                 ?? new SurvivalDecision(SurvivalAction.LeaveGame, $"On the way to town with {what}: the portal would be too late{Rejuvenations(c)}.");
@@ -370,10 +375,14 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         return WayToStandingPortal(c) is not { } standing ? opened : c.TownPortals > 0 ? Math.Min(standing, opened) : standing;
     }
 
+    // The first steps to a portal are in what the click and the step through it take: 0.7 s at one in ten up to 3 steps off (35 ways in), 0.5 at 4 to 6
+    // (23), 0.85 at 7 to 9 (13), 0.9 at 10 to 14 (7); the runs 3900 to 3970, 24 December 2026.
+    private const int StepsInTheClick = 6;
+
     // The same through their own portal standing in a hit-and-run level, on foot or by one teleport; null with none.
     private double? WayToStandingPortal(SurvivalContext c) =>
         !c.InHitAndRunLevel || c.OwnPortalDistance is not { } steps ? null
-        : Math.Min(steps / _options.RunSpeed, c.OwnPortalOneHopOff ? Seconds(_options.HopTakes) : double.PositiveInfinity) + Seconds(_options.StandingPortalTakes);
+        : Math.Min(Math.Max(0, steps - StepsInTheClick) / _options.RunSpeed, c.OwnPortalOneHopOff ? Seconds(_options.HopTakes) : double.PositiveInfinity) + Seconds(_options.StandingPortalTakes);
 
     // (The part of all their life lost a second, shut in, that is the boss's own blow and not a poison or a burn wearing off.)
     private const double StruckShutIn = 0.10;
