@@ -181,7 +181,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
                     break;
                 }
 
-                if (until is null || await UsedAsync(until, began, cancellationToken).ConfigureAwait(false) is not { } nothing)
+                if (await (until is null ? CameAsync(target, before, began, cancellationToken) : UsedAsync(until, began, cancellationToken)).ConfigureAwait(false) is not { } nothing)
                 {
                     // (From where, beside where the clicks that do nothing are made from: a Casket's did nothing eight times from 4 away
                     // and opened from the next side, run3907 10:09:24-10:18:40, 23 December 2026.)
@@ -220,6 +220,32 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     // run3912, 23 December 2026; at 700 ms a click the game lost cost that much at each casket, one in three.) One over for
     // this long without what it should bring brings nothing more; and the longest one lasts.
     private static readonly TimeSpan UseBegins = TimeSpan.FromMilliseconds(400), UseOver = TimeSpan.FromMilliseconds(700), UseLasts = TimeSpan.FromSeconds(4);
+
+    // As near as the game uses an object from without a step, and as near as the walk up to one ends (UpToAsync).
+    private const int AtHand = 3, UpTo = 5;
+
+    // For a use that brings nothing to look for: until the character has come up to the object (null), or it is clear that they will not (why).
+    // (The click alone was taken for the use: Anya, frozen, was clicked from 8 away and the town portal opened at once in place of the walk
+    // up to them, so they were never spoken to and Malah had no potion; run4010 15:41:05-20, 24 December 2026.)
+    private async Task<string?> CameAsync(GameObject target, MainPlayer before, DateTime began, CancellationToken cancellationToken)
+    {
+        var away = before.Position.DistanceTo(target.Position);
+        if (away <= AtHand)
+            return null;
+        for (var moved = false; ;)
+        {
+            var now = Now();
+            if (!Player().IsIdle)
+                moved = true;
+            else if (moved)
+                return null;
+            if (!moved && now - began >= UseBegins)
+                return away <= UpTo ? null : "the character never moved for it";
+            if (now - began >= UseLasts)
+                return "the character is still at it";
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(25), "UseObject", cancellationToken).ConfigureAwait(false);
+        }
+    }
 
     // Until what the use should bring is there (null), or it is clear that it will not be (why). (Four seconds were waited
     // whatever the character did: at Lut Gholein's waypoint, 09:31:31 of 2026-12-14, the character stood idle for all of them, the click lost.)
@@ -309,7 +335,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     // Up to a walkable spot near it (a door's own spot counts as solid: a walk to it finds no path).
     private async Task UpToAsync(GameObject target, MainPlayer player, CancellationToken cancellationToken)
     {
-        if (player.Position.DistanceTo(target.Position) <= 5)
+        if (player.Position.DistanceTo(target.Position) <= UpTo)
             return;
         var grid = _grid.GridHere();
         if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)

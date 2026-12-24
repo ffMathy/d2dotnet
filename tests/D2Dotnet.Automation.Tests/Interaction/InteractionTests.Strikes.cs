@@ -97,4 +97,24 @@ public sealed partial class InteractionTests
         Assert.True(await f.Objects.UseObjectAsync(ObjectId.Act2Waypoint, until: () => opened));
         Assert.Single(f.Navigation.Calls);
     }
+    // Frozen Anya: clicked from 8 away, and the town portal opened at once in place of the walk up to them (run4010 15:41:05).
+    [Fact]
+    public async Task A_use_with_nothing_to_look_for_lasts_until_the_character_has_come_up_to_the_object()
+    {
+        var f = new Fixture();
+        f.Movement.Mode = 1;
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.FrozenAnya, Position = new Point(105, 100), IsSelectable = true });
+        DateTimeOffset? there = null;
+        f.Navigation.OnClick = _ =>
+        {
+            there = f.Clock.Time.GetUtcNow().AddMilliseconds(600);
+            return true;
+        };
+        f.Clock.OnWait = () => f.Movement.Mode = there is { } at && f.Clock.Time.GetUtcNow() < at ? 3u : 1u;
+
+        Assert.True(await f.Objects.UseObjectAsync(ObjectId.FrozenAnya));
+
+        Assert.Single(f.Navigation.Calls);
+        Assert.True(f.Clock.Time.GetUtcNow() >= there);
+    }
 }
