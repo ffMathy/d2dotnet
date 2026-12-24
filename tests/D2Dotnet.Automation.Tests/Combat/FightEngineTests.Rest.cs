@@ -589,6 +589,24 @@ public sealed partial class FightEngineTests
         Assert.Equal(hops, Assert.Single(f.Movement.Moves).Cast);
     }
 
+    // (Step by step out of the ground fought clear, and into the next pack: run3999 12:51:40-12:52:56, 24 December 2026.)
+    [GoldenTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_step_back_goes_to_ground_the_character_came_over_before_ground_a_step_back_has_just_reached(bool noted)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var walked = new D2Dotnet.Automation.World.WalkedGround();
+        foreach (var at in new[] { new Point(140, 100), new Point(108, 100), new Point(100, 100) })
+            walked.Note(f.Roles.Character.Area, at);
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock) { Walked = noted ? walked : null };
+        var target = Foe(1, new Point(104, 100));
+        f.World.Monsters.AddRange([target, Foe(2, new Point(102, 102))]);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        var to = Assert.Single(f.Movement.Moves).To;
+        Assert.Equal(noted, walked.Since(f.Roles.Character.Area, to) <= walked.Since(f.Roles.Character.Area, f.Roles.Character.Position));
+    }
+
     // (A step of 3 done in full read as "got them nowhere", and none after it: run3981 08:09:17, 24 December 2026.)
     [GoldenTheory]
     [InlineData(3, 2, true)]

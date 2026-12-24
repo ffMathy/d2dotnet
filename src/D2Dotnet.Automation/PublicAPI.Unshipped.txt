@@ -569,3 +569,5 @@ const D2Dotnet.Automation.Town.TownTaskNames.SellWhenShort = "SellWhenShort" -> 
 D2Dotnet.Automation.Town.TownSeller.ShortOfGold() -> bool
 D2Dotnet.Automation.Town.TownSeller.Upkeep.get -> System.Func<int>?
 D2Dotnet.Automation.Town.TownSeller.Upkeep.init -> void
+D2Dotnet.Automation.Combat.Kite.Walked.get -> D2Dotnet.Automation.World.WalkedGround?
+D2Dotnet.Automation.Combat.Kite.Walked.init -> void

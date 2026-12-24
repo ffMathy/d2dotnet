@@ -44,6 +44,16 @@ public sealed class Kite : IFightTactic
     // more; run3994 11:12:19-11:19, 24 December 2026.)
     public Func<MainPlayer, bool>? HopIsDear { get; init; }
 
+    /// <summary>Where the character has been, if noted: a step back ends there before anywhere else.</summary>
+    // (The ground beyond only looks empty: against the Infector of Souls the steps back went on from 7862 to 7738, into the half of the Chaos
+    // Sanctuary not yet cleared, 7 monsters about them, then 23, then 32; out of the game at 41 %, the opened seals lost, run3999
+    // 12:51:40-12:52:56, 24 December 2026.)
+    public WalkedGround? Walked { get; init; }
+
+    // Ground the character came to no later than to where they stand: one step after another onto what the last had just reached led on.
+    private Func<Point, bool>? BackAlong(MainPlayer player) =>
+        Walked is { } walked && walked.Since(player.Area, player.Position) is { } here ? p => walked.Since(player.Area, p) is { } since && since <= here : null;
+
     /// <summary>The longest step back that is run while a hop is dear.</summary>
     public const int RunBack = OpenWay.RunLongest;
 
@@ -169,7 +179,8 @@ public sealed class Kite : IFightTactic
             // (With a shot at the target from there first; else, from a danger, a spot clear of them all the same: the Bone Mage
             // the character cast at stood behind a unique Dark One's pack, no spot within a hop had a line to it, and the character stood and cast for
             // 4 s while the pack struck them, 97 % to 42 %, Hell's Jail, run3586 22:35:37-22:35:41.)
-            && (Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, true)
+            && ((BackAlong(player) is { } back ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, back) : null)
+                ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, true)
                 ?? (danger ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, false) : null)
                 ?? (danger && !canHop ? Roomiest(grid, player, near, fire, bossNear.Count > 0) : null)
                 ?? NoWayBack(atArm.Concat(bossNear).Concat(closing).ToList(), player)) is { } away)
@@ -258,12 +269,14 @@ public sealed class Kite : IFightTactic
     // With a hop, the spot is looked for as far as one hop reaches: within the walker's 14 steps four Doom Knights running up
     // left only a spot 2 steps off, walked to, "got them nowhere", and the character fought hemmed in from 100 % to 41 % in 2 s (the Chaos
     // Sanctuary, run3584 22:14:31-22:14:33).
-    private IReadOnlyList<Point>? Away(MapGrid grid, MainPlayer player, Monster target, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss, double seconds, bool hop, bool shot)
+    private IReadOnlyList<Point>? Away(MapGrid grid, MainPlayer player, Monster target, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss, double seconds, bool hop, bool shot,
+        Func<Point, bool>? known = null)
     {
         var keep = near.Select(m => (m.Position, Keep: (_monsters.DrainsMana(m) && MonsterQueries.AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8)
             + (seconds > 0 && MonsterQueries.OnTheMove(m) ? _monsters.Comes(m, seconds) : 0))).ToList();
         return grid.FindPathTo(player.Position, p => keep.All(m => p.DistanceTo(m.Position) >= m.Keep)
-            && (!shot || grid.IsLineClear(p, target.Position, RangedPositioning.MissileHalfWidth)) && !HazardService.InFire(p, fire), maxLength: hop ? (int)Teleport.Reach : boss ? 20 : 14) is { Count: > 1 } away
+            && (!shot || grid.IsLineClear(p, target.Position, RangedPositioning.MissileHalfWidth)) && !HazardService.InFire(p, fire)
+            && known?.Invoke(p) != false, maxLength: hop ? (int)Teleport.Reach : boss ? 20 : 14) is { Count: > 1 } away
             // (On foot past none of them: see OpenWay.)
             && (hop || OpenWay.Past(away, near)) ? away : null;
     }
