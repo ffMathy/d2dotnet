@@ -325,11 +325,16 @@ public sealed partial class HazardService
     // With a pack about them the hop out of its fire goes clear of the pack as well: the cast is the same one, and the step of 5 left them where
     // they were. (Decrepified among eight Venom Lords, out of a stream to a spot 5 away and beside the same lords: 100 % to 47 % in 2 s
     // and out of the game; run4028 21:56:54, 24 December 2026.)
-    private Point? OutOfThePackToo(MapGrid grid, MainPlayer player, IReadOnlyList<Point> fire, IReadOnlyList<Hazard> hazards) =>
-        Monsters is { } monsters && InThePack(player)
-            ? OutOfThePack.LandingAhead(grid, player, [.. monsters.Enemies(player.Position, OutOfThePack.Reach + 45)], monsters,
-                p => Casts?.Reaches(player.Position, p) != false && fire.All(f => p.DistanceTo(f) >= 5) && hazards.All(h => h.Sight <= 0 || p.DistanceTo(h.At) > h.Sight))
-            : null;
+    // (With none well clear of them all, the clearest there is, as the hop out of a deadly pack itself has it: in a corner by Lord De Seis the hop
+    // went 3 off instead, beside the seven Doom Knights running up, 98 % to dead in a second; run4034 22:46:21, 24 December 2026.)
+    private Point? OutOfThePackToo(MapGrid grid, MainPlayer player, IReadOnlyList<Point> fire, IReadOnlyList<Hazard> hazards)
+    {
+        if (Monsters is not { } monsters || !InThePack(player))
+            return null;
+        List<Monster> about = [.. monsters.Enemies(player.Position, OutOfThePack.Reach + 45)];
+        bool Good(Point p) => Casts?.Reaches(player.Position, p) != false && fire.All(f => p.DistanceTo(f) >= 5) && hazards.All(h => h.Sight <= 0 || p.DistanceTo(h.At) > h.Sight);
+        return OutOfThePack.LandingAhead(grid, player, about, monsters, Good) ?? OutOfThePack.LandingAhead(grid, player, about, monsters, Good, null, OutOfThePack.DeadlyClear);
+    }
 
     // About them by the end of the hop's cast and one more, not only as it begins. (Ten Venom Lords of the Infector's, extra fast, ran up as the character
     // stepped 5 out of a flame: two hops broken off by their blows, 91 % to 42 % in 2 s; run4031 22:18:52, 24 December 2026.)

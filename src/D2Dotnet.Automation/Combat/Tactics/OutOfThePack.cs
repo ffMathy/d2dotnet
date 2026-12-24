@@ -48,7 +48,7 @@ public sealed class OutOfThePack : IFightTactic
     private const int MostHops = 25;
 
     // Clear of a deadly crowd at least, when no landing is Clear: out of a melee monster's reach and a step more.
-    private const int DeadlyClear = 6;
+    internal const int DeadlyClear = 6;
 
     // One that blows up is shot while it is still far enough off, by when the shot lands, for the blast to miss them: a
     // running one closes what it runs in ShotTakes (the cast, 250 ms, and the flight). (Read

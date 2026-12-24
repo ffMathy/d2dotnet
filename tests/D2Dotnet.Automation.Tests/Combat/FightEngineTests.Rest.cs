@@ -1202,6 +1202,30 @@ public sealed partial class FightEngineTests
         Assert.All(f.World.Monsters.Where(m => m.Id.Value >= 10), m => Assert.True(m.Position.DistanceTo(off) >= OutOfThePack.Clear));
     }
 
+    // (Off nine Doom Knights and straight back in among them, four times in 7 s, 90 % to 19 %: run4035 22:49:01, 24 December 2026.)
+    [GoldenFact]
+    public async Task The_character_does_not_go_back_in_among_the_guards_the_mercenary_fights()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(70, 100), kind: MonsterId.DoomKnight, life: 32_768));
+        f.World.Monsters.Add(Foe(3, new Point(71, 100), kind: MonsterId.Guard, life: 32_768));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        for (var i = 0u; i < 4; i++)
+        {
+            f.World.Monsters.Add(Foe(10 + i, new Point(71, 97 + (int)(2 * i)), kind: MonsterId.DoomKnight, life: 32_768));
+            f.Roles.Unhurt.Add(new UnitId(10 + i));
+        }
+
+        var walks = new Lands(f.Roles);
+        var fight = new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles, walks), CharacterProfileProvider.Default, f.Reporter, f.Clock) { Share = ShareOf(f).Share };
+        var looks = 0;
+        f.Clock.OnWait = () => _ = ++looks == 5 ? f.World.Monsters.RemoveAll(m => m.Id.Value == 1) : 0;
+        Assert.True(await fight.FightAsync(m => m.Id.Value == 1, "DoomKnight by the seal"));
+        var near = Assert.Single(walks.To); // (near the boss once, and stayed there)
+        Assert.InRange(near.DistanceTo(new Point(70, 100)), MercenaryBossFight.Close, MercenaryBossFight.Far);
+        Assert.All(f.World.Monsters.Where(m => m.Id.Value >= 10), m => Assert.True(m.Position.DistanceTo(near) > MercenaryBossFight.Close));
+    }
+
     // The character is where the character was to go at once.
     private sealed class Lands(Roles roles) : IWalker
     {
@@ -1310,12 +1334,15 @@ public sealed partial class FightEngineTests
 
     // (Teleported onto the spot Lord De Seis stood on, 36 off, among nine Doom Knights: run4031 22:14:32, 24 December 2026.)
     [GoldenTheory]
-    [InlineData(true)]
-    [InlineData(false)] // the hop does not go: walked up to, as without one
-    public async Task A_boss_out_of_range_is_hopped_to_a_shot_at_not_walked_up_to(bool goes)
+    [InlineData(true, false)]
+    [InlineData(false, false)] // the hop does not go: walked up to, as without one
+    [InlineData(true, true)] // guards the character can hurt beside the boss: hopped all the same (run4034 22:46:20)
+    public async Task A_boss_out_of_range_is_hopped_to_a_shot_at_not_walked_up_to(bool goes, bool guarded)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.World.Monsters.Add(Foe(1, new Point(136, 100), kind: MonsterId.OblivionKnight, type: MonsterType.SuperUnique, life: 32_768));
+        if (guarded)
+            f.World.Monsters.AddRange(Enumerable.Range(2, 4).Select(i => Foe((uint)i, new Point(138, 98 + i), kind: MonsterId.DoomKnight)));
         var spot = new Point(118, 100);
         var from = new List<int>();
         f.Roles.OnFight = (_, _) =>
@@ -1340,7 +1367,8 @@ public sealed partial class FightEngineTests
         Assert.True(await plain.FightAsync(new BossContext(m => m.Class == MonsterId.OblivionKnight, "Lord De Seis", f.Roles.Character)));
         Assert.Equal(goes ? [spot] : [], hop.Blinks.Select(b => b.Point));
         Assert.Equal(1, asked);
-        Assert.Equal([goes ? 18 : 20], from);
+        Assert.All(from, off => Assert.Equal(goes ? 18 : 20, off)); // (each fight, a guard's too, from the spot)
+        Assert.NotEmpty(from);
     }
 
     // (Twelve rounds in a second behind Doom Knights no fire hurts, De Seis left at full life: run4033 22:35:57, 24 December 2026.)

@@ -175,11 +175,14 @@ public sealed class MercenaryBossFight
                     continue;
                 }
 
+                // (Asked of where the character would stand, not only of where they are: 24 off there is nobody, and the character hopped off nine Doom
+                // Knights and back in among them four times in 7 s, 90 % to 19 %; run4035 22:49:01-22:49:08, 24 December 2026.)
                 // Up to them for a share of their life, while it takes one (in Hell down to half of it): the guides' way with a Countess
                 // none of a fire and cold Sorceress's skills hurts, their mercenary's work halved. Its reach at a point or two is
                 // well inside where the character keeps from them, so the character steps in for the cast, and off again below. (16 December 2026: six
                 // Countess fights of 38 s and more without one cast.)
-                if (Share?.ReachFor(me, boss) is { } reach && reach > 1 && me.Position.DistanceTo(boss.Position) > reach - 1 && !OnCharacter(me, about, KeptOff))
+                if (Share?.ReachFor(me, boss) is { } reach && reach > 1 && me.Position.DistanceTo(boss.Position) > reach - 1 && !OnCharacter(me, about, KeptOff)
+                    && !CrowdAt(boss.Position, me, about, Close))
                 {
                     await Steps.MarkAsync($"up to {name} for a share of its life ({boss.LifePercent}% left), their mercenary at it", cancellationToken).ConfigureAwait(false);
                     await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), boss.Position, ArriveWithin: Math.Max(1, reach - 1), Fight: false, Until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= reach - 1 || OnCharacter(_player.Player(), _reader.ReadMonsters(), KeptOff), What: name), cancellationToken).ConfigureAwait(false);
@@ -198,7 +201,13 @@ public sealed class MercenaryBossFight
 
                 // (Back near them only as far as their guards let them: straight in among them again the character was off once more a second later.)
                 var off = me.Position.DistanceTo(boss.Position);
-                if (off > Far && !OnCharacter(me, about, KeptOff))
+                if (off > Far && CrowdAt(boss.Position, me, about, Close))
+                {
+                    // (With their guards round them, to a spot from which none of those is near; none such: from where the character is.)
+                    if (ClearOfCrowd(me, boss.Position, about) is { } spot)
+                        await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), spot, ArriveWithin: 2, Fight: false, Until: () => OnCharacter(_player.Player(), _reader.ReadMonsters(), KeptOff), What: $"near {name}, clear of those about"), cancellationToken).ConfigureAwait(false);
+                }
+                else if (off > Far && !OnCharacter(me, about, KeptOff))
                 {
                     await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), boss.Position, ArriveWithin: Far - 4, Fight: true, Until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= Far - 2 || OnCharacter(_player.Player(), _reader.ReadMonsters(), KeptOff), What: name), cancellationToken).ConfigureAwait(false);
                 }
@@ -215,8 +224,21 @@ public sealed class MercenaryBossFight
     }
 
     // So many within this of them that nothing the character has hurts.
-    private bool OnCharacter(MainPlayer me, IReadOnlyList<Monster> about, int within) =>
-        about.Count(m => m.IsEnemy && m.LifePercent > 0 && m.Position.DistanceTo(me.Position) <= within && _monsters.IsImmune(me, m)) >= OutOfThePack.PackByBoss;
+    private bool OnCharacter(MainPlayer me, IReadOnlyList<Monster> about, int within) => CrowdAt(me.Position, me, about, within);
+
+    private bool CrowdAt(Point at, MainPlayer me, IReadOnlyList<Monster> about, int within) =>
+        about.Count(m => m.IsEnemy && m.LifePercent > 0 && m.Position.DistanceTo(at) <= within && _monsters.IsImmune(me, m)) >= OutOfThePack.PackByBoss;
+
+    // The nearest spot at the far end of "near the boss" with no such crowd near it, in sight of the boss.
+    private Point? ClearOfCrowd(MainPlayer me, Point boss, IReadOnlyList<Monster> about)
+    {
+        var grid = _grid.GridHere();
+        const int ring = Far - 1;
+        return Enumerable.Range(0, 24).Select(i => 2 * Math.PI * i / 24)
+            .Select(a => new Point(boss.X + (int)Math.Round(ring * Math.Cos(a)), boss.Y + (int)Math.Round(ring * Math.Sin(a))))
+            .Where(p => grid.IsWalkable(p) && grid.IsLineClear(p, boss) && !CrowdAt(p, me, about, KeptOff))
+            .OrderBy(p => p.DistanceTo(me.Position)).Select(p => (Point?)p).FirstOrDefault();
+    }
 
     /// <summary>The open ground nearest them and soon walked to, out of the boss's reach and in their sight (the mercenary keeps by them); null when none.</summary>
     /// <param name="grid">The level's grid.</param>

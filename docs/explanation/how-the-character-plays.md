@@ -306,11 +306,13 @@ when the monsters are no danger to the character.
   Travincal) and the traps, which are never fought but never stood on either. A stream of fire a monster breathes
   (a Venom Lord's, a shaman's) is stepped out of sideways, off the line it comes along, once a flame of it is nearly on them; until then the character goes on casting. Caught by a hydra, the character steps out beyond the
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
-  With four or more monsters round them, one who teleports hops clear of those in the same cast.
+  With four or more monsters round them, one who teleports hops clear of those in the same cast, to the clearest spot there is.
   Beside their own town portal on the way home, the character goes in rather than walk off out of a fire: it lets them in within a second.
 - **Up to a boss, but not into its pack**: with Teleport, one who fights from afar goes from out of range to a spot with a clear shot at the boss,
-  as far from the others as there is one, not up to the boss itself. The same when only monsters that the character's attacks do not hurt
+  as far from the others as there is one, not up to the boss itself; its guards are fought from there too. The same when only monsters that the character's attacks do not hurt
   stand between the two: the character hops to where the shot is clear.
+- **Off what only the mercenary can fight**: while the mercenary fights one that resists every skill of the character's, the character keeps in sight
+  but clear of its pack, and steps up for a Static Field only when fewer than three such monsters stand there.
 - **A boss that loses life is fought on**: hops out of its pack end no fight for as long as its life keeps falling.
 - **Going back to a seal's boss**: before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other: the Grand
   Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first, the

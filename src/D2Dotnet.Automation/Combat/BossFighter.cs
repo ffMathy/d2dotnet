@@ -477,8 +477,9 @@ internal sealed class BossRounds
                     // (Lord De Seis 36 off, nine Doom Knights no fire hurts beside them: teleported onto the spot they stood on, the mercenary dead 2 s
                     // later and the character at 36 % after two casts, which had taken a quarter of the boss's life; run4031 22:14:32-38,
                     // 24 December 2026.)
-                    // (Not with guards the character can hurt: those are fought first, from as far off as they are reached.)
-                    if (hops && Guards(found, PlainBossTactic.Coming).Count == 0 && ShotSpot!(_player.Player(), found) is { } spotForIt)
+                    // (With guards the character can hurt too: none is in reach here, and walked up to the boss the last hop went in among them. Lord De
+                    // Seis' Doom Knights, 98 % to dead two seconds after it; run4034 22:46:20, 24 December 2026. They are fought first from the spot.)
+                    if (hops && ShotSpot!(_player.Player(), found) is { } spotForIt)
                     {
                         await _steps.MarkAsync($"hopping to where the character can shoot {name}, clear of the others", cancellationToken).ConfigureAwait(false);
                         hops = await Movement!.MoveAsync(new MoveRequest(spotForIt) { CastTo = spotForIt, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
@@ -489,7 +490,7 @@ internal sealed class BossRounds
 
                     // (Nor any nearer once their guards are in reach: they come to them, the character never hops in among them.)
                     await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), found.Position, 20, Fight: true, Until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && (_player.Player().Position.DistanceTo(b.Position) <= 20 || Guards(b).Count > 0
-                        || hops && Guards(b, PlainBossTactic.Coming).Count == 0 && ShotSpot!(_player.Player(), b) is not null), What: name), cancellationToken).ConfigureAwait(false);
+                        || hops && ShotSpot!(_player.Player(), b) is not null), What: name), cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 

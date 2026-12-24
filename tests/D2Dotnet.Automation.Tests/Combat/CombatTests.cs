@@ -223,6 +223,24 @@ public sealed partial class CombatTests
         Assert.Equal(clear, at.Take(about).All(p => p.DistanceTo(to) >= OutOfThePack.Clear));
     }
 
+    // (Doom Knights on every side, no spot 13 clear of all: 3 off beside them it went, and dead a second later; run4034 22:46:21, 24 December 2026.)
+    [Fact]
+    public async Task Out_of_a_fire_among_monsters_everywhere_the_hop_goes_to_the_clearest_spot_there_is()
+    {
+        var f = new Fixture();
+        f.World.Missiles.Add(Fire(1, new Point(101, 100), "flamefront"));
+        List<Point> at = [new(104, 100), new(104, 104), new(100, 105), new(97, 103)];
+        for (var x = -48; x <= 48; x += 16)
+            for (var y = -48; y <= 48; y += 16)
+                if ((x, y) != (0, 0))
+                    at.Add(new Point(100 + x, 100 + y));
+        f.World.Monsters.AddRange(at.Select((p, i) => Foe((uint)(20 + i), p)));
+        Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
+        var to = Assert.Single(f.Movement.Escapes);
+        Assert.True(to.DistanceTo(f.Player.Position) >= 10);
+        Assert.All(at, p => Assert.True(p.DistanceTo(to) >= OutOfThePack.DeadlyClear));
+    }
+
     // (Their portal just up, a walk 12 off out of a Venom Lord's stream, and dead a step short of it: run4003 13:49:07, 24 December 2026.)
     [Fact]
     public async Task Beside_their_open_portal_the_character_goes_in_rather_than_step_far_out_of_a_fire()
