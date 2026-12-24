@@ -158,8 +158,10 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     /// <summary>The mana under which a build that lives on mana carries <see cref="SmallPoolSpareMana"/>.</summary>
     // (100 until Ysmira, a Sorceress of just that much, met Mephisto with one mana potion in the belt and none beside it: ten Fire Balls and
-    // two and a half minutes of a bolt at a time; run3994 11:01:42-11:04:15, 24 December 2026. One of 200 never ran dry.)
-    public const int SmallPoolMana = 150;
+    // two and a half minutes of a bolt at a time; run3994 11:01:42-11:04:15, 24 December 2026. 150 until Ysmira grew to 152 at level 42, lost
+    // the spares by it, left town with five mana potions beside nine of healing, and was back for more after one and a half to two minutes of
+    // the Flayer Jungle, three times; run4025 20:39:58-20:44:08, the same day. One of 200 never ran dry.)
+    public const int SmallPoolMana = 200;
 
     /// <summary>The mana under which such a build carries twice <see cref="SmallPoolSpareMana"/>: some ten casts, spent on one pack.</summary>
     // (Osmund's 55 mana pay for eleven Teeth, four monsters' worth: out of it at Blood Raven, Rakanishu and Treehead WoodFist one after
@@ -187,8 +189,9 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     // (A small pool's spares even when the bag is short of loot room: its every attack is paid in mana. Thornwyn, a Druid of 53
     // mana with the Horadric Cube, the staff and four thawing potions in their bag, had room for none, drank the belt's four in
-    // half a minute of Tal Rasha's Tomb and fled at 1 % mana, run3861 17:34:54-17:35:44, 22 December 2026.)
-    int IRestockPlan.MinimumSpareMana => UsesMana(_player.Player().Class) && SmallPool() ? SmallPoolSpares() : MinimumSpareMana;
+    // half a minute of Tal Rasha's Tomb and fled at 1 % mana, run3861 17:34:54-17:35:44, 22 December 2026. And whatever the
+    // pool, the column for having run dry lately: that is what the potions are for, not how much mana there is.)
+    int IRestockPlan.MinimumSpareMana => UsesMana(_player.Player().Class) && !FightsOnWithoutMana() ? SmallPoolSpares() : MinimumSpareMana;
 
     int IRestockPlan.MinKeys => MinKeys;
 

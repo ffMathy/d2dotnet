@@ -477,6 +477,13 @@ public sealed class TownServicesTests
             // Dry twice: a second column where the bag has room.
             after.RanDry(PotionType.Mana, at.AddMinutes(4));
             Assert.Equal((12, 8), (plan.SpareMana, plan.MinimumSpareMana));
+
+            // Ysmira's 152 at level 42 is a small pool still; one over the limit keeps the column for having run dry, room or not.
+            foreach (var (mana, spares) in new[] { (152, (12, 8)), (250, (8, 4)) })
+            {
+                game.Player = game.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, mana)]) };
+                Assert.Equal(spares, (plan.SpareMana, plan.MinimumSpareMana));
+            }
         }
         finally
         {

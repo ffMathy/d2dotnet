@@ -174,7 +174,7 @@ static readonly D2Dotnet.Automation.Combat.TakeCover.Holds -> System.TimeSpan
 static D2Dotnet.Automation.Town.MercenaryService.HirelingOf(D2Dotnet.Automation.Characters.MercenaryKind kind) -> D2Dotnet.MonsterId?
 D2Dotnet.Automation.Combat.MeleeSwing.Attacks.get -> int
 const D2Dotnet.Automation.Town.ProfileRestockPlan.SmallPoolSpareMana = 4 -> int
-const D2Dotnet.Automation.Town.ProfileRestockPlan.SmallPoolMana = 150 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.SmallPoolMana = 200 -> int
 D2Dotnet.Automation.Items.GearWearer.WearsRepairable() -> bool
 const D2Dotnet.Automation.Items.WeaponSkills.SpareQuivers = 2 -> int
 D2Dotnet.Automation.Combat.LineOfSight.Clock.get -> D2Dotnet.Automation.World.IGameClock?
