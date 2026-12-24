@@ -572,8 +572,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     public string? BringBackAgainstImmunes() => BringBack("those immune to them");
 
     /// <summary>
-    /// Whether a trip to town for their dead mercenary pays on the way through a level, nothing hard ahead: their price is a tenth of the gold at
-    /// most, and no trip was made for them within ten minutes (<see cref="BringBackOnTheWay"/>).
+    /// Whether a trip to town for their dead mercenary pays on the way through a level, nothing hard ahead: the gold covers their price three
+    /// times over beside the upkeep, and no trip was made for them within ten minutes (<see cref="BringBackOnTheWay"/>).
     /// </summary>
     public bool WorthATripOnTheWay() => State.MercenaryDead == true && UtcNow - _lastTripForBoss >= WorthALife
         && _shops.Purse() is var gold && gold >= SmallChange * ResurrectionCostAtMost() + UpkeepKept() && !Hired() && WorthBringingBack(gold);
@@ -581,8 +581,10 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// <summary>Why the character goes to town for their dead mercenary on the way through a level; null when it does not pay (<see cref="WorthATripOnTheWay"/>).</summary>
     public string? BringBackOnTheWay() => WorthATripOnTheWay() ? BringBack("on") : null;
 
-    // Their price so many times over is there: what it costs is found again in a level or two.
-    private const int SmallChange = 10;
+    // Their price so many times over is there, as gold is farmed for three times what is missing. (Ten times before: with 7,850 gold and 1,260 to
+    // pay, Ysmira went on alone into Tal Rasha's Tomb, 100% to 43% life in 2 s, and was driven out 9 s after the mercenary's death; run3985 09:27:05,
+    // 24 December 2026.)
+    private const int SmallChange = 3;
 
     private string? BringBack(string without)
     {
