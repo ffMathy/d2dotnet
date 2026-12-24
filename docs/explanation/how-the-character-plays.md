@@ -199,7 +199,8 @@ when the monsters are no danger to the character.
   among their pack.
 - **Where the character flees to**: every hop away from monsters lands as far as the character can from all those near any spot the character could hop
   to, not only those round them, so the character does not draw in a pack just beyond; never in fire, a hydra or a trap when there is
-  clear ground; and back over ground the character has already been over before new ground.
+  clear ground; and back over ground the character has already been over before new ground. Once landed clear, only what is lost from
+  there on sends the character home, not what the pack struck before the hop.
 - **A portal standing for the long fights**: at each act boss, at the High Council and in the Plains of Despair, where Izual is, the
   character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
   Low means that the hardest blow the boss dealt in the last seconds could not be taken once more on the way out.

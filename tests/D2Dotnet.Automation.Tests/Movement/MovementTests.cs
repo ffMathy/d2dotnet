@@ -990,6 +990,21 @@ public sealed class MovementTests
     }
 
     [Fact]
+    public async Task Every_teleport_away_from_monsters_is_told_of_whoever_made_it()
+    {
+        // (run4030 22:06:31: hopped clear of ten, and to town in the same second for what they had struck before it.)
+        var told = 0;
+        DefaultMovement With(bool teleport) => new MoveWorld { Fled = () => told++ }
+            .Movement([new Mobility(MobilityKind.Blink, 2, teleport, true), new Mobility(MobilityKind.Walk, 1, usable: true, moves: true)]);
+        var to = new Point(130, 100);
+        await With(teleport: true).MoveAsync(new MoveRequest(to));
+        await With(teleport: false).MoveAsync(new MoveRequest(to) { Fleeing = true });
+        Assert.Equal(0, told);
+        await With(teleport: true).MoveAsync(new MoveRequest(to) { Fleeing = true });
+        Assert.Equal(1, told);
+    }
+
+    [Fact]
     public async Task The_boss_kite_teleports_far_off_but_walks_to_the_near_spot()
     {
         // Bot.Fight's boss kite: TeleportTo(far, fleeing) else MoveTo(escape), the walk said before it goes.

@@ -69,7 +69,17 @@ public static partial class AutomationServiceCollectionExtensions
         // does not have is skipped when the keys are bound); since stage 50 Blade Warp (a Warlock's, the same).
         services.TryAddSingleton<IReadOnlyList<IMobility>>(sp => [sp.Get<TeleportMobility>(), sp.Get<BladeWarpMobility>(), sp.Get<LeapMobility>(), sp.Get<WalkMobility>()]);
         // Moves with the best usable mobility: a teleport, else a walk.
-        services.TryAddSingleton(sp => new DefaultMovement(sp.Get<HeartbeatPlayer>(), sp.Get<IReadOnlyList<IMobility>>()) { Steps = sp.Get<StepScope>() });
+        services.TryAddSingleton(sp => new DefaultMovement(sp.Get<HeartbeatPlayer>(), sp.Get<IReadOnlyList<IMobility>>())
+        {
+            Steps = sp.Get<StepScope>(),
+            // (Only the survival policy's own hop was noted: out of a pack at 88 % to 59 %, 14 from the nearest, and to town in the same second for
+            // the 162 a second lost before it; run4030 22:06:31, 24 December 2026.)
+            Fled = () =>
+            {
+                if (!sp.Get<MonsterQueries>().Enemies(sp.Get<HeartbeatPlayer>().Player().Position, OutOfThePack.Close).Any())
+                    sp.Get<PotionDrinker>().HoppedAway(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime);
+            },
+        });
         services.TryAddRole<IMovement, DefaultMovement>();
 
         // What the character is doing on their feet, for the threats on the way and the clear (step 9).

@@ -42,6 +42,12 @@ public sealed class DefaultMovement : IMovement
     /// <summary>The ways to move.</summary>
     public IReadOnlyList<IMobility> Mobilities => _mobilities;
 
+    /// <summary>
+    /// Told after every teleport away from monsters (<see cref="MoveRequest.Fleeing"/>), whichever part of the bot made it: what struck the
+    /// character before it strikes there, not at the landing.
+    /// </summary>
+    public Action? Fled { get; init; }
+
     /// <inheritdoc/>
     public bool Can(MobilityKind kind) => Can(kind, new MoveContext(_player.Player()));
 
@@ -118,6 +124,8 @@ public sealed class DefaultMovement : IMovement
             request.Trying?.Invoke(mobility);
             if (await mobility.MoveToAsync(context, request.TargetFor(mobility), cancellationToken).ConfigureAwait(false))
             {
+                if (request.Fleeing && mobility.Kind == MobilityKind.Blink)
+                    Fled?.Invoke();
                 return mobility.Kind;
             }
         }

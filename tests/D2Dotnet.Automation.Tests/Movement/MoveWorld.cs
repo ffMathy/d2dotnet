@@ -184,7 +184,10 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
         ILogger<WalkMobility>? logger = null) =>
         new(Heart, this, this, Monsters, Walkers, Upkeep, Arrival, this, Panels, input, keys, reader, clock, reporter, logger);
 
-    public DefaultMovement Movement(IEnumerable<IMobility> mobilities) => new(Heart, mobilities);
+    public DefaultMovement Movement(IEnumerable<IMobility> mobilities) => new(Heart, mobilities) { Fled = Fled };
+
+    /// <summary>Told of every teleport away from monsters.</summary>
+    public Action? Fled { get; init; }
 
     public TeleportPlanner Planner(IClientArea window, IGameClock clock, ILogger<TeleportPlanner>? logger = null) =>
         new(Heart, window, clock, new TeleportOptions(), logger);
