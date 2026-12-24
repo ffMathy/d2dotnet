@@ -122,6 +122,26 @@ public sealed partial class FightEngineTests
         Assert.False(f.Blacklist.GivenUp(new UnitId(1))); // (only a give-up or no shot is left for a minute)
     }
 
+    // (An Oblivion Knight out of reach, a Storm Caster in range left for another knight, and turned to again, six times in a second; run4031 22:25:09.)
+    [Theory]
+    [InlineData(MonsterType.Normal, 1, false)]
+    [InlineData(MonsterType.SuperUnique, 5, true)] // a boss's own fight goes on
+    public async Task A_fight_aside_left_for_a_curser_ends_the_one_it_was_part_of(MonsterType type, int asides, bool ofABoss)
+    {
+        var f = new Fixture();
+        f.World.Monsters.AddRange([Foe(1, new Point(130, 100), type: type), Foe(2, new Point(108, 100))]);
+        var inner = new List<bool>();
+        var tactic = new ByTarget(c =>
+        {
+            if (c.Target.Id == new UnitId(1))
+                return TacticResult.End("another in range");
+            inner.Add(c.Session.AsideFromABoss);
+            return TacticResult.End(SummonerPriority.ForACurser);
+        });
+        await f.Engine([tactic]).FightAsync(new UnitId(1));
+        Assert.Equal(Enumerable.Repeat(ofABoss, asides), inner);
+    }
+
     [Fact]
     public async Task A_fight_of_one_not_there_ends_lost_at_once()
     {
@@ -724,6 +744,13 @@ public sealed partial class FightEngineTests
         new(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
 
     /// <summary>A tactic that notes it was asked and answers as told.</summary>
+    private sealed class ByTarget(Func<FightContext, TacticResult> answer) : IFightTactic
+    {
+        public int Order => 100;
+
+        public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(answer(context));
+    }
+
     private sealed class Stub(string name, int order, List<string> asked, TacticResult answer) : IFightTactic
     {
         public string Name => name;

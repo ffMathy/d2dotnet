@@ -157,7 +157,7 @@ public sealed class FightEngine : IMonsterFight
     // (The task "fighting the Flayer" of the panel's tree, a mark before each round: .claude/rules/flow-and-interrupts.md.)
     public async Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default) =>
         // (A run of its own: the step shown before the fight comes back after it.)
-        await Steps.RunAsync(ct => FightCoreAsync(id, seconds, ct, aside: false), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Steps.RunAsync(ct => FightCoreAsync(id, seconds, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
     // The time a fight is given past its deadline when the target's life, at the pace it has fallen, would be gone by then: at
     // least this, and up to half the fight so far, as a fight two thirds done is finished, not left. (A Specter taken from 100%
@@ -165,7 +165,8 @@ public sealed class FightEngine : IMonsterFight
     // 00:11:49 to 00:18:31.)
     private static readonly TimeSpan MostMoreToFinish = TimeSpan.FromSeconds(4);
 
-    private async Task FightCoreAsync(UnitId id, int seconds, CancellationToken cancellationToken, bool aside)
+    // (With the fight it is an aside of, when it is one; its outcome.)
+    private async Task<string> FightCoreAsync(UnitId id, int seconds, CancellationToken cancellationToken, FightSession? asideOf = null)
     {
         using var spent = new SpentTime(_clock.Time, "fighting");
         var started = Now();
@@ -178,6 +179,7 @@ public sealed class FightEngine : IMonsterFight
         {
             Notable = first is not null && (first.Type is not (MonsterType.Normal or MonsterType.Minion) || _monsters.IsSummoner(first)),
             KillFirstOf = first is null ? null : () => _monsters.KillFirstRank(first),
+            AsideFromABoss = asideOf?.OfABoss == true, OfABoss = first?.Type is MonsterType.Unique or MonsterType.SuperUnique,
         };
         using var reason = _reporter.Because(first is null ? "an enemy near"
             : $"{(first.Type is MonsterType.SuperUnique ? "a boss" : first.Type is MonsterType.Unique or MonsterType.Champion ? $"a {first.Type.ToString().ToLowerInvariant()}" : "an enemy")} "
@@ -197,7 +199,7 @@ public sealed class FightEngine : IMonsterFight
             var ended = false;
             try
             {
-                outcome = await RoundsAsync(id, first, name, session, nextPicture, cancellationToken, aside).ConfigureAwait(false);
+                outcome = await RoundsAsync(id, first, name, session, nextPicture, cancellationToken, asideOf is not null).ConfigureAwait(false);
                 ended = true;
             }
             // (Said on the way out: a fight fled from, or left with the game, ended with no word of what it had come to.
@@ -247,6 +249,7 @@ public sealed class FightEngine : IMonsterFight
             + ((outcome == "no shot" || session.Notable) && session.SpentSaid is { Length: > 0 } took ? $" Spent: {took}." : "")
             // (The modes of one that hides under the water, to tell when it does.)
             + (first is { CanSubmerge: true } ? $" Modes seen: {string.Join(", ", session.ModesSeen)}." : ""));
+        return outcome;
     }
 
 
@@ -330,7 +333,12 @@ public sealed class FightEngine : IMonsterFight
                 {
                     detours++;
                     session.Another = null;
-                    await FightCoreAsync(other.Id, (int)Math.Min(12, left.TotalSeconds), cancellationToken, aside: true).ConfigureAwait(false);
+                    var how = await FightCoreAsync(other.Id, (int)Math.Min(12, left.TotalSeconds), cancellationToken, session).ConfigureAwait(false);
+                    // (Left for one to kill first that the character can shoot, which this one is not: this fight is over too, and that one
+                    // picked next. Back at this one, a curser out of reach, the same Storm Caster was turned to and left again six times
+                    // in a second, not a shot; run4031 22:25:09-10, 24 December 2026, 61 of 73 fights left so with none in seven runs.)
+                    if (!session.OfABoss && how is (SummonerPriority.ForASummoner or SummonerPriority.ForACurser))
+                        return how;
                     session.LastAttackAt = Now();
                     continue;
                 }

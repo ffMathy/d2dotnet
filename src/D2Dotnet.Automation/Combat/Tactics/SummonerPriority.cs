@@ -15,6 +15,9 @@ public sealed class SummonerPriority : IFightTactic
     private readonly MonsterQueries _monsters;
     private readonly TargetBlacklist _blacklist;
 
+    /// <summary>The outcomes of a fight left for one to kill first.</summary>
+    internal const string ForASummoner = "left for a summoner", ForACurser = "left for one that curses them or whose aura is on them";
+
     private UnitId? _leftFor;
 
     /// <summary>Asks <paramref name="monsters"/> for the summoners near them.</summary>
@@ -61,14 +64,15 @@ public sealed class SummonerPriority : IFightTactic
         // And one that makes the makers before what it made: an egg's fight is left for the sand maggot that lays them.
         var rank = _monsters.KillFirstRank(monster);
         var blows = _monsters.ExplodesOnDeath(monster);
-        if (!(blows && monster.Position.DistanceTo(player.Position) <= SummonersFirstSelector.BlastComing) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
+        // (Nor a fight aside from a boss's: the boss is what the fight was asked for, and it goes back to that one.)
+        if (!context.Session.AsideFromABoss && !(blows && monster.Position.DistanceTo(player.Position) <= SummonersFirstSelector.BlastComing) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange + MonsterQueries.SummonerReach).ToList() is var nearSummoners
             && nearSummoners.Any(m => _monsters.KillFirstRank(m) > rank && Blasts?.SeenTo(m.Position) != true && Selector?.Waits(player, m) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
                                       && !_blacklist.Hopeless(player, m)
                                       && (Reach?.Reaches(player, m, context.Grid)
                                           ?? (context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)
                                               && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))))
-            return TacticResult.End(rank == 0 && nearSummoners.All(m => _monsters.MakerRank(m) == 0) ? "left for one that curses them or whose aura is on them" : "left for a summoner");
+            return TacticResult.End(rank == 0 && nearSummoners.All(m => _monsters.MakerRank(m) == 0) ? ForACurser : ForASummoner);
 
         // One that blows up as it dies is shot while it is still on its way: before anything that only shoots or strikes them.
         if (monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique) && !blows
