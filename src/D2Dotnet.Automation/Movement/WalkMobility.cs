@@ -333,15 +333,21 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         var deadline = Now().AddSeconds(shortStep ? 0.6 : 2.5);
         List<string> seen = [$"{start.X},{start.Y}"];
         var pressed = false;
+        var from = Now();
+        string Since() => $"{(Now() - from).TotalMilliseconds:F0} ms";
         HashSet<UnitId> cleared = [];
         while (Now() < deadline)
         {
             var player = _player.Player();
             if (shortStep && player.Position != stoodAt)
-                seen.Add($"{player.Position.X},{player.Position.Y}");
+                seen.Add($"{player.Position.X},{player.Position.Y} at {Since()}");
             // (Beside it is there too: the game walks on to the spot aimed at.)
             if (There(player.Position) || (shortStep && Beside(player.Position)))
+            {
+                _shortStepsThere += shortStep ? 1 : 0;
                 return true;
+            }
+
             // Not a subtile moved in the last 0.4 s of pressing (against a wall the map does not show, a monster in the way):
             // given up, not pressed for the whole 2.5 s (4.5 s stood "round the wall" in a fight, twice over).
             // (Time in an action the game finishes first (a blow's recovery, a swing) is not time pressing: the key is not
@@ -373,10 +379,11 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             }
 
             pressed = true;
-            if (shortStep)
-                seen.Add("pressed");
-            _aim.Aim(player.Position, point, aimHeight: 0);
+            var on = _aim.Aim(player.Position, point, aimHeight: 0);
             _input.Press(_keys().ForceMove);
+            // (In which mode they were as it was pressed, how far from their feet on the screen, and where they had got to once the game had it.)
+            if (shortStep && _aim.ToScreen(player.Position, player.Position) is var feet)
+                seen.Add($"pressed in mode {player.Mode} at {Since()}, {on.X - feet.X},{on.Y - feet.Y} from their feet, then at {_player.Player().Position.X},{_player.Player().Position.Y}");
             // (What the game had under the cursor as it took the key, for the line below: it may walk to that instead.)
             if (shortStep && _reader.ReadHover() is { } under)
                 seen.Add($"on {under.Type} {under.Id.Value}{(_monsters.Enemies(player.Position, 10).FirstOrDefault(m => m.Id == under.Id) is { } it ? $" ({it.Class} at {it.Position.X},{it.Position.Y})" : "")}");
@@ -387,11 +394,14 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         if (shortStep)
         {
             var about = _monsters.Enemies(start, 6).Select(m => $"{m.Class} {m.Position.X},{m.Position.Y}");
-            Log(_logger, $"The short step to {point.X},{point.Y} did not get there: {string.Join(", ", seen)}, their mode {_player.Player().Mode}; about them {string.Join(", ", about)}.");
+            Log(_logger, $"The short step to {point.X},{point.Y} did not get there: {string.Join(", ", seen)}, their mode {_player.Player().Mode}; about them {string.Join(", ", about)}. ({++_shortStepsMissed} missed, {_shortStepsThere} there.)");
         }
 
         return _player.Player().Position.DistanceTo(point) < start.DistanceTo(point) - (shortStep ? 0 : 2);
     }
+
+    // The short steps that ended on their spot and those that did not, for the line above.
+    private int _shortStepsThere, _shortStepsMissed;
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
