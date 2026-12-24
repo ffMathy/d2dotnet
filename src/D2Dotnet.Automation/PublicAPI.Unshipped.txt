@@ -515,3 +515,17 @@ D2Dotnet.Automation.Town.RestockService.BackToTheFight.get -> System.Func<bool>?
 D2Dotnet.Automation.Town.RestockService.BackToTheFight.init -> void
 D2Dotnet.Automation.Steps.IButtonHold.LetGoOfHeld() -> void
 D2Dotnet.Automation.Steps.InstrumentedGameInput.LetGoOfHeld() -> void
+D2Dotnet.Automation.Navigation.MercenaryInterjection
+D2Dotnet.Automation.Navigation.MercenaryInterjection.MercenaryInterjection(System.Func<bool>! worthIt, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>! fetch, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.IWalkState! walk) -> void
+D2Dotnet.Automation.Navigation.MercenaryInterjection.Priority.get -> int
+D2Dotnet.Automation.Navigation.MercenaryInterjection.Quiet.get -> int
+D2Dotnet.Automation.Navigation.MercenaryInterjection.Quiet.init -> void
+D2Dotnet.Automation.Navigation.MercenaryInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.MercenaryInterjection.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
+D2Dotnet.Automation.Navigation.MercenaryInterjection.Steps.init -> void
+D2Dotnet.Automation.Navigation.MercenaryInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
+D2Dotnet.Automation.Town.MercenaryService.BringBackOnTheWay() -> string?
+D2Dotnet.Automation.Town.MercenaryService.WorthATripOnTheWay() -> bool
+D2Dotnet.Automation.Town.TownTripCheck.BringBackMercenary.get -> System.Func<string?>?
+D2Dotnet.Automation.Town.TownTripCheck.BringBackMercenary.init -> void
+D2Dotnet.Automation.Town.TownTripCheck.MercenaryTripAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

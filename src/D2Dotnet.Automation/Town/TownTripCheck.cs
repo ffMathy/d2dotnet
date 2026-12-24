@@ -214,6 +214,29 @@ public sealed partial class TownTripCheck
         return true;
     }
 
+    /// <summary>Why the character goes to town for a mercenary who died on the way (null: not now); asked as the trip is made.</summary>
+    public Func<string?>? BringBackMercenary { get; init; }
+
+    /// <summary>
+    /// By town portal to town, their mercenary brought back (<see cref="TownVisitProfile.Quick"/>: potions too), and back through the same
+    /// portal. False when no trip was made; the <see cref="NeedTownException"/> when the portal back did not take them.
+    /// </summary>
+    public async Task<bool> MercenaryTripAsync(CancellationToken cancellationToken = default)
+    {
+        var area = _player.Player().Area;
+        if (area == Town || BossLevels.Contains(area) || _portals.ScrollsCarried() == 0 || BringBackMercenary?.Invoke() is not { } why)
+            return false;
+        Log(_logger, $"{char.ToUpperInvariant(why[0])}{why[1..]}: to town for them, and back by the portal.");
+        using var spent = new Diagnostics.SpentTime(_clock.Time, "a trip to town for the mercenary");
+        if (!await _bus.InvokeAsync<bool>(new TakePortalHome($"{why}: for them"), cancellationToken).ConfigureAwait(false))
+            return false;
+        await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Quick), cancellationToken).ConfigureAwait(false);
+        if (!await _bus.InvokeAsync<bool>(new TakePortalBack(area), cancellationToken).ConfigureAwait(false))
+            throw new NeedTownException($"{why}: seen to, but the portal back to {area} did not take them.");
+        Log(_logger, $"Back in {area} with their mercenary: picking up on.");
+        return true;
+    }
+
     /// <summary>
     /// In town before the character goes out again: what the character carries identified and sold or stashed, when there is no more room for two
     /// large finds (a suit of armour beside the 2 by 4 block kept free), and some of it is not identified yet or the sale is

@@ -561,6 +561,19 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// </summary>
     public string? BringBackAgainstImmunes() => BringBack("those immune to them");
 
+    /// <summary>
+    /// Whether a trip to town for their dead mercenary pays on the way through a level, nothing hard ahead: their price is a tenth of the gold at
+    /// most, and no trip was made for them within ten minutes (<see cref="BringBackOnTheWay"/>).
+    /// </summary>
+    public bool WorthATripOnTheWay() => State.MercenaryDead == true && UtcNow - _lastTripForBoss >= WorthALife
+        && _shops.Purse() is var gold && gold >= SmallChange * ResurrectionCostAtMost() + UpkeepKept() && !Hired() && WorthBringingBack(gold);
+
+    /// <summary>Why the character goes to town for their dead mercenary on the way through a level; null when it does not pay (<see cref="WorthATripOnTheWay"/>).</summary>
+    public string? BringBackOnTheWay() => WorthATripOnTheWay() ? BringBack("on") : null;
+
+    // Their price so many times over is there: what it costs is found again in a level or two.
+    private const int SmallChange = 10;
+
     private string? BringBack(string without)
     {
         // (With the upkeep kept, and not within WorthALife of their last resurrection, a trip for a boss or not: Sereth paid

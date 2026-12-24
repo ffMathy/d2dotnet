@@ -81,6 +81,7 @@ public static partial class AutomationServiceCollectionExtensions
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
             Selling = sp.Get<SellPolicy>(),
             Wishes = sp.Get<IWishList>(),
+            BringBackMercenary = () => sp.Get<MercenaryService>().BringBackOnTheWay(),
         });
 
         // Town portals: home by one, one left standing for a boss, back through the one the character came home by.

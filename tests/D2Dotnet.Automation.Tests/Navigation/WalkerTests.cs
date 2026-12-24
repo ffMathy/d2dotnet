@@ -133,6 +133,26 @@ public sealed class WalkerTests
         Assert.False(errand.Wants(context)); // (what is left over waits for the next level)
     }
 
+    // (Aldren's mercenary lay dead for two minutes with 117,000 gold carried: run3973 01:37:39, 24 December 2026.)
+    [Fact]
+    public async Task A_mercenary_who_died_is_fetched_once_no_monster_is_near()
+    {
+        var (walker, movement, _, _, _) = Make();
+        var (worth, trips) = (false, 0);
+        var errand = new MercenaryInterjection(() => worth, _ => Task.FromResult(++trips > 0), movement.Heart, movement.Queries(hurts: true), new FakeNavigation());
+        var context = new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false);
+        Assert.False(errand.Wants(context));
+        worth = true;
+        Assert.True(errand.Wants(context));
+        movement.Enemy = true;
+        Assert.False(errand.Wants(context));
+        movement.Enemy = false;
+        movement.Area = AreaId.RogueEncampment;
+        Assert.False(errand.Wants(context));
+        await errand.RunAsync(context);
+        Assert.Equal(1, trips);
+    }
+
     private sealed class Spender : D2Dotnet.Automation.Build.IPointSpender
     {
         public int Times { get; private set; }

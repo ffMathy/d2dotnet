@@ -77,7 +77,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<ISpotDescriber, SpotDescriber>();
 
         // The walk along the level's paths, with its chores at each step: the interjections in their order (the oncoming
-        // threat, the buffs, the pick-up, the chests and shrines, the belt, a new level's points), and the blinks it hops with, the first the character can
+        // threat, the buffs, the pick-up, the chests and shrines, the belt, a new level's points, a mercenary who died), and the blinks it hops with, the first the character can
         // use (Teleport, then Blade Warp).
         services.TryAddSingleton(sp => new Walker(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<PanelCloser>(), sp.Get<GameReader>(),
             sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TeleportPlanner>(), sp.Get<TeleportMobility>(), sp.Get<WalkMobility>(),
@@ -89,6 +89,9 @@ public static partial class AutomationServiceCollectionExtensions
                 new ShrineAndChestInterjection(sp.Late<INearbyObjects>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<ShrineAndChestInterjection>()) { Steps = sp.Get<StepScope>(), Doors = sp.Get<DoorService>() },
                 new BeltRefillInterjection(sp.Get<IBeltRefill>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<BeltRefillInterjection>()) { Steps = sp.Get<StepScope>() },
                 new PointSpendInterjection(sp.Late<IPointSpender>(), sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IGameClock>(), sp.Log<PointSpendInterjection>()) { Steps = sp.Get<StepScope>() },
+                new MercenaryInterjection(() => sp.Get<PortalTracker>().Area is null && !sp.Get<RetreatOptions>().HitAndRunAreas.Contains(sp.Get<HeartbeatPlayer>().Player().Area)
+                        && sp.Get<ITownPortalTrips>().ScrollsCarried() > 0 && sp.Get<MercenaryService>().WorthATripOnTheWay(),
+                    ct => sp.Get<TownTripCheck>().MercenaryTripAsync(ct), sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IWalkState>()) { Steps = sp.Get<StepScope>() },
             ]),
             sp.Get<DoorService>(), NewStuckChain(sp),
             new WalkerRoles(sp.Get<ISpotDescriber>(), sp.Get<ICursorClearer>(), sp.Late<LevelExplorer>(), sp.Get<IWalkState>(), sp.Late<IMovement>(),
