@@ -127,6 +127,8 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new FundsRequests(0, sp.GetService<ILogger<FundsRequests>>())
         {
             FieldMode = sp.GetRequiredService<FieldMode>(),
+            OnceMore = () => sp.GetRequiredService<MercenaryState>() is { MercenaryDead: true, NeededAgainstImmunes: true },
+            Hurries = () => sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().HurtBossWaits(sp.GetRequiredService<IGameClock>().Time.GetUtcNow().UtcDateTime),
             Held = () => sp.GetRequiredService<GameReader>() is var reader && reader.ReadInventory() is var bag
                 ? (bag.Gold + bag.StashGold.Sum(), (reader.ReadMainPlayer()?.MaxGold ?? 0) + (bag.StashGold.Count * 2_500_000L)) : default,
         });

@@ -21,6 +21,18 @@ public sealed class ChaosSanctuaryProgress
     /// <summary>How much life, in percent, the seal bosses a fight ended with still alive had left at the last look.</summary>
     public IDictionary<int, int> LifeLeft { get; } = new Dictionary<int, int>();
 
+    /// <summary>When a hurt seal boss, still alive, was last seen (null: none was).</summary>
+    public DateTime? HurtSeenAt { get; set; }
+
+    /// <summary>How long after it was last seen a hurt boss is gone back to in time: the way back out takes the rest of the five minutes its life is kept.</summary>
+    // (The Grand Vizier of Chaos, its level left for 295, 298 and 321 s, kept the life it had lost; for 430 s it went from 55 % to 99 %, for 542 s from 2 % to 93 %,
+    // in the same game; run4049 to run4060, 25 December 2026. Nothing in the game's tables tells it.)
+    public static readonly TimeSpan LifeKeptFor = TimeSpan.FromMinutes(4);
+
+    /// <summary>Whether a seal boss waits hurt at <paramref name="now"/>, the life it lost not yet given back.</summary>
+    /// <param name="now">The time, UTC.</param>
+    public bool HurtBossWaits(DateTime now) => UnderWay && Alive.Any(b => !Dead.Contains(b)) && HurtSeenAt is { } seen && now - seen < LifeKeptFor;
+
     // What they had left when the trips for them were last counted anew.
     internal Dictionary<int, int> LifeCounted { get; } = [];
 
@@ -50,6 +62,7 @@ public sealed class ChaosSanctuaryProgress
         Alive.Clear();
         Seen.Clear();
         LifeLeft.Clear();
+        HurtSeenAt = null;
         LifeCounted.Clear();
         Immune.Clear();
         Returns.Clear();

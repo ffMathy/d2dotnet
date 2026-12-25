@@ -858,6 +858,44 @@ public sealed class LevellingFundsFarmingTests
         Assert.Equal((null, 0), (funds.Goal, funds.Target));
     }
 
+    // (The mercenary bought with the last of the gold, dead again half a minute later, and the boss whole again when the next was paid for: run4060 04:53-05:02,
+    // 25 December 2026.)
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)] // a hurt boss waits: back to it at once
+    [InlineData(false, false, false)]
+    public void What_is_needed_again_soon_is_farmed_for_once_more(bool onceMore, bool hurries, bool farmsOn)
+    {
+        var (gold, needed) = (5_000, onceMore);
+        var funds = new FundsRequests { Held = () => (gold, 10_000_000), OnceMore = () => needed, Hurries = () => hurries };
+        funds.Request(28_000, "the mercenary's resurrection");
+        funds.BeginFarming();
+        // (Alive again, they are not needed any more as it is asked.)
+        (gold, needed) = (8_000, false);
+        funds.Bought("the mercenary's resurrection");
+        Assert.Equal(farmsOn, funds.Farming);
+        Assert.Equal(farmsOn ? 28_000 : 0, funds.Target);
+
+        // Once more only, and not when the gold is there.
+        if (farmsOn)
+            funds.Bought(funds.Goal!.ForWhat);
+        Assert.False(funds.Farming);
+    }
+
+    [Fact]
+    public void A_hurt_boss_waits_only_as_long_as_its_life_is_kept()
+    {
+        var at = new DateTime(2026, 12, 25, 4, 53, 4, DateTimeKind.Utc);
+        var sanctuary = new D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress { HurtSeenAt = at };
+        Assert.False(sanctuary.HurtBossWaits(at));
+        sanctuary.Open.Add(ObjectId.DiabloSeal4);
+        sanctuary.Alive.Add(38);
+        Assert.True(sanctuary.HurtBossWaits(at.AddMinutes(3)));
+        Assert.False(sanctuary.HurtBossWaits(at.AddMinutes(5)));
+        sanctuary.Dead.Add(38);
+        Assert.False(sanctuary.HurtBossWaits(at));
+    }
+
     [Theory]
     [InlineData(50_000, 20_000, 3, 10_650_000, 110_000)] // the user's example
     [InlineData(50_000, 20_000, 1, 10_650_000, 50_000)]
@@ -978,8 +1016,8 @@ public sealed class LevellingFundsFarmingTests
 
         private FarmRoles Roles => new(_game.Reader, this, this, this, this, this) { Bus = RecordingBus.Over(this) };
 
-        public GoldFarmRun GoldFarm(GameDatabase data, IFundsRequests funds, ILogger<GoldFarmRun>? logger = null, GoldHunt? hunt = null, Func<bool>? bossWaits = null, Func<bool>? keepsGame = null) =>
-            new(Roles, FakeGame.Heart(() => Me), this, RecordingBus.Over(this), new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt, BossWaits = bossWaits, KeepsGame = keepsGame };
+        public GoldFarmRun GoldFarm(GameDatabase data, IFundsRequests funds, ILogger<GoldFarmRun>? logger = null, GoldHunt? hunt = null, Func<bool>? bossWaits = null, Func<bool>? keepsGame = null, Func<bool>? hurries = null) =>
+            new(Roles, FakeGame.Heart(() => Me), this, RecordingBus.Over(this), new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt, BossWaits = bossWaits, KeepsGame = keepsGame, Hurries = hurries };
 
         public BossRun Countess(IGameClock clock, BossRunState state, ILogger<BossRun>? logger = null, FarmRounds? rounds = null, Func<bool>? keepsGame = null) =>
             new(Roles, this, this, clock, BossRuns.CountessForRunewordRunes, state, logger: logger) { Rounds = rounds, KeepsGame = keepsGame };
@@ -1109,6 +1147,21 @@ public sealed class LevellingFundsFarmingTests
         open = true;
         Assert.True(run.IsDone(Context()));
         Assert.False(funds.Farming);
+    }
+
+    [Fact]
+    public void While_a_hurt_boss_waits_gold_is_farmed_only_until_the_purchase_is_paid_for()
+    {
+        var bot = new FakeFarming { GoldHeld = 3_300, Me = Character(27) };
+        var funds = new FundsRequests(0) { Held = () => (bot.GoldHeld, 10_000_000) };
+        var hurt = false;
+        var run = bot.GoldFarm(new GameDatabase(new NoFiles()), funds, hurries: () => hurt);
+        funds.Request(9_554, "a mercenary");
+        Assert.False(run.IsDone(Context()));
+        bot.GoldHeld = 9_554;
+        Assert.False(run.IsDone(Context()));
+        hurt = true;
+        Assert.True(run.IsDone(Context()));
     }
 
     [Fact]

@@ -721,3 +721,13 @@ D2Dotnet.Automation.Combat.PortalFirstBossTactic.Lead.init -> void
 D2Dotnet.Automation.Goals.INeedsFromTown
 D2Dotnet.Automation.Goals.INeedsFromTown.BeforeTown() -> void
 D2Dotnet.Automation.Quests.Act4.TerrorsEnd.BeforeTown() -> void
+D2Dotnet.Automation.Farming.FundsRequests.Hurries.get -> System.Func<bool>?
+D2Dotnet.Automation.Farming.FundsRequests.Hurries.init -> void
+D2Dotnet.Automation.Farming.FundsRequests.OnceMore.get -> System.Func<bool>?
+D2Dotnet.Automation.Farming.FundsRequests.OnceMore.init -> void
+D2Dotnet.Automation.Farming.GoldFarmRun.Hurries.get -> System.Func<bool>?
+D2Dotnet.Automation.Farming.GoldFarmRun.Hurries.init -> void
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HurtBossWaits(System.DateTime now) -> bool
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HurtSeenAt.get -> System.DateTime?
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HurtSeenAt.set -> void
+static readonly D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.LifeKeptFor -> System.TimeSpan

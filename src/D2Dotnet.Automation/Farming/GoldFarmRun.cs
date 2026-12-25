@@ -130,10 +130,16 @@ public sealed partial class GoldFarmRun : IFundsActivity
     public Func<bool>? BossWaits { get; init; }
 
     /// <summary>
-    /// True while what is done in the game the character is in is lost with it (the seals open in the Chaos Sanctuary): farming stops at what the
-    /// purchase needs then, not at the more that is farmed for otherwise, so no new game is begun for it. Null: never.
+    /// True while what is done in the game the character is in is lost with it (the seals open in the Chaos Sanctuary): no new game is begun
+    /// while a spot is left that was not emptied in this one. Null: never.
     /// </summary>
     public Func<bool>? KeepsGame { get; init; }
+
+    /// <summary>
+    /// True while something waits that is lost with time (a hurt boss, whose life comes back): farming stops at what the purchase needs then, not at
+    /// the more that is farmed for otherwise. Null: never.
+    /// </summary>
+    public Func<bool>? Hurries { get; init; }
 
     private readonly FarmRoles _roles;
     private readonly HeartbeatPlayer _player;
@@ -181,7 +187,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
     }
 
     /// <inheritdoc/>
-    public string Title => _funds is IFundsGoal { Goal: { } goal } ? $"Gold for {goal.ForWhat}: {_held:N0} of {goal.Target:N0} ({goal.Needed:N0} needed)" : "Gold farming";
+    public string Title => _funds is IFundsGoal { Goal: { } goal } ? $"Gold for {goal.ForWhat}: {_held:N0} of {goal.Target:N0}{(goal.Needed > 0 ? $" ({goal.Needed:N0} needed)" : "")}" : "Gold farming";
 
     /// <inheritdoc/>
     public string LogName => "GoldFarming";
@@ -275,7 +281,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
             await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Full), cancellationToken).ConfigureAwait(false);
             // (While this game is worth keeping, on to a spot not emptied in it yet: with four of Diablo's seals open, Lord De Seis and the Infector of Souls dead, a new
             // game was begun because the Mausoleum and the Crypt were emptied before; run4042 00:22:16, 25 December 2026.)
-            if (!Enough() && !(KeepsGame?.Invoke() == true && Hunt is { } more && SpotsBestFirst().Any(s => Full(s, more.IsEmpty))))
+            if (!Enough() && !(KeepsGame?.Invoke() == true && FullSpotLeft()))
             {
                 await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
@@ -294,7 +300,12 @@ public sealed partial class GoldFarmRun : IFundsActivity
     // True once their gold is what is farmed for.
     private bool Enough() => Enough(Gold());
 
-    private bool Enough(int gold) => gold >= _funds.Target || KeepsGame?.Invoke() == true && _funds is IFundsGoal { Goal: { } goal } && gold >= goal.Needed;
+    // (The purchase alone, when something waits that is lost with time, or when more would take a new game that loses what is done in this one.)
+    private bool Enough(int gold) => gold >= _funds.Target
+        || _funds is IFundsGoal { Goal: { } goal } && gold >= goal.Needed && (Hurries?.Invoke() == true || KeepsGame?.Invoke() == true && !FullSpotLeft());
+
+    // Whether a spot is left that was not emptied in this game.
+    private bool FullSpotLeft() => Hunt is { } hunt && SpotsBestFirst().Any(s => Full(s, hunt.IsEmpty));
 
     // Their gold, carried and stashed.
     private int Gold()

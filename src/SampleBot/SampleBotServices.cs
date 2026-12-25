@@ -46,6 +46,7 @@ internal static class SampleBotServices
             sp.GetRequiredService<IFundsRequests>(),
             new GoldFarmOptions { StartBelow = GoldStartBelow, StopAt = GoldFarmOptions.DefaultStopAt, FromLevel = GoldFromLevel }, sp.GetService<ILogger<GoldFarmRun>>()) { Hunt = sp.GetRequiredService<D2Dotnet.Automation.Survival.GoldHunt>(), Upkeep = sp.GetRequiredService<D2Dotnet.Automation.Town.Upkeep>(),
                 KeepsGame = () => sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().UnderWay,
+                Hurries = () => sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().HurtBossWaits(sp.GetRequiredService<IGameClock>().Time.GetUtcNow().UtcDateTime),
                 BossWaits = () => (sp.GetRequiredService<D2Dotnet.Automation.Town.PortalTracker>().Area is { } there
                         && sp.GetRequiredService<D2Dotnet.Automation.Survival.RetreatOptions>().HitAndRunAreas.Contains(there)
                         // (Nor with seals open, the portal to them gone: four open and two of their bosses dead, the mercenary back, and the character

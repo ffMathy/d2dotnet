@@ -50,7 +50,7 @@ public interface IFundsRequests
 
 /// <summary>The gold farmed for one purchase, fixed as its farming starts.</summary>
 /// <param name="ForWhat">What is bought with it, as a player says it ("the mercenary's resurrection").</param>
-/// <param name="Needed">What it costs.</param>
+/// <param name="Needed">What it costs (0: nothing waits for it, the gold is for a later one).</param>
 /// <param name="Had">The gold the character had as the farming started.</param>
 /// <param name="Target">The gold farmed to.</param>
 public sealed record FundsGoal(string ForWhat, int Needed, int Had, int Target)
@@ -95,6 +95,15 @@ public sealed partial class FundsRequests : IFundsRequests, IGoldRequests, IFund
 
     /// <summary>The gold the character has (carried and stashed) and the most purse and stash hold at their level; null: exactly the price is farmed to.</summary>
     public Func<(int Gold, long Holds)>? Held { get; init; }
+
+    /// <summary>Whether what is farmed for now will be bought again soon (a mercenary, before a boss only they can hurt): the price once more is farmed for after it is bought (null: never).</summary>
+    public Func<bool>? OnceMore { get; init; }
+
+    /// <summary>Whether something waits that is lost with time (a hurt boss): nothing is farmed for once more then (null: never).</summary>
+    public Func<bool>? Hurries { get; init; }
+
+    // Whether the goal farmed for now is one to have the price of once more.
+    private bool _onceMore;
 
     /// <summary>How many times what is missing is farmed.</summary>
     public double TimesMissing { get; init; } = 3;
@@ -147,6 +156,16 @@ public sealed partial class FundsRequests : IFundsRequests, IGoldRequests, IFund
     {
         if ((Goal?.ForWhat ?? _open?.ForWhat) != forWhat)
             return;
+        // (Bought with the last of the gold before the Grand Vizier of Chaos, the mercenary dead again half a minute later, and nine minutes of farming for the
+        // next, in which the boss's life came back: 2 % to 93 %; run4060 04:53:04-05:02:39, 25 December 2026.)
+        if (Farming && Goal is { } goal && _onceMore && Hurries?.Invoke() != true && Held?.Invoke().Gold is { } left && left < goal.Needed)
+        {
+            _onceMore = false;
+            Goal = new FundsGoal($"{forWhat} once more", 0, left, goal.Needed); // (nothing is waiting for it: any of it will do when the farming has to end)
+            Log(_logger, $"Bought {forWhat}; farming on for the next: {left:N0} of {goal.Needed:N0}.");
+            return;
+        }
+
         Satisfied();
         Log(_logger, $"No gold farming for {forWhat} any more: bought.");
     }
@@ -159,6 +178,7 @@ public sealed partial class FundsRequests : IFundsRequests, IGoldRequests, IFund
         var (had, holds) = Held?.Invoke() ?? (0, open.Gold);
         Goal = FundsGoal.For(open.ForWhat, open.Gold, had, TimesMissing, holds);
         Farming = true;
+        _onceMore = OnceMore?.Invoke() == true;
         Log(_logger, $"Gold for {Goal.ForWhat}: {had:N0} of {Goal.Target:N0} ({Goal.Needed:N0} needed).");
     }
 
@@ -169,7 +189,7 @@ public sealed partial class FundsRequests : IFundsRequests, IGoldRequests, IFund
     public void Satisfied()
     {
         Farming = false;
-        (Goal, _open) = (null, null);
+        (Goal, _open, _onceMore) = (null, null, false);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

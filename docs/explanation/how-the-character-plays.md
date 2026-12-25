@@ -328,7 +328,9 @@ when the monsters are no danger to the character.
   Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first, the
   seals still open.
 - **Nothing that begins a new game while Diablo's seals stand open**: the Countess runs and the trips to an easier difficulty's shops wait
-  until Diablo is dead, and gold is farmed only until the mercenary is paid for, in levels not yet emptied in that game while there are any, harder ones too then, up to the character's own level.
+  until Diablo is dead, and gold is farmed in levels not yet emptied in that game while there are any, harder ones too then, up to the character's own level.
+  A seal boss left hurt has its life back after some five minutes with nobody there: for four, gold is farmed only until the mercenary is paid for; after that,
+  and before the first fight, until the stash holds the price of the next resurrection too.
   Monsters by a seal that the character cannot hurt are led off by one who can hop; the mercenary fights them only for one who cannot, and at most three.
 - **No hop back in while cursed**: with Decrepify, Amplify Damage or Lower Resist on them, the character hops to where one can be shot only when nothing
   reaches the landing before the shot and the hop away are over.

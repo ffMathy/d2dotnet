@@ -606,6 +606,8 @@ public sealed class DiabloSealsTactic : IBossTactic
         {
             Progress.Seen[id] = boss.Position;
             Progress.LifeLeft[id] = boss.LifePercent ?? 100;
+            if (boss.LifePercent < 100)
+                Progress.HurtSeenAt = _services.Clock.Time.GetUtcNow().UtcDateTime;
         }
 
         return true;
