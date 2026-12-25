@@ -166,6 +166,27 @@ public sealed class StuckDoorsWarpsTests
         Assert.False(f.Doors.IsStuck(AreaId.BloodMoor, new Point(106, 101)));
     }
 
+    // (Pressed against a Slime Door for 12 s with Black Locusts behind it: run4126 00:32:15, 26 December 2026.)
+    [Fact]
+    public async Task A_fight_on_the_way_up_to_a_door_opens_it_itself()
+    {
+        var f = new Fixture();
+        var door = Door(7, new Point(106, 101));
+        f.World.Objects.Add(door);
+        List<bool> tries = [];
+        f.Navigation.OnUseObject = (_, _) =>
+        {
+            tries.Add(f.Doors.CanTry(AreaId.BloodMoor, door));
+            if (tries.Count == 1)
+                f.Doors.OpenBetweenAsync(door, "BlackLocusts", AreaId.BloodMoor, Open()).GetAwaiter().GetResult();
+            Assert.True(f.Doors.Opening);
+            return true;
+        };
+        await f.Doors.OpenInWayAsync(PathAhead());
+        Assert.Equal([true, false], tries);
+        Assert.False(f.Doors.Opening);
+    }
+
     [Fact]
     public async Task A_door_that_does_not_open_is_a_wall_from_then_on_and_the_walk_is_stuck()
     {

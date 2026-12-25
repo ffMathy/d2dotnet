@@ -170,6 +170,10 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
                 await UpToAsync(target, player, cancellationToken).ConfigureAwait(false);
             }
 
+            // (Opened on the way up to it, by a fight that broke into the walk: no click on an open door.)
+            if (target.IsDoor && until?.Invoke() == true)
+                return true;
+
             for (var click = 0; click < clicksFromOneSide; click++)
             {
                 await Steps.MarkAsync($"clicking the {name}", cancellationToken).ConfigureAwait(false);

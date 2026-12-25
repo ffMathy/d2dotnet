@@ -72,11 +72,19 @@ public sealed class DoorService
     // 12:04:30-12:06:01, 21 December 2026.)
     private readonly HashSet<UnitId> _opening = [];
 
+    // Those a fight is opening. (Not the ones a walk is: a fight on the way up to a door opens it itself. Black Locusts behind a Slime Door the walk
+    // had begun to open: 12 s pressed against it and three of them given up, "blocked", run4126 00:32:15-28, 26 December 2026.)
+    private readonly HashSet<UnitId> _openingInFight = [];
+
     /// <summary>True while <paramref name="door"/> itself is being opened.</summary>
     internal bool IsOpening(UnitId door) => _opening.Contains(door);
 
     /// <summary>A new game: its doors are other units (an opening cut off by leaving the game is not one any more).</summary>
-    public void ForgetGame() => _opening.Clear();
+    public void ForgetGame()
+    {
+        _opening.Clear();
+        _openingInFight.Clear();
+    }
 
     /// <summary>True when the door at <paramref name="at"/> in <paramref name="area"/> would not open (a wall from now on).</summary>
     public bool IsStuck(AreaId area, Point at) => _stuckDoors.Contains((area, at));
@@ -146,13 +154,13 @@ public sealed class DoorService
     }
 
     /// <summary>
-    /// True when <paramref name="door"/> is worth a try between them and a monster: it is not being opened already and it is
-    /// not one that would not open.
+    /// True when <paramref name="door"/> is worth a try between them and a monster: no fight is opening it already (a walk
+    /// that a fight broke into may be) and it is not one that would not open.
     /// </summary>
     public bool CanTry(AreaId area, GameObject door)
     {
         ArgumentNullException.ThrowIfNull(door);
-        return !_opening.Contains(door.Id) && !_stuckDoors.Contains((area, door.Position));
+        return !_openingInFight.Contains(door.Id) && !_stuckDoors.Contains((area, door.Position));
     }
 
     /// <summary>
@@ -167,7 +175,8 @@ public sealed class DoorService
     {
         var closedDoor = door;
         Log($"A closed {closedDoor.Class} at {closedDoor.Position} is between them and {name}: opening it.");
-        _opening.Add(closedDoor.Id);
+        var walkOpens = !_opening.Add(closedDoor.Id);
+        _openingInFight.Add(closedDoor.Id);
         try
         {
             bool opened;
@@ -186,7 +195,9 @@ public sealed class DoorService
         }
         finally
         {
-            _opening.Remove(closedDoor.Id);
+            _openingInFight.Remove(closedDoor.Id);
+            if (!walkOpens)
+                _opening.Remove(closedDoor.Id);
         }
     }
 

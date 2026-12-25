@@ -61,6 +61,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   character's, whichever is more; how briefly they lived without one is not held against bringing them back.
 - **A barrel or an urn in the way**, such as one behind a narrow door, is broken as soon as the character walks against it, also on
   the way up to a monster.
+- **A shut door between the character and a monster** is opened by the fight, also when the walk was about to open it.
 - **A town the character passes through**, by a portal and a waypoint to the next quest, is a visit: healed, potions bought, the loot sold.
 - **A mercenary who dies on the way through a level** is fetched as soon as no monster is near, when the character has their price
   three times over beside what repairs and potions cost: to town by portal, brought back, and back through the same portal, once in ten minutes at most.
