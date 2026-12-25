@@ -90,7 +90,11 @@ public sealed partial class BeltRefiller : IBeltRefill
             return;
         _lastRefill = Now();
         var inventory = _reader.ReadInventory();
-        if (inventory.Belt.Items.Count >= inventory.Belt.Rows * 4
+        // The same for a rejuvenation, a full belt or not: what heals at once is of no use in the bag. (Three picked up in the Crystalline
+        // Passage lay there for over two minutes, none in the belt, and the character left a fight in the Glacial Trail at 57 %, "the best the character can
+        // drink heals 23 a second"; run4089 12:41:21-12:43:48, 25 December 2026.)
+        var noRejuvenation = RejuvenationWaits(inventory);
+        if (inventory.Belt.Items.Count >= inventory.Belt.Rows * 4 && !noRejuvenation
             || !inventory.Items.Any(i => i.Location == ItemLocation.Inventory && (i.IsPotion || i.IsAntidotePotion || i.IsThawingPotion)))
             return;
         // One healing potion or none left in the belt (and some in the inventory): with nothing within 12, not 25. (Rejuvenations
@@ -104,6 +108,7 @@ public sealed partial class BeltRefiller : IBeltRefill
         // again and again, their spare mana potions in the bag, moved at last at 19:48:14 once all was quiet.)
         noHealing |= !inventory.Belt.Items.Any(i => i.IsManaPotion)
             && inventory.Items.Any(i => i.Location == ItemLocation.Inventory && i.IsManaPotion);
+        noHealing |= noRejuvenation;
         // (A potion at a time cost 1.5 s standing with the inventory open, every 8 s: a row's worth of room at once.)
         if (!noHealing && inventory.Belt.Rows * 4 - inventory.Belt.Items.Count < 4)
             return;
@@ -111,6 +116,11 @@ public sealed partial class BeltRefiller : IBeltRefill
             return;
         await RefillBeltAsync(_ui, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Whether a rejuvenation lies in the bag while the belt holds none.</summary>
+    /// <param name="inventory">The belt and the bag.</param>
+    internal static bool RejuvenationWaits(Inventory inventory) => !inventory.Belt.Items.Any(i => i.IsRejuvenationPotion)
+        && inventory.Items.Any(i => i.Location == ItemLocation.Inventory && i.IsRejuvenationPotion);
 
     /// <summary>
     /// The belt's columns drunk empty for the potions waiting: those of <paramref name="surplus"/> and of a kind the layout does

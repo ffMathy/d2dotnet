@@ -38,6 +38,22 @@ public sealed class BeltRefillerTests
             new HashSet<int> { 1 }, [Potion(waits, type, 0)]));
     }
 
+    // (Three lay in the bag for two minutes, and the character left a fight for want of one: run4089 12:41:21-12:43:48, 25 December 2026.)
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    public void A_rejuvenation_in_the_bag_waits_for_a_belt_that_has_none(bool inBag, bool inBelt, bool waits)
+    {
+        List<Item> belt = [Potion(ItemId.LightHealingPotion, "hpot", 0)];
+        if (inBelt)
+            belt.Add(Potion(ItemId.RejuvenationPotion, "rpot", 3));
+        List<Item> bag = [Potion(ItemId.LightManaPotion, "mpot", 0) with { Location = ItemLocation.Inventory }];
+        if (inBag)
+            bag.Add(Potion(ItemId.FullRejuvenationPotion, "rpot", 1) with { Location = ItemLocation.Inventory });
+        Assert.Equal(waits, BeltRefiller.RejuvenationWaits(new Inventory { Belt = new Belt { Equipped = ItemId.Sash, Items = belt }, Items = bag }));
+    }
+
     // (Run3983 08:39:22, 24 December 2026: a fifth mana potion clicked for a second with an antidote in the column planned for it.)
     [Theory]
     [InlineData(ItemId.AntidotePotion, 1)] // only the place left over the one column of mana
