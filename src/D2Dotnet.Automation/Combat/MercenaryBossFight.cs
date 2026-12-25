@@ -182,7 +182,7 @@ public sealed class MercenaryBossFight
                     var gone = await Lead.OffAsync(boss.Position, $"spot where {name} stands", OutOfThePack.PackByBoss, cancellationToken,
                         // (To where the boss is by then, as soon as it stands without them: it came along each time, and the character was back where it had stood, 28 and 29
                         // off it, 93 % to 71 % of its life gone in 66 s and Static Field cast at the Doom Knights alone; run4053 02:54:53-02:55:43, 25 December 2026.)
-                        ready: () => _reader.ReadMonsters() is var seen && (seen.FirstOrDefault(isBoss) is not { } b || !CrowdAt(b.Position, _player.Player(), [.. seen.Where(m => !isBoss(m))], Close)),
+                        ready: () => _reader.ReadMonsters() is var seen && (seen.FirstOrDefault(isBoss) is not { } b || !CrowdAt(b.Position, _player.Player(), [.. seen.Where(m => !isBoss(m))], WellOff)),
                         there: Close, now: () => _reader.ReadMonsters().FirstOrDefault(isBoss)?.Position).ConfigureAwait(false);
                     led = besideAt = Now();
                     if (gone)
@@ -250,6 +250,11 @@ public sealed class MercenaryBossFight
             }
         }
     }
+
+    // How far its guards are led from the boss before the character goes back to it: over two seconds of a Doom Knight's run. (Back after one hop, with them just out of
+    // Close, they were on the mercenary again a second later: 25 s for 96 % to 69 % of the Grand Vizier's life, and the mercenary dead; run4057 03:40:23-03:40:48,
+    // 25 December 2026.)
+    private const int WellOff = 20;
 
     // So many within this of them that nothing the character has hurts.
     private bool OnCharacter(MainPlayer me, IReadOnlyList<Monster> about, int within) => CrowdAt(me.Position, me, about, within);

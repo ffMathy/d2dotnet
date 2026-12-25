@@ -37,6 +37,9 @@ public sealed class LeadOff
     // Those this near have seen the character, though they fight the mercenary for now: led off with the first hop, which takes the mercenary along.
     private const int Seen = 20;
 
+    // So many beside the character are enough to go on: the others are on their way too, or do not come.
+    private const int Enough = 4;
+
     // The hops out and back at the most, and where the way back is over.
     private const int MostOut = 5, MostBack = 5, There = 6;
 
@@ -156,9 +159,12 @@ public sealed class LeadOff
         {
             nearerSince = _clock.Time.GetTimestamp();
             nearest.Clear();
-            // (No wait at all for those too far off to have seen the character: nearer first.)
-            if (hops > 0 || Those().Any(m => m.Position.DistanceTo(_player.Player().Position) <= Away))
-                await _clock.UntilAsync(() => Come() >= Math.Max(1, before / 3) || NoneComes() || Crowded() || (outs > 0 && ready?.Invoke() == true), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
+            // (No wait at all for those too far off to have seen the character: nearer first. Nor for those near enough to have: 4 to 8 s at the first stop for a third of
+            // 14 and of 22 at the Grand Vizier of Chaos, who fought the mercenary meanwhile, their last potions drunk; run4057 03:39:31-03:39:42 and 03:40:02-03:40:10,
+            // 25 December 2026.)
+            var first = Those().Select(m => m.Position.DistanceTo(_player.Player().Position)).DefaultIfEmpty(100).Min();
+            if (hops > 0 || first is > Seen and <= Away)
+                await _clock.UntilAsync(() => Come() >= Math.Clamp(before / 3, 1, Enough) || NoneComes() || Crowded() || (outs > 0 && ready?.Invoke() == true), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
             me = _player.Player();
             spot = now?.Invoke() ?? spot;
             if (outs > 0 && ready?.Invoke() == true)

@@ -339,7 +339,7 @@ when the monsters are no danger to the character.
 - **To Diablo's seals by teleport**: with the mana to hop on, the character goes from the entrance to each seal without a stop, round the packs
   where there is a way and past them where there is none, and fights what stands at the seal.
 - **Diablo's seals in turn**: the seal whose boss only the mercenary can hurt comes first, the mercenary fetched from town for it before any seal is opened; the others after it need them no more.
-- **A boss left to the mercenary**: its guards are led off it, and as soon as it stands without them the character is back at it, wherever it is by then,
+- **A boss left to the mercenary**: its guards are led well off it at once, and as soon as they are two seconds' run from it the character is back at it, wherever it is by then,
   to take a share of its life with Static Field before they return.
 - **Guards led off a boss**: when a boss is out of range and its guards leave no spot clear of them to shoot it from, one who can hop leads them off
   until there is one, and does not go in among them.
