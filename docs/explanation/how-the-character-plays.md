@@ -42,7 +42,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   last quest is taken up again although its log counts the boss dead (Duriel killed, Tyrael and Jerhyn not talked to
   yet), and played to its end before the journey is tried again. Harrogath is reached only through the red portal Tyrael
   opens once Diablo is dead in the same game: after the kill the character always goes to them, and in a game without that portal
-  the character kills Diablo again rather than ask Tyrael's menu, which never offers the way. What the
+  the character kills Diablo again rather than ask Tyrael's menu, which never offers the way. So with Diablo dead the character goes
+  through it before any farming or errand that would leave the game. What the
   monsters of a quest's place are foreseen to do to them is said in the log and never holds it back: only their real tries do.
 - **A level to clear of every monster** (the Den of Evil): with every room looked at, the character goes back to each monster seen
   alive and not seen dead, those in plain sight that could not be reached before too, twice at most for each.

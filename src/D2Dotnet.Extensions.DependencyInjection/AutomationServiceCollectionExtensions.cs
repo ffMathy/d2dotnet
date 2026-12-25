@@ -312,6 +312,9 @@ public static partial class AutomationServiceCollectionExtensions
         {
             var items = services.GetRequiredService<GearEvaluator>();
             items.Difficulty = act.Difficulty;
+            items.ResetOn = WhoPlays(services) is { } who && services.GetRequiredService<IQuestProgressStore>() is ICharacterRespecs respecs
+                ? Enum.GetValues<Difficulty>().Where(d => respecs.RespecUsed(who.Character, d)).Select(d => (Difficulty?)d).LastOrDefault()
+                : null;
             items.IsRunewordBase ??= item => services.GetRequiredService<WishList>().IsWantedBase(item);
             items.IsImbueBase ??= item => services.GetRequiredService<IImbueBases>().Best([item]) is not null;
         };

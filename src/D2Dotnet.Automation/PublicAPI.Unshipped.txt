@@ -735,3 +735,8 @@ const D2Dotnet.Automation.Combat.CurseEvasion.Beside = 8 -> int
 const D2Dotnet.Automation.Combat.CurseEvasion.Caught = 2 -> int
 const D2Dotnet.Automation.Combat.CurseEvasion.Most = 3 -> int
 static D2Dotnet.Automation.Characters.Profiles.BlizzardSorceress.get -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Automation.Items.GearEvaluator.ResetOn.get -> D2Dotnet.Difficulty?
+D2Dotnet.Automation.Items.GearEvaluator.ResetOn.set -> void
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HarrogathReached.get -> System.Func<bool>?
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HarrogathReached.init -> void
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.KeepsGame.get -> bool

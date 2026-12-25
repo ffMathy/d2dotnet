@@ -45,6 +45,16 @@ public sealed class ChaosSanctuaryProgress
     /// <summary>True while the way to Diablo is begun and Diablo not dead: a seal is open, and shut again with the next game.</summary>
     public bool UnderWay => Open.Count > 0 && !DiabloDead;
 
+    /// <summary>Whether the character has been in Harrogath on this difficulty (null: not known, taken for yes).</summary>
+    public Func<bool>? HarrogathReached { get; init; }
+
+    /// <summary>
+    /// True while leaving the game would lose something done in it: the way to Diablo begun (<see cref="UnderWay"/>), or Diablo dead
+    /// and Tyrael's portal to Harrogath, which stands in no other game, not yet taken.
+    /// </summary>
+    // (Off to Normal's shops a minute after Diablo's death: Diablo to kill once more for the portal; run4069 07:22:45, 25 December 2026.)
+    public bool KeepsGame => UnderWay || (DiabloDead && HarrogathReached?.Invoke() == false);
+
     /// <summary>How many times the character went to town for their mercenary.</summary>
     public int MercenaryTrips { get; set; }
 

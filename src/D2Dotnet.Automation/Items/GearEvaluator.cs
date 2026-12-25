@@ -96,8 +96,8 @@ public sealed partial class GearEvaluator : IItemEvaluator
         // respec and the attacks of its last phase, the Hammerdin's hammers; the Fire Sorceress has neither, as before.)
         // (A reset of a later difficulty is not weighed for before that difficulty: BuildPlan.ForGear.)
         GearEvaluator? gear = null;
-        return gear = new GearEvaluator(data, c => profiles.For(c).Plan is { } plan ? [.. plan.ForGear(gear?.Difficulty ?? Difficulty.Normal).Skills.Select(s => (s.Skill, s.Level))] : null,
-            strength, c => profiles.For(c).AttacksForGear(gear?.Difficulty ?? Difficulty.Normal), profiles);
+        return gear = new GearEvaluator(data, c => profiles.For(c).Plan is { } plan ? [.. plan.ForGear(gear?.Stage ?? Difficulty.Normal).Skills.Select(s => (s.Skill, s.Level))] : null,
+            strength, c => profiles.For(c).AttacksForGear(gear?.Stage ?? Difficulty.Normal), profiles);
     }
 
     /// <summary>The Strength their gear asks for: what a clear upgrade kept out by Strength alone asked.</summary>
@@ -188,6 +188,30 @@ public sealed partial class GearEvaluator : IItemEvaluator
 
     /// <summary>The difficulty played (its resistance penalty makes resistances worth more).</summary>
     public Difficulty Difficulty { get; set; } = Difficulty.Normal;
+
+    /// <summary>
+    /// The hardest difficulty whose reset of points the character has used, or none: their gear is weighed for the build of after it on
+    /// every difficulty, an errand to an easier one too.
+    /// </summary>
+    // (Ysmira, reset to Blizzard in Nightmare, went to Normal for sockets a minute after Diablo: there their gear counted for fire again,
+    // run4069 07:23:10, 25 December 2026.)
+    public Difficulty? ResetOn
+    {
+        get => _resetOn;
+        set
+        {
+            if (_resetOn == value)
+                return;
+            _resetOn = value;
+            _needs.Clear();
+            _theirs = null;
+        }
+    }
+
+    private Difficulty? _resetOn;
+
+    // The difficulty whose build their gear is for.
+    private Difficulty Stage => _resetOn is { } reset && reset > Difficulty ? reset : Difficulty;
 
     /// <summary>
     /// What the class wants from gear once its build is done: the skills of its build, a level of each by the damage it adds

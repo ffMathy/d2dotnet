@@ -977,6 +977,20 @@ public sealed partial class Act4QuestsTests
         Assert.True(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(true, 75, 6)); // (six guards as immune: run4039 23:23:10)
     }
 
+    // (Off to Normal's shops with Diablo dead and Tyrael's portal not taken: Diablo to kill again; run4069 07:22:45, 25 December 2026.)
+    [Fact]
+    public void The_game_Diablo_died_in_is_kept_until_the_character_has_been_in_Harrogath()
+    {
+        var reached = false;
+        var progress = new ChaosSanctuaryProgress { HarrogathReached = () => reached };
+        Assert.False(progress.KeepsGame);
+        progress.Open.Add(ObjectId.DiabloSeal3);
+        progress.DiabloDead = true;
+        Assert.True(progress.KeepsGame);
+        reached = true;
+        Assert.False(progress.KeepsGame);
+    }
+
     // (Off to the tombs for a sword's gold with four seals open; run4007 14:48:13, 24 December 2026.)
     [Fact]
     public void The_way_to_Diablo_is_under_way_from_the_first_seal_to_their_death_or_the_next_game()
@@ -987,6 +1001,7 @@ public sealed partial class Act4QuestsTests
         Assert.True(progress.UnderWay);
         progress.DiabloDead = true;
         Assert.False(progress.UnderWay);
+        Assert.False(progress.KeepsGame);
         progress.ForgetGame();
         progress.Open.Add(ObjectId.DiabloSeal1);
         Assert.True(progress.UnderWay);

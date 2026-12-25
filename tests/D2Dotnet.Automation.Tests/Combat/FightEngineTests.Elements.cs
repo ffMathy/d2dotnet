@@ -694,5 +694,15 @@ public sealed partial class FightEngineTests
         Assert.DoesNotContain(SkillId.FireBall, cold.Skills.Attacks);
     }
 
+    [GoldenFact]
+    public void Their_gear_is_for_the_build_of_after_the_reset_on_an_errand_to_Normal_too()
+    {
+        var gear = D2Dotnet.Automation.Items.GearEvaluator.FromProfiles(GoldenGame.Install!.Data, CharacterProfileProvider.Default);
+        bool Wants(SkillId skill) => gear.NeedsOf(CharacterClass.Sorceress).Skills.ContainsKey(skill);
+        Assert.Equal((true, false), (Wants(SkillId.FireBall), Wants(SkillId.Blizzard)));
+        gear.ResetOn = Difficulty.Nightmare;
+        Assert.Equal((false, true), (Wants(SkillId.FireBall), Wants(SkillId.Blizzard)));
+    }
+
     private static MainPlayer Reset() => new() { Class = CharacterClass.Sorceress, BaseStats = new StatList([new Stat(StatId.Energy, 35), new Stat(StatId.Level, 70)]) };
 }

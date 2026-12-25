@@ -46,7 +46,10 @@ public static partial class AutomationServiceCollectionExtensions
         // The inventory and Charsi's imbue panel, as the quests click them.
         services.TryAddSingleton<IQuestPanels>(sp => new QuestPanels(sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Get<PanelCloser>(), sp.Get<ImbuePanel>()));
 
-        services.TryAddSingleton<ChaosSanctuaryProgress>();
+        services.TryAddSingleton(sp => new ChaosSanctuaryProgress
+        {
+            HarrogathReached = () => sp.Get<IWaypointRegistry>().HasBeenInAct(ActId.Act5, sp.Get<IActMap>().Act.Act),
+        });
         services.TryAddSingleton<OwedLoot>();
 
         // Baal's waves fought where the character levels in the Throne of Destruction.
