@@ -64,6 +64,9 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>What is kept of the mercenary: one missed on a try that drove the character out is brought back for the next (null: not told).</summary>
+    public Town.MercenaryState? Mercenary { get; init; }
+
     private DateTimeOffset Now => _time.GetUtcNow();
 
     // How often each act boss's quest has ended with the character driven out at low life by the boss: every second time
@@ -249,6 +252,8 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         }
 
         _lastBeating[key] = Now;
+        if (Mercenary is { MercenaryDead: true } alone)
+            alone.MissedOnTheWay = true;
         _hardTriedAt.TryAdd(key, player.Level);
         var tries = _hardTries[key] = _hardTries.GetValueOrDefault(key) + 1;
         if (_loaded is { } whose)

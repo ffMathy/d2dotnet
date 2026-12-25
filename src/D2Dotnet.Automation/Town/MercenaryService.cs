@@ -78,6 +78,11 @@ public class MercenaryState
     /// </summary>
     public bool NeededForBoss { get; set; }
 
+    // Whether the character was driven out of a quest with them dead: brought back for the next try, once their price and the town's upkeep are there, however
+    // short their last life was. (The Durance of Hate walked into alone with 45,083 and 49,819 gold and their 13,860, "they lived less than 10 minutes the last
+    // time": run4082 11:07:08 and 11:10:22, 25 December 2026.) Cleared once they are back.
+    internal bool MissedOnTheWay { get; set; }
+
     /// <summary>
     /// Whether a boss is still ahead that nothing but the mercenary hurts: until it is next (<see cref="NeededAgainstImmunes"/>) a dead one is brought back for
     /// another fight only when the gold covers their price twice. Forgotten with the game.
@@ -484,6 +489,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter
         // (A short life with nothing in their hands says nothing of the next one: they are given a weapon in the same visit, GearShopper.
         // Ysmira's stayed dead twice for it, run3983 08:34:31 and 08:37:31, 24 December 2026.)
+        || (State.MissedOnTheWay && gold >= ResurrectionCostAtMost() + UpkeepKept() && !NoHelpHere(life))
         || (DiedUnarmed() && gold >= ResurrectionCostAtMost() + ForPotions)
         || (gold >= ResurrectionCostAtMost() + GoldForThem() && !(NoHelpHere(life) && UtcNow - died < WorthALife));
 

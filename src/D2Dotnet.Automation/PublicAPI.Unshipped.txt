@@ -754,3 +754,5 @@ D2Dotnet.Automation.Survival.SurvivalContext.BurstKills.get -> bool
 D2Dotnet.Automation.Survival.SurvivalContext.BurstKills.init -> void
 D2Dotnet.Automation.Survival.SurvivalContextReader.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
 D2Dotnet.Automation.Survival.SurvivalContextReader.Threats.init -> void
+D2Dotnet.Automation.Goals.EscalatingLevelPolicy.Mercenary.get -> D2Dotnet.Automation.Town.MercenaryState?
+D2Dotnet.Automation.Goals.EscalatingLevelPolicy.Mercenary.init -> void

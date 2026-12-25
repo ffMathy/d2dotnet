@@ -186,6 +186,24 @@ public sealed class ResurrectionTests : IDisposable
         Assert.False(town.Service.WorthBringingBack(100));
     }
 
+    // (The Durance of Hate walked into alone with 49,819 gold: run4082 11:10:22, 25 December 2026.)
+    [Fact]
+    public async Task Who_was_missed_on_a_try_that_drove_the_character_out_is_brought_back_for_the_next()
+    {
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true };
+        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var now = town.Clock.Time.GetUtcNow().UtcDateTime;
+        record.BroughtBack("Ayla", Difficulty.Normal, now.AddSeconds(-90));
+        record.Died("Ayla", Difficulty.Normal, now.AddSeconds(-20));
+        (town.Service.State.MercenaryDead, town.Service.State.DiedIn, town.Service.State.RightMercenaryKind) = (true, ActId.Act2, true);
+        await town.Service.AfterEnteringAsync(null!);
+        var price = town.Service.ResurrectionCostAtMost();
+        Assert.False(town.Service.WorthBringingBack(2 * price - 1));
+        town.Service.State.MissedOnTheWay = true;
+        Assert.True(town.Service.WorthBringingBack(2 * price - 1));
+        Assert.False(town.Service.WorthBringingBack(price - 1));
+    }
+
     // (Paid for before Lord De Seis, dead 6 s into that fight, the Grand Vizier still to come: run4053 02:38:44, 25 December 2026.)
     [Fact]
     public void Their_price_is_kept_for_a_boss_ahead_that_only_they_can_hurt()

@@ -123,7 +123,7 @@ public sealed partial class MercenaryTender
         }
 
         if (life > 0)
-            (_mercenaryState.MercenaryDead, _mercenaryState.NeededAgainstImmunes, _mercenaryState.NeededForBoss) = (false, false, false);
+            (_mercenaryState.MercenaryDead, _mercenaryState.NeededAgainstImmunes, _mercenaryState.NeededForBoss, _mercenaryState.MissedOnTheWay) = (false, false, false, false);
         _mercenarySeen = mercenary is null ? _mercenarySeen is { } last && _reader.ReadCorpses().Any(c => c.Id == last.Id) ? (last.Id, 0) : null : (mercenary.Id, life);
         if (mercenary is not null && life >= 50)
             _mercenaryReadsLife.Add(mercenary.Id);

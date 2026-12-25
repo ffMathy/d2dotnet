@@ -114,7 +114,10 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IRequiredLevelPolicy>(sp =>
         {
             var tries = new EscalatingLevelPolicy(sp.Get<IActMap>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(),
-                sp.Get<ILevellingProgress>(), sp.Get<AreaDifficultyMemory>(), logger: sp.Log<EscalatingLevelPolicy>(), store: sp.Get<IHardTriesStore>());
+                sp.Get<ILevellingProgress>(), sp.Get<AreaDifficultyMemory>(), logger: sp.Log<EscalatingLevelPolicy>(), store: sp.Get<IHardTriesStore>())
+            {
+                Mercenary = sp.Get<MercenaryState>(),
+            };
             return new SafePlacePolicy(tries, sp.Get<IPlaceDanger>(), () => sp.Get<IActMap>().Act.Difficulty, () => sp.Get<GameReader>().ReadMainPlayer(), sp.Log<SafePlacePolicy>());
         });
 
