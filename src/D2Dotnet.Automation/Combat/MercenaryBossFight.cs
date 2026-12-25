@@ -183,8 +183,8 @@ public sealed class MercenaryBossFight
                         // (To where the boss is by then, as soon as it stands without them: it came along each time, and the character was back where it had stood, 28 and 29
                         // off it, 93 % to 71 % of its life gone in 66 s and Static Field cast at the Doom Knights alone; run4053 02:54:53-02:55:43, 25 December 2026.)
                         ready: () => _reader.ReadMonsters() is var seen && (seen.FirstOrDefault(isBoss) is not { } b || !CrowdAt(b.Position, _player.Player(), [.. seen.Where(m => !isBoss(m))], WellOff)),
-                        there: Close, now: () => _reader.ReadMonsters().FirstOrDefault(isBoss)?.Position).ConfigureAwait(false);
-                    led = besideAt = Now();
+                        there: Beside, now: () => _reader.ReadMonsters().FirstOrDefault(isBoss)?.Position, beside: isBoss).ConfigureAwait(false);
+                    led = besideAt = stepped = Now(); // (nor aside from the boss at once)
                     if (gone)
                         continue;
                 }
@@ -255,6 +255,11 @@ public sealed class MercenaryBossFight
     // Close, they were on the mercenary again a second later: 25 s for 96 % to 69 % of the Grand Vizier's life, and the mercenary dead; run4057 03:40:23-03:40:48,
     // 25 December 2026.)
     private const int WellOff = 20;
+
+    // How near the boss the character comes back: the mercenary comes out beside them and goes for the nearest, so the boss, not its guards. (With the character 2 or 3 off
+    // it, the Grand Vizier of Chaos lost 25 % in 7 s, 11 % in 5 s and 11 % in 11 s; from 12 off and more 0 to 2 % in as long, the mercenary at the Doom Knights between,
+    // dead at 2 % of its life left; run4055 to run4060, 25 December 2026.)
+    private const int Beside = 4;
 
     // So many within this of them that nothing the character has hurts.
     private bool OnCharacter(MainPlayer me, IReadOnlyList<Monster> about, int within) => CrowdAt(me.Position, me, about, within);

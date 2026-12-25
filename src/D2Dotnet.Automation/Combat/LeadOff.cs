@@ -118,9 +118,9 @@ public sealed class LeadOff
     /// <summary>
     /// As above, from <paramref name="atLeast"/> of them on; over as soon as the character is <paramref name="ready"/> (null: once back), and back no nearer to
     /// the spot than <paramref name="there"/>. With <paramref name="now"/>, where the spot is by now (a boss moves too), it is followed, and the character goes back to it
-    /// as soon as they are ready.
+    /// as soon as they are ready. The landings back are clear of all but those <paramref name="beside"/> tells (null: of all).
     /// </summary>
-    internal async Task<bool> OffAsync(Point spot, string what, int atLeast, CancellationToken cancellationToken, Func<bool>? ready = null, int there = There, Func<Point?>? now = null)
+    internal async Task<bool> OffAsync(Point spot, string what, int atLeast, CancellationToken cancellationToken, Func<bool>? ready = null, int there = There, Func<Point?>? now = null, Func<Monster, bool>? beside = null)
     {
         var me = _player.Player();
         // (Those about the spot, not any monster: two Storm Casters chasing the character passed for them, and the ten Knights at De Seis's seal
@@ -221,7 +221,7 @@ public sealed class LeadOff
         {
             me = _player.Player();
             spot = now?.Invoke() ?? spot;
-            if (me.Position.DistanceTo(spot) <= there || (now is null && ready?.Invoke() == true) || Nearer(me, spot, ClearBack, there > There ? there : 0) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
+            if (me.Position.DistanceTo(spot) <= there || (now is null && ready?.Invoke() == true) || Nearer(me, spot, ClearBack, beside is not null ? 2 : there > There ? there : 0, beside) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
                 break;
         }
 
@@ -245,10 +245,10 @@ public sealed class LeadOff
     }
 
     // The landing nearest the spot, no nearer to it than that, that is that clear of them all.
-    private Point? Nearer(MainPlayer me, Point spot, int clear, int noNearer = 0)
+    private Point? Nearer(MainPlayer me, Point spot, int clear, int noNearer = 0, Func<Monster, bool>? beside = null)
     {
         var (grid, off) = (_grid.GridHere(), me.Position.DistanceTo(spot));
-        var enemies = _monsters.Enemies(me.Position, OutOfThePack.Reach + 45).Select(m => m.Position).ToList();
+        var enemies = _monsters.Enemies(me.Position, OutOfThePack.Reach + 45).Where(m => beside?.Invoke(m) != true).Select(m => m.Position).ToList();
         var steps = Enumerable.Range(-OutOfThePack.Reach, 2 * OutOfThePack.Reach + 1);
         return steps.SelectMany(x => steps.Select(y => new Point(me.Position.X + x, me.Position.Y + y)))
             .Where(p => p.DistanceTo(me.Position) <= OutOfThePack.Reach && p.DistanceTo(spot) < off - 4 && p.DistanceTo(spot) >= noNearer && grid.IsWalkable(p))

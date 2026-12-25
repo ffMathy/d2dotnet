@@ -1367,6 +1367,9 @@ public sealed partial class FightEngineTests
             { Lead = new LeadOff(f.Monsters, f.Roles.Heart, f.Roles, f.Movement, f.Reporter, f.Clock, f.Lines) };
         Assert.True(await fight.FightAsync(m => m.Id.Value == 1, "the Grand Vizier of Chaos"));
         Assert.True(f.Movement.Blinks.Count >= 2);
+        // (Right beside it: the mercenary, who comes out beside the character, goes for the nearest; run4060 04:52:37-04:53:04, 25 December 2026.)
+        if (!comesAlong)
+            Assert.InRange(f.Movement.Blinks[^1].Point.DistanceTo(at), 2, 5);
         Assert.All(f.World.Monsters.Where(m => m.Id.Value >= 10), m => Assert.True(m.Position.DistanceTo(at) > MercenaryBossFight.Close, $"{m.Position}"));
     }
 
