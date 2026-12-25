@@ -64,7 +64,10 @@ public sealed class CasterMeleeGiveUp : IFightTactic
         if (!style.SwingsWithoutSkills(_acts.KnownAct?.Difficulty) && !CastReach.ShootsWeapon(player, style, Weapons) && _attack.Melees(player, monster)
             && _monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id) >= 2)
         {
-            CombatLog.Line(_logger, $"{name} {id.Value}: no skill of theirs hurts it (mana {player.GetStat(StatId.Mana)}), and {_monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id)} others about: not with the staff, left alone.");
+            // (Hammers that a wall ends before they come round to it, or no mana for a skill that would: not the same as one nothing hurts;
+            // a Gargantuan Beast at 60 % by two hammers, run4122 23:17:42, 25 December 2026.)
+            var why = _attack.CanHurt(player, monster) ? "none of their skills reaches it from here now" : "no skill of theirs hurts it";
+            CombatLog.Line(_logger, $"{name} {id.Value}: {why} (mana {player.GetStat(StatId.Mana)}), and {_monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id)} others about: not with the staff, left alone.");
             return TacticResult.End("gave up");
         }
 
