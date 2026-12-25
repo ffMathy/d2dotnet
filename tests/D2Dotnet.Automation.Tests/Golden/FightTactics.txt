@@ -96,10 +96,10 @@
   Minion DarkStalker 177 at 2.24, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "away from the boss, fighting the Dark Stalker"
   Minion DarkStalker 179 at 2.24, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "away from the boss, fighting the Dark Stalker"
 #24 fight in TowerCellarLevel5 (level 56), cursed: life 85%, mana 127
-  SuperUnique DarkStalker 176 at 1.41, life 100%, mods [9,17,22]: CurseEvasion Handled; teleport to Point { X = 12517, Y = 11078 } quick fleeing; step "teleporting out of 14 monsters round them while cursed"
-  Minion DarkStalker 182 at 2, life 100%, mods [9,17]: CurseEvasion Handled; teleport to Point { X = 12517, Y = 11078 } quick fleeing; step "teleporting out of 14 monsters round them while cursed"
-  Minion DarkStalker 177 at 2.24, life 100%, mods [9,17]: CurseEvasion Handled; teleport to Point { X = 12517, Y = 11078 } quick fleeing; step "teleporting out of 14 monsters round them while cursed"
-  Minion DarkStalker 179 at 2.24, life 100%, mods [9,17]: CurseEvasion Handled; teleport to Point { X = 12517, Y = 11078 } quick fleeing; step "teleporting out of 14 monsters round them while cursed"
+  SuperUnique DarkStalker 176 at 1.41, life 100%, mods [9,17,22]: CurseEvasion Handled; teleport to Point { X = 12516, Y = 11056 } quick fleeing; step "teleporting out of 14 monsters round them while cursed"
+  Minion DarkStalker 182 at 2, life 100%, mods [9,17]: CurseEvasion Handled; teleport to Point { X = 12516, Y = 11056 } quick fleeing; step "teleporting out of 14 monsters round them while cursed"
+  Minion DarkStalker 177 at 2.24, life 100%, mods [9,17]: CurseEvasion Handled; teleport to Point { X = 12516, Y = 11056 } quick fleeing; step "teleporting out of 14 monsters round them while cursed"
+  Minion DarkStalker 179 at 2.24, life 100%, mods [9,17]: CurseEvasion Handled; teleport to Point { X = 12516, Y = 11056 } quick fleeing; step "teleporting out of 14 monsters round them while cursed"
 #26 fight in TowerCellarLevel5 (level 56), as recorded: life 79%, mana 66
   Normal Ghost 175 at 24.04, life 100%, mods []: the rest Handled
 #26 fight in TowerCellarLevel5 (level 56), cursed: life 79%, mana 66
@@ -240,10 +240,10 @@
   SuperUnique DarkStalker 145 at 6.71, life 22%, mods [9,6,22]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "away from the boss, fighting Dark Stalker"
   Normal Devilkin 140 at 21.26, life 100%, mods []: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "away from the boss, fighting the Devilkin"
 #59 fight in TowerCellarLevel5 (level 56), cursed: life 87%, mana 191
-  Minion DarkStalker 148 at 3, life 100%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12541, Y = 11037 } quick fleeing; step "teleporting out of 3 monsters round them while cursed"
-  Minion DarkStalker 152 at 5.1, life 77%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12541, Y = 11037 } quick fleeing; step "teleporting out of 3 monsters round them while cursed"
-  SuperUnique DarkStalker 145 at 6.71, life 22%, mods [9,6,22]: CurseEvasion Handled; teleport to Point { X = 12541, Y = 11037 } quick fleeing; step "teleporting out of 3 monsters round them while cursed"
-  Normal Devilkin 140 at 21.26, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12541, Y = 11037 } quick fleeing; step "teleporting out of 3 monsters round them while cursed"
+  Minion DarkStalker 148 at 3, life 100%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12522, Y = 11059 } quick fleeing; step "teleporting out of 3 monsters round them while cursed"
+  Minion DarkStalker 152 at 5.1, life 77%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12522, Y = 11059 } quick fleeing; step "teleporting out of 3 monsters round them while cursed"
+  SuperUnique DarkStalker 145 at 6.71, life 22%, mods [9,6,22]: CurseEvasion Handled; teleport to Point { X = 12522, Y = 11059 } quick fleeing; step "teleporting out of 3 monsters round them while cursed"
+  Normal Devilkin 140 at 21.26, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12522, Y = 11059 } quick fleeing; step "teleporting out of 3 monsters round them while cursed"
 #61 fight in TowerCellarLevel1 (level 56), as recorded: life 100%, mana 184
   Normal BloodClan 27 at 7.21, life 100%, mods []: the rest Handled
   Normal BloodClan 26 at 10.77, life 100%, mods []: the rest Handled

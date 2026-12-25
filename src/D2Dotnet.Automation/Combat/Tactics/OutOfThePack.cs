@@ -300,7 +300,41 @@ public sealed class OutOfThePack : IFightTactic
         if (known is not null && far.Select(l => (Landing: l, Since: known(l.At))).Where(l => l.Since is not null).OrderBy(l => l.Since).ThenByDescending(l => l.Landing.Off).Select(l => l.Landing).ToList() is { Count: > 0 } back)
             far = back;
         bool Sees(Point p) => grid.IsLineClear(p, enemies.MinBy(e => e.DistanceTo(p)));
-        return far.Take(40).Where(l => Sees(l.At)).Select(l => (Point?)l.At).FirstOrDefault() ?? far[0].At;
+        // (One with a way on before a corner: hopped into the corner of the platform by Lord De Seis's seal, 17 from the nearest, walls on two sides, the next hop
+        // had to go back past the Doom Knights, 79 % to dead in 2 s; run4051 02:10:58-02:11:01, and again 02:13:43, 25 December 2026.)
+        bool WayOn(Point p) => HasWayOn(grid, p, enemies);
+        Point? Best(IEnumerable<(Point At, double Off)> of)
+        {
+            var on = of.Where(l => WayOn(l.At)).Take(40).ToList();
+            return on.Count == 0 ? null : on.Where(l => Sees(l.At)).Select(l => (Point?)l.At).FirstOrDefault() ?? on[0].At;
+        }
+
+        return Best(far) ?? Best(landings.Where(l => l.Off >= landings[0].Off * FarEnough).OrderByDescending(l => known?.Invoke(l.At) is not null).ThenByDescending(l => l.Off))
+            ?? far.Take(40).Where(l => Sees(l.At)).Select(l => (Point?)l.At).FirstOrDefault() ?? far[0].At;
+    }
+
+    // Of the farthest landing's distance, how far one with a way on may lie and still go before a corner.
+    private const double FarEnough = 0.5;
+
+    // How far the hop on from a landing is looked for, and in how many directions.
+    private const int On = 18, Directions = 16;
+
+    /// <summary>Whether a hop on from <paramref name="at"/> gets no nearer to any of <paramref name="enemies"/>: no corner, out of which the only way is back past them.</summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="at">The landing.</param>
+    /// <param name="enemies">Where they stand.</param>
+    internal static bool HasWayOn(MapGrid grid, Point at, IReadOnlyList<Point> enemies)
+    {
+        var off = enemies.Count == 0 ? 0 : enemies.Min(e => e.DistanceTo(at));
+        for (var i = 0; i < Directions; i++)
+        {
+            var angle = 2 * Math.PI * i / Directions;
+            var on = new Point(at.X + (int)Math.Round(On * Math.Cos(angle)), at.Y + (int)Math.Round(On * Math.Sin(angle)));
+            if (grid.IsWalkable(on) && enemies.All(e => e.DistanceTo(on) >= off))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>How far from every enemy a spot to drink at is: beyond what a monster runs or a pack's shots cross in a few seconds.</summary>

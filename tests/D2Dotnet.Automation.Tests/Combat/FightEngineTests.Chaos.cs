@@ -5,6 +5,7 @@ using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Tests.Combat;
 
@@ -162,6 +163,24 @@ public sealed partial class FightEngineTests
         motion.ForgetGame();
         f.World.Monsters.Clear();
         Assert.False(await blast.BeforeHopAsync(f.Roles.Character, landing));
+    }
+
+    // (The platform by Lord De Seis's seal, walls to the left and below: into its corner, 17 from the nearest, and dead 3 s later; run4051 02:10:58, 25 December 2026.)
+    [Fact]
+    public void A_hop_out_does_not_land_in_a_corner_when_another_spot_has_a_way_on()
+    {
+        var cells = new ushort[200 * 200];
+        for (var y = 0; y < 200; y++)
+            for (var x = 0; x < 200; x++)
+                if (x < 80 || y > 120)
+                    cells[y * 200 + x] = 0xFFFF;
+        var grid = new MapGrid(new MapLevel { Id = AreaId.ChaosSanctuary, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        var me = new Point(94, 106);
+        Point[] enemies = [new(97, 103), new(98, 104), new(96, 102), new(98, 102)];
+        var to = OutOfThePack.Landing(grid, me, enemies)!.Value;
+        Assert.True(OutOfThePack.HasWayOn(grid, to, enemies), $"{to}");
+        Assert.False(OutOfThePack.HasWayOn(grid, new Point(80, 120), enemies)); // (the corner itself)
+        Assert.All(enemies, e => Assert.True(e.DistanceTo(to) >= OutOfThePack.Clear));
     }
 
     [Fact]

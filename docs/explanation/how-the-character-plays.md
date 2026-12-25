@@ -203,6 +203,7 @@ when the monsters are no danger to the character.
 - **A guarded spot from as far as the character sees its guard**: on the way to a place a boss guards (the Hellforge, the Tree of
   Inifuss, the Cairn Stones) the character stops as soon as the boss is in sight, and the fight starts from there, not on the spot
   among their pack.
+- **Never into a corner**: of the landings clear of them all, one from which a further hop gets farther still goes before one walled in on the other sides.
 - **Where the character flees to**: every hop away from monsters lands as far as the character can from all those near any spot the character could hop
   to, not only those round them, so the character does not draw in a pack just beyond; never in fire, a hydra or a trap when there is
   clear ground; and back over ground the character has already been over before new ground. Once landed clear, only what is lost from
