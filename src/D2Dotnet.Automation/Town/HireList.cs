@@ -8,12 +8,12 @@ namespace D2Dotnet.Automation.Town;
 internal static class HireList
 {
     // What tells the hirelings of one hirer apart, as hireling.txt's HireDesc names it on the list.
-    private static readonly string[] Skills = ["Prayer", "Defiance", "Blessed Aim", "Thorns", "Holy Freeze", "Might", "Fire Arrow", "Cold Arrow"];
+    private static readonly System.Collections.Immutable.ImmutableArray<string> Skills = ["Prayer", "Defiance", "Blessed Aim", "Thorns", "Holy Freeze", "Might", "Fire Arrow", "Cold Arrow"];
 
     /// <summary>The skill each entry names, from the top; empty when the panel's texts name none.</summary>
     /// <param name="texts">The panel's texts, in the order of its widgets, each with the widget it is in.</param>
     public static IReadOnlyList<string> Entries(IEnumerable<(string Path, string Text)> texts) =>
-        [.. texts.Select(t => (t.Path, Skill: Array.Find(Skills, s => t.Text.Contains(s, StringComparison.OrdinalIgnoreCase))))
+        [.. texts.Select(t => (t.Path, Skill: Skills.FirstOrDefault(s => t.Text.Contains(s, StringComparison.OrdinalIgnoreCase))))
             .Where(t => t.Skill is not null).DistinctBy(t => t.Path).Select(t => t.Skill!)];
 
     /// <summary>The skill a mercenary of the kind has on the difficulty.</summary>
