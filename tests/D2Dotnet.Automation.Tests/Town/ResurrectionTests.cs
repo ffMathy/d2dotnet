@@ -186,6 +186,22 @@ public sealed class ResurrectionTests : IDisposable
         Assert.False(town.Service.WorthBringingBack(100));
     }
 
+    // (Paid for before Lord De Seis, dead 6 s into that fight, the Grand Vizier still to come: run4053 02:38:44, 25 December 2026.)
+    [Fact]
+    public void Their_price_is_kept_for_a_boss_ahead_that_only_they_can_hurt()
+    {
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true };
+        (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind) = (true, true);
+        var price = town.Service.ResurrectionCostAtMost();
+        Assert.True(town.Service.WorthBringingBack(2 * price - 1));
+        town.Service.State.KeptForImmune = true;
+        Assert.False(town.Service.WorthBringingBack(2 * price - 1));
+        Assert.True(town.Service.WorthBringingBack(2 * price));
+        // That boss is next.
+        town.Service.State.NeededAgainstImmunes = true;
+        Assert.True(town.Service.WorthBringingBack(price));
+    }
+
     // (Diablo's first round alone, with 38,844 gold: run3969 00:47:00, 24 December 2026.)
     [Fact]
     public async Task Who_fell_at_once_is_brought_back_in_a_new_game()

@@ -134,6 +134,8 @@ static readonly D2Dotnet.Automation.Combat.BeltRunsDry.Every -> System.TimeSpan
 D2Dotnet.Automation.Navigation.OncomingThreatInterjection.Doors.get -> D2Dotnet.Automation.Navigation.DoorService?
 D2Dotnet.Automation.Navigation.OncomingThreatInterjection.Doors.init -> void
 const D2Dotnet.Automation.Navigation.OncomingThreatInterjection.AtCharacter = 5 -> int
+D2Dotnet.Automation.Town.MercenaryState.KeptForImmune.get -> bool
+D2Dotnet.Automation.Town.MercenaryState.KeptForImmune.set -> void
 D2Dotnet.Automation.Town.MercenaryState.NeededForBoss.get -> bool
 D2Dotnet.Automation.Town.MercenaryState.NeededForBoss.set -> void
 D2Dotnet.Automation.Combat.SkillTableAttack.Hits.get -> D2Dotnet.Automation.Combat.SkillOnTarget?

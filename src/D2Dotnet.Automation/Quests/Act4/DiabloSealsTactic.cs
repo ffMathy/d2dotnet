@@ -314,7 +314,7 @@ public sealed class DiabloSealsTactic : IBossTactic
 
         // (Diablo can be hurt without them: no gold is farmed for them while Diablo waits.)
         if (_services.Acts.Mercenary is { } them)
-            them.NeededAgainstImmunes = false;
+            (them.NeededAgainstImmunes, them.KeptForImmune) = (false, false);
     }
 
     // Those killed in any fight of theirs (on the way, beside another seal), or lying dead in sight (their mercenary's kill), are dead:
@@ -360,6 +360,9 @@ public sealed class DiabloSealsTactic : IBossTactic
     {
         var bot = _services;
         CountAnew(side);
+        // (Their price is not spent on this side's boss with one ahead that only they can hurt.)
+        if (bot.Acts.Mercenary is { } dear)
+            dear.KeptForImmune = bot.Profile.Immunity.Mercenary && Sides.Any(s => s.Boss != side.Boss && !Progress.Dead.Contains(s.Boss) && ImmuneToCharacter(s.Boss));
         HealedFor(side);
         await bot.ManaUpForAsync(side.Name, cancellationToken).ConfigureAwait(false);
         if (!bot.Profile.Immunity.Mercenary || !ImmuneToCharacter(side.Boss))

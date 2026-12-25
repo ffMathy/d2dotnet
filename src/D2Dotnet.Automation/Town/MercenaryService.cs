@@ -78,6 +78,12 @@ public class MercenaryState
     /// </summary>
     public bool NeededForBoss { get; set; }
 
+    /// <summary>
+    /// Whether a boss is still ahead that nothing but the mercenary hurts: until it is next (<see cref="NeededAgainstImmunes"/>) a dead one is brought back for
+    /// another fight only when the gold covers their price twice. Forgotten with the game.
+    /// </summary>
+    public bool KeptForImmune { get; set; }
+
     /// <summary>Their level when they were last seen alive (0: never seen); their resurrection costs by it.</summary>
     public int LastLevel { get; set; }
 }
@@ -183,6 +189,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     public void ForgetGame()
     {
         _refusedByMercenary.Clear();
+        State.KeptForImmune = false;
         (_enteredAt, _noneFollows, _seenThisGame) = (UtcNow, false, false);
     }
 
@@ -450,7 +457,12 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // (Their need first: with them dead after a life of under ten minutes, Baal's waves in Nightmare had Doom Knights immune to
     // their fire stand on them until the character left the game, round after round, their experience a minute down from 307,000 to 120,000,
     // run2875 to run2877, 16 December 2026.)
+    // (Brought back for Lord De Seis, whom the character's own spells kill, for 10,406 gold, and dead among the Doom Knights 6 s into that fight; the Grand
+    // Vizier of Chaos, whom only they can hurt, was still to come; run4053 02:38:11-02:38:44, 25 December 2026.)
     public bool WorthBringingBack(int gold) =>
+        !(State.KeptForImmune && !State.NeededAgainstImmunes && gold < 2 * ResurrectionCostAtMost()) && WorthTheirPrice(gold);
+
+    private bool WorthTheirPrice(int gold) =>
         State.NeededAgainstImmunes || (State.NeededForBoss && !NoHelpHere(Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty)))
         // (One of the wrong kind, dead, with the gold for the swap after: brought back, so that their gear comes off for the
         // next one, not lost with them. Sereth's Defiance guard died at 06:44 with a Bardiche, a Blood Helm and a set Chain
