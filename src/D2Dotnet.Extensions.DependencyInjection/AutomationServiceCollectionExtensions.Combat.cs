@@ -234,10 +234,10 @@ public static partial class AutomationServiceCollectionExtensions
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Blacklist = sp.Get<TargetBlacklist>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>() },
+                { Blacklist = sp.Get<TargetBlacklist>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<IGameClock>(), sp.Log<PlainBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Blacklist = sp.Get<TargetBlacklist>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>() },
+                { Blacklist = sp.Get<TargetBlacklist>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
         ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>())
         {
             Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>(),

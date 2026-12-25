@@ -160,6 +160,9 @@ public sealed class PlainBossTactic : IBossTactic
     /// <summary>What the hop to <see cref="ShotSpot"/> is made with (null: none is made).</summary>
     public IMovement? Movement { get => _rounds.Movement; init => _rounds.Movement = value; }
 
+    /// <summary>Leads the boss's guards off it when they leave no <see cref="ShotSpot"/> (null: the character walks up to the boss then).</summary>
+    public LeadOff? Lead { get => _rounds.Lead; init => _rounds.Lead = value; }
+
     private readonly BossRounds _rounds;
 
     /// <summary>The plain fight of a boss.</summary>
@@ -228,6 +231,9 @@ public sealed class PortalFirstBossTactic : IBossTactic
 
     /// <summary>What the hop to <see cref="ShotSpot"/> is made with (null: none is made).</summary>
     public IMovement? Movement { get => _rounds.Movement; init => _rounds.Movement = value; }
+
+    /// <summary>Leads the boss's guards off it when they leave no <see cref="ShotSpot"/> (null: the character walks up to the boss then).</summary>
+    public LeadOff? Lead { get => _rounds.Lead; init => _rounds.Lead = value; }
 
     private readonly BossRounds _rounds;
     private readonly ITownPortalHere _portals;
@@ -304,6 +310,8 @@ internal sealed class BossRounds
 
     internal IMovement? Movement { get; set; }
 
+    internal LeadOff? Lead { get; set; }
+
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
@@ -339,6 +347,9 @@ internal sealed class BossRounds
     // A round at the boss shorter than this did nothing but find no shot; and the most fights with those in the way for it.
     private static readonly TimeSpan NoShotRound = TimeSpan.FromSeconds(1);
     private const int MostCrowdFights = 30;
+
+    // How often one fight with a boss has its guards led off, and how near it the character comes back from it.
+    private const int MostLeads = 6, FromTheBoss = 18;
 
     // The hops past those the character cannot hurt that one fight with a boss takes.
     private const int MostSideHops = 12;
@@ -377,7 +388,7 @@ internal sealed class BossRounds
         var crowdFights = 0;
         // (Not looked for again once a hop to one did not go: walked then.)
         var hops = Movement is not null && ShotSpot is not null;
-        var sideHops = 0;
+        var (sideHops, leads) = (0, 0);
         // (Rounds that take life off the boss are never the last: a hop out of the pack ends one, and Lord De Seis was left at 67 % of theirs, their
         // seal open, for the next seal's boss with no healing potion left, out of the game 8 s on; run4028 21:59:10, 24 December 2026.)
         var lowest = 100;
@@ -486,6 +497,22 @@ internal sealed class BossRounds
                         if (hops)
                             Log($"Hopped to {spotForIt} for a shot at {name}, clear of the others: {spotForIt.DistanceTo(found.Position):F0} from it.");
                         continue;
+                    }
+
+                    // No such spot for its guards: they are led off it until there is one, not walked in among. (Out of Lord De Seis's pack, 25 from the nearest,
+                    // the walk up to them hopped back 19 from them among four Doom Knights, 100 % to 42 % two seconds later; run4052 02:23:52-54, 25 December 2026.)
+                    if (hops && Lead is not null && leads < MostLeads
+                        && _monsters.Enemies(found.Position, ThreatTracker.OncomingRange).Count(m => m.Id != found.Id) >= OutOfThePack.PackByBoss && Lead.Can())
+                    {
+                        leads++;
+                        if (await Lead.OffAsync(found.Position, $"spot where {name} stands", OutOfThePack.PackByBoss, cancellationToken,
+                                () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } there && ShotSpot!(_player.Player(), there) is not null, FromTheBoss).ConfigureAwait(false))
+                        {
+                            round = Math.Max(0, round - 1); // (not one of the boss's rounds)
+                            continue;
+                        }
+
+                        leads = MostLeads; // (they do not come after: walked up to)
                     }
 
                     // (Nor any nearer once their guards are in reach: they come to them, the character never hops in among them.)

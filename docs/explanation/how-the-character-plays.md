@@ -336,6 +336,8 @@ when the monsters are no danger to the character.
   clear of them with a line on them, and fights from there.
 - **To Diablo's seals by teleport**: with the mana to hop on, the character goes from the entrance to each seal without a stop, round the packs
   where there is a way and past them where there is none, and fights what stands at the seal.
+- **Guards led off a boss**: when a boss is out of range and its guards leave no spot clear of them to shoot it from, one who can hop leads them off
+  until there is one, and does not go in among them.
 - **Monsters led off a seal**: when four or more still stand about a seal or an altar that calls a boss and the character cannot kill
   them, a character who teleports does not open it among them. They hop some 50 steps away in a few hops, waiting at each for the monsters
   to come after, and straight back over their heads: the monsters need several seconds for the way back. Nor do they land in such a crowd

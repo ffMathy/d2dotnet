@@ -108,8 +108,11 @@ public sealed class LeadOff
     /// <summary>Whether the character has such a hop at all, though the mana for it may be gone just now.</summary>
     public bool Knows => _couldOnce || Can();
 
-    /// <summary>As above, from <paramref name="atLeast"/> of them on.</summary>
-    internal async Task<bool> OffAsync(Point spot, string what, int atLeast, CancellationToken cancellationToken)
+    /// <summary>
+    /// As above, from <paramref name="atLeast"/> of them on; over as soon as the character is <paramref name="ready"/> (null: once back), and back no nearer to
+    /// the spot than <paramref name="there"/>.
+    /// </summary>
+    internal async Task<bool> OffAsync(Point spot, string what, int atLeast, CancellationToken cancellationToken, Func<bool>? ready = null, int there = There)
     {
         var me = _player.Player();
         // (Those about the spot, not any monster: two Storm Casters chasing the character passed for them, and the ten Knights at De Seis's seal
@@ -159,7 +162,7 @@ public sealed class LeadOff
             }
 
             farthest = Math.Max(farthest, me.Position.DistanceTo(spot));
-            if (me.Position.DistanceTo(spot) >= Away || Out(me, spot) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
+            if (me.Position.DistanceTo(spot) >= Away || outs > 0 && ready?.Invoke() == true || Out(me, spot) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
                 break;
             hops++;
             outs++;
@@ -175,12 +178,12 @@ public sealed class LeadOff
         for (var back = 0; back < MostBack; back++, hops++)
         {
             me = _player.Player();
-            if (me.Position.DistanceTo(spot) <= There || Nearer(me, spot, ClearBack) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
+            if (me.Position.DistanceTo(spot) <= there || ready?.Invoke() == true || Nearer(me, spot, ClearBack, there > There ? there : 0) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
                 break;
         }
 
         CombatLog.Line(_logger, $"Led {before} monsters off the {what}: {About(spot)} still about it, {farthest:0} away and back in {_clock.Time.GetElapsedTime(started).TotalSeconds:0.0} s, {hops} hops; {_player.Player().Position.DistanceTo(spot):0} from it now.");
-        return About(spot) < before;
+        return About(spot) < before || ready?.Invoke() == true;
     }
 
     private int About(Point spot) => _monsters.Enemies(spot, ThreatTracker.OncomingRange).Count();
@@ -194,14 +197,14 @@ public sealed class LeadOff
             Walked is null ? null : p => Walked.Since(me.Area, p), ClearOut);
     }
 
-    // The landing nearest the spot that is that clear of them all.
-    private Point? Nearer(MainPlayer me, Point spot, int clear)
+    // The landing nearest the spot, no nearer to it than that, that is that clear of them all.
+    private Point? Nearer(MainPlayer me, Point spot, int clear, int noNearer = 0)
     {
         var (grid, off) = (_grid.GridHere(), me.Position.DistanceTo(spot));
         var enemies = _monsters.Enemies(me.Position, OutOfThePack.Reach + 45).Select(m => m.Position).ToList();
         var steps = Enumerable.Range(-OutOfThePack.Reach, 2 * OutOfThePack.Reach + 1);
         return steps.SelectMany(x => steps.Select(y => new Point(me.Position.X + x, me.Position.Y + y)))
-            .Where(p => p.DistanceTo(me.Position) <= OutOfThePack.Reach && p.DistanceTo(spot) < off - 4 && grid.IsWalkable(p))
+            .Where(p => p.DistanceTo(me.Position) <= OutOfThePack.Reach && p.DistanceTo(spot) < off - 4 && p.DistanceTo(spot) >= noNearer && grid.IsWalkable(p))
             .OrderBy(p => p.DistanceTo(spot))
             .Where(p => enemies.All(e => e.DistanceTo(p) >= clear) && Casts?.Reaches(me.Position, p) != false)
             .Select(p => (Point?)p).FirstOrDefault();

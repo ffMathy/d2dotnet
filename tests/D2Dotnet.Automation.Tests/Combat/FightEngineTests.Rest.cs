@@ -1535,6 +1535,49 @@ public sealed partial class FightEngineTests
         Assert.NotEmpty(from);
     }
 
+    // (The walk up to Lord De Seis hopped in among four Doom Knights, 100 % to 42 % in 2 s: run4052 02:23:52, 25 December 2026.)
+    [GoldenFact]
+    public async Task Guards_that_leave_no_spot_for_a_shot_are_led_off_the_boss()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var boss = new Point(130, 100);
+        f.World.Monsters.Add(Foe(1, boss, kind: MonsterId.OblivionKnight, type: MonsterType.SuperUnique, life: 32_768));
+        f.World.Monsters.AddRange(Enumerable.Range(2, 4).Select(i => Foe((uint)i, new Point(128, 98 + i), kind: MonsterId.DoomKnight, life: 32_768)));
+        f.Roles.Unhurt.UnionWith(Enumerable.Range(2, 4).Select(i => new UnitId((uint)i)));
+        f.Movement.Landed = to =>
+        {
+            Assert.All(f.World.Monsters, m => Assert.True(m.Position.DistanceTo(to) >= 8, $"{m.Position} by {to}"));
+            f.Roles.Character = f.Roles.Character with { Position = to };
+        };
+        f.Clock.OnWait = () =>
+        {
+            var me = f.Roles.Character.Position;
+            for (var i = 1; i < f.World.Monsters.Count; i++)
+                if (f.World.Monsters[i] is var m && m.Position.DistanceTo(me) > 2)
+                    f.World.Monsters[i] = m with { Position = new Point(m.Position.X + Math.Sign(me.X - m.Position.X), m.Position.Y + Math.Sign(me.Y - m.Position.Y)) };
+        };
+        var shots = 0;
+        f.Roles.OnFight = (_, _) =>
+        {
+            shots++;
+            Assert.All(f.World.Monsters.Skip(1), m => Assert.True(m.Position.DistanceTo(f.Roles.Character.Position) >= 8));
+            f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
+        };
+        // A spot 18 from the boss, once the guards are well off it.
+        Point? Spot() => new[] { new Point(130, 118), new Point(130, 82), new Point(148, 100), new Point(112, 100) }
+            .Where(p => p.DistanceTo(f.Roles.Character.Position) <= 24 && f.World.Monsters.Skip(1).All(m => m.Position.DistanceTo(p) >= 18)).Select(p => (Point?)p).FirstOrDefault();
+        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles, new StepByStep(f.Roles)), f.Fight.Proof, f.Clock)
+        {
+            Movement = f.Movement,
+            ShotSpot = (_, _) => Spot(),
+            Lead = new LeadOff(f.Monsters, f.Roles.Heart, f.Roles, f.Movement, f.Reporter, f.Clock, f.Lines),
+        };
+
+        Assert.True(await plain.FightAsync(new BossContext(m => m.Class == MonsterId.OblivionKnight, "Lord De Seis", f.Roles.Character)));
+        Assert.Equal(1, shots);
+        Assert.True(f.Movement.Blinks.Count >= 2);
+    }
+
     // (Twelve rounds in a second behind Doom Knights no fire hurts, De Seis left at full life: run4033 22:35:57, 24 December 2026.)
     [GoldenFact]
     public async Task A_boss_with_no_shot_at_it_from_here_is_hopped_to_one()
