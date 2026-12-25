@@ -144,6 +144,9 @@ public sealed class LayTraps : IFightTactic
         return TacticResult.Handled;
     }
 
+    // (Or one leader alone, whom no stun holds. A lightning enchanted, extra strong Blood Lord ran up while four traps were laid: 92 % of Kessra's life to
+    // 49 % in 2 s; run4105 17:29:54, 25 December 2026.)
     private bool HemmedIn(MainPlayer player) =>
-        Monsters is { } monsters && StunTheCrowd.HemsIn(StunTheCrowd.AtArmsLength(monsters, player.Position, StateId.Stunned));
+        Monsters is { } monsters && (monsters.Enemies(player.Position, StunTheCrowd.Close).Any(Engagement.IsPrize)
+            || StunTheCrowd.HemsIn(StunTheCrowd.AtArmsLength(monsters, player.Position, StateId.Stunned)));
 }

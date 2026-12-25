@@ -152,7 +152,8 @@ public sealed partial class FightEngineTests
     [InlineData(3, SkillId.LightningSentry, 1)]
     [InlineData(2, SkillId.LightningSentry, 5)]
     [InlineData(0, SkillId.LightningSentry, 5)]
-    public async Task Traps_are_laid_only_until_a_crowd_comes_to_arms_length(int come, SkillId trap, int laid)
+    [InlineData(1, SkillId.LightningSentry, 1, MonsterType.Unique)]
+    public async Task Traps_are_laid_only_until_a_crowd_or_a_leader_comes_to_arms_length(int come, SkillId trap, int laid, MonsterType type = MonsterType.Normal)
     {
         var f = new Fixture();
         f.Roles.Character = With(f, (trap, 1)) with { Class = CharacterClass.Assassin };
@@ -163,7 +164,7 @@ public sealed partial class FightEngineTests
         input.OnCast = () =>
         {
             for (var i = 0; i < come && input.RightClicks == 1; i++)
-                f.World.Monsters.Add(Foe((uint)i + 1, new Point(at.X + 2, at.Y + i - 1)));
+                f.World.Monsters.Add(Foe((uint)i + 1, new Point(at.X + 2, at.Y + i - 1), type: type));
         };
         var generic = Profiles.Generic(CharacterClass.Assassin);
         var profile = generic with { Style = generic.Style with { Kind = CombatKind.Trapper }, Skills = generic.Skills with { Attacks = [trap] } };
