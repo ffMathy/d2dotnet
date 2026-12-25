@@ -31,6 +31,7 @@ public sealed class SkillCooldowns
     {
         var now = _time.GetUtcNow();
         _castAt[skill] = now;
+        _refused.Remove(skill);
         _falling.RemoveAll(f => f.Lands <= now);
         if (at is { } spot && CoverOf(skill) is { Ticks: > 0 } cover)
             _falling.Add((skill, spot, now + cover));
@@ -84,6 +85,16 @@ public sealed class SkillCooldowns
 
     // How long past the table's time the state is taken for this skill's: another skill's keeps it on as well, and must not hold this one back for good.
     private static readonly TimeSpan Late = TimeSpan.FromSeconds(1);
+
+    private readonly Dictionary<SkillId, DateTimeOffset> _refused = [];
+
+    /// <summary>The game took no click for the skill, showing the character waiting for one to cool: another is cast for <paramref name="time"/> before it is tried again.</summary>
+    // (Over by the table and by the second after it, and still refused: 40 of a Druid's 74 bursts of Fissure at Blood Raven were 13 clicks and
+    // 0.9 s for nothing, the character standing with Firestorm at hand; run4074 08:31:25-08:32:55, 25 December 2026.)
+    internal void Refused(SkillId skill, TimeSpan time) => _refused[skill] = _time.GetUtcNow() + time;
+
+    /// <summary>Whether the game refused the skill a moment ago (<see cref="Refused"/>).</summary>
+    internal bool WasRefused(SkillId skill) => _refused.TryGetValue(skill, out var until) && until > _time.GetUtcNow();
 
     /// <summary>True while the game would not cast the skill again.</summary>
     public bool Cooling(SkillId skill) => CoolsFor(skill) > TimeSpan.Zero;

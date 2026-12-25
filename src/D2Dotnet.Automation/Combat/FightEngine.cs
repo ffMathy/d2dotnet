@@ -178,6 +178,8 @@ public sealed class FightEngine : IMonsterFight
         var session = new FightSession(id, first, name, started, started.AddSeconds(seconds))
         {
             Notable = first is not null && (first.Type is not (MonsterType.Normal or MonsterType.Minion) || _monsters.IsSummoner(first)),
+            StartLife = startLife,
+            HasToFall = first is not null && (first.SuperUniqueId is not null || _data.Monsters.Find(first.Class) is { IsBoss: true }),
             KillFirstOf = first is null ? null : () => _monsters.KillFirstRank(first),
             AsideFromABoss = asideOf?.OfABoss == true, OfABoss = first?.Type is MonsterType.Unique or MonsterType.SuperUnique,
         };
@@ -216,7 +218,7 @@ public sealed class FightEngine : IMonsterFight
         // (Out of time, but the monster well on its way down: not given up on, the next round takes it up again. Baal Subject 5, down from
         // 92 % to 46 % in their 30 s, was left alone for a minute, stood at the character once the others were dead and struck them
         // out of the game, not a spear cast at it at full mana; run3936 17:47:55-17:48:36, 23 December 2026.)
-        var wornDown = outcome == "gave up" && Now() >= session.Deadline && startLife - endLife >= WornDown;
+        var wornDown = outcome == "gave up" && Now() >= session.Deadline && startLife - endLife >= WornDown && !session.GoesNowhere(endLife, Now());
         if (outcome is "gave up" or "no shot" && !wornDown)
         {
             // (Stage 34: the monsters given up on are the library's TargetBlacklist.)

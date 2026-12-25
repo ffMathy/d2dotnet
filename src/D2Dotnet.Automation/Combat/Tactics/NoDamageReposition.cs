@@ -56,6 +56,13 @@ public sealed class NoDamageReposition : IFightTactic
 
     private const float MissileHalfWidth = RangedPositioning.MissileHalfWidth;
 
+    /// <summary>Whether the ground from a spot to the target stops an attack of the character's that runs along it (<see cref="SkillTableAttack.GroundStops"/>); null: not asked.</summary>
+    public Func<MainPlayer, Monster, Point, bool>? GroundStops { get; init; }
+
+    // Casts in a row that hurt nothing before the character moves: fewer where the ground stops another attack of theirs, which a spot beside lets through.
+    private const int Useless = 8;
+    private const int UselessWithGroundBetween = 3;
+
     /// <inheritdoc/>
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
@@ -81,10 +88,11 @@ public sealed class NoDamageReposition : IFightTactic
             (session.LastLife, session.CastsWithoutDamage) = (monster.LifePercent ?? 100, 0);
             // Hurting it: keep at it a while longer (up to a minute and a half in all), not give up at 5%.
             var later = _time.GetUtcNow().UtcDateTime.AddSeconds(6);
-            if (later > session.Deadline && later < session.Started.AddSeconds(90))
+            if (later > session.Deadline && later < session.Started.AddSeconds(90) && !session.GoesNowhere(session.LastLife, _time.GetUtcNow().UtcDateTime))
                 session.Deadline = later;
         }
-        else if (session.CastsWithoutDamage >= 8 && grid.FindPath(player.Position, monster.Position) is { Count: > 3 } closer)
+        else if (session.CastsWithoutDamage >= UselessWithGroundBetween
+            && (session.CastsWithoutDamage >= Useless || GroundStops?.Invoke(player, monster, player.Position) == true && Elsewhere(context, overTheGround: true) is not null) && grid.FindPath(player.Position, monster.Position) is { Count: > 3 } closer)
         {
             var others = _monsters.Enemies(player.Position, 40).ToList();
             Log($"{session.CastsWithoutDamage} attacks did not hurt {name}: moving closer. It is {player.Position.DistanceTo(monster.Position):F1} away at {monster.Position} (me {player.Position}), " +
@@ -93,15 +101,23 @@ public sealed class NoDamageReposition : IFightTactic
                 $"resistances fire {_monsters.Resistance(monster, StatId.FireResist)} cold {_monsters.Resistance(monster, StatId.ColdResist)} lightning {_monsters.Resistance(monster, StatId.LightningResist)}, type {monster.Type}.");
             session.CastsWithoutDamage = 0;
             // Another spot with a clear shot (not this one), else a few steps closer.
-            var here = player.Position;
-            var elsewhere = grid.FindPathTo(here, p =>
-                p.DistanceTo(here) >= 3 && p.DistanceTo(monster.Position) is var d && d >= 4 && d <= context.Reach - 2
-                && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && MonsterQueries.InTheWay(p, monster, others) is null, maxLength: 12);
+            // (One from which those that run along the ground reach it, when there is one.)
+            var elsewhere = Elsewhere(context, overTheGround: true) ?? Elsewhere(context, overTheGround: false);
             await Steps.MarkAsync($"to another spot: their casts are not hurting {session.Said}", cancellationToken).ConfigureAwait(false);
-            await _walk.MoveToAsync(elsewhere is { Count: > 1 } ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)], cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _walk.MoveToAsync(elsewhere is not null ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)], cancellationToken: cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }
 
         return TacticResult.Pass;
+    }
+
+    private IReadOnlyList<Point>? Elsewhere(FightContext context, bool overTheGround)
+    {
+        var (player, monster, grid) = (context.Player, context.Target, context.Grid);
+        var others = _monsters.Enemies(player.Position, 40).ToList();
+        return grid.FindPathTo(player.Position, p =>
+            p.DistanceTo(player.Position) >= 3 && p.DistanceTo(monster.Position) is var d && d >= 4 && d <= context.Reach - 2
+            && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && MonsterQueries.InTheWay(p, monster, others) is null
+            && !(overTheGround && GroundStops?.Invoke(player, monster, p) == true), maxLength: 12) is { Count: > 1 } way ? way : null;
     }
 }

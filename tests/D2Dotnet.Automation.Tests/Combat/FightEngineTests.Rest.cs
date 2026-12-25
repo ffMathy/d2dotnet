@@ -912,6 +912,38 @@ public sealed partial class FightEngineTests
         Assert.Contains("to another spot: their casts are not hurting the Zombie", f.Reporter.Told);
     }
 
+    [Theory]
+    [InlineData(18, 40, false, true)] // (a fire immune Fallen Shaman under a fire Druid's Arctic Blast, run4074 08:34:44)
+    [InlineData(18, 40, true, false)] // (one with a name has to fall)
+    [InlineData(50, 40, false, false)]
+    [InlineData(0, 5, false, false)] // (too soon to tell)
+    public void A_fight_goes_nowhere_when_its_pace_leaves_minutes_to_go(int taken, int seconds, bool hasToFall, bool nowhere)
+    {
+        var started = new DateTime(2026, 12, 25, 8, 34, 44, DateTimeKind.Utc);
+        var session = new FightSession(new UnitId(1), null, "FallenShaman", started, started.AddSeconds(30)) { StartLife = 100, HasToFall = hasToFall };
+        Assert.Equal(nowhere, session.GoesNowhere(100 - taken, started.AddSeconds(seconds)));
+    }
+
+    // (Blood Raven behind a tombstone, Fissure's cracks missing it and Firestorm stopped by the stone: run4074 08:31:50, 25 December 2026.)
+    [GoldenFact]
+    public async Task With_the_ground_between_stopping_an_attack_three_useless_casts_move_them_to_where_it_is_open()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var target = Foe(1, new Point(110, 100), life: 26_000);
+        var tactic = new NoDamageReposition(f.Monsters, f.Fight, f.Reporter, f.Clock) { GroundStops = (_, _, from) => from.Y < 104 };
+        var context = f.Context(target);
+        context.Session.LastLife = target.LifePercent ?? 100;
+        context.Session.CastsWithoutDamage = 2;
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
+        context.Session.CastsWithoutDamage = 3;
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        Assert.True(Assert.Single(f.Fight.Walks).Y >= 104);
+        // Nothing on the ground in the way: only after eight.
+        var open = new NoDamageReposition(f.Monsters, f.Fight, f.Reporter, f.Clock) { GroundStops = (_, _, _) => false };
+        context.Session.CastsWithoutDamage = 3;
+        Assert.Equal(TacticResult.Pass, await open.TryAsync(context));
+    }
+
     // ---- CasterMeleeGiveUp ----
 
     [Fact]

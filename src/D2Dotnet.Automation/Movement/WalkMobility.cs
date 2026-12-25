@@ -334,7 +334,10 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     /// </summary>
     /// <param name="point">Where to.</param>
     /// <param name="cancellationToken">Ends the waits early (no default: the public API keeps one overload with optional parameters).</param>
-    public Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken) => RunToAsync(point, ThereWithin, cancellationToken);
+    // (A point chosen within those 3 is a step wanted, as above: "to another spot", 3 off, was no step at all, and a Druid stood 30 s before Blood Raven with a tombstone
+    // between them, their fires stopped by it, three times "moving closer"; run4074 08:31:50-08:32:20, 25 December 2026.)
+    public Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken) =>
+        RunToAsync(point, _player.Player().Position.DistanceTo(point) <= ThereWithin ? 0 : ThereWithin, cancellationToken);
 
     // The run, to within so many subtiles of the point; beside it and moving no more (someone stands on it) is there too.
     private async Task<bool> RunToAsync(Point point, int within, CancellationToken cancellationToken)

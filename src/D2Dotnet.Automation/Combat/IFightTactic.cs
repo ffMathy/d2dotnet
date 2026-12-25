@@ -102,6 +102,25 @@ public sealed class FightSession
     /// <summary>The one in range a tactic ends the fight for ("another in range"), for the fight to turn to; null: none told.</summary>
     internal Monster? Another { get; set; }
 
+    /// <summary>Its life (percent) as the fight started; null when it was not found.</summary>
+    internal int? StartLife { get; init; }
+
+    /// <summary>Whether the target has to fall however long it takes: a boss of its own class, or one with a name.</summary>
+    internal bool HasToFall { get; init; }
+
+    // At the pace of the fight so far more than this to go, it is not worth going on.
+    private static readonly TimeSpan TooLong = TimeSpan.FromSeconds(150);
+
+    /// <summary>
+    /// Whether what the fight has taken off the target shows that it goes nowhere: at that pace over two and a half minutes more. Never of one that
+    /// has to fall, nor in the first ten seconds.
+    /// </summary>
+    // (A Fallen Shaman enchanted with fire, immune to all a fire Druid has but two points of Arctic Blast: 100 % to 62 % in 87 s, each percent putting the
+    // end off and each tenth taking it up again, the mercenary dead meanwhile among the Fallen it raised; run4074 08:34:44-08:36:10, 25 December 2026.)
+    internal bool GoesNowhere(int life, DateTime now) =>
+        !HasToFall && StartLife is { } start && (now - Started).TotalSeconds is >= 10 and var seconds
+        && seconds * life > TooLong.TotalSeconds * Math.Max(0, start - life);
+
     /// <summary>Whether the fight is with a boss.</summary>
     internal bool OfABoss { get; init; }
 

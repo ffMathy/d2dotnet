@@ -454,6 +454,26 @@ public sealed partial class FightEngineTests
         Assert.False(casts.Cooling(skill));
     }
 
+    // (Blood Raven, run4074 08:32:37-08:32:49, 25 December 2026: Fissure clicked on for 0.9 s at a time with Firestorm ready.)
+    [GoldenFact]
+    public void One_cooling_is_not_clicked_on_because_another_is_nearly_back_nor_when_the_game_refused_it()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var (attack, _) = Druid(f, (SkillId.Fissure, 19), (SkillId.Firestorm, 14), (SkillId.MoltenBoulder, 2));
+        var target = Foe(1, new Point(110, 100), type: MonsterType.Champion);
+        attack.Casts.Cast(SkillId.MoltenBoulder);
+        f.Clock.Fake.Advance(attack.Casts.CooldownOf(SkillId.MoltenBoulder) - TimeSpan.FromMilliseconds(100));
+        attack.Casts.Cast(SkillId.Fissure);
+        Assert.Equal(SkillId.Firestorm, attack.Choose(f.Roles.Character, target));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(5));
+        Assert.Equal(SkillId.Fissure, attack.Choose(f.Roles.Character, target));
+        // Refused all the same: another for the time of a cast, and then it is tried again.
+        attack.Casts.Refused(SkillId.Fissure, TimeSpan.FromMilliseconds(600));
+        Assert.Equal(SkillId.Firestorm, attack.Choose(f.Roles.Character, target));
+        f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(700));
+        Assert.Equal(SkillId.Fissure, attack.Choose(f.Roles.Character, target));
+    }
+
     // ---- An attack kept for the immune ----
 
     // (The Grand Vizier of Chaos and six Storm Casters, immune to a Druid's fire, run3871, 22 December 2026.)

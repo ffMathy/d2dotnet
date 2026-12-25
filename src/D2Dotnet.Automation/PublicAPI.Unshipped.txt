@@ -741,3 +741,6 @@ D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HarrogathReached.get -> S
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HarrogathReached.init -> void
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.KeepsGame.get -> bool
 D2Dotnet.Automation.Combat.LifeShare.ForgetGame() -> void
+D2Dotnet.Automation.Combat.SkillTableAttack.GroundStops(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target, D2Dotnet.Point from) -> bool
+D2Dotnet.Automation.Combat.NoDamageReposition.GroundStops.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, D2Dotnet.Point, bool>?
+D2Dotnet.Automation.Combat.NoDamageReposition.GroundStops.init -> void

@@ -448,6 +448,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             var manaBefore = player.GetStat(StatId.Mana) ?? 0;
             var sign = new CastSign(player, _mana.ManaCostOf(player, chosen), Casts.CooldownOf(chosen) > TimeSpan.Zero);
             var refused = new List<string>(); // (their mode at each click that cast nothing)
+            var asked = false; // (whether another was looked for instead, once)
             Shots?.Aimed(_player.Player(), chosen, aim, lead?.At ?? aim.Position, starts: true);
             // What a burst at a boss came to: the casts the mana says went, and what the character was doing at each look.
             // (Diablo lost 190 life, one Bone Spear, a second of attacking where a cast takes 0.6 s; run3928 16:08-16:09, 23 December 2026.)
@@ -481,6 +482,15 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     if (!sign.Went(me))
                     {
                         refused.Add($"{me.Mode}{(me.States.Contains(StateId.Cooldown) ? "/cooling" : "")}");
+                        // (Standing, two clicks not taken, and the game showing them waiting: another of theirs meanwhile, when one is ready.)
+                        if (!asked && refused.Count >= 2 && me.Mode == Standing && me.States.Contains(StateId.Cooldown))
+                        {
+                            asked = true;
+                            Casts.Refused(chosen, TimeSpan.FromSeconds(me.CastingFrames / 25.0));
+                            if (Choose(me, target) is { } other && other != chosen)
+                                return;
+                        }
+
                         if (Now() < deadline)
                             continue;
                         // (Never cast: no blast is on its way and nothing cools. Noted as cast, it was left for a fire that never came:
@@ -653,6 +663,18 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         Grid is { } level && _reader.Database.SkillTraits.Find(skill) is { AlongTheGround: true }
         && !level.GridHere().IsLineClear(player.Position, target.Position, CastReach.GroundBlocks);
 
+    /// <summary>Whether something on the ground between <paramref name="from"/> and the target stops an attack of the character's that runs along it, which would hurt the target.</summary>
+    /// <param name="player">The character.</param>
+    /// <param name="target">What the character casts at.</param>
+    /// <param name="from">Where the character would stand.</param>
+    public bool GroundStops(MainPlayer player, Monster target, Point from) =>
+        Grid is { } level && !level.GridHere().IsLineClear(from, target.Position, CastReach.GroundBlocks)
+        && TableAt(player, target) is { } table && table.Any(s => player.Skills.TryGetValue(s, out var points) && points.Learned > 0
+            && _reader.Database.SkillTraits.Find(s) is { AlongTheGround: true } && SkillHurts(player, s, target));
+
+    // The mode of a character who stands and does nothing (outside a town).
+    private const int Standing = 1;
+
     // The table's choice, and the skills the character could cast at the target now.
     private SkillId? ByTable(MainPlayer player, Monster? target, out IReadOnlyList<SkillId> castable)
     {
@@ -696,8 +718,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // (Another is cast meanwhile only where its cast ends before the cooling one is back: else it holds the better one
             // up. Their cast from their faster cast rate, the cooldown from the skill's table.)
             var oneCast = TimeSpan.FromSeconds(player.CastingFrames / 25.0);
-            if (usable.Exists(s => !Cooling(s.Skill)) && usable.Where(s => Cooling(s.Skill)).All(s => Casts.CoolsFor(s.Skill) > oneCast))
-                usable.RemoveAll(s => Cooling(s.Skill));
+            // (Each by its own time: one nearly back is no reason to click on another with two seconds to go. And one the game refused a moment
+            // ago is left for the others, whatever the table says.)
+            if (usable.Exists(s => !Cooling(s.Skill) && !Casts.WasRefused(s.Skill)))
+                usable.RemoveAll(s => Casts.CoolsFor(s.Skill) > oneCast || Casts.WasRefused(s.Skill));
             // (A build of two elements: the order is what each does to this one, so every rule below picks by it.)
             var measured = false;
             if (target is not null && _profiles.For(player).Skills.HitsPerCast is { Count: > 0 } hits && Damage?.Value is { } damage)
