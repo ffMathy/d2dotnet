@@ -282,7 +282,7 @@ public sealed class Act5QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo ArreatSummit", "WalkTo (1200, 1200) within 6", "UseObject AncientsAltar", "Proof the Ancients",
+            "TravelTo ArreatSummit", "WalkTo (1200, 1200) within 6", "TopUpMana 70", "UseObject AncientsAltar", "Proof the Ancients",
             "FightBoss AncientBarbarian", "CloseDialog", "FightBoss AncientBarbarian2", "CloseDialog", "FightBoss AncientBarbarian3",
             "CloseDialog", "Proof the Ancients beaten",
         ], bot.Calls);

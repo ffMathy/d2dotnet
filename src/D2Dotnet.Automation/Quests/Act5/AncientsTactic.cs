@@ -68,6 +68,10 @@ public sealed class AncientsTactic : IBossTactic
             // (What else is about the altar first: it would join them. The Ancients on their pedestals are not fought.)
             await _steps.MarkAsync("clearing round the Ancients' altar", cancellationToken).ConfigureAwait(false);
             await bot.ClearBeforeCallingAsync([altar], "altar", m => context.IsBoss(m), cancellationToken).ConfigureAwait(false);
+            // (Potions and mana before they are called, not from the fight: the game sets the three back to their pedestals, whole, once a portal is opened or
+            // the summit left. Woken with one healing potion in the belt, Ysmira left for mana with one of them dead and one at 42 %, and met all three
+            // anew; run4070 07:41:05-07:42:33, 25 December 2026.)
+            await bot.ManaUpForAsync("the Ancients", cancellationToken).ConfigureAwait(false);
             await bot.UseObjectAsync(ObjectId.AncientsAltar, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Their speech, then they come down from their pedestals. The speech is the altar's, not an NPC's dialog, and no
             // flag of the game's shows it: closed as a player closes it, Space first, then Escape (the game's menu it opens

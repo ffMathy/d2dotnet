@@ -218,12 +218,13 @@ when the monsters are no danger to the character.
   portal to one already met, or struck already, the fight starts at once instead: first out of the blow, the armour and the golem as it goes.
 - **Armour that soaks blows is renewed**: Bone Armor and Cyclone Armor are cast anew when less than half of what they soak is
   left (on the way and before a boss), and in a fight as soon as nothing is left of them.
-- **Potions before a boss**: before going down to Duriel, or beside one of Diablo's seals that calls a boss, a character with too few
+- **Potions before a boss**: before going down to Duriel, or beside one of Diablo's seals that calls a boss,
+  or at the altar that wakes the Ancients (who all stand whole again once the character leaves for town), a character with too few
   healing potions left fetches more in town first, a melee build with a column more than a caster. Back through the portal beside a boss
   alone, a melee build strikes at once, where the others get clear first.
 - **Mana on the way**: from Nightmare on, a character travelling by teleport hops on with the mana for this hop and a fight where it lands.
   Short of it, one potion is drunk and the trip goes on while it works: a mana potion stops the moment the mana is full.
-- **Mana before a boss**: a build that lives on mana fills up before going down to Duriel, or beside one of Diablo's seals that calls a boss, once all
+- **Mana before a boss**: a build that lives on mana fills up before going down to Duriel, at the Ancients' altar, or beside one of Diablo's seals that calls a boss, once all
   about it are dead; with
   less than half of it and no mana potion left, it fetches more in town first. One that fights from afar also does with mana, in its pool and its
   potions together, for fewer than 25 casts of its main attack: that is what a boss and their pack take. The belt is filled from the bag at the same time, whatever
