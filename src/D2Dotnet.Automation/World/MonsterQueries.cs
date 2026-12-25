@@ -89,18 +89,20 @@ public sealed class MonsterQueries
     // The walk away weighed: the least a boss is kept off by.
     private const int WalkedAway = 11;
 
-    /// <summary>Whether <paramref name="boss"/> runs at four fifths of <paramref name="player"/>'s own run at most, by their speed as the game has it now: a walk away keeps it off for as long as they walk.</summary>
+    /// <summary>Whether <paramref name="boss"/> runs slower than <paramref name="player"/>'s own run by a twentieth at least, by their speed as the game has it now: a walk away keeps it off for as long as they walk.</summary>
     /// <param name="boss">The boss walked away from.</param>
     /// <param name="player">The character, faster for a Burst of Speed or their boots, slower for a chill.</param>
     // (The game's percent is 100 for one who stands or walks, and 50 more while they run: Kessra's 124 and 174 by turns, and 15.9 steps a
     // second measured over 739 steps back, to Andariel's 10.7; run4095, 25 December 2026.)
+    // (Four fifths at first: Hephasto's Holy Freeze slowed Kessra to 88 %, 10.6 a second to their 9.4, and the character stood 3 off them
+    // with the traps at work, 100 % to 46 %; run4101 16:18:53-16:19:08, the same day. A walk costs a trapper nothing, so any gain is one.)
     public bool IsSlower(Monster boss, MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
         const uint running = 3;
         const double usual = 100, whileRunning = 150;
         var percent = player.GetStat(StatId.VelocityPercent) is > 0 and var now ? now / (player.Mode == running ? whileRunning : usual) : 1;
-        return Comes(boss, 1) <= RunPace * percent * 4 / 5;
+        return Comes(boss, 1) <= RunPace * percent * 0.95;
     }
 
     /// <summary>

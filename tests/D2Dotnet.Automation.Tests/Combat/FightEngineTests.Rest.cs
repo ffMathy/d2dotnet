@@ -884,6 +884,7 @@ public sealed partial class FightEngineTests
     [InlineData(MonsterId.Andariel, false, 124, false)] // traps still to lay: laid first
     [InlineData(MonsterId.Andariel, true, 80, false)] // the character chilled
     [InlineData(MonsterId.Duriel, true, 124, false)] // faster than the character
+    [InlineData(MonsterId.Hephasto, true, 88, true)] // slowed by their Holy Freeze, still the faster: run4101 16:18:53
     public async Task A_boss_slower_than_the_character_is_kept_off_all_fight_long_while_the_traps_shoot(MonsterId who, bool traps, int speed, bool walks)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
