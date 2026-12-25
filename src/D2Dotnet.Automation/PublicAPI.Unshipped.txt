@@ -819,3 +819,15 @@ D2Dotnet.Automation.Town.PortalTracker.BrokenOff() -> void
 D2Dotnet.Automation.Combat.NoDamageReposition.ShotsStopped.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Combat.NoDamageReposition.ShotsStopped.init -> void
 D2Dotnet.Automation.Combat.ShotsInFlight.StoppedShort(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Characters.CharacterProfile.PackWall.get -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Characters.CharacterProfile.PackWall.init -> void
+D2Dotnet.Automation.Combat.WallThePack
+const D2Dotnet.Automation.Combat.WallThePack.Nearest = 5 -> int
+const D2Dotnet.Automation.Combat.WallThePack.Farthest = 15 -> int
+const D2Dotnet.Automation.Combat.WallThePack.Pack = 3 -> int
+static readonly D2Dotnet.Automation.Combat.WallThePack.Every -> System.TimeSpan
+D2Dotnet.Automation.Combat.WallThePack.Order.get -> int
+D2Dotnet.Automation.Combat.WallThePack.Shooters.get -> D2Dotnet.Automation.Combat.Shooters?
+D2Dotnet.Automation.Combat.WallThePack.Shooters.init -> void
+D2Dotnet.Automation.Combat.WallThePack.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+D2Dotnet.Automation.Combat.WallThePack.WallThePack(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Routines.StepScope! steps, Microsoft.Extensions.Logging.ILogger? logger = null) -> void

@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Combat;
 /// <summary>One rule of the fight loop.</summary>
 /// <remarks>
 /// Defaults, in Bot.Fight's order: <c>BreakOut</c> (50), <c>LightningDodge</c> (100), <c>FireStep</c> (200), <c>ImmuneTarget</c> (300),
-/// <c>CurseEvasion</c> (400), <c>BeltRunsDry</c> (450), <c>SummonerPriority</c> (500), <c>DiabloBeamDodge</c> (540), <c>ShareOfABossFirst</c> (545), <c>OutOfThePack</c> (550), <c>StunTheCrowd</c> (555), <c>MercenaryRescue</c> (560), <c>BossKite</c> (600),
+/// <c>CurseEvasion</c> (400), <c>BeltRunsDry</c> (450), <c>SummonerPriority</c> (500), <c>DiabloBeamDodge</c> (540), <c>ShareOfABossFirst</c> (545), <c>OutOfThePack</c> (550), <c>StunTheCrowd</c> (555), <c>MercenaryRescue</c> (560), <c>WallThePack</c> (575), <c>BossKite</c> (600),
 /// <c>AvoidRetaliation</c> (800); stage 36's split of the rest of the old loop: <c>PressingAttacker</c> (900),
 /// <c>DoorOnLine</c> (1000), <c>LineOfSight</c> (1100), <c>Approach</c> (1200), <c>BackToTheWall</c> (1290), <c>Kite</c> (1300), <c>ShareOfLifeCast</c> (1325),
 /// <c>ArmsLengthAttacker</c> (1350), <c>ClearLine</c> (1400), <c>NoDamageReposition</c> (1500), <c>CasterMeleeGiveUp</c>

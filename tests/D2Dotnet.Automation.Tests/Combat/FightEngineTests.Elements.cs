@@ -250,6 +250,38 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(3, MonsterType.Unique));
     }
 
+    // (Seven Minions of Destruction at their side within 3 s, and twenty points in Bone Prison never cast: run4118 22:51:04, 25 December 2026.)
+    [Theory]
+    [InlineData(CharacterClass.Necromancer, SkillId.BonePrison)]
+    [InlineData(CharacterClass.Druid, SkillId.Fissure)] // (whichever class has a wall)
+    public async Task A_named_pack_running_up_is_walled_in_one_after_the_other(CharacterClass characterClass, SkillId skill)
+    {
+        var f = new Fixture();
+        f.Roles.Character = With(f, (skill, 1)) with { Class = characterClass };
+        var profile = Profiles.Generic(characterClass) with { PackWall = skill };
+        var at = f.Roles.Character.Position;
+        var input = new Clicks();
+        var tactic = new WallThePack(f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock),
+            new CharacterProfileProvider([profile]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
+        async Task<TacticResult> After(params (int Off, int Aside, MonsterType Type)[] foes)
+        {
+            f.World.Monsters.Clear();
+            f.World.Monsters.AddRange(foes.Select((o, i) => Foe((uint)i + 1, new Point(at.X + o.Off, at.Y + o.Aside), type: o.Type)));
+            await f.Clock.DelayAsync(WallThePack.Every, "Test");
+            return await tactic.TryAsync(f.Context(f.World.Monsters[0]));
+        }
+
+        var minion = MonsterType.Minion;
+        Assert.Equal(TacticResult.Pass, await After((6, 0, minion), (7, 0, minion))); // two are no pack
+        Assert.Equal(TacticResult.Pass, await After((6, 0, MonsterType.Normal), (7, 0, MonsterType.Normal), (8, 0, MonsterType.Normal)));
+        Assert.Equal(TacticResult.Pass, await After((2, 0, minion), (2, 1, minion), (2, -1, minion))); // at arm's length the ring holds the character too
+        Assert.Equal(TacticResult.Handled, await After((6, 0, minion), (7, 0, minion), (6, 8, minion)));
+        Assert.Equal(TacticResult.Handled, await After((6, 0, minion), (7, 0, minion), (6, 8, minion))); // the one beside the first ring
+        Assert.Equal(TacticResult.Pass, await After((6, 0, minion), (7, 0, minion), (6, 8, minion))); // all held
+        Assert.Equal(2, input.RightClicks);
+        Assert.Equal(TacticResult.Handled, await After((6, 0, minion), (6, -5, minion), (6, 8, minion))); // one broke out
+    }
+
     // ---- Static Field ----
 
     [GoldenFact]

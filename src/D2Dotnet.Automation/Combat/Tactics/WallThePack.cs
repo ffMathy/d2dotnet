@@ -1,0 +1,102 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Steps.Routines;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// The build's ring of walls (<see cref="CharacterProfile.PackWall"/>) cast round the nearest of a named monster's pack as it runs up, so that
+/// it has to break out before it strikes, while the character's shots go on.
+/// </summary>
+// (Baal's fifth wave: seven Minions of Destruction at Osmund's side within 3 s, stunned and knocked about, 99 % to 34 % of their life in 2 s,
+// the golem and the mercenary dead; twenty points in Bone Prison and never one cast; run4118 22:51:04-22:51:18, 25 December 2026. "Putting
+// a wall between you and an obnoxious boss": rankedboost.com/diablo-2/necromancer/builds/bone, read that day. skills.txt: no delay between
+// two, and the bones stand 600 frames.)
+public sealed class WallThePack : IFightTactic
+{
+    private readonly MonsterQueries _monsters;
+    private readonly SkillMana _mana;
+    private readonly SkillCast _cast;
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly TimeProvider _time;
+    private readonly StepScope _steps;
+    private readonly ILogger _logger;
+    private readonly List<(Point At, DateTimeOffset When)> _rings = [];
+    private DateTimeOffset _last;
+
+    /// <summary>From how near to how far a monster is walled in: nearer, the ring would hold the character too.</summary>
+    public const int Nearest = 5, Farthest = 15;
+
+    /// <summary>How many of them make a pack to wall in.</summary>
+    public const int Pack = 3;
+
+    /// <summary>The least time between two rings: the attacks go on between them.</summary>
+    public static readonly TimeSpan Every = TimeSpan.FromSeconds(1);
+
+    // How far from where a ring was cast a monster still stands in it.
+    private const int Ring = 3;
+
+    // How long the bones stand unbroken (skills.txt, Bone Prison's Param2: 600 frames). A cap: one that broke out is seen by where it is.
+    private static readonly TimeSpan Stands = TimeSpan.FromSeconds(24);
+
+    /// <summary>Walls in through <paramref name="cast"/>.</summary>
+    /// <param name="monsters">The enemies near the character.</param>
+    /// <param name="mana">Whether the mana is there.</param>
+    /// <param name="cast">The cast.</param>
+    /// <param name="profiles">Which skill.</param>
+    /// <param name="clock">The time of the last casts.</param>
+    /// <param name="steps">The step told.</param>
+    /// <param name="logger">The log lines.</param>
+    public WallThePack(MonsterQueries monsters, SkillMana mana, SkillCast cast, ICharacterProfileProvider profiles, IGameClock clock, StepScope steps, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(cast);
+        ArgumentNullException.ThrowIfNull(profiles);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(steps);
+        (_monsters, _mana, _cast, _profiles, _time, _steps) = (monsters, mana, cast, profiles, clock.Time, steps);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <summary>Which monsters shoot: a wall does not keep their shots off, so they are left out (null: none known to).</summary>
+    public Shooters? Shooters { get; init; }
+
+    /// <inheritdoc/>
+    // (After the stun, 555, for those at arm's length; before the golem, 580, which holds what gets through.)
+    public int Order => 575;
+
+    /// <inheritdoc/>
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var player = context.Player;
+        var now = _time.GetUtcNow();
+        if (_profiles.For(player).PackWall is not { } wall || now - _last < Every)
+            return TacticResult.Pass;
+        _rings.RemoveAll(r => now - r.When > Stands);
+        var pack = _monsters.Enemies(player.Position, Farthest).Where(Named).ToList();
+        if (pack.Count < Pack
+            || pack.Where(m => m.Position.DistanceTo(player.Position) >= Nearest && !_rings.Any(r => r.At.DistanceTo(m.Position) <= Ring)
+                    && Shooters?.Shoots(m, player.Area) != true && context.Grid.IsLineClear(player.Position, m.Position))
+                .MinBy(m => m.Position.DistanceTo(player.Position)) is not { } next
+            || !_mana.CanCast(player, wall) || !_cast.CanSelect(player, wall))
+            return TacticResult.Pass;
+        var name = SkillWords.Of(wall);
+        await _steps.MarkAsync($"walling in the {NameWords.Of(next.Class.ToString())} with {name}", cancellationToken).ConfigureAwait(false);
+        if (!await _cast.AtUnitAsync(player, next, wall, "WallThePack", cancellationToken).ConfigureAwait(false))
+            return TacticResult.Pass;
+        _last = _time.GetUtcNow();
+        _rings.Add((next.Position, _last));
+        CombatLog.Line(_logger, $"{name} round {next.Class} {next.Id.Value}, {next.Position.DistanceTo(player.Position):0} off: {pack.Count} of its pack within {Farthest} (life {player.LifePercent}%).");
+        return TacticResult.Handled;
+    }
+
+    // One of a named monster's pack, or a champion's. (Not an act boss, who strikes past any wall: the golem's.)
+    private static bool Named(Monster m) => m.Type is not MonsterType.Normal && !DefaultSurvivalPolicy.ActBosses.Contains(m.Class);
+}

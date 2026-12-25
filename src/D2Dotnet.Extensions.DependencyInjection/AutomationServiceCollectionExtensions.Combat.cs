@@ -284,6 +284,7 @@ public static partial class AutomationServiceCollectionExtensions
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Steps = sp.Get<StepScope>() },
             new BeltRunsDry(sp.Get<GameReader>(), sp.Get<Wolverine.IMessageBus>(), clock) { Profiles = profiles },
             new StunTheCrowd(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<StunTheCrowd>()),
+            new WallThePack(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<WallThePack>()) { Shooters = shooters },
             new CurseTheBoss(sp.Get<GameReader>(), mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<CurseTheBoss>()),
             sp.Get<SummonAtTheBoss>(),
             new SummonerPriority(monsters, sp.Get<TargetBlacklist>()) { Time = clock.Time, Reach = raisers, Blasts = sp.Get<SkillCooldowns>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector },

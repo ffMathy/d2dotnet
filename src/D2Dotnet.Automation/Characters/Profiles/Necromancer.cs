@@ -44,6 +44,8 @@ public static partial class Profiles
         Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem], Shields = true }],
         // On a boss with the golem beside it: its blows come back on it.
         BossCurse = new BuffSpec(SkillId.IronMaiden, StateId.IronMaiden),
+        // A synergy of Bone Spear's, maxed for it: cast too, round a pack that runs up.
+        PackWall = SkillId.BonePrison,
         Plan = new BuildPlan(
             // Strength as the gear asks (15 is their start); Energy to 35 with the points of levels 2 and 3 (Teeth's mana);
             // Strength to 25 at 12 and 13 and to 47 from 17 (the guide's bursts for Stealth's and Ancient's Pledge's
