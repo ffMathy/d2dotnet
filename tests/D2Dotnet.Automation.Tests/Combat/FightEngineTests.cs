@@ -142,6 +142,38 @@ public sealed partial class FightEngineTests
         Assert.Equal(Enumerable.Repeat(ofABoss, asides), inner);
     }
 
+    // (A Brute at 92 % of its life left alone for a minute, its 12 s gone on three others: run4123 23:38:12, 25 December 2026.)
+    [Theory]
+    [InlineData(5, false)]
+    [InlineData(1, true)] // a second on another: its own time ran out
+    public async Task One_whose_time_went_to_others_is_not_given_up_on(int secondsOnTheOther, bool givenUp)
+    {
+        var f = new Fixture();
+        f.World.Monsters.AddRange([Foe(1, new Point(130, 100)), Foe(2, new Point(108, 100))]);
+        var others = 0;
+        var tactic = new ByTarget(c =>
+        {
+            if (c.Target.Id == new UnitId(2))
+            {
+                f.Clock.Fake.Advance(TimeSpan.FromSeconds(secondsOnTheOther));
+                return TacticResult.End("ran off");
+            }
+
+            if (others < 2)
+            {
+                others++;
+                return TacticResult.End("another in range");
+            }
+
+            c.Session.Attacks++;
+            f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
+            return TacticResult.Handled;
+        });
+        await f.Engine([tactic]).FightAsync(new UnitId(1));
+        Assert.Equal(2, others);
+        Assert.Equal(givenUp, f.Blacklist.GivenUp(new UnitId(1)));
+    }
+
     [Fact]
     public async Task A_fight_of_one_not_there_ends_lost_at_once()
     {

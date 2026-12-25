@@ -267,6 +267,9 @@ public sealed class FightEngine : IMonsterFight
     }
 
 
+    // The outcome of a fight whose time ran out on others that were in reach: the monster is not given up on.
+    internal const string SpentOnOthers = "time spent on others";
+
     // The outcome of a fight with one that their skills hurt, but not from where the character stands, and how long another is fought meanwhile.
     internal const string NotFromHere = "not from here";
     internal static readonly TimeSpan AnotherMeanwhile = TimeSpan.FromSeconds(2);
@@ -278,7 +281,7 @@ public sealed class FightEngine : IMonsterFight
     private async Task<string> RoundsAsync(UnitId id, Monster? first, string name, FightSession session, DateTime nextPicture,
         CancellationToken cancellationToken, bool aside)
     {
-            var detours = 0;
+            var (detours, onOthers) = (0, TimeSpan.Zero);
             var (fromLife, from, extended) = (_reader.ReadMonsters().FirstOrDefault(m => m.Id == session.Id)?.LifePercent, Now(), false);
             while (true)
             {
@@ -306,7 +309,9 @@ public sealed class FightEngine : IMonsterFight
                         continue;
                     }
 
-                    return "gave up";
+                    // (Most of the time went to others in reach: it says nothing of this one, which is picked again. A Brute 4 hammers in, three others
+                    // killed meanwhile, was left alone for a minute at 92 % of its life; run4123 23:38:12, 25 December 2026.)
+                    return onOthers > (Now() - session.Started) / 2 ? SpentOnOthers : "gave up";
                 }
 
                 // No attack 4 s in, or none for 4 s later on (no shot: a door that will not open, a wall between, a locust
@@ -314,7 +319,8 @@ public sealed class FightEngine : IMonsterFight
                 // moving in place at a young rock worm after one cast). A boss is kited longer between casts.
                 if (session.Attacks != session.AttacksSeen)
                     (session.AttacksSeen, session.LastAttackAt) = (session.Attacks, Now());
-                if (session.Attacks == 0 ? Now() - session.Started > TimeSpan.FromSeconds(4)
+                // (The time on others in reach left out: one turned from for 4 s before an attack was "no shot" on the way back.)
+                if (session.Attacks == 0 ? Now() - session.Started - onOthers > TimeSpan.FromSeconds(4)
                         : !session.Notable && Now() - session.LastAttackAt > TimeSpan.FromSeconds(4))
                 {
                     return "no shot";
@@ -351,12 +357,14 @@ public sealed class FightEngine : IMonsterFight
                 {
                     detours++;
                     session.Another = null;
+                    var turned = Now();
                     var how = await FightCoreAsync(other.Id, (int)Math.Min(12, left.TotalSeconds), cancellationToken, session).ConfigureAwait(false);
                     // (Left for one to kill first that the character can shoot, which this one is not: this fight is over too, and that one
                     // picked next. Back at this one, a curser out of reach, the same Storm Caster was turned to and left again six times
                     // in a second, not a shot; run4031 22:25:09-10, 24 December 2026, 61 of 73 fights left so with none in seven runs.)
                     if (!session.OfABoss && how is (SummonerPriority.ForASummoner or SummonerPriority.ForACurser))
                         return how;
+                    onOthers += Now() - turned;
                     session.LastAttackAt = Now();
                     continue;
                 }
