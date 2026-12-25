@@ -184,8 +184,10 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
             return false;
         }
 
-        // (Each giver's third row: Charsi's Imbue, Larzuk's Sockets, Anya's Personalize.)
-        if (!await _shops.Value.ChooseOptionAsync(giver, () => _reader.ReadMenus().Anvil, settle: 2, option: 2, cancellationToken: cancellationToken).ConfigureAwait(false))
+        // (Charsi's Imbue and Larzuk's Sockets are the third row; Anya's Personalize the fourth, below the Gamble of one who gambles: the third
+        // opened that, 8 s at each reward; run4104 17:21:43-17:21:51, 25 December 2026.)
+        var row = TownNpcs.All.Any(t => t.Gambler == giver) ? 3 : 2;
+        if (!await _shops.Value.ChooseOptionAsync(giver, () => _reader.ReadMenus().Anvil, settle: 2, option: row, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _proof.Proof($"no anvil for {what}");
             Log(_logger, $"Could not open {what}.");
