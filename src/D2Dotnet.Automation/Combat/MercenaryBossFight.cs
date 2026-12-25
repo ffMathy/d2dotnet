@@ -213,7 +213,7 @@ public sealed class MercenaryBossFight
                 if (Lead is not null && met == DateTime.MinValue && mercenary?.LifePercent >= WellAgain && me.LifePercent >= WellAgain && now - straight > StraightAgain
                     // (Not in among as many as took the character's life last time: 100 % to 49 % in 5 s among eleven, and 97 % to 46 % in 2 s among nine of them two minutes
                     // later; run4064 05:58:47 and 06:00:54, 25 December 2026.)
-                    && !(_tooMany is { } many && many.Boss == boss.Id && round * 3 > many.Round * 2)
+                    && !AsManyAs(_tooMany, boss.Id, round)
                     && CrowdAt(boss.Position, me, [.. about.Where(m => !isBoss(m))], Close) && Lead.Can())
                 {
                     straight = now;
@@ -239,7 +239,9 @@ public sealed class MercenaryBossFight
                         // (Led on for 8 s after the mercenary was dead: run4060 05:11:02-05:11:10, 25 December 2026.)
                         over: MercenaryDead, meanwhile: FillBeltAsync).ConfigureAwait(false);
                     led = besideAt = stepped = Now(); // (nor aside from the boss at once)
-                    if (gone)
+                    // (Looked at anew as well when as many are still about it: the character is somewhere else by now, beside the boss mostly, and was walked off again by where
+                    // they had stood before.)
+                    if (gone || _player.Player().Position != me.Position)
                         continue;
                 }
 
@@ -317,6 +319,9 @@ public sealed class MercenaryBossFight
 
     // The boss beside which the character last lost their life, and how many were round it then.
     private (UnitId Boss, int Round)? _tooMany;
+
+    /// <summary>Whether about as many (more than two thirds) are <paramref name="round"/> this <paramref name="boss"/> as were when it <paramref name="cost"/> the character their life.</summary>
+    internal static bool AsManyAs((UnitId Boss, int Round)? cost, UnitId boss, int round) => cost is { } many && many.Boss == boss && round * 3 > many.Round * 2;
 
     // How near it the mercenary strikes it, and the life, in percent, down to which the mercenary and the character stay there, and from which they go straight back.
     private const int AtTheBoss = 6, MercenaryStands = 40, CharacterStands = 65, WellAgain = 80;
