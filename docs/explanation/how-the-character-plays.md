@@ -328,6 +328,7 @@ when the monsters are no danger to the character.
   another seal is opened, three times a game at most. Before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other: the Grand
   Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first, the
   seals still open.
+  Beside a boss left to the mercenary the character hops off as soon as they are down to two thirds of their life, and goes straight back only once clearly fewer guards stand round it.
 - **Nothing that begins a new game while Diablo's seals stand open**: the Countess runs and the trips to an easier difficulty's shops wait
   until Diablo is dead, and gold is farmed in levels not yet emptied in that game while there are any, harder ones too then, up to the character's own level.
   With too little gold for the next potions it is farmed in that same game too, rather than going back to a seal boss with an empty belt.

@@ -193,7 +193,15 @@ public sealed class MercenaryBossFight
                 else if (met == DateTime.MinValue)
                     met = now;
                 // (One who can hop off again, and is there with them.)
-                if (Lead is not null && me.Position.DistanceTo(boss.Position) <= AtTheBoss && met != DateTime.MinValue && mercenary?.LifePercent >= MercenaryStands && me.LifePercent >= CharacterStands && now - (lessAt > met ? lessAt : met) < Strikes)
+                var round = about.Count(m => m.IsEnemy && !isBoss(m) && m.LifePercent > 0 && m.Position.DistanceTo(boss.Position) <= Close);
+                var beside = Lead is not null && me.Position.DistanceTo(boss.Position) <= AtTheBoss && met != DateTime.MinValue;
+                if (beside && me.LifePercent < WellAgain && round > 0)
+                    _tooMany = (boss.Id, round);
+                // (Below what the character stays for: off at once, however lately those about were led off. 71 % to 44 % of their life in 2 s with Static Field cast on and on among
+                // twelve, the last lead-off 4 s ago; run4064 05:58:48-05:58:52, 25 December 2026.)
+                if (beside && me.LifePercent < CharacterStands)
+                    led = DateTime.MinValue;
+                if (beside && mercenary?.LifePercent >= MercenaryStands && me.LifePercent >= CharacterStands && now - (lessAt > met ? lessAt : met) < Strikes)
                 {
                     if (!await ShareAsync(me, boss, about).ConfigureAwait(false))
                         await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "MercenaryBossFight.StayBeside", cancellationToken).ConfigureAwait(false);
@@ -203,6 +211,9 @@ public sealed class MercenaryBossFight
                 // Off it, both of them well: straight back to it among its guards, not led off first. (Six to 13 s of leading each time, 16 of 16 still about it after most,
                 // and the mercenary fighting them 16 to 26 off it until dead: run4061 05:22:41-05:22:51 and 05:27:10-05:27:18, 25 December 2026.)
                 if (Lead is not null && met == DateTime.MinValue && mercenary?.LifePercent >= WellAgain && me.LifePercent >= WellAgain && now - straight > StraightAgain
+                    // (Not in among as many as took the character's life last time: 100 % to 49 % in 5 s among eleven, and 97 % to 46 % in 2 s among nine of them two minutes
+                    // later; run4064 05:58:47 and 06:00:54, 25 December 2026.)
+                    && !(_tooMany is { } many && many.Boss == boss.Id && round * 3 > many.Round * 2)
                     && CrowdAt(boss.Position, me, [.. about.Where(m => !isBoss(m))], Close) && Lead.Can())
                 {
                     straight = now;
@@ -303,6 +314,9 @@ public sealed class MercenaryBossFight
     // it, the Grand Vizier of Chaos lost 25 % in 7 s, 11 % in 5 s and 11 % in 11 s; from 12 off and more 0 to 2 % in as long, the mercenary at the Doom Knights between,
     // dead at 2 % of its life left; run4055 to run4060, 25 December 2026.)
     private const int Beside = 4;
+
+    // The boss beside which the character last lost their life, and how many were round it then.
+    private (UnitId Boss, int Round)? _tooMany;
 
     // How near it the mercenary strikes it, and the life, in percent, down to which the mercenary and the character stay there, and from which they go straight back.
     private const int AtTheBoss = 6, MercenaryStands = 40, CharacterStands = 65, WellAgain = 80;
