@@ -789,3 +789,5 @@ D2Dotnet.Automation.Combat.PressingAttacker.TrapsWork.get -> System.Func<D2Dotne
 D2Dotnet.Automation.Combat.PressingAttacker.TrapsWork.init -> void
 D2Dotnet.Automation.Town.TakePortalBack.Errand.get -> bool
 D2Dotnet.Automation.Town.TakePortalBack.Errand.init -> void
+D2Dotnet.Automation.Combat.LayTraps.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
+D2Dotnet.Automation.Combat.LayTraps.Monsters.init -> void

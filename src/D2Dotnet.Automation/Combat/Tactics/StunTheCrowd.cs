@@ -60,6 +60,12 @@ public sealed class StunTheCrowd : IFightTactic
     // (After a hop right out of the crowd, 550, for those that can.)
     public int Order => 555;
 
+    internal static List<Monster> AtArmsLength(MonsterQueries monsters, Point from, StateId stunned) =>
+        [.. monsters.Enemies(from, Close).Where(m => m.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
+            && !DefaultSurvivalPolicy.ActBosses.Contains(m.Class) && !m.States.Contains(stunned))];
+
+    internal static bool HemsIn(IEnumerable<Monster> crowd) => crowd.Sum(m => m.Type == MonsterType.Champion ? 2 : 1) >= Crowd;
+
     /// <inheritdoc/>
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
@@ -67,9 +73,7 @@ public sealed class StunTheCrowd : IFightTactic
         var player = context.Player;
         if (_profiles.For(player).CrowdStun is not { } stun || player.Level < stun.From || _time.GetUtcNow() - _last < Every
             // (Act bosses and named monsters are not counted: a stun does not hold them.)
-            || _monsters.Enemies(player.Position, Close).Where(m => m.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
-                && !DefaultSurvivalPolicy.ActBosses.Contains(m.Class) && !m.States.Contains(stun.State)).ToList() is var crowd
-            && crowd.Sum(m => m.Type == MonsterType.Champion ? 2 : 1) < Crowd
+            || AtArmsLength(_monsters, player.Position, stun.State) is var crowd && !HemsIn(crowd)
             || !_mana.CanCast(player, stun.Skill) || !_cast.CanSelect(player, stun.Skill))
             return TacticResult.Pass;
         var at = crowd.MaxBy(m => crowd.Count(o => o.Position.DistanceTo(m.Position) <= Together))!;

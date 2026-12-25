@@ -54,6 +54,11 @@ public sealed class LayTraps : IFightTactic
         _logger = logger ?? NullLogger.Instance;
     }
 
+    /// <summary>The monsters round the character: once a crowd comes to arm's length between two traps, the rest wait for what the character does about it (none: all laid in one go).</summary>
+    // (Five traps in one go, 0.3 s each, while three Infidels ran up: from 88 % to 27 % of Kessra's life in 2 s, the stun never asked, out of
+    // the game; run4102 16:54:14-16:54:16, 25 December 2026.)
+    public MonsterQueries? Monsters { get; init; }
+
     /// <inheritdoc/>
     public int Order => 1650;
 
@@ -105,7 +110,8 @@ public sealed class LayTraps : IFightTactic
         {
             await Steps.MarkAsync($"laying {name} traps by {session.Said}", cancellationToken).ConfigureAwait(false);
             var laid = 0;
-            while (laid < missing && (await _cast.AtSpotAsync(player, spot, trap, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false)))
+            var hemmedIn = HemmedIn(player);
+            while (laid < missing && (laid == 0 || hemmedIn || !HemmedIn(player)) && (await _cast.AtSpotAsync(player, spot, trap, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false)))
                 laid++;
             // (Stage 49: none laid, the cast refused: the attack's own rules, not an attack counted for nothing, fight after
             // fight.)
@@ -137,4 +143,7 @@ public sealed class LayTraps : IFightTactic
         session.MovesWithoutAttack = 0;
         return TacticResult.Handled;
     }
+
+    private bool HemmedIn(MainPlayer player) =>
+        Monsters is { } monsters && StunTheCrowd.HemsIn(StunTheCrowd.AtArmsLength(monsters, player.Position, StateId.Stunned));
 }

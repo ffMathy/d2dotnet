@@ -314,7 +314,7 @@ public static partial class AutomationServiceCollectionExtensions
             }, profiles, ForCombatKinds.RangedKinds),
             new NoDamageReposition(monsters, walking, reporter, clock, sp.Log<NoDamageReposition>()) { Steps = sp.Get<StepScope>(), GroundStops = sp.Get<SkillTableAttack>().GroundStops },
             new CasterMeleeGiveUp(monsters, attack, acts, sp.Log<CasterMeleeGiveUp>(), profiles) { Weapons = sp.Get<WeaponSkills>() },
-            new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles) { Steps = sp.Get<StepScope>() },
+            new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles) { Steps = sp.Get<StepScope>(), Monsters = monsters },
             new EnoughOnItsWay(sp.Get<ShotsInFlight>(), monsters, sp.Get<TargetBlacklist>(), clock),
             new AttackTarget(attack, reporter, clock) { Steps = sp.Get<StepScope>() },
         ];

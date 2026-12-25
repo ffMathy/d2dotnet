@@ -133,6 +133,32 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Unique, MonsterId.Zombie));
     }
 
+    // (Three Infidels ran up while five traps were laid in one go: run4102 16:54:14, 25 December 2026.)
+    [Theory]
+    [InlineData(3, SkillId.LightningSentry, 1)]
+    [InlineData(2, SkillId.LightningSentry, 5)]
+    [InlineData(0, SkillId.LightningSentry, 5)]
+    public async Task Traps_are_laid_only_until_a_crowd_comes_to_arms_length(int come, SkillId trap, int laid)
+    {
+        var f = new Fixture();
+        f.Roles.Character = With(f, (trap, 1)) with { Class = CharacterClass.Assassin };
+        var at = f.Roles.Character.Position;
+        var target = Foe(90, new Point(at.X + 9, at.Y));
+        f.World.Monsters.Add(target);
+        var input = new Clicks();
+        input.OnCast = () =>
+        {
+            for (var i = 0; i < come && input.RightClicks == 1; i++)
+                f.World.Monsters.Add(Foe((uint)i + 1, new Point(at.X + 2, at.Y + i - 1)));
+        };
+        var generic = Profiles.Generic(CharacterClass.Assassin);
+        var profile = generic with { Style = generic.Style with { Kind = CombatKind.Trapper }, Skills = generic.Skills with { Attacks = [trap] } };
+        var tactic = new LayTraps(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock), f.Clock, f.Reporter,
+            f.Lines, new CharacterProfileProvider([profile])) { Monsters = f.Monsters };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(laid, input.RightClicks);
+    }
+
     [Theory]
     [InlineData(CharacterClass.Assassin, SkillId.MindBlast)]
     [InlineData(CharacterClass.Barbarian, SkillId.WarCry)]

@@ -178,7 +178,7 @@ when the monsters are no danger to the character.
 - **Stepping back while the traps shoot**: with all their traps at work, a trapper steps back from a monster beside them, as often as it
   comes and as long as it is slower than they are, instead of waiting next to it.
 - **Stunning a crowd**: with three or more monsters at arm's length (a champion counts for two), a trap Assassin casts Mind Blast at them, and again once the stun runs
-  out; named monsters and bosses are not held by it and do not count.
+  out; named monsters and bosses are not held by it and do not count. A trapper still laying traps as the crowd arrives leaves the rest for after it.
 - **Out of a boss's reach while the traps shoot**: with all their traps standing round a boss that runs slower than they do, a trapper keeps
   walking out of its reach, and comes back to a stand only to lay the next trap. A trap with a wall between it and the monster
   does not count: another is laid in its place.
