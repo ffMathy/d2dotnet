@@ -22,7 +22,7 @@ namespace D2Dotnet.Automation.Combat;
 /// 14 frames, 24 × <see cref="ShotLead.SubtilesPerVelocity"/> × 14 / 25 ≈ 15.7 subtiles. Which missile a mod casts at death
 /// is the game's code, not its tables (the Diablo Wiki's Cold Enchanted: "when killed, a monster with this attribute will
 /// cast Frost Nova"; Fandom's Cold Enchanted page says the same). For a build that fights from afar only: a melee build
-/// has to stand at the monster to strike it.
+/// has to stand at the monster to strike it, and so does one whose casts reach only a few steps.
 /// </remarks>
 public sealed class DeathNovaDodge : IFightTactic
 {
@@ -98,7 +98,10 @@ public sealed class DeathNovaDodge : IFightTactic
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (_reach.Count == 0)
+        // (Nor for one whose casts reach a few steps only: from beyond the nova they never reach the dying one. A Druid with Tornado ran from one
+        // cold enchanted Fallen of Baal's first wave for 10 of 21 seconds, a single cast in them, while the mercenary died alone with the pack;
+        // run4092 13:15:28-13:15:49, 25 December 2026.)
+        if (_reach.Count == 0 || CastReach.FromCloseBy(context.Reach))
             return TacticResult.Pass;
         var me = context.Player.Position;
         // Every one about to die whose nova would reach them (the target or ones beside it), the nearest first: the spot the character

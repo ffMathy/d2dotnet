@@ -296,6 +296,19 @@ public sealed partial class FightEngineTests
         Assert.Equal(dodged ? 2 : 1, f.Movement.Moves.Count);
     }
 
+    // (Ten seconds of running from one Fallen of Baal's first wave: run4092 13:15:28-13:15:49, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(20, true)]
+    [InlineData(7, false)] // a Tornado: from beyond the nova it reaches nothing
+    public async Task One_who_casts_from_close_by_does_not_run_from_a_death_nova(int reach, bool dodged)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var cold = Resisting(1, new Point(105, 100), fire: 0, lifePercent: 1, type: MonsterType.Minion) with { Mods = [(int)MonsterMod.ColdEnchanted] };
+        f.World.Monsters.Add(cold);
+        await new DeathNovaDodge(f.Monsters, f.Data.Missiles.Values, f.Movement, f.Reporter).TryAsync(f.Context(cold, reach: reach));
+        Assert.Equal(dodged ? 1 : 0, f.Movement.Moves.Count);
+    }
+
     // (Diablo within 7 of them five times in 27 s, and each time a hop away instead: run4002 13:40:20-13:40:47, 24 December 2026.)
     [GoldenTheory]
     [InlineData(100, 5, 1, 100, true)]

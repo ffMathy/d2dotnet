@@ -316,7 +316,8 @@ when the monsters are no danger to the character.
   Having to flee with a kind of potion all gone adds a belt column more of it to the spares for the next hour, a restart or not.
 - **Only potions worth a belt slot**: one that heals less than half of the strongest of its kind the character carries (a Healing
   Potion beside Super ones) is left on the ground.
-- **Out of a dying cold enchanted monster's reach**: such a monster casts a Frost Nova where it dies. Before their last
+- **Out of a dying cold enchanted monster's reach**: such a monster casts a Frost Nova where it dies. One who strikes or casts from close by
+  (a Druid's Tornado) fights on through it. For one who fights from afar: before their last
   shots at one about to die (their next cast, with the shots on their way, may kill it), the character steps well beyond the nova's reach (some 16 subtiles, from
   the game's missile table, and 6 more for its walk and their landing), to a spot out of reach of every such monster
   about to die and with no more of the others round it than where the character stood, and shoots from there.
