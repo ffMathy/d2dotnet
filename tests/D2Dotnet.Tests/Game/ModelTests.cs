@@ -16,6 +16,7 @@ public class MonsterTests
         Assert.Equal(100, M((StatId.Life, Monster.FullLife)).LifePercent);
         Assert.Equal(50, M((StatId.Life, Monster.FullLife / 2)).LifePercent);
         Assert.Equal(0, M((StatId.Life, 0)).LifePercent);
+        Assert.Equal(1, M((StatId.Life, 100)).LifePercent); // alive, with less than 1 %
         // A share even with a max life (a mercenary at full health: 32,768 of 134,400 is 100%, not 24%).
         Assert.Equal(100, M((StatId.Life, Monster.FullLife), (StatId.MaxLife, 525 * 256)).LifePercent);
         Assert.Equal(60, M((StatId.Life, 19712), (StatId.MaxLife, 525 * 256)).LifePercent);

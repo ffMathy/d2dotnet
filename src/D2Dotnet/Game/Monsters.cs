@@ -108,7 +108,7 @@ public sealed record Monster
     /// The monster's life in percent (0 to 100). The game gives a monster's life as its share of <see cref="FullLife"/>
     /// (a mercenary too, though their max life is their real one: 32,768 of 134,400 at full health, and 19,712 to 32,256
     /// wounded); a life above <see cref="FullLife"/> is real points, over its max life (a mercenary read 68,096 once).
-    /// Null when it has no life stat (a monster that has died).
+    /// Null when it has no life stat (a monster that has died); 0 only with no life left, 1 for a living one with less than that.
     /// </summary>
     public int? LifePercent
     {
@@ -117,7 +117,8 @@ public sealed record Monster
             if (GetStat(StatId.Life) is not { } life)
                 return null;
             var max = life > FullLife && GetStat(StatId.MaxLife) is { } m && m > 0 ? m : FullLife;
-            return (int)Math.Clamp(life * 100L / max, 0, 100);
+            // (A mercenary with less than 1 % of their life passed for dead, and a potion had them at 59 % ten seconds later: run4061 05:28:26, 25 December 2026.)
+            return (int)Math.Clamp(life * 100L / max, life > 0 ? 1 : 0, 100);
         }
     }
 

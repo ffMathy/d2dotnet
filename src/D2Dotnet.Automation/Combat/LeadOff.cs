@@ -243,6 +243,31 @@ public sealed class LeadOff
         return About(spot) < before || ready?.Invoke() == true;
     }
 
+    /// <summary>
+    /// The character goes straight to the boss among its guards, no nearer to it than <paramref name="there"/> once there: the mercenary comes out beside them. Its landings are clear
+    /// of blows alone. False when there was no such hop.
+    /// </summary>
+    /// <param name="boss">Where the boss stands by now (null: no longer seen).</param>
+    /// <param name="there">Near enough.</param>
+    /// <param name="isBoss">The boss, whom a landing need not be clear of.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
+    internal async Task<bool> StraightToAsync(Func<Point?> boss, int there, Func<Monster, bool> isBoss, CancellationToken cancellationToken)
+    {
+        var hopped = false;
+        for (var hop = 0; hop < MostBack; hop++)
+        {
+            var me = _player.Player();
+            if (boss() is not { } at || me.Position.DistanceTo(at) <= there || Nearer(me, at, ClearOfBlows, 2, isBoss) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
+                break;
+            hopped = true;
+        }
+
+        return hopped;
+    }
+
+    // How clear of each a landing among them is: none of them right beside it.
+    private const int ClearOfBlows = 3;
+
     private int About(Point spot) => _monsters.Enemies(spot, ThreatTracker.OncomingRange).Count();
 
     // The next hop away from the spot: clear of them all, over ground the character knows before any other.
