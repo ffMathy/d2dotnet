@@ -128,6 +128,26 @@ public sealed class MercenaryBossFight
         var led = DateTime.MinValue;
         Log($"{name} resists every skill the character has: their mercenary fights it, the character stays near.");
         {
+            async Task<bool> ShareAsync(MainPlayer me, Monster boss, IReadOnlyList<Monster> about)
+            {
+                // (Asked of where the character would stand, not only of where they are: 24 off there is nobody, and the character hopped off nine Doom
+                // Knights and back in among them four times in 7 s, 90 % to 19 %; run4035 22:49:01-22:49:08, 24 December 2026.)
+                // Up to them for a share of their life, while it takes one (in Hell down to half of it): the guides' way with a Countess
+                // none of a fire and cold Sorceress's skills hurts, their mercenary's work halved. Its reach at a point or two is
+                // well inside where the character keeps from them, so the character steps in for the cast, and off again below. (16 December 2026: six
+                // Countess fights of 38 s and more without one cast.)
+                if (Share?.ReachFor(me, boss) is { } reach && reach > 1 && me.Position.DistanceTo(boss.Position) > reach - 1 && !OnCharacter(me, about, KeptOff)
+                    && !CrowdAt(boss.Position, me, [.. about.Where(m => !isBoss(m))], Close))
+                {
+                    await Steps.MarkAsync($"up to {name} for a share of its life ({boss.LifePercent}% left), their mercenary at it", cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), boss.Position, ArriveWithin: Math.Max(1, reach - 1), Fight: false, Until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= reach - 1 || OnCharacter(_player.Player(), _reader.ReadMonsters(), KeptOff), What: name), cancellationToken).ConfigureAwait(false);
+                    stepped = Now();
+                    return true;
+                }
+
+                return Share is not null && await Share.CastAsync(me, cancellationToken).ConfigureAwait(false);
+            }
+
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -159,7 +179,11 @@ public sealed class MercenaryBossFight
                 // until they were dead, 85 % to 84 % of its life gone, Static Field not cast at it once; run4049 01:48:39-01:49:05, 25 December 2026.)
                 if (Lead is not null && now - led > LeadAgain && (CrowdAt(boss.Position, me, [.. about.Where(m => !isBoss(m))], Close) || OnCharacter(me, about, Close)) && Lead.Can())
                 {
-                    var gone = await Lead.OffAsync(boss.Position, $"spot where {name} stands", OutOfThePack.PackByBoss, cancellationToken).ConfigureAwait(false);
+                    var gone = await Lead.OffAsync(boss.Position, $"spot where {name} stands", OutOfThePack.PackByBoss, cancellationToken,
+                        // (To where the boss is by then, as soon as it stands without them: it came along each time, and the character was back where it had stood, 28 and 29
+                        // off it, 93 % to 71 % of its life gone in 66 s and Static Field cast at the Doom Knights alone; run4053 02:54:53-02:55:43, 25 December 2026.)
+                        ready: () => _reader.ReadMonsters() is var seen && (seen.FirstOrDefault(isBoss) is not { } b || !CrowdAt(b.Position, _player.Player(), [.. seen.Where(m => !isBoss(m))], Close)),
+                        there: Close, now: () => _reader.ReadMonsters().FirstOrDefault(isBoss)?.Position).ConfigureAwait(false);
                     led = besideAt = Now();
                     if (gone)
                         continue;
@@ -178,6 +202,10 @@ public sealed class MercenaryBossFight
                     continue;
                 }
 
+                // Its guards just led off it: a share of its life first, before they are back; anything else can wait for that.
+                if (now - led < LeadAgain && await ShareAsync(me, boss, about).ConfigureAwait(false))
+                    continue;
+
                 // What the character can hurt about them: theirs to fight, so that they are left to the boss.
                 var guards = about.Where(m => m.IsEnemy && !isBoss(m) && m.Position.DistanceTo(me.Position) <= Guards
                                               && fought.GetValueOrDefault(m.Id) < 8 && !_monsters.IsImmune(me, m) && Blacklist?.GivenUp(m.Id) != true).ToList();
@@ -190,22 +218,7 @@ public sealed class MercenaryBossFight
                     continue;
                 }
 
-                // (Asked of where the character would stand, not only of where they are: 24 off there is nobody, and the character hopped off nine Doom
-                // Knights and back in among them four times in 7 s, 90 % to 19 %; run4035 22:49:01-22:49:08, 24 December 2026.)
-                // Up to them for a share of their life, while it takes one (in Hell down to half of it): the guides' way with a Countess
-                // none of a fire and cold Sorceress's skills hurts, their mercenary's work halved. Its reach at a point or two is
-                // well inside where the character keeps from them, so the character steps in for the cast, and off again below. (16 December 2026: six
-                // Countess fights of 38 s and more without one cast.)
-                if (Share?.ReachFor(me, boss) is { } reach && reach > 1 && me.Position.DistanceTo(boss.Position) > reach - 1 && !OnCharacter(me, about, KeptOff)
-                    && !CrowdAt(boss.Position, me, about, Close))
-                {
-                    await Steps.MarkAsync($"up to {name} for a share of its life ({boss.LifePercent}% left), their mercenary at it", cancellationToken).ConfigureAwait(false);
-                    await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), boss.Position, ArriveWithin: Math.Max(1, reach - 1), Fight: false, Until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= reach - 1 || OnCharacter(_player.Player(), _reader.ReadMonsters(), KeptOff), What: name), cancellationToken).ConfigureAwait(false);
-                    stepped = Now();
-                    continue;
-                }
-
-                if (Share is not null && await Share.CastAsync(me, cancellationToken).ConfigureAwait(false))
+                if (await ShareAsync(me, boss, about).ConfigureAwait(false))
                     continue;
 
                 if (now - lessAt > NoProgress)

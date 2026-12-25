@@ -1298,8 +1298,11 @@ public sealed partial class FightEngineTests
     }
 
     // (Ten Doom Knights kept the mercenary off the Grand Vizier of Chaos until they were dead: run4049 01:48:39-01:49:05, 25 December 2026.)
-    [Fact]
-    public async Task Guards_nothing_hurts_are_led_off_the_boss_the_mercenary_fights()
+    // (And come along each time, so that the character was back where it had stood, 28 off it: run4053 02:55:43, the same day.)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Guards_nothing_hurts_are_led_off_the_boss_the_mercenary_fights(bool comesAlong)
     {
         var f = new Fixture();
         var at = new Point(f.Roles.Character.Position.X + 14, f.Roles.Character.Position.Y);
@@ -1310,13 +1313,17 @@ public sealed partial class FightEngineTests
         f.Roles.Unhurt.UnionWith(Enumerable.Range(10, 8).Select(i => new UnitId((uint)i)));
         f.Movement.Landed = to => f.Roles.Character = f.Roles.Character with { Position = to };
         // The guards run after the character, 1 step at each look; the boss stays, and is dead once the character is back at it without them.
+        var looks = 0;
         f.Clock.OnWait = () =>
         {
             var me = f.Roles.Character.Position;
+            looks++;
             for (var i = 0; i < f.World.Monsters.Count; i++)
-                if (f.World.Monsters[i] is { Id.Value: >= 10 } m && m.Position.DistanceTo(me) > 2)
+                if (f.World.Monsters[i] is var m && (m.Id.Value >= 10 || (comesAlong && m.Id.Value == 1 && looks % 3 == 0)) && m.Position.DistanceTo(me) > 2)
                     f.World.Monsters[i] = m with { Position = new Point(m.Position.X + Math.Sign(me.X - m.Position.X), m.Position.Y + Math.Sign(me.Y - m.Position.Y)) };
-            if (f.Movement.Blinks.Count > 1 && me.DistanceTo(at) <= MercenaryBossFight.Far)
+            at = f.World.Monsters.FirstOrDefault(m => m.Id.Value == 1)?.Position ?? at;
+            if (f.Movement.Blinks.Count > 1 && me.DistanceTo(at) <= (comesAlong ? 12 : MercenaryBossFight.Far)
+                && f.World.Monsters.Where(m => m.Id.Value >= 10).All(m => m.Position.DistanceTo(at) > MercenaryBossFight.Close))
                 f.World.Monsters.RemoveAll(m => m.Id.Value == 1);
         };
         var fight = new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles, new Lands(f.Roles)), CharacterProfileProvider.Default, f.Reporter, f.Clock)

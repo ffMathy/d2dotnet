@@ -114,9 +114,10 @@ public sealed class LeadOff
 
     /// <summary>
     /// As above, from <paramref name="atLeast"/> of them on; over as soon as the character is <paramref name="ready"/> (null: once back), and back no nearer to
-    /// the spot than <paramref name="there"/>.
+    /// the spot than <paramref name="there"/>. With <paramref name="now"/>, where the spot is by now (a boss moves too), it is followed, and the character goes back to it
+    /// as soon as they are ready.
     /// </summary>
-    internal async Task<bool> OffAsync(Point spot, string what, int atLeast, CancellationToken cancellationToken, Func<bool>? ready = null, int there = There)
+    internal async Task<bool> OffAsync(Point spot, string what, int atLeast, CancellationToken cancellationToken, Func<bool>? ready = null, int there = There, Func<Point?>? now = null)
     {
         var me = _player.Player();
         // (Those about the spot, not any monster: two Storm Casters chasing the character passed for them, and the ten Knights at De Seis's seal
@@ -152,8 +153,11 @@ public sealed class LeadOff
         {
             nearerSince = _clock.Time.GetTimestamp();
             nearest.Clear();
-            await _clock.UntilAsync(() => Come() >= Math.Max(1, before / 3) || NoneComes(), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => Come() >= Math.Max(1, before / 3) || NoneComes() || (now is not null && outs > 0 && ready?.Invoke() == true), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
             me = _player.Player();
+            spot = now?.Invoke() ?? spot;
+            if (now is not null && outs > 0 && ready?.Invoke() == true)
+                break;
             var come = Come() > 0 || (hops == 0 && _monsters.Enemies(me.Position, Seen).Any(m => those.Contains(m.Id)));
             var nearestOff = Those().Select(m => m.Position.DistanceTo(me.Position)).DefaultIfEmpty(100).Min();
             if (!come)
@@ -197,7 +201,8 @@ public sealed class LeadOff
         for (var back = 0; back < MostBack; back++, hops++)
         {
             me = _player.Player();
-            if (me.Position.DistanceTo(spot) <= there || ready?.Invoke() == true || Nearer(me, spot, ClearBack, there > There ? there : 0) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
+            spot = now?.Invoke() ?? spot;
+            if (me.Position.DistanceTo(spot) <= there || (now is null && ready?.Invoke() == true) || Nearer(me, spot, ClearBack, there > There ? there : 0) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
                 break;
         }
 
