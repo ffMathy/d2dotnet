@@ -113,7 +113,9 @@ public sealed class Approach : IFightTactic
         // (To the edge of a boss's body, not its middle: a step closer is four at least. Kited to 15 to 15.6 from Diablo with a Firestorm that flies
         // 15, the character walked four steps back at them each time, 19 times in one fight, and the last time into their lightning, 80 %
         // to 38 %; run3879 22:22:59 and run3880 22:38:11, 22 December 2026. Not for a swing, whose reach counts the body already.)
-        var body = Profiles?.For(player).Style.FightsFromAfar == false ? 0 : HalfOf(monster);
+        // (Nor for a build that casts from close by: 17 Tornados from 9 off, 1.5 past their range, took 2 % of Mephisto's life in 13 s; run4086
+        // 11:37:55-11:38:06, 25 December 2026.)
+        var body = castRange < FromAfar || Profiles?.For(player).Style.FightsFromAfar == false ? 0 : HalfOf(monster);
         if (player.Position.DistanceTo(monster.Position) > castRange + body
             && grid.FindPath(player.Position, monster.Position) is { Count: > 1 } nearer)
         {
@@ -262,6 +264,9 @@ public sealed class Approach : IFightTactic
     // How many of the game's frames a pack is let come in one fight at the most: what one 45 off runs in, at a Doom Knight's pace.
     // Their mana (percent) from which shots are spent at one still on its way, past the range the build casts from.
     private const int ManaToSpare = 50;
+
+    // The reach from which a build casts from afar, and a boss's body is no loss to it.
+    private const int FromAfar = 12;
 
     private const int PackLetCome = 5 * GameFrames.PerSecond;
 

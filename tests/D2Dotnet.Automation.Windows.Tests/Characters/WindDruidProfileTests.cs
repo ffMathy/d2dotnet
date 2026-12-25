@@ -90,7 +90,7 @@ public sealed class WindDruidProfileTests
         // After the respec: Tornado (the last phase the character has points in).
         var tornado = Druid.AsPlayed(Character(38, skills: [(SkillId.Tornado, 15), (SkillId.Hurricane, 9)]));
         Assert.Equal([SkillId.Tornado], tornado.Skills.Attacks);
-        Assert.Equal((CombatKind.Ranged, 8), (tornado.Style.Kind, tornado.Style.CastRange));
+        Assert.Equal((CombatKind.Ranged, 7), (tornado.Style.Kind, tornado.Style.CastRange));
         // The ranged tactics are theirs in every phase.
         var ranged = new ForCombatKinds(new NoTactic(), CharacterProfileProvider.Default, ForCombatKinds.RangedKinds);
         Assert.True(ranged.AppliesTo(Druid));

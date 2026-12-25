@@ -52,8 +52,9 @@ public static partial class Profiles
             // From the respec (Tornado, 38): the whirlwinds that go on through every monster. They wander as they fly (75 frames at 8, 28 far),
             // so they are cast from close by, as the guides say (Icy Veins' Wind Druid: "get close"; point-blank on elites): from 11 to 14 away
             // 9 casts took 3% of a life in all and a standing Spear Cat lived through 12 of them, from 8 away 7 casts took 108%
-            // (run4079 10:02:49-10:03:02, 25 December 2026: driven out of the Halls of the Dead so).
-            new CombatPhase(SkillId.Tornado, new CombatStyle(CombatKind.Ranged, CastRange: 8, MissileHalfWidth: 0.75, MeleeIsFallback: true),
+            // (run4079 10:02:49-10:03:02, 25 December 2026: driven out of the Halls of the Dead so). At bosses, a cast took 2.6 % of a life from 6,
+            // 1.7 % from 7, 1.2 % from 8 and nothing from 9 or 10 (the Council, Mephisto; run4080-4086, the same day).
+            new CombatPhase(SkillId.Tornado, new CombatStyle(CombatKind.Ranged, CastRange: 7, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.Tornado])),
         ],
         // Cyclone Armor (it soaks fire, cold and lightning damage) from their first point in it, after the respec.

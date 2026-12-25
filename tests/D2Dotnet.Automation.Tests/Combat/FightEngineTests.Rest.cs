@@ -411,6 +411,18 @@ public sealed partial class FightEngineTests
         Assert.Single(f.Fight.Walks);
     }
 
+    // (17 Tornados from 9 off for 2 % of Mephisto's life: run4086 11:37:55, 25 December 2026.)
+    [Theory]
+    [InlineData(7, 1)]
+    [InlineData(15, 0)]
+    public async Task A_build_that_casts_from_close_by_walks_up_to_a_boss_all_the_way(int reach, int walks)
+    {
+        var f = new Fixture();
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18);
+        await tactic.TryAsync(f.Context(Foe(1, new Point(100 + reach + 1, 100), MonsterId.Mephisto, MonsterType.Unique), reach: reach));
+        Assert.Equal(walks, f.Fight.Walks.Count);
+    }
+
     // (Hell's Jail, run3600 00:24:13-21: eight seconds of fights ended with no attack, each left for a Bone Mage given up before.)
     // (Among six Doom Knights and two Venom Lords on the way to "a spot clear of them", 93 % to 44 %; run3876 21:44:01, 22 December 2026.)
     [Theory]
