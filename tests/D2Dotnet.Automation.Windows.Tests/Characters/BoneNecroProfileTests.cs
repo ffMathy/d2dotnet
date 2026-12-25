@@ -107,7 +107,7 @@ public sealed class BoneNecroProfileTests
     public void Every_skill_the_character_casts_is_bound_their_attacks_bone_armor_the_golem_corpse_explosion_and_the_curses()
     {
         Assert.Equal(
-            [SkillId.TomeOfTownPortal, SkillId.BoneSpear, SkillId.Teeth, SkillId.BoneArmor, SkillId.ClayGolem, SkillId.CorpseExplosion, SkillId.IronMaiden, SkillId.AmplifyDamage],
+            [SkillId.TomeOfTownPortal, SkillId.BoneSpear, SkillId.Teeth, SkillId.BoneArmor, SkillId.ClayGolem, SkillId.CorpseExplosion, SkillId.IronMaiden, SkillId.BonePrison, SkillId.AmplifyDamage],
             SkillTableAttack.SkillsToBind(Necro, []));
         // The Fire Sorceress's and the Hammerdin's lists as before (no corpse skill; the Sorceress's wand's Lower Resist since 2026-12-16).
         Assert.Equal([SkillId.Teleport, SkillId.TomeOfTownPortal, .. Profiles.FireSorceress.Skills.Attacks, SkillId.FrozenArmor, SkillId.LowerResist, SkillId.StaticField],
