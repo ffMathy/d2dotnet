@@ -62,10 +62,11 @@ public sealed partial class GoalRunner
     /// The handlers in QuestRunner.Run's order: low life or too dangerous, an errand in town, a death, stuck, a stop.
     /// </summary>
     public static IReadOnlyList<IInterruptHandler> DefaultHandlers(IActivityPreparation preparation, IRequiredLevelPolicy levels,
-        ILogger<NeedTownInterruptHandler>? needTownLogger = null, ILogger<StuckInterruptHandler>? stuckLogger = null) =>
+        ILogger<NeedTownInterruptHandler>? needTownLogger = null, ILogger<StuckInterruptHandler>? stuckLogger = null,
+        Town.PortalTracker? portal = null) =>
     [
         new DangerInterruptHandler(preparation, levels),
-        new NeedTownInterruptHandler(preparation, levels, needTownLogger),
+        new NeedTownInterruptHandler(preparation, levels, needTownLogger) { Portal = portal },
         new DiedInterruptHandler(levels),
         new StuckInterruptHandler(preparation, stuckLogger),
         new StoppedInterruptHandler(),

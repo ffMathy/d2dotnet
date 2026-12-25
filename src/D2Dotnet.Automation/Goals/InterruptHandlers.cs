@@ -76,6 +76,9 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>The portal home, told when a quest was broken off for it (<see cref="Town.PortalTracker.QuestWaits"/>); null: nobody is told.</summary>
+    public Town.PortalTracker? Portal { get; init; }
+
     /// <inheritdoc />
     public bool CanHandle(AutomationInterruptedException interrupt) => interrupt is NeedTownException;
 
@@ -96,6 +99,8 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
         try
         {
             await _preparation.RetreatAsync(errand.Message, cancellationToken).ConfigureAwait(false);
+            if (context.Activity is Activities.IQuestActivity { IsErrand: false })
+                Portal?.BrokenOff();
         }
         catch (CharacterDiedException retreatDeath)
         {

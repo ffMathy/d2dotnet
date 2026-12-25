@@ -170,7 +170,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             var (preparation, levels) = (sp.Get<IActivityPreparation>(), sp.Get<IRequiredLevelPolicy>());
             return new GoalRunner(sp.Get<IActivitySelector>(),
-                GoalRunner.DefaultHandlers(preparation, levels, sp.Log<NeedTownInterruptHandler>(), sp.Log<StuckInterruptHandler>()),
+                GoalRunner.DefaultHandlers(preparation, levels, sp.Log<NeedTownInterruptHandler>(), sp.Log<StuckInterruptHandler>(), sp.Get<PortalTracker>()),
                 new UnexpectedErrorHandler(preparation, logger: sp.Log<UnexpectedErrorHandler>()),
                 levels, sp.Get<IActivityReporter>(), preparation, sp.Log<GoalRunner>()) { Steps = sp.Get<StepScope>() };
         });

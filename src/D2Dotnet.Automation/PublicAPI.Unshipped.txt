@@ -810,3 +810,9 @@ static readonly D2Dotnet.Automation.Survival.PotionDrinker.ManaPaceWindow -> Sys
 D2Dotnet.Automation.Town.ProfileRestockPlan.ManaDrunkLately.get -> System.Func<int>?
 D2Dotnet.Automation.Town.ProfileRestockPlan.ManaDrunkLately.init -> void
 const D2Dotnet.Automation.Town.ProfileRestockPlan.LivesOnManaPotions = 8 -> int
+*REMOVED*static D2Dotnet.Automation.Goals.GoalRunner.DefaultHandlers(D2Dotnet.Automation.Goals.IActivityPreparation! preparation, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? needTownLogger = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? stuckLogger = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>!
+static D2Dotnet.Automation.Goals.GoalRunner.DefaultHandlers(D2Dotnet.Automation.Goals.IActivityPreparation! preparation, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? needTownLogger = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? stuckLogger = null, D2Dotnet.Automation.Town.PortalTracker? portal = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>!
+D2Dotnet.Automation.Goals.NeedTownInterruptHandler.Portal.get -> D2Dotnet.Automation.Town.PortalTracker?
+D2Dotnet.Automation.Goals.NeedTownInterruptHandler.Portal.init -> void
+D2Dotnet.Automation.Town.PortalTracker.QuestWaits.get -> bool
+D2Dotnet.Automation.Town.PortalTracker.BrokenOff() -> void

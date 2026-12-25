@@ -23,7 +23,16 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <summary>Remembers the portal the character just came home by, from <paramref name="area"/>.</summary>
     /// <param name="area">The level it leads back to.</param>
     /// <param name="cameOutAt">Where in town the character came out of it, when known.</param>
-    public void Remember(AreaId area, Point? cameOutAt = null) => (Area, CameOutAt) = (area, cameOutAt);
+    public void Remember(AreaId area, Point? cameOutAt = null) => (Area, CameOutAt, QuestWaits) = (area, cameOutAt, false);
+
+    /// <summary>
+    /// True while the portal leads back to a quest broken off for town (potions, healing, room): what was killed on its way is dead in this
+    /// game alone.
+    /// </summary>
+    public bool QuestWaits { get; private set; }
+
+    /// <summary>Notes that a quest was broken off for the trip through the portal that stands, if one does.</summary>
+    public void BrokenOff() => QuestWaits = Area is not null;
 
     /// <summary>
     /// Where in the field their last portal was opened (a new one closes it): known after the game drops it from its objects,
@@ -37,7 +46,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     public void Open(AreaId area, Point at) => Opened = (area, at);
 
     /// <summary>Forgets the way back through the town portal (taken, or it leads somewhere too dangerous).</summary>
-    public void Forget() => (Area, CameOutAt) = (null, null);
+    public void Forget() => (Area, CameOutAt, QuestWaits) = (null, null, false);
 
     /// <summary>
     /// The boss the character came out of their town portal beside, in which area and how many times in a row; null when the last

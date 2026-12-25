@@ -1007,6 +1007,31 @@ public sealed partial class Act4QuestsTests
         Assert.False(worth.Now);
     }
 
+    private sealed class Errand() : Goals.GoalFakes.StepActivity("Tyrael's reward", QuestId.Act4TerrorsEnd), D2Dotnet.Automation.Activities.IQuestActivity
+    {
+        bool D2Dotnet.Automation.Activities.IQuestActivity.IsErrand => true;
+    }
+
+    // (Out of the River of Flame for mana and off to the Countess, its cleared way lost with the game; run4114 20:58:22, 25 December 2026.)
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task The_game_is_kept_while_a_portal_leads_back_to_a_quest_broken_off(bool quest, bool kept)
+    {
+        var portal = new D2Dotnet.Automation.Town.PortalTracker();
+        var worth = new D2Dotnet.Automation.Goals.GameWorthKeeping(portal, new D2Dotnet.Automation.Survival.RetreatOptions(), new ChaosSanctuaryProgress());
+        var preparation = new GameAgentFakes.FakePreparation();
+        var handler = new D2Dotnet.Automation.Goals.NeedTownInterruptHandler(preparation, preparation) { Portal = portal };
+        D2Dotnet.Automation.Activities.IActivity activity = quest ? new Goals.GoalFakes.StepActivity("Terror's End", QuestId.Act4TerrorsEnd) : new Errand();
+        portal.Remember(AreaId.RiverOfFlame);
+        await handler.HandleAsync(new D2Dotnet.Automation.World.NeedTownException("Mana is at 4%"),
+            new D2Dotnet.Automation.Goals.InterruptContext(activity, null!, null!));
+        Assert.Equal(kept, worth.Now);
+        // Home by another portal, the quest done, or back through this one: free to leave.
+        portal.Remember(AreaId.RiverOfFlame);
+        Assert.False(worth.Now);
+    }
+
     // (Off to the tombs for a sword's gold with four seals open; run4007 14:48:13, 24 December 2026.)
     [Fact]
     public void The_way_to_Diablo_is_under_way_from_the_first_seal_to_their_death_or_the_next_game()
