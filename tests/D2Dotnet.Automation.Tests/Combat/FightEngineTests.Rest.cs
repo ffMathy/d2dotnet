@@ -619,12 +619,14 @@ public sealed partial class FightEngineTests
     [InlineData(MonsterType.Minion, 1u, 9, true, false)] // standing there
     [InlineData(MonsterType.Minion, 2u, 25, true, false)] // far off still
     [InlineData(MonsterType.Minion, 2u, 9, false, false)] // on foot
-    [InlineData(MonsterType.Normal, 2u, 9, true, false)] // an ordinary one, their life good
-    public async Task One_of_a_boss_s_guards_running_up_is_hopped_from_before_it_is_there(MonsterType type, uint mode, int off, bool blinks, bool steps)
+    [InlineData(MonsterType.Normal, 2u, 9, true, false)] // an ordinary one
+    [InlineData(MonsterType.Minion, 2u, 9, true, false, 5000)] // one whose blows are little to them
+    public async Task One_of_a_boss_s_guards_running_up_is_hopped_from_before_it_is_there(MonsterType type, uint mode, int off, bool blinks, bool steps, int life = 200)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Movement.Blink = blinks;
         var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Life && s.Id != StatId.MaxLife), new(StatId.Life, life), new(StatId.MaxLife, life)]) };
         var guard = Foe(1, new Point(100 + off, 100), kind: MonsterId.DoomKnight) with { Type = type, Mode = mode };
         f.World.Monsters.Add(guard);
         Assert.Equal(steps ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(guard)));

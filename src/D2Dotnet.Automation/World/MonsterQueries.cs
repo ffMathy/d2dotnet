@@ -61,6 +61,28 @@ public sealed class MonsterQueries
         }
     }
 
+    /// <summary>
+    /// Whether one blow of <paramref name="monster"/> takes a tenth of the life of <paramref name="player"/> or more, before their armour and resistances, by the
+    /// game's tables for its kind, the level and the difficulty; false for a kind the tables lack.
+    /// </summary>
+    internal bool StrikesHard(MainPlayer player, Monster monster)
+    {
+        if (_noTables || (player.GetStat(StatId.MaxLife) ?? 0) is not (> 0 and var life))
+            return false;
+        try
+        {
+            var difficulty = _acts.KnownAct?.Difficulty ?? Difficulty.Normal;
+            var level = _data.Levels.Find(player.Area)?.MonsterLevelIn(difficulty) ?? 0;
+            return _strength.Of(monster.Class, difficulty, level, monster.Type) is { Blows.Length: > 0 } might
+                && might.Blows.Max(b => b.Physical + b.Elemental.Sum(e => e.Damage)) >= life / 10.0;
+        }
+        catch (FileNotFoundException)
+        {
+            _noTables = true;
+            return false;
+        }
+    }
+
     // A character's own run, in subtiles a second: 11 steps back in some 0.9 s unhindered (run3853). The tables' 9 is the same for every class.
     private const double RunPace = 12;
 

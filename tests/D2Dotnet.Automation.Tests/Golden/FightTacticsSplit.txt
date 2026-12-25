@@ -125,10 +125,10 @@
   Normal Devilkin 126 at 22.47, life 100%, mods []: Approach End (another in range)
   Normal Ghost 131 at 25.08, life 100%, mods []: Approach End (another in range)
 #35 fight in TowerCellarLevel3 (level 56), as recorded: life 72%, mana 74
-  Normal Devilkin 149 at 4, life 100%, mods []: Kite Handled; move to Point { X = 12622, Y = 8100 } (cast to Point { X = 12622, Y = 8100 }); step "stepping back from the Devilkin"
-  Minion BloodClan 138 at 5.1, life 56%, mods [5,7]: Kite Handled; move to Point { X = 12622, Y = 8100 } (cast to Point { X = 12622, Y = 8100 }); step "stepping back from the Blood Clan"
-  Minion BloodClan 140 at 10.05, life 100%, mods [5,7]: Kite Handled; move to Point { X = 12622, Y = 8100 } (cast to Point { X = 12622, Y = 8100 }); step "stepping back from the Blood Clan"
-  Normal Devilkin 152 at 13.42, life 100%, mods []: Kite Handled; move to Point { X = 12622, Y = 8100 } (cast to Point { X = 12622, Y = 8100 }); step "stepping back from the Devilkin"
+  Normal Devilkin 149 at 4, life 100%, mods []: Kite Handled; teleport to Point { X = 12638, Y = 8113 } quick; step "stepping back from the Devilkin"
+  Minion BloodClan 138 at 5.1, life 56%, mods [5,7]: Kite Handled; teleport to Point { X = 12638, Y = 8113 } quick; step "stepping back from the Blood Clan"
+  Minion BloodClan 140 at 10.05, life 100%, mods [5,7]: Kite Handled; teleport to Point { X = 12608, Y = 8121 } quick; step "stepping back from the Blood Clan"
+  Normal Devilkin 152 at 13.42, life 100%, mods []: Kite Handled; teleport to Point { X = 12638, Y = 8113 } quick; step "stepping back from the Devilkin"
 #35 fight in TowerCellarLevel3 (level 56), cursed: life 72%, mana 74
   Normal Devilkin 149 at 4, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12636, Y = 8115 } quick fleeing; step "teleporting out of 4 monsters round them while cursed"
   Minion BloodClan 138 at 5.1, life 56%, mods [5,7]: CurseEvasion Handled; teleport to Point { X = 12636, Y = 8115 } quick fleeing; step "teleporting out of 4 monsters round them while cursed"
@@ -177,7 +177,7 @@
 #46 fight in TowerCellarLevel5 (level 56), cursed: life 85%, mana 79
   Normal Ghost 186 at 8.06, life 100%, mods []: AttackTarget Handled; attack Ghost 186 with FireBolt; step "attacking the Ghost"
 #49 fight in TowerCellarLevel5 (level 56), as recorded: life 79%, mana 65
-  Minion DarkStalker 227 at 6, life 100%, mods [9,18]: Kite Handled; move to Point { X = 12539, Y = 11035 } (cast to Point { X = 12539, Y = 11035 }); step "stepping back from the Dark Stalker"
+  Minion DarkStalker 227 at 6, life 100%, mods [9,18]: Kite Handled; teleport to Point { X = 12540, Y = 11035 } quick; step "stepping back from the Dark Stalker"
   Minion DarkStalker 223 at 9.22, life 100%, mods [9,18]: LineOfSight End (no shot)
   Minion DarkStalker 224 at 9.85, life 100%, mods [9,18]: LineOfSight End (no shot)
   Normal Devilkin 216 at 10.82, life 100%, mods []: LineOfSight End (no shot)
@@ -275,7 +275,7 @@
   Normal Devilkin 100 at 14.76, life 100%, mods []: ClearLine Handled; attack Devilkin 112 with FireBolt
   Normal Devilkin 113 at 16.55, life 100%, mods []: ClearLine Handled; attack Devilkin 112 with FireBolt
 #64 fight in TowerCellarLevel5 (level 56), as recorded: life 81%, mana 149
-  Champion Devilkin 131 at 2.24, life 100%, mods [16]: Kite Handled; move to Point { X = 12584, Y = 11082 } (cast to Point { X = 12584, Y = 11082 }); step "stepping back from the Devilkin"
+  Champion Devilkin 131 at 2.24, life 100%, mods [16]: Kite Handled; teleport to Point { X = 12564, Y = 11074 } quick; step "stepping back from the Devilkin"
   Normal Devilkin 137 at 9, life 90%, mods []: PressingAttacker Handled; attack Devilkin 131 with FireBall
   Normal Devilkin 125 at 13.45, life 100%, mods []: PressingAttacker Handled; attack Devilkin 131 with FireBall
   Champion Devilkin 126 at 13.6, life 93%, mods [16]: PressingAttacker Handled; attack Devilkin 131 with FireBall
@@ -295,10 +295,10 @@
   Normal Devilkin 117 at 18.11, life 100%, mods []: PressingAttacker Handled; attack Devilkin 136 with FireBolt
   Normal Devilkin 119 at 20.02, life 100%, mods []: PressingAttacker Handled; attack Devilkin 136 with FireBolt
 #67 fight in TowerCellarLevel5 (level 56), as recorded: life 66%, mana 73
-  Minion DarkStalker 143 at 12.08, life 100%, mods [9,6]: Kite Handled; move to Point { X = 12541, Y = 11085 } (cast to Point { X = 12541, Y = 11085 }); step "stepping back from the Dark Stalker"
-  Minion DarkStalker 142 at 12.65, life 100%, mods [9,6]: Kite Handled; move to Point { X = 12541, Y = 11085 } (cast to Point { X = 12541, Y = 11085 }); step "stepping back from the Dark Stalker"
-  SuperUnique DarkStalker 141 at 13.15, life 100%, mods [9,6,22]: Kite Handled; move to Point { X = 12541, Y = 11085 } (cast to Point { X = 12541, Y = 11085 }); step "stepping back from Dark Stalker"
-  Minion DarkStalker 147 at 13.42, life 44%, mods [9,6]: Kite Handled; move to Point { X = 12541, Y = 11085 } (cast to Point { X = 12541, Y = 11085 }); step "stepping back from the Dark Stalker"
+  Minion DarkStalker 143 at 12.08, life 100%, mods [9,6]: Kite Handled; teleport to Point { X = 12517, Y = 11082 } quick; step "stepping back from the Dark Stalker"
+  Minion DarkStalker 142 at 12.65, life 100%, mods [9,6]: Kite Handled; teleport to Point { X = 12517, Y = 11082 } quick; step "stepping back from the Dark Stalker"
+  SuperUnique DarkStalker 141 at 13.15, life 100%, mods [9,6,22]: Kite Handled; teleport to Point { X = 12517, Y = 11082 } quick; step "stepping back from Dark Stalker"
+  Minion DarkStalker 147 at 13.42, life 44%, mods [9,6]: Kite Handled; teleport to Point { X = 12517, Y = 11082 } quick; step "stepping back from the Dark Stalker"
 #67 fight in TowerCellarLevel5 (level 56), cursed: life 66%, mana 73
   Minion DarkStalker 143 at 12.08, life 100%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12517, Y = 11082 } quick fleeing; step "teleporting out of 5 monsters round them while cursed"
   Minion DarkStalker 142 at 12.65, life 100%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12517, Y = 11082 } quick fleeing; step "teleporting out of 5 monsters round them while cursed"

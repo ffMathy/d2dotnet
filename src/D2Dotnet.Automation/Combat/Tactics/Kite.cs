@@ -160,9 +160,9 @@ public sealed class Kite : IFightTactic
         // Only from a danger: a boss, a champion at arm's length, two or more at arm's length, or one while their life
         // is under 70%. One ordinary monster beside them at good health is killed where the character stands (the Meteor at their
         // feet, then the cast at it): stepping back from each, 11 off and by Teleport, the character spent fights moving.
-        // (Nor waited for until it is beside them, one of a boss's own guard or any while their life is low: one of Lord De Seis's Doom Knights ran up over a Meteor
+        // (Nor waited for until it is beside them, one of a boss's own guard that strikes hard: one of Lord De Seis's Doom Knights ran up over a Meteor
         // and a Fire Ball, and its blows took 55 % of their life to 11 % in a second; run4048 01:10:06-01:10:08, 25 December 2026.)
-        var danger = canHop && closing.Any(m => m.Type == MonsterType.Minion || player.LifePercent < 70) || bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
+        var danger = canHop && closing.Any(m => m.Type == MonsterType.Minion && _monsters.StrikesHard(player, m)) || bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
                      || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player)));
         // Rested once the character has cast since the last step back: a step, a cast, a step (as a player kites). The time is only the cap,
         // for when no cast gets off. (A fixed 1.5 s between them let two Doom Knights walk up to them again, cursed four times,
