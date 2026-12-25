@@ -259,6 +259,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IGameClock>(), sp.Get<HeartbeatPlayer>(), sp.Get<ICharacterProfileProvider>());
         var (walking, acts, attack, positioning, mana, cast) = (sp.Get<IStraightWalk>(), sp.Get<IActMap>(), sp.Get<IAttackStrategy>(), sp.Get<RangedPositioning>(),
             sp.Get<SkillMana>(), sp.Get<SkillCast>());
+        var traps = new TrapsAtWork(sp.Get<GameReader>(), mana, profiles) { Grid = sp.Get<IPlayerGrid>() };
         var raisers = sp.Get<RaiserReach>();
         var shooters = sp.Get<Shooters>();
         var (swap, hop) = (sp.Get<WeaponSwapCast>(), sp.Get<TeleportPlanner>().Options.Hop);
@@ -286,13 +287,13 @@ public static partial class AutomationServiceCollectionExtensions
             new ForCombatKinds(new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>(), sp.Get<TeleportPlanner>())
             {
                 Dry = p => profiles.For(p).Style.SwingsWithoutSkills(sp.Get<IActMap>().KnownAct?.Difficulty) && sp.Get<SkillMana>().CastsLeft(p) <= 1, Steps = sp.Get<StepScope>(), Walked = sp.Get<WalkedGround>(), NearlyDead = sp.Get<NearlyDead>().Is,
-                TrapsWork = new TrapsAtWork(sp.Get<GameReader>(), mana, profiles) { Grid = sp.Get<IPlayerGrid>() }.On,
+                TrapsWork = traps.On,
                 Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null }, profiles, ForCombatKinds.RangedKinds),
             new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>())
             {
                 Steps = sp.Get<StepScope>(), Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null },
             new ForCombatKinds(new AvoidRetaliation(monsters, walking, reporter, sp.Log<AvoidRetaliation>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
-            new PressingAttacker(monsters, attack, clock) { Profiles = profiles },
+            new PressingAttacker(monsters, attack, clock) { Profiles = profiles, TrapsWork = traps.On },
             new ForCombatKinds(new ToTheRaiser(monsters, raisers, attack, movement, reporter, sp.Log<ToTheRaiser>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
             new DoorOnLine(sp.Get<GameReader>(), sp.Get<DoorService>()) { Steps = sp.Get<StepScope>() },
             new LetThemRun(sp.Get<Runaways>(), sp.Get<MonsterMotionTracker>(), profiles) { Boss = c => sp.Get<GameDatabase>().Monsters.Find(c)?.IsBoss == true },
@@ -302,7 +303,7 @@ public static partial class AutomationServiceCollectionExtensions
             new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()) { Profiles = profiles, Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Shooters = shooters, Vitals = sp.Get<VitalsHistory>(), Clock = sp.Get<IGameClock>(), Steps = sp.Get<StepScope>(), Ground = sp.Get<HeldGround>() }, profiles, ForCombatKinds.RangedKinds),
             new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Shots = sp.Get<CastReach>(), Shooters = shooters, Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>(), Clock = clock, Positioning = positioning, Ground = sp.Get<HeldGround>(), Profiles = profiles },
             new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles) { Steps = sp.Get<StepScope>() },
-            new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()) { Steps = sp.Get<StepScope>(), NearlyDead = sp.Get<NearlyDead>().Is, Walked = sp.Get<WalkedGround>(), Casts = sp.Get<TeleportPlanner>(), Teleport = sp.Get<TeleportOptions>(), HopIsDear = p => sp.Get<SkillMana>().IsDearHop(p, SkillId.Teleport) }, profiles, ForCombatKinds.RangedKinds),
+            new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()) { TrapsWork = traps.On, Steps = sp.Get<StepScope>(), NearlyDead = sp.Get<NearlyDead>().Is, Walked = sp.Get<WalkedGround>(), Casts = sp.Get<TeleportPlanner>(), Teleport = sp.Get<TeleportOptions>(), HopIsDear = p => sp.Get<SkillMana>().IsDearHop(p, SkillId.Teleport) }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new BackToTheWall(monsters, movement, reporter, clock, sp.Log<BackToTheWall>()) { Steps = sp.Get<StepScope>() }, profiles, CombatKind.Melee),
             new ShareOfABossFirst(sp.Get<LifeShare>(), monsters, clock) { Vitals = sp.Get<VitalsHistory>() },
             new ShareOfLifeCast(sp.Get<LifeShare>(), clock),

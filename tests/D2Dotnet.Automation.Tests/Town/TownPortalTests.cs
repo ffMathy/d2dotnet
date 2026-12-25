@@ -107,6 +107,18 @@ public sealed class TownPortalTests
         Assert.Empty(legacy.Calls);
     }
 
+    // (An errand's portal is taken back all the same: run4100 16:13:44, 25 December 2026.)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_area_fled_from_twice_is_gone_back_to_by_portal_only_after_an_errand(bool errand)
+    {
+        var (service, _, game) = Make(fledTwice: AreaId.BlackMarsh);
+        game.Objects.Add(Portal(1, new Point(100, 104), "Ayla"));
+        service.Tracker.Remember(AreaId.BlackMarsh);
+        Assert.Equal(errand, await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh) { Errand = errand }, service, default));
+    }
+
     [Fact]
     public async Task Back_through_the_portal_into_a_quiet_level()
     {
@@ -457,7 +469,8 @@ public sealed class TownPortalTests
     private static GameObject Portal(uint id, Point at, string owner) =>
         new() { Id = new UnitId(id), Class = ObjectId.TownPortal, Position = at, Owner = owner, Mode = 2 };
 
-    private static (TownPortalService Service, Legacy Legacy, Game Game) Make(IThreatAssessment? threats = null, IMovement? movement = null, RetreatOptions? lairs = null)
+    private static (TownPortalService Service, Legacy Legacy, Game Game) Make(IThreatAssessment? threats = null, IMovement? movement = null, RetreatOptions? lairs = null,
+        AreaId? fledTwice = null)
     {
         var game = new Game { Player = FakeGame.Alive(AreaId.RogueEncampment) };
         var legacy = new Legacy(game);
@@ -467,6 +480,13 @@ public sealed class TownPortalTests
         var none = new NoRetreat();
         var retreat = new Retreat(lairs ?? new RetreatOptions(), clock, none.Player, RecordingBus.Over(none),
             new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(none));
+        if (fledTwice is { } fled)
+        {
+            none.Where = fled;
+            Assert.True(retreat.ToTownAsync("Hurt.").IsCompletedSuccessfully);
+            Assert.True(retreat.ToTownAsync("Hurt.").IsCompletedSuccessfully);
+        }
+
         var ui = new GameUi(reader, new GameDatabase(new NoFiles()), input, new Area(), () => throw new InvalidOperationException("No player read."),
             () => throw new InvalidOperationException("No keys read."), clock, new NoCalibration(), message => throw new InvalidOperationException(message), HdLayout.Default);
         var inventory = new D2Dotnet.Automation.Steps.Panels.InventoryPanel(reader, input, () => throw new InvalidOperationException("No keys read."), clock, HdLayout.Default);
@@ -736,7 +756,9 @@ public sealed class TownPortalTests
     {
         public AreaId Town => AreaId.RogueEncampment;
 
-        public MainPlayer Player() => FakeGame.Alive(AreaId.RogueEncampment);
+        public AreaId Where { get; set; } = AreaId.RogueEncampment;
+
+        public MainPlayer Player() => FakeGame.Alive(Where);
 
         public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default) => Task.FromResult(false);
 

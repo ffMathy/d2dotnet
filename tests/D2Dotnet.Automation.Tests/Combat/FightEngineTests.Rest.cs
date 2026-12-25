@@ -69,6 +69,11 @@ public sealed partial class FightEngineTests
         Assert.Equal(["attack 2"], attack.Attacks);
         Assert.Equal(1, context.Session.Attacks);
         Assert.Equal(300, context.Session.FirstCast);
+        // (With the character's traps at work on a target in reach the step back's turn comes instead: run4100 16:14:39, 25 December 2026.)
+        var trapper = new PressingAttacker(f.Monsters, attack, f.Clock) { TrapsWork = (_, _) => true };
+        Assert.Equal(TacticResult.Pass, await trapper.TryAsync(f.Context(target)));
+        Assert.Equal(TacticResult.Handled, await trapper.TryAsync(f.Context(target, reach: 5)));
+        attack.Attacks.Remove("attack 2");
         // An immune one beside them is not; the target itself beside them is the attack's, later.
         f.Roles.Unhurt.Add(new UnitId(2));
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));

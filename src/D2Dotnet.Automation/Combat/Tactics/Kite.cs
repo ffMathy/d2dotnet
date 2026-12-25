@@ -88,6 +88,12 @@ public sealed class Kite : IFightTactic
         _logger = logger ?? NullLogger.Instance;
     }
 
+    /// <summary>
+    /// Whether the character's traps fight a monster on their own (<see cref="TrapsAtWork"/>): a step back costs no cast then, and those slower than
+    /// the character are stepped back from all fight long (null: never).
+    /// </summary>
+    public Func<MainPlayer, Monster, bool>? TrapsWork { get; init; }
+
     /// <summary>Whether a monster is finished off from where the character stands (<see cref="Combat.NearlyDead"/>): not stepped back from (null: never).</summary>
     public Func<MainPlayer, Monster, bool>? NearlyDead { get; init; }
 
@@ -157,6 +163,7 @@ public sealed class Kite : IFightTactic
         var kiteLimit = strongest.Type switch
         {
             MonsterType.Unique or MonsterType.SuperUnique => 40,
+            _ when TrapsWork?.Invoke(player, monster) == true && atArm.All(m => _monsters.IsSlower(m, player)) => 40,
             MonsterType.Champion => 10,
             _ => canHop ? bossAbout ? 20 : 6 : 3,
         };

@@ -34,6 +34,14 @@ public sealed class PressingAttacker : IFightTactic
     /// <summary>Their style: hammers that would pass by the one beside them are not cast from there, the fight turns to it (null: always cast).</summary>
     public ICharacterProfileProvider? Profiles { get; init; }
 
+    /// <summary>
+    /// Whether the character's traps fight a monster on their own (<see cref="TrapsAtWork"/>): with a target in reach they do, there is nothing to
+    /// cast at the one beside them, and the step back from it is <see cref="Kite"/>'s (null: always cast).
+    /// </summary>
+    // (Kessra waited 12 s beside an Abyss Knight, five traps standing and full mana, 74 % to 40 % of their life; run4100 16:14:39-16:14:51,
+    // 25 December 2026.)
+    public Func<MainPlayer, Monster, bool>? TrapsWork { get; init; }
+
     /// <inheritdoc/>
     public int Order => 900;
 
@@ -63,6 +71,9 @@ public sealed class PressingAttacker : IFightTactic
                 // (Not one that blows up as it dies: its blast takes more than its blows; those still on their way are shot first.)
                 && !_monsters.ExplodesOnDeath(m)) is { } pressing)
         {
+            if (player.Position.DistanceTo(monster.Position) <= context.Reach && TrapsWork?.Invoke(player, monster) == true)
+                return TacticResult.Pass;
+
             // One the hammers pass by from here becomes the target, for the step onto their way (MoveIntoReach): cast where the character stood
             // for a Horadrim Ancient further off, 29 of them hit nothing in 30 s; run3960 22:55:13-22:55:43, 23 December 2026. Once each: one that
             // cannot be stepped round is cast at all the same.

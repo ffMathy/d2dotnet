@@ -264,7 +264,7 @@ public sealed partial class TownTripCheck
         }
 
         _keptAtLastTrip = CarriedIds();
-        if (!await _bus.InvokeAsync<bool>(new TakePortalBack(area), cancellationToken).ConfigureAwait(false))
+        if (!await _bus.InvokeAsync<bool>(new TakePortalBack(area) { Errand = true }, cancellationToken).ConfigureAwait(false))
             throw new NeedTownException($"{why}: sold, but the portal back to {area} did not take them.");
         Log(_logger, $"Back in {area} after selling: picking up on.");
         return true;
@@ -287,7 +287,7 @@ public sealed partial class TownTripCheck
         if (!await _bus.InvokeAsync<bool>(new TakePortalHome($"{why}: for them"), cancellationToken).ConfigureAwait(false))
             return false;
         await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Quick), cancellationToken).ConfigureAwait(false);
-        if (!await _bus.InvokeAsync<bool>(new TakePortalBack(area), cancellationToken).ConfigureAwait(false))
+        if (!await _bus.InvokeAsync<bool>(new TakePortalBack(area) { Errand = true }, cancellationToken).ConfigureAwait(false))
             throw new NeedTownException($"{why}: seen to, but the portal back to {area} did not take them.");
         Log(_logger, $"Back in {area} with their mercenary: picking up on.");
         return true;

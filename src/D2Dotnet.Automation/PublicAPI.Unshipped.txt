@@ -783,3 +783,9 @@ D2Dotnet.Automation.Combat.StunTheCrowd.TryAsync(D2Dotnet.Automation.Combat.Figh
 const D2Dotnet.Automation.Combat.StunTheCrowd.Close = 5 -> int
 const D2Dotnet.Automation.Combat.StunTheCrowd.Crowd = 3 -> int
 static readonly D2Dotnet.Automation.Combat.StunTheCrowd.Every -> System.TimeSpan
+D2Dotnet.Automation.Combat.Kite.TrapsWork.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.Kite.TrapsWork.init -> void
+D2Dotnet.Automation.Combat.PressingAttacker.TrapsWork.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.PressingAttacker.TrapsWork.init -> void
+D2Dotnet.Automation.Town.TakePortalBack.Errand.get -> bool
+D2Dotnet.Automation.Town.TakePortalBack.Errand.init -> void

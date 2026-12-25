@@ -147,11 +147,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     }
 
     // The trip back itself, which TakePortalBack's handler runs.
-    internal async Task<bool> BackWorkAsync(AreaId destination, CancellationToken cancellationToken)
+    internal async Task<bool> BackWorkAsync(AreaId destination, bool errand, CancellationToken cancellationToken)
     {
         // (Each refusal says why: one gave none, and a quest's try was lost for "the portal back to CatacombsLevel1 did not
         // take them", run3667 21:45:49, 19 December 2026.)
-        if (_tracker.Area is not { } there || Player().Area != Town || _retreat.IsAvoided(there))
+        if (_tracker.Area is not { } there || Player().Area != Town || !errand && _retreat.IsAvoided(there))
         {
             Log(_logger, _tracker.Area is null ? "Not back through a town portal: none of theirs is known."
                 : Player().Area != Town ? $"Not back through the town portal to {_tracker.Area}: the character is in {Player().Area}, not in town."
@@ -897,6 +897,11 @@ public sealed record TakePortalBack(AreaId Destination) : ITellsPanel, ITimed
     /// <inheritdoc/>
     public string Doing => "back through their town portal";
 
+    /// <summary>True after an errand the character went to town for unhurt (a sale, the mercenary): back also to an area avoided since two retreats from it.</summary>
+    // (To town with a Set Cuirass from the River of Flame, on their way to the Hellforge, and not back: "it is avoided for now", all the way
+    // walked again; run4100 16:13:22-16:13:54, 25 December 2026.)
+    public bool Errand { get; init; }
+
     /// <inheritdoc/>
     // (A walk to the portal across a town, the click and the loading screen.)
     public TimeSpan Budget => TimeSpan.FromSeconds(8);
@@ -923,6 +928,6 @@ public static class TownPortalTripHandler
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(portals);
-        return portals.BackWorkAsync(command.Destination, cancellationToken);
+        return portals.BackWorkAsync(command.Destination, command.Errand, cancellationToken);
     }
 }
