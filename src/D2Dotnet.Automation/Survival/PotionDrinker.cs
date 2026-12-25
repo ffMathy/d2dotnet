@@ -191,67 +191,38 @@ public sealed class PotionDrinker
     }
 
     /// <summary>The character fled with no potion of <paramref name="kind"/> left in their belt, at <paramref name="at"/>.</summary>
-    public void RanDry(PotionType kind, DateTime at)
-    {
-        DryLoaded();
-        _dry.Enqueue((kind, at));
-        while (_dry.Count > 0 && at - _dry.Peek().At > RanDryWindow)
-            _dry.Dequeue();
-        if (DryFile is not { } file)
-            return;
-        try
-        {
-            Persistence.DataFolder.WriteAllLines(file, _dry.Select(d => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{d.Kind} {d.At.Ticks}")));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // only a memory across restarts
-        }
-    }
+    public void RanDry(PotionType kind, DateTime at) => Dry.Add(kind, at);
 
     /// <summary>Where the flights with a kind of potion all gone are kept across restarts, as <see cref="PaceFile"/>; null: kept in memory only.</summary>
     // (Thornwyn, a Druid of 58 mana, fled for mana five times in an hour and was sold four spares each time: every restart had
     // forgotten the flight before it, runs 3861 to 3865, 22 December 2026.)
     public string? DryFile { get; init; }
 
-    private bool _dryLoaded;
+    private PotionLog? _dry;
 
-    private void DryLoaded()
-    {
-        if (_dryLoaded)
-            return;
-        _dryLoaded = true;
-        if (DryFile is not { } file || !File.Exists(file))
-            return;
-        try
-        {
-            foreach (var line in Persistence.DataFolder.ReadAllLines(file))
-            {
-                if (line.Split(' ') is [var kind, var at] && Enum.TryParse<PotionType>(kind, out var potion)
-                    && long.TryParse(at, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var ticks))
-                    _dry.Enqueue((potion, new DateTime(ticks, DateTimeKind.Utc)));
-            }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // none kept
-        }
-    }
+    private PotionLog Dry => LazyInitializer.EnsureInitialized(ref _dry, () => new PotionLog(RanDryWindow, DryFile));
 
     /// <summary>
     /// The times the character fled with no potion of <paramref name="kind"/> left in the last <see cref="RanDryWindow"/>: what sizes the
     /// spares the town buys (<see cref="Town.ProfileRestockPlan"/>). Kept over games, and over restarts in <see cref="DryFile"/>.
     /// </summary>
-    public int RanDryLately(PotionType kind, DateTime now)
-    {
-        DryLoaded();
-        return _dry.Count(d => d.Kind == kind && now - d.At <= RanDryWindow);
-    }
+    public int RanDryLately(PotionType kind, DateTime now) => Dry.Count(kind, now);
 
     /// <summary>How far back <see cref="RanDryLately"/> counts.</summary>
     public static readonly TimeSpan RanDryWindow = TimeSpan.FromHours(1);
 
-    private readonly Queue<(PotionType Kind, DateTime At)> _dry = new();
+    /// <summary>Where the mana potions drunk lately are kept across restarts, as <see cref="PaceFile"/>; null: kept in memory only.</summary>
+    public string? ManaPaceFile { get; init; }
+
+    private PotionLog? _manaPace;
+
+    private PotionLog ManaPace => LazyInitializer.EnsureInitialized(ref _manaPace, () => new PotionLog(ManaPaceWindow, ManaPaceFile));
+
+    /// <summary>The mana potions drunk from the belt in the last <see cref="ManaPaceWindow"/>: how much of their fighting is paid in them.</summary>
+    public int ManaDrunkLately(DateTime now) => ManaPace.Count(PotionType.Mana, now);
+
+    /// <summary>How far back <see cref="ManaDrunkLately"/> counts.</summary>
+    public static readonly TimeSpan ManaPaceWindow = TimeSpan.FromMinutes(15);
 
     /// <summary>An antidote was drunk at <paramref name="at"/>.</summary>
     public void AntidoteDrunk(DateTime at) => (LastAntidote, LastPotion) = (at, at);
@@ -284,6 +255,9 @@ public sealed class PotionDrinker
             while (now - _drunk.Peek().At > DrunkKept)
                 _drunk.Dequeue();
         }
+
+        if (potion.IsManaPotion)
+            ManaPace.Add(PotionType.Mana, now);
     }
 
     /// <summary>

@@ -185,7 +185,20 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     private int SmallPoolSpares() =>
         TinyPool() ? 2 * SmallPoolSpareMana : (SmallPool() ? SmallPoolSpareMana : 0) + DrySpares(PotionType.Mana);
 
-    private bool SmallPool() => !FightsOnWithoutMana() && (_player.Player().GetStat(StatId.MaxMana) ?? 0) < SmallPoolMana;
+    private bool SmallPool() => !FightsOnWithoutMana()
+        && ((_player.Player().GetStat(StatId.MaxMana) ?? 0) < SmallPoolMana || ManaDrunkLately?.Invoke() >= LivesOnManaPotions);
+
+    /// <summary>The mana potions drunk lately (<see cref="PotionDrinker.ManaDrunkLately"/>); null: not counted.</summary>
+    public Func<int>? ManaDrunkLately { get; init; }
+
+    /// <summary>
+    /// The mana potions drunk within <see cref="PotionDrinker.ManaPaceWindow"/> from which a build carries a small pool's spares, however
+    /// much mana it has: the belt's two mana columns.
+    /// </summary>
+    // (Osmund's mana grew past 200 at level 43 with a new wand: the four spares were gone, one of them sold at 20:06:58, and the hour of the column
+    // for running dry was over 14 s before. 11 mana potions had been drunk in the quarter of an hour before, and by 20:10:51 in the Flayer Jungle two were
+    // left; run4113, 25 December 2026. A pool's size does not tell what its casts cost: what is drunk does.)
+    public const int LivesOnManaPotions = 8;
 
     // (A small pool's spares even when the bag is short of loot room: its every attack is paid in mana. Thornwyn, a Druid of 53
     // mana with the Horadric Cube, the staff and four thawing potions in their bag, had room for none, drank the belt's four in

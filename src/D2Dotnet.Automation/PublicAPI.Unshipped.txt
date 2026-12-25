@@ -803,3 +803,10 @@ D2Dotnet.Automation.Combat.Engagement.MeetsOnFoot.init -> void
 D2Dotnet.Automation.World.MonsterQueries.OfTheirLevel(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
 D2Dotnet.Automation.Combat.TrapsAhead.LayAsync(D2Dotnet.Point at, string! why, System.Func<bool>? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Combat.TrapsAhead.TrapsAhead(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Steps.Routines.StepScope! steps, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Survival.PotionDrinker.ManaDrunkLately(System.DateTime now) -> int
+D2Dotnet.Automation.Survival.PotionDrinker.ManaPaceFile.get -> string?
+D2Dotnet.Automation.Survival.PotionDrinker.ManaPaceFile.init -> void
+static readonly D2Dotnet.Automation.Survival.PotionDrinker.ManaPaceWindow -> System.TimeSpan
+D2Dotnet.Automation.Town.ProfileRestockPlan.ManaDrunkLately.get -> System.Func<int>?
+D2Dotnet.Automation.Town.ProfileRestockPlan.ManaDrunkLately.init -> void
+const D2Dotnet.Automation.Town.ProfileRestockPlan.LivesOnManaPotions = 8 -> int

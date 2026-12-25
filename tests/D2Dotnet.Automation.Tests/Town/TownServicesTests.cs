@@ -496,6 +496,14 @@ public sealed class TownServicesTests
             Assert.Equal((12, 8), (plan.SpareMana, plan.MinimumSpareMana));
 
             // Ysmira's 152 at level 42 is a small pool still; one over the limit keeps the column for having run dry, room or not.
+            // Over the limit too, a build that drank two columns of mana potions lately keeps its spares; one that did not has none.
+            foreach (var (drunk, spares) in new[] { (7, (0, 0)), (8, (4, 4)) })
+            {
+                game.Player = game.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, 250)]) };
+                IRestockPlan thirsty = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { ManaDrunkLately = () => drunk };
+                Assert.Equal(spares, (thirsty.SpareMana, thirsty.MinimumSpareMana));
+            }
+
             foreach (var (mana, spares) in new[] { (152, (12, 8)), (250, (8, 4)) })
             {
                 game.Player = game.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, mana)]) };
