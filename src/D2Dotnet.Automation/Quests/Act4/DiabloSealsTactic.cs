@@ -242,7 +242,7 @@ public sealed class DiabloSealsTactic : IBossTactic
         // 03:54:18, 25 December 2026.)
         if (_services.Acts.Mercenary is { MercenaryDead: not false } them && !_services.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0) && _services.Profile.Immunity.Mercenary && Progress.MercenaryTrips < MostMercenaryTrips
             && InTurn().FirstOrDefault(s => !Progress.Dead.Contains(s.Boss)) is { } next && ImmuneToCharacter(next.Boss))
-            them.NeededAgainstImmunes = true;
+            (them.NeededAgainstImmunes, them.NextPricedToo) = (true, Progress.Open.Count == 0);
     }
 
     // The three sides one after the other, then back to each boss a fight ended with alive, twice at most.

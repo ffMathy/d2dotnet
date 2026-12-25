@@ -84,6 +84,10 @@ public class MercenaryState
     /// </summary>
     public bool KeptForImmune { get; set; }
 
+    // Whether a boss only they can hurt is about to be begun, nothing of it done yet: once they are bought, the price of the next resurrection is gold to farm first. (Bought with
+    // the last of the gold, dead half a minute into the fight, and the Grand Vizier's life back by the time the next was paid for: run4060 04:53:04-05:02:39, 25 December 2026.)
+    internal bool NextPricedToo { get; set; }
+
     /// <summary>Their level when they were last seen alive (0: never seen); their resurrection costs by it.</summary>
     public int LastLevel { get; set; }
 }
@@ -189,7 +193,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     public void ForgetGame()
     {
         _refusedByMercenary.Clear();
-        State.KeptForImmune = false;
+        (State.KeptForImmune, State.NextPricedToo) = (false, false);
         (_enteredAt, _noneFollows, _seenThisGame) = (UtcNow, false, false);
     }
 
@@ -372,6 +376,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     {
         _funds.Bought(ForResurrection);
         _funds.Bought(ForHire);
+        if (State.NextPricedToo && _shops.Purse() < ResurrectionCostAtMost() + UpkeepKept())
+            _funds.Request(ResurrectionCostAtMost() + UpkeepKept(), "the mercenary's next resurrection");
+        State.NextPricedToo = false;
     }
 
     // Hired, looked at until 5 s into the game (true as soon as they are seen): a living one is not read at once in a new game.

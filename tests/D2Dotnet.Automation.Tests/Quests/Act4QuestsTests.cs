@@ -783,7 +783,7 @@ public sealed partial class Act4QuestsTests
         bot.Mercenary.MercenaryDead = dead;
         services.Acts.Sanctuary.MercenaryTrips = trips;
         new TerrorsEnd(services, new DiabloSealsTactic(services)).BeforeTown();
-        Assert.Equal(needed, bot.Mercenary.NeededAgainstImmunes);
+        Assert.Equal((needed, needed), (bot.Mercenary.NeededAgainstImmunes, bot.Mercenary.NextPricedToo));
     }
 
     // (Dead at Lord De Seis, whom the character kills without them, and paid for again for the Grand Vizier: run4053 02:38:44, 25 December 2026.)

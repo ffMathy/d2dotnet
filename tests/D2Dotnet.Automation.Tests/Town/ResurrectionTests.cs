@@ -202,6 +202,21 @@ public sealed class ResurrectionTests : IDisposable
         Assert.True(town.Service.WorthBringingBack(price));
     }
 
+    // (Bought with the last of the gold, dead half a minute into the fight, and the boss's life back when the next was paid for: run4060 04:53-05:02, 25 December 2026.)
+    [Theory]
+    [InlineData(true, 3_000, true)]
+    [InlineData(true, 200_000, false)] // the next is paid for
+    [InlineData(false, 3_000, false)]
+    public async Task Before_a_boss_only_they_can_hurt_the_next_resurrection_is_gold_to_farm_too(bool boss, int left, bool asked)
+    {
+        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, _folder) { Dead = true, Stash = 250_000, LeftOnceBought = left };
+        (f.Service.State.NeededAgainstImmunes, f.Service.State.NextPricedToo) = (boss, boss);
+        await f.HireAsync();
+        Assert.False(f.Service.State.MercenaryDead);
+        Assert.Equal(asked ? "the mercenary's next resurrection" : null, f.Funds.Open?.ForWhat);
+        Assert.False(f.Service.State.NextPricedToo);
+    }
+
     // (Diablo's first round alone, with 38,844 gold: run3969 00:47:00, 24 December 2026.)
     [Fact]
     public async Task Who_fell_at_once_is_brought_back_in_a_new_game()
@@ -235,15 +250,21 @@ public sealed class ResurrectionTests : IDisposable
                 BaseStats = new StatList([new Stat(StatId.Level, 55)]),
             };
             _game.Inventory = new Inventory { Gold = 2_000, StashGold = [60_000] };
-            Service = TestHost.Over(_game, services => services.AddSingleton<IGameClock>(Clock).AddSingleton<IGameInput>(this).AddSingleton<INpcDialogOpener>(this)
+            var host = TestHost.Over(_game, services => services.AddSingleton<IGameClock>(Clock).AddSingleton<IGameInput>(this).AddSingleton<INpcDialogOpener>(this)
                 .AddSingleton<IObjectUse>(this).AddSingleton<ITraveler>(this).AddSingleton<IActMap>(this).AddSingleton(new DataFolder(folder))
-                .AddSingleton<IWaypointRegistry>(new Everywhere())).GetRequiredService<MercenaryService>();
+                .AddSingleton<IWaypointRegistry>(new Everywhere()));
+            (Service, Funds) = (host.GetRequiredService<MercenaryService>(), host.GetRequiredService<D2Dotnet.Automation.Farming.FundsRequests>());
             Clock.Fake.Advance(TimeSpan.FromMinutes(5)); // (the game that long under way: a death before it was in another)
         }
 
         public FakeClock Clock { get; } = new();
 
         public MercenaryService Service { get; }
+
+        public D2Dotnet.Automation.Farming.FundsRequests Funds { get; }
+
+        /// <summary>What the stash holds once they are paid for (null: as before).</summary>
+        public int? LeftOnceBought { get; init; }
 
         public bool? Dead { init => Service.State.MercenaryDead = value; }
 
@@ -306,7 +327,11 @@ public sealed class ResurrectionTests : IDisposable
             else if (virtualKey == VirtualKeys.Down)
                 _row++;
             else if (virtualKey == VirtualKeys.Return && _talking == _reviver && _row == _resurrectRow)
+            {
+                if (LeftOnceBought is { } left)
+                    Stash = left;
                 _game.Monsters.Add(new Monster { Id = new UnitId(9), Class = MonsterId.Rogue2, Stats = new StatList([new Stat(StatId.Life, 100)]) });
+            }
         }
 
         public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default)
