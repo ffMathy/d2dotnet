@@ -203,6 +203,18 @@ public static class PutOffTheRuns
 }
 #endregion
 
+#region INeedsFromTown
+// A host with a town visit of its own: what comes next says what it needs before the visit begins.
+public static class TellTheTown
+{
+    public static void Of(IActivity next)
+    {
+        if (next is INeedsFromTown needs)
+            needs.BeforeTown();
+    }
+}
+#endregion
+
 #region ILifeExit
 // Out of the game for their life, unless it came back before the menu's Save and Exit.
 public static class LeaveForLife
