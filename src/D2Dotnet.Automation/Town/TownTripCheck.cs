@@ -125,6 +125,10 @@ public sealed partial class TownTripCheck
     // The finds the bag was laid out for.
     private readonly HashSet<UnitId> _laidOutFor = [];
 
+    // The finds potions were given up for, and the most cells of such a find: a rune, a gem, a ring, a charm of any size.
+    private readonly HashSet<UnitId> _potionsGivenFor = [];
+    private const int SmallFind = 3;
+
     // What the character carries is worth the trip; for a runeword's base, a unique or a set item, anything that makes room for it is:
     // a sale, or a treasure for the stash. (Such a find does not come again, whatever the rest brings: with their pack full of
     // treasures kept, worth nothing to a vendor, the next one was left lying.)
@@ -183,8 +187,6 @@ public sealed partial class TownTripCheck
         // stopped, run3772 10:30:24-10:31:40, 21 December 2026.)
         if (_player.Player().Area.IsTown())
             return false;
-        if (item.Quality is not (ItemQuality.Unique or ItemQuality.Set) && !item.IsQuestItem && BossLevels.Contains(_player.Player().Area))
-            return false;
         // A potion, a scroll or a small gem is never worth the half minute there and back, whatever else the character could sell: town has
         // them for next to nothing, and the next chest drops another. (Run 2716, 21:46:03: to town for an antidote.)
         // (Plain arrows and bolts too: every act's shop sells them. A stack of Bolts sent them out of the Tal Rasha's Tomb the character
@@ -203,6 +205,18 @@ public sealed partial class TownTripCheck
             if (InventoryRoom.FitsFind(_reader.ReadInventory().Items, item, valuable: true))
                 return true;
         }
+
+        // A small one in the place of potions every shop sells again: 225 gold each, for the half minute there and back. (Out of Radament's room for a
+        // Sol Rune with sixteen potions in the bag, 46 s; run4125 00:23:56, 26 December 2026. Runes, gems and charms were 15 of the trips in the logs.)
+        if (!_walk.Retreating && WayBackClosed?.Invoke() != true && width * height <= SmallFind && carried.Exists(WantedGuard.IsSparePotion) && _potionsGivenFor.Add(item.Id))
+        {
+            await _bus.InvokeAsync(new Items.MakeRoom(width, height) { SparePotionsOnly = true }, cancellationToken).ConfigureAwait(false);
+            if (InventoryRoom.FitsFind(_reader.ReadInventory().Items, item, valuable: true))
+                return true;
+        }
+
+        if (item.Quality is not (ItemQuality.Unique or ItemQuality.Set) && !item.IsQuestItem && BossLevels.Contains(_player.Player().Area))
+            return false;
 
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
         // (Not with only what the last trip left: nothing would be sold and no room made. Run 2629, farming gold, when no
@@ -325,6 +339,7 @@ public sealed partial class TownTripCheck
         _keptAtLastTrip.Clear();
         _leftFor.Clear();
         _laidOutFor.Clear();
+        _potionsGivenFor.Clear();
         _brokenSentToTown.Clear();
     }
 

@@ -435,6 +435,8 @@ when the monsters are no danger to the character.
   the bag free for loot, keys and tomes; a weaker one is sold at the next visit.
 - **Event pieces in the stash**: the Pandemonium keys, organs, essences and token, the Standard of Heroes and the like
   (quest items of no quest, by the game's tables) go to the stash at the next visit, not carried in the bag.
+- **A rune before a potion**: a small find worth taking (a rune, a gem, a ring, a charm) takes the place of healing or mana potions in a full bag,
+  which every shop sells; no trip to town is made for it.
 - **A trip to sell when it is quiet**: a find the bag has no room for is worth a trip to town, but not while a pack stands where the
   portal would be: the character kills it first, and then goes, sells and comes back through the same portal.
 - **What a quest boss dropped is fetched**: called to town the moment they fell, the character goes back for it in the same game. Radament's

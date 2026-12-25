@@ -56,8 +56,8 @@ public sealed partial class Cinematics : ICinematics
     // trail); a little over it. A cap the game cannot tell ahead.
     private static readonly TimeSpan HoldToSkip = TimeSpan.FromMilliseconds(1500);
 
-    // Between two holds. (It was 3 s: the first hold was over before the film had begun, some 4 s after the click, and the second came 3 s
-    // later; the 8 films of 25 December 2026 that a second hold skipped were over 10 s after the click.)
+    // Between two holds. (It was 3 s, and the ways into a new act took 10 s, as they do with this: no film played there, the pictures show the
+    // game's loading screen all along, which no key shortens; run4125 00:18:29-00:18:43, 26 December 2026.)
     private static readonly TimeSpan BetweenHolds = TimeSpan.FromMilliseconds(500);
 
     // How long once four holds of that did nothing. (A cap too: what such a film asks for is not known.)

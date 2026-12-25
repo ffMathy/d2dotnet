@@ -13,6 +13,9 @@ namespace D2Dotnet.Automation.Items;
 /// <example><code source="../../../docs/samples/Roles/ItemRoles.cs" region="MakeRoom"/></example>
 public sealed record MakeRoom(int Width, int Height, bool DropKept = false, bool KeepPotions = false) : ITellsPanel
 {
+    /// <summary>Nothing goes but healing and mana potions of their bag, which every shop sells: for a small find worth more than they are.</summary>
+    public bool SparePotionsOnly { get; init; }
+
     /// <inheritdoc/>
     public string Doing => "making room in the bag";
 }
@@ -28,6 +31,6 @@ public static class MakeRoomHandler
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(keeper);
-        return keeper.MakeRoomForAsync(command.Width, command.Height, command.DropKept, command.KeepPotions, cancellationToken);
+        return keeper.MakeRoomForAsync(command.Width, command.Height, command.DropKept, command.KeepPotions, command.SparePotionsOnly, cancellationToken);
     }
 }

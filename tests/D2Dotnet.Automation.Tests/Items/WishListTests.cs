@@ -128,6 +128,19 @@ public sealed class WishListTests
         Assert.False(bank.Get<WantedGuard>().MayDrop(runes.First(), forQuestItem: true));
     }
 
+    // (To town and back for a Sol Rune with sixteen potions in the bag: run4125 00:23:56, 26 December 2026.)
+    [GoldenFact]
+    public void A_small_find_takes_the_place_of_shop_potions_and_of_nothing_else()
+    {
+        var runes = Enumerable.Range(0, 38).Select(i => Runes(ItemId.TirRune)[0] with { Id = new UnitId(100 + (uint)i), Position = new Point(i % 10, i / 10) });
+        var junk = Of("rin", 50) with { Location = ItemLocation.Inventory, Position = new Point(8, 3) };
+        var potion = Of("hp4", 51) with { Location = ItemLocation.Inventory, Position = new Point(9, 3) };
+        var with = new Bank([.. runes, junk, potion]);
+        Assert.Equal(potion.Id, with.Get<InventoryKeeper>().GivenUp(1, 1, false, false, sparePotionsOnly: true)?.Id);
+        var without = new Bank([.. runes, junk, Of("rvs", 51) with { Location = ItemLocation.Inventory, Position = new Point(9, 3) }]);
+        Assert.Null(without.Get<InventoryKeeper>().GivenUp(1, 1, false, false, sparePotionsOnly: true));
+    }
+
     [GoldenFact]
     public void Nothing_is_given_up_for_room_that_moving_things_makes()
     {

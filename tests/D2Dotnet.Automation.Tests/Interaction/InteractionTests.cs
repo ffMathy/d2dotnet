@@ -285,6 +285,22 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
+    public async Task A_small_find_takes_a_potion_s_place_instead_of_a_trip()
+    {
+        var f = new Fixture();
+        f.Portals.Back = true;
+        List<Item> bag = [.. Fill([(9, 3)]), Carried(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, 9, 3)];
+        f.Scene.Inventory = new Inventory { Items = bag };
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Of(command =>
+        {
+            Assert.True(Assert.IsType<MakeRoom>(command).SparePotionsOnly);
+            f.Scene.Inventory = new Inventory { Items = [.. bag.Where(i => !i.IsHealingPotion)] };
+        }), f.Clock, f.TripLines);
+        Assert.True(await trips.NoRoomForAsync(Ground(ItemId.SolRune, "rune", 1, 1)));
+        Assert.Empty(f.Portals.Calls);
+    }
+
+    [Fact]
     public async Task Out_of_a_boss_s_level_only_a_unique_or_set_item_is_worth_a_selling_trip()
     {
         var f = new Fixture();

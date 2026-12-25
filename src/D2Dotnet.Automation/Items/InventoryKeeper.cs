@@ -191,13 +191,14 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
     /// <param name="height">The item's height, in cells.</param>
     /// <param name="dropKept">Kept items may go too (for a quest item).</param>
     /// <param name="keepPotions">No potion goes.</param>
+    /// <param name="sparePotionsOnly">Nothing goes but healing and mana potions.</param>
     /// <param name="cancellationToken">Stops the waits.</param>
-    internal async Task MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, CancellationToken cancellationToken = default)
+    internal async Task MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, bool sparePotionsOnly = false, CancellationToken cancellationToken = default)
     {
         if (InventoryRoom.Fits(_reader.ReadInventory().Items, width, height))
             return;
         using (Steps.Task($"making room for a {width}x{height} find"))
-            await MakingRoom(width, height, dropKept, keepPotions, cancellationToken).ConfigureAwait(false);
+            await MakingRoom(width, height, dropKept, keepPotions, sparePotionsOnly, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Lays the bag out anew where that alone makes the room; null: room is made by giving things up only.</summary>
@@ -212,7 +213,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
     public IActivityReporter? Reporter { get; init; }
 
     // The task "making room for a find", a step for each item dropped.
-    private async Task MakingRoom(int width, int height, bool dropKept, bool keepPotions,
+    private async Task MakingRoom(int width, int height, bool dropKept, bool keepPotions, bool sparePotionsOnly,
         CancellationToken cancellationToken)
     {
         if (LaidOutFits(_reader.ReadInventory().Items, width, height))
@@ -227,7 +228,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
             var inventory = _reader.ReadInventory();
             if (InventoryRoom.Fits(inventory.Items, width, height))
                 return;
-            var drop = GivenUpFor(width, height, dropKept, keepPotions);
+            var drop = GivenUp(width, height, dropKept, keepPotions, sparePotionsOnly);
             if (drop is null || !_guard.MayDrop(drop, dropKept))
                 return;
             await Steps.MarkAsync($"dropping the {WantedGuard.NameOf(drop)}", cancellationToken).ConfigureAwait(false);
@@ -253,7 +254,10 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
     /// <param name="dropKept">Kept items may go too (for a quest item).</param>
     /// <param name="keepPotions">No potion goes.</param>
     /// <returns>The item, or null when it fits already, moving things makes the room, or no place is free of items that never go.</returns>
-    public Item? GivenUpFor(int width, int height, bool dropKept = false, bool keepPotions = false)
+    public Item? GivenUpFor(int width, int height, bool dropKept = false, bool keepPotions = false) =>
+        GivenUp(width, height, dropKept, keepPotions, sparePotionsOnly: false);
+
+    internal Item? GivenUp(int width, int height, bool dropKept, bool keepPotions, bool sparePotionsOnly)
     {
         var inventory = _reader.ReadInventory();
         if (InventoryRoom.Fits(inventory.Items, width, height) || LaidOutFits(inventory.Items, width, height))
@@ -268,7 +272,8 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
         // items never.)
         // (Nothing on the wish list goes, but spare potions, and to a quest item what else a shop sells again: WantedGuard.GivesWay.)
         double? Cost(Item i) =>
-            _guard.Wishes.For(i) is not null && !(dropKept && WantedGuard.YieldsToQuestItem(i)) && !WantedGuard.IsSparePotion(i) ? null
+            sparePotionsOnly && !WantedGuard.IsSparePotion(i) ? null
+            : _guard.Wishes.For(i) is not null && !(dropKept && WantedGuard.YieldsToQuestItem(i)) && !WantedGuard.IsSparePotion(i) ? null
             : i.IsQuestItem || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
             // (A unique or set item gives way to a quest item alone, dearer than anything else that may go, a charm worn in the bag
             // dearest: with the cube, the tomes, Mephisto's Soulstone, their charms and a Set Kite Shield the full stash would not

@@ -834,3 +834,5 @@ D2Dotnet.Automation.Combat.WallThePack.WallThePack(D2Dotnet.Automation.World.Mon
 D2Dotnet.Automation.Items.WantedGuard.ForgetGame() -> void
 D2Dotnet.Automation.Town.TownVisitEnds.Guard.get -> D2Dotnet.Automation.Items.WantedGuard?
 D2Dotnet.Automation.Town.TownVisitEnds.Guard.init -> void
+D2Dotnet.Automation.Items.MakeRoom.SparePotionsOnly.get -> bool
+D2Dotnet.Automation.Items.MakeRoom.SparePotionsOnly.init -> void
