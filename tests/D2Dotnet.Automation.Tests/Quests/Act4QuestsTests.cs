@@ -520,6 +520,38 @@ public sealed partial class Act4QuestsTests
         Assert.Equal(1, services.Acts.Sanctuary.MercenaryTrips);
     }
 
+    // (Gone back to alone at once, sixteen guards about: out of the game at 38 % life, run4057 03:53:19-03:53:31, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(0, true)]
+    [InlineData(2, false)] // (no trip left, and no life off the boss: on to the other seals)
+    public async Task A_boss_whose_fight_ends_with_the_mercenary_dead_is_not_fought_again_alone(int trips, bool toTown)
+    {
+        var (bot, _, _) = World();
+        bot.Database = GoldenGame.Install!.Data;
+        bot.On = Difficulty.Nightmare;
+        bot.FireHurtsUpTo = 99;
+        var services = bot.Services(new ListLogger());
+        SealsWorld(bot);
+        bot.Profile = Profiles.FireSorceress;
+        bot.Undying.Add(new UnitId(98)); // (the Grand Vizier)
+        bot.Put("Monsters", bot.ReadMonsters().Append(Unit(MonsterId.Guard, bot.Player().Position, MonsterType.Normal, id: 7)).ToList());
+        services.Acts.Sanctuary.MercenaryTrips = trips;
+        services.Acts.Sanctuary.LifeCounted[38] = 1;
+        bot.OnFightBoss = _ =>
+        {
+            bot.Put("Monsters", bot.ReadMonsters().Where(m => !m.IsMercenary).ToList());
+            bot.Mercenary.MercenaryDead = true;
+        };
+
+        var ended = await Record.ExceptionAsync(async () => await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        var fights = bot.Calls.Where(c => c.StartsWith("FightBoss", StringComparison.Ordinal)).ToList();
+        Assert.Equal("FightBoss the Grand Vizier of Chaos", fights[0]);
+        if (toTown)
+            Assert.IsType<NeedTownException>(ended);
+        Assert.True(toTown ? fights.Count == 1 : fights[1] != fights[0], string.Join(", ", fights));
+    }
+
     // (Dead at the first spot, and the next was walked to and watched for 5 s: run3880 22:37:38, 22 December 2026.)
     [Fact]
     public async Task A_seal_boss_gone_back_to_and_killed_is_not_looked_for_at_the_next_spot()
@@ -650,10 +682,11 @@ public sealed partial class Act4QuestsTests
     // (Out to the Sanctuary and home again for them, 40 s at each new game: run4056 03:36:57-03:37:44, 25 December 2026.)
     [GoldenTheory]
     [InlineData(true, 0, 99, true)]
+    [InlineData(null, 0, 99, true)] // not known yet as a run starts
     [InlineData(false, 0, 99, false)] // alive
     [InlineData(true, 2, 99, false)] // fetched twice already
     [InlineData(true, 0, 1000, false)] // the character's own fire hurts them all
-    public void The_town_visit_before_Diablo_is_told_of_the_mercenary_the_Grand_Vizier_needs(bool dead, int trips, int fireHurtsUpTo, bool needed)
+    public void The_town_visit_before_Diablo_is_told_of_the_mercenary_the_Grand_Vizier_needs(bool? dead, int trips, int fireHurtsUpTo, bool needed)
     {
         var (bot, _, _) = World();
         bot.Database = GoldenGame.Install!.Data;

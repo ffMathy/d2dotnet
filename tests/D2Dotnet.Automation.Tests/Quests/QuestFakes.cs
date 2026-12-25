@@ -111,6 +111,9 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
 
     public Action<int>? OnFight { get; set; }
 
+    /// <summary>What happens as a boss is fought, by its name.</summary>
+    public Action<string>? OnFightBoss { get; set; }
+
     public Action<ObjectId>? OnUse { get; set; }
 
     public Action? OnGoTo { get; set; }
@@ -262,6 +265,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     public bool FightBoss(Func<Monster, bool> isBoss, string name)
     {
         Calls.Add($"FightBoss {name}");
+        OnFightBoss?.Invoke(name);
         if (!ReadMonsters().Any(isBoss) || ReadMonsters().Any(m => isBoss(m) && Undying.Contains(m.Id)))
             return false;
         Put("Corpses", Game.Snapshot.Corpses.Concat(ReadMonsters().Where(m => isBoss(m) && !Vanishing.Contains(m.Id)).Select(m => m with { Mode = 12 })).ToList()); // (12: lying dead)

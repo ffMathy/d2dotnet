@@ -238,7 +238,9 @@ public sealed class DiabloSealsTactic : IBossTactic
     // for them at 03:37:40; run4056, 25 December 2026.)
     internal void BeforeTown()
     {
-        if (_services.Acts.Mercenary is { MercenaryDead: true } them && _services.Profile.Immunity.Mercenary && Progress.MercenaryTrips < MostMercenaryTrips
+        // (Not known to be dead yet as a run starts, before the town has looked: "stays dead for now" once more, and the gold farmed for potions alone; run4058
+        // 03:54:18, 25 December 2026.)
+        if (_services.Acts.Mercenary is { MercenaryDead: not false } them && !_services.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0) && _services.Profile.Immunity.Mercenary && Progress.MercenaryTrips < MostMercenaryTrips
             && InTurn().FirstOrDefault(s => !Progress.Dead.Contains(s.Boss)) is { } next && ImmuneToCharacter(next.Boss))
             them.NeededAgainstImmunes = true;
     }
@@ -395,6 +397,10 @@ public sealed class DiabloSealsTactic : IBossTactic
         await MercenaryForAsync(side, cancellationToken).ConfigureAwait(false);
         await bot.ManaUpForAsync(side.Name, cancellationToken).ConfigureAwait(false);
     }
+
+    // Only the mercenary can hurt the side's boss, and none is alive beside the character.
+    private bool AloneAgainst(Side side) =>
+        _services.Profile.Immunity.Mercenary && ImmuneToCharacter(side.Boss) && !_services.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0);
 
     // To town for the mercenary when only they can hurt the side's boss and they are dead or gone.
     private async Task MercenaryForAsync(Side side, CancellationToken cancellationToken)
@@ -556,7 +562,7 @@ public sealed class DiabloSealsTactic : IBossTactic
             if (lookedFor is null)
                 continue;
             NoteTheDead();
-            if (Progress.Dead.Contains(lookedFor.Boss))
+            if (Progress.Dead.Contains(lookedFor.Boss) || (Progress.Alive.Contains(lookedFor.Boss) && AloneAgainst(lookedFor)))
                 return;
         }
     }
@@ -667,6 +673,14 @@ public sealed class DiabloSealsTactic : IBossTactic
             if (!killed)
             {
                 Log($"{Titled(name)} is not dead yet.");
+                // (Not at them again alone: the mercenary dead with 72 % of the Grand Vizier's life left, the character went back to it at once, led its sixteen guards
+                // about for 12 s and was out of the game at 38 % life, the boss's lost life with it; run4057 03:53:19-03:53:31, 25 December 2026.)
+                if (Sides.FirstOrDefault(s => s.Boss == boss.SuperUniqueId) is { } side)
+                {
+                    CountAnew(side);
+                    await MercenaryForAsync(side, cancellationToken).ConfigureAwait(false);
+                }
+
                 return;
             }
 
