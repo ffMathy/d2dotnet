@@ -1,0 +1,84 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Steps.Routines;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>The build's stun for a crowd (<see cref="CharacterProfile.CrowdStun"/>) cast at those at arm's length once they hem the character in.</summary>
+// (Kessra's five traps stood and nine monsters hit them at arm's length while the character waited 3.3 s for a trap to run out: 100 % of
+// their life and two rejuvenation potions gone in 4 s, out of the game; run4099 16:00:04-16:00:08, 25 December 2026. "If you are
+// overwhelmed by the sheer amount of enemies": Mind Blast; maxroll.gg/d2/guides/lightning-sentry-assassin, read that day.)
+public sealed class StunTheCrowd : IFightTactic
+{
+    private readonly MonsterQueries _monsters;
+    private readonly SkillMana _mana;
+    private readonly SkillCast _cast;
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly TimeProvider _time;
+    private readonly StepScope _steps;
+    private readonly ILogger _logger;
+    private DateTimeOffset _last;
+
+    /// <summary>How near a monster counts, and how many of them, not stunned yet, hem the character in: a champion counts for two.</summary>
+    // (Two champion Abyss Knights at 3 and 4 took 48 % of Kessra's life in 2 s: run4099 16:01:43, 25 December 2026.)
+    public const int Close = 5, Crowd = 3;
+
+    /// <summary>
+    /// The least time between two casts: a cap for a crowd that takes no stun, the 2 s the stun lasts at its first level (Mind Blast's,
+    /// Fextralife); one that ran out is seen in the monsters' states.
+    /// </summary>
+    public static readonly TimeSpan Every = TimeSpan.FromSeconds(2);
+
+    // How near one another those are that one cast is counted to stun.
+    private const int Together = 4;
+
+    /// <summary>Stuns through <paramref name="cast"/>.</summary>
+    /// <param name="monsters">The enemies near the character.</param>
+    /// <param name="mana">Whether the mana is there.</param>
+    /// <param name="cast">The cast.</param>
+    /// <param name="profiles">Which stun, and from which level.</param>
+    /// <param name="clock">The time of the last cast.</param>
+    /// <param name="steps">The step told.</param>
+    /// <param name="logger">The log lines.</param>
+    public StunTheCrowd(MonsterQueries monsters, SkillMana mana, SkillCast cast, ICharacterProfileProvider profiles, IGameClock clock, StepScope steps, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(cast);
+        ArgumentNullException.ThrowIfNull(profiles);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(steps);
+        (_monsters, _mana, _cast, _profiles, _time, _steps) = (monsters, mana, cast, profiles, clock.Time, steps);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    // (After a hop right out of the crowd, 550, for those that can.)
+    public int Order => 555;
+
+    /// <inheritdoc/>
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var player = context.Player;
+        if (_profiles.For(player).CrowdStun is not { } stun || player.Level < stun.From || _time.GetUtcNow() - _last < Every
+            // (Act bosses and named monsters are not counted: a stun does not hold them.)
+            || _monsters.Enemies(player.Position, Close).Where(m => m.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
+                && !DefaultSurvivalPolicy.ActBosses.Contains(m.Class) && !m.States.Contains(stun.State)).ToList() is var crowd
+            && crowd.Sum(m => m.Type == MonsterType.Champion ? 2 : 1) < Crowd
+            || !_mana.CanCast(player, stun.Skill) || !_cast.CanSelect(player, stun.Skill))
+            return TacticResult.Pass;
+        var at = crowd.MaxBy(m => crowd.Count(o => o.Position.DistanceTo(m.Position) <= Together))!;
+        var name = SkillWords.Of(stun.Skill);
+        await _steps.MarkAsync($"stunning the {crowd.Count} round them with {name}", cancellationToken).ConfigureAwait(false);
+        if (!await _cast.AtUnitAsync(player, at, stun.Skill, "StunTheCrowd", cancellationToken).ConfigureAwait(false))
+            return TacticResult.Pass;
+        _last = _time.GetUtcNow();
+        CombatLog.Line(_logger, $"{name} cast at {at.Class}: {crowd.Count} not stunned within {Close} of them (life {player.LifePercent}%).");
+        return TacticResult.Handled;
+    }
+}

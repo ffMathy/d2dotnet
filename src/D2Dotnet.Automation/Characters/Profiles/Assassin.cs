@@ -52,6 +52,7 @@ public static partial class Profiles
         ],
         // Burst of Speed (the character runs and strikes faster) from their first point in it, at 6, and after the respec.
         Buffs = [new BuffSpec(SkillId.BurstOfSpeed, StateId.Quickness)],
+        CrowdStun = new BuffSpec(SkillId.MindBlast, StateId.Stunned),
         Plan = new BuildPlan(
             // Energy to 35 with the points of levels 2 and 3 (Fire Blast's mana); Strength as the gear asks (20 is their start),
             // to 25 with those of 11, to 43 from 22 (the guide's 18 over 22 to 25, the other 2 Vitality) and to 48 from 26

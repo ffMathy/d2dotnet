@@ -175,6 +175,8 @@ when the monsters are no danger to the character.
   One that nothing hurts, close to a character who teleports, is hopped past to a clear shot.
 - **A boss nearly dead is finished**: when the next two seconds of casts kill a boss and the mana is there for them, a healthy character stands and casts
   rather than step away.
+- **Stunning a crowd**: with three or more monsters at arm's length (a champion counts for two), a trap Assassin casts Mind Blast at them, and again once the stun runs
+  out; named monsters and bosses are not held by it and do not count.
 - **Out of a boss's reach while the traps shoot**: with all their traps standing round a boss that runs slower than they do, a trapper keeps
   walking out of its reach, and comes back to a stand only to lay the next trap. A trap with a wall between it and the monster
   does not count: another is laid in its place.

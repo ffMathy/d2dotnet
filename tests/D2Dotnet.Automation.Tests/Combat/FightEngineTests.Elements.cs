@@ -133,6 +133,34 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Unique, MonsterId.Zombie));
     }
 
+    [Theory]
+    [InlineData(CharacterClass.Assassin, SkillId.MindBlast)]
+    [InlineData(CharacterClass.Barbarian, SkillId.WarCry)]
+    public async Task A_crowd_at_arms_length_is_stunned_once_and_again_only_as_the_stun_runs_out(CharacterClass characterClass, SkillId skill)
+    {
+        async Task<TacticResult> Fight(int about, MonsterType type = MonsterType.Normal, params StateId[] on)
+        {
+            var f = new Fixture();
+            f.Roles.Character = With(f, (skill, 1)) with { Class = characterClass };
+            var profile = Profiles.Generic(characterClass) with { CrowdStun = new BuffSpec(skill, StateId.Stunned) };
+            var at = f.Roles.Character.Position;
+            for (var i = 0; i < about; i++)
+                f.World.Monsters.Add(Foe((uint)i + 1, new Point(at.X + 2, at.Y + i - 1), type: type) with { States = on });
+            var tactic = new StunTheCrowd(f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+                new CharacterProfileProvider([profile]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
+            var context = f.Context(f.World.Monsters[0]);
+            var first = await tactic.TryAsync(context);
+            Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
+            return first;
+        }
+
+        Assert.Equal(TacticResult.Handled, await Fight(3));
+        Assert.Equal(TacticResult.Pass, await Fight(2));
+        Assert.Equal(TacticResult.Handled, await Fight(2, MonsterType.Champion));
+        Assert.Equal(TacticResult.Pass, await Fight(3, on: StateId.Stunned));
+        Assert.Equal(TacticResult.Pass, await Fight(3, MonsterType.Unique));
+    }
+
     // ---- Static Field ----
 
     [GoldenFact]

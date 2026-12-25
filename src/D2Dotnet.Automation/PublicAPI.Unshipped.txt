@@ -774,3 +774,12 @@ D2Dotnet.Automation.World.MonsterQueries.IsSlower(D2Dotnet.Game.Monster! boss, D
 D2Dotnet.Automation.Combat.TrapsAtWork.Grid.get -> D2Dotnet.Automation.World.IPlayerGrid?
 D2Dotnet.Automation.Combat.TrapsAtWork.Grid.init -> void
 const D2Dotnet.Automation.Town.ProfileRestockPlan.ThawingColumnBelow = 50 -> int
+D2Dotnet.Automation.Characters.CharacterProfile.CrowdStun.get -> D2Dotnet.Automation.Characters.BuffSpec?
+D2Dotnet.Automation.Characters.CharacterProfile.CrowdStun.init -> void
+D2Dotnet.Automation.Combat.StunTheCrowd
+D2Dotnet.Automation.Combat.StunTheCrowd.StunTheCrowd(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Routines.StepScope! steps, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.StunTheCrowd.Order.get -> int
+D2Dotnet.Automation.Combat.StunTheCrowd.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+const D2Dotnet.Automation.Combat.StunTheCrowd.Close = 5 -> int
+const D2Dotnet.Automation.Combat.StunTheCrowd.Crowd = 3 -> int
+static readonly D2Dotnet.Automation.Combat.StunTheCrowd.Every -> System.TimeSpan
