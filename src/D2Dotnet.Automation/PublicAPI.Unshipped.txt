@@ -731,3 +731,6 @@ D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HurtBossWaits(System.Date
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HurtSeenAt.get -> System.DateTime?
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HurtSeenAt.set -> void
 static readonly D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.LifeKeptFor -> System.TimeSpan
+const D2Dotnet.Automation.Combat.CurseEvasion.Beside = 8 -> int
+const D2Dotnet.Automation.Combat.CurseEvasion.Caught = 2 -> int
+const D2Dotnet.Automation.Combat.CurseEvasion.Most = 3 -> int

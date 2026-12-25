@@ -242,7 +242,7 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
-    public async Task Cursed_in_a_crowd_the_character_hops_clear_of_them_all_once_a_curse()
+    public async Task Cursed_in_a_crowd_the_character_hops_clear_of_them_all_and_again_only_when_caught()
     {
         var f = new Fixture();
         f.Roles.Character = f.Roles.Character with { States = [StateId.LowerResist] };
@@ -258,10 +258,19 @@ public sealed partial class FightEngineTests
         Assert.All(f.World.Monsters, m => Assert.True(to.Point.DistanceTo(m.Position) >= OutOfThePack.Clear));
         Assert.InRange(to.Point.DistanceTo(Here), 10, OutOfThePack.Reach);
         Assert.True(to.Quick && to.Fleeing);
-        Assert.Contains(f.CurseLines.Lines, l => l.StartsWith("Cursed (LowerResist) with 3 monsters within 14: hopped out of them once", StringComparison.Ordinal));
+        Assert.Contains(f.CurseLines.Lines, l => l.StartsWith("Cursed (LowerResist) with 3 monsters within 14: hopped out of them, 1 of 3 times this curse", StringComparison.Ordinal));
         // They come after them, in the next fight too: the character shoots.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(10));
+        var beside = f.World.Monsters.ToList();
+        f.World.Monsters.Clear();
+        f.World.Monsters.AddRange([Foe(1, new Point(110, 100)), Foe(2, new Point(111, 102)), Foe(3, new Point(105, 98))]);
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[1])));
+        // Two and more right beside them, the curse still on: off again, three hops a curse at the most. (run4064 05:54:32, 25 December 2026.)
+        f.World.Monsters.Clear();
+        f.World.Monsters.AddRange(beside);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
         // Off them, and cursed again: another hop. So too when the character was not seen free of it between two fights.
         f.Roles.Character = f.Roles.Character with { States = [] };
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[0])));

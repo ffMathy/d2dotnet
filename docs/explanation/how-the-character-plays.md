@@ -335,7 +335,8 @@ when the monsters are no danger to the character.
   and before the first fight, until the stash holds the price of the next resurrection too.
   Monsters by a seal that the character cannot hurt are led off by one who can hop; the mercenary fights them only for one who cannot, and at most three.
 - **No hop back in while cursed**: with Decrepify, Amplify Damage or Lower Resist on them, the character hops to where one can be shot only when nothing
-  reaches the landing before the shot and the hop away are over.
+  reaches the landing before the shot and the hop away are over. Out of a crowd that cursed them the character hops once, and up to twice more while the curse lasts
+  when two or more monsters have caught up with them.
 - **A Meteor over those in front**: a monster that curses, heals or raises others, or one behind a monster fire does not hurt, gets a Meteor when
   it stands still, as a ball bursts on the first it meets.
 - **Never a last hop into a pack behind a wall**: where the trip ends among monsters no shot reaches yet, the character first hops to a spot

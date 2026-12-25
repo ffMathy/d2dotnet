@@ -21,8 +21,8 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// Cursed with one that multiplies what the character takes, three or more monsters on their way to them: one hop right out of them, to
-/// a landing clear of them all. Once a curse; but for that the fight goes on: what cursed them dies by their attacks, not by
-/// waiting.
+/// a landing clear of them all. Once a curse, and again only when two or more have come right up to them, <see cref="Most"/> hops a curse in all; but for that
+/// the fight goes on: what cursed them dies by their attacks, not by waiting.
 /// </summary>
 public sealed class CurseEvasion : IFightTactic
 {
@@ -33,6 +33,14 @@ public sealed class CurseEvasion : IFightTactic
 
     /// <summary>How many monsters, and how near, the character hops away from while cursed.</summary>
     public const int Crowd = 3, Near = 14;
+
+    // (Hopped clear of four Doom Knights by Lord De Seis, 20 from the nearest, and two seconds later three of them were beside the character, the curse still on and its hop
+    // spent: 85 % to 22 % of their life in 2 s, and out of the game; run4064 05:54:29-05:54:32, 25 December 2026.)
+    /// <summary>How many hops one curse is worth; those after the first only with <see cref="Caught"/> monsters within <see cref="Beside"/>.</summary>
+    public const int Most = 3;
+
+    /// <summary>How many monsters, and how near, have caught up with the character after a hop.</summary>
+    public const int Caught = 2, Beside = 8;
 
     // Not seen cursed for this long (no fight meanwhile), the next time the character is it is another curse.
     private static readonly TimeSpan AnotherCurse = TimeSpan.FromSeconds(15);
@@ -47,9 +55,9 @@ public sealed class CurseEvasion : IFightTactic
     private readonly TeleportPlanner? _casts;
     private readonly WalkedGround? _walked;
 
-    // When the character was last seen cursed, and whether the character hopped for that curse.
+    // When the character was last seen cursed, and how often the character hopped for that curse.
     private DateTime _seen = DateTime.MinValue;
-    private bool _hopped;
+    private int _hops;
 
     /// <summary>Teleports once away from a crowd while a dangerous curse is on them.</summary>
     /// <param name="monsters">The enemies near them.</param>
@@ -90,15 +98,16 @@ public sealed class CurseEvasion : IFightTactic
         var curses = player.States.Where(DefaultSurvivalPolicy.DangerousCurses.Contains).ToList();
         if (curses.Count == 0 || player.Area == Town)
         {
-            _hopped = false;
+            _hops = 0;
             return TacticResult.Pass;
         }
 
         var now = Now();
         if (now - _seen > AnotherCurse)
-            _hopped = false;
+            _hops = 0;
         _seen = now;
-        if (_hopped || _monsters.Enemies(player.Position, Near).Count() is var close && close < Crowd
+        var (many, within) = _hops == 0 ? (Crowd, Near) : (Caught, Beside);
+        if (_hops >= Most || _monsters.Enemies(player.Position, within).Count() is var close && close < many
             || !_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)))
             return TacticResult.Pass;
         var fire = _hazards.GroundFire();
@@ -106,12 +115,12 @@ public sealed class CurseEvasion : IFightTactic
         if (OutOfThePack.LandingAhead(context.Grid, player, ring, _monsters, p => _casts?.Reaches(player.Position, p) != false && !HazardService.InFire(p, fire),
                 _walked is null ? null : p => _walked.Since(player.Area, p), reach: context.Reach) is not { } to)
             return TacticResult.Pass;
-        _hopped = true;
+        _hops++;
         session.CurseHops++;
         await Steps.MarkAsync($"teleporting out of {close} monsters round them while cursed", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
-        CombatLog.Line(_logger, $"Cursed ({string.Join(", ", curses)}) with {close} monsters within {Near}: hopped out of them once, to {to}, {ring.Min(m => m.Position.DistanceTo(to)):0} from the nearest.");
+        CombatLog.Line(_logger, $"Cursed ({string.Join(", ", curses)}) with {close} monsters within {within}: hopped out of them, {_hops} of {Most} times this curse, to {to}, {ring.Min(m => m.Position.DistanceTo(to)):0} from the nearest.");
         return TacticResult.Handled;
     }
 }
