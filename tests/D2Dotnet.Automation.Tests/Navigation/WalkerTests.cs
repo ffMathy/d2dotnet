@@ -452,6 +452,27 @@ public sealed class WalkerTests
     }
 
     [Fact]
+    public void Moves_back_from_an_errand_are_no_moves_to_and_fro()
+    {
+        var walk = new ToAndFro();
+        var (one, chest) = (new Point(100, 100), new Point(110, 100));
+        for (var i = 0; i < 12; i++)
+        {
+            Assert.False(walk.Moved(one));
+            walk.Errand(one, chest);
+            Assert.False(walk.Moved(chest));
+        }
+
+        // (An errand on the spot, a gold pile underfoot, changes nothing.)
+        var still = new ToAndFro();
+        Assert.Contains(true, Enumerable.Range(0, 6).Select(i =>
+        {
+            still.Errand(one, one with { X = one.X + 1 });
+            return still.Moved(i % 2 == 0 ? one : chest);
+        }).ToList());
+    }
+
+    [Fact]
     public async Task Without_Teleport_a_walk_to_and_fro_is_ended_in_a_few_moves()
     {
         MoveWorld? world = null;

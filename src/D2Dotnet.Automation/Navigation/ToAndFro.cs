@@ -24,6 +24,20 @@ internal sealed class ToAndFro
     /// <summary>"To and fro between ... and ...".</summary>
     public override string ToString() => $"To and fro between {Between.One} and {Between.Other}";
 
+    /// <summary>
+    /// An errand on the way (a chest, an item, a fight) took them from <paramref name="from"/> to <paramref name="to"/>: the moves before it say
+    /// nothing of those after it, which lead over the same ground again.
+    /// </summary>
+    // (Four chests round one spot of the Jail were four moves back to it: to town by portal and on by waypoint, a minute, with the way open;
+    // run4109 18:20:38-18:21:37, 25 December 2026.)
+    public void Errand(Point from, Point to)
+    {
+        if (from.DistanceTo(to) <= SameSpot)
+            return;
+        _ends.Clear();
+        _again = 0;
+    }
+
     /// <summary>A move that ended at <paramref name="at"/>; true when it is one too many to and fro (then looked at anew).</summary>
     public bool Moved(Point at)
     {

@@ -398,8 +398,10 @@ public sealed partial class Walker : IWalker
                 if (fight && (!TeleportTravel(Player()) || Engagement is { Purpose: FieldPurpose.Prizes }))
                 {
                     using var aside = hopper?.Aside("pick-ups, chests and fights on the way");
+                    var before = Player().Position;
                     // (Their marks are the walk's: the tree shows the errand under the walk.)
                     await _interjections.RunAsync(new InterjectionContext(this, session, () => _walkState.Travelling && TeleportTravel(Player())), cancellationToken).ConfigureAwait(false);
+                    session.ToAndFro.Errand(before, Player().Position);
                 }
 
                 hopper?.NotePart("looking round");
