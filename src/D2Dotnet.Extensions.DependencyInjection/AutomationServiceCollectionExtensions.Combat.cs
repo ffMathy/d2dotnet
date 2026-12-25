@@ -95,7 +95,11 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IThreatAssessment>(sp => new ThreatAssessment(sp.Get<GameDatabase>(), sp.Get<MonsterStrength>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>(),
             sp.Get<ICharacterProfileProvider>(), HealingOf(sp), sp.Get<ThreatOptions>())
             { Measured = sp.Get<FoughtPlaces>().Measured, StrikeShare = sp.Get<StrikeShares>().Of });
-        services.TryAddSingleton(sp => new Engagement(sp.Get<IThreatAssessment>(), sp.Get<MonsterQueries>(), sp.Get<FieldMode>(), sp.Get<IWalkState>()));
+        services.TryAddSingleton(sp => new Engagement(sp.Get<IThreatAssessment>(), sp.Get<MonsterQueries>(), sp.Get<FieldMode>(), sp.Get<IWalkState>())
+        {
+            MeetsOnFoot = (me, monster) => !sp.Get<IMovement>().Can(MobilityKind.Blink, new MoveContext(me))
+                && (sp.Get<IPlayerGrid>().KnownGrid is not { } grid || grid.IsLineClear(me.Position, monster.Position, RangedPositioning.MissileHalfWidth)),
+        });
         // The fire on the ground and the lightning; where the character stands for a clear shot.
         services.TryAddSingleton(sp => new HazardService(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMovement>(),
             sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<HazardService>(), sp.Get<ICharacterProfileProvider>())

@@ -99,6 +99,25 @@ public class EngagementTests
         Assert.Equal(ThreatGrade.Harmless, engagement.Landing(ThreatAssessmentTests.Sorceress12(AreaId.TowerCellarLevel3), [new Point(150, 100)], pack, ends: false).Grade);
     }
 
+    // On the way to something: a pack of the character's own level is fought by one on foot, not by one who hops past it, nor a pack far below
+    // them, nor one or two alone.
+    [GoldenTheory]
+    [InlineData(51, 3, true, true)]
+    [InlineData(51, 3, false, false)]
+    [InlineData(51, 2, true, false)]
+    [InlineData(80, 9, true, false)]
+    public void A_pack_of_their_level_is_not_run_through_on_foot(int level, int count, bool onFoot, bool fought)
+    {
+        var nav = new NavWorld(() => null);
+        var queries = new MonsterQueries(nav.Reader, GoldenGame.Install!.Data, new ThreatAssessmentTests.Acts(Difficulty.Nightmare), new Lazy<IHurtCheck>(() => throw new NotSupportedException()));
+        var engagement = new Engagement(new Says(() => ThreatGrade.Harmless), queries, _field, _walk) { MeetsOnFoot = (_, _) => onFoot };
+        var character = ThreatAssessmentTests.Barbarian65(AreaId.AncientsWay) with { Position = Here, Stats = ThreatAssessmentTests.Stats((StatId.Level, level), (StatId.Life, 900), (StatId.MaxLife, 900)) };
+        for (var i = 0; i < count; i++)
+            nav.Monsters.Add(ThreatAssessmentTests.One((uint)i + 1, MonsterId.DarkLancer2, new Point(Here.X + 8, Here.Y + i)) with { Stats = ThreatAssessmentTests.Stats((StatId.Life, 100)) });
+        _walk.Travelling = true;
+        Assert.Equal(fought, engagement.Choice(character, 18)(nav.Monsters[0]));
+    }
+
     // (The Storm Casters about the Grand Vizier of Chaos carry their fire enchantment, and were left alone as immune; run3871, 20:46:41.)
     [GoldenFact]
     public void An_enchantment_adds_to_its_uniques_resistance_not_to_the_minions_that_carry_it()

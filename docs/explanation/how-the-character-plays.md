@@ -92,6 +92,8 @@ is held against what it really took on their last tries there. A place is shut o
 What is foreseen never makes them leave or turn back: not a lightning-enchanted monster judged deadly to fight, not a way
 into an area still guarded after the character fought at it. The character leaves on what is really taken from them, when their potions cannot
 keep up with it.
+A character on foot does not run through a pack of their own level or higher: three or more with clear ground between are fought where they are met,
+since they would follow into the next pack. Weaker ones are passed by, as is any pack by a character who teleports.
 Monsters immune to all their skills get a Lower Resist first where their build carries one (a Sorceress, from Nightmare and
 level 30, from a wand on their weapon swap: it breaks an immunity just over 100). A build with a point in a skill of another
 element kept for them (a fire Druid's Arctic Blast, held on them as a stream) fights them with that. The rest are left to their mercenary: the character comes up near enough for them to fight them (they

@@ -236,6 +236,16 @@ public sealed class MonsterQueries
         return MonsterExperience.Worth(monster.Type, _data.Monsters.Find(monster.Class) is null ? level : _experience.LevelOf(monster.Class, MonsterType.Normal, difficulty, level), player.Level);
     }
 
+    /// <summary>True for a monster of the character's own level or a higher one, by the area and the game's tables; false where they cannot tell.</summary>
+    public bool OfTheirLevel(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        var difficulty = _acts.Act.Difficulty;
+        return _data.Levels.Find(player.Area)?.MonsterLevelIn(difficulty) is > 0 and var level
+            && (_data.Monsters.Find(monster.Class) is null ? level : _experience.LevelOf(monster.Class, monster.Type, difficulty, level)) >= player.Level;
+    }
+
     /// <summary>True when a kill of <paramref name="monster"/> still gives their experience worth fighting for (<see cref="WorthFightingFor"/>).</summary>
     public bool GivesExperience(MainPlayer player, Monster monster) => ExperienceWorth(player, monster) is not { } worth || worth >= WorthFightingFor;
 

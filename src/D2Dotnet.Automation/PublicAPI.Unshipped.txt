@@ -797,5 +797,9 @@ D2Dotnet.Automation.Combat.AreaPrecast.LayTrapsAsync(D2Dotnet.Point at, string! 
 D2Dotnet.Automation.Combat.AreaPrecast.Traps.get -> D2Dotnet.Automation.Combat.TrapsAhead?
 D2Dotnet.Automation.Combat.AreaPrecast.Traps.init -> void
 D2Dotnet.Automation.Combat.TrapsAhead
+const D2Dotnet.Automation.Combat.Engagement.PackOnFoot = 3 -> int
+D2Dotnet.Automation.Combat.Engagement.MeetsOnFoot.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.Engagement.MeetsOnFoot.init -> void
+D2Dotnet.Automation.World.MonsterQueries.OfTheirLevel(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
 D2Dotnet.Automation.Combat.TrapsAhead.LayAsync(D2Dotnet.Point at, string! why, System.Func<bool>? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Combat.TrapsAhead.TrapsAhead(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Steps.Routines.StepScope! steps, Microsoft.Extensions.Logging.ILogger? logger = null) -> void

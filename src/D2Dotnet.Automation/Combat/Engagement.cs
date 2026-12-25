@@ -50,6 +50,26 @@ public sealed class Engagement
     /// <summary>The life (percent) under which whatever hits them is fought, or hopped away from, by any purpose.</summary>
     public const int HurtBelow = 60;
 
+    /// <summary>How many monsters of the character's own level make a pack that one on foot does not run through.</summary>
+    public const int PackOnFoot = 3;
+
+    /// <summary>
+    /// Whether the character, on foot, meets the monster: the ground between them is clear (null: never asked, as one who hops past).
+    /// </summary>
+    public Func<MainPlayer, Monster, bool>? MeetsOnFoot { get; init; }
+
+    // Those of a pack on the way that one on foot is to fight: of the character's level or higher, and enough of them; none otherwise.
+    // (What is passed on foot runs after them into the next pack. Kessra, level 51, ran on through five Spike Fiends into nine Dark Lancers of the
+    // Ancients' Way, "no danger" by the forecast: 94 % of their life to 52 % in 4 s and out of the game, as from the keep's first level a minute
+    // before; run4105 17:27:16-17:27:21, 25 December 2026.)
+    private HashSet<UnitId> OnFoot(MainPlayer character, int range)
+    {
+        if (MeetsOnFoot is not { } meets || Purpose != FieldPurpose.OnOwnWay)
+            return [];
+        var pack = _monsters.Enemies(character.Position, range).Where(m => _monsters.OfTheirLevel(character, m) && meets(character, m)).Select(m => m.Id).ToHashSet();
+        return pack.Count >= PackOnFoot ? pack : [];
+    }
+
     /// <summary>What the character is in the field for now.</summary>
     public FieldPurpose Purpose =>
         _walk.Travelling ? FieldPurpose.OnOwnWay
@@ -133,8 +153,8 @@ public sealed class Engagement
     }
 
     /// <summary>
-    /// The monsters to fight where the character is now: the wanted ones, and all of them when those within <paramref name="range"/>
-    /// are a danger to them or the character is hurt. Worked out once for the moment; asked of each.
+    /// The monsters to fight where the character is now: the wanted ones, a pack of the character's own level met on foot
+    /// (<see cref="PackOnFoot"/>), and all of them when those within <paramref name="range"/> are a danger to them or the character is hurt. Worked out once for the moment; asked of each.
     /// </summary>
     /// <param name="character">Them, as just read.</param>
     /// <param name="range">How far off they count.</param>
@@ -145,7 +165,7 @@ public sealed class Engagement
             return static _ => true;
         if (character.LifePercent < HurtBelow || At(character, character.Position, range, ThreatStay.Working).IsDanger)
             return static _ => true;
-        return IsWanted;
+        return OnFoot(character, range) is { Count: > 0 } pack ? m => pack.Contains(m.Id) || IsWanted(m) : IsWanted;
     }
 
     /// <summary>
