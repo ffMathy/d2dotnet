@@ -26,7 +26,7 @@
 25: Act3KhalimsWill, "Khalim's Heart", from level 1, givers []
 26: Act3BladeOfTheOldReligion, "Blade of the Old Religion", from level 1, givers [Ormus]
 27: Act3LamEsensTome, "Lam Esen's Tome", from level 1, givers [Alkor]
-28: Act3TheGoldenBird, "The Golden Bird", from level 1, givers []
+28: Act3TheGoldenBird, "The Golden Bird", from level 1, givers [Alkor]
 29: Act3KhalimsWill, "Khalim's Flail", from level 1, givers []
 30: Act3KhalimsWill, "Khalim's Will", from level 1, givers []
 31: Act3TheBlackenedTemple, "The Blackened Temple", from level 1, givers [DeckardCain3]
@@ -49,43 +49,43 @@
 48: Act5EveOfDestruction, "Act 5: every reward", from level 1, givers [], not waiting for the guide's level
 49: Act5EveOfDestruction, "Act 5: every waypoint", from level 1, givers [], not waiting for the guide's level
 50: Act5EveOfDestruction, "Eve of Destruction", from level 1, givers []
-#0 town in RogueEncampment (level 56): next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#1 town in LutGholein (level 56): next Countess runes for Temper; with the Countess runs waiting Act 1: every waypoint
-#2 town in KurastDocks (level 56): next Countess runes for Bulwark; with the Countess runs waiting Act 1: every waypoint
-#8 town in RogueEncampment (level 56): next To LutGholein with Warriv; with the Countess runs waiting To LutGholein with Warriv
-#16 town in RogueEncampment (level 56): next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#18 town in RogueEncampment (level 56): next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#19 town in RogueEncampment (level 56): next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#27 town in RogueEncampment (level 56): next To LutGholein with Warriv; with the Countess runs waiting To LutGholein with Warriv
-#28 town in RogueEncampment (level 56): next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#29 town in RogueEncampment (level 56): next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#30 town in KurastDocks (level 56): next Countess runes for Bulwark; with the Countess runs waiting Act 1: every waypoint
-#31 town in KurastDocks (level 56): next Countess runes for Bulwark; with the Countess runs waiting Act 1: every waypoint
+#0 town in RogueEncampment (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
+#1 town in LutGholein (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
+#2 town in KurastDocks (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
+#8 town in RogueEncampment (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
+#16 town in RogueEncampment (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
+#18 town in RogueEncampment (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
+#19 town in RogueEncampment (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
+#27 town in RogueEncampment (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
+#28 town in RogueEncampment (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
+#29 town in RogueEncampment (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
+#30 town in KurastDocks (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
+#31 town in KurastDocks (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
 #0 town in RogueEncampment (level 56), done before Act1DenOfEvil: next Den of Evil; with the Countess runs waiting Den of Evil
-#0 town in RogueEncampment (level 56), done before Act1SistersBurialGrounds: next Countess runes for Ground; with the Countess runs waiting Sisters' Burial Grounds
-#0 town in RogueEncampment (level 56), done before Act1ToolsOfTheTrade: next Countess runes for Ground; with the Countess runs waiting The Search for Cain
-#0 town in RogueEncampment (level 56), done before Act1TheSearchForCain: next Countess runes for Ground; with the Countess runs waiting The Search for Cain
-#0 town in RogueEncampment (level 56), done before Act1TheForgottenTower: next Countess runes for Ground; with the Countess runs waiting The Forgotten Tower
-#0 town in RogueEncampment (level 56), done before Act1SistersToTheSlaughter: next Countess runes for Ground; with the Countess runs waiting Sisters to the Slaughter
-#0 town in RogueEncampment (level 56), done before Act2RadamentsLair: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act2TheHoradricStaff: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act2TaintedSun: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act2ArcaneSanctuary: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act2TheSummoner: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act2TheSevenTombs: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act3LamEsensTome: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act3KhalimsWill: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act3BladeOfTheOldReligion: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act3TheGoldenBird: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act3TheBlackenedTemple: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act3TheGuardian: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act4TheFallenAngel: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act4HellForge: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act4TerrorsEnd: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act5SiegeOnHarrogath: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act5RescueOnMountArreat: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act5PrisonOfIce: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act5BetrayalOfHarrogath: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act5RiteOfPassage: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before Act5EveOfDestruction: next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
-#0 town in RogueEncampment (level 56), done before none (all done): next Countess runes for Ground; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act1SistersBurialGrounds: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act1ToolsOfTheTrade: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act1TheSearchForCain: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act1TheForgottenTower: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act1SistersToTheSlaughter: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act2RadamentsLair: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act2TheHoradricStaff: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act2TaintedSun: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act2ArcaneSanctuary: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act2TheSummoner: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act2TheSevenTombs: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act3LamEsensTome: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act3KhalimsWill: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act3BladeOfTheOldReligion: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act3TheGoldenBird: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act3TheBlackenedTemple: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act3TheGuardian: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act4TheFallenAngel: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act4HellForge: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act4TerrorsEnd: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act5SiegeOnHarrogath: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act5RescueOnMountArreat: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act5PrisonOfIce: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act5BetrayalOfHarrogath: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act5RiteOfPassage: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before Act5EveOfDestruction: next Respec at Akara; with the Countess runs waiting Respec at Akara
+#0 town in RogueEncampment (level 56), done before none (all done): next Respec at Akara; with the Countess runs waiting Respec at Akara

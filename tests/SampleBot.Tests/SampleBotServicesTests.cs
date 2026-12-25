@@ -24,9 +24,10 @@ public sealed class SampleBotServicesTests
         Assert.Same(clock.Options, provider.GetRequiredService<ClockOptions>());
     }
 
-    // (A reset of their points cannot be undone: it is the user's to allow.)
+    // (A reset of their points cannot be undone: it is the user's to allow. Nightmare's, to the guides' build, the user asked for on
+    // 25 December 2026: "Do whatever is mentioned in recommended guides for the sorceress online." Hell's stays behind its flag.)
     [Fact]
-    public void The_character_is_reset_to_two_elements_only_when_asked()
+    public void The_character_is_reset_in_Hell_only_when_asked()
     {
         static CharacterProfile Played(bool hellRespec)
         {
@@ -35,7 +36,9 @@ public sealed class SampleBotServicesTests
         }
 
         Assert.False(new BotOptions().HellRespec);
-        Assert.Same(Profiles.FireSorceress, Played(new BotOptions().HellRespec));
+        var usual = Played(new BotOptions().HellRespec);
+        Assert.Same(Profiles.BlizzardSorceress, usual);
+        Assert.Equal(Difficulty.Nightmare, usual.Plan!.Respec!.OnlyOn);
         Assert.Same(Profiles.OrbFireSorceress, Played(hellRespec: true));
     }
 
