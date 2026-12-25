@@ -56,6 +56,8 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     private readonly ILogger _logger;
 
     private readonly HashSet<UnitId> _unreachableItems = [];
+    // Those the monsters led the character away from once: left the second time.
+    private readonly HashSet<UnitId> _ledAwayFrom = [];
     private readonly Dictionary<UnitId, int> _pickTries = [];
 
     /// <summary>A pick-up deciding with <paramref name="policy"/>, a valuable find with no room sent to <paramref name="trips"/>.</summary>
@@ -145,6 +147,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     public void ForgetGame()
     {
         _unreachableItems.Clear();
+        _ledAwayFrom.Clear();
         _pickTries.Clear();
         _left.Clear();
         _waiting.Clear();
@@ -379,6 +382,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             double Left(Point from) => way is null ? from.DistanceTo(item.Position) : WayFrom(from)?.Count - 1 ?? double.PositiveInfinity;
             var (nearest, since, measured, grown, givenUp) = (Left(player.Position), Now(), Now(), false, false);
             var asked = Now();
+            var ledAway = false;
             List<string> ways = [$"{nearest:F0}"];
             bool NoNearer()
             {
@@ -393,6 +397,11 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 measured = Now();
                 var now = Left(Player().Position);
                 ways.Add($"{now:F0}");
+                // (The walk keeps clear of monsters rather than fight them: with a pack running at the character it led off, away from the item and
+                // the pack both, 8 steps to it and 40 four seconds later, with not a shot; run4110 18:45:33-18:45:41, 25 December 2026. Over at
+                // once, and the pack is fought.)
+                if (now > nearest + WayGrown && _monsters.Enemies(Player().Position, LedAwayBy).Any())
+                    return givenUp = ledAway = true;
                 // (A wall the map did not have, met on the way: measured from the new way on, once, as the character walks it well. Six heaps of gold were left 4 s into such a way, 12 steps off at the least
                 // and 45 left to walk; run3933 16:56:13-17:02:00, 23 December 2026.)
                 if (now < nearest - 1 || now > nearest + WayGrown && !grown && !double.IsInfinity(now))
@@ -402,6 +411,12 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), item.Position, ArriveWithin: 2, Fight: false,
                 Until: () => !wanted && NoNearer() || breakOff?.Invoke() is not null), cancellationToken).ConfigureAwait(false);
             await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
+            if (ledAway && !wanted && Player().Position.DistanceTo(item.Position) > 3 && _ledAwayFrom.Add(item.Id))
+            {
+                Log($"Monsters lead them away from the {item.Class} ({string.Join(", ", ways)} steps to it): those first.");
+                return false;
+            }
+
             if (Player().Position.DistanceTo(item.Position) > 3 && givenUp && !wanted)
             {
                 _unreachableItems.Add(item.Id);
@@ -492,6 +507,9 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 
     // By how many steps the way to an item has to grow to be another way: round something the map did not have.
     private const double WayGrown = 5;
+
+    // The monsters a walk without a fight keeps clear of, that far off at the most.
+    private const int LedAwayBy = 25;
 
     // The longest way on foot, in steps, that is gone for an item this far off in a straight line: round a wall or a fence, not round half the level.
     private static int LongestWayTo(double distance) => (int)(2 * distance) + 30;
