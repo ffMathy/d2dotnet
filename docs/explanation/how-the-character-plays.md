@@ -350,7 +350,8 @@ when the monsters are no danger to the character.
   more before Save and Exit; when their potions have brought it back since, the menu closes and the character plays on.
 - Fire, poison and storms on the ground are walked round, never into; so are the hydras a monster raises (the Council's in
   Travincal) and the traps, which are never fought but never stood on either. A stream of fire a monster breathes
-  (a Venom Lord's, a shaman's) is stepped out of sideways, off the line it comes along, once a flame of it that comes their way is nearly on them; until then, and while it flies past, the character goes on casting. A hydra or a trap beside the character is let shoot
+  (a Venom Lord's, a shaman's) takes little, and is aimed at them again wherever they go: the character goes on casting in it, and steps out sideways, off the line it comes along,
+  once a tenth of their life has gone. A hydra or a trap beside the character is let shoot
   while the fight goes on, until it has taken a tenth of their life: its bolts come from afar as well. Then the character steps out beyond the
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
   With four or more monsters round them, one who teleports hops clear of those in the same cast, to the clearest spot there is.
@@ -437,7 +438,7 @@ when the monsters are no danger to the character.
 - **Room for a gift**: before the character asks for a quest's reward in town (Qual-Kehk's runes, Malah's scroll, Anya's rare item), the bag is
   laid out to take it, and sold and stashed empty first when that is not enough.
 - **Anya's name on an item**: the character hands Anya a rare, set or unique item, never jewelry or one that bears a name already; with none
-  to hand over, the reward waits until there is.
+  to hand over, the reward waits until there is. A worn belt is never taken off for it: its potions would fill the bag.
 - **A quest item before any treasure**: with no room in the bag for a quest item (the Hellforge Hammer, Khalim's Flail),
   the character drops what costs least to lose right there, a unique or set item too, even one the character meant to wear, but never a
   runeword, a tome, the cube or another quest item. One the character already holds one of (a second Wirt's Leg) is left lying: the

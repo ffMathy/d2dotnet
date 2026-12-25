@@ -19,6 +19,9 @@ public sealed class SellPolicy : IGameLifecycleHandler
     private readonly GameDatabase _data;
     private readonly GearEvaluator _gear;
 
+    /// <summary>The gear rules it judges by.</summary>
+    internal GearEvaluator Gear => _gear;
+
     // The carried gear whose reason for not being sold was logged (TownChores' static _whyLogged: never cleared, its unit
     // ids outlived their game, and an item of a new game with an old id went unexplained). Game-scoped since the
     // behaviour commit of stage 39.

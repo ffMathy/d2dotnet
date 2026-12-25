@@ -25,7 +25,6 @@ public sealed partial class CombatTests
     [InlineData("monblizcenter")]
     [InlineData("corpsepoisoncloud")]
     [InlineData("primepoisoncloud")]
-    [InlineData("fetishinferno1")]
     public async Task Out_of_what_monsters_leave_on_the_ground_whatever_the_class(string missile)
     {
         foreach (var characterClass in new[] { CharacterClass.Sorceress, CharacterClass.Barbarian, CharacterClass.Paladin })
@@ -57,6 +56,17 @@ public sealed partial class CombatTests
         Assert.Equal(leaves, HazardService.WorthLeaving(under, before, now));
     }
 
+    // (Nine Venom Lords before Baal breathed on the character for 31 s, 15 steps out of it at 78 % life; run4117 22:41:42-22:42:13, 25 December 2026.)
+    [Theory]
+    [InlineData(78, 78, false)]
+    [InlineData(78, 69, false)]
+    [InlineData(78, 68, true)]
+    public void A_stream_breathed_at_the_character_is_left_once_it_has_taken_life(int before, int now, bool leaves)
+    {
+        var under = new Hazard("fetishinferno1", new Point(101, 100), 2, new HazardWords("the fire", "Fire")) { Sweeps = true };
+        Assert.Equal(leaves, HazardService.WorthLeaving(under, before, now));
+    }
+
     [GoldenTheory]
     [InlineData(true, false, false)] // the hop dear: run
     [InlineData(false, false, true)]
@@ -67,7 +77,7 @@ public sealed partial class CombatTests
         f.Roles.Character = With(f.Player, CharacterClass.Sorceress, SkillId.Teleport);
         if (low)
             f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Life), new Stat(StatId.Life, 1)]) };
-        f.World.Missiles.Add(Named("fetishinferno1", new Point(101, 100)));
+        f.World.Missiles.Add(Named("vampirefirewall", new Point(101, 100)));
         Assert.True(await f.Hazards.StepOutOfFireAsync(f.Roles.Character));
         Assert.Equal(hops ? 1 : 0, f.Movement.Escapes.Count);
         Assert.Equal(hops ? 0 : 1, f.Movement.Moves.Count(m => !m.Cast));
@@ -161,6 +171,8 @@ public sealed partial class CombatTests
         f.World.Missiles.Add(Named("fetishinferno1", new Point(94, 100)));
         Assert.False(await f.Hazards.StepOutOfFireAsync(f.Player)); // (on its way, the first flame still 6 off: a cast meanwhile)
         f.World.Missiles.Add(Named("fetishinferno1", new Point(95, 100)));
+        Assert.False(await f.Hazards.StepOutOfFireAsync(f.Player)); // (nothing lost to it yet)
+        Hurt(f);
         Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
         var to = Assert.Single(f.Movement.Escapes);
         Assert.True(Math.Abs(to.Y - 100) >= 4 || to.X >= 110, $"{to} is on the stream's line");
@@ -177,8 +189,21 @@ public sealed partial class CombatTests
         f.World.Monsters.Add(Foe(1, new Point(95, 92), kind: MonsterId.VenomLord));
         f.World.Missiles.Add(Named("fetishinferno1", new Point(95, 100))); // (5 off, going south past them)
         Assert.False(await f.Hazards.StepOutOfFireAsync(f.Player));
+        Hurt(f);
+        Assert.False(await f.Hazards.StepOutOfFireAsync(f.Player)); // (hurt by something else)
         f.World.Missiles.Add(Named("fetishinferno1", new Point(98, 100))); // (its edge on them)
+        Assert.False(await f.Hazards.StepOutOfFireAsync(f.Player));
+        Hurt(f);
         Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
+    }
+
+    // Twelve percent of their life gone.
+    private static void Hurt(Fixture f)
+    {
+        var character = f.Roles.Character;
+        var max = character.GetStat(StatId.MaxLife) ?? 0;
+        var left = (character.LifePercent ?? 100) * max / 100 - (int)Math.Ceiling(0.12 * max);
+        f.Roles.Character = character with { Stats = new StatList([.. character.Stats.Where(s => s.Id != StatId.Life), new Stat(StatId.Life, left)]) };
     }
 
     [Fact]

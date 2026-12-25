@@ -98,6 +98,25 @@ public sealed class ImbueBasesTests
         Assert.Null(bases.ForCharsi());
     }
 
+    // (Tal Rasha's belt, off for Anya, its potions in the way in the bag, was put down in Harrogath: run4118 22:43:50, 25 December 2026.)
+    [GoldenFact]
+    public void An_item_held_goes_back_to_its_empty_place_on_the_character_and_a_worn_belt_stays_on()
+    {
+        var (_, game, gear) = World();
+        var belt = Plain("lbl", 1) with { Location = ItemLocation.Cursor, IsIdentified = true };
+        Assert.Equal(GearSlot.Belt, InventoryKeeper.EmptyPlaceOf(belt, game.Player!, [belt], gear));
+        var worn = Plain("lbl", 2) with { Location = ItemLocation.Equipped, IsIdentified = true };
+        Assert.Null(InventoryKeeper.EmptyPlaceOf(belt, game.Player!, [belt, worn], gear));
+
+        var bot = new FakeQuestBot(AreaId.Harrogath) { Database = Data, AnvilWorks = true };
+        bot.SetQuest(QuestId.Act5BetrayalOfHarrogath, QuestStatus.RewardPending);
+        bot.CarryItem(worn with { Quality = ItemQuality.Set });
+        var rewards = new RewardsActivity(bot.Services(), gear, ActId.Act5);
+        Assert.True(rewards.IsDone(new ActivityContext(new ActivityReporter())));
+        bot.CarryItem(worn with { Id = new UnitId(3), Quality = ItemQuality.Set, Location = ItemLocation.Inventory });
+        Assert.False(rewards.IsDone(new ActivityContext(new ActivityReporter())));
+    }
+
     [GoldenFact]
     public async Task The_character_goes_to_Charsi_with_the_base_alone_and_not_without_one()
     {

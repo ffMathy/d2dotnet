@@ -271,7 +271,7 @@ public sealed partial class HazardService
 
     /// <summary>
     /// Whether dangerous ground is worth a step out: what burns on the ground always; a hydra or a trap, that shoots at the character
-    /// wherever they stand in its sight, once a tenth of their life has gone since they came near it.
+    /// wherever they stand in its sight, and a stream a monster breathes at them wherever they go, once a tenth of their life has gone since they came near it.
     /// </summary>
     /// <param name="under">What the character stands in.</param>
     /// <param name="before">Their life as they came into it, in percent (null: not known).</param>
@@ -279,13 +279,15 @@ public sealed partial class HazardService
     // (Out of a hydra 132 times in a day of play, 201 s of running, 117 times unhurt and 53 % of a life lost in all; and before Baal's Council the
     // Druid ran from one hydra to the next at 100 % life, a cast every four seconds, while the Council healed; run4091 13:06:14-13:06:44,
     // 25 December 2026.)
+    // (A stream too: out of one 4408 times in all the runs kept, 3136 of them 1 % of their life or less poorer; before Baal's fourth wave 15 times in
+    // 31 s, their life at 78 % throughout and one Venom Lord of nine dead by the end; run4117 22:41:42-22:42:13, 25 December 2026.)
     internal static bool WorthLeaving(Hazard under, int? before, int? now)
     {
         ArgumentNullException.ThrowIfNull(under);
-        return under.Sight <= 0 || before - now >= ShooterTakes;
+        return under.Sight <= 0 && !under.Sweeps || before - now >= AimedTakes;
     }
 
-    private const int ShooterTakes = 10;
+    private const int AimedTakes = 10;
 
     // How long the character stood in it and the life it cost (with whatever else hit them meanwhile), logged once the character is out: to be
     // compared from run to run.

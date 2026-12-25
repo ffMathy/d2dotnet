@@ -125,11 +125,14 @@ public sealed class RewardsActivity : QuestActivity
     private bool Nameable(Item i) =>
         i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique && !i.IsPersonalized && _items.SlotOf(i) is not (GearSlot.Ring or GearSlot.Neck);
 
+    // Carried, or worn and taken off for it: never the belt, whose potions would fill the bag.
+    private bool ToHand(Item i) => i.Location == ItemLocation.Inventory || i.Location == ItemLocation.Equipped && _items.SlotOf(i) != GearSlot.Belt;
+
     // Anya's naming with nothing to put a name on: it keeps until there is.
     private bool NothingToName()
     {
         var player = Services.Player();
-        return !Services.ReadItems().Any(i => i.Location is ItemLocation.Inventory or ItemLocation.Equipped && Nameable(i) && i.IsIdentified
+        return !Services.ReadItems().Any(i => ToHand(i) && Nameable(i) && i.IsIdentified
                                                   && _items.SlotOf(i) != GearSlot.None && _items.CanWear(player, i) && !i.IsQuestItem);
     }
 
@@ -140,7 +143,7 @@ public sealed class RewardsActivity : QuestActivity
         if (Services.Acts.ImbueBases is { } bases)
             return bases.ForCharsi() is null;
         var player = Services.Player();
-        return !Services.ReadItems().Any(i => i.Location is ItemLocation.Inventory or ItemLocation.Equipped && Imbuable(i)
+        return !Services.ReadItems().Any(i => ToHand(i) && Imbuable(i)
                                                   && _items.SlotOf(i) != GearSlot.None && _items.CanWear(player, i) && !i.IsQuestItem);
     }
 

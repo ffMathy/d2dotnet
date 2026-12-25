@@ -84,6 +84,17 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
         await _panel.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await PutAwayAsync(held, cancellationToken).ConfigureAwait(false);
 
+        // No room in the bag, and its place on the character is empty: worn again. (Tal Rasha's belt, taken off for Anya: its potions filled the
+        // bag, and it was put down in Harrogath; run4118 22:43:50, 25 December 2026.)
+        if (CursorItem.Held(_reader) is not null && EmptyPlaceOf(held, _player(), _reader.ReadInventory().Items, _selling.Gear) is { } own)
+        {
+            var rect = QuestWeapons.SlotRects[own];
+            _ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
+            await CursorItem.ChangedAsync(_clock, _reader, held.Id, TimeSpan.FromMilliseconds(400), "ClearCursor", cancellationToken).ConfigureAwait(false);
+            if (CursorItem.Held(_reader) is null)
+                Log(_logger, $"No room for {held.Class}: worn, its place was empty.");
+        }
+
         // No room for a quest item: swapped in for one droppable item (a place it covers that only item), which then
         // goes to the ground in its stead (a transmuted Horadric Staff was dropped in town). (Any wanted item likewise.)
         if (_reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor) && (held.IsQuestItem || KeepPolicy.IsTreasure(held) || _guard.Wishes.For(held) is not null)
@@ -114,6 +125,21 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
             await _clock.UntilAsync(() => CursorItem.Held(_reader) is null, TimeSpan.FromMilliseconds(300), "ClearCursor", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"No room for {held.Class}: dropped it.");
         }
+    }
+
+    /// <summary>The place on the character that is empty and takes the held item; null when it is taken, or the character cannot wear it.</summary>
+    /// <param name="held">The item held on the cursor.</param>
+    /// <param name="player">Them.</param>
+    /// <param name="items">Their items.</param>
+    /// <param name="gear">The gear rules.</param>
+    // (A weapon only into two empty hands, a shield not at all: what the other hand holds may not go with it. A ring always finds a cell.)
+    internal static GearSlot? EmptyPlaceOf(Item held, MainPlayer player, IReadOnlyList<Item> items, IItemEvaluator gear)
+    {
+        var slot = gear.SlotOf(held);
+        if (held.IsQuestItem || !held.IsIdentified || slot is GearSlot.Shield || !QuestWeapons.SlotRects.ContainsKey(slot) || !gear.CanWear(player, held))
+            return null;
+        return items.Any(i => i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i)
+            && (gear.SlotOf(i) == slot || slot == GearSlot.Weapon && gear.SlotOf(i) == GearSlot.Shield)) ? null : slot;
     }
 
     // The held item put in the first free place it fits; left on the cursor when there is none.

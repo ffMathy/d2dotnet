@@ -147,7 +147,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
             && (quest == QuestId.Act5SiegeOnHarrogath || _items.CanWear(player, i));
         var inventory = _reader.ReadInventory();
         var item = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && Imbuable(i)).MaxBy(i => _items.Score(i, player.Class) ?? 0);
-        if (item is null && inventory.Items.Where(i => i.Location == ItemLocation.Equipped && Imbuable(i))
+        if (item is null && inventory.Items.Where(i => i.Location == ItemLocation.Equipped && Imbuable(i) && CanComeOff(i))
                 .OrderBy(i => _items.SlotOf(i) == GearSlot.Torso ? 0 : _items.SlotOf(i) == GearSlot.Weapon ? 1 : 2).FirstOrDefault() is { } worn)
         {
             // Off into the inventory, to be imbued and worn again.
@@ -247,6 +247,9 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         Log(_logger, rare is not null ? $"Imbued: the {item.Class} came back rare." : $"Imbued: no rare {item.Class} came back.");
         return rare is not null || !Waiting(quest);
     }
+
+    // (Not the belt: the potions in it come out into the bag and fill the place it was to go; run4118 22:43:48, 25 December 2026.)
+    private bool CanComeOff(Item worn) => _items.SlotOf(worn) != GearSlot.Belt;
 
     // The giver's work on the same unit: a name on it, or more sockets.
     internal static bool WorkedOn(Item before, Item now) =>
