@@ -151,6 +151,11 @@ public sealed partial class LowerDifficultyBases : IActivity
     {
         if (Now >= _larzukNext && _runewords.ForLarzukBelow() is var (plan, where))
             return new BaseTripTarget(plan.Runeword, new Dictionary<ItemId, double> { [plan.Base.Class] = plan.Gain }) { Carried = plan.Base.Class, Where = where };
+        // (Whether the time has come first: what every shop could sell them takes half a second to weigh, two at a run's start, at each choice of what
+        // to do next; run4106 17:33:49, 25 December 2026.)
+        var (next, hadGem) = Kept();
+        if (Now < next && (hadGem || Gems().Count == 0))
+            return null;
         var inventory = _reader.ReadInventory();
         if (!BaseHunter.WorthTheRound(inventory.Gold + inventory.StashGold.Sum(), savingUp: _roles.Field.Farming)
             || _runewords.Wanted().FirstOrDefault(p => !p.ForMercenary) is not { Gain: >= WorthTheTrip } best)
@@ -165,7 +170,6 @@ public sealed partial class LowerDifficultyBases : IActivity
             || vendors.Any(v => _hunter.Goods.SellsPlain(v.Vendor, Here)
                 && _data.ShopSupply.SoldBy(v.Vendor, Here).Any(k => _hunter.Goods.MayHave(v.Vendor, Here, k.Id, sockets) && kinds.ContainsKey(k.Id))))
             return null;
-        var (next, hadGem) = Kept();
         return Now >= next || !hadGem && HasGem(kinds.Keys) ? new BaseTripTarget(best.Runeword, kinds) : null;
     }
 
