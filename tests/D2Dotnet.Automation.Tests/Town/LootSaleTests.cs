@@ -79,9 +79,27 @@ public sealed class LootSaleTests
             new WantedGuard(new NoWishes(), new Movement.MoveWorld(), scene.Input));
     }
 
+    // (Tal Rasha's belt, put down in Harrogath for want of room, lay there through the next town visit: run4118 22:43:50, 25 December 2026.)
+    [Theory]
+    [InlineData(true, false, 1)]
+    [InlineData(true, true, 0)] // a new game: other units
+    [InlineData(false, false, 0)] // not wanted
+    public void A_wanted_item_put_down_for_want_of_room_is_told_once_to_the_next_town_visit(bool wanted, bool newGame, int told)
+    {
+        var scene = new PanelScene();
+        var guard = new WantedGuard(new NoWishes { Wanted = wanted }, new Movement.MoveWorld(), scene.Input);
+        guard.DropHeld(new Item { Id = new UnitId(7), Class = ItemId.HandAxe }, new Point(1, 1));
+        if (newGame)
+            guard.ForgetGame();
+        Assert.Equal(told, guard.TakePutDown().Count);
+        Assert.Empty(guard.TakePutDown());
+    }
+
     private sealed class NoWishes : IWishList
     {
-        public Wish? For(Item item) => null;
+        public bool Wanted { get; init; }
+
+        public Wish? For(Item item) => Wanted ? new Wish(default, "a test's") : null;
 
         public IReadOnlyDictionary<UnitId, Wish> Reasons => new Dictionary<UnitId, Wish>();
 

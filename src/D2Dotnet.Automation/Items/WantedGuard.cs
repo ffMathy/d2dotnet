@@ -16,6 +16,7 @@ public sealed partial class WantedGuard
     private readonly IScreenAim _aim;
     private readonly IGameInput _input;
     private readonly ILogger _logger;
+    private readonly HashSet<UnitId> _putDown = [];
 
     /// <summary>The guard of what is on <paramref name="wishes"/>.</summary>
     /// <param name="wishes">What the character wants, and why.</param>
@@ -74,10 +75,28 @@ public sealed partial class WantedGuard
     {
         ArgumentNullException.ThrowIfNull(held);
         if (_wishes.For(held) is { } wish && !GivesWay(held))
+        {
             Log(_logger, $"The {NameOf(held)} is wanted ({wish.Reason}), but nothing the character carries can make room for it: put down, to be picked up again.");
+            _putDown.Add(held.Id);
+        }
+
         _aim.Aim(feet, feet, aimHeight: 0);
         _input.LeftClick();
     }
+
+    /// <summary>
+    /// The wanted items put down for want of room since this was last asked: each is told once, so that one that finds no room again is not
+    /// fetched and put down without end.
+    /// </summary>
+    internal IReadOnlySet<UnitId> TakePutDown()
+    {
+        var down = _putDown.ToHashSet();
+        _putDown.Clear();
+        return down;
+    }
+
+    /// <summary>What was put down is forgotten: a new game has other units.</summary>
+    public void ForgetGame() => _putDown.Clear();
 
     private bool May(Item item, string deed, bool forQuestItem)
     {

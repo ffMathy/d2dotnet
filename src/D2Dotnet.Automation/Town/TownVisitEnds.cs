@@ -39,6 +39,9 @@ public sealed partial class TownVisitEnds
     /// <summary>The wish list gone over anew at a visit's start, when a runeword was made, and at its end; null: none is kept.</summary>
     public IWishList? Wishes { get; init; }
 
+    /// <summary>What wanted items were put down for want of room: fetched at the end of a visit, when the stash has taken the rest; null: none are known.</summary>
+    public WantedGuard? Guard { get; init; }
+
     /// <summary>What the character is looking for worked out again: their runes, gear or level may have changed.</summary>
     public void RefreshWishes() => Wishes?.Refresh();
 
@@ -70,8 +73,24 @@ public sealed partial class TownVisitEnds
         ArgumentNullException.ThrowIfNull(ui);
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (Asked before the cursor is cleared: what goes down now has no room yet, and waits for the next visit.)
+        var down = Guard?.TakePutDown();
         await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await FetchPutDownAsync(down, cancellationToken).ConfigureAwait(false);
         RefreshWishes();
+    }
+
+    // What was put down in town for want of room, fetched now that the bag has some. (Tal Rasha's belt lay in Harrogath through a whole town
+    // visit, and was lost with the game: run4118 22:43:50-22:51:20, 25 December 2026.)
+    private async Task FetchPutDownAsync(IReadOnlySet<UnitId>? down, CancellationToken cancellationToken)
+    {
+        if (down is null || down.Count == 0 || !InTown)
+            return;
+        var me = _roles.Player.Player().Position;
+        if (_reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && down.Contains(i.Id)).ToList() is not { Count: > 0 } lying)
+            return;
+        Log(_logger, $"Put down before for want of room, fetched now: {string.Join(", ", lying.Select(WantedGuard.NameOf))}.");
+        await _roles.Bus.InvokeAsync(new Interaction.PickUpNearby((int)Math.Ceiling(lying.Max(i => i.Position.DistanceTo(me)))), cancellationToken).ConfigureAwait(false);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

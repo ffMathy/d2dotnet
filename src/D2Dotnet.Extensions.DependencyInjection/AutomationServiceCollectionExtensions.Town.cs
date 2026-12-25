@@ -161,7 +161,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new TownSeller(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GearEvaluator>(), sp.Get<SellPolicy>(), sp.Get<IWishList>(),
             sp.Get<StashService>(), sp.Get<ShopService>(), sp.Get<LootSale>(), sp.Get<IdentifyService>(), sp.Get<TownServiceRoles>(),
             sp.Log<TownSeller>()) { Upkeep = () => sp.Get<Upkeep>().Gold() });
-        services.TryAddSingleton(sp => new TownVisitEnds(sp.Get<GameReader>(), sp.Get<CorpseRecovery>(), sp.Get<TownServiceRoles>(), sp.Log<TownVisitEnds>()) { Wishes = sp.Get<IWishList>() });
+        services.TryAddSingleton(sp => new TownVisitEnds(sp.Get<GameReader>(), sp.Get<CorpseRecovery>(), sp.Get<TownServiceRoles>(), sp.Log<TownVisitEnds>()) { Wishes = sp.Get<IWishList>(), Guard = sp.Get<WantedGuard>() });
 
         // The town visits: the tasks and the routine that runs them (stage 69, step 18), a visit asked without clicks of its
         // caller's through new ones.

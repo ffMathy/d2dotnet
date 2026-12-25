@@ -34,6 +34,7 @@ internal sealed class OldGameForgotten(IServiceProvider services) : IGameLifecyc
         services.GetRequiredService<TownTripCheck>().ForgetGame();
         services.GetRequiredService<StashService>().ForgetGame();
         services.GetRequiredService<ItemCrafter>().ForgetGame();
+        services.GetRequiredService<WantedGuard>().ForgetGame();
         services.GetRequiredService<MercenaryTender>().ForgetGame();
         services.GetRequiredService<TargetBlacklist>().ForgetGame();
         services.GetRequiredService<Runaways>().ForgetGame();
