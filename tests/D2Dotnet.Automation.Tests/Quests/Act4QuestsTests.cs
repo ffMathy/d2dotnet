@@ -638,10 +638,11 @@ public sealed partial class Act4QuestsTests
             Assert.True(bot.Mercenary.NeededAgainstImmunes);
         }
 
-        Assert.DoesNotContain("UseObject DiabloSeal5", bot.Calls);
-        Assert.Contains("UseObject DiabloSeal1", bot.Calls);
+        // (Before any seal is open: nothing is lost by the trip.)
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("UseObject", StringComparison.Ordinal));
         // (No gold for them: on without them, rather than to town for ever.)
         await Assert.ThrowsAsync<NavigationStuckException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+        Assert.Contains("UseObject DiabloSeal1", bot.Calls);
         Assert.Contains("UseObject DiabloSeal5", bot.Calls);
         Assert.Contains("Only a mercenary can hurt the Grand Vizier of Chaos, and the character has none: on without them.", log.Lines);
     }
@@ -661,6 +662,8 @@ public sealed partial class Act4QuestsTests
         bot.Profile = Profiles.FireSorceress;
         if (alive)
             bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Guard, bot.Player().Position, MonsterType.Normal, id: 7) });
+        else
+            services.Acts.Sanctuary.MercenaryTrips = 2; // (none to be had)
 
         await Assert.ThrowsAnyAsync<Exception>(async () => await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player())));
 
