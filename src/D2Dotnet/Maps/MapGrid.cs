@@ -46,7 +46,14 @@ public sealed partial class MapGrid
         _live = new int[_walkable.Length];
         Array.Fill(_live, NotLive);
         (_blocked, _opened) = ([], []);
+        _standing = [.. _levels.SelectMany(l => l.Presets.Where(p => p.Kind == PresetKind.Npc && p.ClassId == (int)MonsterId.BarricadeTower).Select(p => l.ToWorld(p.Position)))
+            .SelectMany(at => Enumerable.Range(-1, 3).SelectMany(dy => Enumerable.Range(-1, 3).Select(dx => new Point(at.X + dx, at.Y + dy))))];
     }
+
+    // The archers' towers in Act 5's ramparts: monsters to the game, so in no collision map, yet they never move and nothing brings them down.
+    // Three subtiles each way (monstats2.txt's SizeX and SizeY). (Each way through a rampart's gap with a tower in it was walked into it: 2 to 7 s
+    // at each, four times in the Frozen Tundra, run4116 22:07:51-22:11:49, 25 December 2026.)
+    private readonly HashSet<Point> _standing;
 
     /// <summary>The levels of the grid.</summary>
     public IReadOnlyList<MapLevel> Levels => _levels;
@@ -68,7 +75,7 @@ public sealed partial class MapGrid
     }
 
     /// <summary>
-    /// True when <paramref name="world"/> is walkable: not <see cref="Block"/>ed, and <see cref="Open"/>ed, or else
+    /// True when <paramref name="world"/> is walkable: not <see cref="Block"/>ed nor under a rampart's tower, and <see cref="Open"/>ed, or else
     /// walkable by the game's own collision where <see cref="Overlay"/> gave it, or else by the generated collision map.
     /// </summary>
     public bool IsWalkable(Point world) => Inside(world) && IsWalkable(IndexOf(world), world);
@@ -96,7 +103,7 @@ public sealed partial class MapGrid
 
     private bool LookUp(int index, Point world)
     {
-        if (_blocked.Contains(world) || LevelAt(world) is not { } level)
+        if (_blocked.Contains(world) || _standing.Contains(world) || LevelAt(world) is not { } level)
             return false;
         if (_opened.Contains(world))
             return true;

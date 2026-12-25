@@ -380,6 +380,29 @@ public sealed class BlockTests
         Assert.Throws<ArgumentOutOfRangeException>(() => grid.Block(new Point(0, 0), -1));
     }
 
+    // (The gap of a rampart with a tower in it was walked into, four times on one level; run4116 22:07:51-22:11:49, 25 December 2026.)
+    [Fact]
+    public void ARampartsTower_IsAWall_AndPathsGoRoundIt()
+    {
+        var level = new MapLevel
+        {
+            Id = AreaId.FrozenTundra, Bounds = new Rect(2, 2, 2, 2), Collision = new CollisionMap(10, 10, new ushort[100]),
+            Presets = [new PresetUnit(PresetKind.Npc, (int)MonsterId.BarricadeTower, new Point(5, 4)), new PresetUnit(PresetKind.Npc, (int)MonsterId.BarricadeDoor, new Point(5, 8))],
+        };
+        var grid = new MapGrid(level);
+        Point tower = new(15, 14), door = new(15, 18);
+
+        grid.ClearBlocks();
+        grid.Overlay(new Rect(10, 10, 10, 10), new ushort[100]);
+
+        Assert.False(grid.IsWalkable(tower));
+        Assert.False(grid.IsWalkable(new Point(16, 15)));
+        Assert.True(grid.IsWalkable(new Point(17, 14)));
+        Assert.True(grid.IsWalkable(door)); // (It is broken down on the way.)
+        var path = grid.FindPath(new Point(11, 14), new Point(19, 14))!;
+        Assert.DoesNotContain(path, p => Math.Abs(p.X - tower.X) <= 1 && Math.Abs(p.Y - tower.Y) <= 1);
+    }
+
     [Fact]
     public void Open_MakesASolidDoorwayWalkable_SoPathsGoThroughIt()
     {

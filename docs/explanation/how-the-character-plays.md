@@ -379,6 +379,8 @@ when the monsters are no danger to the character.
   when two or more monsters have caught up with them.
 - **A Meteor over those in front**: a monster that curses, heals or raises others, or one behind a monster fire does not hurt, gets a Meteor when
   it stands still, as a ball bursts on the first it meets.
+- **Round the ramparts' towers**: the archers' towers in the ramparts of Act 5 cannot be broken down, so the way never leads through one; the
+  gates and barricades beside them can be, and are.
 - **Never a last hop into a pack behind a wall**: where the trip ends among monsters no shot reaches yet, the character first hops to a spot
   clear of them with a line on them, and fights from there.
 - **To Diablo's seals by teleport**: with the mana to hop on, the character goes from the entrance to each seal without a stop, round the packs

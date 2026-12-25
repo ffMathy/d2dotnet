@@ -8,7 +8,7 @@ public sealed partial class MapGrid
     // (The same map: what is laid over it, opened or blocked through one is so in all.)
     private MapGrid(MapGrid of, GroundCosts? costs)
     {
-        (_levels, Bounds, _walkable, _live, _blocked, _opened) = (of._levels, of.Bounds, of._walkable, of._live, of._blocked, of._opened);
+        (_levels, Bounds, _walkable, _live, _blocked, _opened, _standing) = (of._levels, of.Bounds, of._walkable, of._live, of._blocked, of._opened, of._standing);
         _costs = costs;
     }
 
@@ -52,5 +52,5 @@ public sealed partial class MapGrid
     private float BesideObject(Point p) =>
         IsObject(p with { X = p.X - 1 }) || IsObject(p with { X = p.X + 1 }) || IsObject(p with { Y = p.Y - 1 }) || IsObject(p with { Y = p.Y + 1 }) ? NoRoom : 0;
 
-    private bool IsObject(Point p) => Inside(p) && _live[IndexOf(p)] is var live && live != NotLive && (live & CollisionMap.Object) != 0;
+    private bool IsObject(Point p) => _standing.Contains(p) || Inside(p) && _live[IndexOf(p)] is var live && live != NotLive && (live & CollisionMap.Object) != 0;
 }
