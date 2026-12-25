@@ -108,8 +108,14 @@ public sealed class SkillCooldowns
         if (left > TimeSpan.Zero)
             return left;
         // (Over by the table, and the state still on: a frame more, and looked at again.)
-        return left > -Late && StateShown?.Invoke() == true ? GameFrames.One : TimeSpan.Zero;
+        return left > -Late && !AnotherCools(skill) && StateShown?.Invoke() == true ? GameFrames.One : TimeSpan.Zero;
     }
+
+    // Whether the state shown is another skill's: one still cooling by the table, or one whose click the game just refused.
+    // (One state for them all: with Fissure cooling, a Firestorm cast 0.7 s before counted as cooling too, nothing was ready, and Fissure was
+    // clicked on 13 times; six such bursts in run4076 08:54-09:02, 25 December 2026.)
+    private bool AnotherCools(SkillId skill) =>
+        _castAt.Any(c => c.Key != skill && (WasRefused(c.Key) || c.Value + CooldownOf(c.Key) > _time.GetUtcNow()));
 
     /// <summary>The game's wait after a cast of <paramref name="skill"/> before it can be cast again (<see cref="SkillTrait.Cooldown"/>); none without the tables.</summary>
     public TimeSpan CooldownOf(SkillId skill) => _traits?.Invoke().Find(skill)?.Cooldown ?? TimeSpan.Zero;

@@ -454,6 +454,26 @@ public sealed partial class FightEngineTests
         Assert.False(casts.Cooling(skill));
     }
 
+    // (The Smith, run4076 09:00:41, 25 December 2026: Firestorm cast 0.7 s before counted as cooling by Fissure's state, and Fissure was clicked on 13 times.)
+    [GoldenFact]
+    public void The_games_one_sign_of_cooling_is_not_taken_for_a_skill_while_another_explains_it()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var casts = new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits) { StateShown = () => true };
+        casts.Cast(SkillId.Firestorm);
+        casts.Cast(SkillId.Fissure);
+        f.Clock.Fake.Advance(casts.CooldownOf(SkillId.Firestorm) + TimeSpan.FromMilliseconds(100));
+        Assert.True(casts.Cooling(SkillId.Fissure));
+        Assert.False(casts.Cooling(SkillId.Firestorm));
+        // Both over by the table: whose it is shows once the game has refused one of them.
+        f.Clock.Fake.Advance(casts.CooldownOf(SkillId.Fissure) - casts.CooldownOf(SkillId.Firestorm));
+        casts.Cast(SkillId.Firestorm);
+        f.Clock.Fake.Advance(casts.CooldownOf(SkillId.Firestorm) + TimeSpan.FromMilliseconds(100));
+        Assert.True(casts.Cooling(SkillId.Firestorm));
+        casts.Refused(SkillId.Fissure, TimeSpan.FromMilliseconds(600));
+        Assert.False(casts.Cooling(SkillId.Firestorm));
+    }
+
     // (Blood Raven, run4074 08:32:37-08:32:49, 25 December 2026: Fissure clicked on for 0.9 s at a time with Firestorm ready.)
     [GoldenFact]
     public void One_cooling_is_not_clicked_on_because_another_is_nearly_back_nor_when_the_game_refused_it()
