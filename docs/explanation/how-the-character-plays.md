@@ -311,7 +311,8 @@ when the monsters are no danger to the character.
   steps, or a boss within 35, as Mephisto is when shot at across the moat. A build that lives on mana with under 200 of it
   always carries four mana potions beside the belt, with under 60, or a full pool of fewer than twelve casts, eight, bought before the spare healing potions and also when
   the bag is short of room for loot. Any such build carries four more for an hour after it ran out of mana, and another four when it
-  did twice and the bag has room. A column of antidotes takes the place of mana only once Andariel is the next quest.
+  did twice and the bag has room. A column of antidotes takes the place of mana only once Andariel is the next quest, and one of
+  thawing potions once Duriel is, or Mephisto while the character's cold resistance is under 50 %; one is drunk as the boss comes near.
   Before there is gold for a tome of town portals, one scroll is carried for the way home. A quest's item lying among
   monsters is fought for until it is picked up.
   With no scroll for a portal, the character fights the boss with the weapon, past one or two plain monsters on the way.

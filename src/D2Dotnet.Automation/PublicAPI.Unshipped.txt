@@ -773,3 +773,4 @@ D2Dotnet.Automation.Combat.TrapsAtWork.TrapsAtWork(D2Dotnet.Memory.GameReader! r
 D2Dotnet.Automation.World.MonsterQueries.IsSlower(D2Dotnet.Game.Monster! boss, D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Combat.TrapsAtWork.Grid.get -> D2Dotnet.Automation.World.IPlayerGrid?
 D2Dotnet.Automation.Combat.TrapsAtWork.Grid.init -> void
+const D2Dotnet.Automation.Town.ProfileRestockPlan.ThawingColumnBelow = 50 -> int

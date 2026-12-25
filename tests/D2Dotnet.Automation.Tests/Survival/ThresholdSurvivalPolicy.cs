@@ -168,8 +168,8 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
         // Duriel (or another boss with a cold aura or cold blows) close: a thawing potion, which resists cold for a while
         // (half their Holy Freeze's and their blows' cold), drunk again once its state is gone.
         if (!c.States.Contains(StateId.Thawing) && now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
-            && c.EnemiesWithin(20).Any(m => m.Class is MonsterId.Duriel) && HasPotion(c, PotionType.Thawing))
-            return new SurvivalDecision(SurvivalAction.DrinkThawing, "Duriel near") { BeltPotion = belt.FindPotion(PotionType.Thawing) };
+            && c.EnemiesWithin(20).FirstOrDefault(m => m.Class is MonsterId.Duriel or MonsterId.Mephisto) is { } cold && HasPotion(c, PotionType.Thawing))
+            return new SurvivalDecision(SurvivalAction.DrinkThawing, $"{cold.Class} near") { BeltPotion = belt.FindPotion(PotionType.Thawing) };
 
         // A healing potion heals at a fixed rate for a few seconds (misc.txt: hpregen over len frames); while one works
         // the game holds its rate as stat 74 (ReplenishLife) in the base stats, and another one only makes the healing

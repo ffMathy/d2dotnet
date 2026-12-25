@@ -260,25 +260,33 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     public int Antidotes() =>
         (BossAhead(QuestId.Act1SistersToTheSlaughter, Town == AreaId.RogueEncampment)
          && _reader.ReadQuests().GetValueOrDefault(QuestId.Act1ToolsOfTheTrade).IsGoalMet()
-         || BossAhead(QuestId.Act2RadamentsLair, Town == AreaId.LutGholein)) && PoisonResistance() < AntidoteColumnBelow ? 4 : 2;
+         || BossAhead(QuestId.Act2RadamentsLair, Town == AreaId.LutGholein)) && Resistance(StatId.PoisonResist) < AntidoteColumnBelow ? 4 : 2;
 
     /// <summary>Their poison resistance, less the difficulty's penalty, under which a poisoning boss ahead gets a column of antidotes.</summary>
     public const int AntidoteColumnBelow = 50;
 
-    private int PoisonResistance() =>
-        (_player.Player().GetStat(StatId.PoisonResist) ?? 0) - GearValue.ResistPenalty(_act.KnownAct?.Difficulty ?? Difficulty.Normal);
+    private int Resistance(StatId of) =>
+        (_player.Player().GetStat(of) ?? 0) - GearValue.ResistPenalty(_act.KnownAct?.Difficulty ?? Difficulty.Normal);
 
-    /// <summary>Thawing potions carried: 4 while Duriel is next (Act 2), else none.</summary>
+    /// <summary>
+    /// Thawing potions carried: 4 while Duriel is next (Act 2), or Mephisto (Act 3) and their cold resistance, less the difficulty's
+    /// penalty, is below <see cref="ThawingColumnBelow"/>; else none.
+    /// </summary>
     // Only once Duriel is next (the Summoner done, the way to the tombs open): carried for all of Act 2 they took a belt
     // column and four cells, room was left for two mana potions, and the Summoner's tries ended at 0% mana three times.
     public int Thawings() => BossAhead(QuestId.Act2TheSevenTombs, Town == AreaId.LutGholein)
-        && _reader.ReadQuests().GetValueOrDefault(QuestId.Act2TheSummoner) is var summoner
-        && summoner.IsGoalMet() ? 4 : 0;
+        && _reader.ReadQuests().GetValueOrDefault(QuestId.Act2TheSummoner).IsGoalMet()
+        || BossAhead(QuestId.Act3TheGuardian, Town == AreaId.KurastDocks)
+        && _reader.ReadQuests().GetValueOrDefault(QuestId.Act3TheBlackenedTemple).IsGoalMet()
+        && Resistance(StatId.ColdResist) < ThawingColumnBelow ? 4 : 0;
+
+    /// <summary>Their cold resistance, less the difficulty's penalty, under which Mephisto ahead gets a column of thawing potions.</summary>
+    public const int ThawingColumnBelow = 50;
 
     /// <summary>
     /// What each of the belt's four columns is for, by what lies ahead: healing in the first two, mana in the last one
     /// or two (a caster lives on it: two, the others one); a boss ahead whose blows poison (Andariel, Radament) gets the
-    /// last column for antidotes, Duriel for thawing potions, so they are drunk with a key, not from the inventory.
+    /// last column for antidotes, one whose blows freeze (Duriel, Mephisto) for thawing potions, so they are drunk with a key, not from the inventory.
     /// (Stage 42: the columns are their profile's <see cref="CharacterProfile.Belt"/>: a caster's two healing and two mana,
     /// the others' three and one, as before.)
     /// </summary>

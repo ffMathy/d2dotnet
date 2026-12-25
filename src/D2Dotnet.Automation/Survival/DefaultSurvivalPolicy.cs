@@ -575,11 +575,13 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         if ((poisoned && c.Life < 85 && antidoteAtHand || poisonBoss) && c.Now - c.Timers.LastAntidote > TimeSpan.FromSeconds(30) && HasPotion(c, PotionType.Antidote))
             return new SurvivalDecision(SurvivalAction.DrinkAntidote, poisoned ? "poisoned" : "a poisoning boss near") { BeltPotion = c.Belt.FindPotion(PotionType.Antidote) };
 
-        // Duriel (or another boss with a cold aura or cold blows) close: a thawing potion, which resists cold for a while
+        // (Mephisto's freezing bolt at 17 % cold resistance: 72 % of Kessra's life in one, 45 % and 44 % in two more; run4098 15:41:15-15:42:16,
+        // 25 December 2026. The potion: +50 cold resistance, +10 to its cap, for 30 s; Fextralife's "Thawing Potion".)
+        // Duriel, Mephisto (a boss with a cold aura or cold blows) close: a thawing potion, which resists cold for a while
         // (half their Holy Freeze's and their blows' cold), drunk again once its state is gone.
         if (!c.States.Contains(StateId.Thawing) && c.Now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
-            && c.EnemiesWithin(20).Any(m => m.Class is MonsterId.Duriel) && HasPotion(c, PotionType.Thawing))
-            return new SurvivalDecision(SurvivalAction.DrinkThawing, "Duriel near") { BeltPotion = c.Belt.FindPotion(PotionType.Thawing) };
+            && c.EnemiesWithin(20).FirstOrDefault(m => m.Class is MonsterId.Duriel or MonsterId.Mephisto) is { } cold && HasPotion(c, PotionType.Thawing))
+            return new SurvivalDecision(SurvivalAction.DrinkThawing, $"{cold.Class} near") { BeltPotion = c.Belt.FindPotion(PotionType.Thawing) };
         return null;
     }
 

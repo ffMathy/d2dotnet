@@ -577,6 +577,8 @@ public sealed class DefaultSurvivalPolicyTests
         var duriel = Context(life: 95, enemies: [Foe(15, MonsterType.Unique, MonsterId.Duriel)]) with { Carried = [CarriedOf(PotionType.Thawing)] };
         Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkThawing, "Duriel near"), Policy.Evaluate(duriel));
         Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(duriel with { States = [StateId.Thawing] }).Action);
+        Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkThawing, "Mephisto near"),
+            Policy.Evaluate(duriel with { Enemies = [Foe(15, MonsterType.Unique, MonsterId.Mephisto)] }));
     }
 
     [Fact]

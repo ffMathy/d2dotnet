@@ -73,6 +73,21 @@ public sealed class TownServicesTests
         Assert.Equal("Healing Healing Mana Thawing", string.Join(" ", plan.BeltLayout()));
     }
 
+    // (Mephisto's freezing bolt took 72 % of Kessra's life at 17 % cold resistance: run4098 15:42:16, 25 December 2026.)
+    [Theory]
+    [InlineData(17, 4)]
+    [InlineData(60, 0)]
+    public void Mephisto_next_gives_the_last_column_to_thawings_while_the_cold_still_bites(int coldResistance, int thawings)
+    {
+        var (plan, game, _) = Plan(CharacterClass.Assassin, AreaId.KurastDocks);
+        game.Player = game.Player! with { Stats = new StatList([.. game.Player!.Stats.Where(s => s.Id != StatId.ColdResist), new Stat(StatId.ColdResist, coldResistance)]) };
+        Assert.Equal(0, plan.Thawings());
+        game.Quests[QuestId.Act3TheBlackenedTemple] = QuestStatus.UpdateQuestLogCompleted;
+        Assert.Equal(thawings, plan.Thawings());
+        game.Quests[QuestId.Act3TheGuardian] = QuestStatus.UpdateQuestLogCompleted;
+        Assert.Equal(0, plan.Thawings());
+    }
+
     // (What the potions of 20 to 150 give a Sorceress, and a Barbarian.)
     [Theory]
     [InlineData(93, 200, 2)] // a young pool: the plain one fills it
