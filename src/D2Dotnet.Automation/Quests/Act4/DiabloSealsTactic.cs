@@ -380,12 +380,22 @@ public sealed class DiabloSealsTactic : IBossTactic
         if (bot.Acts.Mercenary is { } dear)
             dear.KeptForImmune = bot.Profile.Immunity.Mercenary && Sides.Any(s => s.Boss != side.Boss && !Progress.Dead.Contains(s.Boss) && ImmuneToCharacter(s.Boss));
         HealedFor(side);
+        // (The mercenary first: the trip for them fills the potions too. The other way round it was two trips, and the first one's potions left 1,098 gold of
+        // the price; run4055 03:18:19-03:18:48, 25 December 2026.)
+        await MercenaryForAsync(side, cancellationToken).ConfigureAwait(false);
         await bot.ManaUpForAsync(side.Name, cancellationToken).ConfigureAwait(false);
+    }
+
+    // To town for the mercenary when only they can hurt the side's boss and they are dead or gone.
+    private async Task MercenaryForAsync(Side side, CancellationToken cancellationToken)
+    {
+        var bot = _services;
         if (!bot.Profile.Immunity.Mercenary || !ImmuneToCharacter(side.Boss))
             return;
         bool Beside() => bot.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0);
-        // (They come after them a moment later than their hop.)
-        if (Beside() || await bot.Clock.UntilAsync(Beside, TimeSpan.FromSeconds(3), "TerrorsEndQuest.ForHim", cancellationToken).ConfigureAwait(false))
+        // (They come after the character a moment later than the hop; one known to be dead does not.)
+        if (Beside() || (bot.Acts.Mercenary?.MercenaryDead != true
+                         && await bot.Clock.UntilAsync(Beside, TimeSpan.FromSeconds(3), "TerrorsEndQuest.TheMercenaryBeside", cancellationToken).ConfigureAwait(false)))
             return;
         if (Progress.MercenaryTrips >= MostMercenaryTrips)
         {
