@@ -846,6 +846,21 @@ public sealed partial class FightEngineTests
         Assert.Equal(steps ? TacticResult.Handled : TacticResult.Pass, await far.TryAsync(f.Context(target)));
     }
 
+    // (Three steps back of 8 to 13 from Diablo, no attack in 10 s: run4087 12:03:05, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(7, false)]
+    [InlineData(15, true)]
+    public async Task On_foot_a_boss_is_not_stepped_back_from_further_than_the_skill_reaches(int reach, bool steps)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = false;
+        var kite = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        var target = Foe(1, new Point(103, 100), MonsterId.Radament, MonsterType.Unique);
+        f.World.Monsters.Add(target);
+        await kite.TryAsync(f.Context(target, reach: reach));
+        Assert.Equal(steps, f.Movement.Moves.Count > 0);
+    }
+
     [GoldenFact]
     public async Task A_step_back_waits_for_a_cast_between_steps_a_second_and_a_half_at_most()
     {

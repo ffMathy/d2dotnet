@@ -130,7 +130,10 @@ public sealed class Kite : IFightTactic
         // same and cast a third of the time; twice driven out, Duriel at 22 % the first time, run3861 17:37 and 17:41, 22 December
         // 2026. The guides: a small room, no room to kite, he closes in at once; gamepur.com, segmentnext.com.)
         var canHop = _movement.Can(MobilityKind.Blink, new MoveContext(player)) && player.Area != Town;
-        bool Outruns(Monster m) => !canHop && (m.Type is MonsterType.Unique or MonsterType.SuperUnique) && _monsters.KeepsUp(m, player);
+        // (Nor on foot with a skill that reaches less far than a boss is kept off: every step back has to be walked again before the next cast. A
+        // Druid's Tornado, cast from 7: three steps back from Diablo of 8 to 13, and not one attack in 10 s, two rejuvenations drunk
+        // meanwhile; standing by it afterwards, 3 % of its life a second; run4087 12:03:05-12:03:15, 25 December 2026.)
+        bool Outruns(Monster m) => !canHop && (m.Type is MonsterType.Unique or MonsterType.SuperUnique) && (context.Reach < BossKeep || _monsters.KeepsUp(m, player));
         var bossNear = _monsters.Enemies(player.Position, 7).Where(m => (m.Type is MonsterType.Unique or MonsterType.SuperUnique) && !Outruns(m)).ToList();
         var atArm = _monsters.Enemies(player.Position, 4).Where(m => !Outruns(m)).ToList();
         // On its way and at arm's length within two of their casts (what it runs in them, by its pace): as good as there. Four
@@ -249,6 +252,9 @@ public sealed class Kite : IFightTactic
     // for that run).
     private const int FarthestKeep = 20;
 
+    // How far off a boss a step back ends.
+    private const int BossKeep = 11;
+
     // The pace (subtiles a second) a drainer must be under for a walk back to keep it off: two thirds of their run (charstats.txt's
     // RunVelocity 9, every class).
     private const double OutrunPace = 6;
@@ -308,7 +314,7 @@ public sealed class Kite : IFightTactic
     private IReadOnlyList<Point>? Away(MapGrid grid, MainPlayer player, Monster target, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss, double seconds, bool hop, bool shot,
         Func<Point, bool>? known = null)
     {
-        var keep = near.Select(m => (m.Position, Keep: (_monsters.DrainsMana(m) && MonsterQueries.AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8)
+        var keep = near.Select(m => (m.Position, Keep: (_monsters.DrainsMana(m) && MonsterQueries.AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? BossKeep : 8)
             + (seconds > 0 && MonsterQueries.OnTheMove(m) ? _monsters.Comes(m, seconds) : 0))).ToList();
         return grid.FindPathTo(player.Position, p => keep.All(m => p.DistanceTo(m.Position) >= m.Keep)
             && (!shot || grid.IsLineClear(p, target.Position, RangedPositioning.MissileHalfWidth)) && !HazardService.InFire(p, fire)
