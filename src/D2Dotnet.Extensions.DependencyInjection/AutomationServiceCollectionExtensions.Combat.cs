@@ -142,7 +142,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<ISummonStrategy>(sp => new ProfileSummons(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<SkillCast>(), sp.Get<IActivityReporter>(), sp.Log<ProfileSummons>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Time = sp.Get<IGameClock>().Time });
         services.TryAddSingleton(sp => new FightBuffs(sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<IGameClock>().Time, sp.Get<IActivityReporter>(), sp.Log<FightBuffs>(),
-            sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>() });
+            sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), EachShotCounts = sp.Get<MonsterQueries>().BlastRunsUp });
         // A corpse among the monsters blown up before an attack, and beside one their attacks do not hurt (stage 45).
         services.TryAddSingleton(sp => new CorpseExplosionFollowUp(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(),
             sp.Get<IActivityReporter>(), sp.Log<CorpseExplosionFollowUp>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>() });

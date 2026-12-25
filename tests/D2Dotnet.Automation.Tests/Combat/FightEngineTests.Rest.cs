@@ -76,6 +76,27 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(2, new Point(102, 100))))));
     }
 
+    // (Shot dead at 2 paces, 270 life each: run4084 11:22:30, 25 December 2026.)
+    [GoldenFact]
+    public async Task One_that_blows_up_is_not_shot_at_arm_s_length_while_the_target_is_further()
+    {
+        var f = new Fixture();
+        var attack = new KeptAttack();
+        var monsters = new D2Dotnet.Automation.World.MonsterQueries(f.Reader, GoldenGame.Install!.Data, f.Roles, new Lazy<D2Dotnet.Automation.World.IHurtCheck>(() => f.Roles));
+        var tactic = new PressingAttacker(monsters, attack, f.Clock);
+        var target = Foe(1, new Point(110, 100), kind: MonsterId.UndeadStygianDoll);
+        var beside = Foe(2, new Point(102, 100), kind: MonsterId.UndeadStygianDoll);
+        f.World.Monsters.AddRange([target, beside]);
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(target)));
+        Assert.Empty(attack.Attacks);
+        // Running up: every shot is for them, no buff before.
+        Assert.False(monsters.BlastRunsUp(f.Roles.Character));
+        f.World.Monsters[0] = target with { Mode = 15 };
+        Assert.True(monsters.BlastRunsUp(f.Roles.Character));
+        f.World.Monsters[0] = Foe(1, new Point(110, 100), kind: MonsterId.Zombie) with { Mode = 15 };
+        Assert.False(monsters.BlastRunsUp(f.Roles.Character));
+    }
+
     // (29 hammers past the one beside them, a Horadrim Ancient further off the target: run3960 22:55:13, 23 December 2026.)
     [Fact]
     public async Task The_fight_turns_once_to_one_beside_them_the_hammers_would_pass_by()

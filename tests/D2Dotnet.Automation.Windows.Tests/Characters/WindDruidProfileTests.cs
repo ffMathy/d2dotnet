@@ -208,6 +208,10 @@ public sealed class WindDruidProfileTests
         // Worn off, the moment past: cast again.
         Assert.True((await buffs.BeforeAttackAsync(windy)));
         Assert.Equal(2, clicks.StandingStill);
+        // Nor while what runs up is to be shot before it is there.
+        clock.Fake.Advance(FightBuffs.RetryAfter);
+        Assert.False(await new FightBuffs(AttackRoles.Mana(), new SkillCast(keys, new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), clicks, clock), clock.Time) { EachShotCounts = _ => true }
+            .BeforeAttackAsync(windy));
         // Not for a Druid before the respec, nor without its key.
         Assert.False((await new FightBuffs(AttackRoles.Mana(), new SkillCast(new Keys(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), clicks, clock), clock.Time).BeforeAttackAsync(windy)));
         Assert.False((await buffs.BeforeAttackAsync(Character(20, skills: [(SkillId.Fissure, 9)]))));

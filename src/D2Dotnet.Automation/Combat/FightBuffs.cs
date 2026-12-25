@@ -59,6 +59,9 @@ public sealed class FightBuffs : IAttackTactics
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
 
+    /// <summary>Whether what comes at the character is to be shot before it is there, so that no cast is spent on anything else (null: never).</summary>
+    public Func<MainPlayer, bool>? EachShotCounts { get; init; }
+
     /// <summary>How long a cast is left before it is tried again while its state has not shown (an attack's burst and more).</summary>
     public static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(2);
 
@@ -88,6 +91,10 @@ public sealed class FightBuffs : IAttackTactics
     {
         ArgumentNullException.ThrowIfNull(player);
         var profile = _profiles.For(player);
+        // (Hurricane first, 0.4 s, with undead Stygian Dolls running up: the first shot at them was cast at 7, and three blew up beside the
+        // character for 614 life; run4084 11:22:29, 25 December 2026.)
+        if (EachShotCounts?.Invoke(player) == true)
+            return false;
         var now = _time.GetUtcNow();
         foreach (var skill in _notBefore.Keys)
             if (profile.FightBuffs.Concat(profile.Buffs).Any(b => b.Skill == skill && b.IsUpOn(player)))

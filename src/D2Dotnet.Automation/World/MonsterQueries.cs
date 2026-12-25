@@ -362,6 +362,10 @@ public sealed class MonsterQueries
         return _data.Monsters.Find(monster.Class)?.ExplodesOnDeath == true;
     }
 
+    /// <summary>Whether one that blows up as it dies is running up to the character: every shot before it is there spares its blast.</summary>
+    /// <param name="player">The character.</param>
+    public bool BlastRunsUp(MainPlayer player) => player is not null && Enemies(player.Position, Combat.SummonersFirstSelector.BlastComing).Any(m => OnTheMove(m) && ExplodesOnDeath(m));
+
     /// <summary>
     /// True when its corpse blows up at what stands beside it: one that does so by its kind (<see cref="ExplodesOnDeath"/>), or a fire enchanted
     /// unique, not its minions, who carry its modifiers (The Arreat Summit's monster bonuses).
