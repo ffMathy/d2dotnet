@@ -93,8 +93,12 @@ public sealed class RaiserReach
     // (Their reach worked out once by the caller: CastReach weighs their skills against the target.)
     private Point? Landing(MainPlayer player, Monster raiser, MapGrid grid, int reach)
     {
-        if (player.Position.DistanceTo(raiser.Position) > Hop + reach || !_canHop(player))
+        // (From across what cannot be walked, as far as the shot flies: Lord De Seis on their platform, eighteen steps of lava before it, every spot within range of them on the
+        // lava or among their guards, and the character was put down beside them, 81 % to 3 % in 2 s, where the near edge is 21 off; run4066 06:19:46, 25 December 2026.)
+        var far = Math.Max(reach, (int)Math.Min(Reach?.Flight(player, raiser) ?? 0, Across));
+        if (player.Position.DistanceTo(raiser.Position) > Hop + far || !_canHop(player))
             return null;
+        var stoppedBy = Reach?.StoppedBy(player, raiser) ?? CollisionMap.MissileFlight;
         var others = Others(player, raiser, reach);
         var fire = _hazards.GroundFire();
         // Clear of where each will be by the end of their next two casts, not of where it stands: the Urdars round the
@@ -104,24 +108,43 @@ public sealed class RaiserReach
         // 00:28:07, 25 December 2026.)
         var casts = CastsClear(player) * player.CastingFrames / 25.0;
         var comes = others.ToDictionary(o => o.Id, o => _monsters.Comes(o, casts));
-        var range = reach - 2;
+        var (range, most) = (reach - 2, far - 2);
         // (A boss themselves is no safer to stand beside than their guards: 10 from Lord De Seis, 69 % to 6 % in two seconds, run4040 23:35:37,
         // 24 December 2026. The landing as far from them as from the others, when there is one.)
         var boss = raiser.Type is MonsterType.Unique or MonsterType.SuperUnique;
-        var spots = from x in Enumerable.Range(-range / 2, range + 1)
-                    from y in Enumerable.Range(-range / 2, range + 1)
+        var spots = from x in Enumerable.Range(-most / 2, most + 1)
+                    from y in Enumerable.Range(-most / 2, most + 1)
                     let p = new Point(raiser.Position.X + 2 * x, raiser.Position.Y + 2 * y)
-                    where p.DistanceTo(raiser.Position) is >= Nearest && p.DistanceTo(raiser.Position) <= range && p.DistanceTo(player.Position) is >= 6 and <= Hop
-                          && grid.IsWalkable(p)
-                    let off = others.Select(o => o.Position.DistanceTo(p) - comes[o.Id]).DefaultIfEmpty(Hop).Min()
+                    where p.DistanceTo(raiser.Position) is >= Nearest && p.DistanceTo(raiser.Position) <= most && p.DistanceTo(player.Position) is >= 6 and <= Hop
+                          && grid.IsWalkable(p) && (p.DistanceTo(raiser.Position) <= range || GapBetween(grid, raiser.Position, p))
+                    // (One with such a gap before it comes no nearer in that time.)
+                    let off = others.Select(o => o.Position.DistanceTo(p) - (GapBetween(grid, o.Position, p) ? 0 : comes[o.Id])).DefaultIfEmpty(Hop).Min()
                     where off >= Clear
                     orderby Math.Min(boss ? Math.Min(off, p.DistanceTo(raiser.Position)) : off, 14) descending, p.DistanceTo(player.Position)
                     select p;
         // The costly tests (whether a cast lands there, the fire, the line) asked in that order until one passes, not of
         // every spot before the sort: 190 ms of the target's choice among 3 in Hell's Jail (run3589 23:04:00, "those to
         // kill first and whether the character reaches them").
-        return spots.Where(p => _castReaches(player.Position, p) && !HazardService.InFire(p, fire) && Free(p, raiser, others, grid, range + 2))
+        return spots.Where(p => _castReaches(player.Position, p) && !HazardService.InFire(p, fire) && Free(p, raiser, others, grid, far)
+                && (p.DistanceTo(raiser.Position) <= range || grid.IsLineClear(p, raiser.Position, stoppedBy)))
             .Select(p => (Point?)p).FirstOrDefault();
+    }
+
+    // The farthest across a gap the character shoots from: an aim that far is still told from its neighbours. And how wide a gap keeps a monster off for a few casts.
+    private const int Across = 26, Gap = 8;
+
+    /// <summary>Whether so much ground in one piece that nobody walks on (lava, water; nothing tall) lies straight between the two that one is not soon at the other.</summary>
+    internal static bool GapBetween(MapGrid grid, Point from, Point to)
+    {
+        var steps = Math.Max(Math.Abs(to.X - from.X), Math.Abs(to.Y - from.Y));
+        for (var (i, run) = (1, 0); i < steps; i++)
+        {
+            run = grid.IsWalkable(new Point(from.X + (to.X - from.X) * i / steps, from.Y + (to.Y - from.Y) * i / steps)) ? 0 : run + 1;
+            if (run >= Gap && grid.IsLineClear(from, to))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>How many of their casts a landing for a shot is clear of the others for: two, three while a curse multiplies what the character takes.</summary>

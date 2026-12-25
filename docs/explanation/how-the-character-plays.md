@@ -335,6 +335,7 @@ when the monsters are no danger to the character.
   A seal boss left hurt has its life back after some five minutes with nobody there: for four, gold is farmed only until the mercenary is paid for; after that,
   and before the first fight, until the stash holds the price of the next resurrection too.
   Monsters by a seal that the character cannot hurt are led off by one who can hop; the mercenary fights them only for one who cannot, and at most three.
+- **Across lava and water**: one that stands behind ground nobody can walk on is shot at from the near edge, as far as the shot flies; its guards cannot follow there.
 - **No hop back in while cursed**: with Decrepify, Amplify Damage or Lower Resist on them, the character hops to where one can be shot only when nothing
   reaches the landing before the shot and the hop away are over. Out of a crowd that cursed them the character hops once, and up to twice more while the curse lasts
   when two or more monsters have caught up with them.

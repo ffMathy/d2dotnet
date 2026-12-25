@@ -123,6 +123,14 @@ public sealed class Approach : IFightTactic
             if (Ground is not null && !Ground.Allows(nearer[Math.Min(nearer.Count - 1, 6)]))
                 return TacticResult.Pass;
 
+            // Across what cannot be walked (lava, water), a shot flying there: from here, not by the long way round to it. (Lord De Seis's platform, 21 off over the lava and 66
+            // steps on foot: run4066, 25 December 2026.)
+            if (Shots is { } flies && player.Position.DistanceTo(monster.Position) is var off && nearer.Count > 2 * off && flies.Flight(player, monster) >= off
+                && RaiserReach.GapBetween(grid, monster.Position, player.Position)
+                && grid.IsLineClear(player.Position, monster.Position, RangedPositioning.MissileHalfWidth, flies.StoppedBy(player, monster))
+                && MonsterQueries.InTheWay(player.Position, monster, _monsters.Enemies(player.Position, (int)off + 5)) is null)
+                return TacticResult.Pass;
+
             // One on its way to them is in range in a moment: every step towards it is taken off the time the character has to shoot it.
             // (Dolls running at 19.5 a second were walked to, and blew up beside them: Durance of Hate, 2026-12-14.)
             // (A fifth of a second of it at the most for one who swings: they are to meet anyway, sooner with both walking, and one that circles never

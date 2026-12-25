@@ -1,9 +1,11 @@
 using System.Collections.Frozen;
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Tests.Combat;
 
@@ -58,6 +60,38 @@ public sealed partial class FightEngineTests
         Assert.Contains(f.Lines.Lines, l => l.Contains("which curses them", StringComparison.Ordinal));
         // Not for one that neither curses nor raises.
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[1])));
+    }
+
+    // (Lord De Seis on their platform behind eighteen steps of lava, no spot within range of them but the lava and their guards: the character was put down beside them, 81 % to 3 % of
+    // their life in 2 s; run4066 06:19:46, 25 December 2026.)
+    [GoldenFact]
+    public async Task A_boss_across_the_lava_is_shot_at_from_the_near_edge()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var cells = new ushort[200 * 200];
+        for (var y = 113; y <= 130; y++)
+            for (var x = 30; x < 200; x++)
+                cells[y * 200 + x] = 0x0001;
+        var grid = new MapGrid(new MapLevel { Id = AreaId.ChaosSanctuary, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        grid.Overlay(new Rect(0, 0, 200, 200), cells); // (as the running game has it: a generated map's lava is taken for a wall)
+        f.Roles.Character = f.Roles.Character with { Position = new Point(100, 92) };
+        var boss = Foe(1, new Point(100, 134), kind: MonsterId.OblivionKnight, type: MonsterType.SuperUnique);
+        f.World.Monsters.AddRange([boss, .. Enumerable.Range(0, 8).Select(i => Foe((uint)i + 2, new Point(93 + 2 * i, 137), kind: MonsterId.DoomKnight))]);
+        var shots = new CastReach(CharacterProfileProvider.Default, () => GoldenGame.Install!.Data.SkillTraits, () => new KeptAttack());
+        RaiserReach Reach(CastReach? cast) => new(f.Monsters, f.Hazards, _ => true, (_, _) => true) { Reach = cast };
+
+        var to = Reach(shots).Landing(f.Roles.Character, boss, grid);
+        Assert.True(to is { Y: <= 112 } spot && spot.DistanceTo(boss.Position) <= 24, $"{to}");
+        // (Without knowing how far the shot flies: nowhere.)
+        Assert.Null(Reach(null).Landing(f.Roles.Character, boss, grid));
+
+        // There, the character shoots over it, and does not set out for the way round.
+        f.Roles.Character = f.Roles.Character with { Position = to!.Value };
+        var approach = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Shots = shots };
+        var session = f.Context(boss);
+        Assert.Equal(TacticResult.Pass, await approach.TryAsync(new FightContext(session.Session, f.Roles.Character, boss, () => grid) { Reach = 18 }));
+        Assert.NotEqual(TacticResult.Pass, await new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18)
+            .TryAsync(new FightContext(session.Session, f.Roles.Character, boss, () => grid) { Reach = 18 }));
     }
 
     // (Decrepify on them, and the hop for a shot at Lord De Seis landed 12 from five Doom Knights: dead a second later; run4043 00:28:07, 25 December 2026.)
