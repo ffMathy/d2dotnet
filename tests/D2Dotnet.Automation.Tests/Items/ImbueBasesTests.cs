@@ -72,6 +72,18 @@ public sealed class ImbueBasesTests
         Assert.Equal("Rewards waiting: Charsi's imbue (needs a plain item without sockets).", rewards.Line());
     }
 
+    // (A worn Demonhide Sash was counted on, and could not be handed over: run4125 00:17:55, 26 December 2026.)
+    [GoldenFact]
+    public void Worn_boots_go_to_Charsi_a_worn_belt_does_not()
+    {
+        var (bases, game, _) = World();
+        Item Worn(string code) => Plain(code, 2000) with { Location = ItemLocation.Equipped };
+        game.Inventory = new Inventory { Items = [Worn("vbl")] };
+        Assert.Null(bases.ForCharsi());
+        game.Inventory = new Inventory { Items = [Worn("lbt")] };
+        Assert.NotNull(bases.ForCharsi());
+    }
+
     [GoldenFact]
     public void A_runeword_s_slot_and_their_staff_are_left_alone()
     {

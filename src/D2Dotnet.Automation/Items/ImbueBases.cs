@@ -67,9 +67,10 @@ public sealed class ImbueBases : IImbueBases
             return null;
         var items = _reader.ReadInventory().Items;
         // (Plain armour the character wears does too, as it did: it comes back rare and is worn again. Their weapon not: a staff's own
-        // skills are lost.)
+        // skills are lost. Nor their belt, which does not come off with the potions in it: counted on, nothing else was got for the imbue,
+        // and it could not be collected; run4125 00:17:55, 26 December 2026.)
         return Carried(items)
-            ?? items.Where(i => i.Location == ItemLocation.Equipped && Fits(i, _player()) && _gear.SlotOf(i) != GearSlot.Weapon)
+            ?? items.Where(i => i.Location == ItemLocation.Equipped && Fits(i, _player()) && _gear.SlotOf(i) is not (GearSlot.Weapon or GearSlot.Belt))
                 .MinBy(i => _gear.SlotOf(i) == GearSlot.Torso ? 0 : 1);
     }
 
