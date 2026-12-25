@@ -702,6 +702,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(again ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
     }
 
+    // (Among Lord De Seis's Doom Knights a walk of 4 steps got the character nowhere, and the hops were over with it: run4055 03:04:07, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Among_three_the_character_cannot_hurt_a_step_that_got_them_nowhere_does_not_end_the_hops(bool unhurt)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        f.World.Monsters.AddRange([Foe(1, new Point(102, 100)), Foe(2, new Point(100, 102)), Foe(3, new Point(102, 102))]);
+        if (unhurt)
+            f.Roles.Unhurt.UnionWith(f.World.Monsters.Select(m => m.Id));
+        var context = f.Context(f.World.Monsters[0]);
+        (context.Session.KiteFrom, context.Session.KiteLength, context.Session.Kites) = (new Point(100, 100), 10, 1);
+        Assert.Equal(unhurt ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
+    }
+
     [GoldenFact]
     public async Task With_a_hop_the_step_back_looks_as_far_as_a_hop_reaches_on_foot_only_a_short_run()
     {

@@ -204,6 +204,7 @@ when the monsters are no danger to the character.
   Inifuss, the Cairn Stones) the character stops as soon as the boss is in sight, and the fight starts from there, not on the spot
   among their pack.
 - **Nothing left to drink beside a boss**: the character hops clear once, and then goes home through the portal while there is time for it: the boss stays hurt.
+- **Hurt among monsters nothing of theirs hurts**: the character teleports out to the clearest spot there is, though none is far from them all.
 - **Never into a corner**: of the landings clear of them all, one from which a further hop gets farther still goes before one walled in on the other sides.
 - **Where the character flees to**: every hop away from monsters lands as far as the character can from all those near any spot the character could hop
   to, not only those round them, so the character does not draw in a pack just beyond; never in fire, a hydra or a trap when there is

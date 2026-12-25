@@ -466,6 +466,21 @@ public sealed partial class Act4QuestsTests
         Assert.Contains("(1400, 1080)", bot.Calls.Skip(walks).First(c => c.EndsWith("within 8", StringComparison.Ordinal)), StringComparison.Ordinal);
     }
 
+    // (The Grand Vizier at 71 %, 63 off after their guards were led off, taken for dead and Diablo waited for: run4053 02:56:09, 25 December 2026.)
+    [Fact]
+    public async Task A_seal_boss_that_goes_out_of_sight_with_much_life_left_is_not_taken_for_dead()
+    {
+        var (bot, services, log) = World();
+        SealsWorld(bot);
+        bot.Vanishing.Add(new UnitId(98)); // (the Grand Vizier)
+
+        await Assert.ThrowsAsync<NavigationStuckException>(async () => await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Contains("The Grand Vizier of Chaos is still alive: back to them before Diablo.", log.Lines);
+        Assert.DoesNotContain(38, services.Acts.Sanctuary.Dead);
+        Assert.Contains(37, services.Acts.Sanctuary.Dead);
+    }
+
     // (The Infector of Souls not found, and the Grand Vizier at 4 % of their life not gone to: run4049 02:01:04, 25 December 2026.)
     [Fact]
     public async Task One_seal_boss_that_is_not_got_does_not_keep_the_character_from_another()

@@ -209,7 +209,9 @@ public sealed class OutOfThePack : IFightTactic
             // In the replay of run2739 06:37:38 none was 13 clear, and the character stayed among them.)
             return blast ? ClearOfBlasts(context.Grid, player.Position, enemies, reached, known, beside)
                 : LandingAhead(context.Grid, player, round, _monsters, reached, known, reach: context.Reach)
-                  ?? (deadly || outpaced ? LandingAhead(context.Grid, player, round, _monsters, reached, null, DeadlyClear, RangedPositioning.CastRange) : null);
+                  // (Nor, already hurt, among those none of the character's skills thins out: seven Doom Knights about Lord De Seis, no landing 13 clear of all, and the
+                  // character stood casting, 49 % to 5 % within two seconds; run4055 03:04:07-03:04:09, 25 December 2026.)
+                  ?? (deadly || outpaced || (unhurt && player.LifePercent < 70) ? LandingAhead(context.Grid, player, round, _monsters, reached, null, DeadlyClear, RangedPositioning.CastRange) : null);
         }
 
         _last = now;

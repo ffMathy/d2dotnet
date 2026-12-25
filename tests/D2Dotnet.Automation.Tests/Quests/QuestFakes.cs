@@ -130,6 +130,9 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     /// <summary>Bosses no fight kills.</summary>
     public HashSet<UnitId> Undying { get; } = [];
 
+    /// <summary>Those whose fight ends with them out of sight, no body left.</summary>
+    public HashSet<UnitId> Vanishing { get; } = [];
+
     /// <summary>The highest fire resistance their fire hurts a monster through; null: not asked.</summary>
     public int? FireHurtsUpTo { get; set; }
 
@@ -261,6 +264,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         Calls.Add($"FightBoss {name}");
         if (!ReadMonsters().Any(isBoss) || ReadMonsters().Any(m => isBoss(m) && Undying.Contains(m.Id)))
             return false;
+        Put("Corpses", Game.Snapshot.Corpses.Concat(ReadMonsters().Where(m => isBoss(m) && !Vanishing.Contains(m.Id)).Select(m => m with { Mode = 12 })).ToList()); // (12: lying dead)
         Put("Monsters", ReadMonsters().Where(m => !isBoss(m)).ToList());
         return true;
     }

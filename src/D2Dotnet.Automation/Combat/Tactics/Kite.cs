@@ -173,6 +173,10 @@ public sealed class Kite : IFightTactic
         // (Less than half of what it was to be, 3 at most: held to 3 whatever its length, a step of 1 to 3 always failed, 260 of 415 such
         // verdicts in the logs, and Ysmira stood among four Ghouls from 100 % to 44 % after one of 3 done in full, run3981 08:09:17,
         // 24 December 2026.)
+        // (Not among so many that nothing of the character's thins out, with a hop at hand: a walk of 4 steps that got them nowhere among Lord De Seis's Doom Knights
+        // ended the hops as well, and the character stood there from 49 % to 5 %; run4055 03:04:07, 25 December 2026. How many there are is kiteLimit's to say.)
+        if (canHop && _monsters.Enemies(player.Position, OutOfThePack.Close).Count(m => _monsters.IsImmune(player, m)) >= OutOfThePack.PackByBoss)
+            session.KiteFrom = null;
         if (session.KiteFrom is { } kitedFrom && session.Kites < kiteLimit && kitedFrom.DistanceTo(player.Position) < Math.Min(3, session.KiteLength / 2) && danger)
         {
             Log($"The last step back from {name} got them nowhere: fighting from here instead.");

@@ -153,10 +153,10 @@ public sealed class LeadOff
         {
             nearerSince = _clock.Time.GetTimestamp();
             nearest.Clear();
-            await _clock.UntilAsync(() => Come() >= Math.Max(1, before / 3) || NoneComes() || (now is not null && outs > 0 && ready?.Invoke() == true), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => Come() >= Math.Max(1, before / 3) || NoneComes() || (outs > 0 && ready?.Invoke() == true), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
             me = _player.Player();
             spot = now?.Invoke() ?? spot;
-            if (now is not null && outs > 0 && ready?.Invoke() == true)
+            if (outs > 0 && ready?.Invoke() == true)
                 break;
             var come = Come() > 0 || (hops == 0 && _monsters.Enemies(me.Position, Seen).Any(m => those.Contains(m.Id)));
             var nearestOff = Those().Select(m => m.Position.DistanceTo(me.Position)).DefaultIfEmpty(100).Min();
@@ -173,7 +173,7 @@ public sealed class LeadOff
             }
 
             farthest = Math.Max(farthest, me.Position.DistanceTo(spot));
-            if (me.Position.DistanceTo(spot) >= Away || outs > 0 && ready?.Invoke() == true)
+            if (me.Position.DistanceTo(spot) >= Away)
                 break;
             if (Out(me, spot) is not { } to)
             {

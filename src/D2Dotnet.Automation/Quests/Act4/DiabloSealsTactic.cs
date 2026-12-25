@@ -552,6 +552,10 @@ public sealed class DiabloSealsTactic : IBossTactic
     }
 
     // Always true: where a seal boss is, noted at each look at it, as its fight may end for a trip to town.
+    /// <summary>Whether a boss no longer seen, no body of theirs seen either, is only out of sight: so much life was not lost between two looks.</summary>
+    /// <param name="lifeLeft">Its life when last seen, in percent.</param>
+    internal static bool OnlyOutOfSight(int lifeLeft) => lifeLeft > 35;
+
     private bool Noted(Monster boss)
     {
         if (boss.SuperUniqueId is { } id && boss.LifePercent > 0)
@@ -615,6 +619,15 @@ public sealed class DiabloSealsTactic : IBossTactic
 
             bool killed = default;
             killed = await bot.Bus.InvokeAsync<bool>(new Combat.FightBoss(m => m.Id == boss.Id && Noted(m), name), cancellationToken).ConfigureAwait(false);
+            // (Its fight is over too once it is nowhere in sight: the Grand Vizier of Chaos, 71 % of their life left and 63 off, was taken for dead, Diablo waited for at the
+            // star 25 s among the Venom Lords, and the game left with all five seals open; run4053 02:56:09-02:57:05, 25 December 2026.)
+            if (killed && boss.SuperUniqueId is { } gone && !_services.Acts.SuperUniqueKilled(gone) && !_services.ReadCorpses().Any(c => c.Id == boss.Id || c.SuperUniqueId == gone)
+                && Progress.LifeLeft.TryGetValue(gone, out var atLast) && OnlyOutOfSight(atLast))
+            {
+                Log($"{Titled(name)} went out of sight with {atLast}% life left, and no body of theirs was seen.");
+                killed = false;
+            }
+
             if (!killed)
             {
                 Log($"{Titled(name)} is not dead yet.");

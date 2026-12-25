@@ -501,6 +501,29 @@ public sealed partial class FightEngineTests
         Assert.Equal(hops, f.Movement.Blinks.Count);
     }
 
+    // (Among Lord De Seis's Doom Knights with no landing 13 clear of all, and stood casting from 49 % to 5 %: run4055 03:04:07, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress, 50, 1)]
+    [InlineData(CharacterClass.Assassin, 50, 1)]
+    [InlineData(CharacterClass.Sorceress, 95, 0)]
+    public async Task Hurt_among_those_the_character_cannot_hurt_the_clearest_landing_there_is_will_do(CharacterClass who, int life, int hops)
+    {
+        var f = new Fixture(Golden.GoldenGame.Install!.Data);
+        f.Roles.Character = f.Roles.Character with
+        {
+            Class = who, Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 51), new Stat(StatId.Mana, 1000)]),
+        };
+        f.World.Monsters.AddRange(Enumerable.Range(0, 3).Select(i => Foe((uint)i + 1, new Point(103, 98 + i))));
+        // The others 15 apart all round: nothing in reach is 13 clear of all of them.
+        f.World.Monsters.AddRange(from x in Enumerable.Range(-5, 11) from y in Enumerable.Range(-5, 11) where (x, y) != (0, 0) select Foe((uint)(500 + 20 * x + y), new Point(100 + 15 * x, 100 + 15 * y)));
+        f.World.Monsters.ForEach(m => f.Roles.Unhurt.Add(m.Id));
+        f.Movement.Kind = MobilityKind.Blink;
+        await new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines).TryAsync(f.Context(f.World.Monsters[0]));
+        Assert.Equal(hops, f.Movement.Blinks.Count);
+        if (hops > 0)
+            Assert.All(f.World.Monsters, m => Assert.True(f.Movement.Blinks[0].Item1.DistanceTo(m.Position) >= OutOfThePack.DeadlyClear));
+    }
+
     /// <summary>
     /// The Chaos Sanctuary, run2739 06:37:38, replayed: Doom Knights and Venom Lords round them at 1 to 5, the forecast
     /// 1080 a second against their 814 life; at 90% the character rejuvenated, stayed, and was dead within the second. A crowd that takes
