@@ -164,6 +164,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             ? new SurvivalDecision(SurvivalAction.DrinkRejuvenation, why) { BeltPotion = potion, Emergency = true }
             : null;
 
+        // Those about to blow up beside the character would take all the life there is: no potion over time comes before that. (Two and three
+        // undead Stygian Dolls died within a second of each other beside a Druid of 472 life, at 278 and at 361: dead both times with
+        // rejuvenation potions in the belt, run4080 10:42:15 and 10:48:36, 25 December 2026.)
+        if (c.BurstKills && v.Percent <= FitsARejuvenation && Rejuvenate($"{v.Percent:F0}% life, less than those beside them take as they blow up") is { } before)
+            return before;
+
         var threat = ThreatOf(c, around, v.Max);
         var best = BestHealing(c, v);
         var leftAtQuit = LifeAfter(v, Seconds(_options.QuitTakes), threat.Loss, best);
@@ -640,6 +646,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // Their own portal a few steps off.
     private const int StepsToOwnPortal = 40;
+
+    // From here down half a rejuvenation (35% at the least) or more is not wasted.
+    private const double FitsARejuvenation = 82;
 
     // Below half their life a rejuvenation (35% at the least) fits whole.
     private const double RejuvenateBelow = 50;

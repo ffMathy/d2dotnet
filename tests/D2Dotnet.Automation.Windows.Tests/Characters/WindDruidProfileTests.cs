@@ -46,7 +46,9 @@ public sealed class WindDruidProfileTests
         Assert.Equal(("Wind Druid", CharacterClass.Druid), (Druid.Build, Druid.Class));
         Assert.False(Druid.Preview);
         Assert.Empty(Druid.Auras);
-        Assert.Empty(Druid.Summons);
+        // The Oak Sage's life, and the Grizzly to hold what runs at them.
+        Assert.Equal([SkillId.OakSage, SkillId.SummonGrizzly], Druid.Summons.Select(s => s.Skill));
+        Assert.Equal([MonsterId.OakSage, MonsterId.DruBear], Druid.Summons.SelectMany(s => s.Units));
         Assert.Null(Druid.CorpseFollowUp);
         Assert.True(NewBuilds.Has(CharacterClass.Druid));
     }
@@ -100,7 +102,8 @@ public sealed class WindDruidProfileTests
     public void Every_skill_the_character_casts_is_bound_the_attacks_of_every_phase_cyclone_armor_and_hurricane()
     {
         Assert.Equal(
-            [SkillId.TomeOfTownPortal, SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.ArcticBlast, SkillId.Fissure, SkillId.Tornado, SkillId.CycloneArmor, SkillId.Hurricane],
+            [SkillId.TomeOfTownPortal, SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.ArcticBlast, SkillId.Fissure, SkillId.Tornado, SkillId.CycloneArmor, SkillId.Hurricane,
+                SkillId.OakSage, SkillId.SummonGrizzly],
             SkillTableAttack.SkillsToBind(Druid, []));
         // The builds before have no fight buff: their bind lists are as they were.
         foreach (var other in Profiles.Builtin.Values.Where(p => p != Druid))
@@ -307,10 +310,11 @@ public sealed class WindDruidProfileTests
         Assert.Equal((2, 19), (At(37, SkillId.MoltenBoulder), At(37, SkillId.Fissure)));
         Assert.Equal(0, left[37]);
 
-        // After the reset at 38: Tornado and Hurricane at their most for 38 (15 and 9), Cyclone Armor 14, Arctic Blast on
-        // the way, and the rest into Twister: every point spent, none in the fire.
-        Assert.Equal((15, 9, 14), (At(38, SkillId.Tornado), At(38, SkillId.Hurricane), At(38, SkillId.CycloneArmor)));
-        Assert.Equal((1, 3), (At(38, SkillId.ArcticBlast), At(38, SkillId.Twister)));
+        // After the reset at 38: Tornado and Hurricane at their most for 38 (15 and 9), the Oak Sage and the Grizzly, Arctic Blast and
+        // Twister on the way, and the rest into Cyclone Armor: every point spent, none in the fire.
+        Assert.Equal((15, 9, 11), (At(38, SkillId.Tornado), At(38, SkillId.Hurricane), At(38, SkillId.CycloneArmor)));
+        Assert.Equal((1, 1), (At(38, SkillId.ArcticBlast), At(38, SkillId.Twister)));
+        Assert.Equal((1, 1), (At(38, SkillId.OakSage), At(38, SkillId.SummonGrizzly)));
         Assert.Equal(42, atLevel[38].Values.Sum(p => p.Level));
         Assert.Equal(0, left[38]);
         Assert.Equal(0, At(38, SkillId.Firestorm));

@@ -160,6 +160,11 @@ public sealed record SurvivalContext
     /// <summary>The enemies within 45 of them, as far as a monster shoots from, nearest first.</summary>
     public IReadOnlyList<Monster> Enemies { get; init; } = [];
 
+    /// <summary>
+    /// True when those near enough that blow up as they die would, dying together, take all the life the character has now.
+    /// </summary>
+    public bool BurstKills { get; init; }
+
     /// <summary>Their belt.</summary>
     public Belt Belt { get; init; } = new();
 

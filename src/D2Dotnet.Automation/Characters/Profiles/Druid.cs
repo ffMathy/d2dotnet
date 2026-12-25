@@ -25,8 +25,8 @@ public static partial class Profiles
     /// Fissure (cast at a spot, its cracks round it) and Tornado (75 frames at 8), unproven live; Hurricane is cast as a
     /// fight begins (<see cref="CharacterProfile.FightBuffs"/>), not kept up on the way: it lasts seconds and costs much
     /// mana; the reset's 42 points (37 levels, both Dens of Evil, Radament's and Izual's) go Tornado 15 and Hurricane 9
-    /// (their most at 38), Cyclone Armor 14, and the rest into Twister (a synergy of both), where the guide leaves "5
-    /// unspent"; the optional Grizzly is left out (a summon as a decoy is no role yet); the mercenary is today's Act 2 Might
+    /// (their most at 38), the companions (5), and the rest into Cyclone Armor (11), where the guide leaves "5
+    /// unspent"; the wolves are points on the way to the Grizzly, not cast (their mana is Tornado's); the mercenary is today's Act 2 Might
     /// from Greiz, without the guide's Pike from Halbu (no role buys them a weapon).)
     /// </remarks>
     public static CharacterProfile WindDruid { get; } = new()
@@ -60,6 +60,15 @@ public static partial class Profiles
         Buffs = [new BuffSpec(SkillId.CycloneArmor, StateId.CycloneArmor) { Soaks = (StatId.BoneArmor, StatId.BoneArmorMax) }],
         // Hurricane (a storm of cold round them, for seconds) as a fight begins.
         FightBuffs = [new BuffSpec(SkillId.Hurricane, StateId.Hurricane)],
+        // The Oak Sage (30% more life at one point, for the mercenary too) and the Grizzly, which holds what runs at them: Maxroll's
+        // Tornado Hurricane Druid starts with a point in each and casts them again whenever they die. (Undead Stygian Dolls cross a
+        // room within a second, before a second Tornado, and take 130 to 187 of 472 life each as they blow up beside the character:
+        // dead twice in the Durance of Hate, run4080 10:42:15 and 10:48:36, 25 December 2026.)
+        Summons =
+        [
+            new SummonSpec(SkillId.OakSage) { Units = [MonsterId.OakSage] },
+            new SummonSpec(SkillId.SummonGrizzly) { Units = [MonsterId.DruBear], Shields = true },
+        ],
         Plan = new BuildPlan(
             // Strength as the gear asks (15 is their start); to 25 with the points of 12 and 13, to 43 from 22 (the guide's 18
             // over 22 to 25, the other 2 Vitality) and 47 from 26 (its 4); the rest Vitality.
@@ -86,12 +95,14 @@ public static partial class Profiles
                 // Strength 47 at the respec (their gear of before), then as the gear asks; the rest Vitality.
                 Stats: [new StatTarget(StatId.Strength, 47)],
                 RestOfTheStats: StatId.Vitality,
-                // At 38: Tornado 15 and Hurricane 9 (their most at 38; Arctic Blast, Cyclone Armor and Twister on the way),
-                // Cyclone Armor 14, the rest of the 42 into Twister (3); then Tornado, Hurricane, Cyclone Armor and Twister
-                // maxed.
+                // At 38: Tornado 15 and Hurricane 9 (their most at 38; Arctic Blast, Cyclone Armor and Twister on the way), one point
+                // each in the Oak Sage and the Grizzly with what it asks first, the rest of the 42 into Cyclone Armor (11); then
+                // Tornado, Hurricane, Cyclone Armor and Twister maxed.
                 Skills:
                 [
-                    new(SkillId.Tornado, 15), new(SkillId.Hurricane, 9), new(SkillId.CycloneArmor, 14), new(SkillId.Twister, 3),
+                    new(SkillId.Tornado, 15), new(SkillId.Hurricane, 9),
+                    new(SkillId.OakSage, 1), new(SkillId.Raven, 1), new(SkillId.SummonSpiritWolf, 1), new(SkillId.SummonDireWolf, 1), new(SkillId.SummonGrizzly, 1),
+                    new(SkillId.CycloneArmor, 11),
                     new(SkillId.Tornado, 20), new(SkillId.Hurricane, 20), new(SkillId.CycloneArmor, 20), new(SkillId.Twister, 20),
                 ])
             {

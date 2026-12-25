@@ -750,3 +750,7 @@ D2Dotnet.Automation.Goals.GameWorthKeeping
 D2Dotnet.Automation.Goals.GameWorthKeeping.BossWaits.get -> bool
 D2Dotnet.Automation.Goals.GameWorthKeeping.GameWorthKeeping(D2Dotnet.Automation.Town.PortalTracker! portal, D2Dotnet.Automation.Survival.RetreatOptions! retreat, D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress! chaos) -> void
 D2Dotnet.Automation.Goals.GameWorthKeeping.Now.get -> bool
+D2Dotnet.Automation.Survival.SurvivalContext.BurstKills.get -> bool
+D2Dotnet.Automation.Survival.SurvivalContext.BurstKills.init -> void
+D2Dotnet.Automation.Survival.SurvivalContextReader.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
+D2Dotnet.Automation.Survival.SurvivalContextReader.Threats.init -> void

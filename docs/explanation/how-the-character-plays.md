@@ -236,7 +236,9 @@ when the monsters are no danger to the character.
   the class, so all the potions carried are at hand when the boss comes.
 - **The belt runs dry in a fight**: with the last healing, rejuvenation or (for a build that lives on it) mana potion drunk and more in
   the bag, up to three are moved into the belt there and then, a rejuvenation first.
-- **The golem first at a portal beside a boss**: a character with a summon that shields (the Necromancer's Clay Golem) casts it beside the
+- **Companions kept up**: a wind Druid keeps an Oak Sage, whose spirit gives the character and the mercenary more life, and a Grizzly,
+  which holds what runs at them; each is cast again once it dies, when nothing is near.
+- **The golem first at a portal beside a boss**: a character with a summon that shields (the Necromancer's Clay Golem, the Druid's Grizzly) casts it beside the
   boss before anything else on coming out of a portal there, and before opening one, so the boss strikes at it meanwhile.
 - **A town portal away from them**: with a pack or a boss round them, the character hops clear of them before the character opens a town
   portal, the one the character leaves standing as a way out before a boss fight too, so the character is not struck while it opens, and their way back through it does not come out among them again (they stand
@@ -253,7 +255,7 @@ when the monsters are no danger to the character.
 ## How the character stays alive
 
 - Their life is looked at every 50 ms, in every wait, by the heartbeat: potions by a controller that weighs what the character loses
-  a second against what each potion gives, a rejuvenation in a burst, and town or a new game when nothing else saves them.
+  a second against what each potion gives, a rejuvenation in a burst (or before one: when monsters that blow up as they die stand near enough to take all the life left), and town or a new game when nothing else saves them.
   A potion goes at once, beside a cast under way, as a player drinks while casting: it never waits for a click to end
   (only for a Shift-held one, so it is not given to their mercenary).
 - **A watch of their own**: while the bot is busy thinking (a path searched) and not looking, a second thread looks at them

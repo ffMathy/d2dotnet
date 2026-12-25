@@ -157,6 +157,18 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Same(planned, Policy.Evaluate(context with { Belt = BeltOf(planned, weak), HealingSurplus = () => weak }).BeltPotion);
     }
 
+    /// <summary>Two undead Stygian Dolls beside a Druid at 59% life: dead a second later with rejuvenation potions in the belt (25 December 2026, 10:48:36).</summary>
+    [Fact]
+    public void A_rejuvenation_before_those_beside_the_character_blow_up_when_together_they_would_kill()
+    {
+        var beside = Context(life: 59, belt: BeltOf(Super, Rejuvenation), enemies: Pack(2, 3), @class: CharacterClass.Druid);
+        Assert.NotEqual(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(beside).Action);
+        Assert.Same(Rejuvenation, Policy.Evaluate(beside with { BurstKills = true }).BeltPotion);
+        // Nearly all their life: it would be wasted. None in the belt: no reason to leave the game either.
+        Assert.NotEqual(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(beside with { BurstKills = true, Life = 95, LifeSeen = [new LifeReading(Now, 95)] }).Action);
+        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(beside with { BurstKills = true, Belt = BeltOf(Super) }).Action);
+    }
+
     [Fact]
     public void Low_with_nothing_about_a_rejuvenation_only_when_there_is_no_healing_potion()
     {

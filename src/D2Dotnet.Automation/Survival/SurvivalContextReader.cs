@@ -67,6 +67,20 @@ public sealed class SurvivalContextReader
     /// <summary>Where a blink (of two at most) takes them clear of the enemies given, from where the character stands (null: the character has none).</summary>
     public Func<MainPlayer, IReadOnlyList<Monster>, Point?>? SafeLanding { get; init; }
 
+    /// <summary>What the blasts of those that blow up as they die would take of the character (null: never asked).</summary>
+    public World.IThreatAssessment? Threats { get; init; }
+
+    // Those near enough for their blast to hit by the time a potion's key is pressed and shows.
+    private const double PotionTakes = 0.35;
+
+    // No monster runs its way into a blast's reach from further off within PotionTakes: the others are not looked up.
+    private const double BurstsFrom = 15;
+
+    private bool BurstKills(MainPlayer player, IReadOnlyList<Monster> enemies) =>
+        Threats is { } threats
+        && enemies.Where(m => m.Position.DistanceTo(player.Position) is <= BurstsFrom and var off && Combat.OutOfThePack.BlowsUpOnCharacter(_monsters, m, off, PotionTakes)).ToList() is { Count: > 0 } bursting
+        && threats.Assess(player, player.Position, bursting, World.ThreatStay.Fighting).OneBlowKills;
+
     // The read of a check (stage 24's SurvivalContextOf, without the life seen and the times: the check adds them).
     /// <summary>The survival context read now for <paramref name="player"/>, without the life seen and the potions' times.</summary>
     /// <param name="player">Them, as just read.</param>
@@ -105,6 +119,7 @@ public sealed class SurvivalContextReader
             TownPortals = inventory.TownPortalCharges(),
             Enemies = enemies,
             SafeLanding = () => SafeLanding?.Invoke(player, enemies),
+            BurstKills = BurstKills(player, enemies),
             Belt = inventory.Belt,
             Carried = [.. inventory.Items.Where(i => i.Location == ItemLocation.Inventory)],
             HeldUp = HeldUp is { IsHeldUp: true } watch ? watch.Lately : TimeSpan.Zero,
