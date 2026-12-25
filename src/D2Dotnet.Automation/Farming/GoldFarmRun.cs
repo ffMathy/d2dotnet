@@ -125,7 +125,8 @@ public sealed partial class GoldFarmRun : IFundsActivity
     /// <summary>
     /// Whether a boss's level is gone back to through the portal left standing (null: never). No hunt begins then,
     /// however little gold there is: the boss keeps the life it lost only as long as this game lasts, and a healer in town
-    /// gives life and mana back for nothing.
+    /// gives life and mana back for nothing. Only where a hunt leaves the game as it is (<see cref="KeepsGame"/>, a spot left in it) is gold for potions
+    /// farmed first.
     /// </summary>
     public Func<bool>? BossWaits { get; init; }
 
@@ -212,11 +213,15 @@ public sealed partial class GoldFarmRun : IFundsActivity
         // lost with the game; run3881 22:47:33, 22 December 2026. What a request waits for is farmed for after the boss.)
         // (Nor when broke: Osmund had Duriel at 51 % after four trips home and 771 gold after the potions, and left for the Catacombs;
         // run3908 10:33:49, 23 December 2026. Rounds that take nothing off the boss count as tries and end it.)
-        if (!_funds.Farming && BossWaits?.Invoke() == true)
+        // (But not back to it with an empty belt where a round leaves that boss as it is: three trips to town from the Infector of Souls bought no potion with 1,998 gold, and the
+        // character stood before it without mana or healing, 94 % to 31 % of their life in 2 s, two bosses' deaths lost with the game; run4063 05:42:09-05:44:09,
+        // 25 December 2026.)
+        var upkeep = Upkeep?.Gold() ?? 0;
+        if (!_funds.Farming && BossWaits?.Invoke() == true
+            && !(gold < Math.Max(_options.StartBelow, upkeep * 3 / 4) && KeepsGame?.Invoke() == true && FullSpotLeft()))
             return true;
         // Broke: what the character pays for then is the repairs and potions.
         // (Under their upkeep the shops sell them no potions: run 3552, 2,752 gold in Hell, farming only under 1,000, and an empty belt.)
-        var upkeep = Upkeep?.Gold() ?? 0;
         if (!_funds.Farming && _funds.Open is null && gold < Math.Max(_options.StartBelow, upkeep))
             _funds.Request(Math.Max(_options.StopAt, 2 * upkeep), "repairs and potions");
         if (_funds.Open is not null && !Enough(gold))

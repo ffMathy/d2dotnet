@@ -1149,6 +1149,23 @@ public sealed class LevellingFundsFarmingTests
         Assert.False(funds.Farming);
     }
 
+    // (Back to the Infector of Souls with 1,998 gold and an empty belt, and out of the game: run4063 05:43:41-05:44:09, 25 December 2026.)
+    [GoldenFact]
+    public void Too_little_gold_for_potions_is_farmed_before_a_boss_whose_game_the_hunt_keeps()
+    {
+        var bot = new FakeFarming { GoldHeld = 900, Me = Character(50) };
+        var funds = new FundsRequests(0) { Held = () => (bot.GoldHeld, 10_000_000) };
+        var hunt = new GoldHunt(new Session.FakeClock());
+        var keeps = false;
+        var run = bot.GoldFarm(GoldenGame.Install!.Data, funds, hunt: hunt, bossWaits: () => true, keepsGame: () => keeps);
+        Assert.True(run.IsDone(Context())); // (a new game would lose the boss)
+        keeps = true;
+        bot.GoldHeld = 4_000;
+        Assert.True(run.IsDone(Context())); // (enough for potions)
+        bot.GoldHeld = 900;
+        Assert.False(run.IsDone(Context()));
+    }
+
     [Fact]
     public void While_a_hurt_boss_waits_gold_is_farmed_only_until_the_purchase_is_paid_for()
     {
