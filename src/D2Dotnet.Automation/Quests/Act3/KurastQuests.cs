@@ -235,8 +235,12 @@ public sealed class GoldenBird : QuestActivity
         await bot.Bus.InvokeAsync(new Items.MakeRoom(1, 1), cancellationToken).ConfigureAwait(false);
         for (var talk = 0; talk < 4 && !bot.HasItem(ItemId.PotionOfLife); talk++)
         {
+            // (The bird gone from their bag is what the first talk does: on to the next at once. Waited out for 3 s by each of four characters,
+            // the potion in the talk after it every time; run4114 20:22:28, 25 December 2026.)
+            var bird = bot.HasItem(ItemId.TheGoldenBird);
             await bot.TalkToAsync(MonsterId.Alkor, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await Services.Clock.UntilAsync(() => bot.HasItem(ItemId.PotionOfLife) || bot.QuestState(Quest).IsGoalMet(), TimeSpan.FromSeconds(3),
+            await Services.Clock.UntilAsync(() => bot.HasItem(ItemId.PotionOfLife) || bot.QuestState(Quest).IsGoalMet()
+                    || bird && !bot.HasItem(ItemId.TheGoldenBird), TimeSpan.FromSeconds(3),
                 "GoldenBird.Potion", cancellationToken).ConfigureAwait(false);
         }
 
