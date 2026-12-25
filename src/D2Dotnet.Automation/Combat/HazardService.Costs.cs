@@ -40,14 +40,12 @@ public sealed partial class HazardService
     {
         if (Monsters is not { } monsters)
             return [];
-        // (A fire enchanted unique, not its minions, who carry its modifiers: The Arreat Summit's monster bonuses.)
-        bool Explodes(Monster m) => monsters.ExplodesOnDeath(m) || m.Type != MonsterType.Minion && m.Mods.Contains((int)MonsterMod.FireEnchanted);
-        if (monsters.Enemies(player.Position, SeenWithin).Any(Explodes))
+        if (monsters.Enemies(player.Position, SeenWithin).Any(monsters.CorpseBlowsUp))
             _explosiveSeen = Now();
         else if (Now() - _explosiveSeen > Dying)
             return [];
         // (Mode 0: dying; 12, dead, is past it.)
-        return _reader.ReadCorpses().Where(c => c.Mode == 0 && Explodes(c) && c.Position.DistanceTo(player.Position) <= SeenWithin)
+        return _reader.ReadCorpses().Where(c => c.Mode == 0 && monsters.CorpseBlowsUp(c) && c.Position.DistanceTo(player.Position) <= SeenWithin)
             .Select(c => new DearPatch("the corpse about to blow up", c.Position, BlastReach, _price.OfBlast(BlastReach, player))).ToList();
     }
 }

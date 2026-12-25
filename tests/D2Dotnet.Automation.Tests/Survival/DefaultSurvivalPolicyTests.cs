@@ -323,6 +323,15 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(blast with { BurstKills = true }).Action);
     }
 
+    // (Ismail Vilehand dead beside the character, 99 % to 45 %: run4083 11:18:55, 25 December 2026.)
+    [Theory]
+    [InlineData(MonsterType.SuperUnique, MonsterMod.FireEnchanted, true)]
+    [InlineData(MonsterType.Unique, MonsterMod.FireEnchanted, true)]
+    [InlineData(MonsterType.Minion, MonsterMod.FireEnchanted, false)] // (it carries the modifier, and does not blow up)
+    [InlineData(MonsterType.SuperUnique, MonsterMod.ColdEnchanted, false)]
+    public void The_corpse_of_a_fire_enchanted_unique_blows_up(MonsterType type, MonsterMod mod, bool blast) =>
+        Assert.Equal(blast, D2Dotnet.Automation.World.MonsterQueries.FireEnchantedUnique(new Monster { Id = new UnitId(1), Class = MonsterId.CouncilMember, Type = type, Mods = [(int)mod] }));
+
     [Fact]
     public void A_blast_is_told_from_a_blow_by_the_one_beside_the_character_that_is_gone()
     {

@@ -363,6 +363,15 @@ public sealed class MonsterQueries
     }
 
     /// <summary>
+    /// True when its corpse blows up at what stands beside it: one that does so by its kind (<see cref="ExplodesOnDeath"/>), or a fire enchanted
+    /// unique, not its minions, who carry its modifiers (The Arreat Summit's monster bonuses).
+    /// </summary>
+    // (Ismail Vilehand, fire enchanted, dead beside the character: 95 % to 23 % at run4081 11:05:31, 99 % to 45 % at run4083 11:18:55, 25 December 2026.)
+    internal bool CorpseBlowsUp(Monster monster) => FireEnchantedUnique(monster) || ExplodesOnDeath(monster);
+
+    internal static bool FireEnchantedUnique(Monster monster) => monster.Type != MonsterType.Minion && monster.Mods.Contains((int)MonsterMod.FireEnchanted);
+
+    /// <summary>
     /// The monsters the character can hurt that are round their mercenary, when the mercenary is below half their life among two or more
     /// and near the character: helped first, before anything is picked up or walked on to. Empty: the mercenary needs no help.
     /// </summary>
