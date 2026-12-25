@@ -214,6 +214,9 @@ public sealed class MercenaryBossFight
                     // (Not in among as many as took the character's life last time: 100 % to 49 % in 5 s among eleven, and 97 % to 46 % in 2 s among nine of them two minutes
                     // later; run4064 05:58:47 and 06:00:54, 25 December 2026.)
                     && !AsManyAs(_tooMany, boss.Id, round)
+                    // (Nor among those that strike half as hard again, as Lord De Seis's own do: 100 % to 48 % within a second of landing among seven of them, the boss at full
+                    // life; run4066 06:32:04, 25 December 2026. Led off first, those.)
+                    && !StrikesHard(about.Where(m => !isBoss(m) && m.Position.DistanceTo(boss.Position) <= Close))
                     && CrowdAt(boss.Position, me, [.. about.Where(m => !isBoss(m))], Close) && Lead.Can())
                 {
                     straight = now;
@@ -322,6 +325,9 @@ public sealed class MercenaryBossFight
 
     /// <summary>Whether about as many (more than two thirds) are <paramref name="round"/> this <paramref name="boss"/> as were when it <paramref name="cost"/> the character their life.</summary>
     internal static bool AsManyAs((UnitId Boss, int Round)? cost, UnitId boss, int round) => cost is { } many && many.Boss == boss && round * 3 > many.Round * 2;
+
+    /// <summary>Whether so many of <paramref name="about"/> are extra strong that nobody lands among them for a boss.</summary>
+    internal static bool StrikesHard(IEnumerable<Monster> about) => about.Count(m => m.IsEnemy && m.LifePercent > 0 && m.HasMod(MonsterMod.ExtraStrong)) >= 3;
 
     // How near it the mercenary strikes it, and the life, in percent, down to which the mercenary and the character stay there, and from which they go straight back.
     private const int AtTheBoss = 6, MercenaryStands = 40, CharacterStands = 65, WellAgain = 80;

@@ -1514,6 +1514,14 @@ public sealed partial class FightEngineTests
         Assert.False(MercenaryBossFight.AsManyAs((vizier, 11), infector, 11));
     }
 
+    // (Lord De Seis's Doom Knights, extra strong: 100 % to 48 % of their life within a second among seven; run4066 06:32:04, 25 December 2026.)
+    [Theory]
+    [InlineData(7, 5, true)]
+    [InlineData(2, 5, false)]
+    [InlineData(7, 6, false)]
+    public void Nobody_lands_for_a_boss_among_guards_that_strike_harder(int guards, int mod, bool hard) =>
+        Assert.Equal(hard, MercenaryBossFight.StrikesHard(Enumerable.Range(0, guards).Select(i => Foe((uint)i + 2, new Point(100 + i, 100), kind: MonsterId.DoomKnight) with { Mods = [mod] })));
+
     // (Run4040 23:41:57: a chaser beside the character passed for the crowd at the seal, and it was led off without coming along.)
     [Fact]
     public async Task One_chasing_the_character_does_not_pass_for_those_about_the_seal()
