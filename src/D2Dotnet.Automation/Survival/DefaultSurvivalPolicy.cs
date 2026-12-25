@@ -582,6 +582,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         if (!c.States.Contains(StateId.Thawing) && c.Now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
             && c.EnemiesWithin(20).FirstOrDefault(m => m.Class is MonsterId.Duriel or MonsterId.Mephisto) is { } cold && HasPotion(c, PotionType.Thawing))
             return new SurvivalDecision(SurvivalAction.DrinkThawing, $"{cold.Class} near") { BeltPotion = c.Belt.FindPotion(PotionType.Thawing) };
+        // (Chilled and losing, whoever shoots: Bone Mages took 62 % of Kessra's life in 7 s at 17 % cold resistance, run4102 16:56:36-16:56:43,
+        // 25 December 2026. From the belt only: a key, not a panel opened under fire.)
+        if (c.States.Contains(StateId.Cold) && !c.States.Contains(StateId.Thawing) && c.Now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
+            && c.Belt.FindPotion(PotionType.Thawing) is { } warm
+            && c.LifeSeen.Where(l => c.Now - l.At <= ColdOver).Select(l => l.Life).DefaultIfEmpty(c.Life).Max() - c.Life >= ColdLoss)
+            return new SurvivalDecision(SurvivalAction.DrinkThawing, "chilled and losing life") { BeltPotion = warm };
         return null;
     }
 
@@ -640,6 +646,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // The monsters that near can strike them within the second.
     private const int AboutCharacter = 15;
+
+    // Chilled, and this many points of life lost within that time: the cold is worth a thawing potion.
+    private const int ColdLoss = 10;
+    private static readonly TimeSpan ColdOver = TimeSpan.FromSeconds(3);
 
     // How near a boss counts for the hit and run.
     private const int BossReach = 30;

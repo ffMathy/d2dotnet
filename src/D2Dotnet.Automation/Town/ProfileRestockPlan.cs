@@ -269,8 +269,8 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         (_player.Player().GetStat(of) ?? 0) - GearValue.ResistPenalty(_act.KnownAct?.Difficulty ?? Difficulty.Normal);
 
     /// <summary>
-    /// Thawing potions carried: 4 while Duriel is next (Act 2), or Mephisto (Act 3) and their cold resistance, less the difficulty's
-    /// penalty, is below <see cref="ThawingColumnBelow"/>; else none.
+    /// Thawing potions carried: 4 while Duriel is next (Act 2), or Mephisto (Act 3) or Anya in the Frozen River (Act 5) and their cold resistance,
+    /// less the difficulty's penalty, is below <see cref="ThawingColumnBelow"/>; else none.
     /// </summary>
     // Only once Duriel is next (the Summoner done, the way to the tombs open): carried for all of Act 2 they took a belt
     // column and four cells, room was left for two mana potions, and the Summoner's tries ended at 0% mana three times.
@@ -278,9 +278,13 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         && _reader.ReadQuests().GetValueOrDefault(QuestId.Act2TheSummoner).IsGoalMet()
         || BossAhead(QuestId.Act3TheGuardian, Town == AreaId.KurastDocks)
         && _reader.ReadQuests().GetValueOrDefault(QuestId.Act3TheBlackenedTemple).IsGoalMet()
+        && Resistance(StatId.ColdResist) < ThawingColumnBelow
+        // (The Frozen River's Bone Mages, on the way to Anya: run4102 16:56:44, 25 December 2026.)
+        || BossAhead(QuestId.Act5PrisonOfIce, Town == AreaId.Harrogath)
+        && _reader.ReadQuests().GetValueOrDefault(QuestId.Act5RescueOnMountArreat).IsGoalMet()
         && Resistance(StatId.ColdResist) < ThawingColumnBelow ? 4 : 0;
 
-    /// <summary>Their cold resistance, less the difficulty's penalty, under which Mephisto ahead gets a column of thawing potions.</summary>
+    /// <summary>Their cold resistance, less the difficulty's penalty, under which Mephisto or the Frozen River ahead gets a column of thawing potions.</summary>
     public const int ThawingColumnBelow = 50;
 
     /// <summary>

@@ -85,6 +85,11 @@ public sealed class TakeCover : IFightTactic
     /// <summary>Their life as the character has really lost it of late (null: only their life below 60 % says the character is losing).</summary>
     public VitalsHistory? Vitals { get; init; }
 
+    /// <summary>Whether the character's traps fight on their own, so no cast is missed by walking (none: no one's do).</summary>
+    // (Kessra waited 2.2 s by five traps in the line of five Bone Mages, no wall near: 67 % to 38 % of their life, and out of the game;
+    // run4102 16:56:40-16:56:44, 25 December 2026.)
+    public Func<MainPlayer, Monster, bool>? TrapsWork { get; init; }
+
     /// <inheritdoc/>
     public int Order => 1060;
 
@@ -100,14 +105,25 @@ public sealed class TakeCover : IFightTactic
         if (now < _until && player.Position.DistanceTo(_spot) <= 3)
             return await InCoverAsync(context, grid, cancellationToken).ConfigureAwait(false);
 
-        if (now - _last < Between || player.LifePercent is not { } life || !Losing(now, life))
+        var trapsWork = TrapsWork?.Invoke(player, context.Target) == true;
+        if (now - _last < Between && !trapsWork || player.LifePercent is not { } life || !Losing(now, life))
             return TacticResult.Pass;
         var shooters = Shooting(player).ToList();
         var seeing = shooters.Where(m => grid.IsLineClear(m.Position, player.Position)).ToList();
         if (seeing.Count < Shooters)
             return TacticResult.Pass;
-        if (Spot(grid, player.Position, shooters, _monsters.Enemies(player.Position, Within + Clear).ToList()) is not { } cover)
+        var near = _monsters.Enemies(player.Position, Within + Clear).ToList();
+        if (Spot(grid, player.Position, shooters, near) is not { } cover)
         {
+            if (trapsWork && Back(grid, player.Position, seeing, near) is { } back)
+            {
+                await Steps.MarkAsync($"back from {seeing.Count} shooting at them while the traps work", cancellationToken).ConfigureAwait(false);
+                await _movement.MoveAsync(new MoveRequest(back) { Quick = true, Straight = true, OnFootFirst = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
+                CombatLog.Line(_logger, $"Back from {seeing.Count} shooting at them while the traps work ({life}% life): to a spot {player.Position.DistanceTo(back):F1} off, "
+                    + $"{seeing.Min(m => m.Position.DistanceTo(back)):F1} from the nearest.");
+                return TacticResult.Handled;
+            }
+
             _last = now;
             CombatLog.Line(_logger, $"No cover within {Within} from the {seeing.Count} shooting at them ({life}% life).");
             return TacticResult.Pass;
@@ -144,6 +160,29 @@ public sealed class TakeCover : IFightTactic
 
     private IEnumerable<Monster> Shooting(MainPlayer player) =>
         _monsters.Enemies(player.Position, MonsterStrength.ShotReach).Where(m => _shooters.Shoots(m, player.Area));
+
+    // The spot within a straight walk of Within that is farthest from the nearest of those shooting, at least Gain farther than here: their
+    // shots fly at where the character stood. None with an enemy within Clear.
+    internal static Point? Back(MapGrid grid, Point character, IReadOnlyCollection<Monster> shooting, IReadOnlyCollection<Monster> near)
+    {
+        double Off(Point at) => shooting.Min(m => m.Position.DistanceTo(at));
+        (Point At, double Off)? best = null;
+        for (var dx = -Within; dx <= Within; dx++)
+        {
+            for (var dy = -Within; dy <= Within; dy++)
+            {
+                var at = new Point(character.X + dx, character.Y + dy);
+                if (character.DistanceTo(at) > Within || !grid.IsWalkable(at) || Off(at) is var off && off <= (best?.Off ?? Off(character) + Gain)
+                    || near.Any(m => m.Position.DistanceTo(at) < Clear) || !grid.IsWalkClear(character, at))
+                    continue;
+                best = (at, off);
+            }
+        }
+
+        return best?.At;
+    }
+
+    private const int Gain = 3;
 
     /// <summary>
     /// The spot within <see cref="Within"/> that the fewest of <paramref name="shooters"/> have a clear line to, at most a third of

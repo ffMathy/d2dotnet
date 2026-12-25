@@ -791,3 +791,5 @@ D2Dotnet.Automation.Town.TakePortalBack.Errand.get -> bool
 D2Dotnet.Automation.Town.TakePortalBack.Errand.init -> void
 D2Dotnet.Automation.Combat.LayTraps.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
 D2Dotnet.Automation.Combat.LayTraps.Monsters.init -> void
+D2Dotnet.Automation.Combat.TakeCover.TrapsWork.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.TakeCover.TrapsWork.init -> void

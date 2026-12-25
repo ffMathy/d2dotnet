@@ -133,6 +133,20 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Unique, MonsterId.Zombie));
     }
 
+    // (Five Bone Mages, no wall near, five traps standing: run4102 16:56:40, 25 December 2026.)
+    [Fact]
+    public void Back_from_those_that_shoot_is_the_farthest_spot_of_a_straight_walk_clear_of_others()
+    {
+        var grid = new MapGrid(new MapLevel { Id = AreaId.FrozenRiver, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+        var here = new Point(100, 100);
+        Monster[] mages = [Foe(1, new Point(108, 100)), Foe(2, new Point(110, 96)), Foe(3, new Point(110, 104))];
+        var back = TakeCover.Back(grid, here, mages, mages);
+        Assert.True(back is { } at && mages.Min(m => m.Position.DistanceTo(at)) >= 17, $"back to {back}");
+        // Not beside one behind the character.
+        var behind = Foe(4, new Point(91, 100));
+        Assert.True(TakeCover.Back(grid, here, mages, [.. mages, behind]) is not { } other || other.DistanceTo(behind.Position) >= 4);
+    }
+
     // (Three Infidels ran up while five traps were laid in one go: run4102 16:54:14, 25 December 2026.)
     [Theory]
     [InlineData(3, SkillId.LightningSentry, 1)]

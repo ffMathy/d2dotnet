@@ -75,16 +75,18 @@ public sealed class TownServicesTests
 
     // (Mephisto's freezing bolt took 72 % of Kessra's life at 17 % cold resistance: run4098 15:42:16, 25 December 2026.)
     [Theory]
-    [InlineData(17, 4)]
-    [InlineData(60, 0)]
-    public void Mephisto_next_gives_the_last_column_to_thawings_while_the_cold_still_bites(int coldResistance, int thawings)
+    [InlineData(17, 4, AreaId.KurastDocks, QuestId.Act3TheBlackenedTemple, QuestId.Act3TheGuardian)]
+    [InlineData(60, 0, AreaId.KurastDocks, QuestId.Act3TheBlackenedTemple, QuestId.Act3TheGuardian)]
+    [InlineData(17, 4, AreaId.Harrogath, QuestId.Act5RescueOnMountArreat, QuestId.Act5PrisonOfIce)]
+    [InlineData(60, 0, AreaId.Harrogath, QuestId.Act5RescueOnMountArreat, QuestId.Act5PrisonOfIce)]
+    public void Cold_ahead_gives_the_last_column_to_thawings_while_it_still_bites(int coldResistance, int thawings, AreaId town, QuestId before, QuestId cold)
     {
-        var (plan, game, _) = Plan(CharacterClass.Assassin, AreaId.KurastDocks);
+        var (plan, game, _) = Plan(CharacterClass.Assassin, town);
         game.Player = game.Player! with { Stats = new StatList([.. game.Player!.Stats.Where(s => s.Id != StatId.ColdResist), new Stat(StatId.ColdResist, coldResistance)]) };
         Assert.Equal(0, plan.Thawings());
-        game.Quests[QuestId.Act3TheBlackenedTemple] = QuestStatus.UpdateQuestLogCompleted;
+        game.Quests[before] = QuestStatus.UpdateQuestLogCompleted;
         Assert.Equal(thawings, plan.Thawings());
-        game.Quests[QuestId.Act3TheGuardian] = QuestStatus.UpdateQuestLogCompleted;
+        game.Quests[cold] = QuestStatus.UpdateQuestLogCompleted;
         Assert.Equal(0, plan.Thawings());
     }
 

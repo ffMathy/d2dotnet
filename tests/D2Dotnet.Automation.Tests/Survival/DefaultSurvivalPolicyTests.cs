@@ -581,6 +581,22 @@ public sealed class DefaultSurvivalPolicyTests
             Policy.Evaluate(duriel with { Enemies = [Foe(15, MonsterType.Unique, MonsterId.Mephisto)] }));
     }
 
+    // (Bone Mages at 17 % cold resistance: run4102 16:56:36, 25 December 2026.)
+    [Theory]
+    [InlineData(StateId.Cold, 95, true)]
+    [InlineData(StateId.Cold, 82, false)]
+    [InlineData(StateId.Poison, 95, false)]
+    public void A_thawing_potion_from_the_belt_when_chilled_and_losing_life(StateId state, int before, bool drinks)
+    {
+        var context = Context(life: 80, belt: BeltOf(Potion(PotionType.Thawing, 3)), enemies: [Foe(9)]) with
+        {
+            States = [state],
+            LifeSeen = [new LifeReading(Now.AddSeconds(-2), before)],
+        };
+        Assert.Equal(drinks, Policy.Evaluate(context).Action == SurvivalAction.DrinkThawing);
+        Assert.NotEqual(SurvivalAction.DrinkThawing, Policy.Evaluate(context with { States = [state, StateId.Thawing] }).Action);
+    }
+
     [Fact]
     public void Mana_while_fighting_a_caster_s_first_when_the_character_is_nearly_out_of_it()
     {

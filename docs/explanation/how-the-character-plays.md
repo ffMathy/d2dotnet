@@ -208,7 +208,8 @@ when the monsters are no danger to the character.
   along the ground (a Firestorm, a Molten Boulder, a Flame Wave) ends there, and is not cast at what hovers beyond it.
 - **Behind a wall from a pack that shoots**: when three or more archers or casters have a clear line to them and their life
   is going (15 points in three seconds, or below 60 %), the character takes a few steps to a spot behind a wall that at most one of
-  them can see, waits there up to five seconds, and shoots those that come round it one by one. This is for every class.
+  them can see, waits there up to five seconds, and shoots those that come round it one by one. This is for every class. With no such
+  wall near, a trapper whose traps are all at work walks back from them, out of their shots, while the traps shoot on.
 - **Round a bend from a pack**: when the one the character fights stands round a wall and the way round leads into a pack, the character does
   not walk into them: the character holds where the character is up to four seconds for them to come round into their line, as long as they come
   nearer, and then looks for another. Archers and casters never come
@@ -316,7 +317,8 @@ when the monsters are no danger to the character.
   always carries four mana potions beside the belt, with under 60, or a full pool of fewer than twelve casts, eight, bought before the spare healing potions and also when
   the bag is short of room for loot. Any such build carries four more for an hour after it ran out of mana, and another four when it
   did twice and the bag has room. A column of antidotes takes the place of mana only once Andariel is the next quest, and one of
-  thawing potions once Duriel is, or Mephisto while the character's cold resistance is under 50 %; one is drunk as the boss comes near.
+  thawing potions once Duriel is, or Mephisto or Anya's Frozen River while the character's cold resistance is under 50 %; one is drunk as the boss
+  comes near, and whenever the character is chilled and losing life.
   Before there is gold for a tome of town portals, one scroll is carried for the way home. A quest's item lying among
   monsters is fought for until it is picked up.
   With no scroll for a portal, the character fights the boss with the weapon, past one or two plain monsters on the way.
