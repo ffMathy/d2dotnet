@@ -313,7 +313,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         var skill = Choose(player, target);
         var choosing = watch.ElapsedMilliseconds;
         // (How long one has stood still, with what is cast at it: the share of Meteors among them is read from these lines.)
-        if (Motion.StillFor(target) is var still && still > SorceressMeteorTactics.LongStill && TableOf(player).Contains(SkillId.Meteor))
+        if (Motion.StillFor(target) is var still && still > SorceressMeteorTactics.LongStill && TableOf(player).Contains(SkillId.Meteor) && player.Skills.ContainsKey(SkillId.Meteor))
             Log($"{skill?.ToString() ?? "The staff"} at {target.Class} {target.Id.Value}, standing still for {still.TotalSeconds:F0} s"
                 + (skill == SkillId.Meteor ? "." : $" (no Meteor: {(Cooling(SkillId.Meteor) ? "cooling down" : !_mana.CanCast(player, SkillId.Meteor, false) ? "not the mana" : "not usable on it, or fewer than two others by it")})."));
         // At the height that puts this kind of monster under the cursor, so the cast goes at it; with the input hook in,

@@ -482,7 +482,7 @@ public sealed partial class MapGrid
                 if (dx != 0 && dy != 0 && (!IsWalkable(at + dx, new Point(current.X + dx, current.Y)) || !IsWalkable(at + dy * width, new Point(current.X, current.Y + dy))))
                     continue;
 
-                var nextCost = currentCost + stepCost + (extra is null ? 0 : ExtraOf(i, next)) + (_costs?[next] ?? 0);
+                var nextCost = currentCost + stepCost + (extra is null ? 0 : ExtraOf(i, next)) + (_costs?[next] ?? 0) + BesideObject(next);
                 if (nextCost >= cost[i])
                     continue;
                 cost[i] = nextCost;
@@ -540,7 +540,7 @@ public sealed partial class MapGrid
                 if (dx != 0 && dy != 0 && (!IsWalkable(new Point(current.X + dx, current.Y)) || !IsWalkable(new Point(current.X, current.Y + dy))))
                     continue;
 
-                var nextCost = currentCost + stepCost + (_costs?[next] ?? 0);
+                var nextCost = currentCost + stepCost + (_costs?[next] ?? 0) + BesideObject(next);
                 var i = Index(next);
                 if (nextCost >= cost[i] || nextCost > maxLength)
                     continue;
@@ -736,9 +736,9 @@ public sealed partial class MapGrid
         if (path.Count < 3)
             return path;
         // (What lies on it up to each point: a straight line is not drawn through a fire the path goes round.)
-        var dear = _costs is null ? null : new float[path.Count];
-        for (var k = 1; dear is not null && k < path.Count; k++)
-            dear[k] = dear[k - 1] + _costs![path[k]];
+        var dear = new float[path.Count];
+        for (var k = 1; k < path.Count; k++)
+            dear[k] = dear[k - 1] + (_costs?[path[k]] ?? 0) + BesideObject(path[k]);
         var result = new List<Point> { path[0] };
         var i = 0;
         while (i < path.Count - 1)
@@ -746,7 +746,7 @@ public sealed partial class MapGrid
             var j = i + 1;
             for (var k = Math.Min(path.Count - 1, i + StraightenAhead); k > i + 1; k--)
             {
-                if (IsWalkClear(path[i], path[k]) && (dear is null || LineCost(_costs!, path[i], path[k]) <= dear[k] - dear[i] + 0.01f))
+                if (IsWalkClear(path[i], path[k]) && LineCost(path[i], path[k]) <= dear[k] - dear[i] + 0.01f)
                 {
                     j = k;
                     break;

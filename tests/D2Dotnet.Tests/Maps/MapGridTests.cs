@@ -63,6 +63,21 @@ public sealed class MapGridTests
         Assert.Equal(room, grid.HasRoomToStand(new Point(x, y)));
     }
 
+    // (The fire bowl on the way to Jamella: a path one subtile past it let nobody through, 39 stalls.)
+    [Theory]
+    [InlineData(15, true)] // round it, with room
+    [InlineData(3, false)] // a passage as wide as this: past it all the same
+    public void FindPath_KeepsRoomBesideAnObject_WhereThereIs(int height, bool room)
+    {
+        var middle = height / 2;
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 8, 3), Collision = new CollisionMap(40, 15, [.. Enumerable.Range(0, 40 * 15).Select(i => i / 40 < height ? (ushort)0 : CollisionMap.BlockPlayer)]) });
+        grid.Overlay(new Rect(20, middle, 1, 1), [CollisionMap.Object]);
+        var path = grid.FindPath(new Point(5, middle), new Point(35, middle))!;
+        Assert.Equal(room, !path.Any(p => Math.Abs(p.X - 20) + Math.Abs(p.Y - middle) <= 1));
+        Assert.InRange(path.Count, 31, 33);
+        Assert.Equal(room, !grid.FindPathTo(new Point(5, middle), p => p.X == 35)!.Any(p => Math.Abs(p.X - 20) + Math.Abs(p.Y - middle) <= 1));
+    }
+
     [Fact]
     public void Overlay_TheGamesCollision_DecidesWhereItLies()
     {
