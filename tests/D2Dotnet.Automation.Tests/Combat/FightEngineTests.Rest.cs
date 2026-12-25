@@ -1297,6 +1297,35 @@ public sealed partial class FightEngineTests
         Assert.All(f.World.Monsters, m => Assert.True(m.Position.DistanceTo(seal) > 20, $"{m.Position}"));
     }
 
+    // (Ten Doom Knights kept the mercenary off the Grand Vizier of Chaos until they were dead: run4049 01:48:39-01:49:05, 25 December 2026.)
+    [Fact]
+    public async Task Guards_nothing_hurts_are_led_off_the_boss_the_mercenary_fights()
+    {
+        var f = new Fixture();
+        var at = new Point(f.Roles.Character.Position.X + 14, f.Roles.Character.Position.Y);
+        f.World.Monsters.Add(Foe(1, at, kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
+        f.World.Monsters.Add(Foe(3, new Point(at.X - 2, at.Y), kind: MonsterId.Guard, life: 32_768));
+        f.World.Monsters.AddRange(Enumerable.Range(0, 8).Select(i => Foe((uint)i + 10, new Point(at.X + 2, at.Y - 4 + i), kind: MonsterId.DoomKnight, life: 32_768)));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        f.Roles.Unhurt.UnionWith(Enumerable.Range(10, 8).Select(i => new UnitId((uint)i)));
+        f.Movement.Landed = to => f.Roles.Character = f.Roles.Character with { Position = to };
+        // The guards run after the character, 1 step at each look; the boss stays, and is dead once the character is back at it without them.
+        f.Clock.OnWait = () =>
+        {
+            var me = f.Roles.Character.Position;
+            for (var i = 0; i < f.World.Monsters.Count; i++)
+                if (f.World.Monsters[i] is { Id.Value: >= 10 } m && m.Position.DistanceTo(me) > 2)
+                    f.World.Monsters[i] = m with { Position = new Point(m.Position.X + Math.Sign(me.X - m.Position.X), m.Position.Y + Math.Sign(me.Y - m.Position.Y)) };
+            if (f.Movement.Blinks.Count > 1 && me.DistanceTo(at) <= MercenaryBossFight.Far)
+                f.World.Monsters.RemoveAll(m => m.Id.Value == 1);
+        };
+        var fight = new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles, new Lands(f.Roles)), CharacterProfileProvider.Default, f.Reporter, f.Clock)
+            { Lead = new LeadOff(f.Monsters, f.Roles.Heart, f.Roles, f.Movement, f.Reporter, f.Clock, f.Lines) };
+        Assert.True(await fight.FightAsync(m => m.Id.Value == 1, "the Grand Vizier of Chaos"));
+        Assert.True(f.Movement.Blinks.Count >= 2);
+        Assert.All(f.World.Monsters.Where(m => m.Id.Value >= 10), m => Assert.True(m.Position.DistanceTo(at) > MercenaryBossFight.Close, $"{m.Position}"));
+    }
+
     // (Run4040 23:41:57: a chaser beside the character passed for the crowd at the seal, and it was led off without coming along.)
     [Fact]
     public async Task One_chasing_the_character_does_not_pass_for_those_about_the_seal()

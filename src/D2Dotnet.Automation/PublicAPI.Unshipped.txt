@@ -708,3 +708,5 @@ D2Dotnet.Automation.Combat.NearlyDead.ByTheNextCast(D2Dotnet.Game.MainPlayer! pl
 D2Dotnet.Automation.Combat.AreaClearer.LedOffHere.get -> System.Func<bool>?
 D2Dotnet.Automation.Combat.AreaClearer.LedOffHere.init -> void
 D2Dotnet.Automation.Combat.LeadOff.Knows.get -> bool
+D2Dotnet.Automation.Combat.MercenaryBossFight.Lead.get -> D2Dotnet.Automation.Combat.LeadOff?
+D2Dotnet.Automation.Combat.MercenaryBossFight.Lead.init -> void

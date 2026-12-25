@@ -229,7 +229,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new LeadOff(sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMovement>(), sp.Get<IActivityReporter>(),
             sp.Get<IGameClock>(), sp.Log<LeadOff>()) { Steps = sp.Get<StepScope>(), Casts = sp.Get<TeleportPlanner>(), Walked = sp.Get<WalkedGround>() });
         services.TryAddSingleton(sp => new MercenaryBossFight(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(),
-            sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<MercenaryBossFight>()) { Steps = sp.Get<StepScope>(), Share = sp.Get<LifeShare>(), Blacklist = sp.Get<TargetBlacklist>() });
+            sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<MercenaryBossFight>()) { Steps = sp.Get<StepScope>(), Share = sp.Get<LifeShare>(), Lead = sp.Get<LeadOff>(), Blacklist = sp.Get<TargetBlacklist>() });
         services.TryAddSingleton(sp => new BossFighter(sp.Get<HeartbeatPlayer>(),
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),

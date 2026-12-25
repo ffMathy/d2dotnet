@@ -30,6 +30,9 @@ public sealed class MercenaryBossFight
     /// <summary>What the character takes a share of its life with from where the character stands (Static Field: no fire immune is immune to it), or none.</summary>
     public LifeShare? Share { get; init; }
 
+    /// <summary>Leads the boss's guards that nothing of the character's hurts off it, for one who can hop; null: they are only kept clear of.</summary>
+    public LeadOff? Lead { get; init; }
+
     /// <summary>The monsters the fights gave up on: none of them is fought as a guard while given up (null: none known).</summary>
     public TargetBlacklist? Blacklist { get; init; }
 
@@ -46,7 +49,7 @@ public sealed class MercenaryBossFight
     // (One read without them was their death, and cost one of the two trips to town for them.)
     // No life off the boss for this long: the mercenary does not get them down (their life comes back as fast).
     private static readonly TimeSpan NoProgress = TimeSpan.FromSeconds(60), Following = TimeSpan.FromSeconds(3), LogEvery = TimeSpan.FromSeconds(5),
-        OffAgain = TimeSpan.FromSeconds(1);
+        OffAgain = TimeSpan.FromSeconds(1), LeadAgain = TimeSpan.FromSeconds(5);
 
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
@@ -122,6 +125,7 @@ public sealed class MercenaryBossFight
     {
         var fought = new Dictionary<UnitId, int>();
         var (least, lessAt, loggedAt, started, stepped, besideAt) = (int.MaxValue, Now(), Now(), Now(), DateTime.MinValue, Now());
+        var led = DateTime.MinValue;
         Log($"{name} resists every skill the character has: their mercenary fights it, the character stays near.");
         {
             while (true)
@@ -148,6 +152,17 @@ public sealed class MercenaryBossFight
                 {
                     loggedAt = now;
                     Log($"{name}: {boss.LifePercent}% life left after {(now - started).TotalSeconds:0} s; the mercenary at {mercenary.LifePercent}%, {mercenary.Position.DistanceTo(boss.Position):0} from it, the character {me.Position.DistanceTo(boss.Position):0}.");
+                }
+
+                // Such a crowd round the boss or on the character is led off, and the character is back over it at the boss: the mercenary, who comes along, has the boss to
+                // themselves, and the character their share of its life. (Ten Doom Knights kept the mercenary 16 to 32 off the Grand Vizier of Chaos for 27 s
+                // until they were dead, 85 % to 84 % of its life gone, Static Field not cast at it once; run4049 01:48:39-01:49:05, 25 December 2026.)
+                if (Lead is not null && now - led > LeadAgain && (CrowdAt(boss.Position, me, [.. about.Where(m => !isBoss(m))], Close) || OnCharacter(me, about, Close)) && Lead.Can())
+                {
+                    var gone = await Lead.OffAsync(boss.Position, $"spot where {name} stands", OutOfThePack.PackByBoss, cancellationToken).ConfigureAwait(false);
+                    led = besideAt = Now();
+                    if (gone)
+                        continue;
                 }
 
                 // On them are those the character cannot hurt, the boss's own guard among them: nothing thins them out, so off at once to
