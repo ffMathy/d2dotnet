@@ -155,7 +155,10 @@ public static partial class AutomationServiceCollectionExtensions
         {
             StateShown = () => sp.Get<HeartbeatPlayer>().Player().States.Contains(StateId.Cooldown),
         });
-        services.TryAddSingleton(sp => new AreaPrecast(sp.Get<HeartbeatPlayer>(), sp.Get<SkillTableAttack>(), sp.Get<CrowdBlast>()) { Reach = sp.Get<CastReach>() });
+        services.TryAddSingleton(sp => new AreaPrecast(sp.Get<HeartbeatPlayer>(), sp.Get<SkillTableAttack>(), sp.Get<CrowdBlast>()) { Reach = sp.Get<CastReach>(), Traps = sp.Get<TrapsAhead>() });
+        // A trapper's traps, laid before what is about to come (the Ancients, a seal's boss, Baal's waves).
+        services.TryAddSingleton(sp => new TrapsAhead(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(),
+            sp.Get<ICharacterProfileProvider>(), sp.Get<StepScope>(), sp.Log<TrapsAhead>()));
         services.TryAddSingleton<CrowdBlastOptions>();
         services.TryAddSingleton(sp => new CrowdBlast(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<MonsterMotionTracker>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<ISkillCaster>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<SkillCooldowns>(), sp.Get<CrowdBlastOptions>(),

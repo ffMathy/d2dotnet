@@ -27,12 +27,25 @@ public sealed class AreaPrecast
     /// <summary>How far each area skill reaches (<see cref="CastReach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
     public CastReach? Reach { get; init; }
 
+    /// <summary>A trapper's traps, laid instead of an area skill (null: none).</summary>
+    public TrapsAhead? Traps { get; init; }
+
+    /// <summary>A trapper's traps laid by <paramref name="at"/>; false for any other build (<see cref="TrapsAhead.LayAsync"/>).</summary>
+    /// <param name="at">Where they will come.</param>
+    /// <param name="why">What for, in a player's words.</param>
+    /// <param name="until">Ends it early, asked between two traps.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> LayTrapsAsync(Point at, string why, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
+        Traps is not null && await Traps.LayAsync(at, why, until, cancellationToken).ConfigureAwait(false);
+
     /// <summary>Casts their area skill at <paramref name="at"/>; false when the character has none the character can cast now, or it did not go.</summary>
     /// <param name="at">Where they will come out.</param>
     /// <param name="why">What for, in a player's words.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task<bool> LayAsync(Point at, string why, CancellationToken cancellationToken = default)
     {
+        if (await LayTrapsAsync(at, why, cancellationToken: cancellationToken).ConfigureAwait(false))
+            return true;
         var character = _player.Player();
         if (_skills.AreaSkillToLay(character) is not { } skill || character.Position.DistanceTo(at) > (Reach?.Of(skill, RangedPositioning.CastRange) ?? RangedPositioning.CastRange))
             return false;

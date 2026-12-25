@@ -490,7 +490,7 @@ public sealed class DiabloSealsTactic : IBossTactic
             && grid.FindPathTo(me, p => BehindTheDead(p, heart, at), maxLength: ToTheDead) is { Count: > 0 } toTheDead)
         {
             Log($"Off {seal} before its boss comes out on it: {toTheDead.Count - 1} steps, the dead between them and it ({dead.Count(p => p.DistanceTo(heart) <= OneBlast)} to blow up).");
-            await WaitOffTheSealAsync(toTheDead[^1], open: portal is null || portal.Position.DistanceTo(toTheDead[^1]) > OffTheSeal, cancellationToken).ConfigureAwait(false);
+            await WaitOffTheSealAsync(at, toTheDead[^1], open: portal is null || portal.Position.DistanceTo(toTheDead[^1]) > OffTheSeal, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -502,11 +502,11 @@ public sealed class DiabloSealsTactic : IBossTactic
         Log(portal is not null && way[^1].DistanceTo(portal.Position) <= 2
             ? $"Off {seal} before its boss comes out on it: {way.Count - 1} steps back, to their town portal."
             : $"Off {seal} before its boss comes out on it: {way.Count - 1} steps back.");
-        await WaitOffTheSealAsync(way[^1], open: portal is null, cancellationToken).ConfigureAwait(false);
+        await WaitOffTheSealAsync(at, way[^1], open: portal is null, cancellationToken).ConfigureAwait(false);
     }
 
     // To the spot the character waits for a seal's boss at, unless the boss is on them first; there, a town portal when none stands near.
-    private async Task WaitOffTheSealAsync(Point spot, bool open, CancellationToken cancellationToken)
+    private async Task WaitOffTheSealAsync(Point seal, Point spot, bool open, CancellationToken cancellationToken)
     {
         var bot = _services;
         await bot.WalkAsync(spot, arriveWithin: 2, until: () => SealBossInSight() is { } boss && boss.Position.DistanceTo(bot.Player().Position) < OffTheSeal / 2,
@@ -514,6 +514,10 @@ public sealed class DiabloSealsTactic : IBossTactic
         // None near: one opened where the character waits, before their pack is on them.
         if (open && (SealBossInSight() is not { } boss || boss.Position.DistanceTo(bot.Player().Position) >= OffTheSeal))
             await bot.OpenPortalHereAsync(cancellationToken).ConfigureAwait(false);
+        // Then a trapper's traps, between the character and the seal: the pack comes out into them.
+        if (bot.Acts.Precast is { } precast)
+            await precast.LayTrapsAsync(seal, "by the seal before its boss comes out", () => SealBossInSight() is { } near && near.Position.DistanceTo(bot.Player().Position) < OffTheSeal / 2,
+                cancellationToken).ConfigureAwait(false);
     }
 
     // The dead with the most others in one blast of them, when enough lie there to wait behind.

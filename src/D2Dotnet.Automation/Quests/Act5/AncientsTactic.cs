@@ -72,6 +72,9 @@ public sealed class AncientsTactic : IBossTactic
             // the summit left. Woken with one healing potion in the belt, Ysmira left for mana with one of them dead and one at 42 %, and met all three
             // anew; run4070 07:41:05-07:42:33, 25 December 2026.)
             await bot.ManaUpForAsync("the Ancients", cancellationToken).ConfigureAwait(false);
+            // (A trapper's traps first: they shoot as the three come down.)
+            if (bot.Acts.Precast is { } precast)
+                await precast.LayTrapsAsync(altar, "by the altar before the Ancients wake", cancellationToken: cancellationToken).ConfigureAwait(false);
             await bot.UseObjectAsync(ObjectId.AncientsAltar, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Their speech, then they come down from their pedestals. The speech is the altar's, not an NPC's dialog, and no
             // flag of the game's shows it: closed as a player closes it, Space first, then Escape (the game's menu it opens
