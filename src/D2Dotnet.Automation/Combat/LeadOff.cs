@@ -40,6 +40,10 @@ public sealed class LeadOff
     // The hops out and back at the most, and where the way back is over.
     private const int MostOut = 5, MostBack = 5, There = 6;
 
+    // The hops nearer at the most to those that none comes from: the second only while the nearest is still too far off to have seen the character.
+    // (47 from the Infector of Souls' twelve, one hop nearer left them 25 off, and they were taken for ones who do not come; run4053 02:41:18, 25 December 2026.)
+    private const int MostNearer = 2;
+
     // A cap on the wait for them at each stop, over once none of them has got nearer for this long: those do not follow. (A hop leaves them some 35 behind, 3 s of a Doom
     // Knight's run to within Comes: at 2.5 s they were given up on the way, 4 of 4 still at the seal; run4046 00:59:37, 25 December 2026.)
     private static readonly TimeSpan Follow = TimeSpan.FromSeconds(6), Stands = TimeSpan.FromSeconds(0.8);
@@ -141,7 +145,8 @@ public sealed class LeadOff
         }
         if (before < atLeast || !_movement.Can(MobilityKind.Blink, new MoveContext(me, Fleeing: true)))
             return false;
-        var (started, hops, outs, farthest) = (_clock.Time.GetTimestamp(), 0, 0, 0.0);
+        var (started, hops, outs, nearer, farthest) = (_clock.Time.GetTimestamp(), 0, 0, 0, 0.0);
+        var why = "do not come after the character";
         await Steps.MarkAsync($"leading {before} monsters away from the {what}", cancellationToken).ConfigureAwait(false);
         while (hops < MostOut)
         {
@@ -150,27 +155,41 @@ public sealed class LeadOff
             await _clock.UntilAsync(() => Come() >= Math.Max(1, before / 3) || NoneComes(), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
             me = _player.Player();
             var come = Come() > 0 || (hops == 0 && _monsters.Enemies(me.Position, Seen).Any(m => those.Contains(m.Id)));
+            var nearestOff = Those().Select(m => m.Position.DistanceTo(me.Position)).DefaultIfEmpty(100).Min();
             if (!come)
-                CombatLog.Line(_logger, $"None of the {before} about the {what} comes after {hops} hops: the nearest {Those().Select(m => m.Position.DistanceTo(me.Position)).DefaultIfEmpty(100).Min():0} off.");
+                CombatLog.Line(_logger, $"None of the {before} about the {what} comes after {hops} hops: the nearest {nearestOff:0} off.");
             // None comes: from far off they have not seen the character yet, so once nearer, in sight of them; else they stay where they are.
             if (!come)
             {
-                if (hops > 0 || Nearer(me, spot, InSight) is not { } sight || !await HopAsync(sight, cancellationToken).ConfigureAwait(false))
+                if (outs > 0 || nearer >= (nearestOff > Seen ? MostNearer : 1) || Nearer(me, spot, InSight) is not { } sight || !await HopAsync(sight, cancellationToken).ConfigureAwait(false))
                     break;
                 hops++;
+                nearer++;
                 continue;
             }
 
             farthest = Math.Max(farthest, me.Position.DistanceTo(spot));
-            if (me.Position.DistanceTo(spot) >= Away || outs > 0 && ready?.Invoke() == true || Out(me, spot) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))
+            if (me.Position.DistanceTo(spot) >= Away || outs > 0 && ready?.Invoke() == true)
                 break;
+            if (Out(me, spot) is not { } to)
+            {
+                why = "leave no landing clear of them on the way out";
+                break;
+            }
+
+            if (!await HopAsync(to, cancellationToken).ConfigureAwait(false))
+            {
+                why = "were not hopped away from";
+                break;
+            }
+
             hops++;
             outs++;
         }
 
         if (outs == 0)
         {
-            CombatLog.Line(_logger, $"The {before} monsters about the {what} do not come after the character: not led off.");
+            CombatLog.Line(_logger, $"The {before} monsters about the {what} {why}: not led off.");
             return false;
         }
 
@@ -189,12 +208,16 @@ public sealed class LeadOff
     private int About(Point spot) => _monsters.Enemies(spot, ThreatTracker.OncomingRange).Count();
 
     // The next hop away from the spot: clear of them all, over ground the character knows before any other.
-    private Point? Out(MainPlayer me, Point spot)
+    // (Clear of them as on the way back where nothing is as clear as that: five Doom Knights all round the Grand Vizier's seal left no landing 13 off
+    // them all, and stayed; run4053 02:45:03, 25 December 2026.)
+    private Point? Out(MainPlayer me, Point spot) => Out(me, spot, ClearOut) ?? Out(me, spot, ClearBack);
+
+    private Point? Out(MainPlayer me, Point spot, int clear)
     {
         var off = me.Position.DistanceTo(spot);
         return OutOfThePack.LandingAhead(_grid.GridHere(), me, [.. _monsters.Enemies(me.Position, OutOfThePack.Reach + 45)], _monsters,
             p => p.DistanceTo(spot) >= off + 8 && Casts?.Reaches(me.Position, p) != false,
-            Walked is null ? null : p => Walked.Since(me.Area, p), ClearOut);
+            Walked is null ? null : p => Walked.Since(me.Area, p), clear);
     }
 
     // The landing nearest the spot, no nearer to it than that, that is that clear of them all.

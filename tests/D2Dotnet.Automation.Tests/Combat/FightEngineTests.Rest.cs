@@ -1364,13 +1364,16 @@ public sealed partial class FightEngineTests
         Assert.InRange(first, TimeSpan.FromMilliseconds(1), TimeSpan.FromSeconds(1.5));
     }
 
-    // From the landing before they have not seen the character: shown to them once, clear of them all, then led off.
-    [Fact]
-    public async Task Those_that_have_not_seen_the_character_are_shown_them_first()
+    // From the landing before they have not seen the character: shown to them, clear of them all, then led off; from farther off two hops nearer
+    // (one hop from 47 off the Infector of Souls left its twelve guards 25 off, run4053 02:41:18, 25 December 2026).
+    [Theory]
+    [InlineData(35)]
+    [InlineData(48)]
+    public async Task Those_that_have_not_seen_the_character_are_shown_them_first(int off)
     {
         var f = new Fixture();
         var seal = f.Roles.Character.Position;
-        f.Roles.Character = f.Roles.Character with { Position = new Point(seal.X + 35, seal.Y) };
+        f.Roles.Character = f.Roles.Character with { Position = new Point(seal.X + off, seal.Y) };
         f.World.Monsters.AddRange(Enumerable.Range(0, 10).Select(i => Foe((uint)i + 1, new Point(seal.X - i % 3, seal.Y - 5 + i), kind: MonsterId.DoomKnight)));
         f.Movement.Landed = to =>
         {
