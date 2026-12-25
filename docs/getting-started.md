@@ -70,13 +70,13 @@ Press **End** to stop it: the run ends in an `AutomationStoppedException` whose 
 
 ## Which classes
 
-Every class has a built-in profile that has played every quest of Normal; the Fire Sorceress is the one played most. A profile
+Every class has a built-in profile that has played every quest of Normal; the Sorceress is the one played most. A profile
 of your own that is not proven yet can be marked as a preview
 ([`CharacterProfile`](xref:D2Dotnet.Automation.Characters.CharacterProfile)'s `Preview`), which is logged when the game begins.
 
 | Class | Profile |
 | --- | --- |
-| Sorceress | `Profiles.FireSorceress` |
+| Sorceress | `Profiles.BlizzardSorceress` |
 | Paladin | `Profiles.Hammerdin` |
 | Necromancer | `Profiles.BoneNecro` |
 | Barbarian | `Profiles.WarCryBarb` |

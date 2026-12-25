@@ -110,7 +110,7 @@ dotnet run --project src/SampleBot -- --plan        # only lists the quests and 
 
 There are over a hundred such [roles](docs/explanation/layers.md#roles), each with a default. All eight classes have a
 profile proven in play: each has played every quest of Normal, Baal killed at levels 30 to 35, and the Sorceress goes on
-through Nightmare with Fire and into Hell with Frozen Orb and Fire Ball (level 79).
+through Nightmare and into Hell (level 79).
 
 ## The whole system
 

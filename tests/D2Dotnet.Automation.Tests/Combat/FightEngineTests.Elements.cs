@@ -655,5 +655,26 @@ public sealed partial class FightEngineTests
         Assert.Same(Profiles.Hammerdin.Plan!.AfterRespec, Profiles.Hammerdin.Plan.ForGear(Difficulty.Normal));
     }
 
+    [Fact]
+    public void The_guides_Sorceress_resets_once_to_Blizzard_in_Nightmare()
+    {
+        var profile = Profiles.BlizzardSorceress;
+        var plan = profile.Plan!;
+        Assert.Same(profile, CharacterProfileProvider.Default.For(CharacterClass.Sorceress));
+        Assert.Equal(Profiles.FireSorceress.Plan!.Skills, plan.Skills);
+        Assert.False(RespecActivity.Wanted(profile, Reset(), Difficulty.Normal, _ => true));
+        Assert.False(RespecActivity.Wanted(profile, Reset(), Difficulty.Nightmare, _ => false)); // the Den of Evil first
+        Assert.True(RespecActivity.Wanted(profile, Reset(), Difficulty.Nightmare, _ => true));
+        Assert.False(RespecActivity.Wanted(profile, Reset(), Difficulty.Hell, _ => true));
+        Assert.Same(plan, plan.Current(Difficulty.Nightmare, _ => false));
+        Assert.Same(plan.AfterRespec, plan.Current(Difficulty.Nightmare, _ => true));
+
+        // Before it all is as the fire build has it; after it Blizzard comes first, and no fire spell of one point is thrown.
+        Assert.Same(Profiles.FireSorceress.Skills, profile.AsPlayed(Reset()).Skills);
+        var cold = profile.AsPlayed(Reset() with { Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.Blizzard] = new(1, 0, 0) } });
+        Assert.Equal(SkillId.Blizzard, cold.Skills.Attacks[0]);
+        Assert.DoesNotContain(SkillId.FireBall, cold.Skills.Attacks);
+    }
+
     private static MainPlayer Reset() => new() { Class = CharacterClass.Sorceress, BaseStats = new StatList([new Stat(StatId.Energy, 35), new Stat(StatId.Level, 70)]) };
 }

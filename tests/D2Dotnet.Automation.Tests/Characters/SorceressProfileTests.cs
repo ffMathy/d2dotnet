@@ -187,7 +187,7 @@ public sealed class SorceressProfileTests
     {
         var data = GoldenGame.Install!.Data;
         var old = new GearEvaluator(data, c => c == CharacterClass.Sorceress ? OldSkills : null, null, c => c == CharacterClass.Sorceress ? OldAttackSkills : []);
-        var now = GearEvaluator.FromProfiles(data, CharacterProfileProvider.Default);
+        var now = GearEvaluator.FromProfiles(data, new CharacterProfileProvider([Profiles.FireSorceress]));
         // (Stage 44: the classes with a new build of their own are weighed by it, which their own tests cover.)
         foreach (var characterClass in Enum.GetValues<CharacterClass>().Where(c => !NewBuilds.Has(c)))
         {
@@ -212,7 +212,7 @@ public sealed class SorceressProfileTests
         var provider = new CharacterProfileProvider([blizzard]);
         Assert.Same(blizzard, provider.For(CharacterClass.Sorceress));
         Assert.Same(blizzard, provider.For(Player(CharacterClass.Sorceress)));
-        Assert.Same(Sorceress, CharacterProfileProvider.Default.For(CharacterClass.Sorceress));
+        Assert.Same(Profiles.BlizzardSorceress, CharacterProfileProvider.Default.For(CharacterClass.Sorceress));
         // (Stage 45: the other classes keep theirs: the Paladin their Hammerdin, the Necromancer their Bone Necromancer, a class
         // with no build of its own its generic one.)
         Assert.Same(Profiles.Hammerdin, provider.For(CharacterClass.Paladin));
@@ -249,10 +249,10 @@ public sealed class SorceressProfileTests
         Assert.Equal(CharacterClass.Sorceress, scope.Character.Class);
         Assert.Equal(Difficulty.Nightmare, scope.Character.Difficulty);
         Assert.Equal(0x1234u, scope.Character.Seed);
-        Assert.Same(Sorceress, scope.Profile);
+        Assert.Same(Profiles.BlizzardSorceress, scope.Profile);
         // The scoped registrations are the scope's character and profile.
         Assert.Same(scope.Character, scope.Services.GetRequiredService<CharacterContext>());
-        Assert.Same(Sorceress, scope.Services.GetRequiredService<CharacterProfile>());
+        Assert.Same(Profiles.BlizzardSorceress, scope.Services.GetRequiredService<CharacterProfile>());
     }
 
     [Fact]

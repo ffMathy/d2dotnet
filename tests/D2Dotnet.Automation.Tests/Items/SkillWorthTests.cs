@@ -1,3 +1,4 @@
+using D2Dotnet.Extensions.DependencyInjection;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Items;
@@ -209,7 +210,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
         var now = clock = new FakeClock();
         var host = TestHost.Over(game, s =>
         {
-            s.AddSingleton(Data).AddSingleton<IGameClock>(now);
+            s.AddSingleton(Data).AddSingleton<IGameClock>(now).AddCharacterProfile(Profiles.FireSorceress);
             mine?.Invoke(s);
         });
         host.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
@@ -218,7 +219,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
 
     private static GearEvaluator Gear()
     {
-        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        var gear = GearEvaluator.FromProfiles(Data, new CharacterProfileProvider([Profiles.FireSorceress]));
         gear.Difficulty = Difficulty.Nightmare;
         return gear;
     }

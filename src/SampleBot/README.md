@@ -20,7 +20,7 @@ dotnet run --project src/SampleBot [-- [<flag>] [<the game's folder>]]
   --screenshot     saves a picture of the game window, and stops
   --quest-log      pictures the quest log, and stops
   --record         writes down what it reads and sends, for replaying in tests
-  --hell-respec    the Sorceress resets once, for good, to Frozen Orb and Fire Ball at Hell's Den of Evil
+  --hell-respec    the Sorceress keeps to fire through Nightmare and resets once, for good, to Frozen Orb and Fire Ball at Hell's Den of Evil
   --this-difficulty-only  every quest of the difficulty the character plays, then stops (not on to the next one)
   --character=<name>     plays the offline character of that name (when not given, the one played last);
                          from a game with another character, it saves and exits to choose that one

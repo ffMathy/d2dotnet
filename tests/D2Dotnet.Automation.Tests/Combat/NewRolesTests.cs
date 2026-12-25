@@ -49,7 +49,7 @@ public sealed class NewRolesTests
     {
         var provider = new CharacterProfileProvider();
         Assert.Equal(CombatKind.Melee, provider.For((CharacterClass)99).Style.Kind);
-        Assert.Same(Profiles.FireSorceress, provider.For(CharacterClass.Sorceress));
+        Assert.Same(Profiles.BlizzardSorceress, provider.For(CharacterClass.Sorceress));
         // (Stage 44: and the Paladin their Hammerdin.)
         Assert.Same(Profiles.Hammerdin, provider.For(CharacterClass.Paladin));
         foreach (var known in Enum.GetValues<CharacterClass>().Where(c => !Profiles.Builtin.ContainsKey(c)))

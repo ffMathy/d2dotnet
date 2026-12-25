@@ -734,3 +734,4 @@ static readonly D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.LifeKeptF
 const D2Dotnet.Automation.Combat.CurseEvasion.Beside = 8 -> int
 const D2Dotnet.Automation.Combat.CurseEvasion.Caught = 2 -> int
 const D2Dotnet.Automation.Combat.CurseEvasion.Most = 3 -> int
+static D2Dotnet.Automation.Characters.Profiles.BlizzardSorceress.get -> D2Dotnet.Automation.Characters.CharacterProfile!

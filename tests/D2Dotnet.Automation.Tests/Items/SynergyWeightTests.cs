@@ -55,7 +55,7 @@ public sealed class SynergyWeightTests
     [GoldenFact]
     public void A_Spirit_is_clearly_better_than_their_Leaf()
     {
-        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        var gear = GearEvaluator.FromProfiles(Data, new CharacterProfileProvider([Profiles.FireSorceress]));
         gear.Difficulty = Difficulty.Nightmare;
         var leaf = Made("Leaf", "cst", GemSlot.Weapon);
         var spirit = Made("Spirit", "bsd", GemSlot.Weapon);

@@ -395,6 +395,8 @@ when the monsters are no danger to the character.
 - **Cast speed by the frame**: faster cast rate counts only at the steps that take a frame off their cast, and each step
   is worth the casts a second it adds, so gear that would cost them a step must make up for it.
 - Stat points: a Sorceress's first ten levels go into life, and Strength follows from there.
+- Skill points: a Sorceress plays Normal with fire (Fire Ball and Meteor). Once Nightmare's Den of Evil is done, Akara resets the
+  points once, and they go into Blizzard and Glacial Spike, and from level 57 on into Meteor for what is immune to cold, as the levelling guides have it.
 - Stat points: Strength and Dexterity only for what their gear needs, their gear's own Strength counted; the rest Vitality,
   as the guides have it. Of two better outfits that wait for points, the one that gains most for each point comes first.
   A level gained in the field has its points spent there, as soon as no monster is near.

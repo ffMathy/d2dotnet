@@ -88,7 +88,7 @@ public static partial class Profiles
     {
         internal static readonly IReadOnlyDictionary<CharacterClass, CharacterProfile> All = new Dictionary<CharacterClass, CharacterProfile>
         {
-            [CharacterClass.Sorceress] = FireSorceress,
+            [CharacterClass.Sorceress] = BlizzardSorceress,
             // (Stage 44.)
             [CharacterClass.Paladin] = Hammerdin,
             // (Stage 45.)

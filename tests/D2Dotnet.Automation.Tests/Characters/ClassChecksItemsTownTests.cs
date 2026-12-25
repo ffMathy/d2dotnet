@@ -164,7 +164,7 @@ public sealed class ClassChecksItemsTownTests
     [MemberData(nameof(Classes))]
     public void The_respec_is_wanted_as_the_old_gate_had_it(CharacterClass characterClass)
     {
-        var profile = CharacterProfileProvider.Default.For(characterClass);
+        var profile = characterClass == CharacterClass.Sorceress ? Profiles.FireSorceress : CharacterProfileProvider.Default.For(characterClass);
         for (var energy = 0; energy <= 150; energy += 5)
         {
             foreach (var completed in new[] { false, true })

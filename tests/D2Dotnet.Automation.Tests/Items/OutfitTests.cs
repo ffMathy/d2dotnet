@@ -193,9 +193,9 @@ public sealed class OutfitTests
 
     private static OutfitPlanner Outfits(MainPlayer character)
     {
-        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        var gear = GearEvaluator.FromProfiles(Data, new CharacterProfileProvider([Profiles.FireSorceress]));
         gear.Difficulty = Difficulty.Nightmare;
-        return new OutfitPlanner(new ItemsGame { Player = character }.Reader, Data, gear, CharacterProfileProvider.Default, () => character, TimeProvider.System);
+        return new OutfitPlanner(new ItemsGame { Player = character }.Reader, Data, gear, new CharacterProfileProvider([Profiles.FireSorceress]), () => character, TimeProvider.System);
     }
 
     private static MainPlayer Character(CharacterClass characterClass, int level, int strength) => new()

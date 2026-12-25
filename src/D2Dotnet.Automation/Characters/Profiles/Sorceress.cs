@@ -108,6 +108,51 @@ public static partial class Profiles
     };
 
     /// <summary>
+    /// The Sorceress the guides recommend: the Fire Sorceress until Nightmare's Den of Evil, whose reset makes them a Blizzard
+    /// Sorceress with Glacial Spike, and Meteor added from level 57 on for what is immune to cold.
+    /// </summary>
+    /// <remarks>
+    /// The user, 25 December 2026: "Do whatever is mentioned in recommended guides for the sorceress online." Maxroll's Sorceress
+    /// leveling guide (maxroll.gg/d2/guides/sorceress-leveling, read that day) resets to cold after Normal's Act 5; RankedBoost's
+    /// Meteorb has the same steps, and gamerguides' Meteorb both elements by then. Fire alone met little in Nightmare's Chaos
+    /// Sanctuary but resistance: monstats' first Doom Knights resist fire 100 and cold 20, the Venom Lords and the Infector of
+    /// Souls 80 and 0, the Grand Vizier 75 and 0.
+    /// </remarks>
+    public static CharacterProfile BlizzardSorceress { get; } = FireSorceress with
+    {
+        Build = "Fire Sorceress, Blizzard and Meteor from Nightmare's Den of Evil on",
+        Plan = FireSorceress.Plan! with
+        {
+            Respec = new RespecTrigger(QuestId.Act1DenOfEvil, null, 0) { OnlyOn = Difficulty.Nightmare },
+            GearUntilRespec = true,
+            // The guide's points at its level 50 are Static Field 5, Ice Blast 7, Blizzard and Glacial Spike 20 and Cold Mastery 3: the
+            // 62 of level 55 with the quests'. Blizzard first, so that one reset with fewer points has their main spell. From 51
+            // Fire Mastery and what a Meteor needs, from 57 Meteor. Past the guide's 75, Blizzard's other synergies.
+            AfterRespec = FireSorceress.Plan! with
+            {
+                Respec = null,
+                Skills =
+                [
+                    new(SkillId.FrozenArmor, 1), new(SkillId.Teleport, 1), new(SkillId.Blizzard, 20), new(SkillId.ColdMastery, 1),
+                    new(SkillId.StaticField, 5), new(SkillId.IceBlast, 7), new(SkillId.GlacialSpike, 20), new(SkillId.ColdMastery, 3),
+                    new(SkillId.Warmth, 1), new(SkillId.FireMastery, 1), new(SkillId.Meteor, 20),
+                    new(SkillId.IceBlast, 20), new(SkillId.IceBolt, 20), new(SkillId.ColdMastery, 20),
+                ],
+            },
+        },
+        Phases =
+        [
+            // (No Fire Ball or Fire Bolt: at the one point a Meteor needs in them they hurt nothing, and one immune to cold
+            // would pass for one the character can kill.)
+            new CombatPhase(SkillId.Blizzard, FireSorceress.Style,
+                new SkillTable([SkillId.Blizzard, SkillId.Meteor, SkillId.GlacialSpike, SkillId.IceBlast, SkillId.IceBolt]))
+            {
+                MobilityManaReserve = [SkillId.Blizzard, SkillId.GlacialSpike],
+            },
+        ],
+    };
+
+    /// <summary>
     /// The Fire Sorceress until Hell's Den of Evil, whose reset makes them an Orb and Fire Ball Sorceress: two elements, so
     /// that nothing on Hell's way to Baal is immune to them. Never played unless it is registered (the SampleBot's
     /// <c>--hell-respec</c>): a reset cannot be undone. Once used, it stays registered, for the points still to come.
