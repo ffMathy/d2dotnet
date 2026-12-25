@@ -1066,17 +1066,19 @@ public sealed partial class FightEngineTests
 
     // ---- CasterMeleeGiveUp ----
 
-    [Fact]
-    public async Task Past_normal_the_staff_is_not_taken_among_others()
+    [Theory]
+    [InlineData(false, "gave up")] // nothing of theirs hurts it
+    [InlineData(true, "not from here")] // hammers that a wall ends: only the spot
+    public async Task Past_normal_the_staff_is_not_taken_among_others(bool hurts, string outcome)
     {
         var f = new Fixture();
-        var attack = new KeptAttack { MeleesAll = true };
+        var attack = new KeptAttack { MeleesAll = true, Hurts = hurts };
         var tactic = new CasterMeleeGiveUp(f.Monsters, attack, f.Roles);
         var target = Foe(1, new Point(105, 100));
         f.World.Monsters.AddRange([target, Foe(2, new Point(108, 100)), Foe(3, new Point(108, 104))]);
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));
         f.Roles.KnownAct = new GeneratedAct { Difficulty = Difficulty.Nightmare, Levels = f.Roles.KnownAct!.Levels };
-        Assert.Equal(TacticResult.End("gave up"), (await tactic.TryAsync(f.Context(target))));
+        Assert.Equal(TacticResult.End(outcome), (await tactic.TryAsync(f.Context(target))));
         f.World.Monsters.RemoveAt(2);
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));
     }
@@ -2143,7 +2145,9 @@ public sealed partial class FightEngineTests
 
         public StatId? ResistanceAgainst(MainPlayer player) => StatId.FireResist;
 
-        public bool CanHurt(MainPlayer player, Monster target) => true;
+        public bool Hurts { get; init; } = true;
+
+        public bool CanHurt(MainPlayer player, Monster target) => Hurts;
 
         public bool Melees(MainPlayer player, Monster target) => MeleesAll;
 

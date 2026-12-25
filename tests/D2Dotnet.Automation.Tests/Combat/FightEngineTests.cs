@@ -165,6 +165,20 @@ public sealed partial class FightEngineTests
         Assert.Equal(["fighting FallenShaman", "FallenShaman gave up"], f.Fight.Proofs);
     }
 
+    // (A minute each, nine monsters at arm's length, the character at full mana: run4122 23:17:42-23:26:48, 25 December 2026.)
+    [Theory]
+    [InlineData("gave up", true)]
+    [InlineData("not from here", false)]
+    public async Task One_that_only_the_spot_keeps_from_harm_is_fought_again_after_another(string outcome, bool stillLeft)
+    {
+        var f = new Fixture();
+        f.World.Monsters.Add(Foe(1, new Point(103, 100)));
+        await f.Engine([new Stub("end", 100, [], TacticResult.End(outcome))]).FightAsync(new UnitId(1));
+        Assert.True(f.Blacklist.GivenUp(new UnitId(1)));
+        await f.Clock.DelayAsync(FightEngine.AnotherMeanwhile, "Test");
+        Assert.Equal(stillLeft, f.Blacklist.GivenUp(new UnitId(1)));
+    }
+
     // ---- LightningDodge, FireStep, ImmuneTarget ----
 
     [Fact]

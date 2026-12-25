@@ -241,6 +241,13 @@ public sealed class FightEngine : IMonsterFight
                     Log($"{name}: given up on unhurt three times in {key.Item1}: left alone here until one is killed.");
             }
         }
+        // (Only a matter of the spot: another meanwhile, and this one again a step or two later. Nine monsters at arm's length were left alone for
+        // a minute each, at full mana, by a wall that ended the hammers; run4122 23:17:42-23:26:48, 25 December 2026.)
+        else if (outcome == NotFromHere)
+        {
+            _blacklist.GiveUp(id, AnotherMeanwhile);
+        }
+
         // (One of the kind killed: it can be hit here after all.)
         if (outcome == "killed" && first is not null)
         {
@@ -259,6 +266,10 @@ public sealed class FightEngine : IMonsterFight
         return outcome;
     }
 
+
+    // The outcome of a fight with one that their skills hurt, but not from where the character stands, and how long another is fought meanwhile.
+    internal const string NotFromHere = "not from here";
+    internal static readonly TimeSpan AnotherMeanwhile = TimeSpan.FromSeconds(2);
 
     // How much of its life (percent of it all) a fight that ran out of time has to have taken for the monster to be fought on.
     private const int WornDown = 10;
