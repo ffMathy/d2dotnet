@@ -121,7 +121,8 @@ when the monsters are no danger to the character.
   that hurts the monster (an Ice Bolt at one immune to fire while their Frozen Orb comes back), unless the first is back before
   that cast would end. One the game refuses although its time is over is left for the others too, until the next cast.
 - **Attacks that do nothing are not repeated**: after three that took nothing off the monster, with a tombstone or a low wall between that stops another attack
-  of theirs that runs along the ground, the character walks to a spot from which it is open; after eight in any case.
+  of theirs that runs along the ground, the character walks to a spot from which it is open; after eight in any case. Three shots in a row
+  that end before a monster standing still, and take nothing off it, do the same: something the map does not show is in their way.
 - **A fight that goes nowhere is left**: when what it took off the monster so far means over two and a half minutes more (a Fallen Shaman immune to fire, to a fire
   Druid), the character leaves it alone for a minute and turns to the others. A boss, or a unique monster with a name of its own, is fought to the end.
 - **Summons are kept up**: a golem or another summon that has fallen is cast again when no monster is near, and before a boss

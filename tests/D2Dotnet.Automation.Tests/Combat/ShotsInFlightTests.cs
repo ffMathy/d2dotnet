@@ -253,6 +253,51 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await rule.TryAsync(f.Context(f.World.Monsters[0])));
     }
 
+    // (Ten Bone Spears at a Devilkin 11 away, its life going from 25 % to 24 % by the golem's blows: run4117 22:31:48-22:31:55.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Necromancer, SkillId.BoneSpear)]
+    [InlineData(CharacterClass.Amazon, SkillId.FireArrow)]
+    public async Task Three_shots_that_end_before_one_standing_still_send_the_character_to_another_spot(CharacterClass who, SkillId skill)
+    {
+        var gun = Armed(who, skill, 20);
+        var f = gun.F;
+        var foe = Left(Foe(1, new Point(111, 100), MonsterId.Skeleton), 30) with { Mode = 1 };
+        f.World.Monsters.Add(foe);
+        uint id = 0;
+        void Shoot()
+        {
+            gun.Shots.Aimed(f.Roles.Character, skill, f.World.Monsters[0], foe.Position, starts: true);
+            f.World.Missiles.Add(Missile(gun, skill, ++id, new Point(103, 100)));
+            gun.Shots.Look(f.Roles.Character);
+            f.World.Missiles[0] = Missile(gun, skill, id, new Point(107, 100));
+            gun.Shots.Look(f.Roles.Character);
+            f.World.Missiles.Clear();
+            gun.Shots.Look(f.Roles.Character);
+            f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(100));
+            gun.Shots.Look(f.Roles.Character);
+            f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
+            gun.Shots.Look(f.Roles.Character);
+        }
+
+        Shoot();
+        Shoot();
+        Assert.False(gun.Shots.StoppedShort(f.Roles.Character, foe));
+        // One that hurt it starts the count again.
+        f.World.Monsters[0] = Left(foe, 10);
+        gun.Shots.Aimed(f.Roles.Character, skill, foe, foe.Position, starts: true);
+        Shoot();
+        f.World.Monsters[0] = foe = Left(foe, 9);
+        Shoot();
+        Shoot();
+        Shoot();
+        var tactic = new NoDamageReposition(f.Monsters, f.Fight, f.Reporter, f.Clock) { ShotsStopped = gun.Shots.StoppedShort };
+        var context = f.Context(foe);
+        context.Session.LastLife = foe.LifePercent ?? 100;
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        Assert.Single(f.Fight.Walks);
+        Assert.False(gun.Shots.StoppedShort(f.Roles.Character, foe));
+    }
+
     [GoldenFact]
     public void Of_two_bolts_the_cheaper_for_what_is_left_after_the_shot_on_its_way()
     {

@@ -59,6 +59,9 @@ public sealed class NoDamageReposition : IFightTactic
     /// <summary>Whether the ground from a spot to the target stops an attack of the character's that runs along it (<see cref="SkillTableAttack.GroundStops"/>); null: not asked.</summary>
     public Func<MainPlayer, Monster, Point, bool>? GroundStops { get; init; }
 
+    /// <summary>Whether their last shots at the target all ended before it and took nothing off it (<see cref="ShotsInFlight.StoppedShort"/>); null: not asked.</summary>
+    public Func<MainPlayer, Monster, bool>? ShotsStopped { get; init; }
+
     // Casts in a row that hurt nothing before the character moves: fewer where the ground stops another attack of theirs, which a spot beside lets through.
     private const int Useless = 8;
     private const int UselessWithGroundBetween = 3;
@@ -90,6 +93,14 @@ public sealed class NoDamageReposition : IFightTactic
             var later = _time.GetUtcNow().UtcDateTime.AddSeconds(6);
             if (later > session.Deadline && later < session.Started.AddSeconds(90) && !session.GoesNowhere(session.LastLife, _time.GetUtcNow().UtcDateTime))
                 session.Deadline = later;
+        }
+        else if (ShotsStopped?.Invoke(player, monster) == true && Elsewhere(context, overTheGround: false) is { } clear)
+        {
+            Log($"Their shots at {name}, {player.Position.DistanceTo(monster.Position):F0} away at {monster.Position}, all end before it (me {player.Position}): something the map does not show is in the way; to {clear[^1]}.");
+            session.CastsWithoutDamage = 0;
+            await Steps.MarkAsync($"to another spot: something is in the way of their shots at {session.Said}", cancellationToken).ConfigureAwait(false);
+            await _walk.MoveToAsync(clear[^1], cancellationToken: cancellationToken).ConfigureAwait(false);
+            return TacticResult.Handled;
         }
         else if (session.CastsWithoutDamage >= UselessWithGroundBetween
             && (session.CastsWithoutDamage >= Useless || GroundStops?.Invoke(player, monster, player.Position) == true && Elsewhere(context, overTheGround: true) is not null) && grid.FindPath(player.Position, monster.Position) is { Count: > 3 } closer)

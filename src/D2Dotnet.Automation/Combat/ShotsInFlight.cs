@@ -42,8 +42,8 @@ public sealed class ShotsInFlight
 
         public int Radius { get; } = radius;
 
-        /// <summary>Its target's life when it left, in percent, and whether it takes enough off that for it to be seen.</summary>
-        public (int Life, bool Shows) Before { get; init; }
+        /// <summary>Its target's life when it left, in percent, whether it takes enough off that for it to be seen, and how much, in percent.</summary>
+        public (int Life, bool Shows, double Takes) Before { get; init; }
 
         public DateTimeOffset Off { get; } = off;
 
@@ -87,7 +87,14 @@ public sealed class ShotsInFlight
     private readonly Dictionary<UnitId, string> _ended = [];
     // Those their shots fly through where they stand: how many did, where it stood, and in which mode.
     private readonly Dictionary<UnitId, (int Times, Point At, uint Mode)> _flownThrough = [];
+    // Shots that are over, until the life they took shows; and those at whom shot after shot ended before it and took nothing: how many, where it
+    // stood, and from where they went.
+    private readonly List<(Shot Shot, DateTimeOffset At)> _toJudge = [];
+    private readonly Dictionary<UnitId, (int Times, Point At, Point From)> _stopped = [];
     private int _counted, _died, _fromAbove, _fromAboveDied;
+
+    // So many of those in a row are something in the way that the map does not show, not a miss.
+    private const int Stopped = 3;
 
     // So long after the last of it is over, the life it took is looked for: told a survivor sooner, half of them were dead a
     // moment later without another shot (live, 2026-12-14).
@@ -120,6 +127,8 @@ public sealed class ShotsInFlight
         _doomed.Clear();
         _ended.Clear();
         _flownThrough.Clear();
+        _toJudge.Clear();
+        _stopped.Clear();
         _aimed = null;
     }
 
@@ -198,10 +207,47 @@ public sealed class ShotsInFlight
 
             NoteHowTheyEnded(now);
             NoteFlownThrough(now);
+            _toJudge.AddRange(_shots.Where(s => s.Over <= now && s.Spray is null && s.Before.Shows
+                && s.Seen is { } seen && seen.DistanceTo(s.From) <= s.At.DistanceTo(s.From)).Select(s => (s, now + ToShow)));
             _shots.RemoveAll(s => s.Over <= now);
         }
 
+        NoteStopped(now);
         TellWhatBecameOfThem(player, now);
+    }
+
+    // A shot that ended before one standing still and took next to nothing of what it takes: something is in the way that the map does not
+    // show. (Ten Bone Spears in a row at a Devilkin 11 away, its life 25 % to 24 % by the golem's blows: run4117 22:31:48-22:31:55.)
+    private void NoteStopped(DateTimeOffset now)
+    {
+        if (!_toJudge.Exists(j => j.At <= now))
+            return;
+        var about = _reader.ReadMonsters().ToDictionary(m => m.Id);
+        foreach (var (shot, _) in _toJudge.Where(j => j.At <= now))
+        {
+            if (!about.TryGetValue(shot.Target, out var target) || !(target.LifePercent > 0) || target.Position.DistanceTo(shot.At) > 1.5
+                || shot.Before.Life - target.LifePercent > shot.Before.Takes / 10)
+                _stopped.Remove(shot.Target);
+            else
+                _stopped[shot.Target] = _stopped.TryGetValue(shot.Target, out var known) && known.At == target.Position && known.From.DistanceTo(shot.From) <= 1.5
+                    ? known with { Times = known.Times + 1 } : (1, target.Position, shot.From);
+        }
+
+        _toJudge.RemoveAll(j => j.At <= now);
+    }
+
+    /// <summary>
+    /// True when their last shots at the monster, from where the character stands to where it stands, all ended before it and took nothing off it:
+    /// something the map does not show is in the way. A yes is said once; the shots after it are counted anew.
+    /// </summary>
+    /// <param name="player">Them.</param>
+    /// <param name="monster">The monster, as read now.</param>
+    public bool StoppedShort(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        return _stopped.TryGetValue(monster.Id, out var known) && known.Times >= Stopped && known.At == monster.Position
+            && known.From.DistanceTo(player.Position) <= 1.5 && _stopped.Remove(monster.Id);
     }
 
     // Where the last shot at each that should die of it ended, for the line of one that lived: short of it on something in the way,
@@ -271,8 +317,14 @@ public sealed class ShotsInFlight
     }
 
     // What a shot shows on the life of the one it is at: a twentieth of what that has left, or more.
-    private (int Life, bool Shows) LifeBefore(MainPlayer player, (Monster Target, SkillId Skill, Point At, int Mana, Point From) aimed) =>
-        (aimed.Target.LifePercent ?? 0, _on.LifeLeft(player, aimed.Target) is > 0 and var life && _on.DamageTo(player, aimed.Skill, aimed.Target) >= life / 20);
+    private (int Life, bool Shows, double Takes) LifeBefore(MainPlayer player, (Monster Target, SkillId Skill, Point At, int Mana, Point From) aimed)
+    {
+        var percent = aimed.Target.LifePercent ?? 0;
+        if (_on.LifeLeft(player, aimed.Target) is not (> 0 and var life))
+            return (percent, false, 0);
+        var share = _on.DamageTo(player, aimed.Skill, aimed.Target) / life;
+        return (percent, share >= 0.05, Math.Min(1, share) * percent);
+    }
 
     private Shot Off(MainPlayer player, (Monster Target, SkillId Skill, Point At, int Mana, Point From) aimed, DateTimeOffset now)
     {

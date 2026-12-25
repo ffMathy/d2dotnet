@@ -816,3 +816,6 @@ D2Dotnet.Automation.Goals.NeedTownInterruptHandler.Portal.get -> D2Dotnet.Automa
 D2Dotnet.Automation.Goals.NeedTownInterruptHandler.Portal.init -> void
 D2Dotnet.Automation.Town.PortalTracker.QuestWaits.get -> bool
 D2Dotnet.Automation.Town.PortalTracker.BrokenOff() -> void
+D2Dotnet.Automation.Combat.NoDamageReposition.ShotsStopped.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.NoDamageReposition.ShotsStopped.init -> void
+D2Dotnet.Automation.Combat.ShotsInFlight.StoppedShort(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
