@@ -640,6 +640,20 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Mana = 10, Belt = BeltOf(Rejuvenation, Rejuvenation) }));
     }
 
+    [Theory]
+    [InlineData(CharacterClass.Necromancer)]
+    [InlineData(CharacterClass.Sorceress)]
+    public void Rejuvenations_in_one_belt_column_and_in_the_bag_count_for_mana_too(CharacterClass characterClass)
+    {
+        // Osmund at 9 % mana among eight, four in one column and three in the bag (run4110 19:06:36): to town with none drunk.
+        var dry = Context(life: 80, mana: 9, enemies: [Foe(8), Foe(9)]) with { Class = characterClass, UsesMana = true, TownPortals = 2 };
+        Item Row(int row) => Rejuvenation with { Position = new Point(Rejuvenation.Position.X, row) };
+        Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(dry with { Belt = BeltOf(Row(0), Row(1), Row(2), Row(3)) }).Action);
+        Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(dry with { Belt = BeltOf(Row(0), Row(1)), Carried = [CarriedOf(PotionType.Rejuvenation)] }).Action);
+        // The two kept for their life stay.
+        Assert.NotEqual(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(dry with { Belt = BeltOf(Row(0), Row(1)) }).Action);
+    }
+
     [Fact]
     public void One_cast_left_is_out_of_mana_whatever_the_share_of_a_small_pool()
     {

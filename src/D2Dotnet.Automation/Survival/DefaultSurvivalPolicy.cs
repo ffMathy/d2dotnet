@@ -459,7 +459,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             return SurvivalDecision.Continue;
         // No mana potion left at all: a caster cannot fight, so a rejuvenation (it fills mana too), of those beyond the ones kept
         // for their life. (In the City of the Damned two went so in nine seconds at 97% and 100% life, the only two the character had.)
-        if (c.Now - c.Timers.LastRejuvenation > TimeSpan.FromSeconds(3) && InBelt(c, PotionType.Rejuvenation).Count() > KeptForOwnLife && RejuvenationFor(c, life, 0) is { } both)
+        if (c.Now - c.Timers.LastRejuvenation > TimeSpan.FromSeconds(3) && RejuvenationsHeld(c) > KeptForOwnLife && RejuvenationFor(c, life, 0) is { } both)
             return new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no mana potion left") { BeltPotion = both, Emergency = true, Need = PotionType.Mana };
         // Some in the bag: the belt is filled from it (BeltRunsDry in a fight, the upkeep on the way), nothing to wait or leave for.
         if (Items.BeltNeeds.RefillsFrom(c.Belt, c.Carried, PotionType.Mana))
@@ -549,6 +549,13 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         return all.Count == 0 ? "" : $" ({all.Count} rejuvenations in the belt, {InBelt(c, PotionType.Rejuvenation).Count()} at hand; at {string.Join(", ", all.Select(i => $"{i.Position.X},{i.Position.Y}"))})";
     }
 
+    // Every rejuvenation the character has: all the belt's rows, and the bag's, which fill the belt as its own are drunk.
+    // (Not those at hand, one a column: a belt keeps its four in one column, which counted as one, never more than the two kept. No
+    // rejuvenation was ever drunk for mana, and Osmund left Tal Rasha's Tomb at 9 % mana with four in the belt and three in the
+    // bag; run4110 19:06:36, 25 December 2026.)
+    private static int RejuvenationsHeld(SurvivalContext c) => c.Belt.Items.Concat(c.Carried).Count(i => i.IsPotionOf(PotionType.Rejuvenation));
+
+    // The potions of a kind at hand: the belt's lowest row, which the keys drink from.
     private IEnumerable<(Item Potion, PotionEffect Effect)> InBelt(SurvivalContext c, PotionType kind)
     {
         foreach (var item in c.Belt.Items)
@@ -666,7 +673,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     // Below half their life a rejuvenation (35% at the least) fits whole.
     private const double RejuvenateBelow = 50;
 
-    // The rejuvenations in the belt never drunk for mana alone, nor given to the mercenary.
+    // The rejuvenations never drunk for mana alone, nor given to the mercenary.
     internal const int KeptForOwnLife = 2;
 
     // A caster with less mana than this cannot fight.
