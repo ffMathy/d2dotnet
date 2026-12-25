@@ -329,6 +329,9 @@ public sealed partial class SurvivalCheck
     // Their life when the game was last left for it; null when no leaving is under way.
     private int? _leavingAtLife;
 
+    // How long a flight is taken to be under way at most: no other is decided meanwhile.
+    private static TimeSpan LastsAtMost(SurvivalDecision flight) => TimeSpan.FromSeconds(flight.Action == SurvivalAction.Retreat ? 3 : 15);
+
     // To town or out of the game: thrown, whatever is under way.
     private void Flee(SurvivalDecision decision, SurvivalContext c)
     {
@@ -342,7 +345,7 @@ public sealed partial class SurvivalCheck
         // town for mana" at 10 to 12% were not counted; 22 December 2026.)
         if ((c.Mana < 10 || c.OutOfMana) && !c.Belt.Items.Any(i => i.IsManaPotion))
             _drinker.RanDry(PotionType.Mana, Now());
-        _underWayUntil = Now() + (decision.Action == SurvivalAction.Retreat ? TimeSpan.FromSeconds(3) : TimeSpan.FromSeconds(15));
+        _underWayUntil = Now() + LastsAtMost(decision);
         if (decision.Action != SurvivalAction.Retreat)
         {
             _leavingAtLife = c.Life;

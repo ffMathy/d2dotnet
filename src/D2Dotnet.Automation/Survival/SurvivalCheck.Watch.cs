@@ -110,12 +110,16 @@ public sealed partial class SurvivalCheck
         (SurvivalDecision Decision, SurvivalContext Context)? flight;
         using (_gate.EnterScope())
         {
-            flight = _pendingFlight;
+            // (Not on top of one the bot took by itself a moment before.)
+            flight = Now() >= _underWayUntil ? _pendingFlight : null;
             _pendingFlight = null;
+            // (Under way before the lock is let go: a look of the watch's waiting for it decided a second flight, and held the clicks the
+            // character leaves by for 5 s; seen in a test in CI, 1f30e5c8, 25 December 2026.)
+            if (flight is { } now)
+                _underWayUntil = Now() + LastsAtMost(now.Decision);
         }
 
-        // (Not on top of one the bot took by itself a moment before.)
-        if (flight is { } taken && Now() >= _underWayUntil)
+        if (flight is { } taken)
             Flee(taken.Decision, taken.Context);
     }
 
