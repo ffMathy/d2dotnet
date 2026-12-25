@@ -222,6 +222,7 @@ public sealed class ResurrectionTests : IDisposable
             Service = TestHost.Over(_game, services => services.AddSingleton<IGameClock>(Clock).AddSingleton<IGameInput>(this).AddSingleton<INpcDialogOpener>(this)
                 .AddSingleton<IObjectUse>(this).AddSingleton<ITraveler>(this).AddSingleton<IActMap>(this).AddSingleton(new DataFolder(folder))
                 .AddSingleton<IWaypointRegistry>(new Everywhere())).GetRequiredService<MercenaryService>();
+            Clock.Fake.Advance(TimeSpan.FromMinutes(5)); // (the game that long under way: a death before it was in another)
         }
 
         public FakeClock Clock { get; } = new();

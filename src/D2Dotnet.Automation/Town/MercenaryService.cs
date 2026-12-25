@@ -159,6 +159,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         (_traveler, _waypoints, _funds) = (traveler, waypoints, funds);
         _logger = logger ?? (ILogger)NullLogger.Instance;
         _profiles = profiles ?? CharacterProfileProvider.Default;
+        _gameSince = UtcNow;
     }
 
     /// <summary>What the visits and the field keep of them.</summary>
@@ -485,8 +486,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     private bool NoHelpHere((DateTime Back, DateTime? Died)? life) =>
         DiedAtOnce(life) && !(life?.Died < _gameSince) && (State.DiedIn is not { } act || act == _roles.Player.Player().Area.GetAct());
 
-    // When the game the character is in began; the least there is while the bot has seen none begin.
-    private DateTime _gameSince = DateTime.MinValue;
+    // When the game the character is in began: with the bot's start, until another begins (a run starts in a game of its own, and a death of the run
+    // before was in another).
+    private DateTime _gameSince;
 
     private static readonly TimeSpan TooShortALife = TimeSpan.FromMinutes(2);
 
@@ -561,10 +563,21 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // 2026. Within WorthALife of that trip the character fights the boss without them; after it, they are worth a trip again.)
     public string? BringBackBeforeBoss()
     {
-        if (BringBack("the boss") is not { } why)
+        if (State.MercenaryDead != true || !WorthForBoss() || BringBack("the boss") is not { } why)
             return null;
         State.NeededForBoss = true;
         return why;
+    }
+
+    // Whether the town, asked for them for the boss, brings them back: no trip for a mercenary who then stays dead. (To town from Lord De Seis, their
+    // seal just opened, "their resurrection is paid for", and there "the mercenary stays dead for now"; run4052 02:23:10-14, 25 December 2026.)
+    private bool WorthForBoss()
+    {
+        var needed = State.NeededForBoss;
+        State.NeededForBoss = true;
+        var worth = WorthBringingBack(_shops.Purse());
+        State.NeededForBoss = needed;
+        return worth;
     }
 
     /// <summary>
