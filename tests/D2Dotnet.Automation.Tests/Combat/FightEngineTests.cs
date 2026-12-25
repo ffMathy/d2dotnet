@@ -211,6 +211,17 @@ public sealed partial class FightEngineTests
         Assert.Equal(stillLeft, f.Blacklist.GivenUp(new UnitId(1)));
     }
 
+    [GoldenFact]
+    public async Task A_super_unique_is_told_by_their_own_name()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var countess = f.Data.SuperUniques.First(s => s.Code == "The Countess").Index;
+        f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.SuperUnique) with { SuperUniqueId = countess });
+        await f.Engine([new Stub("end", 100, [], TacticResult.End("ran off"))]).FightAsync(new UnitId(1));
+        Assert.Contains("fighting The Countess", f.Reporter.Told);
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith("The Countess 1: ran off", StringComparison.Ordinal));
+    }
+
     // ---- LightningDodge, FireStep, ImmuneTarget ----
 
     [Fact]

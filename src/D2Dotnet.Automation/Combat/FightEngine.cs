@@ -173,7 +173,9 @@ public sealed class FightEngine : IMonsterFight
         var startMana = _player.Player().GetStat(StatId.Mana) ?? 0;
         int? startLife = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent;
         var first = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id);
-        var name = first?.Class.ToString() ?? "?";
+        // (A super unique by their own name: the Countess stood on the panel and in the log as a Dark Stalker, run4123 23:47:39, 25 December 2026.)
+        var own = first?.SuperUniqueId is { } superUnique && _data.SuperUniques.Find(superUnique)?.Code is { Length: > 0 } code ? code : null;
+        var name = own ?? first?.Class.ToString() ?? "?";
         // Bosses, uniques, champions and summoners are pictured: the start, every 5 seconds, and the end.
         var session = new FightSession(id, first, name, started, started.AddSeconds(seconds))
         {
@@ -194,7 +196,7 @@ public sealed class FightEngine : IMonsterFight
         var nextPicture = Now().AddSeconds(5);
         session.LastAttackAt = Now();
         var loopStarts = (Now() - started).TotalMilliseconds; // after the picture of a notable one
-        var called = first is not null && Names?[first.Class] is { Length: > 0 } shown ? shown : name;
+        var called = own is null && first is not null && Names?[first.Class] is { Length: > 0 } shown ? shown : name;
         string outcome;
         using (Steps.Task($"fighting {(first?.Type is MonsterType.Normal or MonsterType.Minion ? "the " : "")}{called}"))
         {
