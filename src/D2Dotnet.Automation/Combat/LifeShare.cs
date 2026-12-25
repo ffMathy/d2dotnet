@@ -62,6 +62,31 @@ public sealed class LifeShare
     private DateTimeOffset _letBeUntil;
     private int _fruitless;
 
+    // The casts in a row that took nothing off one in reach, and until when it is let be: others hurt by the same casts do not make up for it. (A Hell Witch
+    // behind a pillar, 6 off, at 60 % life through eight casts that hurt those beside it; run4071 08:05:16-08:05:20, 25 December 2026.)
+    private readonly Dictionary<UnitId, (int Casts, int Life, DateTimeOffset Until)> _missed = [];
+
+    /// <summary>A new game: its unit ids are other monsters.</summary>
+    public void ForgetGame() => _missed.Clear();
+
+    private bool LetBe(Monster monster) => _missed.TryGetValue(monster.Id, out var missed) && _time.GetUtcNow() < missed.Until;
+
+    private void Reached(IEnumerable<Monster> aimedAt, Dictionary<UnitId, int> before, Dictionary<UnitId, int> after)
+    {
+        foreach (var id in aimedAt.Select(m => m.Id))
+        {
+            if (!before.TryGetValue(id, out var was) || !after.TryGetValue(id, out var now) || now < was)
+            {
+                _missed.Remove(id);
+                continue;
+            }
+
+            // (Less of it than after the cast before: that one took its share after all, read too soon.)
+            var casts = _missed.TryGetValue(id, out var missed) && was >= missed.Life ? missed.Casts + 1 : 1;
+            _missed[id] = casts >= _options.Fruitless ? (0, now, _time.GetUtcNow() + _options.LetBe) : (casts, now, DateTimeOffset.MinValue);
+        }
+    }
+
     /// <summary>The casts by the profile of <paramref name="profiles"/>.</summary>
     /// <param name="data">The skill's share and reach, the difficulty's floor.</param>
     /// <param name="monsters">The enemies about and what they resist.</param>
@@ -106,7 +131,7 @@ public sealed class LifeShare
             || _time.GetUtcNow() < _letBeUntil || !_cast.CanSelect(player, skill) || !_mana.CanCast(player, skill, false) || KindOf(skill) is not { } kind)
             return null;
         var least = FloorOf(_acts.KnownAct?.Difficulty ?? Difficulty.Normal) + _options.OverFloor;
-        return target.LifePercent > least && _monsters.Resistance(player, target, ResistanceTo(kind.Element)) < 95 ? kind.ReachAt(points.Level) : null;
+        return target.LifePercent > least && !LetBe(target) && _monsters.Resistance(player, target, ResistanceTo(kind.Element)) < 95 ? kind.ReachAt(points.Level) : null;
     }
 
     /// <summary>Those about them a cast now is worth it for; empty when none is, or the character cannot cast it.</summary>
@@ -120,7 +145,7 @@ public sealed class LifeShare
         // them in the same time, both by the one damage estimate that chooses their attacks, SkillOnTarget.)
         var least = FloorOf(_acts.KnownAct?.Difficulty ?? Difficulty.Normal) + _options.OverFloor;
         var reached = _monsters.Enemies(player.Position, kind.ReachAt(points.Level))
-            .Where(m => m.LifePercent > least && _monsters.Resistance(player, m, ResistanceTo(kind.Element)) < 95).ToList();
+            .Where(m => m.LifePercent > least && !LetBe(m) && _monsters.Resistance(player, m, ResistanceTo(kind.Element)) < 95).ToList();
         if (reached.Count == 0)
             return [];
         var target = reached.OrderByDescending(IsBoss).ThenByDescending(m => m.LifePercent).First();
@@ -163,6 +188,7 @@ public sealed class LifeShare
             Dictionary<UnitId, int> After() => _monsters.Enemies(player.Position, 40).Where(m => before.ContainsKey(m.Id)).ToDictionary(m => m.Id, m => m.LifePercent ?? 0);
             var landed = await _clock.UntilAsync(() => After() is var a && before.Any(b => a.TryGetValue(b.Key, out var l) && l < b.Value), Landing, "LifeShare.Landing", cancellationToken).ConfigureAwait(false);
             var after = After();
+            Reached(reached, before, after);
             var where = _last.Value.Where;
             CombatLog.Line(_logger, $"{skill} {(landed ? "landed" : "took nothing")}, by distance at the cast: {string.Join(", ", where.OrderBy(w => w.Value.Distance).Select(w => $"{w.Value.Class} at {w.Value.Distance:F1}: {before[w.Key]}% to {(after.TryGetValue(w.Key, out var l) ? $"{l}%" : "gone")}"))}.");
         }

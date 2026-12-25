@@ -167,12 +167,14 @@ public sealed class AreaClearer : INearbyFight
             // The one that raises or makes the others first, as in their own fights (KillFirstRank): their mercenary goes for what
             // is by them, so the character stands by it. (Hell's Den of Evil, run2911 13:41-13:43: fire-immune Fallen Shamans raised the
             // Fallen their mercenary had killed, the character kept clear of all alike, and the Den was never emptied.)
-            if (left.Where(m => _monsters.KillFirstRank(m) > 0).OrderByDescending(_monsters.KillFirstRank)
+            // (Not one that only lays curses: a Hell Witch does, and the character stood 5 from one after another of them, their fire and stars at arm's length,
+            // 98 life a second gone; run4071 08:05:14-08:06:14, 25 December 2026.)
+            if (left.Where(m => _monsters.MakerRank(m) > 0 || _monsters.HealsOthers(m)).OrderByDescending(_monsters.KillFirstRank)
                     .ThenBy(m => _player.Player().Position.DistanceTo(m.Position)).FirstOrDefault() is { } raiser
                 && Movement is { } movement && _player.Player().Position.DistanceTo(raiser.Position) > RaiserBeside
                 && _grid.GridHere().NearestWalkable(raiser.Position, RaiserBeside) is { } by && _monsters.Crowding(by, raiser.Id).Count == 0)
             {
-                await Steps.MarkAsync($"bringing their mercenary to the {raiser.Class}, which raises the others and their skills cannot hurt", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"bringing their mercenary to the {raiser.Class}, which {(_monsters.MakerRank(raiser) > 0 ? "raises" : "heals")} the others and their skills cannot hurt", cancellationToken).ConfigureAwait(false);
                 await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(by) { CastTo = by, Quick = true }, cancellationToken).ConfigureAwait(false);
             }
             // The others: the character comes up to within the boss fight's band of the nearest (MercenaryBossFight.Far), out of its reach

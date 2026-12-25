@@ -172,6 +172,13 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         bool InTheRoom(Monster m) => m.Class != MonsterId.BaalThrone && (throne is not { } room || m.Position.DistanceTo(room) <= ThroneRoom);
         List<Monster> Immune() => [.. _services.Enemies(bot.Player().Position, 80).Where(m => InTheRoom(m) && _services.Acts.Monsters.IsImmune(bot.Player(), m))];
         bool OtherMonstersWanted() => !wavesBegun && WantsOtherMonsters(Immune().Count, _newRooms);
+        void AskForOtherMonsters()
+        {
+            _newRooms++;
+            throw new TooDangerousException($"{Immune().Count} monsters in Baal's throne room that no skill of the character's hurts ({string.Join(", ", Immune().Select(m => bot.NameOf(m.Class)).Distinct())}): "
+                + "a new game, for other monsters there.");
+        }
+
         // The waves come out before the throne: fought there until Baal has gone through their portal.
         var until = Now().AddMinutes(12);
         var lastFight = Now();
@@ -191,11 +198,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         {
             throne ??= bot.UnitOf(MonsterId.BaalThrone);
             if (OtherMonstersWanted())
-            {
-                _newRooms++;
-                throw new TooDangerousException($"{Immune().Count} monsters in Baal's throne room that no skill of the character's hurts ({string.Join(", ", Immune().Select(m => bot.NameOf(m.Class)).Distinct())}): "
-                    + "a new game, for other monsters there.");
-            }
+                AskForOtherMonsters();
 
             // Waited for off to the side of the throne (26 east, 15 south of it), out of where the waves come out:
             // 11 in front of it, the fourth wave came out on top of them and killed them.
@@ -325,6 +328,12 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 await bot.WalkAsync(untouched.Position, arriveWithin: 6, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
                 await _services.FightNearbyAsync(20, InTheRoom, cancellationToken: cancellationToken).ConfigureAwait(false);
                 lastFight = Now();
+            }
+            // Only such as nothing of theirs hurts, the mercenary dead or given up on them: the waves do not come while they live. (13 s of standing by a Hell
+            // Witch, 91 % to 46 % life; run4071 08:06:20-08:06:33 and 08:06:43-08:06:51, 25 December 2026.)
+            else if (Now() - lastFight > TimeSpan.FromSeconds(8) && !wavesBegun && _newRooms < MostNewRooms && Immune().Count > 0)
+            {
+                AskForOtherMonsters();
             }
 
             // (A look between rounds, ended the moment the waves are over.)

@@ -191,6 +191,31 @@ public sealed partial class FightEngineTests
         Assert.True(await share.CastAsync(f.Roles.Character));
     }
 
+    // (A Hell Witch behind a pillar, eight casts aimed at it that hurt those beside it: run4071 08:05:16, 25 December 2026.)
+    [GoldenFact]
+    public async Task One_it_takes_nothing_off_is_let_be_though_it_hurts_the_others()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var behind = Resisting(1, new Point(106, 100), fire: 0, cold: 0, lifePercent: 100, type: MonsterType.SuperUnique);
+        f.World.Monsters.Add(behind);
+        f.World.Monsters.Add(Resisting(2, new Point(100, 106), fire: 0, lifePercent: 100, type: MonsterType.SuperUnique));
+        var (share, input) = ShareOf(f);
+        var (spend, life) = (input.OnCast!, 100);
+        input.OnCast = () =>
+        {
+            spend();
+            life -= 5;
+            f.World.Monsters[1] = Resisting(2, new Point(100, 106), fire: 0, lifePercent: life, type: MonsterType.SuperUnique);
+        };
+        Assert.NotNull(share.ReachFor(f.Roles.Character, behind));
+        Assert.True(await share.CastAsync(f.Roles.Character));
+        Assert.True(await share.CastAsync(f.Roles.Character));
+        Assert.Null(share.ReachFor(f.Roles.Character, behind));
+        Assert.Equal(new UnitId(2), Assert.Single(share.Worth(f.Roles.Character)).Id);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(21));
+        Assert.NotNull(share.ReachFor(f.Roles.Character, behind));
+    }
+
     // (Beside Lister's pack, two casts given up on as they began, and the spell let be: run4011 16:05:12, 24 December 2026.)
     [GoldenFact]
     public async Task A_cast_begun_as_the_character_reels_from_a_blow_is_waited_for()

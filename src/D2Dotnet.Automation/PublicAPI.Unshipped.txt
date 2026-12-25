@@ -740,3 +740,4 @@ D2Dotnet.Automation.Items.GearEvaluator.ResetOn.set -> void
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HarrogathReached.get -> System.Func<bool>?
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HarrogathReached.init -> void
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.KeepsGame.get -> bool
+D2Dotnet.Automation.Combat.LifeShare.ForgetGame() -> void
