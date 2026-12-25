@@ -98,6 +98,8 @@ public sealed class AreaClearer : INearbyFight
     // loses life for this long, or at all after the longest.)
     // (True when one the character can hurt came meanwhile: that is fought, not waited beside.)
     private const int RaiserBeside = 5;
+    // So many seconds ahead one that blows up is seen to: a shot at it and the hop away from it.
+    private const double BlastAhead = 1.5;
     private static readonly TimeSpan MercenaryStalls = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan MercenaryLongest = TimeSpan.FromSeconds(60);
     // More of them than this about, in a level only crossed for something in it, are not waited for: the character goes on. (Ysmira stood off from
@@ -136,7 +138,10 @@ public sealed class AreaClearer : INearbyFight
         {
             // (A mark a round: the wait for them is ended between two looks, as any other step.)
             await Steps.MarkAsync("keeping clear while their mercenary kills the monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
-            if (Hurt().FirstOrDefault(m => !about.Contains(m.Id)) is { } came)
+            // (One that blows up beside them too, though it was there before: the fight keeps out of its blast, this wait does not. A Soul Killer died 4 off in the
+            // character's own Blizzard, 573 of 761 life; run4071 07:49:38, 25 December 2026.)
+            if (Hurt().FirstOrDefault(m => !about.Contains(m.Id)
+                    || OutOfThePack.BlowsUpOnCharacter(_monsters, m, m.Position.DistanceTo(_player.Player().Position), BlastAhead)) is { } came)
             {
                 CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"{came.Class} came, which their skills hurt: fighting it; {left.Count} immune to them left to their mercenary meanwhile.");
                 return true;

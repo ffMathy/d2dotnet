@@ -287,7 +287,9 @@ public sealed class CrowdBlast : IAttackTactics
         ArgumentNullException.ThrowIfNull(player);
         if (player.Area.IsTown() || Landings is null)
             return false;
-        var about = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary).Where(m => _motion.ComesCloser(m, player.Position) && !_monsters.ExplodesOnDeath(m)).ToList();
+        // (Nor for those it does nothing to: ten Blizzards, 42 mana each, on Hell Witches immune to cold; run4071 07:49:01-07:49:36, 25 December 2026.)
+        var about = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary)
+            .Where(m => _motion.ComesCloser(m, player.Position) && !_monsters.ExplodesOnDeath(m) && !_monsters.IsImmune(player, m)).ToList();
         // (Not with one at them already: the cast holds them among them, the hop out waiting on it.)
         if (about.Count == 0 || landing.DistanceTo(player.Position) > _options.Reach || _monsters.Enemies(player.Position, _options.AtArmsLength).Any()
             || Blast(player, about) is not { } skill || Line?.Open(skill, player.Position, landing) == false
@@ -334,7 +336,7 @@ public sealed class CrowdBlast : IAttackTactics
             return null;
         }
 
-        var coming = near.Where(m => _motion.ComesCloser(m, player.Position) && !_monsters.ExplodesOnDeath(m)).ToList();
+        var coming = near.Where(m => _motion.ComesCloser(m, player.Position) && !_monsters.ExplodesOnDeath(m) && !_monsters.IsImmune(player, m)).ToList();
         if (coming.Count == 0)
             return null;
         var ahead = SkillCooldowns.FallOf(skill) + TimeSpan.FromSeconds(player.CastingFrames / 2.0 / 25);

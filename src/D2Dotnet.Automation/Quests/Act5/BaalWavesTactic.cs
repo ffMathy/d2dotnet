@@ -51,6 +51,18 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // How far from the throne its room reaches (kolbot's throne-room box is 50 wide and 75 deep, the throne near its top).
     private const int ThroneRoom = 45;
 
+    // With so many in the throne room that none of the character's skills hurts, the waves are not begun: the room's three kinds of ten are drawn
+    // anew with a game. (Seven Hell Witches, immune to cold: 1 killed by the mercenary in 24 s, two of five tries ended by them and the second wave
+    // on top of each other, one death; run4071 07:47:17-07:51:52, 25 December 2026. In the game after, Dark Lords stood where Blood Lords had.)
+    private const int MostImmune = 3;
+
+    // After so many games in a row whose room was no better, it is fought as it is.
+    private const int MostNewRooms = 5;
+    private int _newRooms;
+
+    /// <summary>Whether a new game is asked for its other monsters: so many <paramref name="immune"/> in the room, after <paramref name="tried"/> games left for it.</summary>
+    internal static bool WantsOtherMonsters(int immune, int tried) => immune > MostImmune && tried < MostNewRooms;
+
     /// <summary>The waves and Baal through <paramref name="services"/>.</summary>
     public BaalWavesTactic(QuestServices services)
     {
@@ -158,6 +170,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         static bool Between(Point from, Point to, Point m) =>
             m.DistanceTo(from) + m.DistanceTo(to) <= from.DistanceTo(to) + 10;
         bool InTheRoom(Monster m) => m.Class != MonsterId.BaalThrone && (throne is not { } room || m.Position.DistanceTo(room) <= ThroneRoom);
+        List<Monster> Immune() => [.. _services.Enemies(bot.Player().Position, 80).Where(m => InTheRoom(m) && _services.Acts.Monsters.IsImmune(bot.Player(), m))];
+        bool OtherMonstersWanted() => !wavesBegun && WantsOtherMonsters(Immune().Count, _newRooms);
         // The waves come out before the throne: fought there until Baal has gone through their portal.
         var until = Now().AddMinutes(12);
         var lastFight = Now();
@@ -176,6 +190,13 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         while (!Over() && Now() < until && levelling?.Invoke() != true)
         {
             throne ??= bot.UnitOf(MonsterId.BaalThrone);
+            if (OtherMonstersWanted())
+            {
+                _newRooms++;
+                throw new TooDangerousException($"{Immune().Count} monsters in Baal's throne room that no skill of the character's hurts ({string.Join(", ", Immune().Select(m => bot.NameOf(m.Class)).Distinct())}): "
+                    + "a new game, for other monsters there.");
+            }
+
             // Waited for off to the side of the throne (26 east, 15 south of it), out of where the waves come out:
             // 11 in front of it, the fourth wave came out on top of them and killed them.
             // (The spot itself is off the platform's edge: walked to forever. The nearest open ground to it, and
@@ -197,9 +218,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             {
                 var from = bot.Player().Position;
                 // (Within 10: closer, at the platform's edge, the last steps went nowhere, 5 to 7 s at a time.)
-                await bot.WalkAsync(aside, arriveWithin: AsideWithin, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await bot.WalkAsync(aside, arriveWithin: AsideWithin, until: () => PortalOpen() || OtherMonstersWanted(), cancellationToken: cancellationToken).ConfigureAwait(false);
                 // (Told when it ends short: where, how far off, and from where, to find what holds them there.)
-                if (bot.Player().Position is var stood && stood.DistanceTo(aside) > AsideWithin && !PortalOpen())
+                if (bot.Player().Position is var stood && stood.DistanceTo(aside) > AsideWithin && !PortalOpen() && !OtherMonstersWanted())
                 {
                     endedShort = stood;
                     Log($"Eve of Destruction: the walk to their waiting spot at {aside} ended {stood.DistanceTo(aside):F0} off it, at {stood} (from {from}); "
@@ -211,6 +232,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             if (bot.ReadMonsters().FirstOrDefault(m => m.Type == MonsterType.SuperUnique && bot.Player().Position.DistanceTo(m.Position) <= 60) is { } leader)
             {
                 wavesBegun = true;
+                _newRooms = 0;
                 _wavesBegunAt = Now();
                 // Where a wave's leader is first seen, alive and before the throne, is where the waves come out.
                 if (leader.GetStat(StatId.Life) > 0 && !_leaders.Contains(leader.Id) && throne is { } t && leader.Position.DistanceTo(t) <= 25)

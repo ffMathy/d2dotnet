@@ -268,6 +268,14 @@ public sealed class Act5QuestsTests
             (await Assert.ThrowsAsync<NavigationStuckException>(async () => await new BetrayalOfHarrogath(services).RunAsync(Context))).Message);
     }
 
+    // (Seven Hell Witches immune to cold in the throne room; run4071 07:47:17, 25 December 2026.)
+    [Theory]
+    [InlineData(7, 0, true)]
+    [InlineData(3, 0, false)]
+    [InlineData(7, 5, false)]
+    public void Another_game_is_asked_for_other_monsters_in_the_throne_room_a_few_times(int immune, int tried, bool asked) =>
+        Assert.Equal(asked, BaalWavesTactic.WantsOtherMonsters(immune, tried));
+
     // ---- The Rite of Passage and the AncientsTactic ----
 
     [Fact]
