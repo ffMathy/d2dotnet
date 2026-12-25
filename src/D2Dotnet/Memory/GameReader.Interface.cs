@@ -350,6 +350,48 @@ public sealed partial class GameReader
         return found;
     }
 
+    /// <summary>
+    /// The texts of one panel, from its first widget to its last: each with the way to its widget from the panel (its name and its place
+    /// among its siblings at every step, so that two rows of a list are told apart). Empty when the panel is not there.
+    /// </summary>
+    /// <param name="panel">The panel's name, as in <see cref="ReadWidgets"/>.</param>
+    /// <param name="depth">How deep under it to look.</param>
+    public IReadOnlyList<(string Path, string Text)> ReadPanelTexts(string panel, int depth = 8)
+    {
+        ArgumentNullException.ThrowIfNull(panel);
+        var found = new List<(string, string)>();
+        if (Source is not null || Process.ReadPointer(Module(Offsets.PanelManager)) is not (var manager and not 0))
+            return found;
+        var seen = new HashSet<nuint>();
+        void Walk(nuint widget, string path, int left)
+        {
+            if (!seen.Add(widget) || found.Count > 400)
+                return;
+            unchecked
+            {
+                for (var offset = 0; path.Length > 0 && offset < 0x800; offset += 8)
+                {
+                    var (text, length) = (Process.ReadPointer(widget + (nuint)offset), Process.ReadUInt32(widget + (nuint)offset + 0x10));
+                    if (text != 0 && length is >= 2 and <= 600 && Process.ReadString(text, (int)length) is { Length: >= 2 } read && read.All(c => !char.IsControl(c) || c == '\n'))
+                        found.Add((path, read));
+                }
+
+                if (left == 0)
+                    return;
+                var (list, count) = (Process.ReadPointer(widget + 0x58), Process.ReadUInt32(widget + 0x60));
+                for (var i = 0u; i < count && count <= MaxListLength; i++)
+                {
+                    var child = Process.ReadPointer(list + (i * 8));
+                    if (child != 0 && ReadWidgetContainer(child, full: false) is { } w && (path.Length > 0 || w.Widget.Name == panel))
+                        Walk(child, $"{path}/{w.Widget.Name}[{i}]", left - 1);
+                }
+            }
+        }
+
+        Walk(manager, "", depth + 1);
+        return found;
+    }
+
     /// <summary>The price in a text the shop shows (the number on its "Cost: " line); null when it has none.</summary>
     public static int? PriceIn(string? tooltip)
     {

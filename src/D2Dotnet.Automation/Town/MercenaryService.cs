@@ -642,7 +642,17 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     private DateTime _lastTripForBoss = DateTime.MinValue;
 
-    private bool ListOpen() => _reader.IsWidgetShown("HireMenuPanel");
+    private bool ListOpen() => _reader.IsWidgetShown(HirePanel);
+
+    private const string HirePanel = "HireMenuPanel";
+
+    // The texts of the hirer's list; a test's own.
+    internal Func<IReadOnlyList<(string Path, string Text)>> HireListTexts { get => field ?? (() => _reader.ReadPanelTexts(HirePanel)); init; }
+
+    // A list without the kind wanted is not opened again for a while: the hirer has others in the next game, or when the character has grown.
+    private static readonly TimeSpan AnotherListAfter = TimeSpan.FromMinutes(20);
+
+    private DateTime _noneOfTheKindUntil = DateTime.MinValue;
 
     // A town by name, as a player says it ("Lut Gholein", "the Rogue Encampment"). (Stage 46.)
     private static string TownWords(AreaId town) => town switch

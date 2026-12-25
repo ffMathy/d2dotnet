@@ -125,7 +125,7 @@ public sealed partial class MercenaryService
         // run3763-3765, 21 December 2026. The guides' Act 2 mercenary for a bow or javelin Amazon: Icy Veins' Bowazon,
         // Blessed Aim or Might; maxroll.gg's Amazon levelling guide.)
         var wrongKind = geared && HirelingOf(kind) is not null;
-        var swap = hired && KnownKind() == false && (!geared || otherAct || wrongKind) && State.NextHireEntry < 4 && total >= SwapGold() && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
+        var swap = hired && KnownKind() == false && (!geared || otherAct || wrongKind) && State.NextHireEntry < 4 && UtcNow >= _noneOfTheKindUntil && total >= SwapGold() && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
         // (One far below the character is swapped too, in whatever town has a hireling before their plan's act is reached: Aldren's Rogue,
         // the reward of Blood Raven's quest, was level 2 with 26 life in Jail Level 3, dead within a minute of each of a dozen
         // resurrections, with 7,800 gold there; run3948 20:05:52, 23 December 2026. A new one comes near the character's level.)
@@ -282,6 +282,20 @@ public sealed partial class MercenaryService
             var entry = swap && !outgrown ? State.NextHireEntry : 0;
             if (await _shops.ChooseOptionByKeysAsync(hirer, ListOpen, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
+                // The entry of the kind wanted, by the skill each names; none of it there: the one the character has is kept, the gold too.
+                var texts = HireListTexts();
+                var offered = HireList.Entries(texts);
+                var skill = HireList.SkillOf(kind, _roles.Act.Act.Difficulty);
+                Log(_logger, offered.Count > 0 ? $"{hirer}'s list: {string.Join(", ", offered)}; wanted: {skill}."
+                    : $"{hirer}'s list names no skill the character knows: {string.Join(" | ", texts.Take(60).Select(t => $"{t.Path}: \"{t.Text.ReplaceLineEndings(" ")}\""))}.");
+                if (offered.ToList().IndexOf(skill) is >= 0 and var at)
+                    entry = at;
+                else if (swap)
+                {
+                    _noneOfTheKindUntil = UtcNow + AnotherListAfter;
+                    return mercenaryWantsGold;
+                }
+
                 for (var i = 0; i < entry; i++)
                 {
                     _input.PressKey(VirtualKeys.Down);

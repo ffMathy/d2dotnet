@@ -14,3 +14,4 @@ D2Dotnet.Memory.GameReader.IsNpcSpeaking() -> bool
 D2Dotnet.Game.SkillPoints.Learned.get -> int
 D2Dotnet.Maps.MapGrid.HasRoomToStand(D2Dotnet.Point world) -> bool
 D2Dotnet.Data.ShopPrices.Asks(D2Dotnet.Game.MonsterId vendor, System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.Game.QuestId, D2Dotnet.Game.QuestStatus>! quests) -> double?
+D2Dotnet.Memory.GameReader.ReadPanelTexts(string! panel, int depth = 8) -> System.Collections.Generic.IReadOnlyList<(string! Path, string! Text)>!
