@@ -228,6 +228,7 @@ public sealed class DiabloSealsTactic : IBossTactic
         foreach (var side in Sides)
         {
             NoteTheDead();
+            CountAnew(side);
             // Their fight ended for a trip to town (the mercenary, potions): back to them first, before another seal lets more out. (Home for the
             // mercenary with Lord De Seis next, the character went on to the Infector's seals, 17 to 28 about, all healing potions drunk; then De Seis
             // came after them: 46 % of their life left as the character fled at 7 %; run4040 23:34:08-23:35:38, 24 December 2026.)
@@ -296,9 +297,13 @@ public sealed class DiabloSealsTactic : IBossTactic
         }
 
         NoteTheDead();
-        for (var hunt = 0; Sides.FirstOrDefault(s => Progress.Alive.Contains(s.Boss)) is { } alive; hunt++)
+        // (In turn, each twice: with the Infector of Souls not found, the Grand Vizier, 4 % of their life left, was not gone to at all; run4049
+        // 02:01:04-02:01:16, 25 December 2026.)
+        var hunts = new Dictionary<int, int>();
+        while (Sides.Where(s => Progress.Alive.Contains(s.Boss)).MinBy(s => hunts.GetValueOrDefault(s.Boss)) is { } alive)
         {
-            if (hunt >= 2)
+            hunts[alive.Boss] = hunts.GetValueOrDefault(alive.Boss) + 1;
+            if (hunts[alive.Boss] > 2)
                 throw new NavigationStuckException($"{Titled(alive.Name)} is still alive: Diablo does not come while they are.");
             Log($"{Titled(alive.Name)} is still alive: back to them before Diablo.");
             await _steps.MarkAsync($"back to {alive.Name} before Diablo", cancellationToken).ConfigureAwait(false);
@@ -326,19 +331,35 @@ public sealed class DiabloSealsTactic : IBossTactic
         }
     }
 
-    // Where a side's boss is looked for: its seals, and where they come out.
+    // Where a side's boss is looked for: where it was last seen, first of all, its seals, and where they come out.
+    // (The Infector of Souls, 5 % of their life left, was looked for by their seals alone three times over; the fight had ended 100 off; run4049
+    // 01:49:38, 01:57:10 and 01:57:29, 25 December 2026.)
     private List<Point> SpotsOf(Side side) =>
     [
+        .. Progress.Seen.TryGetValue(side.Boss, out var seen) ? [seen] : Array.Empty<Point>(),
         .. side.Seals.Select(s => _services.PresetPosition(s)).OfType<Point>(),
         .. side.Lair is { } lair ? side.Seals.Select(s => _services.PresetPosition(s)).OfType<Point>().Select(lair.Of) : [],
     ];
 
     private static string Titled(string name) => char.ToUpperInvariant(name[0]) + name[1..];
 
+    // Less life left on the boss than when the trips for them were counted last: they get somewhere, and are counted anew.
+    // (The Grand Vizier of Chaos went from 84 % to 21 % to 4 % over the mercenary's two trips, and a third would not have been made; run4049 02:00:56,
+    // 25 December 2026.)
+    private void CountAnew(Side side)
+    {
+        if (!Progress.LifeLeft.TryGetValue(side.Boss, out var left) || left >= (Progress.LifeCounted.TryGetValue(side.Boss, out var then) ? then : 100))
+            return;
+        Progress.LifeCounted[side.Boss] = left;
+        Progress.Returns.Remove(side.Boss);
+        Progress.MercenaryTrips = 0;
+    }
+
     // Before a side: their mana up, and their mercenary alive when only they can hurt its boss.
     private async Task ReadyForAsync(Side side, CancellationToken cancellationToken)
     {
         var bot = _services;
+        CountAnew(side);
         HealedFor(side);
         await bot.ManaUpForAsync(side.Name, cancellationToken).ConfigureAwait(false);
         if (!bot.Profile.Immunity.Mercenary || !ImmuneToCharacter(side.Boss))
@@ -479,7 +500,7 @@ public sealed class DiabloSealsTactic : IBossTactic
         while (spots.Count > 0)
         {
             var here = bot.Player().Position;
-            var spot = spots.MinBy(p => here.DistanceTo(p));
+            var spot = lookedFor is not null && Progress.Seen.TryGetValue(lookedFor.Boss, out var seen) && spots.Contains(seen) ? seen : spots.MinBy(p => here.DistanceTo(p));
             spots.Remove(spot);
             await bot.WalkAsync(spot, arriveWithin: 8, until: () => SealBossInSight(lookedFor) is not null, what: "a seal", cancellationToken: cancellationToken).ConfigureAwait(false);
             // A seal here still shut (one never clicked holds its boss back, and Diablo with them): opened now.
@@ -527,6 +548,18 @@ public sealed class DiabloSealsTactic : IBossTactic
             .MinBy(m => here.DistanceTo(m.Position));
     }
 
+    // Always true: where a seal boss is, noted at each look at it, as its fight may end for a trip to town.
+    private bool Noted(Monster boss)
+    {
+        if (boss.SuperUniqueId is { } id && boss.LifePercent > 0)
+        {
+            Progress.Seen[id] = boss.Position;
+            Progress.LifeLeft[id] = boss.LifePercent ?? 100;
+        }
+
+        return true;
+    }
+
     // The boss a seal calls (with its minions) fought until none is in sight. It comes a moment after the seal opens,
     // sometimes well off it: watched for up to 5 s, within 60 (one second within 45 missed Lord De Seis).
     private async Task FightSealBossesAsync(CancellationToken cancellationToken, Side? lookedFor = null)
@@ -572,9 +605,13 @@ public sealed class DiabloSealsTactic : IBossTactic
             Log($"{Titled(name)} is {bot.Player().Position.DistanceTo(boss.Position):F0} away: fighting them.");
             // (Still alive when a fight of them ends otherwise, a trip to town among it: kept so until they are seen dead.)
             if (boss.SuperUniqueId is { } id)
+            {
                 Progress.Alive.Add(id);
+                Noted(boss);
+            }
+
             bool killed = default;
-            killed = await bot.Bus.InvokeAsync<bool>(new Combat.FightBoss(m => m.Id == boss.Id, name), cancellationToken).ConfigureAwait(false);
+            killed = await bot.Bus.InvokeAsync<bool>(new Combat.FightBoss(m => m.Id == boss.Id && Noted(m), name), cancellationToken).ConfigureAwait(false);
             if (!killed)
             {
                 Log($"{Titled(name)} is not dead yet.");

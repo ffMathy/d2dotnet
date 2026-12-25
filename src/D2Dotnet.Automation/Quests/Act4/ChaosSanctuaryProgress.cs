@@ -15,6 +15,15 @@ public sealed class ChaosSanctuaryProgress
     /// <summary>The seal bosses a fight ended with still alive.</summary>
     public ISet<int> Alive { get; } = new HashSet<int>();
 
+    /// <summary>Where the seal bosses a fight ended with still alive were last seen.</summary>
+    public IDictionary<int, Point> Seen { get; } = new Dictionary<int, Point>();
+
+    /// <summary>How much life, in percent, the seal bosses a fight ended with still alive had left at the last look.</summary>
+    public IDictionary<int, int> LifeLeft { get; } = new Dictionary<int, int>();
+
+    // What they had left when the trips for them were last counted anew.
+    internal Dictionary<int, int> LifeCounted { get; } = [];
+
     /// <summary>Whether Diablo was killed in this game.</summary>
     public bool DiabloDead { get; set; }
 
@@ -36,6 +45,9 @@ public sealed class ChaosSanctuaryProgress
         Open.Clear();
         Dead.Clear();
         Alive.Clear();
+        Seen.Clear();
+        LifeLeft.Clear();
+        LifeCounted.Clear();
         Returns.Clear();
         DiabloDead = false;
         MercenaryTrips = 0;

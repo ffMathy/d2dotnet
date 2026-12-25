@@ -710,3 +710,5 @@ D2Dotnet.Automation.Combat.AreaClearer.LedOffHere.init -> void
 D2Dotnet.Automation.Combat.LeadOff.Knows.get -> bool
 D2Dotnet.Automation.Combat.MercenaryBossFight.Lead.get -> D2Dotnet.Automation.Combat.LeadOff?
 D2Dotnet.Automation.Combat.MercenaryBossFight.Lead.init -> void
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.Seen.get -> System.Collections.Generic.IDictionary<int, D2Dotnet.Point>!
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.LifeLeft.get -> System.Collections.Generic.IDictionary<int, int>!

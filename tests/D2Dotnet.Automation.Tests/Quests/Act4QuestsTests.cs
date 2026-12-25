@@ -443,6 +443,68 @@ public sealed partial class Act4QuestsTests
         Assert.True(fought >= 0 && fought < bot.Calls.ToList().FindIndex(c => c.StartsWith("UseObject", StringComparison.Ordinal)), string.Join("; ", bot.Calls));
     }
 
+    // (The Infector of Souls looked for by their seals alone, 100 from where the fight had ended: run4049 01:57:10, 25 December 2026.)
+    [Fact]
+    public async Task A_seal_boss_left_alive_is_looked_for_where_they_were_last_seen_first()
+    {
+        var (bot, services, _) = World();
+        SealsWorld(bot);
+        services.Acts.Sanctuary.Open.Add(ObjectId.DiabloSeal3);
+        bot.Put("Objects", bot.ReadObjects().Select(o => o.Class == ObjectId.DiabloSeal3 ? o with { Mode = 2 } : o).ToList());
+        services.Acts.Sanctuary.Alive.Add(37);
+        services.Acts.Sanctuary.Seen[37] = new Point(1400, 1080);
+        var walks = bot.Calls.Count;
+        try
+        {
+            await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player()));
+        }
+        catch (NavigationStuckException)
+        {
+            // (Whether Diablo comes is another test's.)
+        }
+
+        Assert.Contains("(1400, 1080)", bot.Calls.Skip(walks).First(c => c.EndsWith("within 8", StringComparison.Ordinal)), StringComparison.Ordinal);
+    }
+
+    // (The Infector of Souls not found, and the Grand Vizier at 4 % of their life not gone to: run4049 02:01:04, 25 December 2026.)
+    [Fact]
+    public async Task One_seal_boss_that_is_not_got_does_not_keep_the_character_from_another()
+    {
+        var (bot, services, log) = World();
+        SealsWorld(bot);
+        bot.Undying.Add(new UnitId(96)); // (the Infector)
+        services.Acts.Sanctuary.Alive.Add(38);
+        services.Acts.Sanctuary.LifeLeft[38] = 4;
+        services.Acts.Sanctuary.Returns[38] = 3; // (gone back to as often as they are before the next seal)
+        services.Acts.Sanctuary.LifeCounted[38] = 4;
+        services.Acts.Sanctuary.Open.Add(ObjectId.DiabloSeal5);
+        bot.Put("Objects", bot.ReadObjects().Select(o => o.Class == ObjectId.DiabloSeal5 ? o with { Mode = 2 } : o).ToList());
+
+        await Assert.ThrowsAsync<NavigationStuckException>(async () => await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Contains("The Grand Vizier of Chaos is still alive: back to them before Diablo.", log.Lines);
+    }
+
+    // (Trips that get a boss down are not counted: 84 %, 21 %, 4 %; run4049 02:00:56, 25 December 2026.)
+    [GoldenFact]
+    public async Task A_boss_that_loses_life_is_worth_another_trip_for_the_mercenary()
+    {
+        var (bot, _, _) = World();
+        bot.Database = GoldenGame.Install!.Data;
+        bot.On = Difficulty.Nightmare;
+        bot.FireHurtsUpTo = 99;
+        var services = bot.Services(new ListLogger());
+        SealsWorld(bot);
+        bot.Profile = Profiles.FireSorceress;
+        services.Acts.Sanctuary.MercenaryTrips = 2;
+        services.Acts.Sanctuary.LifeCounted[38] = 84;
+        services.Acts.Sanctuary.LifeLeft[38] = 21;
+
+        await Assert.ThrowsAsync<NeedTownException>(async () => await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Equal(1, services.Acts.Sanctuary.MercenaryTrips);
+    }
+
     // (Dead at the first spot, and the next was walked to and watched for 5 s: run3880 22:37:38, 22 December 2026.)
     [Fact]
     public async Task A_seal_boss_gone_back_to_and_killed_is_not_looked_for_at_the_next_spot()

@@ -320,7 +320,7 @@ when the monsters are no danger to the character.
   but clear of its pack, and steps up for a Static Field only when fewer than three such monsters stand there.
   One who can hop leads such a pack off the boss first and is back at it before them, so that the mercenary and the Static Field get at it.
 - **A boss that loses life is fought on**: hops out of its pack end no fight for as long as its life keeps falling.
-- **Going back to a seal's boss**: after a trip to town out of a seal boss's fight, the character goes straight back to that boss before
+- **Going back to a seal's boss**: after a trip to town out of a seal boss's fight, the character goes straight back to that boss, where they were last seen, before
   another seal is opened, three times a game at most. Before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other: the Grand
   Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first, the
   seals still open.
