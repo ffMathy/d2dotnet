@@ -746,3 +746,7 @@ D2Dotnet.Automation.Combat.NoDamageReposition.GroundStops.get -> System.Func<D2D
 D2Dotnet.Automation.Combat.NoDamageReposition.GroundStops.init -> void
 D2Dotnet.Automation.Items.RunewordPlanner.PlannedMercenary.get -> System.Func<D2Dotnet.MonsterId?>?
 D2Dotnet.Automation.Items.RunewordPlanner.PlannedMercenary.init -> void
+D2Dotnet.Automation.Goals.GameWorthKeeping
+D2Dotnet.Automation.Goals.GameWorthKeeping.BossWaits.get -> bool
+D2Dotnet.Automation.Goals.GameWorthKeeping.GameWorthKeeping(D2Dotnet.Automation.Town.PortalTracker! portal, D2Dotnet.Automation.Survival.RetreatOptions! retreat, D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress! chaos) -> void
+D2Dotnet.Automation.Goals.GameWorthKeeping.Now.get -> bool

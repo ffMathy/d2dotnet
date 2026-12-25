@@ -173,6 +173,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The area of the town portal left standing in town (stage 69, step 13: was hand-built by Bot), forgotten with every
         // new game (the session's lifecycle handlers take it): one a process, as the bot's was.
         services.TryAddSingleton<PortalTracker>();
+        services.TryAddSingleton<D2Dotnet.Automation.Goals.GameWorthKeeping>();
 
         // Movement (stage 28): how far one Teleport reaches, and how long a cast's animation lasts (550 ms, the
         // Sorceress's at 0% faster cast rate, until the profile's breakpoints).

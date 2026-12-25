@@ -991,6 +991,22 @@ public sealed partial class Act4QuestsTests
         Assert.False(progress.KeepsGame);
     }
 
+    // (Off to Normal's shops with Andariel at 56 % and the portal to it open; run4076 09:11:11, 25 December 2026.)
+    [Theory]
+    [InlineData(AreaId.CatacombsLevel4, true)]
+    [InlineData(AreaId.DurielsLair, true)]
+    [InlineData(AreaId.BlackMarsh, false)]
+    public void The_game_is_kept_while_a_portal_stands_by_a_boss(AreaId left, bool kept)
+    {
+        var portal = new D2Dotnet.Automation.Town.PortalTracker();
+        var worth = new D2Dotnet.Automation.Goals.GameWorthKeeping(portal, new D2Dotnet.Automation.Survival.RetreatOptions(), new ChaosSanctuaryProgress());
+        Assert.False(worth.Now);
+        portal.Remember(left);
+        Assert.Equal(kept, worth.Now);
+        portal.Forget();
+        Assert.False(worth.Now);
+    }
+
     // (Off to the tombs for a sword's gold with four seals open; run4007 14:48:13, 24 December 2026.)
     [Fact]
     public void The_way_to_Diablo_is_under_way_from_the_first_seal_to_their_death_or_the_next_game()
