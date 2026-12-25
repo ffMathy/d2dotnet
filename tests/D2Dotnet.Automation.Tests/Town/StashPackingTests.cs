@@ -151,6 +151,21 @@ public sealed class StashPackingTests
         Assert.All(charms, c => Assert.Equal(ItemLocation.Inventory, bank.Where(c.Id)));
     }
 
+    // (Malice in a Pike, just made for the mercenary, went into the stash for the next runeword's base and stayed there: run4074 08:22:26, 25 December 2026.)
+    [GoldenFact]
+    public async Task What_is_put_on_next_is_not_parked_while_charms_make_the_room_and_is_carried_again_before_them()
+    {
+        var charms = Enumerable.Range(0, 8).Select(i => Of("cm3", 300 + (uint)i) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(2 + i, 0) }).ToList();
+        var toWear = Of("qui", 8, new Stat(StatId.Defense, 11), new Stat(StatId.Durability, 20), new Stat(StatId.MaxDurability, 20)) with { Location = ItemLocation.Inventory, Position = new Point(0, 0) };
+        var armour = Unique("plt", 7, 0, 0, ItemLocation.Stash);
+        var bank = new Bank([toWear, .. charms, armour]);
+        var stash = bank.Get<StashService>();
+
+        Assert.True(await stash.ParkForAsync([armour], new HashSet<UnitId>()));
+        Assert.Equal(ItemLocation.Inventory, bank.Where(toWear.Id));
+        Assert.Equal(2, charms.Count(c => bank.Where(c.Id) == ItemLocation.Stash));
+    }
+
     private static Item Of(string code, uint id, params Stat[] stats)
     {
         var info = Data.FindItem(code)!;

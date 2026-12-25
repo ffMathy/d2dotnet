@@ -31,7 +31,10 @@ public sealed partial class StashService
         var bag = Bag();
         if (Fits(bag, incoming))
             return true;
-        if (ToPark(bag, incoming, i => !keep.Contains(i.Id) && MayPark(i), Fits) is not { } park)
+        // (What the character or the mercenary puts on next only when the rest is not enough: Malice in a Pike, just made for the mercenary, was the biggest and went into
+        // the stash for the next runeword's base, a charm took its room again, and the mercenary fought on without it; run4074 08:22:26, 25 December 2026.)
+        var toWear = ToWear();
+        if ((ToPark(bag, incoming, i => !keep.Contains(i.Id) && MayPark(i) && !toWear(i), Fits) ?? ToPark(bag, incoming, i => !keep.Contains(i.Id) && MayPark(i), Fits)) is not { } park)
         {
             Log(_logger, $"No room in the bag for the {Named(incoming)}, even with all that may go out of it parked in the stash.");
             return false;
@@ -80,7 +83,12 @@ public sealed partial class StashService
                 _parked.Remove(was); // (gone: taken out by something else)
         }
 
-        parked = [.. parked.OrderByDescending(Cells)];
+        // (What is put on next first, whatever is carried parked for it.)
+        var toWear = ToWear();
+        parked = [.. parked.OrderByDescending(toWear).ThenByDescending(Cells)];
+        if (parked.Find(i => toWear(i)) is { } worn && !Fits(bag, [worn]) && ToPark(bag, [worn], i => MayPark(i) && !toWear(i), Fits) is not null
+            && await ParkForAsync([worn], new HashSet<UnitId>(), cancellationToken).ConfigureAwait(false))
+            bag = Bag();
         var back = new List<Item>();
         foreach (var item in parked.Where(item => Fits(bag, [.. back, item])))
             back.Add(item);
@@ -122,6 +130,16 @@ public sealed partial class StashService
         }
 
         return fits(left, incoming) ? park : null;
+    }
+
+    // Whether an item is one the character or the mercenary would put on now, over what each wears.
+    private Func<Item, bool> ToWear()
+    {
+        var items = _reader.ReadInventory().Items;
+        var (player, mercenary) = (_roles.Player.Player(), Mercenary());
+        var equipped = items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        var mercenaryWears = items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        return i => _items.IsUpgrade(i, player, equipped) || mercenary is not null && _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears);
     }
 
     // Not their tomes, their cube or a quest item: the character needs them out of town, and they are not theirs to lose in the stash.
