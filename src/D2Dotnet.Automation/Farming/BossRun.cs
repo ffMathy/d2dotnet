@@ -198,7 +198,9 @@ public sealed partial class BossRun : IDeferrableActivity
         await _roles.Bus.InvokeAsync(new Navigation.TravelTo(_preset.Lair), cancellationToken).ConfigureAwait(false);
         await _roles.Bus.InvokeAsync(new Navigation.ExploreLevel(() => _roles.Reader.ReadMonsters().Any(_preset.IsBoss)), cancellationToken).ConfigureAwait(false);
         await _steps.MarkAsync($"fighting {_preset.Name}", cancellationToken).ConfigureAwait(false);
-        await _roles.Bus.InvokeAsync<bool>(new Combat.FightBoss(_preset.IsBoss, _preset.Name), cancellationToken).ConfigureAwait(false);
+        // (Said outright: one killed by hammers meant for their guards left no line of their end; run4122 23:33:54, 25 December 2026.)
+        var killed = await _roles.Bus.InvokeAsync<bool>(new Combat.FightBoss(_preset.IsBoss, _preset.Name), cancellationToken).ConfigureAwait(false);
+        Log(_logger, $"{_preset.Name} {(killed ? "killed" : "not killed")}: run {runsInARow - _state.RunsLeft + 1} of {runsInARow}.");
         // (What the character drops lies once their body is down: until none of theirs is still dying, 800 ms, the fixed wait it was,
         // capping it.)
         await _clock.UntilAsync(() => !_roles.Reader.ReadCorpses().Any(m => _preset.IsBoss(m) && m.Mode == Quests.BossLoot.Dying),
