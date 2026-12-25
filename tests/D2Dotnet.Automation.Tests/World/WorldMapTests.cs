@@ -22,6 +22,8 @@ public sealed class WorldMapTests
 
         public List<RoomCollision> Rooms { get; } = [];
 
+        public List<GameObject> Objects { get; } = [];
+
         public int RoomReads { get; private set; }
 
         public GameReader Reader => new(new GameProcess(new NoMemory()), GoldenGame.Install!.Data, default(GameOffsets)) { Source = this };
@@ -34,6 +36,7 @@ public sealed class WorldMapTests
             {
                 "Map" => Map,
                 "RoomCollisions" => (object)Rooms.ToList(),
+                "Objects" => Objects.ToList(),
                 _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
             })!;
         }
@@ -142,6 +145,26 @@ public sealed class WorldMapTests
         // The same room again: not logged again.
         Assert.Single(lines.Logged);
         Assert.Null(grids.NearestWalkable(AreaId.RogueEncampment, open, 1));
+    }
+
+    // (No path through the Jail for a gate read shut from afar, twice in two minutes: run4124 00:07:12, 26 December 2026.)
+    [GoldenFact]
+    public void A_shut_door_is_no_wall_once_it_is_out_of_sight()
+    {
+        var world = new MapWorld { Map = new MapContext(0x1234, Difficulty.Normal, AreaId.RogueEncampment) };
+        var maps = Maps(world);
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var grids = new WorldGrid(maps, world.Reader, time, new Lines());
+        var level = maps.Act[AreaId.RogueEncampment];
+        var at = new MapGrid(level).NearestWalkable(level.ToWorld(new Point(level.Bounds.Width * 5 / 2, level.Bounds.Height * 5 / 2)), 200)
+                 ?? throw new InvalidOperationException("The town has no walkable subtile.");
+        world.Rooms.Add(new RoomCollision(AreaId.RogueEncampment, new Rect(at.X - 1, at.Y - 1, 3, 3), Enumerable.Repeat(ushort.MaxValue, 9).ToArray()));
+        world.Objects.Add(new GameObject { Id = new UnitId(1), Class = ObjectId.DoorGateLeft, Position = at });
+        Assert.False(grids.GridHere(AreaId.RogueEncampment).IsWalkable(at)); // in sight: shut, as the game has it
+        world.Rooms.Clear();
+        world.Objects.Clear();
+        time.Advance(TimeSpan.FromSeconds(1));
+        Assert.True(grids.GridHere(AreaId.RogueEncampment).IsWalkable(at));
     }
 
     private sealed class NoMemory : IProcessMemory

@@ -25,6 +25,9 @@ public sealed partial class WorldGrid : IWalkableGround
     private DateTime _liveRead = DateTime.MinValue;
     private readonly HashSet<(AreaId, Rect)> _liveLogged = [];
 
+    // The doors listed at the last live read, of the level of _grid.
+    private readonly HashSet<Point> _doors = [];
+
     /// <summary>The grids of the act maps of <paramref name="maps"/>, the live collision read by <paramref name="reader"/>.</summary>
     /// <param name="maps">The act's generated map.</param>
     /// <param name="reader">Reads the game's collision of the rooms loaded round them.</param>
@@ -51,6 +54,7 @@ public sealed partial class WorldGrid : IWalkableGround
         {
             _grid = new MapGrid(level);
             _liveRead = DateTime.MinValue;
+            _doors.Clear();
         }
 
         OverlayLiveCollision(_grid);
@@ -84,6 +88,9 @@ public sealed partial class WorldGrid : IWalkableGround
         return $"{way}; round them, north to south: {ground}";
     }
 
+    // How far from its middle a door is opened on the grid, as the walk does.
+    private const int DoorHalfWidth = 2;
+
     // How far round where the character stands the ground is told.
     private const int GroundRound = 4;
 
@@ -91,6 +98,9 @@ public sealed partial class WorldGrid : IWalkableGround
     // where the generator is wrong (a row of the Durance of Hate's first level the map holds open is a wall in the
     // game; the character walked into it for five minutes) the walk goes by what is really there. A room that differs is logged
     // once, with the subtiles.
+    // A shut gate is a wall in it, which the walk holds open while it sees the gate. Out of sight again, its room no longer loaded, the wall
+    // stayed: a fight had taken in the rooms ahead, a step back lost them, and there was "no path" through the Jail, a trip to town and on
+    // by waypoint, 40 s each; run4124 00:07:12 and 00:09:08, 26 December 2026. So a door that goes out of sight is held passable then.
     private void OverlayLiveCollision(MapGrid grid)
     {
         var now = _time.GetUtcNow().UtcDateTime;
@@ -106,6 +116,15 @@ public sealed partial class WorldGrid : IWalkableGround
                 LogDiffers(_logger, differ.Count, room.Area, room.Bounds.X, room.Bounds.Y, room.Bounds.Width, room.Bounds.Height,
                     string.Join(" ", differ.Take(40).Select(p => $"{p.X},{p.Y}:{(grid.IsWalkable(p) ? "open" : "wall")}")) + (differ.Count > 40 ? " ..." : ""));
         }
+
+        var inSight = _reader.ReadObjects().Where(o => o.IsDoor && grid.LevelAt(o.Position) is not null).Select(o => o.Position).ToHashSet();
+        foreach (var gone in _doors.Where(d => !inSight.Contains(d)).ToList())
+        {
+            grid.Open(gone, DoorHalfWidth);
+            _doors.Remove(gone);
+        }
+
+        _doors.UnionWith(inSight);
     }
 
     [LoggerMessage(Level = LogLevel.Information,
