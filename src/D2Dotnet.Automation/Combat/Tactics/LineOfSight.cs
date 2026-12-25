@@ -162,8 +162,9 @@ public sealed class LineOfSight : IFightTactic
         if (_monsters.Crowding(ahead, id) is { Count: > 0 } crowd && Shooters?.ToWalkUpTo(monster, crowd, player.Area) != true)
         {
             // Held where the character is, for them to come round into their line; given up only when they do not. (Not for
-            // those that only shoot: they never come.)
-            if (Shooters?.NoneComes(monster, crowd, player.Area) != true && Clock is { } clock && clock.Time.GetUtcNow().UtcDateTime is var now)
+            // those that only shoot: they never come. Nor for a crowd none of whom the character can hurt: fifteen Doom Knights were let come round for 3.4 s for a
+            // shot at an Oblivion Knight, and the mercenary was dead among them; run4060 04:33:30-04:33:34, 25 December 2026.)
+            if (crowd.Count(m => _monsters.IsImmune(player, m)) < OutOfThePack.PackByBoss && Shooters?.NoneComes(monster, crowd, player.Area) != true && Clock is { } clock && clock.Time.GetUtcNow().UtcDateTime is var now)
             {
                 var nearest = crowd.Min(m => m.Position.DistanceTo(player.Position));
                 if (_noneCame is { } last && now - last.At < WaitRound && player.Position.DistanceTo(last.Here) <= 3 && nearest > last.Crowd - 1)

@@ -301,6 +301,27 @@ public sealed partial class FightEngineTests
         Assert.Equal(waits, f.Clock.Waits.Count(w => w == "LineOfSight.WaitRound"));
     }
 
+    // (Fifteen Doom Knights let come round for a shot at one Oblivion Knight: run4060 04:33:30, 25 December 2026.)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_crowd_the_character_cannot_hurt_is_not_let_come_round_the_wall(bool hurt)
+    {
+        var f = new Fixture(grid: Walled(Enumerable.Range(80, 61).Select(y => new Point(105, y))));
+        var tactic = new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18) { Clock = f.Clock };
+        var target = Foe(1, new Point(108, 100));
+        var crowd = Enumerable.Range(0, 5).Select(i => Foe((uint)i + 2, new Point(101 + i % 3, 91 + i / 3), kind: MonsterId.DoomKnight)).ToList();
+        f.World.Monsters.AddRange([target, .. crowd]);
+        if (!hurt)
+            foreach (var m in crowd)
+                f.Roles.Unhurt.Add(m.Id);
+        var context = f.Context(target);
+        context.Session.MovesWithoutAttack = 4;
+
+        Assert.Equal(hurt ? TacticResult.Handled : TacticResult.End("no shot"), await tactic.TryAsync(context));
+        Assert.Equal(hurt, f.Clock.Waits.Contains("LineOfSight.WaitRound"));
+    }
+
     [Fact]
     public async Task A_wall_with_no_way_round_ends_the_fight()
     {
