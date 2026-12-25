@@ -973,7 +973,7 @@ public sealed partial class InteractionTests
         var f = new Fixture();
         f.Scene.Menus = new OpenMenus { LoadingScreen = true };
         f.Movement.Area = AreaId.LutGholein;
-        await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 13);
+        await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 4);
         Assert.Equal([0x20, KeyInput.LeftHeld, 0x20, KeyInput.LeftHeld], f.Input.Keys);
     }
 

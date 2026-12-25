@@ -56,12 +56,16 @@ public sealed partial class Cinematics : ICinematics
     // trail); a little over it. A cap the game cannot tell ahead.
     private static readonly TimeSpan HoldToSkip = TimeSpan.FromMilliseconds(1500);
 
-    // How long once two holds of that did nothing. (A cap too: what such a film asks for is not known.)
+    // Between two holds. (It was 3 s: the first hold was over before the film had begun, some 4 s after the click, and the second came 3 s
+    // later; the 8 films of 25 December 2026 that a second hold skipped were over 10 s after the click.)
+    private static readonly TimeSpan BetweenHolds = TimeSpan.FromMilliseconds(500);
+
+    // How long once four holds of that did nothing. (A cap too: what such a film asks for is not known.)
     private static readonly TimeSpan HoldLonger = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// Waits to be in <paramref name="area"/>, skipping an act's closing cinematic on the way (Space and the left mouse
-    /// button held in turn, every 3 seconds, while no menu is open: Space only closes panels in the game, Escape would open its menu). The Hell Gate's played
+    /// button held in turn, half a second apart, while no menu is open: Space only closes panels in the game, Escape would open its menu). The Hell Gate's played
     /// four minutes while the bot tried to walk on.
     /// </summary>
     /// <remarks>Steps with awaited checkpoints (.claude/rules/flow-and-interrupts.md): one at each look, with words when it skips.</remarks>
@@ -98,7 +102,7 @@ public sealed partial class Cinematics : ICinematics
                 // (Held: the act's cinematics in this version skip only for a held key, "Hold any button to skip"; a press every
                 // 3 s let the Act 5 one play five minutes, Harrogath, 19 December 2026.)
                 var button = holds % 2 == 1;
-                var length = holds < 2 ? HoldToSkip : HoldLonger;
+                var length = holds < 4 ? HoldToSkip : HoldLonger;
                 if (button && _input is IButtonHold buttons)
                     buttons.HoldLeft(length);
                 else if (button)
@@ -108,7 +112,7 @@ public sealed partial class Cinematics : ICinematics
                 else
                     _input.PressKey(Space);
                 (holds, last, lastAt) = (holds + 1, button ? "the left mouse button" : "Space", Now());
-                nextSkip = Now().AddSeconds(3);
+                nextSkip = Now() + BetweenHolds;
             }
 
             // (Looked at once a frame of the game: it was every 200 ms, as much later on arrival.)
