@@ -194,7 +194,7 @@ public sealed class Approach : IFightTactic
             // to town, though seven swings of the wand had just taken a tenth of the boss's life; run3894 07:53:10, 23 December 2026.)
             if (Profiles?.For(player).Style.FightsFromAfar != false && _monsters.Crowding(closer, id) is { Count: > 0 } others
                 && !(castRange <= CastReach.Least && others.Count < Survival.DefaultSurvivalPolicy.DryAmongPack && others.All(m => m.Type == MonsterType.Normal))
-                && Shooters?.ToWalkUpTo(monster, others, player.Area) != true)
+                && Shooters?.ToWalkUpTo(monster, others, player.Area, castRange) != true)
             {
                 // A spot in range and clear of them instead, once a target: the High Council stood together behind the
                 // hydras, every way closer led into them, and each was given up unshot, 70 s and not one killed, six times

@@ -42,6 +42,10 @@ public sealed class ShootersTests
         Assert.False(shooters.ToWalkUpTo(archer, many, area));
         Assert.True(shooters.NoneComes(archer, many, area));
         Assert.False(shooters.ToWalkUpTo(archer, [Of(2, MonsterId.BurningDeadArcher, MonsterType.Unique)], area));
+        // One who casts from close by goes up to any number: from where the character stands, they shoot and nothing gets back at them.
+        Assert.True(shooters.ToWalkUpTo(archer, many, area, reach: 7));
+        Assert.False(shooters.ToWalkUpTo(archer, many, area, reach: 15));
+        Assert.False(shooters.ToWalkUpTo(archer, [Of(2, MonsterId.BurningDead)], area, reach: 7));
         // One that swings among them comes: a crowd as before, waited for.
         Assert.False(shooters.NoneComes(archer, [Of(2, MonsterId.BurningDead)], area));
         Assert.False(shooters.ToWalkUpTo(archer, [Of(2, MonsterId.BurningDead)], area));

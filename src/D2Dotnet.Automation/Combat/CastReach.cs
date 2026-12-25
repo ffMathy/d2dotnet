@@ -71,16 +71,24 @@ public sealed class CastReach
         _attack()?.Choose(player, target) is { } skill && _traits().Find(skill) is { MissileVelocity: > 0 and var velocity, MissileFrames: > 0 and var frames }
             ? FlightOf(velocity, frames) : 0;
 
+    // How far past the build's range a wandering missile is still worth its mana. (Tornado's bursts that hurt their target: 76 to 100 % from up to 8
+    // off, 35 % from 9, 17 % from 10, none of ten from 12 to 20; run4080-4089, 25 December 2026. Eight were spent on a Bone Mage 13 off, its
+    // pack taking two rejuvenations' life meanwhile, run4089 12:37:24-12:37:31.)
+    private const int WanderedPast = 1;
+
+    private bool WandersOff(MainPlayer player, Monster target, double away) =>
+        away > _profiles.For(player).Style.CastRange + WanderedPast && _attack()?.Choose(player, target) is { } skill && _traits().Find(skill)?.Wanders == true;
+
     /// <summary>
     /// Whether a shot from where the character stands gets to <paramref name="target"/>, however far past their build's range it is: it flies that
-    /// far, no wall stops it, and no other monster does (one that goes on through them hits those as well).
+    /// far (and straight: not one that wanders), no wall stops it, and no other monster does (one that goes on through them hits those as well).
     /// </summary>
     /// <param name="player">The character.</param>
     /// <param name="target">What the character casts at.</param>
     /// <param name="grid">The level's grid.</param>
     /// <param name="monsters">Those that may stand in the way.</param>
     internal bool GetsTo(MainPlayer player, Monster target, MapGrid grid, World.MonsterQueries monsters) =>
-        player.Position.DistanceTo(target.Position) is var away && Flight(player, target) >= away
+        player.Position.DistanceTo(target.Position) is var away && Flight(player, target) >= away && !WandersOff(player, target, away)
         && grid.IsLineClear(player.Position, target.Position, RangedPositioning.MissileHalfWidth, StoppedBy(player, target))
         && (GoesOnThrough(player, target) || World.MonsterQueries.InTheWay(player.Position, target, monsters.Enemies(player.Position, (int)away + 5)) is null);
 

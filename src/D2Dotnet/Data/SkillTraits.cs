@@ -70,6 +70,12 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
     public bool AlongTheGround { get; init; }
 
     /// <summary>
+    /// True when that missile wanders off its line as it flies (missiles.txt's <c>pSrvDoFunc</c> 27: a Tornado): the farther its target, the
+    /// less often it gets there.
+    /// </summary>
+    public bool Wanders { get; init; }
+
+    /// <summary>
     /// For one that comes down on the spot it is cast at and hits all round it: how long that takes from the cast, or goes on
     /// (missiles.txt's <c>Range</c>, in frames of 40 ms, of its missile that does not fly: a Meteor's fall, a Blizzard's rain).
     /// Zero for every other skill.
@@ -137,6 +143,9 @@ public sealed partial class SkillTraits
 
     /// <summary>missiles.txt's <c>pSrvDoFunc</c> of a missile that sends out others as it flies, turning from one to the next (a Frozen Orb).</summary>
     public const int SprayFunction = 15;
+
+    /// <summary>missiles.txt's <c>pSrvDoFunc</c> of a missile that wanders off its line as it flies (a Tornado).</summary>
+    public const int WanderFunction = 27;
 
     /// <summary>missiles.txt's <c>pSrvHitFunc</c> of a missile that bursts into others all round it at the end of its way (a Frozen Orb).</summary>
     public const int BurstHitFunction = 29;
@@ -209,6 +218,7 @@ public sealed partial class SkillTraits
                 Spray = rows.Select(missiles.SprayOf).FirstOrDefault(s => s is not null),
                 MissileVelocity = flier?.Velocity ?? 0,
                 MissileFrames = flier?.Range ?? 0,
+                Wanders = flier?.DoFunction == WanderFunction,
                 AlongTheGround = flier?.Collides == GroundCollision && !(line >= 0 && skills.GetInt32(row, line) > 0),
             });
             foreach (var missile in missiles.Tree(made))

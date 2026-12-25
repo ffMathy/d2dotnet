@@ -633,6 +633,15 @@ public sealed partial class FightEngineTests
     public void The_table_says_which_skills_run_along_the_ground(SkillId skill, bool along) =>
         Assert.Equal(along, GoldenGame.Install!.Data.SkillTraits.Find(skill)!.AlongTheGround);
 
+    // (Eight Tornados at a Bone Mage 13 off, none hit: run4089 12:37:24, 25 December 2026.)
+    [GoldenFact]
+    public void A_Tornado_wanders_and_gets_to_none_past_its_range()
+    {
+        var traits = GoldenGame.Install!.Data.SkillTraits;
+        Assert.True(traits.Find(SkillId.Tornado)!.Wanders);
+        Assert.All(new[] { SkillId.FireBall, SkillId.Firestorm, SkillId.IceBolt }, s => Assert.False(traits.Find(s)!.Wanders));
+    }
+
     // ---- Any class, any element ----
 
     // A Javazon whose table is said to hold two elements, with what their items give.
