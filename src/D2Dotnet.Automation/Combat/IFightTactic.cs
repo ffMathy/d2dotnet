@@ -217,6 +217,9 @@ public sealed class FightSession
 
     internal int BossWalksFollowed { get; set; }
 
+    // The attacks counted when it was last said why no walk was made from a boss beside them (BossKite).
+    internal int StoodBesideAt { get; set; } = -1;
+
     /// <summary>Teleports off Diablo's lightning.</summary>
     public int BeamDodges { get; set; }
 

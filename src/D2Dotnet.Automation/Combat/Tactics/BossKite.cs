@@ -161,7 +161,21 @@ public sealed class BossKite : IFightTactic
             return TacticResult.Handled;
         }
 
+        StoodBeside(context, canHop);
         return TacticResult.Pass;
+    }
+
+    // Why no walk was made from a boss beside a trapper whose traps fight it, said once a stretch of attacks.
+    // (Hephasto beside Kessra for 3 s, 45 % of their life gone, and no word why: run4100 16:10:19-16:10:23, 25 December 2026.)
+    private void StoodBeside(FightContext context, bool canHop)
+    {
+        var (player, session) = (context.Player, context.Session);
+        if (canHop || TrapsWork is null || session.StoodBesideAt >= 0 && session.Attacks - session.StoodBesideAt < 4
+            || _monsters.Enemies(player.Position, NearestStand).FirstOrDefault(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique) is not { } boss)
+            return;
+        session.StoodBesideAt = session.Attacks;
+        Log($"No walk from {boss.Class}, {player.Position.DistanceTo(boss.Position):0.#} away: slower than them {_monsters.IsSlower(boss, player)} (their speed {player.GetStat(StatId.VelocityPercent)} %, mode {player.Mode}, "
+            + $"states [{string.Join(", ", player.States)}]; it comes {_monsters.Comes(boss, 1):0.#} a second), traps at work {TrapsWork(player, boss)}, walks {session.BossKites}, followed {session.BossWalksFollowed}, reach {context.Reach}.");
     }
 
     // Off each boss as far as it is to be kept, and six off the others.
