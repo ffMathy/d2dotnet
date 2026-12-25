@@ -118,9 +118,11 @@ public sealed class LeadOff
     /// <summary>
     /// As above, from <paramref name="atLeast"/> of them on; over as soon as the character is <paramref name="ready"/> (null: once back), and back no nearer to
     /// the spot than <paramref name="there"/>. With <paramref name="now"/>, where the spot is by now (a boss moves too), it is followed, and the character goes back to it
-    /// as soon as they are ready. The landings back are clear of all but those <paramref name="beside"/> tells (null: of all).
+    /// as soon as they are ready. The landings back are clear of all but those <paramref name="beside"/> tells (null: of all). It is broken off once it is
+    /// <paramref name="over"/>, and what is to be done while they come is done <paramref name="meanwhile"/>, with none of them near the character yet.
     /// </summary>
-    internal async Task<bool> OffAsync(Point spot, string what, int atLeast, CancellationToken cancellationToken, Func<bool>? ready = null, int there = There, Func<Point?>? now = null, Func<Monster, bool>? beside = null)
+    internal async Task<bool> OffAsync(Point spot, string what, int atLeast, CancellationToken cancellationToken, Func<bool>? ready = null, int there = There, Func<Point?>? now = null, Func<Monster, bool>? beside = null,
+        Func<bool>? over = null, Func<CancellationToken, Task>? meanwhile = null)
     {
         var me = _player.Player();
         // (Those about the spot, not any monster: two Storm Casters chasing the character passed for them, and the ten Knights at De Seis's seal
@@ -160,6 +162,12 @@ public sealed class LeadOff
         if (before < atLeast || !_movement.Can(MobilityKind.Blink, new MoveContext(me, Fleeing: true)))
             return false;
         var (started, hops, outs, nearer, farthest) = (_clock.Time.GetTimestamp(), 0, 0, 0, 0.0);
+        bool BrokenOff()
+        {
+            CombatLog.Line(_logger, $"Leading {before} monsters off the {what} broken off after {_clock.Time.GetElapsedTime(started).TotalSeconds:0.0} s, {hops} hops: there is nothing to lead them off for.");
+            return true;
+        }
+
         var why = "do not come after the character";
         await Steps.MarkAsync($"leading {before} monsters away from the {what}", cancellationToken).ConfigureAwait(false);
         while (hops < MostOut)
@@ -171,8 +179,12 @@ public sealed class LeadOff
             // 14 and of 22 at the Grand Vizier of Chaos, who fought the mercenary meanwhile, their last potions drunk; run4057 03:39:31-03:39:42 and 03:40:02-03:40:10,
             // 25 December 2026.)
             var first = Those().Select(m => m.Position.DistanceTo(_player.Player().Position)).DefaultIfEmpty(100).Min();
+            if (hops > 0 && meanwhile is not null && first > Comes && !_monsters.Enemies(_player.Player().Position, Comes).Any())
+                await meanwhile(cancellationToken).ConfigureAwait(false);
             if (hops > 0 || first is > Seen and <= Away)
-                await _clock.UntilAsync(() => Come() >= enough || TooFewCome() || Crowded() || (outs > 0 && ready?.Invoke() == true), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
+                await _clock.UntilAsync(() => over?.Invoke() == true || Come() >= enough || TooFewCome() || Crowded() || (outs > 0 && ready?.Invoke() == true), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
+            if (over?.Invoke() == true)
+                return BrokenOff();
             me = _player.Player();
             spot = now?.Invoke() ?? spot;
             if (outs > 0 && ready?.Invoke() == true)
@@ -219,6 +231,8 @@ public sealed class LeadOff
         await Steps.MarkAsync($"back to the {what}, ahead of the monsters led away", cancellationToken).ConfigureAwait(false);
         for (var back = 0; back < MostBack; back++, hops++)
         {
+            if (over?.Invoke() == true)
+                return BrokenOff();
             me = _player.Player();
             spot = now?.Invoke() ?? spot;
             if (me.Position.DistanceTo(spot) <= there || (now is null && ready?.Invoke() == true) || Nearer(me, spot, ClearBack, beside is not null ? 2 : there > There ? there : 0, beside) is not { } to || !await HopAsync(to, cancellationToken).ConfigureAwait(false))

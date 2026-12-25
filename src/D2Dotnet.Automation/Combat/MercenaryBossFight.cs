@@ -125,9 +125,20 @@ public sealed class MercenaryBossFight
     {
         var fought = new Dictionary<UnitId, int>();
         var (least, lessAt, loggedAt, started, stepped, besideAt) = (int.MaxValue, Now(), Now(), Now(), DateTime.MinValue, Now());
-        var led = DateTime.MinValue;
+        var (led, filled) = (DateTime.MinValue, DateTime.MinValue);
         Log($"{name} resists every skill the character has: their mercenary fights it, the character stays near.");
         {
+            // The belt out of healing potions with more in the bag: filled while the guards are on their way, for the mercenary to be given them. (Four to six in the bag
+            // and none in the belt from 42 % of their life to their death, the Grand Vizier at 16 %, the character standing 5 s at a time for its guards;
+            // run4061 05:22:21-05:22:51, 25 December 2026.)
+            async Task FillBeltAsync(CancellationToken token)
+            {
+                if (Now() - filled < BeltRunsDry.Every || !BeltRunsDry.NeedsRefill(_reader.ReadInventory()))
+                    return;
+                filled = Now();
+                await _bus.InvokeAsync<int>(new Survival.RefillBelt { Most = 3 }, token).ConfigureAwait(false);
+            }
+
             async Task<bool> ShareAsync(MainPlayer me, Monster boss, IReadOnlyList<Monster> about)
             {
                 // (Asked of where the character would stand, not only of where they are: 24 off there is nobody, and the character hopped off nine Doom
@@ -183,7 +194,9 @@ public sealed class MercenaryBossFight
                         // (To where the boss is by then, as soon as it stands without them: it came along each time, and the character was back where it had stood, 28 and 29
                         // off it, 93 % to 71 % of its life gone in 66 s and Static Field cast at the Doom Knights alone; run4053 02:54:53-02:55:43, 25 December 2026.)
                         ready: () => _reader.ReadMonsters() is var seen && (seen.FirstOrDefault(isBoss) is not { } b || !CrowdAt(b.Position, _player.Player(), [.. seen.Where(m => !isBoss(m))], WellOff)),
-                        there: Beside, now: () => _reader.ReadMonsters().FirstOrDefault(isBoss)?.Position, beside: isBoss).ConfigureAwait(false);
+                        there: Beside, now: () => _reader.ReadMonsters().FirstOrDefault(isBoss)?.Position, beside: isBoss,
+                        // (Led on for 8 s after the mercenary was dead: run4060 05:11:02-05:11:10, 25 December 2026.)
+                        over: MercenaryDead, meanwhile: FillBeltAsync).ConfigureAwait(false);
                     led = besideAt = stepped = Now(); // (nor aside from the boss at once)
                     if (gone)
                         continue;

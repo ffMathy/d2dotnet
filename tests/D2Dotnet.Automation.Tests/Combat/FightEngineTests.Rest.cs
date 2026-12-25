@@ -1373,6 +1373,34 @@ public sealed partial class FightEngineTests
         Assert.All(f.World.Monsters.Where(m => m.Id.Value >= 10), m => Assert.True(m.Position.DistanceTo(at) > MercenaryBossFight.Close, $"{m.Position}"));
     }
 
+    // (The potions left in the bag, and 8 s of leading on behind a dead mercenary: run4061 05:22:21-05:22:51 and run4060 05:11:02-05:11:10, 25 December 2026.)
+    [Fact]
+    public async Task While_guards_are_led_off_the_belt_is_filled_and_it_ends_with_what_it_is_for()
+    {
+        var f = new Fixture();
+        var seal = f.Roles.Character.Position;
+        f.World.Monsters.AddRange(Enumerable.Range(0, 6).Select(i => Foe((uint)i + 1, new Point(seal.X - 4 - i % 3, seal.Y - 3 + i), kind: MonsterId.DoomKnight)));
+        f.Movement.Landed = to => f.Roles.Character = f.Roles.Character with { Position = to };
+        f.Clock.OnWait = () =>
+        {
+            var me = f.Roles.Character.Position;
+            for (var i = 0; i < f.World.Monsters.Count; i++)
+                if (f.World.Monsters[i] is var m && m.Position.DistanceTo(me) > 2)
+                    f.World.Monsters[i] = m with { Position = new Point(m.Position.X + Math.Sign(me.X - m.Position.X), m.Position.Y + Math.Sign(me.Y - m.Position.Y)) };
+        };
+        var filled = 0;
+        Assert.True(await new LeadOff(f.Monsters, f.Roles.Heart, f.Roles, f.Movement, f.Reporter, f.Clock, f.Lines).OffAsync(seal, "Seal", 1, CancellationToken.None,
+            over: () => filled > 0, meanwhile: _ =>
+            {
+                Assert.All(f.World.Monsters, m => Assert.True(m.Position.DistanceTo(f.Roles.Character.Position) > 12));
+                filled++;
+                return Task.CompletedTask;
+            }));
+        Assert.Equal(1, filled);
+        Assert.Single(f.Movement.Blinks);
+        Assert.Contains(f.Lines.Lines, l => l.Contains("broken off"));
+    }
+
     // (Run4040 23:41:57: a chaser beside the character passed for the crowd at the seal, and it was led off without coming along.)
     [Fact]
     public async Task One_chasing_the_character_does_not_pass_for_those_about_the_seal()

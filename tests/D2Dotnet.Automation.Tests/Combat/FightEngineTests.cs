@@ -1118,6 +1118,7 @@ public sealed partial class FightEngineTests
             "MainPlayer" => player(),
             "Monsters" => (object)Monsters.ToList(),
             "Corpses" => Corpses.ToList(),
+            "Inventory" => new Inventory(),
             "Objects" => Objects.ToList(),
             // (Nearest first, as the game's read gives them.)
             "Missiles" => Missiles.OrderBy(m => m.Position.DistanceTo(player().Position)).ToList(),
