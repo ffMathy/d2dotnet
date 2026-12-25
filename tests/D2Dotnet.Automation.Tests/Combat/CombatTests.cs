@@ -654,14 +654,15 @@ public sealed partial class CombatTests
     {
         Assert.True(await Waited(MonsterId.Zombie) >= TimeSpan.FromSeconds(8));
         Assert.Equal(TimeSpan.Zero, await Waited(MonsterId.TrappedSoul));
+        Assert.Equal(TimeSpan.Zero, await Waited(MonsterId.Zombie, ledOff: true));
 
-        static async Task<TimeSpan> Waited(MonsterId kind)
+        static async Task<TimeSpan> Waited(MonsterId kind, bool ledOff = false)
         {
             var f = new Fixture(GoldenGame.Install!.Data);
             f.World.Monsters.Add(Foe(1, new Point(108, 100), kind: kind));
             f.Roles.Unhurt.Add(new UnitId(1));
             var clearer = new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter)
-                { Clock = f.Clock, Movement = f.Movement, Mercenary = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = false } };
+                { Clock = f.Clock, Movement = f.Movement, Mercenary = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = false }, LedOffHere = () => ledOff };
             var began = f.Clock.Fake.GetUtcNow();
             var fight = clearer.FightNearbyAsync(20);
             for (var i = 0; i < 1000 && !fight.IsCompleted; i++)

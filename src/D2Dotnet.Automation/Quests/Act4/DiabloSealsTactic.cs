@@ -487,6 +487,9 @@ public sealed class DiabloSealsTactic : IBossTactic
             {
                 Log($"{shut.Class} is still shut: opening it.");
                 await bot.UseObjectAsync(shut.Class, until: () => !bot.ReadObjects().Any(o => o.Class == shut.Class && o.Mode == 0), cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (Noted, or the character comes back to open it again: DiabloSeal2, run4049 01:45:35-01:46:32, 25 December 2026.)
+                if (bot.ReadObjects().Any(o => o.Class == shut.Class && o.Mode != 0))
+                    Progress.Open.Add(shut.Class);
             }
 
             await FightSealBossesAsync(cancellationToken, lookedFor).ConfigureAwait(false);

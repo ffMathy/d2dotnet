@@ -65,7 +65,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   three times over beside what repairs and potions cost: to town by portal, brought back, and back through the same portal, once in ten minutes at most.
 - **Monsters none of their skills hurts**, standing in the way with the mercenary dead: the character goes to town and brings the
   mercenary back, once in ten minutes at most and when the gold is there, and leaves those monsters to them. Not in the Chaos Sanctuary for one who
-  can hop: they are led off the seals there, and the mercenary is brought back only for a seal boss that nothing else hurts.
+  can hop: they are led off the seals there, the mercenary is not waited for to kill them, and is brought back only for a seal boss that nothing else hurts.
 - **Rejuvenation potions from the Horadric Cube** are made only of potions beyond the trip's own: the belt and the spares in the
   bag are filled first, and the cheapest that are left go into the cube.
 - **Gold** when the character is broke or saving for something named (their mercenary first of all): a gold hunt that stops for

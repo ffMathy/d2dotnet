@@ -260,7 +260,7 @@ public sealed class AreaClearer : INearbyFight
     /// <summary>Where the line of getting clear goes.</summary>
     public Microsoft.Extensions.Logging.ILogger? Logger { get; init; }
 
-    /// <summary>Whether those none of the character's skills hurt are led off here (<see cref="LeadOff"/>): their dead mercenary is not brought back for them. Null: never.</summary>
+    /// <summary>Whether those none of the character's skills hurt are led off here (<see cref="LeadOff"/>): their dead mercenary is not brought back for them, nor a living one waited for. Null: never.</summary>
     // (In the Chaos Sanctuary the seals are cleared by leading them off, and only a seal boss needs the mercenary: for each Doom Knight met without them they were called
     // for all the same, 11,000 to 18,000 gold and minutes of farming a time, dead again within a minute, six times in an hour; run4045-4049, 25 December 2026.)
     public Func<bool>? LedOffHere { get; init; }
@@ -392,7 +392,8 @@ public sealed class AreaClearer : INearbyFight
                     && Mercenary is { MercenaryDead: true } && BringBack?.Invoke() is { } why)
                     throw new NeedTownException($"{why}; none of their skills hurts what is in the way");
                 // And left to their mercenary to kill, not walked away from (a level to clear is never cleared so).
-                if (await LeaveImmunesToOwnMercenary(range, worth, skipped, cancellationToken).ConfigureAwait(false))
+                // (Nor waited for where they are led off: 40 s for one Doom Knight, at 90 % at the end, run4049 01:45:52-01:46:32, 25 December 2026.)
+                if (!ledOff && await LeaveImmunesToOwnMercenary(range, worth, skipped, cancellationToken).ConfigureAwait(false))
                     continue;
                 return;
             }
