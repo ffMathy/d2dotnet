@@ -337,6 +337,14 @@ public sealed class SocketRoutesTests
             LowerDifficultyBases.ShopItemLevel(Difficulty.Normal, ActId.Act4, 65), LowerDifficultyBases.ShopItemLevel(Difficulty.Nightmare, ActId.Act1, 65)));
     }
 
+    [GoldenTheory]
+    [InlineData(ActId.Act1, 4, false)]
+    [InlineData(ActId.Act2, 4, false)]
+    [InlineData(ActId.Act3, 4, true)]
+    [InlineData(ActId.Act2, 3, true)]
+    public void A_shop_whose_goods_have_no_room_for_the_sockets_is_not_asked(ActId act, int sockets, bool asked) =>
+        Assert.Equal(asked, LowerDifficultyBases.MayHaveSockets(Data, Data.Items.Find(ItemId.BroadSword)!, Difficulty.Normal, act, 33, sockets));
+
     // ---- Fixture ----
 
     private static readonly Monster Guard = new()

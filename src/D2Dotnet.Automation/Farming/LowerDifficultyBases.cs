@@ -162,7 +162,7 @@ public sealed partial class LowerDifficultyBases : IActivity
             return null;
         var sockets = best.Runeword.Runes.Count;
         var vendors = Vendors(anyTown: true);
-        var kinds = vendors.SelectMany(v => _data.ShopSupply.SoldBy(v.Vendor, Here - 1)).DistinctBy(k => k.Id).Where(k => k.MaxSockets >= sockets)
+        var kinds = vendors.SelectMany(v => _data.ShopSupply.SoldBy(v.Vendor, Here - 1).Where(k => MayHaveSockets(_data, k, Here - 1, v.Act, _roles.Player.Player().Level, sockets))).DistinctBy(k => k.Id)
             .Select(k => _runewords.BestFor(RunewordPlanner.Planned(k, sockets))).OfType<RunewordPlan>()
             .Where(p => p.Runeword == best.Runeword && !p.ForMercenary && p.Gain >= WorthTheTrip).ToDictionary(p => p.Base.Class, p => p.Gain);
         var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && RunewordPlanner.IsPlain(i));
@@ -190,6 +190,15 @@ public sealed partial class LowerDifficultyBases : IActivity
     // show an item's level.)
     public static int ShopItemLevel(Difficulty difficulty, ActId act, int level) =>
         difficulty == Difficulty.Normal ? Math.Min(level + 5, act switch { ActId.Act1 => 12, ActId.Act2 => 20, ActId.Act3 => 28, ActId.Act4 => 36, _ => 45 }) : level + 5;
+
+    /// <summary>
+    /// Whether a shop's goods of <paramref name="kind"/> can have <paramref name="sockets"/> at all, by the item level of that act's shops: made
+    /// with them, by Larzuk or by the cube.
+    /// </summary>
+    // (Fara's Broad Swords in Normal are of item level 20, which has room for three: Act 2 was loaded to ask for one with four, 25 s for nothing;
+    // run4107 17:54:10-17:54:38, 25 December 2026.)
+    internal static bool MayHaveSockets(GameDatabase data, ItemInfo kind, Difficulty difficulty, ActId act, int level, int sockets) =>
+        data.SocketRules.Cap(kind, ShopItemLevel(difficulty, act, level)) >= sockets;
 
     /// <summary>
     /// What to buy of a shop's goods for <paramref name="target"/>: the best one that has its sockets already; else plain ones,
@@ -318,7 +327,8 @@ public sealed partial class LowerDifficultyBases : IActivity
         var sockets = target.Runeword.Runes.Count;
         var level = _roles.Player.Player().Level;
         // (First where a plain one gets exactly the sockets: in Normal a sword of Act 3 on has room for four, one of Act 1 may not.)
-        var towns = Vendors(anyTown: false).Where(v => _data.ShopSupply.SoldBy(v.Vendor, difficulty).Any(k => target.Kinds.ContainsKey(k.Id)))
+        var towns = Vendors(anyTown: false).Where(v => _data.ShopSupply.SoldBy(v.Vendor, difficulty)
+                .Any(k => target.Kinds.ContainsKey(k.Id) && MayHaveSockets(_data, k, difficulty, v.Act, level, sockets)))
             .GroupBy(v => (v.Town, v.Act)).OrderByDescending(t => t.Key.Act is ActId.Act3 or ActId.Act4).ThenBy(t => t.Key.Act).ToList();
         Log(_logger, $"In {difficulty} for {target.Runeword.Name}: Larzuk's sockets {(ways.Larzuk ? "wait" : "are not to be had")}, {ways.Gems.Values.Sum()} perfect gems for the cube; "
                      + $"asking {string.Join(", ", towns.SelectMany(t => t.Select(v => v.Vendor)))}.");
