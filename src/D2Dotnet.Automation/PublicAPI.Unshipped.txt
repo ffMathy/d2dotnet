@@ -765,3 +765,9 @@ D2Dotnet.Automation.Combat.Runaways.Beside(D2Dotnet.Game.UnitId id) -> bool
 D2Dotnet.Automation.World.TargetBlacklist.Beside.get -> System.Func<D2Dotnet.Game.UnitId, bool>?
 D2Dotnet.Automation.World.TargetBlacklist.Beside.init -> void
 D2Dotnet.Automation.World.TargetBlacklist.GiveUpWithoutShot(D2Dotnet.Game.UnitId id, System.TimeSpan time) -> void
+D2Dotnet.Automation.Combat.BossKite.TrapsWork.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.BossKite.TrapsWork.init -> void
+D2Dotnet.Automation.Combat.TrapsAtWork
+D2Dotnet.Automation.Combat.TrapsAtWork.On(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Combat.TrapsAtWork.TrapsAtWork(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles) -> void
+D2Dotnet.Automation.World.MonsterQueries.IsSlower(D2Dotnet.Game.Monster! boss, D2Dotnet.Game.MainPlayer! player) -> bool

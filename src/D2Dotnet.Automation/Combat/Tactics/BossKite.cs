@@ -65,6 +65,9 @@ public sealed class BossKite : IFightTactic
     // three seals open, run3924 15:09:13, 23 December 2026.)
     public Func<AreaId, Point?>? Portal { get; init; }
 
+    /// <summary>Whether the character's traps fight a boss on their own (<see cref="TrapsAtWork"/>): a walk costs no cast then, so one slower than the character is kept off all fight long (null: never).</summary>
+    public Func<MainPlayer, Monster, bool>? TrapsWork { get; init; }
+
     /// <summary>How near a spot is beside the portal: a second's run.</summary>
     internal const int BesidePortal = 9;
 
@@ -101,10 +104,11 @@ public sealed class BossKite : IFightTactic
         // 20 from it took 2 s without a cast, 72 % to 40 % of their life, driven out; run3981 08:03:01, 24 December 2026.
         // The step back's roomiest spot, or the fight, comes after this rule.)
         IReadOnlyList<Point>? Open(IReadOnlyList<Point>? way, List<Monster> about) => way is not null && (canHop || OpenWay.Past(way, about)) ? way : null;
+        bool WalksFree(Monster b) => !canHop && _monsters.IsSlower(b, player) && TrapsWork?.Invoke(player, b) == true;
         // (Too short a reach to keep a boss 11 away and still hit it: nothing to kite to.)
         if (session.BossKites < 40 && farthest >= 11
             && _monsters.Enemies(player.Position, 30).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique
-                && player.Position.DistanceTo(m.Position) <= Reach(m) && (canHop || (session.BossWalksFollowed < MostFollowed && !_monsters.KeepsUp(m, player)))).ToList() is { Count: > 0 } bosses
+                && player.Position.DistanceTo(m.Position) <= Reach(m) && (canHop || WalksFree(m) || (session.BossWalksFollowed < MostFollowed && !_monsters.KeepsUp(m, player)))).ToList() is { Count: > 0 } bosses
             // (An act boss is kept off all the same: their blows kill.)
             && !(NearlyDead is { } nearly && bosses.All(b => nearly(player, b)))
             && (Dry?.Invoke(player) != true || bosses.Any(b => Survival.DefaultSurvivalPolicy.ActBosses.Contains(b.Class)))
@@ -120,7 +124,7 @@ public sealed class BossKite : IFightTactic
                 ?? Open(grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= Keep(b)), maxLength: 30), all)) is { Count: > 1 } escape)
         {
             session.BossKites++;
-            if (!canHop)
+            if (!canHop && !bosses.All(WalksFree))
             {
                 if (session.AttacksAtBossWalk >= 0 && session.Attacks - session.AttacksAtBossWalk < 2)
                     session.BossWalksFollowed++;

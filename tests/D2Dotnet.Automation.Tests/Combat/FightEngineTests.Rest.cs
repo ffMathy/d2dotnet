@@ -873,6 +873,25 @@ public sealed partial class FightEngineTests
         Assert.Equal(steps ? TacticResult.Handled : TacticResult.Pass, await far.TryAsync(f.Context(target)));
     }
 
+    // (Andariel, three trips to town with five traps standing round them: run4095 14:17-14:19, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.Andariel, true, 124, true)]
+    [InlineData(MonsterId.Andariel, false, 124, false)] // traps still to lay: laid first
+    [InlineData(MonsterId.Andariel, true, 80, false)] // the character chilled
+    [InlineData(MonsterId.Duriel, true, 124, false)] // faster than the character
+    public async Task A_boss_slower_than_the_character_is_kept_off_all_fight_long_while_the_traps_shoot(MonsterId who, bool traps, int speed, bool walks)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = false;
+        var boss = Foe(1, new Point(103, 100), who, MonsterType.Unique);
+        f.World.Monsters.Add(boss);
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats, new Stat(StatId.VelocityPercent, speed)]) };
+        var tactic = new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines) { TrapsWork = (_, _) => traps };
+        var context = f.Context(boss);
+        for (var walk = 0; walk < 5; walk++)
+            Assert.Equal(walks ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
+    }
+
     // (Three steps back of 8 to 13 from Diablo, no attack in 10 s: run4087 12:03:05, 25 December 2026.)
     [GoldenTheory]
     [InlineData(7, false)]

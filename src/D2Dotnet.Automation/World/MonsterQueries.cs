@@ -89,6 +89,20 @@ public sealed class MonsterQueries
     // The walk away weighed: the least a boss is kept off by.
     private const int WalkedAway = 11;
 
+    /// <summary>Whether <paramref name="boss"/> runs at four fifths of <paramref name="player"/>'s own run at most, by their speed as the game has it now: a walk away keeps it off for as long as they walk.</summary>
+    /// <param name="boss">The boss walked away from.</param>
+    /// <param name="player">The character, faster for a Burst of Speed or their boots, slower for a chill.</param>
+    // (The game's percent is 100 for one who stands or walks, and 50 more while they run: Kessra's 124 and 174 by turns, and 15.9 steps a
+    // second measured over 739 steps back, to Andariel's 10.7; run4095, 25 December 2026.)
+    public bool IsSlower(Monster boss, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        const uint running = 3;
+        const double usual = 100, whileRunning = 150;
+        var percent = player.GetStat(StatId.VelocityPercent) is > 0 and var now ? now / (player.Mode == running ? whileRunning : usual) : 1;
+        return Comes(boss, 1) <= RunPace * percent * 4 / 5;
+    }
+
     /// <summary>
     /// Whether walking away from <paramref name="boss"/> on foot buys <paramref name="player"/> nothing: it comes after them so fast that it
     /// is back beside them before one cast is over. Not one a summon or the mercenary holds: that one does not follow.
