@@ -175,9 +175,10 @@ public sealed partial class HazardService
         if (_stepping)
             return false;
         var hazards = player.Area.IsTown() ? [] : Hazards(player);
-        var under = hazards.Where(h => h.Burns(player.Position)).MinBy(h => h.At.DistanceTo(player.Position));
+        // (What burns on the ground first: a hydra beside it is left only for what it takes.)
+        var under = hazards.Where(h => h.Burns(player.Position)).OrderBy(h => h.Sight > 0 ? 1 : 0).ThenBy(h => h.At.DistanceTo(player.Position)).FirstOrDefault();
         NoteStanding(player, under);
-        if (under is null || Now() < _through)
+        if (under is null || Now() < _through || !WorthLeaving(under, _standing?.Life, player.LifePercent))
             return false;
         // Back in the same patch the third time in a few seconds: what the character is after lies through it (the only way on, an item in
         // the flames). On through it then: in and out of it burns longer.
@@ -267,6 +268,24 @@ public sealed partial class HazardService
     private DateTime _through = DateTime.MinValue;
     private bool _stepping;
     private (DateTime Since, int? Life, Hazard Hazard)? _standing;
+
+    /// <summary>
+    /// Whether dangerous ground is worth a step out: what burns on the ground always; a hydra or a trap, that shoots at the character
+    /// wherever they stand in its sight, once a tenth of their life has gone since they came near it.
+    /// </summary>
+    /// <param name="under">What the character stands in.</param>
+    /// <param name="before">Their life as they came into it, in percent (null: not known).</param>
+    /// <param name="now">Their life now, in percent.</param>
+    // (Out of a hydra 132 times in a day of play, 201 s of running, 117 times unhurt and 53 % of a life lost in all; and before Baal's Council the
+    // Druid ran from one hydra to the next at 100 % life, a cast every four seconds, while the Council healed; run4091 13:06:14-13:06:44,
+    // 25 December 2026.)
+    internal static bool WorthLeaving(Hazard under, int? before, int? now)
+    {
+        ArgumentNullException.ThrowIfNull(under);
+        return under.Sight <= 0 || before - now >= ShooterTakes;
+    }
+
+    private const int ShooterTakes = 10;
 
     // How long the character stood in it and the life it cost (with whatever else hit them meanwhile), logged once the character is out: to be
     // compared from run to run.

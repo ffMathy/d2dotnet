@@ -44,6 +44,19 @@ public sealed partial class CombatTests
         }
     }
 
+    // (Before Baal's Council the Druid ran from hydra to hydra at 100 % life; run4091 13:06:14-13:06:44, 25 December 2026.)
+    [Theory]
+    [InlineData(22, 100, 100, false)]
+    [InlineData(22, 100, 91, false)]
+    [InlineData(22, 100, 90, true)]
+    [InlineData(22, 60, 80, false)] // healed meanwhile
+    [InlineData(0, 100, 100, true)] // fire on the ground: at once
+    public void A_hydra_beside_the_character_is_left_once_it_has_taken_life(int sight, int before, int now, bool leaves)
+    {
+        var under = new Hazard("Hydra", new Point(101, 100), 5, new HazardWords("the hydra", "A hydra")) { Sight = sight };
+        Assert.Equal(leaves, HazardService.WorthLeaving(under, before, now));
+    }
+
     [GoldenTheory]
     [InlineData(true, false, false)] // the hop dear: run
     [InlineData(false, false, true)]
