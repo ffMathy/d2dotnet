@@ -79,6 +79,7 @@ internal static class RecordingBus
         ["TakePortalBack"] = "TakePortalBackAsync",
         ["VisitTown"] = "VisitAsync",
         ["MakeRoom"] = "MakeRoomForAsync",
+        ["ParkInStash"] = "ParkForAsync",
         ["TalkTo"] = "TalkToAsync",
         ["UseObject"] = "UseObjectAsync",
         ["TouchObject"] = "TouchObjectAsync",

@@ -256,8 +256,11 @@ public sealed partial class TownTripCheck
             await Steps.MarkAsync("making room for what the character came to town for", cancellationToken).ConfigureAwait(false);
             // (Kept items too for a quest item, as the pick-up itself makes room: InventoryKeeper.)
             await _bus.InvokeAsync(new Items.MakeRoom(width, height, DropKept: find.IsQuestItem, KeepPotions: true), cancellationToken).ConfigureAwait(false);
-            if (!InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
-                Log(_logger, $"Still no room for the {find.Quality} {find.Class}: only kept items left.");
+            // (With only kept items left, those lent to the stash until they fit again: a bow for the mercenary's Insight lay by the Countess after 24 s to town
+            // and back for it, the bag full of charms; run4075 08:51:42-08:52:07, 25 December 2026.)
+            if (!InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true)
+                && !await _bus.InvokeAsync<bool>(new ParkInStash([find], new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false))
+                Log(_logger, $"Still no room for the {find.Quality} {find.Class}: only what stays in the bag left.");
         }
 
         _keptAtLastTrip = CarriedIds();

@@ -49,7 +49,11 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The runewords their runes make, and the bases for them (stage 39).
         services.TryAddSingleton(sp => new RunewordPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<ISocketCountStore>(),
-            sp.ReadCharacter(), sp.Get<IGameClock>().Time, sp.Log<RunewordPlanner>()) { Outfits = sp.Get<OutfitPlanner>(), Rewards = sp.Get<D2Dotnet.Automation.Persistence.WaitingRewards>() });
+            sp.ReadCharacter(), sp.Get<IGameClock>().Time, sp.Log<RunewordPlanner>()) 
+        {
+            Outfits = sp.Get<OutfitPlanner>(), Rewards = sp.Get<D2Dotnet.Automation.Persistence.WaitingRewards>(), 
+            PlannedMercenary = () => D2Dotnet.Automation.Town.MercenaryService.HirelingOf(sp.Get<ICharacterProfileProvider>().For(sp.ReadCharacter()().Class).Mercenary.For(sp.Get<GearEvaluator>().Difficulty)),
+        });
         services.TryAddRole<ICountessTargets, RunewordPlanner>();
         services.TryAddRole<ISocketBases, RunewordPlanner>();
 

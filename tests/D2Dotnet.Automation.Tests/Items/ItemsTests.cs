@@ -464,6 +464,20 @@ public sealed class ItemsTests
         Assert.Equal("Magic items are left lying now, the bag is nearly full: only gold, rare, set and unique items, and what the character needs.", Assert.Single(said.Lines));
     }
 
+    // (A Rogue until Act 2 is reached, a guard planned: the runes wait for the guard's polearm, run4075 08:51:42, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.Guard, false)]
+    [InlineData(MonsterId.Rogue2, true)]
+    public void No_runeword_is_made_for_a_mercenary_who_only_stands_in(MonsterId planned, bool made)
+    {
+        var (_, store, game) = Planner(InsightRunes);
+        game.Player = Character(CharacterClass.Sorceress, level: 59, strength: 30);
+        game.Monsters = [Guard with { Class = MonsterId.Rogue2 }];
+        var gear = new GearEvaluator(Data, c => c == CharacterClass.Sorceress ? [(SkillId.FireBall, 20), (SkillId.FireBolt, 20)] : null);
+        var planner = new RunewordPlanner(game.Reader, Data, gear, store, () => game.Player!, new EverLater()) { PlannedMercenary = () => planned };
+        Assert.Equal(made, planner.BestFor(Base("sbb", 4)) is { ForMercenary: true });
+    }
+
     [GoldenFact]
     public void Their_Insight_goes_in_the_first_polearm_with_four_sockets_and_in_another_only_when_clearly_better()
     {

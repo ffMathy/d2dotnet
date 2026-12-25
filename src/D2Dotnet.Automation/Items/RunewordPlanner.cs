@@ -131,6 +131,13 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>The class of the mercenary their build's plan has here, so none is made for one who only stands in and whose place's next cannot use it; null: not asked.</summary>
+    public Func<MonsterId?>? PlannedMercenary { get; init; }
+
+    // (A Rogue stands in until Act 2 is reached, and a bow made for them stays with nobody: their Insight would have taken the one Sol the Act 2 guard's
+    // polearm needs, run4075 08:51:42, 25 December 2026.)
+    private bool StaysOfUse(Item item) => PlannedMercenary?.Invoke() is not { } planned || _gear.MercenarySlotOf(item, planned) != GearSlot.None;
+
     /// <summary>The best outfit of all the character has, which a runeword is weighed against; null: what the character wears.</summary>
     public OutfitPlanner? Outfits { get; init; }
 
@@ -351,7 +358,8 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         foreach (var runeword in (makeable ?? Makeable(owned)).Where(r => Fits(r, socketed)))
         {
             // (Made up only when one of the two could use it: most kinds are for neither.)
-            var forMercenary = mercenary is not null && _gear.MercenarySlotOf(socketed, mercenary.Class) != GearSlot.None && GearEvaluator.MercenaryCanWear(mercenary, socketed);
+            var forMercenary = mercenary is not null && _gear.MercenarySlotOf(socketed, mercenary.Class) != GearSlot.None && GearEvaluator.MercenaryCanWear(mercenary, socketed)
+                && StaysOfUse(socketed);
             // (One each has already is not made again: 2026-12-14, Hearth in a Crown on the mercenary's head, and the Countess
             // run for an Io for another in a Bone Visage, +50.)
             forMercenary = forMercenary && !worn.OfMercenary.Any(m => m.Runeword == runeword && m.Slot == _gear.MercenarySlotOf(socketed, mercenary!.Class));

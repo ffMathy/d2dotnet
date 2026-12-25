@@ -376,12 +376,13 @@ when the monsters are no danger to the character.
   counted) for them and their mercenary; what the character keeps, sells, buys, gambles and crafts all asks it.
 - Runewords from the runes the character has, with bases bought or hunted (a plain one that Larzuk gives exactly the sockets is picked up too,
   and taken to them in a short game when their reward still waits in an easier difficulty), the guides' picks for their build first (Stealth, Lore,
-  Spirit for a Sorceress; each class's from its levelling guides), and none whose stats do nothing for the build (Steel for a caster). Runes a better runeword needs are kept for it, and a
+  Spirit for a Sorceress; each class's from its levelling guides), and none whose stats do nothing for the build (Steel for a caster). Runes a better runeword needs are kept for it, none go into a
+  weapon only a stand-in mercenary can use (a Rogue's bow while the build waits for its Act 2 guard), and a
   base a shop sells far better is waited for, each for an hour at most: then what the character can make now is made. No trip is made
   to another town for a base that costs more than its runeword is worth or the character can pay, and before the way the bag is given room for the biggest one asked for; crafts and rejuvenations made in the Horadric Cube, the rejuvenations put in the belt at once, a few healing spares given up when the bag has no room for their potions, and mana spares too between two rounds of the same fight;
   rings, amulets and circlets gambled once gold dwarfs their needs.
 - **The stash as a buffer**: an outfit's pieces come out of the stash all at once or not at all; when the bag lacks room,
-  what the character carries (charms too) is parked in the stash for the swap and carried again once what came off is stored,
+  what the character carries (charms too) is parked in the stash for the swap, or for a find worth a trip to town, and carried again once what came off is stored,
   the bag laid out anew for them; what still has no room waits there for the next visit, even in a new game.
 - **A full stash trades places**: with every page full, a better unique or set item takes the place of the worst one nobody
   wants, which is sold; when the bag has no room to take that one out first, the character lays the better one on it, the game

@@ -461,6 +461,21 @@ public sealed partial class InteractionTests
         Assert.Equal(4, f.Portals.Calls.Count);
     }
 
+    // (A bow for the mercenary's Insight left by the Countess after a trip to town for it, the bag full of charms: run4075 08:51:42, 25 December 2026.)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task With_only_kept_items_left_after_the_sale_they_are_parked_for_the_find(bool parks)
+    {
+        var f = new Fixture();
+        f.Portals.Back = true;
+        f.Rules.Parks = parks;
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare));
+        Assert.Contains("park for Ring", f.Rules.Calls);
+        Assert.Equal(!parks, f.TripLines.Lines.Any(l => l.Contains("Still no room", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public async Task In_town_there_is_no_selling_trip_to_make()
     {
@@ -1324,6 +1339,17 @@ public sealed partial class InteractionTests
         {
             Calls.Add($"make room {width}x{height}{(dropKept ? " (kept too)" : "")}");
             return Task.CompletedTask;
+        }
+
+        // ---- ParkInStash (what the bag carries lent to the stash) ----
+
+        /// <summary>Whether what is carried may be parked for a find.</summary>
+        public bool Parks { get; set; }
+
+        public Task<bool> ParkForAsync(IReadOnlyList<Item> incoming, IReadOnlySet<UnitId> keep, CancellationToken cancellationToken = default)
+        {
+            Calls.Add($"park for {incoming.Single().Class}");
+            return Task.FromResult(Parks);
         }
 
         // ---- IHurtCheck (the monster reads' immunities) ----
