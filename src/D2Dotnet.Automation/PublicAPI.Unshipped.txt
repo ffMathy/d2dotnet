@@ -718,3 +718,6 @@ D2Dotnet.Automation.Combat.PlainBossTactic.Lead.get -> D2Dotnet.Automation.Comba
 D2Dotnet.Automation.Combat.PlainBossTactic.Lead.init -> void
 D2Dotnet.Automation.Combat.PortalFirstBossTactic.Lead.get -> D2Dotnet.Automation.Combat.LeadOff?
 D2Dotnet.Automation.Combat.PortalFirstBossTactic.Lead.init -> void
+D2Dotnet.Automation.Goals.INeedsFromTown
+D2Dotnet.Automation.Goals.INeedsFromTown.BeforeTown() -> void
+D2Dotnet.Automation.Quests.Act4.TerrorsEnd.BeforeTown() -> void

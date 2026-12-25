@@ -647,6 +647,27 @@ public sealed partial class Act4QuestsTests
         Assert.Contains("Only a mercenary can hurt the Grand Vizier of Chaos, and the character has none: on without them.", log.Lines);
     }
 
+    // (Out to the Sanctuary and home again for them, 40 s at each new game: run4056 03:36:57-03:37:44, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(true, 0, 99, true)]
+    [InlineData(false, 0, 99, false)] // alive
+    [InlineData(true, 2, 99, false)] // fetched twice already
+    [InlineData(true, 0, 1000, false)] // the character's own fire hurts them all
+    public void The_town_visit_before_Diablo_is_told_of_the_mercenary_the_Grand_Vizier_needs(bool dead, int trips, int fireHurtsUpTo, bool needed)
+    {
+        var (bot, _, _) = World();
+        bot.Database = GoldenGame.Install!.Data;
+        bot.On = Difficulty.Nightmare;
+        bot.FireHurtsUpTo = fireHurtsUpTo;
+        var services = bot.Services(new ListLogger());
+        SealsWorld(bot);
+        bot.Profile = Profiles.FireSorceress;
+        bot.Mercenary.MercenaryDead = dead;
+        services.Acts.Sanctuary.MercenaryTrips = trips;
+        new TerrorsEnd(services, new DiabloSealsTactic(services)).BeforeTown();
+        Assert.Equal(needed, bot.Mercenary.NeededAgainstImmunes);
+    }
+
     // (Dead at Lord De Seis, whom the character kills without them, and paid for again for the Grand Vizier: run4053 02:38:44, 25 December 2026.)
     [GoldenTheory]
     [InlineData(true, ObjectId.DiabloSeal5)]

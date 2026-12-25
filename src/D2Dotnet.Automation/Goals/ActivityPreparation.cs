@@ -358,6 +358,8 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
         // towns of five), and a talk before it was a second walk to the same one (Jamella at 06:00:01 to heal, again at
         // 06:00:12 for potions, 4 s, run2737).
         var visitFollows = Player().Area == Town && !choresDone;
+        if (visitFollows)
+            (activity as INeedsFromTown)?.BeforeTown();
         if (!visitFollows)
         {
             await _roles.Bus.InvokeAsync(new HealInTown(), cancellationToken).ConfigureAwait(false);

@@ -66,6 +66,7 @@ public sealed class RoleRegistrationTests
         [typeof(IActivity)] = "an activity joins the goal as a PlacedActivity",
         [typeof(IQuestActivity)] = "a marker: the activities of the QuestCatalog that are a quest",
         [typeof(IFundsActivity)] = "a marker: the activity that farms gold, the host's PlacedActivity",
+        [typeof(D2Dotnet.Automation.Goals.INeedsFromTown)] = "a capability of an activity, asked of the one about to start",
         [typeof(IDeferrableActivity)] = "a farm the game does without, put off rather than levelled for: the host's PlacedActivity",
         // Chosen where they are used, or optional.
         [typeof(IPositioning)] = "chosen by the build's way of fighting: the tactics take the RangedPositioning, melee and hammer ones their own",

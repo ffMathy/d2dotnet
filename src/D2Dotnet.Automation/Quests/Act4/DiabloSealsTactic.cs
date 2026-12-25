@@ -233,6 +233,16 @@ public sealed class DiabloSealsTactic : IBossTactic
         return [.. Sides.OrderBy(s => Progress.Alive.Contains(s.Boss) ? 0 : first && !Progress.Dead.Contains(s.Boss) && ImmuneToCharacter(s.Boss) ? 1 : 2)];
     }
 
+    /// <summary>Asks the town for the mercenary when they are dead and the first seal boss to be called is one only they can hurt.</summary>
+    // (Out to the Sanctuary first, and home again for them, 40 s for nothing at each new game: "the mercenary stays dead for now" with 41,554 gold at 03:36:57, back in town
+    // for them at 03:37:40; run4056, 25 December 2026.)
+    internal void BeforeTown()
+    {
+        if (_services.Acts.Mercenary is { MercenaryDead: true } them && _services.Profile.Immunity.Mercenary && Progress.MercenaryTrips < MostMercenaryTrips
+            && InTurn().FirstOrDefault(s => !Progress.Dead.Contains(s.Boss)) is { } next && ImmuneToCharacter(next.Boss))
+            them.NeededAgainstImmunes = true;
+    }
+
     // The three sides one after the other, then back to each boss a fight ended with alive, twice at most.
     private async Task TakeSides(CancellationToken cancellationToken)
     {
@@ -678,8 +688,11 @@ public sealed class DiabloSealsTactic : IBossTactic
 /// </summary>
 // Stage 57 of the architecture's migration: the SampleBot's TerrorsEndQuest (QuestsAct4.cs) moved verbatim onto QuestActivity, its
 // seals and Diablo the DiabloSealsTactic beside it.
-public sealed class TerrorsEnd : QuestActivity
+public sealed class TerrorsEnd : QuestActivity, Goals.INeedsFromTown
 {
+    /// <inheritdoc/>
+    public void BeforeTown() => _seals.BeforeTown();
+
     /// <inheritdoc/>
     protected override int LogLineShown => 1;
 
