@@ -1297,6 +1297,25 @@ public sealed partial class FightEngineTests
         Assert.True(f.Movement.Blinks.Count <= 1, string.Join("; ", f.Movement.Blinks));
     }
 
+    // (Run4048 01:08:37, 25 December 2026: they fought the mercenary 15 off, on the move and never nearer, and the character stood 6 s for them.)
+    [Fact]
+    public async Task Those_near_that_fight_the_mercenary_are_led_off_without_standing_for_them()
+    {
+        var f = new Fixture();
+        var seal = f.Roles.Character.Position;
+        f.World.Monsters.AddRange(Enumerable.Range(0, 5).Select(i => Foe((uint)i + 1, new Point(seal.X - 15, seal.Y - 2 + i), kind: MonsterId.DoomKnight) with { Mode = 2 }));
+        var (from, first) = (f.Clock.Time.GetTimestamp(), TimeSpan.Zero);
+        f.Movement.Landed = to =>
+        {
+            if (first == TimeSpan.Zero)
+                first = f.Clock.Time.GetElapsedTime(from);
+            f.Roles.Character = f.Roles.Character with { Position = to };
+        };
+        await new LeadOff(f.Monsters, f.Roles.Heart, f.Roles, f.Movement, f.Reporter, f.Clock, f.Lines).OffAsync(seal, "Seal");
+        Assert.NotEmpty(f.Movement.Blinks);
+        Assert.InRange(first, TimeSpan.FromMilliseconds(1), TimeSpan.FromSeconds(1.5));
+    }
+
     // From the landing before they have not seen the character: shown to them once, clear of them all, then led off.
     [Fact]
     public async Task Those_that_have_not_seen_the_character_are_shown_them_first()

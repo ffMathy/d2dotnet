@@ -34,10 +34,13 @@ public sealed class LeadOff
     // How near them the character shows themselves when none comes: in sight of them, and clear of them all.
     private const int InSight = 14;
 
+    // Those this near have seen the character, though they fight the mercenary for now: led off with the first hop, which takes the mercenary along.
+    private const int Seen = 20;
+
     // The hops out and back at the most, and where the way back is over.
     private const int MostOut = 5, MostBack = 5, There = 6;
 
-    // A cap on the wait for them at each stop, over once none of them has gone a step for this long: those do not follow. (A hop leaves them some 35 behind, 3 s of a Doom
+    // A cap on the wait for them at each stop, over once none of them has got nearer for this long: those do not follow. (A hop leaves them some 35 behind, 3 s of a Doom
     // Knight's run to within Comes: at 2.5 s they were given up on the way, 4 of 4 still at the seal; run4046 00:59:37, 25 December 2026.)
     private static readonly TimeSpan Follow = TimeSpan.FromSeconds(6), Stands = TimeSpan.FromSeconds(0.8);
 
@@ -109,14 +112,24 @@ public sealed class LeadOff
         var those = _monsters.Enemies(spot, ThreatTracker.OncomingRange).Select(m => m.Id).ToHashSet();
         var before = those.Count;
         int Come() => _monsters.Enemies(_player.Player().Position, Comes).Count(m => those.Contains(m.Id));
-        // (The game's monster modes: 2 walking, 15 running.)
-        List<Monster> OnTheirWay() => [.. _monsters.Enemies(_player.Player().Position, 100).Where(m => those.Contains(m.Id) && m.Mode is 2 or 15)];
-        var stoodSince = _clock.Time.GetTimestamp();
+        List<Monster> Those() => [.. _monsters.Enemies(_player.Player().Position, 100).Where(m => those.Contains(m.Id))];
+        // (Nearer than each was before, not merely on the move: five fighting the mercenary 15 off passed for on their way, and the character stood 6 s for them, from
+        // 100 % life to 61 %, the mercenary dead; run4048 01:08:37-01:08:43, 25 December 2026.)
+        var nearerSince = _clock.Time.GetTimestamp();
+        Dictionary<UnitId, double> nearest = [];
         bool NoneComes()
         {
-            if (OnTheirWay().Count > 0)
-                stoodSince = _clock.Time.GetTimestamp();
-            return _clock.Time.GetElapsedTime(stoodSince) >= Stands;
+            var me = _player.Player().Position;
+            foreach (var m in Those())
+            {
+                var off = m.Position.DistanceTo(me);
+                if (nearest.TryGetValue(m.Id, out var was) && off > was - 1)
+                    continue;
+                nearest[m.Id] = off;
+                nearerSince = _clock.Time.GetTimestamp();
+            }
+
+            return _clock.Time.GetElapsedTime(nearerSince) >= Stands;
         }
         if (before < atLeast || !_movement.Can(MobilityKind.Blink, new MoveContext(me, Fleeing: true)))
             return false;
@@ -124,12 +137,13 @@ public sealed class LeadOff
         await Steps.MarkAsync($"leading {before} monsters away from the {what}", cancellationToken).ConfigureAwait(false);
         while (hops < MostOut)
         {
-            stoodSince = _clock.Time.GetTimestamp();
+            nearerSince = _clock.Time.GetTimestamp();
+            nearest.Clear();
             await _clock.UntilAsync(() => Come() >= Math.Max(1, before / 3) || NoneComes(), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
-            var come = Come() > 0;
             me = _player.Player();
+            var come = Come() > 0 || (hops == 0 && _monsters.Enemies(me.Position, Seen).Any(m => those.Contains(m.Id)));
             if (!come)
-                CombatLog.Line(_logger, $"None of the {before} about the {what} comes after {hops} hops: the nearest {_monsters.Enemies(me.Position, 100).Where(m => those.Contains(m.Id)).Select(m => m.Position.DistanceTo(me.Position)).DefaultIfEmpty(100).Min():0} off, {OnTheirWay().Count} on their way.");
+                CombatLog.Line(_logger, $"None of the {before} about the {what} comes after {hops} hops: the nearest {Those().Select(m => m.Position.DistanceTo(me.Position)).DefaultIfEmpty(100).Min():0} off.");
             // None comes: from far off they have not seen the character yet, so once nearer, in sight of them; else they stay where they are.
             if (!come)
             {
