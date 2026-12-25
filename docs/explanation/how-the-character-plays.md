@@ -430,6 +430,8 @@ when the monsters are no danger to the character.
   portal would be: the character kills it first, and then goes, sells and comes back through the same portal.
 - **What a quest boss dropped is fetched**: called to town the moment they fell, the character goes back for it in the same game. Radament's
   Lair counts as done once their Book of Skill is read; with the book lost with an old game, Radament is killed once more for it.
+- **Room for a gift**: before the character asks for a quest's reward in town (Qual-Kehk's runes, Malah's scroll, Anya's rare item), the bag is
+  laid out to take it, and sold and stashed empty first when that is not enough.
 - **A quest item before any treasure**: with no room in the bag for a quest item (the Hellforge Hammer, Khalim's Flail),
   the character drops what costs least to lose right there, a unique or set item too, even one the character meant to wear, but never a
   runeword, a tome, the cube or another quest item. One the character already holds one of (a second Wirt's Leg) is left lying: the

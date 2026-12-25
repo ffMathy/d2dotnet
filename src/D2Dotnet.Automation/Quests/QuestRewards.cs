@@ -76,7 +76,18 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
         await _steps.MarkAsync($"room for {NameOf(giver)}'s reward", cancellationToken).ConfigureAwait(false);
 
         if (services.Acts.Bus is { } bus)
+        {
             await bus.InvokeAsync(new Items.MakeRoom(handed.Width, handed.Height), cancellationToken).ConfigureAwait(false);
+            // (No room by moving things together: what the bag holds is sold and stashed first, as the givers are in town. Anya's rare gift fell to the
+            // ground beside a bag full of finds and was left there, for Thornwyn, Kessra and Osmund; run4116 21:56:54, 25 December 2026.)
+            if (services.Player().Area.IsTown() && !Items.InventoryRoom.Fits(services.ReadItems(), handed.Width, handed.Height))
+            {
+                QuestSteps.Log(services.Logger, $"No room for {NameOf(giver)}'s reward: the bag is emptied first.");
+                await bus.InvokeAsync(new Town.VisitTown(Town.TownVisitProfile.Selling), cancellationToken).ConfigureAwait(false);
+                await bus.InvokeAsync(new Items.MakeRoom(handed.Width, handed.Height), cancellationToken).ConfigureAwait(false);
+            }
+        }
+
         var had = services.ReadItems().Where(handed.Is).Select(i => i.Id).ToHashSet();
         List<Item> Came() => services.ReadItems().Where(i => handed.Is(i) && !had.Contains(i.Id)).ToList();
         await services.TalkToAsync(giver, speech, cancellationToken: cancellationToken).ConfigureAwait(false);

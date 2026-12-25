@@ -28,6 +28,26 @@ internal sealed partial class FakeQuestBot
         return Task.CompletedTask;
     }
 
+    /// <summary>What a town visit does to the bag.</summary>
+    public Action? OnVisit { get; set; }
+
+    /// <summary>A town visit, sent as <see cref="Automation.Town.VisitTown"/>.</summary>
+    public Task VisitAsync(Automation.Town.TownVisitProfile profile, CancellationToken cancellationToken)
+    {
+        Calls.Add($"Visit {profile.Name}");
+        OnVisit?.Invoke();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Fills every cell of the bag with small finds.</summary>
+    public void FillBag() => SetItems([.. Items, .. Enumerable.Range(0, 40).Select(n => new Item
+    {
+        Id = new UnitId(_nextItem++), Class = ItemId.SmallCharm, Location = ItemLocation.Inventory, Position = new Point(n % 10, n / 10),
+    })]);
+
+    /// <summary>Empties the bag.</summary>
+    public void EmptyBag() => SetItems([.. Items.Where(i => i.Location != ItemLocation.Inventory)]);
+
     /// <summary>Where what the quests remember is kept; null: nowhere.</summary>
     public Automation.Persistence.DataFolder? Folder { get; set; }
 

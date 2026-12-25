@@ -49,6 +49,21 @@ public sealed class QuestRewardsTests
         Assert.Equal(["Malah gave nothing."], log.Lines);
     }
 
+    // (Anya's rare gift fell beside a full bag and was left lying, for three characters; run4116 21:56:54, 25 December 2026.)
+    [Theory]
+    [InlineData(MonsterId.Drehya, "2x4", "Drehya")]
+    [InlineData(MonsterId.QualKehk, "3x1", "QualKehk")]
+    public async Task A_full_bag_is_sold_and_stashed_before_the_giver_is_talked_to(MonsterId giver, string size, string name)
+    {
+        var (bot, services, _) = World();
+        bot.FillBag();
+        bot.OnVisit = bot.EmptyBag;
+
+        await services.Rewards.TalkAsync(giver);
+
+        Assert.Equal([$"MakeRoom {size}", "Visit selling", $"MakeRoom {size}", $"TalkTo {name} 5"], bot.Calls);
+    }
+
     [Fact]
     public async Task An_item_that_falls_to_the_ground_all_the_same_is_picked_up()
     {
