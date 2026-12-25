@@ -314,18 +314,18 @@ public sealed class TrapsinProfileTests
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
         };
         // Strength past what any gear asks where only the plan's own targets are read.
-        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, With(2, 160, energy: 25)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(4, 160)));
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(11, 20)));
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(22, 30)));
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(26, 45)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(30, 160)));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, With(2, 160, energy: 25), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(4, 160), default));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(11, 20), default));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(22, 30), default));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(26, 45), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(30, 160), default));
 
         // After it: Energy to 35 again first (their sentries' mana), then Strength, then Vitality.
         var after = CharacterBuild.From(Assassin.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Energy, bot.Points.NextStat(after, With(24, 30, energy: 25)));
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(38, 30)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(38, 160)));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(after, With(24, 30, energy: 25), default));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(38, 30), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(38, 160), default));
     }
 
     // ---- Fakes ----

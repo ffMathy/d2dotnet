@@ -228,19 +228,19 @@ public sealed class WarCryBarbProfileTests
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
         };
         // Strength past what any gear asks (the cap) where only the plan's own targets are read.
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(7, 160, 20)));
-        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(before, With(8, 160, 20)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(10, 160, 35)));
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(11, 30, 35)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(14, 160, 35)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(7, 160, 20), default));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(before, With(8, 160, 20), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(10, 160, 35), default));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(11, 30, 35), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(14, 160, 35), default));
 
         var after = CharacterBuild.From(Barb.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(31, 30, 20)));
-        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(31, 160, 20)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(33, 160, 60)));
-        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(34, 160, 60)));
-        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(38, 160, 65)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(40, 160, 70)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(31, 30, 20), default));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(31, 160, 20), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(33, 160, 60), default));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(34, 160, 60), default));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(38, 160, 65), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(40, 160, 70), default));
     }
 
     // ---- The gear ----

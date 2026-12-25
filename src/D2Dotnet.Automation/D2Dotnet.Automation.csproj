@@ -16,6 +16,7 @@
   <ItemGroup>
     <!-- A test-only grant: its tests hold the outfit search against every combination tried. -->
     <InternalsVisibleTo Include="D2Dotnet.Automation.Tests" />
+    <InternalsVisibleTo Include="D2Dotnet.Automation.Windows.Tests" />
   </ItemGroup>
 
   <ItemGroup>

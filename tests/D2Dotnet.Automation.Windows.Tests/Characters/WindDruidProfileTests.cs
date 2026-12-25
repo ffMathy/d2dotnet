@@ -331,16 +331,16 @@ public sealed class WindDruidProfileTests
                 new Stat(StatId.Vitality, 25), new Stat(StatId.Energy, 20)]),
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
         };
-        // Strength past what any gear asks where only the plan's own targets are read.
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(11, 160)));
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(12, 15)));
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(22, 30)));
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(26, 45)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(30, 160)));
+        // The plan alone, no outfit waiting for points; Strength past what any worn gear asks where only the plan's own targets are read.
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(11, 160), default));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(12, 15), default));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(22, 30), default));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(26, 45), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(30, 160), default));
 
         var after = CharacterBuild.From(Druid.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(38, 30)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(38, 160)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(38, 30), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(38, 160), default));
     }
 
     // ---- Fakes ----

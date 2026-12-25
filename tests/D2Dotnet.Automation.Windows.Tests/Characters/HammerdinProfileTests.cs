@@ -296,10 +296,10 @@ public sealed class HammerdinProfileTests
             BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 160), new Stat(StatId.Energy, energy), new Stat(StatId.Vitality, 25)]),
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 160)]),
         };
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, At(11, 15)));
-        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, At(12, 15)));
-        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, At(13, 24)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, At(14, 25)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, At(11, 15), default));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, At(12, 15), default));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, At(13, 24), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, At(14, 25), default));
 
         var after = CharacterBuild.From(Hammerdin.Plan!.AfterRespec!);
         var respecced = At(19, 15) with

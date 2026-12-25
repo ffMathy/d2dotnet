@@ -363,16 +363,16 @@ public sealed class BoneNecroProfileTests
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
         };
         // Strength past what any gear asks (the cap), so only the plan's own targets are read.
-        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, With(2, 160, 25)));
-        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, With(3, 160, 34)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(4, 160, 35)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(16, 160, 35)));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, With(2, 160, 25), default));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, With(3, 160, 34), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(4, 160, 35), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(16, 160, 35), default));
         // The bursts: to 25 from 12, to 47 from 17.
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(12, 20, 35)));
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(17, 40, 35)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(12, 20, 35), default));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(17, 40, 35), default));
 
         var after = CharacterBuild.From(Necro.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(26, 160, 35)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(26, 160, 35), default));
     }
 
     // ---- The gear ----

@@ -324,17 +324,17 @@ public sealed class AbyssWarlockProfileTests
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, dexterity)]),
         };
         // Strength past what any gear asks where only the plan's own targets are read.
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(2, 160, 20)));
-        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(before, With(6, 160, 20)));
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(7, 15, 25)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(9, 160, 25)));
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(19, 25, 25)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(23, 160, 25)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(2, 160, 20), default));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(before, With(6, 160, 20), default));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(7, 15, 25), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(9, 160, 25), default));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(19, 25, 25), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(23, 160, 25), default));
 
         var after = CharacterBuild.From(Warlock.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(40, 15, 20)));
-        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(40, 160, 20)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(40, 160, 160)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(40, 15, 20), default));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(40, 160, 20), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(40, 160, 160), default));
     }
 
     // ---- Fakes ----

@@ -132,7 +132,8 @@ public sealed partial class PointSpender : IPointSpender
         return ((player.BaseStats.GetValue(StatId.Strength) ?? 0) + waiting.Strength, (player.BaseStats.GetValue(StatId.Dexterity) ?? 0) + waiting.Dexterity);
     }
 
-    private StatId NextStat(CharacterBuild build, MainPlayer player, (int Strength, int Dexterity) gear)
+    // (The build's own plan, with the points a waiting outfit asks for given: none of them, the plan alone.)
+    internal StatId NextStat(CharacterBuild build, MainPlayer player, (int Strength, int Dexterity) gear)
     {
         if ((player.BaseStats.GetValue(StatId.Strength) ?? 0) < gear.Strength)
             return StatId.Strength;

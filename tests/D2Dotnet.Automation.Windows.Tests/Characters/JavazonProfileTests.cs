@@ -380,18 +380,18 @@ public sealed class JavazonProfileTests
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
         };
         // Strength past what any gear asks where only the plan's own targets are read.
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(11, 160, 25)));
-        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(before, With(12, 160, 25)));
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(12, 20, 28)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(13, 160, 28)));
-        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, With(14, 160, 28)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(17, 160, 28, energy: 30)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(11, 160, 25), default));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(before, With(12, 160, 25), default));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(12, 20, 28), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(13, 160, 28), default));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, With(14, 160, 28), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(17, 160, 28, energy: 30), default));
 
         var after = CharacterBuild.From(Zon.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(38, 30, 25)));
-        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(38, 160, 25)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(38, 160, 110)));
-        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(44, 160, 110)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(38, 30, 25), default));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(38, 160, 25), default));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(38, 160, 110), default));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(44, 160, 110), default));
     }
 
     private sealed class NoTactic : IFightTactic
