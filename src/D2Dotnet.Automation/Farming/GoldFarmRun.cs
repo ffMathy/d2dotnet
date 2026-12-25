@@ -321,6 +321,10 @@ public sealed partial class GoldFarmRun : IFundsActivity
         return KeepsGame?.Invoke() == true && Hunt is { } hunt && spots.FirstOrDefault(s => Full(s, hunt.IsEmpty)) is { } full ? full : spots[0];
     }
 
+    /// <summary>The spots besides the <paramref name="easy"/> ones whose monsters are of the character's <paramref name="level"/> at the most, the easiest first.</summary>
+    internal static IEnumerable<AreaId[]> Harder(IEnumerable<AreaId[]> spots, IReadOnlyCollection<AreaId[]> easy, Func<AreaId, int> monsterLevel, int level) =>
+        spots.Except(easy).Where(s => s.All(a => monsterLevel(a) <= level)).OrderBy(s => s.Max(monsterLevel)).ToList();
+
     /// <summary>Whether a level of <paramref name="spot"/> is not emptied in this game yet.</summary>
     internal static bool Full(AreaId[] spot, Func<AreaId, bool> isEmpty) => spot.Any(a => !isEmpty(a));
 
@@ -336,7 +340,13 @@ public sealed partial class GoldFarmRun : IFundsActivity
             spots = _options.Spots[_roles.Act.Act.Difficulty].OrderBy(s => MonsterLevel(s[0])).ToList();
         var easy = spots.Where(s => _options.IsEasy(_roles.Act.Act.Difficulty, MonsterLevel(s[0]), level) && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds)
             .OrderBy(Pays).Reverse().ToList();
-        return easy.Count > 0 ? easy : [spots[0]];
+        if (easy.Count == 0)
+            easy = [spots[0]];
+        // (While this game is worth keeping, the harder ones after them, the easiest first, up to the character's own level: at level 49 only the Mausoleum and the Crypt
+        // were easy, and with both emptied a new game shut Diablo's seals; run4046 01:00:00, 25 December 2026.)
+        if (KeepsGame?.Invoke() == true)
+            easy.AddRange(Harder(spots, easy, MonsterLevel, level));
+        return easy;
     }
 
     // The round before judged once its loot is sold (the town visit before this round): one cut short that earned nothing

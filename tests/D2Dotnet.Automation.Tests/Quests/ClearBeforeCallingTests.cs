@@ -49,6 +49,15 @@ public sealed class ClearBeforeCallingTests
     [InlineData("Seal", "Seal")]
     public void The_place_monsters_are_led_off_is_named_as_after_the(string what, string said) => Assert.Equal(said, D2Dotnet.Automation.Combat.LeadOff.Place(what));
 
+    // (Only the Mausoleum was easy enough at level 49, and Diablo's seals were shut for it: run4046 01:00:00, 25 December 2026.)
+    [Fact]
+    public void While_the_game_is_kept_harder_spots_up_to_their_level_are_farmed_the_easiest_first()
+    {
+        AreaId[] mausoleum = [AreaId.Mausoleum], pit = [AreaId.PitLevel1], jail = [AreaId.JailLevel1], tombs = [AreaId.TalRashasTomb1];
+        int Level(AreaId a) => a switch { AreaId.Mausoleum => 37, AreaId.PitLevel1 => 39, AreaId.JailLevel1 => 41, _ => 50 };
+        Assert.Equal([pit, jail], D2Dotnet.Automation.Farming.GoldFarmRun.Harder([tombs, jail, mausoleum, pit], [mausoleum], Level, 49));
+    }
+
     [Fact]
     public void WhatTheObjectCallsItselfIsNotCleared()
     {
