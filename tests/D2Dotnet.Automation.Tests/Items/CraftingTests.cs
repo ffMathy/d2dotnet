@@ -198,6 +198,7 @@ public sealed class CraftingTests
         var one = Planned(1, [Of("gpg", 41)], cuirass, breast);
         var plan = one.Planner.Plans.Single(p => p.Recipe.Name == "Safety Body");
         Assert.Equal("a magic Great Hauberk or Cuirass", plan.BaseWords);
+        Assert.Equal(["a Caster Belt", "an Amulet", "Blood Gloves"], new[] { "Caster Belt", "Amulet", "Blood Gloves" }.Select(CraftPlan.One));
         Assert.Null(one.Planner.For(breast, one.Items));
         // The only rune and gem wait for the Great Hauberk, which is still looked for; the Cuirass is kept.
         Assert.Equal("Safety Body", one.Planner.For(cuirass, one.Items)?.Recipe.Name);

@@ -22,11 +22,17 @@ public sealed record CraftPlan(CraftRecipe Recipe, IReadOnlyList<ItemInfo> Kinds
     // What one craft in each of the kinds adds on average.
     internal IReadOnlyList<double> KindsAdd { get; init; } = [Chance * Gain];
 
-    /// <summary>The bases worth making it in, the best first: "a magic Great Hauberk or Cuirass".</summary>
-    public string BaseWords => $"a magic {string.Join(" or ", Kinds.Take(3).Select(k => k.Name?.Trim()))}";
+    // "a Caster Belt", "an Amulet", "Blood Gloves": gloves and boots come in pairs. (The panel's "Crafting a Blood Gloves", 26 December 2026.)
+    internal static string One(string name) =>
+        IsPair(name) ? name : $"{(name is ['A' or 'E' or 'I' or 'O' or 'U', ..] ? "an" : "a")} {name}";
 
-    /// <summary>The craft as a player would say it: "a Caster Amulet for them".</summary>
-    public string Words => $"{(Recipe.Name is ['A' or 'E' or 'I' or 'O' or 'U', ..] ? "an" : "a")} {Recipe.Name} for {(ForMercenary ? "the mercenary" : "them")}";
+    private static bool IsPair(string name) => name.EndsWith('s') && !name.EndsWith("ss", StringComparison.Ordinal);
+
+    /// <summary>The bases worth making it in, the best first: "a magic Great Hauberk or Cuirass", "magic Heavy Gloves".</summary>
+    public string BaseWords => $"{(Kinds is [{ Name: { } first }, ..] && IsPair(first.Trim()) ? "" : "a ")}magic {string.Join(" or ", Kinds.Take(3).Select(k => k.Name?.Trim()))}";
+
+    /// <summary>The craft as a player would say it: "a Caster Amulet for them", "Blood Gloves for them".</summary>
+    public string Words => $"{One(Recipe.Name)} for {(ForMercenary ? "the mercenary" : "them")}";
 
     /// <inheritdoc/>
     public override string ToString() => $"{Words} (better in {Chance:P0} of them, then by {Gain:F0})";
