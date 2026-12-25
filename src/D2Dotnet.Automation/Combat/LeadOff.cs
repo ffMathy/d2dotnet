@@ -37,8 +37,9 @@ public sealed class LeadOff
     // The hops out and back at the most, and where the way back is over.
     private const int MostOut = 5, MostBack = 5, There = 6;
 
-    // A cap on the wait for them at each stop: those that have not come by then do not follow.
-    private static readonly TimeSpan Follow = TimeSpan.FromSeconds(2.5);
+    // A cap on the wait for them at each stop, over once none of them has gone a step for this long: those do not follow. (A hop leaves them some 35 behind, 3 s of a Doom
+    // Knight's run to within Comes: at 2.5 s they were given up on the way, 4 of 4 still at the seal; run4046 00:59:37, 25 December 2026.)
+    private static readonly TimeSpan Follow = TimeSpan.FromSeconds(6), Stands = TimeSpan.FromSeconds(0.8);
 
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
@@ -108,14 +109,27 @@ public sealed class LeadOff
         var those = _monsters.Enemies(spot, ThreatTracker.OncomingRange).Select(m => m.Id).ToHashSet();
         var before = those.Count;
         int Come() => _monsters.Enemies(_player.Player().Position, Comes).Count(m => those.Contains(m.Id));
+        // (The game's monster modes: 2 walking, 15 running.)
+        List<Monster> OnTheirWay() => [.. _monsters.Enemies(_player.Player().Position, 100).Where(m => those.Contains(m.Id) && m.Mode is 2 or 15)];
+        var stoodSince = _clock.Time.GetTimestamp();
+        bool NoneComes()
+        {
+            if (OnTheirWay().Count > 0)
+                stoodSince = _clock.Time.GetTimestamp();
+            return _clock.Time.GetElapsedTime(stoodSince) >= Stands;
+        }
         if (before < atLeast || !_movement.Can(MobilityKind.Blink, new MoveContext(me, Fleeing: true)))
             return false;
         var (started, hops, outs, farthest) = (_clock.Time.GetTimestamp(), 0, 0, 0.0);
         await Steps.MarkAsync($"leading {before} monsters away from the {what}", cancellationToken).ConfigureAwait(false);
         while (hops < MostOut)
         {
-            var come = await _clock.UntilAsync(() => Come() >= Math.Max(1, before / 3), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false) || Come() > 0;
+            stoodSince = _clock.Time.GetTimestamp();
+            await _clock.UntilAsync(() => Come() >= Math.Max(1, before / 3) || NoneComes(), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
+            var come = Come() > 0;
             me = _player.Player();
+            if (!come)
+                CombatLog.Line(_logger, $"None of the {before} about the {what} comes after {hops} hops: the nearest {_monsters.Enemies(me.Position, 100).Where(m => those.Contains(m.Id)).Select(m => m.Position.DistanceTo(me.Position)).DefaultIfEmpty(100).Min():0} off, {OnTheirWay().Count} on their way.");
             // None comes: from far off they have not seen the character yet, so once nearer, in sight of them; else they stay where they are.
             if (!come)
             {
