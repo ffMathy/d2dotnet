@@ -652,6 +652,10 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(dry with { Belt = BeltOf(Row(0), Row(1)), Carried = [CarriedOf(PotionType.Rejuvenation)] }).Action);
         // The two kept for their life stay.
         Assert.NotEqual(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(dry with { Belt = BeltOf(Row(0), Row(1)) }).Action);
+        // One just drunk: not to town in the moment before the next (run4114 20:58:22); dry again after it, the next.
+        var four = dry with { Belt = BeltOf(Row(0), Row(1), Row(2), Row(3)) };
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(four with { Timers = four.Timers with { LastRejuvenation = Now.AddSeconds(-0.5) } }));
+        Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(four with { Timers = four.Timers with { LastRejuvenation = Now.AddSeconds(-2) } }).Action);
     }
 
     [Fact]

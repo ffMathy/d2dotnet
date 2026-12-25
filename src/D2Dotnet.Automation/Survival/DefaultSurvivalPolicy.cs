@@ -459,8 +459,15 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             return SurvivalDecision.Continue;
         // No mana potion left at all: a caster cannot fight, so a rejuvenation (it fills mana too), of those beyond the ones kept
         // for their life. (In the City of the Damned two went so in nine seconds at 97% and 100% life, the only two the character had.)
-        if (c.Now - c.Timers.LastRejuvenation > TimeSpan.FromSeconds(3) && RejuvenationsHeld(c) > KeptForOwnLife && RejuvenationFor(c, life, 0) is { } both)
-            return new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no mana potion left") { BeltPotion = both, Emergency = true, Need = PotionType.Mana };
+        // (The last one not shown yet: the next is a moment off, nothing to leave for. Osmund, 2 s after one, went to town for mana with four
+        // rejuvenations on them, and drank the next a second later, the portal already asked for; run4114 20:58:20-23, 25 December 2026.)
+        if (RejuvenationsHeld(c) > KeptForOwnLife && RejuvenationFor(c, life, 0) is { } both)
+        {
+            return c.Now - c.Timers.LastRejuvenation < _options.RejuvenationShows
+                ? SurvivalDecision.Continue
+                : new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no mana potion left") { BeltPotion = both, Emergency = true, Need = PotionType.Mana };
+        }
+
         // Some in the bag: the belt is filled from it (BeltRunsDry in a fight, the upkeep on the way), nothing to wait or leave for.
         if (Items.BeltNeeds.RefillsFrom(c.Belt, c.Carried, PotionType.Mana))
             return SurvivalDecision.Continue;
