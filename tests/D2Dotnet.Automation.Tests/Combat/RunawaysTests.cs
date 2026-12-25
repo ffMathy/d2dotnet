@@ -27,7 +27,7 @@ public sealed partial class FightEngineTests
         f.Roles.Character = f.Roles.Character with { Class = who };
         var motion = new MonsterMotionTracker(f.Clock.Time);
         var away = new Runaways(f.Reader, f.Clock.Time);
-        return new Chase(f, motion, away, new TargetBlacklist(f.Clock) { RanOff = away.Away, GoneAfter = away.GoneAfter }, new LetThemRun(away, motion, CharacterProfileProvider.Default));
+        return new Chase(f, motion, away, new TargetBlacklist(f.Clock) { RanOff = away.Away, Beside = away.Beside, GoneAfter = away.GoneAfter }, new LetThemRun(away, motion, CharacterProfileProvider.Default));
     }
 
     [Theory]
@@ -51,6 +51,37 @@ public sealed partial class FightEngineTests
         chase.F.Roles.Character = chase.F.Roles.Character with { Position = new Point(112, 100) };
         chase.F.Clock.Fake.Advance(TimeSpan.FromSeconds(0.2));
         Assert.False(chase.List.GivenUp(foe.Id));
+    }
+
+    // (Baal's Council beside a Druid whose Tornado reaches 7, five seconds and not a cast: run4091 13:06:45-13:06:50, 25 December 2026.)
+    [Theory]
+    [InlineData(7)] // ran out of a Tornado's reach
+    [InlineData(3)] // went round a pillar: half of it
+    public async Task One_that_ran_from_a_short_reach_is_back_when_it_stands_beside_the_character(int reach)
+    {
+        var chase = Chasing(CharacterClass.Druid);
+        var foe = Foe(1, new Point(112, 100));
+        chase.Away.RanOff(foe.Id, reach);
+        await chase.At(foe);
+        Assert.True(chase.List.GivenUp(foe.Id));
+        await chase.At(foe with { Position = new Point(105, 100) });
+        Assert.False(chase.List.GivenUp(foe.Id));
+    }
+
+    [Fact]
+    public async Task One_given_up_for_want_of_a_shot_is_fought_when_it_comes_up_to_the_character()
+    {
+        var chase = Chasing(CharacterClass.Druid);
+        var (foe, unhurt) = (Foe(1, new Point(112, 100)), Foe(2, new Point(103, 100)));
+        chase.List.GiveUpWithoutShot(foe.Id, TimeSpan.FromMinutes(1));
+        chase.List.GiveUp(unhurt.Id, TimeSpan.FromMinutes(1));
+        await chase.At(foe);
+        Assert.True(chase.List.GivenUp(foe.Id));
+        await chase.At(foe with { Position = new Point(103, 100) });
+        Assert.False(chase.List.GivenUp(foe.Id));
+        // One their casts did nothing to stays given up, wherever it stands.
+        await chase.At(unhurt);
+        Assert.True(chase.List.GivenUp(unhurt.Id));
     }
 
     [Fact]

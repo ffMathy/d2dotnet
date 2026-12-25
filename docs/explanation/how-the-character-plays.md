@@ -164,6 +164,8 @@ when the monsters are no danger to the character.
   weapon's reach, when it is nearer than the one they were walking to. One who raises the dead, lays curses, heals the others or spreads an
   aura is never left for one that matters less: Radament is not left for the Burning Dead they raise. What only stands there (a barricade, a
   siege's door) is fought after everything that can hurt them.
+- **What stands beside the character is fought**: a monster that ran out of their reach, or that no shot got to, is left alone for a while and
+  not run after, but once it comes within five steps the character takes it on again.
 - **A fight nearly won is finished**: each fight has a time it is given up after, but when the monster's life, at the
   pace it has fallen, would be gone within four seconds more, the character stays on it. One that is well on its way down when
   the time is out is taken up again at the next look round; only one the fight got nowhere with is left alone for a minute.

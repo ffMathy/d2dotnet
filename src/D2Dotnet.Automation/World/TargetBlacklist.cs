@@ -15,6 +15,9 @@ public sealed class TargetBlacklist
     // Monsters given up on, left alone until the time: picked again at once, they eat the same 30 seconds again.
     private readonly Dictionary<UnitId, DateTime> _givenUp = [];
 
+    // Those of them given up on for want of a shot: had again once they stand beside the character.
+    private readonly HashSet<UnitId> _noShot = [];
+
     // Kinds of monster given up on unhurt three times in an area, none of them killed there since (Tal Rasha's black locusts, young rock worms: no shot at
     // them, 5 to 14 s stood at each while the next one was picked): left alone there for the rest of the game.
     private readonly Dictionary<(AreaId, MonsterId), int> _unhurtGiveUps = [];
@@ -40,6 +43,7 @@ public sealed class TargetBlacklist
     public void ForgetGame()
     {
         _givenUp.Clear();
+        _noShot.Clear();
         _unhurtGiveUps.Clear();
         _killed.Clear();
         _superUniquesKilled.Clear();
@@ -57,8 +61,11 @@ public sealed class TargetBlacklist
     /// <summary>True for one their shots go through where it is, hidden under the water or the ground (null: none is known of).</summary>
     public Func<UnitId, bool>? Hidden { get; init; }
 
+    /// <summary>True for one that stands beside the character now (null: not known, and a time given up for want of a shot runs out).</summary>
+    public Func<UnitId, bool>? Beside { get; init; }
+
     /// <summary>True while the monster is given up on, away out of their reach, or hidden.</summary>
-    public bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && Now() < until || RanOff?.Invoke(id) == true || Hidden?.Invoke(id) == true;
+    public bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && Now() < until && !(_noShot.Contains(id) && Beside?.Invoke(id) == true) || RanOff?.Invoke(id) == true || Hidden?.Invoke(id) == true;
 
     /// <summary>True for a plain monster whose kind was given up on unhurt three times in their area.</summary>
     public bool Hopeless(MainPlayer player, Monster monster)
@@ -70,7 +77,20 @@ public sealed class TargetBlacklist
     }
 
     /// <summary>Gives up on the monster for <paramref name="time"/> (the fight's minute).</summary>
-    public void GiveUp(UnitId id, TimeSpan time) => _givenUp[id] = Now().Add(time);
+    public void GiveUp(UnitId id, TimeSpan time)
+    {
+        _givenUp[id] = Now().Add(time);
+        _noShot.Remove(id);
+    }
+
+    /// <summary>Gives up on the monster for want of a shot at it: for <paramref name="time"/>, or until it stands beside the character.</summary>
+    /// <param name="id">The monster.</param>
+    /// <param name="time">How long at the most.</param>
+    public void GiveUpWithoutShot(UnitId id, TimeSpan time)
+    {
+        GiveUp(id, time);
+        _noShot.Add(id);
+    }
 
     /// <summary>The monster is no longer given up on: the character goes to it from another side.</summary>
     // (One that ran off too: a Fallen of the Den of Evil in plain sight at 15 or so, passed by with full mana as "away", the Den not
@@ -78,6 +98,7 @@ public sealed class TargetBlacklist
     public void TakeUpAgain(UnitId id)
     {
         _givenUp.Remove(id);
+        _noShot.Remove(id);
         GoneAfter?.Invoke(id);
     }
 

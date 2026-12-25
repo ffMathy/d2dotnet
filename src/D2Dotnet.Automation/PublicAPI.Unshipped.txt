@@ -761,3 +761,7 @@ D2Dotnet.Automation.Combat.FightBuffs.EachShotCounts.init -> void
 D2Dotnet.Automation.World.MonsterQueries.BlastRunsUp(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Combat.ProfileSummons.Grid.get -> System.Func<D2Dotnet.Maps.MapGrid!>?
 D2Dotnet.Automation.Combat.ProfileSummons.Grid.init -> void
+D2Dotnet.Automation.Combat.Runaways.Beside(D2Dotnet.Game.UnitId id) -> bool
+D2Dotnet.Automation.World.TargetBlacklist.Beside.get -> System.Func<D2Dotnet.Game.UnitId, bool>?
+D2Dotnet.Automation.World.TargetBlacklist.Beside.init -> void
+D2Dotnet.Automation.World.TargetBlacklist.GiveUpWithoutShot(D2Dotnet.Game.UnitId id, System.TimeSpan time) -> void

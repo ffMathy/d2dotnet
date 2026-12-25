@@ -224,7 +224,12 @@ public sealed class FightEngine : IMonsterFight
             // (Stage 34: the monsters given up on are the library's TargetBlacklist.)
             // (One that raises the others, not shot at: a few seconds only, the character may reach it from the next place.)
             var unreached = session.Attacks == 0 && first is not null && _monsters.IsSummoner(first);
-            _blacklist.GiveUp(id, unreached ? TimeSpan.FromSeconds(5) : TimeSpan.FromMinutes(1));
+            var time = unreached ? TimeSpan.FromSeconds(5) : TimeSpan.FromMinutes(1);
+            // (No shot is a matter of where both stand: one that then comes up to the character is fought.)
+            if (outcome == "no shot")
+                _blacklist.GiveUpWithoutShot(id, time);
+            else
+                _blacklist.GiveUp(id, time);
             _screenshots.ScreenshotLater($"gave up on {name}");
             // (Only after shots that did nothing: no shot at all, a wall between, says nothing of what hurts it. Run 2793: Oblivion
             // Knights and Storm Casters left alone in the Chaos Sanctuary after three times "round the wall", and the clearing
