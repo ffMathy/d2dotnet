@@ -250,6 +250,29 @@ public sealed class ResurrectionTests : IDisposable
         Assert.True(town.Service.WorthBringingBack(60_000));
     }
 
+    // (Osmund's trip from Kurast to Greiz for the same list, a restart after the one before: run4112 19:16:41, 25 December 2026.)
+    [Fact]
+    public async Task A_hire_list_without_the_kind_wanted_is_kept_in_mind_over_a_restart()
+    {
+        Fortress Started()
+        {
+            var town = new Fortress(AreaId.KurastDocks, MonsterId.Asheara, resurrectRow: 1, _folder) { MercenaryLevel = 55 };
+            town.Service.State.RightMercenaryKind = false;
+            return town;
+        }
+
+        var first = Started();
+        await first.HireAsync();
+        Assert.Contains(AreaId.LutGholein, first.Travels);
+        first.Service.NoneOfTheKindUntil = first.Clock.Time.GetUtcNow().UtcDateTime.AddHours(3);
+        var again = Started();
+        await again.HireAsync();
+        Assert.Empty(again.Travels);
+        again.Clock.Fake.Advance(TimeSpan.FromHours(4));
+        await again.HireAsync();
+        Assert.Contains(AreaId.LutGholein, again.Travels);
+    }
+
     /// <summary>A town whose reviver's menu has its Resurrect row at a given place, worked by the keys.</summary>
     private sealed class Fortress : IGameInput, INpcDialogOpener, IObjectUse, ITraveler, IActMap
     {

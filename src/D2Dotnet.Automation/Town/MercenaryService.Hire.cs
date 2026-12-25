@@ -125,7 +125,7 @@ public sealed partial class MercenaryService
         // run3763-3765, 21 December 2026. The guides' Act 2 mercenary for a bow or javelin Amazon: Icy Veins' Bowazon,
         // Blessed Aim or Might; maxroll.gg's Amazon levelling guide.)
         var wrongKind = geared && HirelingOf(kind) is not null;
-        var swap = hired && KnownKind() == false && (!geared || otherAct || wrongKind) && State.NextHireEntry < 4 && UtcNow >= _noneOfTheKindUntil && total >= SwapGold() && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
+        var swap = hired && KnownKind() == false && (!geared || otherAct || wrongKind) && State.NextHireEntry < 4 && UtcNow >= NoneOfTheKindUntil && total >= SwapGold() && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
         // (One far below the character is swapped too, in whatever town has a hireling before their plan's act is reached: Aldren's Rogue,
         // the reward of Blood Raven's quest, was level 2 with 26 life in Jail Level 3, dead within a minute of each of a dozen
         // resurrections, with 7,800 gold there; run3948 20:05:52, 23 December 2026. A new one comes near the character's level.)
@@ -292,7 +292,7 @@ public sealed partial class MercenaryService
                     entry = at;
                 else if (swap)
                 {
-                    _noneOfTheKindUntil = UtcNow + AnotherListAfter;
+                    NoneOfTheKindUntil = UtcNow + AnotherListAfter;
                     return mercenaryWantsGold;
                 }
 

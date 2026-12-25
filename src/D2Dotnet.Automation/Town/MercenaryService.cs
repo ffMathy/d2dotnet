@@ -655,10 +655,26 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // The texts of the hirer's list; a test's own.
     internal Func<IReadOnlyList<(string Path, string Text)>> HireListTexts { get => field ?? (() => _reader.ReadPanelTexts(HirePanel)); init; }
 
-    // A list without the kind wanted is not opened again for a while: the hirer has others in the next game, or when the character has grown.
-    private static readonly TimeSpan AnotherListAfter = TimeSpan.FromMinutes(20);
+    // A list without the kind wanted is not opened again for hours: a new game brings no new one. (Greiz had the same six for Osmund at five
+    // visits in four games over 46 minutes, levels 35 to 40, the mercenary's gear taken off and put on again each time, half a minute and
+    // once a trip from Kurast; run4109 18:31:03 to run4112 19:17:09, 25 December 2026. What does change it is in no table.)
+    private static readonly TimeSpan AnotherListAfter = TimeSpan.FromHours(3);
 
     private DateTime _noneOfTheKindUntil = DateTime.MinValue;
+
+    // Kept over restarts of the bot, as their kind is.
+    internal DateTime NoneOfTheKindUntil
+    {
+        get => Store?.Get<long?>(NoneKey()) is { } ticks ? new DateTime(ticks, DateTimeKind.Utc) : _noneOfTheKindUntil;
+        set
+        {
+            _noneOfTheKindUntil = value;
+            Store?.Set<long?>(NoneKey(), value.Ticks);
+        }
+    }
+
+    private Persistence.StoreKey NoneKey() =>
+        Persistence.StoreKey.ForCharacterDifficulty("mercenary-none-of-the-kind-until", _roles.Player.Player().Name, _roles.Act.Act.Difficulty);
 
     // A town by name, as a player says it ("Lut Gholein", "the Rogue Encampment"). (Stage 46.)
     private static string TownWords(AreaId town) => town switch
