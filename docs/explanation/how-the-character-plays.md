@@ -147,7 +147,8 @@ when the monsters are no danger to the character.
   wherever the way by leaps is shorter than the walk.
 - **Each skill's own reach**: "in range" is as far as the skill the character would cast flies, from the game's own tables (how fast
   its missile goes and for how long), never further than their build casts: a Frozen Orb's orb bursts some 14 steps out, so
-  the character comes that close to cast it, while a Fire Ball or a Meteor reaches across the screen. The character walks closer for their best
+  the character comes that close to cast it, while a Fire Ball or a Meteor reaches across the screen. A Druid's Tornado wanders as it
+  flies, so it is cast from within eight steps, at a boss too. The character walks closer for their best
   skill only when none of their others reaches from where the character stands: with a boss coming at their 20 steps away the character throws Fire
   Balls, not a walk to them for a Frozen Orb, as long as what reaches does at least half as much to them.
 - **A pack that comes is let come**: with two or more running at a character who fights from range, the character stands and lets them

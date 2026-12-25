@@ -432,7 +432,7 @@ public sealed partial class FightEngineTests
 
     // (Izual at arm's length for 103 s, run3869, 22 December 2026: their build's reach was too short for the rule.)
     [Fact]
-    public async Task A_Druid_who_casts_Fissure_or_Tornado_steps_back_from_a_boss_too()
+    public async Task A_Druid_who_casts_Fissure_steps_back_from_a_boss_too_and_one_with_Tornado_stays()
     {
         foreach (var phase in D2Dotnet.Automation.Characters.Profiles.WindDruid.Phases)
         {
@@ -440,7 +440,16 @@ public sealed partial class FightEngineTests
             var boss = Foe(1, new Point(102, 100), type: MonsterType.SuperUnique);
             f.World.Monsters.Add(boss);
             var context = f.Context(boss, reach: phase.Style.CastRange);
-            Assert.Equal(TacticResult.Handled, await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines).TryAsync(context));
+            var result = await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines).TryAsync(context);
+            // (A whirlwind wanders: from as far as a boss is kept off, none hits.)
+            if (phase.When == SkillId.Tornado)
+            {
+                Assert.Equal(TacticResult.Pass, result);
+                Assert.Empty(f.Movement.Moves);
+                continue;
+            }
+
+            Assert.Equal(TacticResult.Handled, result);
             Assert.InRange(Assert.Single(f.Movement.Moves).To.DistanceTo(boss.Position), 11, phase.Style.CastRange);
         }
     }

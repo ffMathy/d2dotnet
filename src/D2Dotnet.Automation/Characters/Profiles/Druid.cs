@@ -49,9 +49,11 @@ public static partial class Profiles
             // arm's length of Izual, 1757 life lost (run3869 19:34:04-19:35:46, 22 December 2026).
             new CombatPhase(SkillId.Fissure, new CombatStyle(CombatKind.Ranged, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.Fissure, SkillId.Firestorm, SkillId.MoltenBoulder]) { Reserve = [SkillId.ArcticBlast] }),
-            // From the respec (Tornado, 38): the whirlwinds that go on through every monster (75 frames at 8, 28 far; cast from
-            // where Fissure was).
-            new CombatPhase(SkillId.Tornado, new CombatStyle(CombatKind.Ranged, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true),
+            // From the respec (Tornado, 38): the whirlwinds that go on through every monster. They wander as they fly (75 frames at 8, 28 far),
+            // so they are cast from close by, as the guides say (Icy Veins' Wind Druid: "get close"; point-blank on elites): from 11 to 14 away
+            // 9 casts took 3% of a life in all and a standing Spear Cat lived through 12 of them, from 8 away 7 casts took 108%
+            // (run4079 10:02:49-10:03:02, 25 December 2026: driven out of the Halls of the Dead so).
+            new CombatPhase(SkillId.Tornado, new CombatStyle(CombatKind.Ranged, CastRange: 8, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.Tornado])),
         ],
         // Cyclone Armor (it soaks fire, cold and lightning damage) from their first point in it, after the respec.

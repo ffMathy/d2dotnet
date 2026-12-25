@@ -37,6 +37,10 @@ public sealed class FightBuffs : IAttackTactics
     private readonly ILogger _logger;
     private readonly Dictionary<SkillId, DateTimeOffset> _notBefore = [];
 
+    // When each buff was last seen up after its last cast, for the log alone: one cast again and again may be soaked up at once, or never
+    // have come up, its cast broken off by a blow. (Cyclone Armor beside Duriel, every 2 to 3 s: run4079 09:56:58-09:57:06.)
+    private readonly Dictionary<SkillId, DateTimeOffset> _seenUp = [];
+
     /// <summary>Casts the fight buffs of their profile through <paramref name="cast"/>.</summary>
     /// <param name="mana">Whether the character has a skill's mana.</param>
     /// <param name="cast">The cast on themselves.</param>
@@ -83,18 +87,24 @@ public sealed class FightBuffs : IAttackTactics
     public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
+        var profile = _profiles.For(player);
         var now = _time.GetUtcNow();
-        if (Due(_profiles.For(player), player, s => (!_notBefore.TryGetValue(s, out var at) || now >= at)
+        foreach (var skill in _notBefore.Keys)
+            if (profile.FightBuffs.Concat(profile.Buffs).Any(b => b.Skill == skill && b.IsUpOn(player)))
+                _seenUp[skill] = now;
+        if (Due(profile, player, s => (!_notBefore.TryGetValue(s, out var at) || now >= at)
                                                     && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } buff)
             return false;
         var name = SkillWords.Of(buff.Skill);
+        var last = _notBefore.TryGetValue(buff.Skill, out var retry) ? now - (retry - RetryAfter) : (TimeSpan?)null;
+        var held = _seenUp.Remove(buff.Skill, out var seen) ? $"seen up until {(now - seen).TotalSeconds:F1} s ago" : "never seen up";
         _notBefore[buff.Skill] = now + RetryAfter;
         var cast = false;
         await Steps.StepAsync($"putting on {name}", async ct => cast = await _cast.AtSelfAsync(player, buff.Skill, "FightBuffs.BeforeAttack", ct).ConfigureAwait(false),
             $"{name} is not round them, and the fight is on", cancellationToken).ConfigureAwait(false);
         if (!cast)
             return false;
-        CombatLog.Line(_logger, $"{name} cast as the fight is on.");
+        CombatLog.Line(_logger, $"{name} cast as the fight is on{(last is { } ago && ago < RetryAfter * 5 ? $" (the last cast {ago.TotalSeconds:F1} s ago, {held})" : "")}.");
         return true;
     }
 }

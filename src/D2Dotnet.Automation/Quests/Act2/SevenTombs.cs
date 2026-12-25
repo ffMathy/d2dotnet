@@ -101,9 +101,13 @@ public sealed class SevenTombs : QuestActivity
         // Tyrael waits behind the lair's door.
         if (bot.ReadMonsters().All(m => m.Class != MonsterId.Duriel || !m.IsEnemy))
         {
-            // (Their speeches let run in full: cut short, the quest was not done, and Duriel was fought again.)
+            // (The talk counts in this game only: two that did not, runs 3816 and 3862, were followed by a new game on the way home, before Jerhyn.
+            // Heard for 25 s or for 60 made no difference.)
             using (LogLine(3))
-                await bot.MustTalkToAsync(MonsterId.Tyrael, speech: 25, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await bot.MustTalkToAsync(MonsterId.Tyrael, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Until their portal stands: the game's answer to the talk. The cap is for one that never comes.)
+            await Services.Clock.UntilAsync(() => bot.ReadObjects().Any(o => o.IsRedPortal || o.IsPortal), TimeSpan.FromSeconds(3),
+                "SevenTombs.TyraelsPortal", cancellationToken).ConfigureAwait(false);
             // (Tyrael opens a red portal to Lut Gholein once their talk counts: whether it stands tells the game's answer.)
             var portals = bot.ReadObjects().Where(o => o.IsRedPortal || o.IsPortal)
                 .Select(o => $"{(o.IsRedPortal ? "a red portal" : "a town portal")} {bot.Player().Position.DistanceTo(o.Position):F0} away").ToList();
@@ -113,7 +117,10 @@ public sealed class SevenTombs : QuestActivity
                 + $"{(portals.Count == 0 ? "no portal" : string.Join(", ", portals))}.");
             using var jerhyn = LogLine(4);
             await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
-            await bot.MustTalkToAsync(MonsterId.Jerhyn, speech: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.MustTalkToAsync(MonsterId.Jerhyn, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Clicked away, a speech mostly moves its quest on like one heard out: 45 of 63 in the logs; where it has not, it is heard out.)
+            if (!bot.QuestState(QuestId.Act2TheSevenTombs).HasFlag(QuestStatus.PrimaryGoalCompleted))
+                await bot.MustTalkToAsync(MonsterId.Jerhyn, speech: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
             Log($"After Jerhyn: {bot.QuestState(QuestId.Act2TheSevenTombs)}.");
             await Services.ProofQuestLogAsync("after Duriel", cancellationToken).ConfigureAwait(false);
         }

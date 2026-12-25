@@ -266,7 +266,7 @@ public sealed class Act2QuestsTests
             "Proof the staff dropped on the orifice", "ImbueAccept SevenTombsQuest.PlaceStaff", "Proof the orifice's button", "ClosePanels",
             "ClearCursor", "Proof the staff in the orifice", "TopUpMana 70", "UseObject DurielsLairPortal", "WaitForArea DurielsLair 10", "OpenPortalHere",
             "Proof Duriel found", "Fight 12 180", "Proof Duriel killed",
-            "WalkTo (1250, 1250) within 6", "FightNearby 20", "PickUpNearby 30", "TalkTo Tyrael 25", "TravelTo LutGholein", "TalkTo Jerhyn 20",
+            "WalkTo (1250, 1250) within 6", "FightNearby 20", "PickUpNearby 30", "TalkTo Tyrael 6", "TravelTo LutGholein", "TalkTo Jerhyn 6",
             "ProofQuestLog after Duriel",
         ], bot.Calls);
         Assert.Equal(
@@ -275,7 +275,7 @@ public sealed class Act2QuestsTests
             "Duriel killed.", "Looted Duriel: nothing lay there.", "After Duriel: the quest's flags 0x0000.",
             $"After Tyrael: {QuestStatus.InProgress4 | QuestStatus.InProgress5} (0x0300); Tyrael not in sight; no portal.", $"After Jerhyn: {QuestStatus.PrimaryGoalCompleted}.",
         ], log.Lines);
-        Assert.Equal(["SevenTombsQuest.PlaceStaff"], bot.Clock.Waits.Distinct());
+        Assert.Equal(["SevenTombsQuest.PlaceStaff", "SevenTombs.TyraelsPortal"], bot.Clock.Waits.Distinct());
         Assert.True(quest.IsDone(Context));
     }
 

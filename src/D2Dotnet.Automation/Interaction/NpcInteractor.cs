@@ -137,16 +137,18 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         await Steps.MarkAsync($"listening to {npc}", cancellationToken).ConfigureAwait(false);
         // (Until the speech's panel is gone, where it was seen; else for as long as asked, which caps it either way.)
         var seen = _reader.IsNpcSpeaking();
+        // (Tyrael has no menu to click a speech away for, and what theirs does is done as it begins: their portal stands a second after the
+        // click. It scrolls for longer than a minute, and walking on ends it: run4079 09:58:59, 25 December 2026.)
+        if (seen && npc == MonsterId.Tyrael)
+            return true;
         // (One no quest waits to have heard out is clicked away at once, below: listened to for its 4 to 6 s first, it was still running every time,
         // and what quest it moved on had moved within 4 ms of that click, 12 of 16 talks; the other four moved none after the wait
         // either. Drognan's, 6 s: run3985 09:20:17, 24 December 2026.)
         if (seen && quests is not null)
-            await _clock.UntilAsync(() => !_reader.IsNpcSpeaking(), TimeSpan.FromSeconds(speech), "TalkTo", cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => Moved(quests) || !_reader.IsNpcSpeaking(), TimeSpan.FromSeconds(speech), "TalkTo", cancellationToken).ConfigureAwait(false);
         else if (!seen)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo", cancellationToken: cancellationToken).ConfigureAwait(false);
-        // (But one that has to be heard out moves its quest on, and until that it is not over: Tyrael's after Duriel, cut at 25 s with
-        // the text still coming, did not count; Meshif sailed for no one, and the way back to Tyrael took minutes. Kessra's run3816
-        // 19:57:47 and Thornwyn's run3862 17:54:22, 22 December 2026.)
+        // (But one that has to be heard out moves its quest on, and until that it is not over.)
         if (quests is not null && !Moved(quests))
         {
             var moved = await _clock.UntilAsync(() => Moved(quests) || (seen && !_reader.IsNpcSpeaking()), LongestSpeech - TimeSpan.FromSeconds(speech), "TalkTo.HeardOut", cancellationToken).ConfigureAwait(false) && Moved(quests);
