@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -156,6 +157,24 @@ public sealed class ProfileSummons : ISummonStrategy
             .Where(d => d.Missing > 0)];
     }
 
+    /// <summary>The ground about the character, so that a summon is put on floor (null: always at the same side of the character).</summary>
+    public Func<MapGrid>? Grid { get; init; }
+
+    // Two steps off, towards the bottom of the screen first and round the character from there: the first with floor all about it, else the
+    // first that is floor. (By the edge of the ice in the Crystalline Passage the one fixed spot was over the edge: Oak Sage and the
+    // Grizzly cast five times each in 8 s, and neither came; run4087 12:22:10-12:22:18, 25 December 2026.)
+    private static readonly Point[] Beside = [new(2, 2), new(3, 0), new(0, 3), new(2, -2), new(-2, 2), new(-3, 0), new(0, -3), new(-2, -2)];
+
+    internal static Point SpotBeside(MapGrid? grid, Point at)
+    {
+        var spots = Beside.Select(b => new Point(at.X + b.X, at.Y + b.Y)).ToList();
+        if (grid is null)
+            return spots[0];
+        bool Floor(Point p) => grid.IsWalkable(p) && grid.IsLineClear(at, p);
+        bool Room(Point p) => Beside.All(b => grid.IsWalkable(new Point(p.X + Math.Sign(b.X), p.Y + Math.Sign(b.Y))));
+        return spots.Where(p => Floor(p) && Room(p)).Concat(spots.Where(Floor)).Append(at).First();
+    }
+
     private bool CanCastNow(MainPlayer player, SkillId skill) => _mana.CanCast(player, skill, false) && _cast.CanSelect(player, skill);
 
     /// <inheritdoc/>
@@ -177,18 +196,21 @@ public sealed class ProfileSummons : ISummonStrategy
         foreach (var (spec, missing) in DueNow(profile, player, moment))
         {
             var name = SkillWords.Of(spec.Skill);
+            var done = 0;
             await Steps.StepAsync($"casting {name}", async ct =>
             {
                 for (var n = 0; n < missing; n++)
                 {
                     var me = _player.Player();
-                    // At their side, a step towards where the character faces: two subtiles off.
-                    if (!CanCastNow(me, spec.Skill) || !await _cast.AtSpotAsync(me, new Point(me.Position.X + 2, me.Position.Y + 2), spec.Skill, "ProfileSummons.Maintain", ct).ConfigureAwait(false))
+                    if (!CanCastNow(me, spec.Skill) || !await _cast.AtSpotAsync(me, SpotBeside(Grid?.Invoke(), me.Position), spec.Skill, "ProfileSummons.Maintain", ct).ConfigureAwait(false))
                         break;
+                    done++;
                 }
             }, moment == BuffMoment.BeforeBoss ? $"their {name} is down, and a boss is next" : $"their {name} is down", cancellationToken).ConfigureAwait(false);
 
-            CombatLog.Line(_logger, $"{name} cast ({missing} missing{(moment == BuffMoment.BeforeBoss ? ", before the boss" : "")}).");
+            // (Its mana or its key gone meanwhile: nothing was cast.)
+            if (done > 0)
+                CombatLog.Line(_logger, $"{name} cast ({missing} missing{(moment == BuffMoment.BeforeBoss ? ", before the boss" : "")}).");
         }
     }
 

@@ -241,7 +241,7 @@ when the monsters are no danger to the character.
 - **The belt runs dry in a fight**: with the last healing, rejuvenation or (for a build that lives on it) mana potion drunk and more in
   the bag, up to three are moved into the belt there and then, a rejuvenation first.
 - **Companions kept up**: a wind Druid keeps an Oak Sage, whose spirit gives the character and the mercenary more life, and a Grizzly,
-  which holds what runs at them (a wolf until the character has the Grizzly); each is cast again once it dies, when nothing is near.
+  which holds what runs at them (a wolf until the character has the Grizzly); each is cast again once it dies, when nothing is near, on floor beside the character.
 - **The golem first at a portal beside a boss**: a character with a summon that shields (the Necromancer's Clay Golem, the Druid's Grizzly) casts it beside the
   boss before anything else on coming out of a portal there, and before opening one, so the boss strikes at it meanwhile.
 - **A town portal away from them**: with a pack or a boss round them, the character hops clear of them before the character opens a town

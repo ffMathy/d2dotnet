@@ -61,6 +61,21 @@ public sealed partial class FightEngineTests
         Assert.True(Wants());
     }
 
+    // (By the edge of the ice, five casts of each for nothing: run4087 12:22:10, 25 December 2026.)
+    [Fact]
+    public void A_summon_is_put_on_floor_beside_the_character()
+    {
+        var at = new Point(100, 100);
+        Assert.Equal(new Point(102, 102), ProfileSummons.SpotBeside(null, at));
+        Assert.Equal(new Point(102, 102), ProfileSummons.SpotBeside(Walled([]), at));
+        // No floor from 101 down the screen: put on the other side, clear of the edge.
+        var edge = Walled(Enumerable.Range(0, 200).SelectMany(x => Enumerable.Range(101, 20).Select(y => new Point(x, y))));
+        Assert.Equal(new Point(102, 98), ProfileSummons.SpotBeside(edge, at));
+        // Walled in all round: where the character stands.
+        var closed = Walled(Enumerable.Range(90, 21).SelectMany(x => Enumerable.Range(90, 21).Select(y => new Point(x, y))).Where(p => p != at));
+        Assert.Equal(at, ProfileSummons.SpotBeside(closed, at));
+    }
+
     // (Andariel on Osmund with the golem out of sight behind them, run3902 08:48:49, 23 December 2026.)
     [Fact]
     public async Task A_summon_that_shields_is_cast_beside_the_boss_whenever_none_stands_there()

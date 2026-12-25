@@ -759,3 +759,5 @@ D2Dotnet.Automation.Goals.EscalatingLevelPolicy.Mercenary.init -> void
 D2Dotnet.Automation.Combat.FightBuffs.EachShotCounts.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
 D2Dotnet.Automation.Combat.FightBuffs.EachShotCounts.init -> void
 D2Dotnet.Automation.World.MonsterQueries.BlastRunsUp(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Combat.ProfileSummons.Grid.get -> System.Func<D2Dotnet.Maps.MapGrid!>?
+D2Dotnet.Automation.Combat.ProfileSummons.Grid.init -> void
