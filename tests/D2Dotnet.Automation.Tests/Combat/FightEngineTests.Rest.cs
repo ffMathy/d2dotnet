@@ -1368,6 +1368,31 @@ public sealed partial class FightEngineTests
         Assert.True(f.Movement.Blinks.Count <= 1, string.Join("; ", f.Movement.Blinks));
     }
 
+    // (Run4055 03:29:41, 25 December 2026: thirteen Doom Knights beat on the character while three others, 40 off, were waited for.)
+    [Fact]
+    public async Task Among_others_that_close_in_the_character_does_not_stand_waiting_for_those_about_the_seal()
+    {
+        var f = new Fixture();
+        var seal = f.Roles.Character.Position;
+        f.Roles.Character = f.Roles.Character with { Position = new Point(seal.X + 45, seal.Y) };
+        // Three about the seal, on their way at a step a look; five others that are at the character three looks later.
+        f.World.Monsters.AddRange(Enumerable.Range(0, 3).Select(i => Foe((uint)i + 1, new Point(seal.X, seal.Y - 1 + i), kind: MonsterId.DoomKnight)));
+        f.World.Monsters.AddRange(Enumerable.Range(0, 5).Select(i => Foe((uint)i + 10, new Point(seal.X + 65, seal.Y - 2 + i), kind: MonsterId.DoomKnight)));
+        f.Movement.Landed = to => f.Roles.Character = f.Roles.Character with { Position = to };
+        var among = 0;
+        f.Clock.OnWait = () =>
+        {
+            var me = f.Roles.Character.Position;
+            among = f.World.Monsters.Count(m => m.Id.Value >= 10 && m.Position.DistanceTo(me) <= 6) >= 3 ? among + 1 : 0;
+            Assert.True(among < 3, "stood among them");
+            for (var i = 0; i < f.World.Monsters.Count; i++)
+                if (f.World.Monsters[i] is var m && m.Position.DistanceTo(me) > 2 && (m.Id.Value < 10 ? 1 : 4) is var pace)
+                    f.World.Monsters[i] = m with { Position = new Point(m.Position.X + pace * Math.Sign(me.X - m.Position.X), m.Position.Y + Math.Sign(me.Y - m.Position.Y)) };
+        };
+        await new LeadOff(f.Monsters, f.Roles.Heart, f.Roles, f.Movement, f.Reporter, f.Clock, f.Lines).OffAsync(seal, "Seal", 1, CancellationToken.None);
+        Assert.NotEmpty(f.Movement.Blinks);
+    }
+
     // (Run4048 01:08:37, 25 December 2026: they fought the mercenary 15 off, on the move and never nearer, and the character stood 6 s for them.)
     [Fact]
     public async Task Those_near_that_fight_the_mercenary_are_led_off_without_standing_for_them()

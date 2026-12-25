@@ -125,6 +125,9 @@ public sealed class LeadOff
         var those = _monsters.Enemies(spot, ThreatTracker.OncomingRange).Select(m => m.Id).ToHashSet();
         var before = those.Count;
         int Come() => _monsters.Enemies(_player.Player().Position, Comes).Count(m => those.Contains(m.Id));
+        // (Nor stood for among others: thirteen Doom Knights chasing the character closed in while three about the Grand Vizier's seal, 40 off, were waited for, twice
+        // 5 s; the mercenary dead and the character from 100 % to 51 %; run4055 03:29:41-03:29:51, 25 December 2026.)
+        bool Crowded() => _monsters.Enemies(_player.Player().Position, Comes).Count(m => !those.Contains(m.Id)) >= OutOfThePack.PackByBoss;
         List<Monster> Those() => [.. _monsters.Enemies(_player.Player().Position, 100).Where(m => those.Contains(m.Id))];
         // (Nearer than each was before, not merely on the move: five fighting the mercenary 15 off passed for on their way, and the character stood 6 s for them, from
         // 100 % life to 61 %, the mercenary dead; run4048 01:08:37-01:08:43, 25 December 2026.)
@@ -153,7 +156,9 @@ public sealed class LeadOff
         {
             nearerSince = _clock.Time.GetTimestamp();
             nearest.Clear();
-            await _clock.UntilAsync(() => Come() >= Math.Max(1, before / 3) || NoneComes() || (outs > 0 && ready?.Invoke() == true), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
+            // (No wait at all for those too far off to have seen the character: nearer first.)
+            if (hops > 0 || Those().Any(m => m.Position.DistanceTo(_player.Player().Position) <= Away))
+                await _clock.UntilAsync(() => Come() >= Math.Max(1, before / 3) || NoneComes() || Crowded() || (outs > 0 && ready?.Invoke() == true), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
             me = _player.Player();
             spot = now?.Invoke() ?? spot;
             if (outs > 0 && ready?.Invoke() == true)
