@@ -646,6 +646,27 @@ public sealed partial class Act4QuestsTests
         Assert.Contains("Only a mercenary can hurt the Grand Vizier of Chaos, and the character has none: on without them.", log.Lines);
     }
 
+    // (Dead at Lord De Seis, whom the character kills without them, and paid for again for the Grand Vizier: run4053 02:38:44, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(true, ObjectId.DiabloSeal5)]
+    [InlineData(false, ObjectId.DiabloSeal3)]
+    public async Task With_the_mercenary_alive_the_seal_boss_only_they_can_hurt_is_called_first(bool alive, ObjectId first)
+    {
+        var (bot, _, _) = World();
+        bot.Database = GoldenGame.Install!.Data;
+        bot.On = Difficulty.Nightmare;
+        bot.FireHurtsUpTo = 99;
+        var services = bot.Services(new ListLogger());
+        SealsWorld(bot);
+        bot.Profile = Profiles.FireSorceress;
+        if (alive)
+            bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Guard, bot.Player().Position, MonsterType.Normal, id: 7) });
+
+        await Assert.ThrowsAnyAsync<Exception>(async () => await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Equal($"UseObject {first}", bot.Calls.First(c => c.StartsWith("UseObject", StringComparison.Ordinal)));
+    }
+
     // (Both hunts for the Infector went on the Vizier standing beside the character: run4004 13:59:38-14:00:23, 24 December 2026.)
     [GoldenTheory]
     [InlineData(false)]

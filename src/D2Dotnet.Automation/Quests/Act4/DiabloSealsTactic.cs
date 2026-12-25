@@ -58,7 +58,7 @@ public sealed class DiabloSealsTactic : IBossTactic
 
     // The seal bosses (superuniques.txt's rows) with their seals (objects.txt's 392 to 396), in the order they are taken:
     // one seal calls Lord De Seis, two the Infector of Souls (the log's: DiabloSeal1 opened, the Infector came) and two the
-    // Grand Vizier of Chaos, who is immune to fire from Nightmare on and is taken with all else dead.
+    // Grand Vizier of Chaos, who is immune to fire from Nightmare on (InTurn).
     private static readonly ImmutableArray<Side> Sides =
     [
         new(37, "Lord De Seis", ObjectId.DiabloSeal3, [ObjectId.DiabloSeal3]) { Lair = new Lair(7773, new Point(7771, 5196), new Point(7798, 5186)) },
@@ -221,11 +221,22 @@ public sealed class DiabloSealsTactic : IBossTactic
 
     private void Log(string line) => QuestSteps.Log(_services.Logger, line);
 
+    // The sides in the order they are taken: one whose boss was left alive, then, while the mercenary is with the character, the one whose boss only they can hurt.
+    // (Last of the three, it cost their price again each time: dead 6 s into Lord De Seis's fight, whom the character kills without them, 19,500 gold farmed for
+    // the Grand Vizier of Chaos, the mana and the potions of the two others gone; run4052 and run4053, 25 December 2026. The seals' order is free, and a walkthrough
+    // begins with the west side, the Grand Vizier's: gfinityesports.com's "Terror's End Walkthrough", gamerguides.com's "Diablo" boss run.)
+    private IReadOnlyList<Side> InTurn()
+    {
+        var bot = _services;
+        var beside = bot.Profile.Immunity.Mercenary && bot.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0);
+        return [.. Sides.OrderBy(s => Progress.Alive.Contains(s.Boss) ? 0 : beside && !Progress.Dead.Contains(s.Boss) && ImmuneToCharacter(s.Boss) ? 1 : 2)];
+    }
+
     // The three sides one after the other, then back to each boss a fight ended with alive, twice at most.
     private async Task TakeSides(CancellationToken cancellationToken)
     {
         var bot = _services;
-        foreach (var side in Sides)
+        foreach (var side in InTurn())
         {
             NoteTheDead();
             CountAnew(side);
