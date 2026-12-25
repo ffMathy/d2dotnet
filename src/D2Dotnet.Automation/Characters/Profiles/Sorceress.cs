@@ -120,7 +120,7 @@ public static partial class Profiles
     /// </remarks>
     public static CharacterProfile BlizzardSorceress { get; } = FireSorceress with
     {
-        Build = "Fire Sorceress, Blizzard and Meteor from Nightmare's Den of Evil on",
+        Build = "Fire Sorceress, Blizzard and Meteor after Nightmare's Den of Evil",
         Plan = FireSorceress.Plan! with
         {
             Respec = new RespecTrigger(QuestId.Act1DenOfEvil, null, 0) { OnlyOn = Difficulty.Nightmare },
@@ -168,7 +168,7 @@ public static partial class Profiles
     /// </remarks>
     public static CharacterProfile OrbFireSorceress { get; } = FireSorceress with
     {
-        Build = "Fire Sorceress, Orb and Fire Ball from Hell's Den of Evil on",
+        Build = "Fire Sorceress, Orb and Fire Ball after Hell's Den of Evil",
         // (Proven by nothing but the tables' numbers yet.)
         Preview = true,
         Plan = FireSorceress.Plan! with
