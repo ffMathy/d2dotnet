@@ -109,6 +109,35 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Normal, golem: null, others: 1));
     }
 
+    // (Korlic and Talic at arm's length, Madawc throwing from 19 off and shot at: run4116 22:16:49, 25 December 2026.)
+    [Theory]
+    [InlineData(MonsterId.AncientBarbarian3, 103, null, 2u, 2u)]
+    [InlineData(MonsterId.AncientBarbarian3, 103, 105, 0u, 2u)] // (The golem holds the one at arm's length.)
+    [InlineData(MonsterId.AncientBarbarian3, 115, null, 1u, 1u)] // (None near: the one fought.)
+    [InlineData(MonsterId.Andariel, 103, null, 1u, 1u)] // (An act's boss itself, whoever is with it.)
+    public async Task Of_several_bosses_the_one_that_presses_on_the_character_is_held_and_cursed(MonsterId fought, int other, int? golem, uint held, uint cursed)
+    {
+        var f = new Fixture();
+        f.Roles.Character = With(f, (SkillId.IronMaiden, 1), (SkillId.ClayGolem, 1)) with { Class = CharacterClass.Necromancer };
+        var necro = Profiles.Generic(CharacterClass.Necromancer) with
+        {
+            BossCurse = new BuffSpec(SkillId.IronMaiden, StateId.IronMaiden),
+            Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem], Shields = true }],
+        };
+        var target = Foe(1, new Point(117, 100), fought, type: MonsterType.SuperUnique);
+        f.World.Monsters.AddRange([target, Foe(2, new Point(other, 100), MonsterId.AncientBarbarian, type: MonsterType.SuperUnique)]);
+        if (golem is { } x)
+            f.World.Monsters.Add(Foe(7, new Point(x, 100), MonsterId.ClayGolem));
+        var steps = new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter);
+        var cast = new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock);
+        uint On(string line) => line.Contains(fought + ",", StringComparison.Ordinal) || line.Contains(fought + " at", StringComparison.Ordinal) ? 1u : 2u;
+
+        var summoned = await new SummonAtTheBoss(f.Reader, f.Mana, cast, new CharacterProfileProvider([necro]), f.Clock, steps, f.Lines).TryAsync(f.Context(target));
+        Assert.Equal(held, summoned == TacticResult.Handled ? On(f.Lines.Lines[^1]) : 0u);
+        Assert.Equal(TacticResult.Handled, await new CurseTheBoss(f.Reader, f.Mana, cast, new CharacterProfileProvider([necro]), f.Clock, steps, f.Lines).TryAsync(f.Context(target)));
+        Assert.Equal(cursed, On(f.Lines.Lines[^1]));
+    }
+
     [Fact]
     public async Task A_boss_is_cursed_whenever_the_builds_curse_does_not_lie_on_it()
     {
@@ -119,7 +148,7 @@ public sealed partial class FightEngineTests
             var necro = Profiles.Generic(CharacterClass.Necromancer) with { BossCurse = new BuffSpec(SkillId.IronMaiden, StateId.IronMaiden) };
             var boss = Foe(1, new Point(110, 100), who, type: type) with { States = on };
             f.World.Monsters.Add(boss);
-            var tactic = new CurseTheBoss(f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+            var tactic = new CurseTheBoss(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
                 new CharacterProfileProvider([necro]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
             var first = await tactic.TryAsync(f.Context(boss));
             // (One that takes no curse is not cast at again and again.)

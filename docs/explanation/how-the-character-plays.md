@@ -126,9 +126,10 @@ when the monsters are no danger to the character.
   Druid), the character leaves it alone for a minute and turns to the others. A boss, or a unique monster with a name of its own, is fought to the end.
 - **Summons are kept up**: a golem or another summon that has fallen is cast again when no monster is near, and before a boss
   always. One left behind that is still on its way to the character is waited for some twenty seconds, not cast again. A golem that shields them is cast right beside
-  the boss they fight whenever none stands there, so that the boss strikes at the golem. In a pack of three or
+  the boss they fight whenever none stands there, so that the boss strikes at the golem; of several bosses (the Ancients), beside one that
+  strikes at the character, not the one shot at from afar. In a pack of three or
   more round them with no golem near, it is cast beside the nearest. A Necromancer lays Iron
-  Maiden on it as well: the blows it lands come back on it.
+  Maiden on whoever the golem is to hold as well: the blows it lands come back on it.
 - Raisers and summoners first, then those that curse them (the Oblivion Knights), those that heal the others (the Zakarum priests, the Council) and aura enchanted bosses (a Conviction aura takes 80 off each of their resistances), from a little further than the rest when the character can shoot them from here or a hop away, and whatever else the character passes by, but not one their shots on their way already kill; with one behind its pack or a wall, the character hops to where the character can shoot it; a boss's guards fought until they stop coming, unless some breed more and their fights leave them no fewer: then the boss themselves; one that blows up shot on its way to them.
   Who casts on foot does not go after one that only curses, heals or lends its aura once it is out of range or behind a wall: whoever can
   be shot from where the character stands goes first.

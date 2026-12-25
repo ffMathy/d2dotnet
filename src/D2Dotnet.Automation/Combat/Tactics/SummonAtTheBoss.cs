@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// A summon that shields (<see cref="SummonSpec.Shields"/>) cast right beside the boss fought whenever none of it stands there: the boss
-/// strikes at it, not at the character. The game keeps one, so the one left behind comes with the cast. In a pack without a boss
+/// strikes at it, not at the character. Of several bosses, those near the character. The game keeps one, so the one left behind comes with the cast. In a pack without a boss
 /// it is cast at the nearest of them as soon as none stands by the character.
 /// </summary>
 // (Osmund's Clay Golem stood with Andariel's guards, alive and out of sight, while Andariel came for the character: 84 % of their life to
@@ -74,10 +74,33 @@ public sealed class SummonAtTheBoss : IFightTactic
         ArgumentNullException.ThrowIfNull(context);
         if (!IsBoss(context.Target))
             return await HoldThePackAsync(context, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
-        return context.Player.Position.DistanceTo(context.Target.Position) <= context.Reach
-               && await HoldAsync(context.Player, context.Target, context.Grid, context.Session.Said, cancellationToken).ConfigureAwait(false)
+        var pressing = Pressing(_reader, context, IsBoss);
+        // (One of them held is enough: the summon is not moved to and fro between two.)
+        if (pressing.Count > 1 && pressing.Any(b => ShieldStands(context.Player, b.Position, Beside)))
+            return TacticResult.Pass;
+        var held = pressing[0];
+        return context.Player.Position.DistanceTo(held.Position) <= context.Reach
+               && await HoldAsync(context.Player, held, context.Grid, held.Id == context.Target.Id ? context.Session.Said : NameWords.Of(held.Class.ToString()), cancellationToken).ConfigureAwait(false)
             ? TacticResult.Handled : TacticResult.Pass;
     }
+
+    /// <summary>
+    /// The bosses to hold and to curse, the one that matters most first: with several about, those near the character, who strike them,
+    /// not the one shot at from afar; an act's boss itself, whoever else is there; with none near, the one fought.
+    /// </summary>
+    // (The Ancients: the golem and Iron Maiden went to Madawc, who throws from 19 off, while Korlic and Talic took 2,009 life in 31 s from Osmund
+    // at arm's length; driven out twice, run4116 22:16:49-22:18:44, 25 December 2026.)
+    internal static IReadOnlyList<Monster> Pressing(GameReader reader, FightContext context, Func<Monster, bool> boss)
+    {
+        var (me, target) = (context.Player.Position, context.Target);
+        if (Survival.DefaultSurvivalPolicy.ActBosses.Contains(target.Class))
+            return [target];
+        var near = reader.ReadMonsters().Where(m => m.IsEnemy && boss(m) && m.Position.DistanceTo(me) <= Near).OrderBy(m => m.Position.DistanceTo(me)).ToList();
+        return near.Count > 0 ? near : [target];
+    }
+
+    private bool ShieldStands(MainPlayer player, Point at, int range) => _profiles.For(player).Summons.FirstOrDefault(s => s.Shields) is { } shield
+        && _reader.ReadMonsters().Any(m => m.IsPet && shield.Units.Contains(m.Class) && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(at) <= range);
 
     /// <summary>
     /// Casts the summon beside <paramref name="boss"/> when none stands there; false when none is cast. Also the first thing done on
