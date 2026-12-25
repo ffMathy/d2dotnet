@@ -71,6 +71,22 @@ public sealed class CastReach
         _attack()?.Choose(player, target) is { } skill && _traits().Find(skill) is { MissileVelocity: > 0 and var velocity, MissileFrames: > 0 and var frames }
             ? FlightOf(velocity, frames) : 0;
 
+    /// <summary>
+    /// Whether a shot from where the character stands gets to <paramref name="target"/>, however far past their build's range it is: it flies that
+    /// far, no wall stops it, and no other monster does (one that goes on through them hits those as well).
+    /// </summary>
+    /// <param name="player">The character.</param>
+    /// <param name="target">What the character casts at.</param>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="monsters">Those that may stand in the way.</param>
+    internal bool GetsTo(MainPlayer player, Monster target, MapGrid grid, World.MonsterQueries monsters) =>
+        player.Position.DistanceTo(target.Position) is var away && Flight(player, target) >= away
+        && grid.IsLineClear(player.Position, target.Position, RangedPositioning.MissileHalfWidth, StoppedBy(player, target))
+        && (GoesOnThrough(player, target) || World.MonsterQueries.InTheWay(player.Position, target, monsters.Enemies(player.Position, (int)away + 5)) is null);
+
+    private bool GoesOnThrough(MainPlayer player, Monster target) =>
+        _attack() is { } attack && !(attack is IAttackByTarget by ? by.StopsAtFirstHit(player, target) : attack.StopsAtFirstHit(player));
+
     /// <summary>What stops a missile that runs along the ground: walls, and whatever cannot be walked on.</summary>
     internal const ushort GroundBlocks = CollisionMap.BlockPlayer | CollisionMap.MissileBarrier;
 

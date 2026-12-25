@@ -48,7 +48,7 @@ public sealed class WindDruidProfileTests
         Assert.Empty(Druid.Auras);
         // The Oak Sage's life, and the Grizzly to hold what runs at them.
         Assert.Equal([SkillId.OakSage, SkillId.SummonGrizzly], Druid.Summons.Select(s => s.Skill));
-        Assert.Equal([MonsterId.OakSage, MonsterId.DruBear], Druid.Summons.SelectMany(s => s.Units));
+        Assert.Equal([MonsterId.OakSage, MonsterId.DruBear, MonsterId.DruFenris, MonsterId.DruSpiritWolf], Druid.Summons.SelectMany(s => s.Units));
         Assert.Null(Druid.CorpseFollowUp);
         Assert.True(NewBuilds.Has(CharacterClass.Druid));
     }
@@ -103,7 +103,7 @@ public sealed class WindDruidProfileTests
     {
         Assert.Equal(
             [SkillId.TomeOfTownPortal, SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.ArcticBlast, SkillId.Fissure, SkillId.Tornado, SkillId.CycloneArmor, SkillId.Hurricane,
-                SkillId.OakSage, SkillId.SummonGrizzly],
+                SkillId.OakSage, SkillId.SummonGrizzly, SkillId.SummonDireWolf, SkillId.SummonSpiritWolf],
             SkillTableAttack.SkillsToBind(Druid, []));
         // The builds before have no fight buff: their bind lists are as they were.
         foreach (var other in Profiles.Builtin.Values.Where(p => p != Druid))
@@ -159,6 +159,17 @@ public sealed class WindDruidProfileTests
         Assert.Empty(ProfileBuffs.Due(Druid, windy with { States = [StateId.CycloneArmor], Stats = Soaking(20_000) }, _ => true));
         Assert.Single(ProfileBuffs.Due(Druid, windy with { States = [StateId.CycloneArmor], Stats = Soaking(9_000) }, _ => true)); // (worn thin)
         Assert.Empty(ProfileBuffs.Due(Druid, windy with { Area = AreaId.LutGholein }, _ => true));
+    }
+
+    [Fact]
+    public void A_wolf_stands_in_for_the_grizzly_until_the_character_has_it()
+    {
+        var grizzly = Druid.Summons.Single(s => s.Shields);
+        Assert.Null(grizzly.AsLearned(Character(44, skills: [(SkillId.OakSage, 1)])));
+        Assert.Equal(SkillId.SummonSpiritWolf, grizzly.AsLearned(Character(46, skills: [(SkillId.SummonSpiritWolf, 1)]))!.Skill);
+        Assert.Equal(SkillId.SummonDireWolf, grizzly.AsLearned(Character(47, skills: [(SkillId.SummonSpiritWolf, 1), (SkillId.SummonDireWolf, 1)]))!.Skill);
+        var bear = grizzly.AsLearned(Character(48, skills: [(SkillId.SummonSpiritWolf, 1), (SkillId.SummonDireWolf, 1), (SkillId.SummonGrizzly, 1)]))!;
+        Assert.Equal((SkillId.SummonGrizzly, true), (bear.Skill, bear.Shields));
     }
 
     [Fact]

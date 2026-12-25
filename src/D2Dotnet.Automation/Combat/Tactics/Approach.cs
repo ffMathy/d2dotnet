@@ -144,6 +144,12 @@ public sealed class Approach : IFightTactic
                     && !(session.LetComeFrames >= GameFrames.PerSecond / 5 && Profiles?.For(player).Style.FightsFromAfar == false)
                 || pack && session.LetComeFrames < PackLetCome && !_monsters.Enemies(player.Position, castRange).Any()))
             {
+                // Shot at meanwhile when the shot gets there and the mana is not short: a wind Druid, whose Tornado is cast from within 8, let the High
+                // Council come for 26 s with three casts and nearly all their mana, the mercenary killed 10 to 15 off (run4081
+                // 11:02:58-11:03:20, 25 December 2026).
+                if (player.ManaPercent >= ManaToSpare && Shots?.GetsTo(player, monster, grid, _monsters) == true)
+                    return TacticResult.Pass;
+
                 session.LetComeFrames++;
                 await Steps.MarkAsync($"letting {session.Said} come into range", cancellationToken).ConfigureAwait(false);
                 // (A frame of the game, and the fight looks again.)
@@ -203,9 +209,7 @@ public sealed class Approach : IFightTactic
                 // Nor given up while a shot flies there: the build's range is where an aim is still on the screen, and a Fire Ball goes on
                 // past it. (Radament 22 off, one Burning Dead by the way to them: "no shot" twice with full life, then a fight with the
                 // Burning Dead round Radament that emptied the belt; run4014 18:34:01, 24 December 2026.)
-                if (Shots is { } shots && player.Position.DistanceTo(monster.Position) is var away && shots.Flight(player, monster) >= away
-                    && grid.IsLineClear(player.Position, monster.Position, RangedPositioning.MissileHalfWidth)
-                    && MonsterQueries.InTheWay(player.Position, monster, _monsters.Enemies(player.Position, (int)away + 5)) is null)
+                if (Shots is { } shots && player.Position.DistanceTo(monster.Position) is var away && shots.GetsTo(player, monster, grid, _monsters))
                 {
                     Log($"Not closer to {name}, {others.Count} monsters by where the way leads: shooting from here, {away:F0} off, as far as it flies.");
                     return TacticResult.Pass;
@@ -256,6 +260,9 @@ public sealed class Approach : IFightTactic
     }
 
     // How many of the game's frames a pack is let come in one fight at the most: what one 45 off runs in, at a Doom Knight's pace.
+    // Their mana (percent) from which shots are spent at one still on its way, past the range the build casts from.
+    private const int ManaToSpare = 50;
+
     private const int PackLetCome = 5 * GameFrames.PerSecond;
 
     // Whether two or more others run at one who fights from afar, the target being none that raises others (what it raises never ends).

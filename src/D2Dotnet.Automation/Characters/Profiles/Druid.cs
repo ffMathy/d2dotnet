@@ -26,7 +26,7 @@ public static partial class Profiles
     /// fight begins (<see cref="CharacterProfile.FightBuffs"/>), not kept up on the way: it lasts seconds and costs much
     /// mana; the reset's 42 points (37 levels, both Dens of Evil, Radament's and Izual's) go Tornado 15 and Hurricane 9
     /// (their most at 38), the companions (5), and the rest into Cyclone Armor (11), where the guide leaves "5
-    /// unspent"; the wolves are points on the way to the Grizzly, not cast (their mana is Tornado's); the mercenary is today's Act 2 Might
+    /// unspent"; the wolves are points on the way to the Grizzly, cast only until the character has it (their mana is Tornado's); the mercenary is today's Act 2 Might
     /// from Greiz, without the guide's Pike from Halbu (no role buys them a weapon).)
     /// </remarks>
     public static CharacterProfile WindDruid { get; } = new()
@@ -67,7 +67,9 @@ public static partial class Profiles
         Summons =
         [
             new SummonSpec(SkillId.OakSage) { Units = [MonsterId.OakSage] },
-            new SummonSpec(SkillId.SummonGrizzly) { Units = [MonsterId.DruBear], Shields = true },
+            // (Until the Grizzly's point, a wolf in its place.)
+            new SummonSpec(SkillId.SummonGrizzly)
+                { OrElse = [SkillId.SummonDireWolf, SkillId.SummonSpiritWolf], Units = [MonsterId.DruBear, MonsterId.DruFenris, MonsterId.DruSpiritWolf], Shields = true },
         ],
         Plan = new BuildPlan(
             // Strength as the gear asks (15 is their start); to 25 with the points of 12 and 13, to 43 from 22 (the guide's 18

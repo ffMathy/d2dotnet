@@ -109,7 +109,7 @@ public sealed class SummonAtTheBoss : IFightTactic
     // Beside the foe, unless a summon stands within (range) of (held).
     private async Task<bool> CastBesideAsync(MainPlayer player, Monster foe, Maps.MapGrid grid, string said, Point held, int range, CancellationToken cancellationToken)
     {
-        if (_profiles.For(player).Summons.FirstOrDefault(s => s.Shields && player.Level >= s.From) is not { } shield
+        if (_profiles.For(player).Summons.FirstOrDefault(s => s.Shields && player.Level >= s.From)?.AsLearned(player) is not { } shield
             || _time.GetUtcNow() - _last < Every
             || !_mana.CanCast(player, shield.Skill) || !_cast.CanSelect(player, shield.Skill)
             || _reader.ReadMonsters().Any(m => m.IsPet && shield.Units.Contains(m.Class) && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(held) <= range)

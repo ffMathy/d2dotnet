@@ -152,7 +152,8 @@ when the monsters are no danger to the character.
   skill only when none of their others reaches from where the character stands: with a boss coming at their 20 steps away the character throws Fire
   Balls, not a walk to them for a Frozen Orb, as long as what reaches does at least half as much to them.
 - **A pack that comes is let come**: with two or more running at a character who fights from range, the character stands and lets them
-  come into range instead of walking on to one behind them.
+  come into range instead of walking on to one behind them. With half their mana or more the character shoots meanwhile, as far as the
+  shot flies.
 - **What is in range first**: the character never walks towards a monster out of range while another the character can hurt is in range with a
   clear line: that one is fought first. For a character who swings, "in range" is a step or two away, not only the
   weapon's reach, when it is nearer than the one they were walking to. One who raises the dead, lays curses, heals the others or spreads an
@@ -237,7 +238,7 @@ when the monsters are no danger to the character.
 - **The belt runs dry in a fight**: with the last healing, rejuvenation or (for a build that lives on it) mana potion drunk and more in
   the bag, up to three are moved into the belt there and then, a rejuvenation first.
 - **Companions kept up**: a wind Druid keeps an Oak Sage, whose spirit gives the character and the mercenary more life, and a Grizzly,
-  which holds what runs at them; each is cast again once it dies, when nothing is near.
+  which holds what runs at them (a wolf until the character has the Grizzly); each is cast again once it dies, when nothing is near.
 - **The golem first at a portal beside a boss**: a character with a summon that shields (the Necromancer's Clay Golem, the Druid's Grizzly) casts it beside the
   boss before anything else on coming out of a portal there, and before opening one, so the boss strikes at it meanwhile.
 - **A town portal away from them**: with a pack or a boss round them, the character hops clear of them before the character opens a town

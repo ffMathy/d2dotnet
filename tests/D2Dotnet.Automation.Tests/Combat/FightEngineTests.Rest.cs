@@ -145,6 +145,26 @@ public sealed partial class FightEngineTests
         Assert.Equal(shot ? TacticResult.Pass : TacticResult.End("no shot"), await tactic.TryAsync(f.Context(target, reach: 5)));
     }
 
+    // (The High Council let come for 26 s with three Tornados cast: run4081 11:02:58-11:03:20, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(80, true)]
+    [InlineData(20, false)]
+    public async Task One_on_its_way_is_shot_at_meanwhile_when_the_shot_flies_that_far_and_the_mana_is_there(int mana, bool shot)
+    {
+        var f = new Fixture();
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Mana, mana), new Stat(StatId.MaxMana, 100)]) };
+        var shots = new CastReach(CharacterProfileProvider.Default, () => GoldenGame.Install!.Data.SkillTraits, () => new KeptAttack());
+        var motion = new MonsterMotionTracker(f.Clock.Time);
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Motion = motion, Clock = f.Clock, Shots = shots };
+        var at = f.Roles.Character.Position;
+        motion.Read([Foe(1, new Point(at.X + 24, at.Y))]);
+        f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(600));
+        var target = Foe(1, new Point(at.X + 15, at.Y));
+        motion.Read([target]);
+        Assert.Equal(shot ? TacticResult.Pass : TacticResult.Handled, await tactic.TryAsync(f.Context(target, reach: 8)));
+        Assert.Empty(f.Fight.Walks);
+    }
+
     // (Diablo's Bone Prison: run3877 22:03:18, 22 December 2026.)
     [Fact]
     public async Task Shut_in_by_a_bone_prison_its_nearest_piece_is_broken_and_none_of_it_is_an_enemy()

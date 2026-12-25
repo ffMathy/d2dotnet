@@ -328,6 +328,18 @@ public sealed record BuffSpec(SkillId Skill, StateId State, int From = 1)
 /// <param name="From">The level from which it is cast.</param>
 public sealed record SummonSpec(SkillId Skill, int Count = 1, int From = 1)
 {
+    /// <summary>This summon cast with the first of its skills that <paramref name="player"/> has points in; null when there is none.</summary>
+    internal SummonSpec? AsLearned(D2Dotnet.Game.MainPlayer player)
+    {
+        foreach (var skill in AllSkills)
+        {
+            if (player.Skills.TryGetValue(skill, out var points) && points.Learned > 0)
+                return skill == Skill && OrElse.Count == 0 ? this : this with { Skill = skill, OrElse = [] };
+        }
+
+        return null;
+    }
+
     /// <summary>
     /// The monsters the skill brings (monstats.txt's classes, as skills.txt's <c>summon</c> column names them: Clay Golem's
     /// <see cref="MonsterId.ClayGolem"/>), by which theirs are told and counted. (Stage 43.)
