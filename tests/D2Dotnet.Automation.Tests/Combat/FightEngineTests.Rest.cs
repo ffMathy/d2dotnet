@@ -1137,6 +1137,10 @@ public sealed partial class FightEngineTests
         };
         Assert.Null(attack.Choose(f.Roles.Character, foe));
         Assert.True(attack.CanHurt(f.Roles.Character, fireImmune));
+        // Their trap is their attack, no swing: a monster it hurts is not left alone (run4094 13:40:01, 25 December 2026), one immune to it is.
+        Assert.False(attack.Melees(f.Roles.Character, foe));
+        Assert.True(attack.Melees(f.Roles.Character, foe with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.LightningResist, 100)]) }));
+        Assert.True(attack.Melees(f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.Level, 30), new Stat(StatId.Mana, 1)]) }, foe));
         Assert.False(attack.CanHurt(f.Roles.Character, foe with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.LightningResist, 100)]) }));
     }
 
@@ -2079,7 +2083,7 @@ public sealed partial class FightEngineTests
         var motion = new MonsterMotionTracker(f.Clock.Time);
         var meteors = new SorceressMeteorTactics(f.Monsters, f.Roles.Heart, f.Mana, aim, keys, caster, input, f.Clock, motion);
         return (new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), aim, targeter ?? new FakeTargeter(), f.Mana, keys, caster, input, f.Clock,
-            new FlinchWatch(f.Clock.Time), motion, meteors) { Lead = leadAim is null ? null : new ShotLead(() => GoldenGame.Install!.Data.SkillTraits, motion, f.Reader, null, f.Clock.Time, f.Lines) }, input);
+            new FlinchWatch(f.Clock.Time), motion, meteors) { Traps = new SkillCast(caster, aim, targeter ?? new FakeTargeter(), keys, input, f.Clock), Lead = leadAim is null ? null : new ShotLead(() => GoldenGame.Install!.Data.SkillTraits, motion, f.Reader, null, f.Clock.Time, f.Lines) }, input);
     }
 
     private static DoorService Doors(Fixture f, FakeNavigation? navigation = null)

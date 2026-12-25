@@ -338,10 +338,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // asked from (one pressing them, one at arm's length): a swing is no attack of theirs. (Kessra, the Trap Assassin with
         // 26 attack rating, swung 12 times at a Tainted beside them for nothing and 9 at an Arach, run3822 23:13:46-23:14:11,
         // 21 December 2026.)
-        if (skill is null && Traps is { } traps && _profiles.For(player) is { Style.Kind: CombatKind.Trapper } trapper
-            && TrapPlacement.SkillFrom(trapper.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0
-                && _mana.CanCast(player, s, false) && traps.CanSelect(player, s)) is { } trap)
+        if (skill is null && Traps is { } traps && TrapNow(player) is { } trap)
         {
+            var trapper = _profiles.For(player);
             var spot = (Grid is { } grid ? TrapPlacement.Spot(player.Position, target.Position, grid.GridHere()) : null) ?? target.Position;
             _selected = trap;
             if (TrapPlacement.Missing(trap, target.Position, _reader.ReadTraps(), trapper.Style.Traps, TrapPlacement.Reach(_reader.Database, trap)) > 0)
@@ -790,7 +789,18 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     public static bool HurtsWeakOnes(int resistance) => resistance <= 50;
 
     /// <inheritdoc/>
-    public bool Melees(MainPlayer player, Monster target) => Choose(player, target) is null;
+    // (A trapper's trap is an attack as well. Kessra, whose table past the respec has only traps, left every monster of Nightmare's first
+    // levels with two others about as one "no skill of theirs hurts", 18 in two minutes at full mana, and killed them with the same traps
+    // once they stood alone; run4094 13:40:01-13:41:52, 25 December 2026.)
+    public bool Melees(MainPlayer player, Monster target) =>
+        Choose(player, target) is null && !(TrapNow(player) is { } trap && SkillHurts(player, trap, target));
+
+    // The trap a trapper can lay now, or null.
+    private SkillId? TrapNow(MainPlayer player) =>
+        Traps is { } traps && _profiles.For(player) is { Style.Kind: CombatKind.Trapper } trapper
+            ? TrapPlacement.SkillFrom(trapper.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0
+                && _mana.CanCast(player, s, false) && traps.CanSelect(player, s))
+            : null;
 
     /// <summary>True when one of the class's attack skills can hurt the monster (it does not resist it almost fully).</summary>
     public bool CanHurt(MainPlayer player, Monster target)
