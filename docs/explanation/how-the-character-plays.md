@@ -321,7 +321,8 @@ when the monsters are no danger to the character.
   on it as a melee build's blows are. A build that fights from afar with a bow or a crossbow in hand, and ammunition for it, shoots
   that from their own range instead, on every difficulty. In Normal the character fights on so, and waits for their mana only past Normal, where a swing
   of theirs does too little; there the character waits only with nothing near. With no mana potion left in a fight, a build that lives on
-  mana drinks a rejuvenation for it while more than two are carried, in the belt and the bag together. Among monsters with none of these and a
+  mana drinks a rejuvenation for it while more than two are carried, in the belt and the bag together. So it does
+  after a second without a cast's mana though a potion is at work, as among the ghosts that burn it, once it is hurt as well. Among monsters with none of these and a
   weapon that does not fight on (or a boss or a pack of three or more, which a caster does not walk up to and swing at), the character goes to
   town by portal for more, at most once a minute, and comes back through it with what the character killed still dead. Out of
   mana means one cast of the cheapest attack that hurts any of those near, or none, not only a nearly empty pool: a small pool runs dry well above it. An empty

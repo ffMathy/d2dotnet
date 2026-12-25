@@ -455,6 +455,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             return SurvivalDecision.Continue;
         if (Choose(c, _mana, PotionType.Mana, mana) is { } filling)
             return filling;
+        // Dry for a second with a mana potion at work: it is burned or spent as fast as it comes, and a rejuvenation's third of it, there at once,
+        // is some hammers. (Apparitions burned all of Aldren's: 12 s of swings that do nothing to a ghost, life 89 % to 55 %, eight
+        // rejuvenations in the belt; run4128 00:53:43-55, 26 December 2026.)
+        if (dry && caster && c.Life <= FitsARejuvenation && StaysDry(c) && c.EnemiesWithin(BurnedAmong).Any() && RejuvenationsHeld(c) > KeptForOwnLife
+            && c.Now - c.Timers.LastRejuvenation >= _options.RejuvenationShows && RejuvenationFor(c, life, 0) is { } atOnce)
+            return new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "out of mana, and the mana potion does not keep up") { BeltPotion = atOnce, Emergency = true, Need = PotionType.Mana };
         if (!dry || !caster || mana.Working.Rate > 0 || InBelt(c, PotionType.Mana).Any())
             return SurvivalDecision.Continue;
         // No mana potion left at all: a caster cannot fight, so a rejuvenation (it fills mana too), of those beyond the ones kept
@@ -679,6 +685,18 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // Below half their life a rejuvenation (35% at the least) fits whole.
     private const double RejuvenateBelow = 50;
+
+    // Whether they have been too low on mana to fight for the last second, every reading of it.
+    private static bool StaysDry(SurvivalContext c)
+    {
+        var from = c.Now - DryFor;
+        return c.OutOfMana && c.LifeSeen.Any(r => r.At <= from)
+            && c.LifeSeen.Where(r => r.At >= from).All(r => r.ManaPoints is { } mana && mana.Points * 100 < mana.Max * ManaFirstBelow);
+    }
+
+    // How long a mana potion is given to bring a cast, and how near the monsters are that will not wait for it.
+    private static readonly TimeSpan DryFor = TimeSpan.FromSeconds(1);
+    private const int BurnedAmong = 10;
 
     // The rejuvenations never drunk for mana alone, nor given to the mercenary.
     internal const int KeptForOwnLife = 2;

@@ -640,6 +640,24 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Mana = 10, Belt = BeltOf(Rejuvenation, Rejuvenation) }));
     }
 
+    // (Apparitions burning a Paladin's mana as fast as the potion gave it: run4128 00:53:43, 26 December 2026.)
+    [Theory]
+    [InlineData(CharacterClass.Paladin)]
+    [InlineData(CharacterClass.Sorceress)]
+    public void Mana_burned_as_fast_as_a_potion_gives_it_is_worth_a_rejuvenation(CharacterClass @class)
+    {
+        var burned = Context(life: 70, mana: 1, @class: @class, belt: BeltOf(Rejuvenation, Rejuvenation, Rejuvenation), enemies: [Foe(3)]) with
+        {
+            Drunk = [new PotionDrunk(ItemId.GreaterManaPotion, Now.AddSeconds(-1.5))],
+            LifeSeen = [.. Enumerable.Range(0, 21).Select(i => new LifeReading(Now.AddSeconds(-2 + i / 10.0), 70) { ManaPoints = new VitalReading(Now.AddSeconds(-2 + i / 10.0), 1, 105, null) })],
+        };
+        var decision = Policy.Evaluate(burned);
+        Assert.Equal((SurvivalAction.DrinkRejuvenation, (PotionType?)PotionType.Mana), (decision.Action, decision.Need));
+        // Not at full life, nor of the two kept for it, nor while the potion has had no second yet.
+        foreach (var not in new[] { burned with { Life = 95 }, burned with { Belt = BeltOf(Rejuvenation, Rejuvenation) }, burned with { LifeSeen = [.. burned.LifeSeen.Skip(15)] } })
+            Assert.NotEqual(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(not).Action);
+    }
+
     [Theory]
     [InlineData(CharacterClass.Necromancer)]
     [InlineData(CharacterClass.Sorceress)]
