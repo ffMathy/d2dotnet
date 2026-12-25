@@ -260,6 +260,11 @@ public sealed class AreaClearer : INearbyFight
     /// <summary>Where the line of getting clear goes.</summary>
     public Microsoft.Extensions.Logging.ILogger? Logger { get; init; }
 
+    /// <summary>Whether those none of the character's skills hurt are led off here (<see cref="LeadOff"/>): their dead mercenary is not brought back for them. Null: never.</summary>
+    // (In the Chaos Sanctuary the seals are cleared by leading them off, and only a seal boss needs the mercenary: for each Doom Knight met without them they were called
+    // for all the same, 11,000 to 18,000 gold and minutes of farming a time, dead again within a minute, six times in an hour; run4045-4049, 25 December 2026.)
+    public Func<bool>? LedOffHere { get; init; }
+
     /// <summary>Why the character goes to town for their dead mercenary (<c>MercenaryService.BringBackAgainstImmunes</c>); null: never for this.</summary>
     public Func<string?>? BringBack { get; init; }
 
@@ -374,7 +379,8 @@ public sealed class AreaClearer : INearbyFight
             if (target is null)
             {
                 // Left alone, one none of their skills hurt, with nobody to kill it: their mercenary is needed back.
-                if (Mercenary is { MercenaryDead: true, NeededAgainstImmunes: false } them
+                var ledOff = LedOffHere?.Invoke() == true;
+                if (!ledOff && Mercenary is { MercenaryDead: true, NeededAgainstImmunes: false } them
                     && _monsters.Enemies(player.Position, range).Any(m => _monsters.IsImmune(player, m) && worth?.Invoke(m) != false))
                     them.NeededAgainstImmunes = true;
 
@@ -382,7 +388,7 @@ public sealed class AreaClearer : INearbyFight
                 // (In the way again and again, and their mercenary dead: to town for them. Witch Doctor Endugu's pack, fire enchanted,
                 // stood at Khalim's Brain; Thornwyn, all of whose skills are fire, got clear of them 20 times in 70 s, was stuck
                 // three times and left the game, run3863 18:25:06-18:26:15, 22 December 2026.)
-                if (await GetClearOfImmunesAsync(player, worth, cancellationToken).ConfigureAwait(false) && InTheWayAgain()
+                if (await GetClearOfImmunesAsync(player, worth, cancellationToken).ConfigureAwait(false) && !ledOff && InTheWayAgain()
                     && Mercenary is { MercenaryDead: true } && BringBack?.Invoke() is { } why)
                     throw new NeedTownException($"{why}; none of their skills hurts what is in the way");
                 // And left to their mercenary to kill, not walked away from (a level to clear is never cleared so).

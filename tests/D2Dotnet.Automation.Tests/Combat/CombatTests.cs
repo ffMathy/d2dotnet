@@ -625,6 +625,29 @@ public sealed partial class CombatTests
         Assert.Equal(1, filled);
     }
 
+    // (Called for at each Doom Knight met without them, though these are led off the seals: run4045-4049, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_dead_mercenary_is_not_needed_for_immunes_that_are_led_off(bool ledOff)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(108, 100)));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        var state = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = true };
+        var clearer = new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter)
+            { Clock = f.Clock, Movement = f.Movement, Mercenary = state, LedOffHere = () => ledOff };
+        var fight = clearer.FightNearbyAsync(20);
+        for (var i = 0; i < 1000 && !fight.IsCompleted; i++)
+        {
+            f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(50));
+            await Task.Yield();
+        }
+
+        await fight;
+        Assert.Equal(!ledOff, state.NeededAgainstImmunes);
+    }
+
     // (Eight seconds beside three of them in the Plains of Despair; run3870 19:37:50, 22 December 2026.)
     [GoldenFact]
     public async Task A_trapped_soul_in_the_wall_is_not_waited_for_to_be_killed_by_the_mercenary()

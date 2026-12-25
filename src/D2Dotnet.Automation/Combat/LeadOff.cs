@@ -101,7 +101,12 @@ public sealed class LeadOff
     };
 
     /// <summary>Whether the character has the hop to lead any off now.</summary>
-    internal bool Can() => _movement.Can(MobilityKind.Blink, new MoveContext(_player.Player(), Fleeing: true));
+    internal bool Can() => _movement.Can(MobilityKind.Blink, new MoveContext(_player.Player(), Fleeing: true)) && (_couldOnce = true);
+
+    private bool _couldOnce;
+
+    /// <summary>Whether the character has such a hop at all, though the mana for it may be gone just now.</summary>
+    public bool Knows => _couldOnce || Can();
 
     /// <summary>As above, from <paramref name="atLeast"/> of them on.</summary>
     internal async Task<bool> OffAsync(Point spot, string what, int atLeast, CancellationToken cancellationToken)
