@@ -137,9 +137,7 @@ public sealed class Kite : IFightTactic
         // Thrashers walked up from 13 off while the character stood and cast at one, and took them from 91% to 57% in a second once all
         // were beside them (Upper Kurast, 17 December 2026, 20:28:19); a step back while they come keeps them off.
         var cast = player.CastingFrames / 25.0;
-        var closing = _monsters.Enemies(player.Position, 30)
-            .Where(m => m.Position.DistanceTo(player.Position) > 4 && !Outruns(m) && MonsterQueries.OnTheMove(m) && m.Position.DistanceTo(player.Position) - _monsters.Comes(m, 2 * cast) <= 4)
-            .ToList();
+        var closing = _monsters.Enemies(player.Position, 30).Where(m => !Outruns(m) && RunsUp(_monsters, player, m)).ToList();
         var strongest = atArm.Concat(bossNear).Append(monster)
             .MaxBy(m => m.Type switch { MonsterType.Unique or MonsterType.SuperUnique => 2, MonsterType.Champion => 1, _ => 0 })!;
         // With Teleport and the mana for it, a hop away is cheap and the pack cannot follow at once (Act 4's Dark
@@ -162,7 +160,9 @@ public sealed class Kite : IFightTactic
         // Only from a danger: a boss, a champion at arm's length, two or more at arm's length, or one while their life
         // is under 70%. One ordinary monster beside them at good health is killed where the character stands (the Meteor at their
         // feet, then the cast at it): stepping back from each, 11 off and by Teleport, the character spent fights moving.
-        var danger = bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
+        // (Nor waited for until it is beside them, one of a boss's own guard or any while their life is low: one of Lord De Seis's Doom Knights ran up over a Meteor
+        // and a Fire Ball, and its blows took 55 % of their life to 11 % in a second; run4048 01:10:06-01:10:08, 25 December 2026.)
+        var danger = canHop && closing.Any(m => m.Type == MonsterType.Minion || player.LifePercent < 70) || bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
                      || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player)));
         // Rested once the character has cast since the last step back: a step, a cast, a step (as a player kites). The time is only the cap,
         // for when no cast gets off. (A fixed 1.5 s between them let two Doom Knights walk up to them again, cursed four times,
@@ -220,6 +220,10 @@ public sealed class Kite : IFightTactic
 
         return TacticResult.Pass;
     }
+
+    /// <summary>Whether <paramref name="monster"/> is on its way and at arm's length within two of the character's casts: as good as there, though more than 4 off now.</summary>
+    internal static bool RunsUp(MonsterQueries monsters, MainPlayer player, Monster monster) =>
+        monster.Position.DistanceTo(player.Position) is > 4 and var off && MonsterQueries.OnTheMove(monster) && off - monsters.Comes(monster, 2 * player.CastingFrames / 25.0) <= 4;
 
     // With a hop, from two or more: the landing every hop out has (OutOfThePack.LandingAhead), the farthest from them all that a shot still
     // reaches from, with a clear shot at the target first. The nearest spot 8 clear, a walker's, costs the same cast and has them beside the

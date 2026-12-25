@@ -160,9 +160,10 @@ when the monsters are no danger to the character.
   One that nothing hurts, close to a character who teleports, is hopped past to a clear shot.
 - **A boss nearly dead is finished**: when the next two seconds of casts kill a boss and the mana is there for them, a healthy character stands and casts
   rather than step away.
-- **A step back before they are on them**: two or more monsters beside them, a boss or a champion, and the character steps back to a
+- **A step back before they are on them**: two or more monsters beside them, a boss or a champion, or, with a hop, one of a
+  boss's guards running up (any monster while their life is under 70 %), and the character steps back to a
   spot with a clear shot. Monsters still running up count as beside them once they would be by the end of their next two
-  casts, by how fast each kind runs, and the character steps back clear of where they will be by their next cast, not only of where
+  casts, by how fast each kind runs (a run of casts ends for it, with the one under way), and the character steps back clear of where they will be by their next cast, not only of where
   they stand. The character does not wait for a whole pack to arrive. With Teleport, or another hop, and two or more
   of them upon the character, that spot is the farthest from every monster within a hop that a shot still reaches from: a short hop costs the
   same cast, and has the pack back beside the character by the next. On foot, it is within a short run. While one hop costs a tenth of all their mana or more, a step back of up to eight steps is run instead. The step goes back over ground

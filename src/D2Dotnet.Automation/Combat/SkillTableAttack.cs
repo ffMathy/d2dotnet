@@ -441,6 +441,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // Nothing at arm's length when the burst starts: it stops once something steps up (Andariel closing in),
             // for the fight to step back from it.
             var clearAtStart = !_monsters.Enemies(player.Position, 3).Any();
+            // (For one who fights from afar, from when it is as good as there: the burst ends with the cast then under way, and the fight steps back. Held to 3 off, a
+            // Doom Knight of Lord De Seis's guard ran up over the whole of one, run4048 01:10:07, 25 December 2026.)
+            bool RunUpTo(MainPlayer at) => _monsters.Enemies(at.Position, 30).Any(m => Kite.RunsUp(_monsters, at, m));
+            var noneRunsUp = ForCombatKinds.RangedKinds.Contains(_profiles.For(player).Style.Kind) && !RunUpTo(player);
             var manaBefore = player.GetStat(StatId.Mana) ?? 0;
             var sign = new CastSign(player, _mana.ManaCostOf(player, chosen), Casts.CooldownOf(chosen) > TimeSpan.Zero);
             var refused = new List<string>(); // (their mode at each click that cast nothing)
@@ -503,6 +507,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == aim.Id) is not { } now || now.LifePercent == 0)
                     return;
                 if (clearAtStart && _monsters.Enemies(me.Position, 3).Any())
+                    return;
+                if (noneRunsUp && !me.IsIdle && sign.Went(me) && RunUpTo(me))
                     return;
                 // (Looked at with each click: the shots that kill it are on their way, and the next would be wasted.)
                 Shots?.Look(me);

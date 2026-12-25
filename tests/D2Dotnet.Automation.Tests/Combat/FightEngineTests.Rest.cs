@@ -613,6 +613,23 @@ public sealed partial class FightEngineTests
         Assert.Single(f.Movement.Blinks);
     }
 
+    // (One of Lord De Seis's Doom Knights ran up over two casts and struck 55 % to 11 %: run4048 01:10:06, 25 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterType.Minion, 2u, 9, true, true)] // a guard running up
+    [InlineData(MonsterType.Minion, 1u, 9, true, false)] // standing there
+    [InlineData(MonsterType.Minion, 2u, 25, true, false)] // far off still
+    [InlineData(MonsterType.Minion, 2u, 9, false, false)] // on foot
+    [InlineData(MonsterType.Normal, 2u, 9, true, false)] // an ordinary one, their life good
+    public async Task One_of_a_boss_s_guards_running_up_is_hopped_from_before_it_is_there(MonsterType type, uint mode, int off, bool blinks, bool steps)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = blinks;
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        var guard = Foe(1, new Point(100 + off, 100), kind: MonsterId.DoomKnight) with { Type = type, Mode = mode };
+        f.World.Monsters.Add(guard);
+        Assert.Equal(steps ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(guard)));
+    }
+
     // (Stepped back to 8 from the nearest, the pack beside the character again by the next cast: run4032 22:29:29, 24 December 2026.)
     [GoldenTheory]
     [InlineData(2, true)] // from two, with the mana for it: as far as every hop out goes
