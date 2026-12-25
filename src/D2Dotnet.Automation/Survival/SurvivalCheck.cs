@@ -130,7 +130,7 @@ public sealed partial class SurvivalCheck
     /// flight (thrown, which ends the wait).
     /// </summary>
     /// <param name="player">Them, as the beat read them.</param>
-    // (Travincal, Nightmare, 2026-12-14, 19:22:39: the click on the stairs to the Durance, the council between them and them, then
+    // (Travincal, Nightmare, 2026-12-14, 19:22:39: the click on the stairs to the Durance, the council between the character and the stairs, then
     // 5.6 s in WaitWhileIn, 80% to dead in their hydras' fire, a rejuvenation in the belt all the while: potions were only
     // looked at between two steps.)
     public void CheckAtBeat(MainPlayer player)

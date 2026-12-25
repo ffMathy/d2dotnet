@@ -51,7 +51,7 @@ public sealed class MercenaryRescue : IFightTactic
 
     /// <summary>Takes them along through <paramref name="movement"/>.</summary>
     /// <param name="reader">The mercenary.</param>
-    /// <param name="monsters">The enemies round them and them.</param>
+    /// <param name="monsters">The enemies round the mercenary and the character.</param>
     /// <param name="movement">The hop.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The time between two hops.</param>

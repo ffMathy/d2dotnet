@@ -310,7 +310,7 @@ public sealed partial class BaseHunter
 
                 foreach (var magic in goods.Where(g => g.Quality == ItemQuality.Magic && _rules.SlotOf(g) is not GearSlot.None))
                     _seen.SawMagic(vendor, _rules.Difficulty, magic);
-                phases.Ended("judged for them, them and runewords");
+                phases.Ended("judged for the character, the mercenary and runewords");
                 _seen.Save();
                 phases.Ended("what was seen saved");
                 bought |= await BuyBaseAsync(ui, vendor, planned.Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1 && (Wishes is null || Wishes.For(p.Base) is not null)), cancellationToken).ConfigureAwait(false);
