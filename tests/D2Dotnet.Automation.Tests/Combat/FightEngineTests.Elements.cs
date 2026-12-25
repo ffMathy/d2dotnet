@@ -109,7 +109,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Normal, golem: null, others: 1));
     }
 
-    // (Korlic and Talic at arm's length, Madawc throwing from 19 off and shot at: run4116 22:16:49, 25 December 2026.)
+    // (Talic near the character, Korlic 19 off and shot at: run4116 22:16:49, 25 December 2026.)
     [Theory]
     [InlineData(MonsterId.AncientBarbarian3, 103, null, 2u, 2u)]
     [InlineData(MonsterId.AncientBarbarian3, 103, 105, 0u, 2u)] // (The golem holds the one at arm's length.)

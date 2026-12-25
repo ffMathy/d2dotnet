@@ -88,8 +88,8 @@ public sealed class SummonAtTheBoss : IFightTactic
     /// The bosses to hold and to curse, the one that matters most first: with several about, those near the character, who strike them,
     /// not the one shot at from afar; an act's boss itself, whoever else is there; with none near, the one fought.
     /// </summary>
-    // (The Ancients: the golem and Iron Maiden went to Madawc, who throws from 19 off, while Korlic and Talic took 2,009 life in 31 s from Osmund
-    // at arm's length; driven out twice, run4116 22:16:49-22:18:44, 25 December 2026.)
+    // (The Ancients: the golem and Iron Maiden went to Korlic, 14 to 20 off, while Talic and Madawc took 2,009 life in 31 s from Osmund
+    // from nearby; driven out twice, run4116 22:16:49-22:18:44, 25 December 2026.)
     internal static IReadOnlyList<Monster> Pressing(GameReader reader, FightContext context, Func<Monster, bool> boss)
     {
         var (me, target) = (context.Player.Position, context.Target);
