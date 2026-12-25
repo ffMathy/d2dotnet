@@ -31,6 +31,9 @@ internal sealed class HazardPrice(Func<Difficulty> difficulty)
     public double OfFullLife(MissileHazard hazard, MainPlayer character) =>
         character.GetStat(StatId.MaxLife) is > 0 and var life ? hazard.Damage.PerSecond(LevelOf(character)) * Through(hazard.Resistance, character) / life : 1;
 
+    /// <summary>Whether the character's resistance takes at least half off lightning.</summary>
+    public bool ResistsLightning(MainPlayer character) => Through(StatId.LightningResist, character) <= 0.5;
+
     /// <summary>What each step in it is worth, in steps.</summary>
     public float PerStep(MissileHazard hazard, MainPlayer character)
     {

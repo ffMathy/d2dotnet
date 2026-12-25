@@ -159,7 +159,8 @@ public sealed class LineOfSight : IFightTactic
         var ahead = path[Math.Min(8, path.Count - 1)];
         // (A few that only shoot are no crowd to keep out of: round the wall to them. Three holds of 4 s one after the other at two
         // Bone Archers in the Jail, full life and mana, and not one came round, run3853 16:06:10-22, 22 December 2026.)
-        if (_monsters.Crowding(ahead, id) is { Count: > 0 } crowd && Shooters?.ToWalkUpTo(monster, crowd, player.Area, context.Reach) != true)
+        if (_monsters.Crowding(ahead, id) is { Count: > 0 } crowd && Shooters?.ToWalkUpTo(monster, crowd, player.Area, context.Reach) != true
+            && !(CastReach.FromCloseBy(context.Reach) && player.LifePercent > Approach.WalksInAbove && _monsters.AllHeld(crowd, player.Position)))
         {
             // Held where the character is, for them to come round into their line; given up only when they do not. (Not for
             // those that only shoot: they never come. Nor for a crowd none of whom the character can hurt: fifteen Doom Knights were let come round for 3.4 s for a

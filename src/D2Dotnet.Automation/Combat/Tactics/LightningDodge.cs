@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
@@ -42,6 +43,12 @@ public sealed class LightningDodge : IFightTactic
         {
             return TacticResult.Pass;
         }
+
+        // Nor the few bolts one throws when hit, for one who casts from close by and resists lightning: every cast lets some loose, and the way out
+        // of them leads to where the cast does not reach. (Fifteen dodges in 54 s of the Ancients, ten casts between them; run4090
+        // 12:53:20-12:54:14, 25 December 2026.)
+        if (CastReach.FromCloseBy(context.Reach) && MonsterQueries.ShocksWhenHit(monster) && _hazards.ResistsLightning(context.Player))
+            return TacticResult.Pass;
 
         // Standing in fire (a fire wall, burning ground): out of it before anything else, a few times a fight.
         // Lightning coming at them: out of its way first (it hits very hard: Diablo's beam, Storm Casters).

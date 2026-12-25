@@ -95,6 +95,9 @@ public sealed class Approach : IFightTactic
     /// </summary>
     public CastReach? Shots { get; init; }
 
+    // Above this much life (percent) one who casts from close by walks in to those the mercenary or a summon holds.
+    internal const int WalksInAbove = 50;
+
     // From so near the spot to stand on is walked to straight, in subtiles.
     private const double StraightToTheSpot = 10;
 
@@ -115,7 +118,7 @@ public sealed class Approach : IFightTactic
         // to 38 %; run3879 22:22:59 and run3880 22:38:11, 22 December 2026. Not for a swing, whose reach counts the body already.)
         // (Nor for a build that casts from close by: 17 Tornados from 9 off, 1.5 past their range, took 2 % of Mephisto's life in 13 s; run4086
         // 11:37:55-11:38:06, 25 December 2026.)
-        var body = castRange < FromAfar || Profiles?.For(player).Style.FightsFromAfar == false ? 0 : HalfOf(monster);
+        var body = CastReach.FromCloseBy(castRange) || Profiles?.For(player).Style.FightsFromAfar == false ? 0 : HalfOf(monster);
         if (player.Position.DistanceTo(monster.Position) > castRange + body
             && grid.FindPath(player.Position, monster.Position) is { Count: > 1 } nearer)
         {
@@ -194,7 +197,8 @@ public sealed class Approach : IFightTactic
             // to town, though seven swings of the wand had just taken a tenth of the boss's life; run3894 07:53:10, 23 December 2026.)
             if (Profiles?.For(player).Style.FightsFromAfar != false && _monsters.Crowding(closer, id) is { Count: > 0 } others
                 && !(castRange <= CastReach.Least && others.Count < Survival.DefaultSurvivalPolicy.DryAmongPack && others.All(m => m.Type == MonsterType.Normal))
-                && Shooters?.ToWalkUpTo(monster, others, player.Area, castRange) != true)
+                && Shooters?.ToWalkUpTo(monster, others, player.Area, castRange) != true
+                && !(CastReach.FromCloseBy(castRange) && player.LifePercent > WalksInAbove && _monsters.AllHeld(others, player.Position)))
             {
                 // A spot in range and clear of them instead, once a target: the High Council stood together behind the
                 // hydras, every way closer led into them, and each was given up unshot, 70 s and not one killed, six times
@@ -264,9 +268,6 @@ public sealed class Approach : IFightTactic
     // How many of the game's frames a pack is let come in one fight at the most: what one 45 off runs in, at a Doom Knight's pace.
     // Their mana (percent) from which shots are spent at one still on its way, past the range the build casts from.
     private const int ManaToSpare = 50;
-
-    // The reach from which a build casts from afar, and a boss's body is no loss to it.
-    private const int FromAfar = 12;
 
     private const int PackLetCome = 5 * GameFrames.PerSecond;
 

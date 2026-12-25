@@ -36,6 +36,13 @@ public sealed class CastReach
     /// <summary>The fewest subtiles a reach is: a melee swing's.</summary>
     public const int Least = 3;
 
+    // The reach from which a skill is cast from afar.
+    private const int FromAfar = 12;
+
+    /// <summary>Whether a skill that reaches <paramref name="reach"/> is cast from close by (a Druid's Tornado), so that keeping far off is keeping from casting.</summary>
+    /// <param name="reach">How far it reaches, in subtiles.</param>
+    internal static bool FromCloseBy(int reach) => reach < FromAfar;
+
     /// <summary>How far the character casts at <paramref name="target"/> (or at all, when none) with the skill the character would use now.</summary>
     /// <param name="player">Them.</param>
     /// <param name="target">What the character casts at; null for their reach in general.</param>

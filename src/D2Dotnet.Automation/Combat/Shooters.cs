@@ -64,9 +64,6 @@ public sealed class Shooters
         others.Count + 1 < Many && NoneComes(target, others, area)
         && others.All(m => m.Type is not (MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique));
 
-    // The reach from which a build casts from afar.
-    private const int FromAfar = 12;
-
     /// <summary>
     /// The same for a character whose skill reaches <paramref name="reach"/>: one that is cast from close by goes up to any number of them,
     /// as they hit the character from wherever they stand, and nothing of the character's gets back at them from there.
@@ -74,5 +71,5 @@ public sealed class Shooters
     // (Seven Bone Mages 13 off from a Druid whose Tornado is cast from 7: 8 s in their shots, two rejuvenations drunk and none of them hurt; run4089
     // 12:37:23-12:37:32, 25 December 2026.)
     internal bool ToWalkUpTo(Monster target, IReadOnlyCollection<Monster> others, AreaId area, int reach) =>
-        reach < FromAfar ? NoneComes(target, others, area) : ToWalkUpTo(target, others, area);
+        CastReach.FromCloseBy(reach) ? NoneComes(target, others, area) : ToWalkUpTo(target, others, area);
 }

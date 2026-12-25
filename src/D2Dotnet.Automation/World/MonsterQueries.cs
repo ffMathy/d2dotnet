@@ -109,6 +109,20 @@ public sealed class MonsterQueries
             && !_reader.ReadMonsters().Any(m => (m.IsPet || m.IsMercenary) && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(boss.Position) <= Combat.SummonAtTheBoss.Beside);
     }
 
+    /// <summary>
+    /// Whether each of <paramref name="monsters"/> is held: a summon or the mercenary stands beside it, nearer to it than
+    /// <paramref name="from"/> is, so it strikes at them and not at the character.
+    /// </summary>
+    /// <param name="monsters">The monsters asked about.</param>
+    /// <param name="from">Where the character stands.</param>
+    // (The three Ancients, held by the mercenary and the bear for 20 s, 13 off from a Druid at full life and mana who took them for a crowd not to
+    // walk into and cast nothing until the mercenary fell; run4090 12:53:07-12:53:27, 25 December 2026.)
+    internal bool AllHeld(IEnumerable<Monster> monsters, Point from)
+    {
+        var holders = _reader.ReadMonsters().Where(m => (m.IsPet || m.IsMercenary) && m.GetStat(StatId.Life) > 0).Select(m => m.Position).ToList();
+        return monsters.All(m => holders.Any(h => h.DistanceTo(m.Position) <= Combat.SummonAtTheBoss.Beside && h.DistanceTo(m.Position) < from.DistanceTo(m.Position)));
+    }
+
     /// <summary>Whether <paramref name="monster"/> is walking or running now (the game's monster modes 2 and 15).</summary>
     public static bool OnTheMove(Monster monster)
     {

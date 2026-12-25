@@ -46,6 +46,9 @@ public sealed class AvoidRetaliation : IFightTactic
     /// <inheritdoc/>
     public int Order => 800;
 
+    // How far off it the character steps.
+    private const int OffBy = 10;
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
@@ -56,6 +59,11 @@ public sealed class AvoidRetaliation : IFightTactic
         var player = context.Player;
         var monster = context.Target;
         var (id, name) = (session.Id, session.Name);
+        // Not one whose skill does not reach from there: off it, nothing is cast at it. (Tornado, cast from 7: eight steps off to 10 from Korlic in one
+        // fight, each walked back from; run4090 12:53:00-12:54:14, 25 December 2026.)
+        if (context.Reach < OffBy)
+            return TacticResult.Pass;
+
         // One that throws lightning when hit (Lightning Enchanted, a scarab's charged bolts): a few steps off first, to
         // 10 or more with a clear shot, so the bolts its hits let loose spread out before they reach them (at most 3
         // times a fight: the beetles follow).
@@ -71,7 +79,7 @@ public sealed class AvoidRetaliation : IFightTactic
 
         if (MonsterQueries.ShocksWhenHit(monster) && player.Position.DistanceTo(monster.Position) < 8 && session.ShockSteps < 3
             && context.Grid is var grid
-            && grid.FindPathTo(player.Position, p => p.DistanceTo(monster.Position) >= 10 && p.DistanceTo(player.Position) <= 15
+            && grid.FindPathTo(player.Position, p => p.DistanceTo(monster.Position) >= OffBy && p.DistanceTo(player.Position) <= 15
                 && grid.IsLineClear(p, monster.Position, RangedPositioning.MissileHalfWidth), maxLength: 30) is { Count: > 1 } off)
         {
             session.ShockSteps++;

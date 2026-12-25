@@ -166,6 +166,33 @@ public sealed partial class FightEngineTests
         Assert.Equal(shot ? TacticResult.Pass : TacticResult.End("no shot"), await tactic.TryAsync(f.Context(target, reach: 5)));
     }
 
+    // (The Ancients, held by the mercenary and the bear for 20 s, not one Tornado cast at them: run4090 12:53:07-12:53:27, 25 December 2026.)
+    [Theory]
+    [InlineData(7, 100, true, true)]
+    [InlineData(7, 40, true, false)] // hurt: not walked in to
+    [InlineData(7, 100, false, false)] // nobody holds them
+    [InlineData(15, 100, true, false)] // cast from afar: no need to go in
+    public async Task Those_a_companion_holds_are_walked_up_to_by_one_who_casts_from_close_by(int reach, int life, bool held, bool walks)
+    {
+        var f = new Fixture();
+        f.Movement.Blink = false;
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100)]) };
+        var at = f.Roles.Character.Position;
+        var target = Foe(1, new Point(at.X + 22, at.Y), MonsterId.AncientBarbarian3, MonsterType.SuperUnique);
+        f.World.Monsters.AddRange([target, Foe(2, new Point(at.X + 22, at.Y + 3), MonsterId.AncientBarbarian, MonsterType.SuperUnique),
+            Foe(3, new Point(at.X + 20, at.Y - 2), MonsterId.AncientBarbarian2, MonsterType.SuperUnique)]);
+        if (held)
+            f.World.Monsters.Add(Foe(4, new Point(at.X + 19, at.Y), MonsterId.DruBear));
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18);
+        for (var i = 0; i < 2 && f.Fight.Walks.Count == 0; i++)
+        {
+            f.Roles.Character = f.Roles.Character with { Position = new Point(at.X + 7, at.Y) };
+            await tactic.TryAsync(f.Context(target, reach: reach));
+        }
+
+        Assert.Equal(walks, f.Fight.Walks.Count > 0);
+    }
+
     // (The High Council let come for 26 s with three Tornados cast: run4081 11:02:58-11:03:20, 25 December 2026.)
     [GoldenTheory]
     [InlineData(80, true)]

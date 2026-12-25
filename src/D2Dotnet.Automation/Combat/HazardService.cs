@@ -89,6 +89,8 @@ public sealed partial class HazardService
     /// <summary>Where a cast of Teleport reaches in the window; null: anywhere.</summary>
     public TeleportPlanner? Casts { get; init; }
 
+    internal bool ResistsLightning(MainPlayer player) => _price.ResistsLightning(player);
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;

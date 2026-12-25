@@ -149,7 +149,9 @@ when the monsters are no danger to the character.
   its missile goes and for how long), never further than their build casts: a Frozen Orb's orb bursts some 14 steps out, so
   the character comes that close to cast it, while a Fire Ball or a Meteor reaches across the screen. A Druid's Tornado wanders as it
   flies, so it is cast from within seven steps, at a boss too, and not at all at one a few steps past that; the character walks up
-  to archers and mages, however many, when they alone stand in the way, as they shoot from wherever they are. The character walks closer for their best
+  to archers and mages, however many, when they alone stand in the way, as they shoot from wherever they are, and, with more than
+  half their life, into a pack the mercenary or a summon holds, as its blows go to them. Nor does the character step off from one that throws a few bolts when hit
+  when their skill does not reach from there. The character walks closer for their best
   skill only when none of their others reaches from where the character stands: with a boss coming at their 20 steps away the character throws Fire
   Balls, not a walk to them for a Frozen Orb, as long as what reaches does at least half as much to them.
 - **Monsters that blow up as they die** (undead Stygian Dolls and their kind) are shot before all others while they run up: no buff is cast

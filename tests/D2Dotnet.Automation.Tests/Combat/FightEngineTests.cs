@@ -782,6 +782,8 @@ public sealed partial class FightEngineTests
         Assert.True(to.DistanceTo(beetle.Position) >= 10);
         Assert.Equal(Here, context.Session.ShockFrom);
         Assert.Contains("keeping off the line of the Dung Soldier's lightning", f.Reporter.Told);
+        // One whose skill does not reach from there stays: off it, nothing is cast.
+        Assert.Equal(TacticResult.Pass, await new AvoidRetaliation(f.Monsters, f.Fight, f.Reporter, f.Lines).TryAsync(f.Context(beetle, reach: 7)));
         // The step got them nowhere (the character still stands where it started): the character fights from here, no more steps this fight.
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
         Assert.Equal(3, context.Session.ShockSteps);
