@@ -88,12 +88,13 @@ public sealed class LayTraps : IFightTactic
         var now = _clock.Time.GetUtcNow().UtcDateTime;
         _thrown.RemoveAll(t => now - t.At > Landing);
         var reach = TrapPlacement.Reach(_reader.Database, trap);
-        var standing = traps.Count(t => t.Position.DistanceTo(target.Position) <= Math.Max(TrapPlacement.SpotRadius, reach - TrapPlacement.FromTarget));
+        var seeing = TrapPlacement.Seeing(traps, target.Position, context.Grid);
+        var standing = seeing.Count(t => t.Position.DistanceTo(target.Position) <= Math.Max(TrapPlacement.SpotRadius, reach - TrapPlacement.FromTarget));
         // (Still in the air: those a throw by this spot expected standing, less those that stand now. Counted against those
         // standing before the throw, not against all: "1 laid; 3 of theirs standing before" twice in a second at one Arach,
         // the first not yet landed, as three stood before it, run3827 00:39:19, 22 December 2026.)
         var inFlight = _thrown.Where(t => t.Spot.DistanceTo(spot) <= TrapPlacement.SpotRadius).Select(t => t.Count - standing).DefaultIfEmpty(0).Max();
-        var missing = Math.Max(0, TrapPlacement.Missing(trap, target.Position, traps, profile.Style.Traps, reach) - Math.Max(0, inFlight));
+        var missing = Math.Max(0, TrapPlacement.Missing(trap, target.Position, seeing, profile.Style.Traps, reach) - Math.Max(0, inFlight));
         var name = SkillWords.Of(trap);
         // No more than their mana pays for: the game takes a cast without the mana as nothing, and the loop counted it laid.
         // (Kessra, 72 mana, "5 Lightning Sentry traps laid by it" at 20 each, then "4 laid; 1 of theirs standing": run3825

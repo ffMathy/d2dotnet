@@ -341,9 +341,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         if (skill is null && Traps is { } traps && TrapNow(player) is { } trap)
         {
             var trapper = _profiles.For(player);
-            var spot = (Grid is { } grid ? TrapPlacement.Spot(player.Position, target.Position, grid.GridHere()) : null) ?? target.Position;
+            var ground = Grid?.GridHere();
+            var spot = (ground is null ? null : TrapPlacement.Spot(player.Position, target.Position, ground)) ?? target.Position;
             _selected = trap;
-            if (TrapPlacement.Missing(trap, target.Position, _reader.ReadTraps(), trapper.Style.Traps, TrapPlacement.Reach(_reader.Database, trap)) > 0)
+            if (TrapPlacement.Missing(trap, target.Position, TrapPlacement.Seeing(_reader.ReadTraps(), target.Position, ground), trapper.Style.Traps, TrapPlacement.Reach(_reader.Database, trap)) > 0)
             {
                 Aims?.Aimed(trap, spot, blow: false);
                 if (await traps.AtSpotAsync(player, spot, trap, "SkillTableAttack", cancellationToken).ConfigureAwait(false))

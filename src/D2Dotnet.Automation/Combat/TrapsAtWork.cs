@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
 
@@ -26,6 +27,9 @@ public sealed class TrapsAtWork
         (_reader, _mana, _profiles) = (reader, mana, profiles);
     }
 
+    /// <summary>The ground, for the traps a wall keeps from the monster (null: every trap in reach counts).</summary>
+    public IPlayerGrid? Grid { get; init; }
+
     /// <summary>True when the traps within reach of <paramref name="monster"/> are all the character lays, or all their mana pays for.</summary>
     /// <param name="player">The character.</param>
     /// <param name="monster">The monster they are to hit.</param>
@@ -37,7 +41,7 @@ public sealed class TrapsAtWork
         if (profile.Style.Kind != CombatKind.Trapper
             || TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0) is not { } trap)
             return false;
-        var missing = TrapPlacement.Missing(trap, monster.Position, _reader.ReadTraps(), profile.Style.Traps, TrapPlacement.Reach(_reader.Database, trap));
+        var missing = TrapPlacement.Missing(trap, monster.Position, TrapPlacement.Seeing(_reader.ReadTraps(), monster.Position, Grid?.GridHere()), profile.Style.Traps, TrapPlacement.Reach(_reader.Database, trap));
         return missing == 0 || missing < profile.Style.Traps && !_mana.CanCast(player, trap, false);
     }
 }

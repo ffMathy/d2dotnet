@@ -771,3 +771,5 @@ D2Dotnet.Automation.Combat.TrapsAtWork
 D2Dotnet.Automation.Combat.TrapsAtWork.On(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
 D2Dotnet.Automation.Combat.TrapsAtWork.TrapsAtWork(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles) -> void
 D2Dotnet.Automation.World.MonsterQueries.IsSlower(D2Dotnet.Game.Monster! boss, D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Combat.TrapsAtWork.Grid.get -> D2Dotnet.Automation.World.IPlayerGrid?
+D2Dotnet.Automation.Combat.TrapsAtWork.Grid.init -> void

@@ -177,6 +177,10 @@ public sealed class NewRolesTests
         Assert.Equal(3, TrapPlacement.Missing(SkillId.LightningSentry, spot, [Sentry(1, spot), Sentry(2, new Point(108, 101)), Sentry(3, new Point(130, 100))]));
         Assert.Equal(0, TrapPlacement.Missing(SkillId.LightningSentry, spot, Enumerable.Range(1, 6).Select(i => Sentry((uint)i, spot))));
         Assert.Equal(0, TrapPlacement.Missing(SkillId.FireBall, spot, []));
+        // One behind a wall shoots at nothing here (run4096 14:30:32, 25 December 2026).
+        var walled = Walled(120, 122, flags: 0xFFFF);
+        Assert.Equal([1u], TrapPlacement.Seeing([Sentry(1, spot), Sentry(2, new Point(125, 100))], target, walled).Select(t => t.Id.Value));
+        Assert.Equal(2, TrapPlacement.Seeing([Sentry(1, spot), Sentry(2, new Point(125, 100))], target, null).Count);
         // The first trap of the table the character can lay.
         Assert.Equal(SkillId.DeathSentry, TrapPlacement.SkillFrom([SkillId.FireBlast, SkillId.LightningSentry, SkillId.DeathSentry], s => s != SkillId.LightningSentry));
         Assert.Null(TrapPlacement.SkillFrom([SkillId.FireBlast], _ => true));

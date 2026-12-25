@@ -104,6 +104,12 @@ public static class TrapPlacement
         return Math.Max(0, Math.Clamp(count, 0, MaxTraps) - near);
     }
 
+    /// <summary>Those of <paramref name="traps"/> with nothing between them and <paramref name="target"/>: one behind a wall shoots at nothing there (all of them while the <paramref name="grid"/> is not known).</summary>
+    // (Five of a fight on the other side of a wall counted for a Sand Warrior in the Maggot Lair's passages: 12 s waited by them, not one laid, its
+    // life at 100 % throughout; run4096 14:30:32-14:30:44, 25 December 2026.)
+    internal static IReadOnlyList<Monster> Seeing(IReadOnlyList<Monster> traps, Point target, MapGrid? grid) =>
+        grid is null ? traps : [.. traps.Where(t => grid.IsLineClear(t.Position, target))];
+
     /// <summary>
     /// True when <paramref name="table"/> holds an attack besides its traps that the character can cast now (<paramref name="usable"/>):
     /// the character throws it while their traps work (the trap Assassin's Fire Blast beside their Wake of Fire), rather than wait by them.

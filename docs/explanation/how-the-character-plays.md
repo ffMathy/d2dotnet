@@ -176,7 +176,8 @@ when the monsters are no danger to the character.
 - **A boss nearly dead is finished**: when the next two seconds of casts kill a boss and the mana is there for them, a healthy character stands and casts
   rather than step away.
 - **Out of a boss's reach while the traps shoot**: with all their traps standing round a boss that runs slower than they do, a trapper keeps
-  walking out of its reach, and comes back to a stand only to lay the next trap.
+  walking out of its reach, and comes back to a stand only to lay the next trap. A trap with a wall between it and the monster
+  does not count: another is laid in its place.
 - **A step back before they are on them**: two or more monsters beside them, a boss or a champion, or, with a hop, one of a
   boss's guards running up whose blow takes a tenth of their life, and the character steps back to a
   spot with a clear shot. Monsters still running up count as beside them once they would be by the end of their next two
