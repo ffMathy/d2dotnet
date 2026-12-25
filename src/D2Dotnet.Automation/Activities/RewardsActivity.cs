@@ -59,7 +59,7 @@ public sealed class RewardsActivity : QuestActivity
     private List<QuestId> Pending()
     {
         var bot = Services;
-        return Givers.Keys.Where(q => q.Act() == _act && !_failed.Contains(q) && !_collected.Contains((q, bot.Difficulty)) && !(q == QuestId.Act1ToolsOfTheTrade && NothingToImbue()) && !QuestRewards.IsGivenByTheJourney(q)
+        return Givers.Keys.Where(q => q.Act() == _act && !_failed.Contains(q) && !_collected.Contains((q, bot.Difficulty)) && !(q == QuestId.Act1ToolsOfTheTrade && NothingToImbue()) && !(q == QuestId.Act5BetrayalOfHarrogath && NothingToName()) && !QuestRewards.IsGivenByTheJourney(q)
                                       && (bot.QuestState(q) & QuestStatus.RewardPending) != 0
                                       // (Larzuk's sockets keep until the character has the base they are for: once given they are gone, and
                                       // any item without sockets was handed over, their worn helmet first.)
@@ -96,7 +96,7 @@ public sealed class RewardsActivity : QuestActivity
                     // (Not jewelry: the character takes no ring or amulet, as the Lurker Lounge's players found of personalizing, "every piece
                     // of equipment ... except jewelry". A worn Rare Ring stayed on the cursor over their empty anvil, the reward still
                     // waiting, run3833 04:52:05-04:52:14, 22 December 2026, as in run3786 and run3791.)
-                    i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique && _items.SlotOf(i) is not (GearSlot.Ring or GearSlot.Neck),
+                    Nameable,
                     cancellationToken: cancellationToken).ConfigureAwait(false),
                 _ => await TalkAsync(quest, cancellationToken).ConfigureAwait(false),
             };
@@ -118,6 +118,19 @@ public sealed class RewardsActivity : QuestActivity
     public static bool Imbuable(Item i)
     {
         return ImbueBases.IsPlain(i);
+    }
+
+    // One Anya can put the character's name on: not jewelry, and not one that bears a name already, which the anvil refuses. (The Hand of Broc,
+    // named in Normal on 23 December, stayed on the cursor over the empty anvil in Nightmare; run4116 22:21:40, run4117 22:33:32, 25 December 2026.)
+    private bool Nameable(Item i) =>
+        i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique && !i.IsPersonalized && _items.SlotOf(i) is not (GearSlot.Ring or GearSlot.Neck);
+
+    // Anya's naming with nothing to put a name on: it keeps until there is.
+    private bool NothingToName()
+    {
+        var player = Services.Player();
+        return !Services.ReadItems().Any(i => i.Location is ItemLocation.Inventory or ItemLocation.Equipped && Nameable(i) && i.IsIdentified
+                                                  && _items.SlotOf(i) != GearSlot.None && _items.CanWear(player, i) && !i.IsQuestItem);
     }
 
     // Charsi's imbue with no item for it (none carried or worn that the character can wear): not travelled to Act 1 for (two

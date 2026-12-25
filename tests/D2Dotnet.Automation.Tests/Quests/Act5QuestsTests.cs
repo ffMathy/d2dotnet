@@ -62,6 +62,30 @@ public sealed class Act5QuestsTests
         Assert.False(bot.AnvilFits(sword with { Id = new UnitId(72) }));
     }
 
+    // (The gloves named in Normal were handed to Anya twice in Nightmare: run4116 22:21:40, run4117 22:33:32.)
+    [GoldenFact]
+    public async Task Anya_s_name_goes_on_an_item_without_one_and_waits_until_there_is_one()
+    {
+        var bot = new FakeQuestBot(AreaId.Harrogath) { Database = GoldenGame.Install!.Data, AnvilWorks = true };
+        bot.SetQuest(QuestId.Act5BetrayalOfHarrogath, QuestStatus.RewardPending);
+        var named = new Item
+        {
+            Id = new UnitId(70), Class = ItemId.LeatherGloves, Quality = ItemQuality.Unique, Location = ItemLocation.Equipped, IsIdentified = true,
+            IsPersonalized = true,
+        };
+        bot.CarryItem(named);
+        var rewards = new RewardsActivity(bot.Services(), new Wearable(), ActId.Act5);
+        Assert.True(rewards.IsDone(Context));
+
+        var plain = named with { Id = new UnitId(71), Class = ItemId.Mask, IsPersonalized = false };
+        bot.CarryItem(plain);
+        Assert.False(rewards.IsDone(Context));
+        await rewards.RunAsync(Context);
+        Assert.Contains("Anvil Act5BetrayalOfHarrogath Drehya Anya's personalizing", bot.Calls);
+        Assert.True(bot.AnvilFits!(plain));
+        Assert.False(bot.AnvilFits(named));
+    }
+
     private sealed class OneBase : ISocketBases
     {
         public Item? Base { get; set; }
