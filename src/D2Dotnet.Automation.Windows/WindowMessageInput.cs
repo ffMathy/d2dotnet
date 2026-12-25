@@ -35,6 +35,9 @@ public sealed partial class WindowMessageInput(
     private const uint KeyDown = 0x0100, KeyUp = 0x0101;
     private const nint LeftButton = 0x1, RightButton = 0x2, ShiftKey = 0x4; // MK_*
 
+    // How long a window may take over one message before it is given up, in milliseconds; a test's own on a machine that stalls.
+    internal uint TakenWithin { get; init; } = 1000;
+
     private (int X, int Y) _aim;
 
     // The aim is at a spot of the world: no rest, one burst.
@@ -129,7 +132,7 @@ public sealed partial class WindowMessageInput(
         {
             var message = down ? KeyDown : KeyUp;
             var lParam = 1 | ((nint)Interop.ScanCode(virtualKey) << 16) | (down ? 0 : unchecked((nint)0xC000_0000));
-            if (!Interop.Send(window.Handle, message, virtualKey, lParam))
+            if (!Interop.Send(window.Handle, message, virtualKey, lParam, TakenWithin))
                 LogNotTaken(_logger, message);
         }
     }
@@ -358,7 +361,7 @@ public sealed partial class WindowMessageInput(
                 LogNotTaken(_logger, message);
         var last = burst[^1];
         Doing($"waiting for the game to take message 0x{last.Message:X4}, the last of a burst");
-        if (!Interop.Send(window.Handle, last.Message, last.WParam, last.LParam))
+        if (!Interop.Send(window.Handle, last.Message, last.WParam, last.LParam, TakenWithin))
             LogNotTaken(_logger, last.Message);
         burst.Clear();
     }
@@ -429,7 +432,7 @@ public sealed partial class WindowMessageInput(
         }
 
         Doing($"waiting for the game to take message 0x{message:X4}");
-        if (!Interop.Send(window.Handle, message, wParam, lParam))
+        if (!Interop.Send(window.Handle, message, wParam, lParam, TakenWithin))
             LogNotTaken(_logger, message);
         Doing($"sent message 0x{message:X4}");
     }

@@ -98,12 +98,12 @@ public sealed class WindowMessageInputTests
 
         private readonly List<(int Message, bool Shift, int Look)> _seen = [];
 
-        // What the window has taken, once it has taken so many or five seconds have gone. (The input waits a second for each
+        // What the window has taken, once it has taken so many or twenty seconds have gone. (The input waits a second for each
         // message; on a slow build server that ran out before the window's next look, and the list was read empty, 19
         // December 2026, run 50518831028. The window's thread writes it: read under its lock.)
         public List<(int Message, bool Shift, int Look)> SeenOnce(int count)
         {
-            var deadline = Environment.TickCount64 + 5000;
+            var deadline = Environment.TickCount64 + 20_000;
             while (true)
             {
                 lock (_seen)
@@ -132,7 +132,11 @@ public sealed class WindowMessageInputTests
         public WindowMessageInput Input()
         {
             var clock = new GameClock();
-            return new WindowMessageInput(GameWindow.FromHandle(Handle, clock), this, clock, new ActivityReporter(), new InputStats());
+            return new WindowMessageInput(GameWindow.FromHandle(Handle, clock), this, clock, new ActivityReporter(), new InputStats())
+            {
+                // (A build server stood still for more than the game's second, and the press was never sent: CI of e8f3bfd4, 25 December 2026.)
+                TakenWithin = 20_000,
+            };
         }
 
         protected override void WndProc(ref Message m)
