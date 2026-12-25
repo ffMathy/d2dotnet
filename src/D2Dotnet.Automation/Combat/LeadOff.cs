@@ -139,6 +139,7 @@ public sealed class LeadOff
         var stoppedAt = _clock.Time.GetTimestamp();
         Dictionary<UnitId, double> nearest = [];
         Dictionary<UnitId, long> nearerAt = [];
+        Dictionary<UnitId, double> farAt = [];
         // (So many on their way as are waited for, not any one of them: one after the other of fifteen about Lord De Seis got a step nearer, and the character stood
         // 6 s twice while the mercenary died among them; run4059 04:21:22-04:21:34, 25 December 2026.)
         var enough = Math.Clamp(before / 3, 1, Enough);
@@ -153,11 +154,17 @@ public sealed class LeadOff
                 if (nearest.ContainsKey(m.Id))
                     nearerAt[m.Id] = _clock.Time.GetTimestamp();
                 nearest[m.Id] = off;
+                farAt.TryAdd(m.Id, off);
             }
 
             // (Those beside the character already have come, moving or not.)
-            return _clock.Time.GetElapsedTime(stoppedAt) >= Stands
-                && Those().Count(m => m.Position.DistanceTo(me) <= Comes || (nearerAt.TryGetValue(m.Id, out var at) && _clock.Time.GetElapsedTime(at) < Stands)) < enough;
+            // (And only those who will be here within the wait at the pace they have come so far: eleven about Lord De Seis crept nearer a step now and then, and the
+            // character stood the whole 6 s for none; run4069 07:17:36-07:17:42, 25 December 2026.)
+            var waited = _clock.Time.GetElapsedTime(stoppedAt);
+            bool InTime(Monster m) => farAt.TryGetValue(m.Id, out var from) && from - m.Position.DistanceTo(me) is > 0 and var closed
+                && (m.Position.DistanceTo(me) - Comes) / closed * waited <= Follow - waited;
+            return waited >= Stands
+                && Those().Count(m => m.Position.DistanceTo(me) <= Comes || (nearerAt.TryGetValue(m.Id, out var at) && _clock.Time.GetElapsedTime(at) < Stands && InTime(m))) < enough;
         }
         if (before < atLeast || !_movement.Can(MobilityKind.Blink, new MoveContext(me, Fleeing: true)))
             return false;
@@ -175,6 +182,7 @@ public sealed class LeadOff
             stoppedAt = _clock.Time.GetTimestamp();
             nearest.Clear();
             nearerAt.Clear();
+            farAt.Clear();
             // (No wait at all for those too far off to have seen the character: nearer first. Nor for those near enough to have: 4 to 8 s at the first stop for a third of
             // 14 and of 22 at the Grand Vizier of Chaos, who fought the mercenary meanwhile, their last potions drunk; run4057 03:39:31-03:39:42 and 03:40:02-03:40:10,
             // 25 December 2026.)
