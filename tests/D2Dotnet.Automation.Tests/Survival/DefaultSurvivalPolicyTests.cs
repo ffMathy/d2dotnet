@@ -273,6 +273,21 @@ public sealed class DefaultSurvivalPolicyTests
     }
 
     [Theory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Paladin)]
+    public void Beside_a_boss_with_nothing_to_drink_one_hop_is_enough_and_then_the_portal(CharacterClass who)
+    {
+        // (Forty hops in 50 s from Diablo at 48 %, no attack between, until the portal was too late: run4052 02:35:07-56, 25 December 2026.)
+        var low = InNightmare(Context(life: 40, enemies: [Foe(12, MonsterType.Unique, MonsterId.Diablo)], area: AreaId.ChaosSanctuary, @class: who)) with
+            { InHitAndRunLevel = true, OwnPortalDistance = 40, TownPortals = 5, SafeLanding = () => new Point(Here.X - 30, Here.Y) };
+        Assert.Equal(SurvivalAction.HopAway, Policy.Evaluate(low).Action);
+        var hopped = low with { Timers = new SurvivalTimers { LastHopAway = Now.AddSeconds(-1.2) } };
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(hopped).Action);
+        // Something to drink there: the hop, as ever.
+        Assert.Equal(SurvivalAction.HopAway, Policy.Evaluate(hopped with { Belt = BeltOf(Minor) }).Action);
+    }
+
+    [Theory]
     [InlineData(CharacterClass.Sorceress, 54, 44, SurvivalAction.HopAway)] // among Doom Knights: run4036 22:57:24, 24 December 2026
     [InlineData(CharacterClass.Assassin, 54, 44, SurvivalAction.HopAway)]
     [InlineData(CharacterClass.Sorceress, 41, 39, SurvivalAction.LeaveGame)] // just alive at the landing, and dead there: run2946 00:42:54

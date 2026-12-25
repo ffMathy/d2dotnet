@@ -258,7 +258,11 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             // 65-73 % either, run2773.)
             if (Rejuvenate($"a boss near, {what}") is { } instead)
                 return instead;
-            if (HopAway($"A boss near, {what}") is { } away)
+            // (With nothing to drink one hop is enough: it heals nothing, the walk back to the boss brings the same look at the same life, and the next
+            // hop. Forty of them in 50 s from Diablo at 48 %, no attack between, 53 % to 15 % of the character's life by its lightning, and then the
+            // portal was too late: the game left, five seals open; run4052 02:35:07-02:35:56, 25 December 2026.)
+            var drinks = InBelt(c, PotionType.Healing).Any() || InBelt(c, PotionType.Rejuvenation).Any() || v.Working.Rate > 0;
+            if ((drinks || c.Now - c.Timers.LastHopAway > HopWithoutDrink) && HopAway($"A boss near, {what}") is { } away)
                 return away;
             // (Losing so fast that the way home would be too long at that rate, but alive in the time leaving takes: on the way all the same,
             // which is out of what strikes them first, and whose own look leaves the game the moment it must. At 52 %, 94 a second
@@ -367,6 +371,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         var bosses = c.EnemiesWithin(BossReach).Where(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)).ToList();
         return bosses.Count == 0 ? null : bosses.Any(m => ActBosses.Contains(m.Class)) ? _options.ActBossLoss : _options.SuperUniqueLoss;
     }
+
+    // How long a hop away from a boss with nothing to drink stands for the next: the way to town after it.
+    private static readonly TimeSpan HopWithoutDrink = TimeSpan.FromSeconds(30);
 
     // Every boss near is at AllButDead of its life or under it, in the game's percent (rounded down: 0 still lives).
     private static bool BossAllButDead(SurvivalContext c) =>
