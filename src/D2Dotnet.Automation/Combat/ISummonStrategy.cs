@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
@@ -163,7 +164,7 @@ public sealed class ProfileSummons : ISummonStrategy
     // Two steps off, towards the bottom of the screen first and round the character from there: the first with floor all about it, else the
     // first that is floor. (By the edge of the ice in the Crystalline Passage the one fixed spot was over the edge: Oak Sage and the
     // Grizzly cast five times each in 8 s, and neither came; run4087 12:22:10-12:22:18, 25 December 2026.)
-    private static readonly Point[] Beside = [new(2, 2), new(3, 0), new(0, 3), new(2, -2), new(-2, 2), new(-3, 0), new(0, -3), new(-2, -2)];
+    private static readonly ImmutableArray<Point> Beside = [new(2, 2), new(3, 0), new(0, 3), new(2, -2), new(-2, 2), new(-3, 0), new(0, -3), new(-2, -2)];
 
     internal static Point SpotBeside(MapGrid? grid, Point at)
     {
