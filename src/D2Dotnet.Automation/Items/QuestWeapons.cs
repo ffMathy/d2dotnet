@@ -140,7 +140,10 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         ArgumentNullException.ThrowIfNull(fits);
         var player = _player.Player();
         // (Larzuk's base may be the mercenary's polearm: the character need not have the strength for it.)
+        // (Not an unidentified one: the anvil refuses it. A unique Full Helm just found stayed on the cursor over Anya's empty anvil, the reward still
+        // waiting; run4104 17:21:52-17:22:01, 25 December 2026.)
         bool Imbuable(Item i) => fits(i) && _items.SlotOf(i) != GearSlot.None && !i.IsQuestItem
+            && (i.IsIdentified || i.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted))
             && (quest == QuestId.Act5SiegeOnHarrogath || _items.CanWear(player, i));
         var inventory = _reader.ReadInventory();
         var item = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && Imbuable(i)).MaxBy(i => _items.Score(i, player.Class) ?? 0);

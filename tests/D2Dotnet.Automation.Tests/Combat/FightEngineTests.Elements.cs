@@ -173,6 +173,25 @@ public sealed partial class FightEngineTests
         Assert.Equal(laid, input.RightClicks);
     }
 
+    // Laid before the Ancients' altar is touched: all five, fewer once the monsters are there, and none by a build that lays no traps.
+    [Theory]
+    [InlineData(CombatKind.Trapper, 99, 5)]
+    [InlineData(CombatKind.Trapper, 2, 2)]
+    [InlineData(CombatKind.Ranged, 99, 0)]
+    public async Task A_trapper_lays_their_traps_where_the_monsters_are_about_to_come(CombatKind kind, int thereAfter, int laid)
+    {
+        var f = new Fixture();
+        f.Roles.Character = With(f, (SkillId.LightningSentry, 1)) with { Class = CharacterClass.Assassin };
+        var at = f.Roles.Character.Position;
+        var input = new Clicks();
+        var generic = Profiles.Generic(CharacterClass.Assassin);
+        var profile = generic with { Style = generic.Style with { Kind = kind }, Skills = generic.Skills with { Attacks = [SkillId.LightningSentry] } };
+        var ahead = new TrapsAhead(f.Reader, f.Roles.Heart, f.Roles, f.Mana,
+            new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock), new CharacterProfileProvider([profile]), new D2Dotnet.Automation.Steps.Routines.StepScope());
+        Assert.Equal(laid > 0, await ahead.LayAsync(new Point(at.X + 6, at.Y), "by the altar", () => input.RightClicks >= thereAfter));
+        Assert.Equal(laid, input.RightClicks);
+    }
+
     [Theory]
     [InlineData(CharacterClass.Assassin, SkillId.MindBlast)]
     [InlineData(CharacterClass.Barbarian, SkillId.WarCry)]
