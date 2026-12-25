@@ -324,12 +324,12 @@ public sealed partial class FightEngineTests
 
     // ---- Two elements ----
 
-    private static SkillTableAttack TwoElements(Fixture f, int coldMastery = 10)
+    private static SkillTableAttack TwoElements(Fixture f, int coldMastery = 10, CharacterProfile? build = null)
     {
         f.Monsters.Pierce = new ResistancePierce(new(() => new SkillDamage(f.Data)));
         f.Roles.Character = With(f, (SkillId.FrozenOrb, 20), (SkillId.ColdMastery, coldMastery), (SkillId.FireBall, 20), (SkillId.FireBolt, 12), (SkillId.FireMastery, 1), (SkillId.IceBolt, 1));
         return new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), new Clicks(),
-            f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: new CharacterProfileProvider([Profiles.OrbFireSorceress]))
+            f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: new CharacterProfileProvider([build ?? Profiles.OrbFireSorceress]))
         { Damage = new(() => new SkillDamage(f.Data)) };
     }
 
@@ -377,6 +377,24 @@ public sealed partial class FightEngineTests
         // (Back in less than a cast: the character waits for the Orb.)
         f.Clock.Fake.Advance(attack.Casts.CooldownOf(SkillId.FrozenOrb) - TimeSpan.FromMilliseconds(40));
         Assert.Equal(SkillId.FrozenOrb, attack.Choose(f.Roles.Character, immune));
+    }
+
+    // (The guides' Sorceress: Blizzard, then Glacial Spike while it cools down; the first point in Meteor waits for more, unless the cold does nothing.)
+    [GoldenTheory]
+    [InlineData(1, 0, false, SkillId.Blizzard)]
+    [InlineData(1, 0, true, SkillId.GlacialSpike)]
+    [InlineData(1, 130, false, SkillId.Meteor)]
+    public void The_Blizzard_build_casts_what_does_the_most(int meteor, int cold, bool cooling, SkillId cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var attack = TwoElements(f, build: Profiles.BlizzardSorceress);
+        f.Roles.Character = With(f, (SkillId.Blizzard, 20), (SkillId.GlacialSpike, 20), (SkillId.IceBlast, 7), (SkillId.IceBolt, 1), (SkillId.ColdMastery, 3), (SkillId.Meteor, meteor), (SkillId.FireBall, 1), (SkillId.FireBolt, 1));
+        if (cooling)
+            attack.Casts.Cast(SkillId.Blizzard);
+        var target = Resisting(1, new Point(112, 100), 0, cold, type: MonsterType.Champion);
+        Assert.Equal(cast, attack.Choose(f.Roles.Character, target));
+        f.World.Monsters.AddRange([target, Resisting(2, new Point(113, 100), 0, cold), Resisting(3, new Point(112, 101), 0, cold)]);
+        Assert.Equal(cast, attack.Choose(f.Roles.Character, target));
     }
 
     [GoldenFact]

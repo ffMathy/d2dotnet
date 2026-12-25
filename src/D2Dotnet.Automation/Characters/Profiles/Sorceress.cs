@@ -145,7 +145,11 @@ public static partial class Profiles
             // (No Fire Ball or Fire Bolt: at the one point a Meteor needs in them they hurt nothing, and one immune to cold
             // would pass for one the character can kill.)
             new CombatPhase(SkillId.Blizzard, FireSorceress.Style,
-                new SkillTable([SkillId.Blizzard, SkillId.Meteor, SkillId.GlacialSpike, SkillId.IceBlast, SkillId.IceBolt]))
+                new SkillTable([SkillId.Blizzard, SkillId.Meteor, SkillId.GlacialSpike, SkillId.IceBlast, SkillId.IceBolt])
+                {
+                    // (Measured by what each does to the one aimed at: a Blizzard's shards as SkillOnTarget counts them.)
+                    HitsPerCast = new Dictionary<SkillId, double> { [SkillId.Blizzard] = 3 }.ToFrozenDictionary(),
+                })
             {
                 MobilityManaReserve = [SkillId.Blizzard, SkillId.GlacialSpike],
             },

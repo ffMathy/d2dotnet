@@ -715,8 +715,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 usable.RemoveAll(s => Delayed(s.Skill));
 
             Lap("usable");
-            // What the class's own rules want at this one before all else (a Meteor at one standing still), when it can be cast.
-            if (target is not null && (Tactics as IAttackPreference)?.Prefers(player, target) is { } preferred && usable.Any(s => s.Skill == preferred))
+            // What the class's own rules want at this one before all else (a Meteor at one standing still), when it can be cast, and does something
+            // beside the best: a Blizzard Sorceress's first point in Meteor is no reason to leave their cold at 20.
+            if (target is not null && (Tactics as IAttackPreference)?.Prefers(player, target) is { } preferred && usable.Any(s => s.Skill == preferred)
+                && WorthBeside(player, target, preferred, usable[0].Skill))
                 return preferred;
             // (Stage 36: the Meteor only at a pack standing still is the SorceressMeteorTactics' Allows.)
             if (Tactics is { } tactics)
@@ -730,7 +732,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // (Also four or more within 10 of them: a crowd closing in from several sides was fought with Fire Bolt, one at
             // a time, because they were weak.)
             if (target is not null && (_monsters.Enemies(target.Position, 6).Count() >= 3 || _monsters.Enemies(player.Position, 10).Count() >= 4)
-                && usable.Where(s => (AreaSkills.Contains(s.Skill) || AroundCharacter.Contains(s.Skill)) && Points(s.Skill) > 0).OrderBy(s => s.Order).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } area)
+                && usable.Where(s => (AreaSkills.Contains(s.Skill) || AroundCharacter.Contains(s.Skill)) && Points(s.Skill) > 0 && WorthBeside(player, target, s.Skill, usable[0].Skill)).OrderBy(s => s.Order).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } area)
                 return area;
             Lap("pack");
             // A weak target (a normal monster or a minion more than 5 levels under them, little experience): the cheapest
