@@ -122,6 +122,10 @@ public sealed partial class StashService
             : stashed.Where(i => _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears))
                 .GroupBy(i => _items.MercenarySlotOf(i, mercenary.Class)).Select(g => g.MaxBy(i => _items.MercenaryScore(i) ?? 0)!);
         var wanted = forCharacter.Concat(forMercenary).DistinctBy(i => i.Id).ToList();
+        // (Room for one piece too, the mercenary's as well: their Malice lay in the stash two visits long, "No room to take the Normal Pike", with a bag
+        // of charms, while they died four times in 20 minutes; run4074-4075 08:22-08:44, 25 December 2026.)
+        if (wanted.Count > 0)
+            await ParkForAsync(wanted, new HashSet<UnitId>(), cancellationToken).ConfigureAwait(false);
         await TakeAsync(wanted, "of use now", cancellationToken: cancellationToken).ConfigureAwait(false);
 
         // What the character wore before and has no more use for.

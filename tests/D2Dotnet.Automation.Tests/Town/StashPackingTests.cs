@@ -166,6 +166,17 @@ public sealed class StashPackingTests
         Assert.Equal(2, charms.Count(c => bank.Where(c.Id) == ItemLocation.Stash));
     }
 
+    [GoldenFact]
+    public async Task One_piece_of_use_now_is_taken_from_the_stash_though_the_bag_is_full_of_charms()
+    {
+        var charms = Enumerable.Range(0, 10).Select(i => Of("cm3", 300 + (uint)i) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(i, 0) })
+            .Concat(Enumerable.Range(0, 10).Select(i => Of("cm1", 400 + (uint)i) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(i, 3) }));
+        var toWear = Of("qui", 8, new Stat(StatId.Defense, 11), new Stat(StatId.Durability, 20), new Stat(StatId.MaxDurability, 20)) with { Quality = ItemQuality.Unique, Location = ItemLocation.Stash, Position = new Point(0, 0) };
+        var bank = new Bank([.. charms, toWear]);
+        await bank.Get<StashService>().TakeUpgradesAsync();
+        Assert.Equal(ItemLocation.Inventory, bank.Where(toWear.Id));
+    }
+
     private static Item Of(string code, uint id, params Stat[] stats)
     {
         var info = Data.FindItem(code)!;
