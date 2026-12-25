@@ -165,7 +165,8 @@ public class PackLedgerTests
         Beat(900, []);
         for (var i = 0; i < 20; i++)
             Beat(900, []);
-        Assert.Equal("Pack made of: Zombie/Normal//3,0/0/4/0 Zombie/Normal//3,0/0/1/0", _lines.All[^1]);
+        // (Each with less than a hundredth of its life, and alive: 1 %.)
+        Assert.Equal("Pack made of: Zombie/Normal//3,0/1/4/0 Zombie/Normal//3,0/1/1/0", _lines.All[^1]);
         Assert.Contains("MaxLife=1000", Assert.Single(_lines.All, l => l.StartsWith("Pack met by", StringComparison.Ordinal)), StringComparison.Ordinal);
     }
 
