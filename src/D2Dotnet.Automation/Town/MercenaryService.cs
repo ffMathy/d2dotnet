@@ -334,7 +334,10 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                 {
                     // (The gold goes down a moment after they stand there: run2613 logged "for 0 gold", the panel
                     // showing 30,279 then 7,599 gold, 22,680 paid. Waited for, a second at most, for the log.)
-                    await WaitAsync(() => GoldService.WithinReach(_reader.ReadInventory()) != before, 1, cancellationToken).ConfigureAwait(false);
+                    // (And the stash's part after the carried one's: "for 10406 gold" of 19,500 paid, run4053 02:38:11, 25 December 2026. Till it stays.)
+                    var last = before;
+                    await WaitAsync(() => GoldService.WithinReach(_reader.ReadInventory()) is var now && now != before && now == Interlocked.Exchange(ref last, now),
+                        1, cancellationToken).ConfigureAwait(false);
                     var paid = before - GoldService.WithinReach(_reader.ReadInventory());
                     State.RightMercenaryKind = null;
                     (State.MercenaryDead, State.MercenaryDiedAt) = (false, null);
