@@ -606,6 +606,10 @@ public sealed class DiabloSealsTactic : IBossTactic
         {
             Progress.Seen[id] = boss.Position;
             Progress.LifeLeft[id] = boss.LifePercent ?? 100;
+            // Its life come back while nobody was there: what the next trips get off it is counted from there. (The Grand Vizier of Chaos, 2 % when last counted, back at
+            // 93 % and fought down to 61 %: "on without them" to Lord De Seis, and dead there; run4060 05:11:10, 25 December 2026.)
+            if (Progress.LifeCounted.TryGetValue(id, out var counted) && counted < boss.LifePercent)
+                Progress.LifeCounted[id] = boss.LifePercent.Value;
             if (boss.LifePercent < 100)
                 Progress.HurtSeenAt = _services.Clock.Time.GetUtcNow().UtcDateTime;
         }

@@ -435,7 +435,17 @@ public sealed partial class QuestSteps
                 if (!Opened())
                 {
                     if (o.BeforeOpening is { } ready)
+                    {
                         await ready(next.Object, cancellationToken).ConfigureAwait(false);
+                        // (Led its guards off to 28 away, the character was asked whether they were ready there; the way back among fourteen Doom Knights took 74 % of
+                        // their life to 55 %, the seal was opened, and Lord De Seis's pack killed them 8 s later: run4060 05:11:41-05:11:51, 25 December 2026.)
+                        for (var back = 0; back < MostWaysBack && _bot.Player().Position.DistanceTo(next.Spot) > o.ArriveWithin; back++)
+                        {
+                            await _bot.WalkAsync(next.Spot, o.ArriveWithin, what: $"the {_bot.NameOf(next.Object)}", cancellationToken: cancellationToken).ConfigureAwait(false);
+                            await ready(next.Object, cancellationToken).ConfigureAwait(false);
+                        }
+                    }
+
                     await _bot.UseObjectAsync(next.Object, until: Opened, cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
                 Log(_logger, Opened() ? $"{next.Object} is open." : $"{next.Object} did not open"
@@ -464,6 +474,9 @@ public sealed partial class QuestSteps
 
     // A round of visits' ways back over the level's edge, after which it is given up.
     private const int MostCrossings = 6;
+
+    // How often the character goes back to an object and looks again whether they are ready for what it calls.
+    private const int MostWaysBack = 3;
 
     private async Task DoTransmute(IReadOnlyList<ItemId> inputs, ItemId output, CancellationToken cancellationToken)
     {

@@ -520,6 +520,40 @@ public sealed partial class Act4QuestsTests
         Assert.Equal(1, services.Acts.Sanctuary.MercenaryTrips);
     }
 
+    // (At 2 % when the trips were counted last, at 93 % when the character came back, at 61 % when the mercenary died: run4060 05:11:10, 25 December 2026.)
+    [GoldenFact]
+    public async Task A_boss_whose_life_came_back_is_worth_the_trips_that_get_it_down_again()
+    {
+        var (bot, _, _) = World();
+        bot.Database = GoldenGame.Install!.Data;
+        bot.On = Difficulty.Nightmare;
+        bot.FireHurtsUpTo = 99;
+        var services = bot.Services(new ListLogger());
+        SealsWorld(bot);
+        bot.Profile = Profiles.FireSorceress;
+        var sanctuary = services.Acts.Sanctuary;
+        sanctuary.Open.Add(ObjectId.DiabloSeal5);
+        bot.Put("Objects", bot.ReadObjects().Select(o => o.Class == ObjectId.DiabloSeal5 ? o with { Mode = 2 } : o).ToList());
+        sanctuary.Alive.Add(38);
+        (sanctuary.LifeLeft[38], sanctuary.LifeCounted[38]) = (2, 2);
+        Monster Vizier(int life) => Unit(MonsterId.StormCaster, new Point(1305, 1000), MonsterType.SuperUnique, id: 98, superUnique: 38) with
+            { Stats = new StatList([new Stat(StatId.Life, (life * 32_768 + 99) / 100)]) };
+        var mercenary = Unit(MonsterId.Guard, new Point(1300, 1000), MonsterType.Normal, id: 7);
+        bot.Put("Monsters", new List<Monster> { Vizier(93), mercenary });
+        bot.Undying.Add(new UnitId(98));
+        bot.OnFightBoss = _ =>
+        {
+            Assert.Equal(93, sanctuary.LifeCounted[38]);
+            bot.Put("Monsters", new List<Monster> { Vizier(61) });
+        };
+
+        sanctuary.MercenaryTrips = 2;
+        await Assert.ThrowsAsync<NeedTownException>(async () => await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        // (Counted anew from 61 %, and to town for the mercenary once more.)
+        Assert.Equal((61, 1), (sanctuary.LifeCounted[38], sanctuary.MercenaryTrips));
+    }
+
     // (The Infector of Souls, resistant to magic in that game, fought alone after the two others: out of the game, their deaths gone with it; run4059 04:23:37,
     // 25 December 2026.)
     [GoldenFact]
@@ -627,6 +661,31 @@ public sealed partial class Act4QuestsTests
         Assert.Contains("The Infector of Souls is dead: killed on the way.", log.Lines);
         Assert.DoesNotContain(log.Lines, l => l.Contains("still alive: back to them", StringComparison.Ordinal));
         Assert.Contains("TerrorsEndQuest.WaitForDiablo", bot.Clock.Waits);
+    }
+
+    // (Ready 28 off the seal, 55 % life back at it among fourteen Doom Knights, and it was opened: run4060 05:11:43, 25 December 2026.)
+    [Fact]
+    public async Task Hurt_on_the_way_back_to_the_seal_the_character_is_healed_before_it_is_opened()
+    {
+        var (bot, services, _) = World();
+        SealsWorld(bot);
+        var opened = false;
+        bot.OnUse = _ => opened = true;
+        // (Led off as they get ready, and hurt on the way back.)
+        var steps = new QuestSteps(services, "Terror's End").VisitAllPresets([ObjectId.DiabloSeal3], null, new VisitOptions
+        {
+            BeforeOpening = (_, _) =>
+            {
+                if (bot.Player().LifePercent < 70)
+                    throw new NeedTownException("healed first");
+                bot.Put("MainPlayer", bot.Player() with { Position = new Point(1228, 1000), Stats = new StatList([new Stat(StatId.Life, 55 * 256), new Stat(StatId.MaxLife, 100 * 256)]) });
+                return Task.CompletedTask;
+            },
+        });
+
+        await Assert.ThrowsAsync<NeedTownException>(async () => await steps.RunAsync());
+
+        Assert.False(opened);
     }
 
     [Fact]
