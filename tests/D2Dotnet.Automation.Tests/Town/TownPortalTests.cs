@@ -421,6 +421,23 @@ public sealed class TownPortalTests
         Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
     }
 
+    // (Stunned by Duriel 4 from the portal, turned to fight Duriel and out of the game at 20 % life: run4096 14:48:18, 25 December 2026.)
+    [Theory]
+    [InlineData(MonsterType.Normal, true)]
+    [InlineData(MonsterType.Unique, false)]
+    public async Task Clicks_lost_at_the_portal_are_no_reason_to_fight_the_boss_the_character_leaves(MonsterType type, bool fights)
+    {
+        var (service, legacy, game) = Make();
+        game.Player = FakeGame.Alive(AreaId.BlackMarsh);
+        var at = game.Player.Position;
+        game.Objects.Add(Portal(50, new Point(at.X + 5, at.Y), game.Player.Name) with { Mode = 2 });
+        game.Monsters = [Monster(1, MonsterId.Duriel, type) with { Position = new Point(at.X - 4, at.Y) }];
+        legacy.ClicksLost = 3;
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Equal(fights, legacy.Calls.Contains("fight"));
+        Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
+    }
+
     [Fact]
     public async Task No_scroll_and_no_portal_standing_is_no_way_home()
     {
@@ -585,6 +602,9 @@ public sealed class TownPortalTests
 
         public Action? OnInteract { get; set; }
 
+        /// <summary>The clicks that do nothing before one is taken.</summary>
+        public int ClicksLost { get; set; }
+
         public Task InteractAsync(UnitRef unit, bool right = false, (int X, int Y)? aim = null, CancellationToken cancellationToken = default)
         {
             Interact(unit.Type, unit.Id, unit.Position);
@@ -595,6 +615,8 @@ public sealed class TownPortalTests
         {
             Calls.Add($"click {type} {id.Value}");
             OnInteract?.Invoke();
+            if (ClicksLost-- > 0)
+                return;
             _game.MoveTo(Town);
         }
 

@@ -572,7 +572,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 return false;
             }
 
-            if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && fights < 3 && _roles.Monsters.Enemies(me.Position, 12).Any())
+            // (Never a boss: it is what the character leaves, and it is the blow that stuns them that loses the clicks, not a wall of monsters.
+            // Clicked on. Kessra, 4 from the portal at 61 % life, stunned by Duriel, fought Duriel for 2 s "to clear the way" and left the game at 20 %,
+            // Duriel's lost life gone with it, run4096 14:48:17-14:48:20, 25 December 2026; Osmund the same, 23 December, 10:47:28.)
+            if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && fights < 3 && _roles.Monsters.Enemies(me.Position, 12).ToList() is { Count: > 0 } about
+                && !about.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique))
             {
                 fights++;
                 Log(_logger, $"The town portal is {distance:F0} away and monsters keep them from it: clearing the way.");
