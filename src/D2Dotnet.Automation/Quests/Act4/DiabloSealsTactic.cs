@@ -446,9 +446,11 @@ public sealed class DiabloSealsTactic : IBossTactic
     internal static bool NotToFight(bool immuneToCharacter, int lightningResisted, int immuneGuards) =>
         immuneToCharacter && (lightningResisted >= 100 || immuneGuards >= Combat.LeadOff.AtLeast);
 
-    // Whether none of their attacks hurts the super unique of this row, by the game's tables (they are not there yet).
+    // Whether none of their attacks hurts the super unique of this row: as it was met in this game, or by the game's tables (they are not there yet).
     private bool ImmuneToCharacter(int boss)
     {
+        if (Progress.Immune.Contains(boss))
+            return true;
         var data = _services.Data;
         return data.SuperUniques.Find(boss) is { } unique && data.Monsters.FirstOrDefault(m => m.Code == unique.MonsterCode) is { } kind
             && _services.Acts.Monsters.IsImmune(_services.Player(), new Monster
@@ -649,7 +651,9 @@ public sealed class DiabloSealsTactic : IBossTactic
             // (Not when it is so in every game: a new game would bring it back the same, and their mercenary is all there is.)
             if (monsters.IsImmune(bot.Player(), boss) && NotToFight(true, monsters.Resistance(bot.Player(), boss, StatId.LightningResist),
                     monsters.Enemies(boss.Position, 25).Count(m => m.Id != boss.Id && monsters.IsImmune(bot.Player(), m)))
-                && !monsters.IsImmuneEveryGame(bot.Player(), boss))
+                // (Nor with another seal boss dead in this game: a new one brings those back too. The Infector of Souls, resistant to magic, was met with the
+                // two others dead; run4059 04:23:37, 25 December 2026.)
+                && !monsters.IsImmuneEveryGame(bot.Player(), boss) && Progress.Dead.Count == 0)
                 throw new TooDangerousException($"{Titled(name)} is immune to all the character casts, their guards or lightning too: a new game for other modifiers.");
             Log($"{Titled(name)} is {bot.Player().Position.DistanceTo(boss.Position):F0} away: fighting them.");
             // (Still alive when a fight of them ends otherwise, a trip to town among it: kept so until they are seen dead.)
@@ -657,6 +661,10 @@ public sealed class DiabloSealsTactic : IBossTactic
             {
                 Progress.Alive.Add(id);
                 Noted(boss);
+                // (Its modifiers of this game leave it to the mercenary: fetched first when they are dead. Fought alone, 82 % to 36 % life in 2 s and out of the game,
+                // the two others' deaths gone with it; run4059 04:23:37-04:23:40.)
+                if (monsters.IsImmune(bot.Player(), boss) && Progress.Immune.Add(id) && Sides.FirstOrDefault(s => s.Boss == id) is { } immune)
+                    await MercenaryForAsync(immune, cancellationToken).ConfigureAwait(false);
             }
 
             bool killed = default;

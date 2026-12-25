@@ -24,6 +24,9 @@ public sealed class ChaosSanctuaryProgress
     // What they had left when the trips for them were last counted anew.
     internal Dictionary<int, int> LifeCounted { get; } = [];
 
+    // Those met in this game whose modifiers make them immune to all the character casts.
+    internal HashSet<int> Immune { get; } = [];
+
     /// <summary>Whether Diablo was killed in this game.</summary>
     public bool DiabloDead { get; set; }
 
@@ -48,6 +51,7 @@ public sealed class ChaosSanctuaryProgress
         Seen.Clear();
         LifeLeft.Clear();
         LifeCounted.Clear();
+        Immune.Clear();
         Returns.Clear();
         DiabloDead = false;
         MercenaryTrips = 0;

@@ -134,9 +134,13 @@ public sealed class LeadOff
         List<Monster> Those() => [.. _monsters.Enemies(_player.Player().Position, 100).Where(m => those.Contains(m.Id))];
         // (Nearer than each was before, not merely on the move: five fighting the mercenary 15 off passed for on their way, and the character stood 6 s for them, from
         // 100 % life to 61 %, the mercenary dead; run4048 01:08:37-01:08:43, 25 December 2026.)
-        var nearerSince = _clock.Time.GetTimestamp();
+        var stoppedAt = _clock.Time.GetTimestamp();
         Dictionary<UnitId, double> nearest = [];
-        bool NoneComes()
+        Dictionary<UnitId, long> nearerAt = [];
+        // (So many on their way as are waited for, not any one of them: one after the other of fifteen about Lord De Seis got a step nearer, and the character stood
+        // 6 s twice while the mercenary died among them; run4059 04:21:22-04:21:34, 25 December 2026.)
+        var enough = Math.Clamp(before / 3, 1, Enough);
+        bool TooFewCome()
         {
             var me = _player.Player().Position;
             foreach (var m in Those())
@@ -144,11 +148,14 @@ public sealed class LeadOff
                 var off = m.Position.DistanceTo(me);
                 if (nearest.TryGetValue(m.Id, out var was) && off > was - 1)
                     continue;
+                if (nearest.ContainsKey(m.Id))
+                    nearerAt[m.Id] = _clock.Time.GetTimestamp();
                 nearest[m.Id] = off;
-                nearerSince = _clock.Time.GetTimestamp();
             }
 
-            return _clock.Time.GetElapsedTime(nearerSince) >= Stands;
+            // (Those beside the character already have come, moving or not.)
+            return _clock.Time.GetElapsedTime(stoppedAt) >= Stands
+                && Those().Count(m => m.Position.DistanceTo(me) <= Comes || (nearerAt.TryGetValue(m.Id, out var at) && _clock.Time.GetElapsedTime(at) < Stands)) < enough;
         }
         if (before < atLeast || !_movement.Can(MobilityKind.Blink, new MoveContext(me, Fleeing: true)))
             return false;
@@ -157,14 +164,15 @@ public sealed class LeadOff
         await Steps.MarkAsync($"leading {before} monsters away from the {what}", cancellationToken).ConfigureAwait(false);
         while (hops < MostOut)
         {
-            nearerSince = _clock.Time.GetTimestamp();
+            stoppedAt = _clock.Time.GetTimestamp();
             nearest.Clear();
+            nearerAt.Clear();
             // (No wait at all for those too far off to have seen the character: nearer first. Nor for those near enough to have: 4 to 8 s at the first stop for a third of
             // 14 and of 22 at the Grand Vizier of Chaos, who fought the mercenary meanwhile, their last potions drunk; run4057 03:39:31-03:39:42 and 03:40:02-03:40:10,
             // 25 December 2026.)
             var first = Those().Select(m => m.Position.DistanceTo(_player.Player().Position)).DefaultIfEmpty(100).Min();
             if (hops > 0 || first is > Seen and <= Away)
-                await _clock.UntilAsync(() => Come() >= Math.Clamp(before / 3, 1, Enough) || NoneComes() || Crowded() || (outs > 0 && ready?.Invoke() == true), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
+                await _clock.UntilAsync(() => Come() >= enough || TooFewCome() || Crowded() || (outs > 0 && ready?.Invoke() == true), Follow, "LeadOff.LetThemCome", cancellationToken).ConfigureAwait(false);
             me = _player.Player();
             spot = now?.Invoke() ?? spot;
             if (outs > 0 && ready?.Invoke() == true)

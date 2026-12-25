@@ -520,6 +520,32 @@ public sealed partial class Act4QuestsTests
         Assert.Equal(1, services.Acts.Sanctuary.MercenaryTrips);
     }
 
+    // (The Infector of Souls, resistant to magic in that game, fought alone after the two others: out of the game, their deaths gone with it; run4059 04:23:37,
+    // 25 December 2026.)
+    [GoldenFact]
+    public async Task A_seal_boss_immune_in_this_game_only_is_left_to_the_mercenary_fetched_first()
+    {
+        var (bot, _, _) = World();
+        bot.Database = GoldenGame.Install!.Data;
+        bot.On = Difficulty.Nightmare;
+        bot.FireHurtsUpTo = 99;
+        var services = bot.Services(new ListLogger());
+        SealsWorld(bot);
+        bot.Profile = Profiles.FireSorceress;
+        bot.Mercenary.MercenaryDead = true;
+        bot.Unhurt.Add(new UnitId(96)); // (the Infector)
+        services.Acts.Sanctuary.Dead.Add(37);
+        services.Acts.Sanctuary.Dead.Add(38);
+        services.Acts.Sanctuary.Open.Add(ObjectId.DiabloSeal3);
+        services.Acts.Sanctuary.Open.Add(ObjectId.DiabloSeal5);
+
+        await Assert.ThrowsAsync<NeedTownException>(async () => await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Contains("UseObject DiabloSeal1", bot.Calls);
+        Assert.DoesNotContain("FightBoss the Infector of Souls", bot.Calls);
+        Assert.Contains(36, services.Acts.Sanctuary.Alive);
+    }
+
     // (Gone back to alone at once, sixteen guards about: out of the game at 38 % life, run4057 03:53:19-03:53:31, 25 December 2026.)
     [GoldenTheory]
     [InlineData(0, true)]

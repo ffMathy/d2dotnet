@@ -384,6 +384,7 @@ internal sealed class BossRounds
             return guards.Count > 0 && _monsters.IsSummoner(boss) ? [] : guards;
         }
         Point? lastSeen = null;
+        UnitId? lastId = null;
         var waits = 0;
         var crowdFights = 0;
         // (Not looked for again once a hop to one did not go: walked then.)
@@ -407,7 +408,7 @@ internal sealed class BossRounds
 
                 // Far off, the game holds the boss without its life (it reads 0%, Andariel seen from the stairs):
                 // up to it first, fighting on the way; only close does 0% mean dead.
-                lastSeen = found.Position;
+                (lastSeen, lastId) = (found.Position, found.Id);
                 // Their guards first, the nearest to them, while three or more of them are about. (Izual was shot at past
                 // twelve of them, who stopped the bolts and closed in: no hurt done to them in 36 s, and out at 29%.)
                 if (Guards(found) is { Count: > 0 } guards && _selector.Next(_player.Player(), _grid.GridHere(), guards) is { } guard)
@@ -603,6 +604,10 @@ internal sealed class BossRounds
             }
             else if (lastSeen is { } spot)
             {
+                // (Its body seen: nothing to go back for. After the Grand Vizier of Chaos and Lord De Seis the character led their guards off the spot once more, 8 s and
+                // 2 s; run4059 04:19:18 and 04:21:42, 25 December 2026.)
+                if (lastId is { } id && _reader.ReadCorpses().Any(c => c.Id == id))
+                    break;
                 await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), spot, 10, Fight: true, Until: () => _reader.ReadMonsters().Any(IsBoss), What: $"where {name} was last seen"), cancellationToken).ConfigureAwait(false);
                 if (!_reader.ReadMonsters().Any(IsBoss))
                     break;

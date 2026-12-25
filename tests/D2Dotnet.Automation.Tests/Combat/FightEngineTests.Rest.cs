@@ -1393,6 +1393,32 @@ public sealed partial class FightEngineTests
         Assert.NotEmpty(f.Movement.Blinks);
     }
 
+    // (Run4059 04:21:22, 25 December 2026: fifteen fought the mercenary at Lord De Seis, now one and now another a step nearer, and the character stood 6 s twice.)
+    [Fact]
+    public async Task Now_one_and_now_another_a_step_nearer_is_not_waited_for_as_the_pack_on_its_way()
+    {
+        var f = new Fixture();
+        var seal = f.Roles.Character.Position;
+        f.Roles.Character = f.Roles.Character with { Position = new Point(seal.X + 40, seal.Y) };
+        f.World.Monsters.AddRange(Enumerable.Range(0, 15).Select(i => Foe((uint)i + 1, new Point(seal.X, seal.Y - 7 + i), kind: MonsterId.DoomKnight)));
+        var (from, first, looks) = (f.Clock.Time.GetTimestamp(), TimeSpan.Zero, 0);
+        f.Clock.OnWait = () =>
+        {
+            var i = looks++ / 16 % 15;
+            if (looks % 16 == 1) // (one every 0.4 s)
+                f.World.Monsters[i] = f.World.Monsters[i] with { Position = new Point(f.World.Monsters[i].Position.X + 2, f.World.Monsters[i].Position.Y) };
+        };
+        f.Movement.Landed = to =>
+        {
+            if (first == TimeSpan.Zero)
+                first = f.Clock.Time.GetElapsedTime(from);
+            f.Roles.Character = f.Roles.Character with { Position = to };
+        };
+        await new LeadOff(f.Monsters, f.Roles.Heart, f.Roles, f.Movement, f.Reporter, f.Clock, f.Lines).OffAsync(seal, "Seal");
+        Assert.NotEmpty(f.Movement.Blinks);
+        Assert.InRange(first, TimeSpan.Zero, TimeSpan.FromSeconds(1.5));
+    }
+
     // (Run4048 01:08:37, 25 December 2026: they fought the mercenary 15 off, on the move and never nearer, and the character stood 6 s for them.)
     [Fact]
     public async Task Those_near_that_fight_the_mercenary_are_led_off_without_standing_for_them()
