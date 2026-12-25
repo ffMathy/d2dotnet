@@ -529,8 +529,19 @@ internal sealed class BossRounds
                 // left for another game, whose roll of their modifiers may differ.
                 if (_monsters.IsImmune(_player.Player(), found))
                 {
-                    if (_byMercenary?.CanFight(_player.Player()) == true && await _byMercenary.FightAsync(IsBoss, name, cancellationToken).ConfigureAwait(false))
+                    var mercenaryAtIt = _byMercenary?.CanFight(_player.Player()) == true;
+                    if (mercenaryAtIt && await _byMercenary!.FightAsync(IsBoss, name, cancellationToken).ConfigureAwait(false))
                         continue;
+                    // Their mercenary dead of it, with life taken off the boss: not dead yet, told to the caller, who fetches them and comes back to what is left of the boss's life. (A new game was started with
+                    // the Infector of Souls at 29 %, the Grand Vizier dead and three seals open, all gone with it; run4066 06:28:33, 25 December 2026.) With none to
+                    // fetch, the next look at the boss ends as below.
+                    var now = _reader.ReadMonsters();
+                    if (mercenaryAtIt && now.FirstOrDefault(IsBoss)?.LifePercent is { } leftOfIt && leftOfIt < found.LifePercent && !now.Any(m => m.IsMercenary && m.LifePercent > 0))
+                    {
+                        Log($"{name} is left at {leftOfIt}% life: their mercenary is fetched for the rest.");
+                        return false;
+                    }
+
                     _proof.Proof($"{name} immune", true);
                     // (A new game, not a false the caller goes on from, when only a modifier rolled for this game makes it
                     // so: the Chaos Sanctuary's seals took them back to the same boss try after try in one game; run3819 21:48,

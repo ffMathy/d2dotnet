@@ -1225,6 +1225,31 @@ public sealed partial class FightEngineTests
         Assert.True(f.Now - started < TimeSpan.FromSeconds(1));
     }
 
+    // (The Infector of Souls at 29 % as the mercenary died, and the game left with two of Diablo's seal bosses dealt with: run4066 06:28:33, 25 December 2026.)
+    [Theory]
+    [InlineData(29, false)]
+    [InlineData(100, true)]
+    public async Task A_boss_their_mercenary_died_of_is_finished_with_them_back_when_it_lost_life(int left, bool newGame)
+    {
+        var f = new Fixture();
+        f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.Andariel, type: MonsterType.Unique, life: 32_768) with { Mods = [9] });
+        f.World.Monsters.Add(Foe(3, new Point(110, 100), kind: MonsterId.Guard, life: 32_768));
+        f.Roles.UnhurtByRoll.Add(new UnitId(1));
+        var started = f.Now;
+        f.Clock.OnWait = () =>
+        {
+            if (f.Now - started < TimeSpan.FromSeconds(3))
+                return;
+            f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 32_768 * left / 100)]) };
+            f.World.Monsters[1] = f.World.Monsters[1] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
+        };
+        var fight = ByMercenary(f).FightAsync(new BossContext(m => m.Id.Value == 1, "the Infector of Souls", f.Roles.Character));
+        if (newGame)
+            await Assert.ThrowsAsync<TooDangerousException>(() => fight);
+        else
+            Assert.False(await fight);
+    }
+
     [Fact]
     public async Task Their_mercenary_a_moment_behind_them_is_not_taken_for_dead_but_gone_for_good_they_are()
     {
