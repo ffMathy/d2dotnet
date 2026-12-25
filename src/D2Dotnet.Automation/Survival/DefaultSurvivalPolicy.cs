@@ -124,9 +124,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         var life = LifeDemand(c);
         // (What struck them before a hop clear of it strikes there, not at the landing: a way out is judged by what was lost since. At 55 % a
         // second's fall of 236 sent them out of the game in the very second they had landed clear of it; run4028 21:44:30, 24 December 2026.)
-        var sinceLanding = c.LifeSeen.Any(r => r.At < c.Timers.LastHopAway)
-            ? LifeDemand(c with { LifeSeen = [.. c.LifeSeen.Where(r => r.At >= c.Timers.LastHopAway)] }) : life;
-        if (WayOut(c, sinceLanding) is { } leaving)
+        // (So too what a blast took: the one that blew up is dead. Not with others beside them that would take what is left as they die.)
+        var since = !c.BurstKills && c.LastBlast > c.Timers.LastHopAway ? c.LastBlast : c.Timers.LastHopAway;
+        var lost = c.LifeSeen.Any(r => r.At < since) ? LifeDemand(c with { LifeSeen = [.. c.LifeSeen.Where(r => r.At >= since)] }) : life;
+        if (WayOut(c, lost) is { } leaving)
             return leaving;
         // One potion a second at most (the leaving above is checked every time).
         if (c.Now - c.Timers.LastPotion < TimeSpan.FromSeconds(1))

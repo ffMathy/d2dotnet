@@ -70,6 +70,8 @@ public sealed class SurvivalContextReader
     /// <summary>What the blasts of those that blow up as they die would take of the character (null: never asked).</summary>
     public World.IThreatAssessment? Threats { get; init; }
 
+    private readonly BlastWatch _blasts = new();
+
     // Those near enough for their blast to hit by the time a potion's key is pressed and shows.
     private const double PotionTakes = 0.35;
 
@@ -120,6 +122,7 @@ public sealed class SurvivalContextReader
             Enemies = enemies,
             SafeLanding = () => SafeLanding?.Invoke(player, enemies),
             BurstKills = BurstKills(player, enemies),
+            LastBlast = _blasts.Look(now, (player.GetStat(StatId.Life) ?? 0) / (double)Math.Max(1, player.GetStat(StatId.MaxLife) ?? 1), player.Position, enemies, _monsters.ExplodesOnDeath),
             Belt = inventory.Belt,
             Carried = [.. inventory.Items.Where(i => i.Location == ItemLocation.Inventory)],
             HeldUp = HeldUp is { IsHeldUp: true } watch ? watch.Lately : TimeSpan.Zero,

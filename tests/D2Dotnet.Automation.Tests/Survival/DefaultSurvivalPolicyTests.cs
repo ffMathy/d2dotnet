@@ -309,6 +309,34 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(taken, Policy.Evaluate(struck with { SafeLanding = () => new Point(Here.X - 30, Here.Y) }).Action);
     }
 
+    // (Two dolls dead at once, 100 % to 42 %, one more monster 7 off: the game left; run4082 11:13:33, 25 December 2026.)
+    [Theory]
+    [InlineData(CharacterClass.Druid)]
+    [InlineData(CharacterClass.Barbarian)]
+    public void What_a_blast_took_is_over_with_it_and_no_reason_to_leave_the_game(CharacterClass who)
+    {
+        var falling = Falling(InNightmare(Context(life: 43, belt: BeltOf(Greater), enemies: Pack(1, 7), @class: who)), 57);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(falling).Action);
+        var blast = falling with { LastBlast = Now.AddMilliseconds(-50) };
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(blast).Action);
+        // Another beside them that would take what is left: as before.
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(blast with { BurstKills = true }).Action);
+    }
+
+    [Fact]
+    public void A_blast_is_told_from_a_blow_by_the_one_beside_the_character_that_is_gone()
+    {
+        var watch = new BlastWatch();
+        var doll = new Monster { Id = new UnitId(1), Class = MonsterId.UndeadStygianDoll, Position = new Point(Here.X + 3, Here.Y) };
+        DateTime Look(int ms, double life, params Monster[] about) => watch.Look(Now.AddMilliseconds(ms), life, Here, about, m => m.Class == MonsterId.UndeadStygianDoll);
+        Look(0, 1, doll);
+        Assert.Equal(DateTime.MinValue, Look(50, 0.7, doll)); // (its blow)
+        Assert.Equal(DateTime.MinValue, Look(100, 0.7)); // (dead, its blast not here yet)
+        Assert.Equal(Now.AddMilliseconds(150), Look(150, 0.4));
+        Assert.Equal(Now.AddMilliseconds(150), Look(900, 0.2)); // (struck by something else)
+        Assert.Equal(DateTime.MinValue, Look(5000, 0.1)); // (a new game)
+    }
+
     [Theory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Assassin)]

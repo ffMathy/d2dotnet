@@ -165,6 +165,9 @@ public sealed record SurvivalContext
     /// </summary>
     public bool BurstKills { get; init; }
 
+    // When one that blew up as it died last took life off the character (DateTime.MinValue: none did).
+    internal DateTime LastBlast { get; init; }
+
     /// <summary>Their belt.</summary>
     public Belt Belt { get; init; } = new();
 
