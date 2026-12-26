@@ -284,8 +284,18 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
         // The next second may be their last: what hits them takes more than the character has before any potion over time acts.
         // (A rejuvenation is drunk while there is still the time to leave once it shows, should it not be enough.)
-        if (LifeAfter(v, Seconds(_options.QuitTakes + _options.RejuvenationShows), threat.Loss, best) < threat.Blow && Rejuvenate(what) is { } drink)
-            return drink;
+        if (LifeAfter(v, Seconds(_options.QuitTakes + _options.RejuvenationShows), threat.Loss, best) < threat.Blow)
+        {
+            // Their own portal a few steps off and no boss near to heal meanwhile: through it, the potion kept for the way. What took this much
+            // takes what the potion gives as well.
+            // (Twenty Doom Knights at the Chaos Sanctuary's entrance, Amplify Damage on the character, the portal beside them: a rejuvenation
+            // drunk at 43 %, 42 % a second later, and dead in the game's menu; run4139 03:09:22-25, 26 December 2026.)
+            if (bossLoss is null && PortalClose(c) && LifeAfter(v, WayToStandingPortal(c) ?? 0, threat.Loss, best) >= v.Max * _options.BlowBesideOwnPortal / 100)
+                return new SurvivalDecision(SurvivalAction.Retreat, $"{what}: to town through their portal, a few steps off.") { FleeToTown = true };
+            if (Rejuvenate(what) is { } drink)
+                return drink;
+        }
+
         if (leftAtQuit < threat.Blow)
         {
             if (HopAway(what) is { } away)
@@ -333,8 +343,11 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     // (Not cursed by what multiplies the next blow, nor in a boss's level, where a new portal was too long at 24 % among nine.)
     private bool HomeInTime(SurvivalContext c, VitalDemand v, double losing, double best) =>
         !c.BurstersAbout && !c.BurstKills && !c.InHitAndRunLevel && c.TownPortals > 0 && !c.States.Any(DangerousCurses.Contains)
-        && losing <= v.Max * LittleLost
+        && losing <= v.Max * LittleLost && c.EnemiesWithin(AboutCharacter).Count() <= FewAbout
         && LifeAfter(v with { Burst = 0 }, WayToTown(c), losing, best) >= Math.Max(v.Max * LeftAtHome, v.Hardest);
+
+    // (Proven with one to three about; ten or eighteen could take 18 % in the 1.7 s the portal needs, whatever they took so far.)
+    private const int FewAbout = 3;
 
     // The share of all their life lost a second that counts as little, and the least share left when the portal is through.
     private const double LittleLost = 0.06, LeftAtHome = 0.12;

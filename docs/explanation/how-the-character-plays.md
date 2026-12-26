@@ -287,7 +287,8 @@ when the monsters are no danger to the character.
 
 - Their life is looked at every 50 ms, in every wait, by the heartbeat: potions by a controller that weighs what the character loses
   a second against what each potion gives, a rejuvenation in a burst (or before one: when monsters that blow up as they die stand near enough to take all the life left; what such a blast took is over with it, and no reason to leave), and town or a new game when nothing else saves them.
-  Low but losing little, not cursed to take more and with none near that blows up as it dies, the way out is the town portal and not a new game: what was killed stays dead.
+  Low but losing little, not cursed to take more and with no more than three about and none that blows up as it dies, the way out is the town portal and not a new game: what was killed stays dead.
+  With the character's own portal a few steps off and no boss near, it is taken before a rejuvenation is drunk.
   A potion goes at once, beside a cast under way, as a player drinks while casting: it never waits for a click to end
   (only for a Shift-held one, so it is not given to their mercenary).
 - **A watch of their own**: while the bot is busy thinking (a path searched) and not looking, a second thread looks at them

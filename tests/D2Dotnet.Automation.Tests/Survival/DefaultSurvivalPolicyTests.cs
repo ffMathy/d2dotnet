@@ -336,10 +336,23 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal((SurvivalAction.Retreat, true), (low.Action, low.FleeToTown));
         // On the way there it is not given up for the game's menu either.
         Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(At(20, 4) with { Retreating = true }).Action);
-        // One beside them that blows up, a loss that would not leave the time, or no scroll: out of the game, as ever.
+        // More than a few about, one beside them that blows up, a loss that would not leave the time, or no scroll: out of the game, as ever.
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(At(23, 4) with { Enemies = Pack(4, 4) }).Action);
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(At(23, 4) with { BurstersAbout = true }).Action);
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(At(23, 14)).Action);
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(At(23, 4) with { TownPortals = 0 }).Action);
+    }
+
+    // (Twenty Doom Knights at the Chaos Sanctuary's entrance, the portal beside the character: run4139 03:09:22-25, 26 December 2026.)
+    [Theory]
+    [InlineData(CharacterClass.Paladin)]
+    [InlineData(CharacterClass.Druid)]
+    public void A_rejuvenation_is_not_waited_for_with_the_characters_own_portal_a_few_steps_off(CharacterClass who)
+    {
+        var struck = Falling(InNightmare(Context(life: 62, belt: BeltOf(Rejuvenation), enemies: Pack(12, 6), area: AreaId.ChaosSanctuary, @class: who)), 28) with { TownPortals = 5 };
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(struck).Action);
+        var beside = Policy.Evaluate(struck with { InHitAndRunLevel = true, OwnPortalDistance = 5 });
+        Assert.Equal((SurvivalAction.Retreat, true), (beside.Action, beside.FleeToTown));
     }
 
     // (Ismail Vilehand dead beside the character, 99 % to 45 %: run4083 11:18:55, 25 December 2026.)
