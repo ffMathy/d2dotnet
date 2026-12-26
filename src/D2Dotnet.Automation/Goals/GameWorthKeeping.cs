@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Goals;
 /// <summary>
 /// Whether leaving the game would lose something done in it, so that what begins a new one (a trip to an easier difficulty's shops, a round of
 /// the Countess) waits: a boss left hurt with a town portal standing beside it, a quest
-/// broken off for town with the portal back to it open, or the way to Diablo begun.
+/// broken off for town with the portal back to it open, the way to Diablo begun, or Mephisto dead and the Hell Gate not yet taken.
 /// </summary>
 // (Off to Normal's shops for a Broad Sword with Andariel at 56 % and the portal to it open, which the next game's has whole again: run4076 09:11:11,
 // 25 December 2026. Only the Chaos Sanctuary was asked about before.)
@@ -18,6 +18,17 @@ public sealed class GameWorthKeeping(PortalTracker portal, RetreatOptions retrea
     /// <summary>True while a town portal of the character's stands where a boss is fought by coming back to it (<see cref="RetreatOptions.HitAndRunAreas"/>).</summary>
     public bool BossWaits => portal.Area is { } there && retreat.HitAndRunAreas.Contains(there);
 
+    /// <summary>Whether Mephisto was killed in this game (null: not known, taken for no).</summary>
+    public Func<bool>? MephistoDead { get; init; }
+
+    /// <summary>Whether the character has been in the Pandemonium Fortress on this difficulty (null: not known, taken for yes).</summary>
+    public Func<bool>? PandemoniumFortressReached { get; init; }
+
+    /// <summary>True while the Hell Gate, open only in the game Mephisto died in, is the way to Act 4 and not yet taken.</summary>
+    // (Off to the Countess a second after Mephisto's death: Mephisto to kill again for the gate, two more tries and the mercenary dead twice;
+    // run4181 16:51:35, run4182 17:10:04-17:14:27, 26 December 2026.)
+    public bool HellGateWaits => MephistoDead?.Invoke() == true && PandemoniumFortressReached?.Invoke() == false;
+
     /// <summary>True while the game is not to be left.</summary>
-    public bool Now => BossWaits || portal.QuestWaits || chaos.KeepsGame;
+    public bool Now => BossWaits || portal.QuestWaits || chaos.KeepsGame || HellGateWaits;
 }

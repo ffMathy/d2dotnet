@@ -1011,6 +1011,19 @@ public sealed partial class Act4QuestsTests
         Assert.False(progress.KeepsGame);
     }
 
+    // (Off to the Countess with Mephisto dead and the Hell Gate not taken: Mephisto to kill again; run4181 16:51:35, 26 December 2026.)
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    public void The_game_Mephisto_died_in_is_kept_until_the_Hell_Gate_is_taken(bool dead, bool beenThere, bool kept)
+    {
+        var worth = new D2Dotnet.Automation.Goals.GameWorthKeeping(new D2Dotnet.Automation.Town.PortalTracker(),
+            new D2Dotnet.Automation.Survival.RetreatOptions(), new ChaosSanctuaryProgress())
+            { MephistoDead = () => dead, PandemoniumFortressReached = () => beenThere };
+        Assert.Equal(kept, worth.Now);
+    }
+
     // (Off to Normal's shops with Andariel at 56 % and the portal to it open; run4076 09:11:11, 25 December 2026.)
     [Theory]
     [InlineData(AreaId.CatacombsLevel4, true)]

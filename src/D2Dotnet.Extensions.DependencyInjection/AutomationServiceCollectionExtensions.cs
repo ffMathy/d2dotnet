@@ -173,7 +173,12 @@ public static partial class AutomationServiceCollectionExtensions
         // The area of the town portal left standing in town (stage 69, step 13: was hand-built by Bot), forgotten with every
         // new game (the session's lifecycle handlers take it): one a process, as the bot's was.
         services.TryAddSingleton<PortalTracker>();
-        services.TryAddSingleton<D2Dotnet.Automation.Goals.GameWorthKeeping>();
+        services.TryAddSingleton(sp => new D2Dotnet.Automation.Goals.GameWorthKeeping(sp.Get<PortalTracker>(), sp.Get<RetreatOptions>(),
+            sp.Get<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>())
+        {
+            MephistoDead = () => sp.Get<TargetBlacklist>().WasKilled(AreaId.DuranceOfHateLevel3, MonsterId.Mephisto),
+            PandemoniumFortressReached = () => sp.Get<IWaypointRegistry>().HasBeenInAct(ActId.Act4, sp.Get<IActMap>().Act.Act),
+        });
 
         // Movement (stage 28): how far one Teleport reaches, and how long a cast's animation lasts (550 ms, the
         // Sorceress's at 0% faster cast rate, until the profile's breakpoints).
