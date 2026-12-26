@@ -1103,6 +1103,12 @@ public sealed class LevellingFundsFarmingTests
             return Task.FromResult(true);
         }
 
+        public Task<bool> KillBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken)
+        {
+            Log.Add($"kill {name} and take their drop");
+            return Task.FromResult(true);
+        }
+
         public Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken)
         {
             Assert.Same(TownVisitProfile.Full, profile);
@@ -1364,8 +1370,6 @@ public sealed class LevellingFundsFarmingTests
     {
         var bot = new FakeFarming { Me = Character(12), Target = Leaf() };
         bot.Monsters.Add(new Monster { Id = new UnitId(3), Class = MonsterId.DarkStalker, Type = MonsterType.SuperUnique, Stats = new StatList([new Stat(StatId.Life, 100)]) });
-        // (Their body, still falling: waited for before the pick-up.)
-        bot.Corpses.Add(bot.Monsters[0]);
         var clock = new FakeClock();
         var time = clock.Fake;
         var state = new BossRunState();
@@ -1381,9 +1385,8 @@ public sealed class LevellingFundsFarmingTests
             await Run().RunAsync(context);
         }
 
-        Assert.Equal(["CountessRunesQuest.Run", "CountessRunesQuest.Run", "CountessRunesQuest.Run"], clock.Waits);
         Assert.Equal(3, bot.Log.Count(l => l == "new game"));
-        Assert.Equal(["travel TowerCellarLevel5", "explore (found)", "fight The Countess", "pick up 30", "new game"], bot.Log.Take(5));
+        Assert.Equal(["travel TowerCellarLevel5", "explore (found)", "kill The Countess and take their drop", "new game"], bot.Log.Take(4));
         Assert.Equal("Countess runes: 3 runs done; on with the game, three more in 20 minutes if still wanted.", logger.Lines[^1]);
         Assert.Contains("run 1 of 3", logger.Lines[0], StringComparison.Ordinal);
         // Twenty minutes of the game before the next three.

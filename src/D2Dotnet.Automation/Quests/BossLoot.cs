@@ -115,7 +115,8 @@ public sealed class BossLoot(QuestServices services)
         var clock = services.Clock;
         var since = clock.Time.GetUtcNow();
         // (The panel said "Waiting for Diablo at the star" for the 8 seconds the dead Diablo took to fall; run4114 21:20:45, 25 December 2026.)
-        bool Falling() => body is { } id && services.ReadCorpses().Any(m => m.Id == id && m.Mode == Dying);
+        // (With no life left and not among the bodies yet, they are about to fall.)
+        bool Falling() => body is { } id && (services.ReadCorpses().Any(m => m.Id == id && m.Mode == Dying) || services.ReadMonsters().Any(m => m.Id == id && m.LifePercent == 0));
         if (Falling())
             await services.Steps.MarkAsync($"waiting for what {drop.From} drops", cancellationToken).ConfigureAwait(false);
         while (Falling() && clock.Time.GetUtcNow() - since < DownWithin)

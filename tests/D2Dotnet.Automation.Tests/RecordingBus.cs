@@ -96,6 +96,7 @@ internal static class RecordingBus
         ["FightMonster"] = "FightAsync",
         ["ClearAround"] = "FightNearbyAsync",
         ["FightBoss"] = "FightAsync",
+        ["KillBoss"] = "KillBossAsync",
     };
 
     // A record's values in the order of its primary constructor (the one whose parameters are all its properties).

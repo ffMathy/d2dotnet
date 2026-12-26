@@ -298,13 +298,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             return;
         }
 
-        bool killed = default;
-        killed = await _roles.Bus.InvokeAsync<bool>(new Combat.FightBoss(boss.IsBoss, boss.Name), cancellationToken).ConfigureAwait(false);
-        if (killed && _roles.Loot is not null)
-        {
-            await Steps.MarkAsync($"picking up what {boss.Name} dropped", cancellationToken).ConfigureAwait(false);
-            await _roles.Bus.InvokeAsync(new Interaction.PickUpNearby(30), cancellationToken).ConfigureAwait(false);
-        }
+        await _roles.Bus.InvokeAsync<bool>(_roles.Loot is null ? new Combat.FightBoss(boss.IsBoss, boss.Name) : new Quests.KillBoss(boss.IsBoss, boss.Name), cancellationToken).ConfigureAwait(false);
     }
 
     // Where every ordinary monster is too low to give their experience they are passed by, unless they are a danger to them or in

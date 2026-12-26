@@ -199,14 +199,10 @@ public sealed partial class BossRun : IDeferrableActivity
         await _roles.Bus.InvokeAsync(new Navigation.ExploreLevel(() => _roles.Reader.ReadMonsters().Any(_preset.IsBoss)), cancellationToken).ConfigureAwait(false);
         await _steps.MarkAsync($"fighting {_preset.Name}", cancellationToken).ConfigureAwait(false);
         // (Said outright: one killed by hammers meant for their guards left no line of their end; run4122 23:33:54, 25 December 2026.)
-        var killed = await _roles.Bus.InvokeAsync<bool>(new Combat.FightBoss(_preset.IsBoss, _preset.Name), cancellationToken).ConfigureAwait(false);
+        // (Their drop picked up as a quest's boss's is, the monsters about it fought first: a pick-up alone leaves off while one is near, and with a minion of the
+        // Countess's 5 off the character left for a new game in the second they fell, their runes left lying; run4179 15:50:20, 26 December 2026.)
+        var killed = await _roles.Bus.InvokeAsync<bool>(new Quests.KillBoss(_preset.IsBoss, _preset.Name), cancellationToken).ConfigureAwait(false);
         Log(_logger, $"{_preset.Name} {(killed ? "killed" : "not killed")}: run {runsInARow - _state.RunsLeft + 1} of {runsInARow}.");
-        // (What the character drops lies once their body is down: until none of theirs is still dying, 800 ms, the fixed wait it was,
-        // capping it.)
-        await _clock.UntilAsync(() => !_roles.Reader.ReadCorpses().Any(m => _preset.IsBoss(m) && m.Mode == Quests.BossLoot.Dying),
-            TimeSpan.FromMilliseconds(800), "CountessRunesQuest.Run", cancellationToken).ConfigureAwait(false);
-        await _steps.MarkAsync($"picking up what {_preset.Name} dropped", cancellationToken).ConfigureAwait(false);
-        await _roles.Bus.InvokeAsync(new Interaction.PickUpNearby(30), cancellationToken).ConfigureAwait(false);
         if (--_state.RunsLeft <= 0)
         {
             _state.RunsLeft = runsInARow;

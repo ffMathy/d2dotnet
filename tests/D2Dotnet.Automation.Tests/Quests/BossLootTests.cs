@@ -71,6 +71,38 @@ public sealed class BossLootTests
     }
 
     [Fact]
+    public async Task A_boss_killed_for_its_drop_is_fought_and_then_looted_with_the_monsters_about_it_fought_first()
+    {
+        var (bot, services, _) = World();
+        Assert.True(await KillBossHandler.Handle(new KillBoss(IsIzual, "Izual"), services, default));
+        Assert.Equal(["FightBoss Izual", "Proof Izual killed", $"WalkTo ({Fell.X}, {Fell.Y}) within 6", "FightNearby 20", "PickUpNearby 30"], bot.Calls);
+    }
+
+    // (The Countess, with a minion of theirs 5 off, and a new game in the second they fell; run4179 15:50:20, 26 December 2026.)
+    [Fact]
+    public async Task Without_life_and_not_yet_among_the_bodies_they_are_still_waited_for()
+    {
+        var (bot, services, _) = World();
+        bot.Clock.OnWait = () =>
+        {
+            if (bot.Clock.Waits.Count != 10)
+                return;
+            bot.Put("Monsters", new List<Monster>());
+            bot.Put("Corpses", new List<Monster> { Izual(12, 0) });
+            bot.DropOnGround(ItemId.Gold, Fell);
+        };
+
+        Assert.True(await services.BossLoot.KillAsync(IsIzual, "Izual", alive =>
+        {
+            Assert.Contains(services.ReadMonsters(), m => alive(m));
+            bot.Put("Monsters", new List<Monster> { Izual(0x32, 0) });
+            return Task.FromResult(true);
+        }));
+
+        Assert.Contains(services.ReadItems(), i => i.Class == ItemId.Gold && i.Location == ItemLocation.Inventory);
+    }
+
+    [Fact]
     public async Task Off_to_town_before_the_pick_up_the_character_goes_back_for_the_drop_through_their_portal()
     {
         var (bot, services, log) = World();

@@ -956,3 +956,19 @@ D2Dotnet.Automation.Town.TownTripCheck.WantsThrowsTrip() -> bool
 D2Dotnet.Automation.Town.TownTripCheck.ThrowsTripAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Items.GearWearer.SpareThrowsWorthTaking() -> bool
 static D2Dotnet.Automation.Items.WeaponSkills.WorthTaking(D2Dotnet.Game.Item! spare, D2Dotnet.Game.Item? worn) -> bool
+D2Dotnet.Automation.Quests.KillBoss
+D2Dotnet.Automation.Quests.KillBoss.<Clone>$() -> D2Dotnet.Automation.Quests.KillBoss!
+D2Dotnet.Automation.Quests.KillBoss.Deconstruct(out System.Func<D2Dotnet.Game.Monster!, bool>! IsBoss, out string! Name) -> void
+D2Dotnet.Automation.Quests.KillBoss.Equals(D2Dotnet.Automation.Quests.KillBoss? other) -> bool
+D2Dotnet.Automation.Quests.KillBoss.KillBoss(System.Func<D2Dotnet.Game.Monster!, bool>! IsBoss, string! Name) -> void
+D2Dotnet.Automation.Quests.KillBoss.IsBoss.get -> System.Func<D2Dotnet.Game.Monster!, bool>!
+D2Dotnet.Automation.Quests.KillBoss.IsBoss.init -> void
+D2Dotnet.Automation.Quests.KillBoss.Name.get -> string!
+D2Dotnet.Automation.Quests.KillBoss.Name.init -> void
+override D2Dotnet.Automation.Quests.KillBoss.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Quests.KillBoss.GetHashCode() -> int
+override D2Dotnet.Automation.Quests.KillBoss.ToString() -> string!
+static D2Dotnet.Automation.Quests.KillBoss.operator !=(D2Dotnet.Automation.Quests.KillBoss? left, D2Dotnet.Automation.Quests.KillBoss? right) -> bool
+static D2Dotnet.Automation.Quests.KillBoss.operator ==(D2Dotnet.Automation.Quests.KillBoss? left, D2Dotnet.Automation.Quests.KillBoss? right) -> bool
+D2Dotnet.Automation.Quests.KillBossHandler
+static D2Dotnet.Automation.Quests.KillBossHandler.Handle(D2Dotnet.Automation.Quests.KillBoss! command, D2Dotnet.Automation.Quests.QuestServices! services, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
