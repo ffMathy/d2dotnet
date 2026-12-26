@@ -340,9 +340,10 @@ public sealed class SocketRoutesTests
     [GoldenTheory]
     [InlineData(ActId.Act1, 4, false)]
     [InlineData(ActId.Act2, 4, false)]
-    [InlineData(ActId.Act3, 4, true)]
+    [InlineData(ActId.Act3, 4, false)]
     [InlineData(ActId.Act2, 3, true)]
-    public void A_shop_whose_goods_have_no_room_for_the_sockets_is_not_asked(ActId act, int sockets, bool asked) =>
+    // (Room for four from Act 3 on, but every one of them magic.)
+    public void A_shop_with_no_room_for_the_sockets_or_only_magic_goods_is_not_asked(ActId act, int sockets, bool asked) =>
         Assert.Equal(asked, LowerDifficultyBases.MayHaveSockets(Data, Data.Items.Find(ItemId.BroadSword)!, Difficulty.Normal, act, 33, sockets));
 
     // ---- Fixture ----

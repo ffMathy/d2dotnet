@@ -192,13 +192,20 @@ public sealed partial class LowerDifficultyBases : IActivity
         difficulty == Difficulty.Normal ? Math.Min(level + 5, act switch { ActId.Act1 => 12, ActId.Act2 => 20, ActId.Act3 => 28, ActId.Act4 => 36, _ => 45 }) : level + 5;
 
     /// <summary>
-    /// Whether a shop's goods of <paramref name="kind"/> can have <paramref name="sockets"/> at all, by the item level of that act's shops: made
-    /// with them, by Larzuk or by the cube.
+    /// Whether a shop's goods of <paramref name="kind"/> can be plain and have <paramref name="sockets"/> at all, by the item level of that act's
+    /// shops: made with them, by Larzuk or by the cube.
     /// </summary>
     // (Fara's Broad Swords in Normal are of item level 20, which has room for three: Act 2 was loaded to ask for one with four, 25 s for nothing;
     // run4107 17:54:10-17:54:38, 25 December 2026.)
+    // (And from item level 25 on every one is magic: Asheara, Halbu and Larzuk in Normal were asked for a Broad Sword or a Full Plate Mail none of
+    // them can have, 75 s a trip, twelve times and more; run4130 01:24:35, 26 December 2026.)
     internal static bool MayHaveSockets(GameDatabase data, ItemInfo kind, Difficulty difficulty, ActId act, int level, int sockets) =>
-        data.SocketRules.Cap(kind, ShopItemLevel(difficulty, act, level)) >= sockets;
+        ShopItemLevel(difficulty, act, level) is < AllMagicFrom and var itemLevel && data.SocketRules.Cap(kind, itemLevel) >= sockets;
+
+    /// <summary>The item level from which every weapon and piece of armour in a shop is magic.</summary>
+    // (diablo2.diablowiki.net, Socket: "all ilvl>=25 items will spawn with magic quality"; and of the goods counted in shop-sockets.txt, none of some 58,000
+    // in Nightmare's and Hell's shops was plain, nor of 13,900 in those of Normal's Acts 4 and 5.)
+    internal const int AllMagicFrom = 25;
 
     /// <summary>
     /// What to buy of a shop's goods for <paramref name="target"/>: the best one that has its sockets already; else plain ones,

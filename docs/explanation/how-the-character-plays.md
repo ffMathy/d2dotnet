@@ -376,7 +376,7 @@ when the monsters are no danger to the character.
   seals still open.
   Beside a boss left to the mercenary the character hops off as soon as they are down to two thirds of their life, and goes straight back only once clearly fewer guards stand round it. In among guards that are Extra Strong (Lord De Seis's own) they do not go: those are led off the boss first.
 - **Nothing that begins a new game while Diablo's seals stand open, or while a town portal stands by a boss not yet dead or leads back to a quest
-  broken off for town**: the Countess runs and the trips to an easier difficulty's shops wait
+  broken off for town**: the Countess runs and the trips to an easier difficulty's shops (for a plain base, which only shops with goods below item level 25 have) wait
   until Diablo is dead, and gold is farmed in levels not yet emptied in that game while there are any, harder ones too then, up to the character's own level.
   With too little gold for the next potions it is farmed in that same game too, rather than going back to a seal boss with an empty belt.
   A seal boss left hurt has its life back after some five minutes with nobody there: for four, gold is farmed only until the mercenary is paid for; after that,
