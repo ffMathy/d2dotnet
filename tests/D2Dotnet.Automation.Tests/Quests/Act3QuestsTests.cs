@@ -438,6 +438,27 @@ public sealed class Act3QuestsTests
         Assert.True(quest.IsDone(Context));
     }
 
+    // (The flag is up for a moment after a hop too: the walk ended on it far from the gate, which was then called closed; run4162 11:37:52,
+    // 26 December 2026.)
+    [Fact]
+    public async Task The_walk_to_the_Hell_Gate_does_not_end_on_the_loading_flag_alone()
+    {
+        var (bot, services, _) = World(AreaId.KurastDocks);
+        bot.Presets[ObjectId.HellGate] = new Point(1400, 1400);
+        bot.PortalsTo[ObjectId.HellGate] = AreaId.PandemoniumFortress;
+        bool? ended = null;
+        bot.OnWalk = () =>
+        {
+            bot.Put("Menus", new OpenMenus { LoadingScreen = true });
+            ended = bot.WalkUntil?.Invoke();
+            bot.Put("Menus", default(OpenMenus));
+        };
+
+        await new HellGate(services).RunAsync(Context);
+
+        Assert.False(ended);
+    }
+
     [Fact]
     public async Task A_Hell_Gate_that_does_not_take_them_is_stuck()
     {

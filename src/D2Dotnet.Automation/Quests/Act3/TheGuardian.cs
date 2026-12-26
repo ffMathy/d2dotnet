@@ -157,25 +157,29 @@ public sealed class HellGate : QuestActivity
         // (Through only on a read of another area or the loading screen: a read that found no player counted as through, and
         // the character pressed Space for a cinematic in Durance 3 until the stuck watch stopped them, 18 December 2026.)
         bool Through() => bot.ReadPlayer() is { } p && (p.Area != AreaId.DuranceOfHateLevel3 || Services.ReadMenus().LoadingScreen);
+        // (On the walk there only another area counts: the loading flag comes up for a moment after a hop too, and the walk ended on it 2 s into
+        // the level, out of the gate's sight. It was called closed, and Mephisto, dead in that game, looked for; run4162 11:37:52-11:37:59,
+        // 26 December 2026.)
+        bool Elsewhere() => bot.ReadPlayer() is { } p && p.Area != AreaId.DuranceOfHateLevel3;
         string Seen() => $"area {bot.ReadPlayer()?.Area.ToString() ?? "unread"}, loading screen {Services.ReadMenus().LoadingScreen}, " +
                          $"gates {string.Join(", ", bot.ReadObjects().Where(o => o.Class == ObjectId.HellGate).Select(o => $"at {o.Position} mode {o.Mode}"))}";
         // Up to it until in sight (walking onto it takes them through: the act's closing cinematic then plays).
         if (bot.PresetPosition(ObjectId.HellGate) is { } gate)
         {
-            await bot.WalkAsync(gate, arriveWithin: 8, until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), what: "the Hell Gate", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.WalkAsync(gate, arriveWithin: 8, until: () => Elsewhere() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), what: "the Hell Gate", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         // The gate stands (open, mode 2) once Mephisto is dead, also in a later game after the quest is done (run3396: their
         // click on it took them through, Mephisto not killed in that game). Should none be there, they are killed first (the
         // bridge and the portal rise when they die: Diablo Wiki, Durance of Hate).
         bool GateInSight() => bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate);
         q.Log($"By the Hell Gate's place: {Seen()}.");
-        if (!Through() && !GateInSight() && _guardian is not null)
+        if (!Elsewhere() && !GateInSight() && _guardian is not null)
         {
             q.Log("The Hell Gate is closed in this game: Mephisto first.");
             await _guardian.KillMephistoAsync(q, cancellationToken).ConfigureAwait(false);
             if (bot.PresetPosition(ObjectId.HellGate) is { } opened)
             {
-                await bot.WalkAsync(opened, arriveWithin: 8, until: () => Through() || GateInSight(), what: "the Hell Gate", cancellationToken: cancellationToken).ConfigureAwait(false);
+                await bot.WalkAsync(opened, arriveWithin: 8, until: () => Elsewhere() || GateInSight(), what: "the Hell Gate", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
 

@@ -238,9 +238,13 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     /// <summary>What happens at the end of each walk.</summary>
     public Action? OnWalk { get; set; }
 
+    /// <summary>What the last walk was to end on.</summary>
+    public Func<bool>? WalkUntil { get; private set; }
+
     public void WalkTo(Point target, int arriveWithin, Func<bool>? until = null)
     {
         Calls.Add($"WalkTo ({target.X}, {target.Y}) within {arriveWithin}");
+        WalkUntil = until;
         if (!WalksGoNowhere)
             Put("MainPlayer", Character with { Position = target });
         OnWalk?.Invoke();
