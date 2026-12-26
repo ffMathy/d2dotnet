@@ -904,3 +904,4 @@ D2Dotnet.Automation.Combat.BossKite.ShutDoor.init -> void
 D2Dotnet.Automation.Navigation.DoorService.IsShutOff(D2Dotnet.Game.UnitId monster) -> bool
 D2Dotnet.Automation.World.TargetBlacklist.ShutOff.get -> System.Func<D2Dotnet.Game.UnitId, bool>?
 D2Dotnet.Automation.World.TargetBlacklist.ShutOff.init -> void
+static D2Dotnet.Automation.Navigation.Walker.LooksForWalled(bool fight, bool hops, int failures, int fought) -> bool

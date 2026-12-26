@@ -489,7 +489,7 @@ public sealed partial class Walker : IWalker
                 // or doorway full of them), fighting at once instead of walking into them until the moves fail (seconds).
                 (int Count, IReadOnlyList<Point>? Around)? walled;
                 using (Timed("monsters on the way"))
-                    walled = fight && !TeleportTravel(Player()) && fightThrough < 3 && Enemies(Player().Position, 30).Any() ? MonstersOnWay(grid, path, target) : null;
+                    walled = LooksForWalled(fight, TeleportTravel(Player()), session.Failures, fightThrough) && Enemies(Player().Position, 30).Any() ? MonstersOnWay(grid, path, target) : null;
                 if (walled is { } blocked)
                 {
                     if (blocked.Around is { } around && session.GoesRound(Player().Position, around))

@@ -149,6 +149,14 @@ public sealed partial class Walker
     private bool Clearing => !_walkState.Travelling && (_fieldMode?.Clearing == true || _explorer.Value.ClearingAll);
 
     /// <summary>
+    /// Whether monsters standing on the way are looked for, to go round them or fight them: always on foot; for one who hops, once a
+    /// step on foot failed (no hop from there, and something in the way), and three fights a walk at the most.
+    /// </summary>
+    // (A Sand Maggot filling a corridor of the Maggot Lair, 1 off: a character with Blade Warp pushed against it for 10 s until the walk gave
+    // up, as only those who never hop looked; run4159 09:59:57-10:00:07, 26 December 2026.)
+    public static bool LooksForWalled(bool fight, bool hops, int failures, int fought) => fight && fought < 3 && (!hops || failures > 0);
+
+    /// <summary>
     /// True when the monsters within reach are fought before the next hop: gold farming or a level cleared, at the spot
     /// itself (not on the way to it, <paramref name="travelling"/>), with one the character can fight within reach.
     /// </summary>

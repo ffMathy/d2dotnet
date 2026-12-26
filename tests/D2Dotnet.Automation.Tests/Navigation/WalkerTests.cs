@@ -668,6 +668,15 @@ public sealed class WalkerTests
         public int Resisted(MainPlayer player, Monster monster) => percent;
     }
 
+    [Theory]
+    [InlineData(true, false, 0, 0, true)] // on foot
+    [InlineData(true, true, 0, 0, false)] // hopping past them
+    [InlineData(true, true, 1, 0, true)] // one who hops, on foot in a corridor a monster fills
+    [InlineData(true, true, 1, 3, false)] // fought three times already
+    [InlineData(false, false, 1, 0, false)] // a walk that fights nothing
+    public void What_fills_the_way_is_looked_for_on_foot_and_by_one_who_hops_once_a_step_failed(bool fight, bool hops, int failures, int fought, bool looks) =>
+        Assert.Equal(looks, Walker.LooksForWalled(fight, hops, failures, fought));
+
     // ---- The danger cost and the monsters on the way ----
 
     [Fact]
