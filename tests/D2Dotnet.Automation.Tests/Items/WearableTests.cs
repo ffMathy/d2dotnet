@@ -229,6 +229,20 @@ public sealed class WearableTests
         Assert.True(gear.IsUpgrade(manald, character, Worn(53)));
     }
 
+    // (Two rings in each other's place at every visit to town, the right hand bare all the while: run4181 16:34-16:41, 26 December 2026.)
+    [GoldenFact]
+    public void A_second_ring_goes_on_the_hand_that_is_free()
+    {
+        Item On(uint id, int hand) => Ring(id, (StatId.MaxMana, 20)) with { Location = ItemLocation.Equipped, Position = new Point(hand, 0) };
+        const int Right = 6, Left = 7;
+        Assert.Equal(0, GearWearer.RingIndex(null, []));
+        Assert.Equal(1, GearWearer.RingIndex(null, [On(1, Right)]));
+        Assert.Equal(0, GearWearer.RingIndex(null, [On(1, Left)]));
+        // In the place of one: on its hand.
+        Assert.Equal(1, GearWearer.RingIndex(On(1, Left), [On(1, Left), On(2, Right)]));
+        Assert.Equal(0, GearWearer.RingIndex(On(2, Right), [On(1, Left), On(2, Right)]));
+    }
+
     // Run 2712, 20:54, 20:59 and 21:04: to town because the bag was full, so that nothing of the outfit could be taken from the stash.
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]

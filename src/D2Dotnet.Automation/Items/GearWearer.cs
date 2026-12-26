@@ -375,9 +375,15 @@ public sealed partial class GearWearer
     }
 
     // Which ring slot holds the ring to replace: 0 (right hand) or 1 (left hand). The equipped item's position is taken
-    // as its body location (7 for the left hand), else the first slot.
-    private static int RingIndex(Item? replaced, IReadOnlyList<Item> equipped) =>
-        replaced is null ? (equipped.Count(e => e.Info?.Type == "ring") == 0 ? 0 : 1) : replaced.Position.X == 7 ? 1 : 0;
+    // as its body location (7 for the left hand), else the first slot. Where none is replaced: the hand that is free.
+    // (Always the left one beside a ring worn: with that one on the left hand, two rings took each other's place at every visit to town and the
+    // right hand stayed bare; run4180 16:14:45 to run4181 16:41:05, 26 December 2026.)
+    internal static int RingIndex(Item? replaced, IReadOnlyList<Item> equipped)
+    {
+        static bool OnTheLeft(Item ring) => ring.Position.X == 7;
+        return replaced is not null ? OnTheLeft(replaced) ? 1 : 0
+            : equipped.Where(e => e.Info?.Type == "ring").ToList() is { Count: > 0 } worn && !worn.Any(OnTheLeft) ? 1 : 0;
+    }
 
     private IReadOnlyList<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 
