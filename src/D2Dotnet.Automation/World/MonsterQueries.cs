@@ -166,9 +166,21 @@ public sealed class MonsterQueries
 
     /// <summary>
     /// The nearest piece of the Bone Prison that shuts in whoever stands at <paramref name="at"/> (all four of its pieces stand
-    /// within 3); null when none does, or a piece of it is broken.
+    /// round it, whichever of them it stands by); null when none does, or a piece of it is broken.
     /// </summary>
-    public Monster? CagedBy(Point at) => ConjuredWalls(at, 3).ToList() is { Count: >= 4 } bars ? bars[0] : null;
+    // (All four within 3 before: back through a portal between its bars, at one side of the prison and more than 3 from the other, the
+    // character walked at Diablo against the bars for five seconds, not a blow at them; run4183 17:47:48-17:47:54, 26 December 2026.)
+    public Monster? CagedBy(Point at) => ConjuredWalls(at, PrisonAcross).ToList() is { Count: >= 4 } bars && StandRound(at, bars) ? bars[0] : null;
+
+    // The farthest a piece stands from whoever is in the prison with it.
+    private const int PrisonAcross = 5;
+
+    // Whether they stand on every side of it: nowhere half a turn or more without one.
+    private static bool StandRound(Point at, IReadOnlyList<Monster> bars)
+    {
+        var turns = bars.Select(b => Math.Atan2(b.Position.Y - at.Y, b.Position.X - at.X)).Order().ToList();
+        return turns.Zip(turns.Skip(1).Append(turns[0] + Math.Tau), (one, next) => next - one).All(gap => gap < Math.PI - 0.01);
+    }
 
     /// <summary>
     /// The monsters that make <paramref name="at"/> a crowd the character does not walk into (empty when it is none): two or more
@@ -412,6 +424,13 @@ public sealed class MonsterQueries
     /// </summary>
     // (Ismail Vilehand, fire enchanted, dead beside the character: 95 % to 23 % at run4081 11:05:31, 99 % to 45 % at run4083 11:18:55, 25 December 2026.)
     internal bool CorpseBlowsUp(Monster monster) => FireEnchantedUnique(monster) || ExplodesOnDeath(monster);
+
+    // How far what a monster does as it dies reaches, in subtiles, with what it runs on between two looks (0: it does nothing): a blast 5, a cold
+    // enchanted one's frost nova 15.7 (Combat.DeathNovaDodge).
+    // (A cold enchanted Imp killed beside the character: 76 % to 30 % in the one ring, "losing 212 a second with 1 monsters about", and the
+    // game left; run4183 17:54:52, 26 December 2026.)
+    internal double DeathReaches(Monster monster) =>
+        monster.Mods.Contains((int)MonsterMod.ColdEnchanted) ? 18 : CorpseBlowsUp(monster) ? 8 : 0;
 
     internal static bool FireEnchantedUnique(Monster monster) => monster.Type != MonsterType.Minion && monster.Mods.Contains((int)MonsterMod.FireEnchanted);
 

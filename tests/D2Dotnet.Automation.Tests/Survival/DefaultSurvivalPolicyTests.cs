@@ -1,5 +1,9 @@
 using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Tests.Combat;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -369,13 +373,30 @@ public sealed class DefaultSurvivalPolicyTests
     {
         var watch = new BlastWatch();
         var doll = new Monster { Id = new UnitId(1), Class = MonsterId.UndeadStygianDoll, Position = new Point(Here.X + 3, Here.Y) };
-        DateTime Look(int ms, double life, params Monster[] about) => watch.Look(Now.AddMilliseconds(ms), life, Here, about, m => m.Class == MonsterId.UndeadStygianDoll);
+        DateTime Look(int ms, double life, params Monster[] about) => watch.Look(Now.AddMilliseconds(ms), life, Here, about, m => m.Class == MonsterId.UndeadStygianDoll ? 8 : 0);
         Look(0, 1, doll);
         Assert.Equal(DateTime.MinValue, Look(50, 0.7, doll)); // (its blow)
         Assert.Equal(DateTime.MinValue, Look(100, 0.7)); // (dead, its blast not here yet)
         Assert.Equal(Now.AddMilliseconds(150), Look(150, 0.4));
         Assert.Equal(Now.AddMilliseconds(150), Look(900, 0.2)); // (struck by something else)
         Assert.Equal(DateTime.MinValue, Look(5000, 0.1)); // (a new game)
+    }
+
+    // (The ring of a cold enchanted Imp, 76 % to 30 %, and the game left; run4183 17:54:52, 26 December 2026.)
+    [GoldenTheory]
+    [InlineData((int)MonsterMod.ColdEnchanted, 12, true)]
+    [InlineData((int)MonsterMod.FireEnchanted, 12, false)]
+    [InlineData((int)MonsterMod.FireEnchanted, 4, true)]
+    [InlineData((int)MonsterMod.ExtraFast, 4, false)]
+    public void The_frost_nova_of_one_that_died_further_off_is_a_blast_too(int mod, int off, bool blast)
+    {
+        var queries = new MonsterQueries(new Navigation.NavWorld(() => null).Reader, GoldenGame.Install!.Data, new ThreatAssessmentTests.Acts(Difficulty.Nightmare),
+            new Lazy<IHurtCheck>(() => throw new NotSupportedException()));
+        var imp = new Monster { Id = new UnitId(1), Class = MonsterId.Imp3, Type = MonsterType.Unique, Mods = [mod], Position = new Point(Here.X + off, Here.Y) };
+        var watch = new BlastWatch();
+        watch.Look(Now, 0.76, Here, [imp], queries.DeathReaches);
+        watch.Look(Now.AddMilliseconds(50), 0.76, Here, [], queries.DeathReaches);
+        Assert.Equal(blast, watch.Look(Now.AddMilliseconds(500), 0.3, Here, [], queries.DeathReaches) > DateTime.MinValue);
     }
 
     [Theory]

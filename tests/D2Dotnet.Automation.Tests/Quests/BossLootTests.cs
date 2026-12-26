@@ -102,6 +102,26 @@ public sealed class BossLootTests
         Assert.Contains(services.ReadItems(), i => i.Class == ItemId.Gold && i.Location == ItemLocation.Inventory);
     }
 
+    // (To town to sell on the way to Diablo's drop, and "nothing worth taking" said of a Unique Cudgel, a jewel and a knife taken; run4183 17:52:23,
+    // 26 December 2026.)
+    [Fact]
+    public async Task What_was_taken_on_a_trip_that_gave_the_drop_other_ids_is_told_as_taken_and_what_was_left_once()
+    {
+        var (bot, services, log) = World();
+        bot.DropOnGround(ItemId.Cudgel, Fell);
+        bot.DropOnGround(ItemId.BattleSword, new Point(Fell.X + 1, Fell.Y));
+        bot.OnWalk = () => bot.SetItemsTo(
+        [
+            new() { Id = new UnitId(901), Class = ItemId.Cudgel, Location = ItemLocation.Inventory },
+            new() { Id = new UnitId(902), Class = ItemId.BattleSword, Location = ItemLocation.Ground, Position = new Point(Fell.X + 1, Fell.Y) },
+        ]);
+        bot.OnFight = _ => bot.StandAt(FakeQuestBot.Start);
+
+        await services.BossLoot.TakeAsync(new OwedDrop("Diablo", AreaId.PlainsOfDespair, Fell));
+
+        Assert.Contains("Looted Diablo: 1 thing taken (Cudgel), 1 left (BattleSword).", log.Lines);
+    }
+
     [Fact]
     public async Task Off_to_town_before_the_pick_up_the_character_goes_back_for_the_drop_through_their_portal()
     {

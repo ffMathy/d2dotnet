@@ -339,6 +339,24 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(target)));
     }
 
+    // (Back in a prison through the portal between its bars; run4183 17:47:48, 26 December 2026.)
+    [Theory]
+    [InlineData(100, 100, true)]
+    [InlineData(101, 100, true)] // (by one side of it, the other 4 off)
+    [InlineData(100, 101, true)]
+    [InlineData(103, 100, false)] // (outside, all four within 6)
+    [InlineData(100, 103, false)]
+    public void Whoever_stands_between_the_four_pieces_of_a_prison_is_shut_in_and_whoever_stands_beside_it_is_not(int x, int y, bool shutIn)
+    {
+        var f = new Fixture();
+        f.World.Monsters.AddRange(
+        [
+            Foe(2, new Point(102, 100), MonsterId.BonePrison), Foe(3, new Point(97, 100), MonsterId.BonePrison2),
+            Foe(4, new Point(100, 102), MonsterId.BonePrison3), Foe(5, new Point(100, 97), MonsterId.BonePrison4),
+        ]);
+        Assert.Equal(shutIn, f.Monsters.CagedBy(new Point(x, y)) is not null);
+    }
+
     [Fact]
     public async Task After_no_step_back_one_at_arm_s_length_is_hit_and_else_the_target()
     {

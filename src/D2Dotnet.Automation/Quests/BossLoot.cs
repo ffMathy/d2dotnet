@@ -128,9 +128,13 @@ public sealed class BossLoot(QuestServices services)
 
         // (What is picked up on the way there counts: three runes of the Countess's taken so, and "nothing worth taking" said; run4180 16:24:58.)
         var before = Lying(drop.At);
+        var had = services.ReadItems().Where(i => i.Location != ItemLocation.Ground).Select(i => i.Id).ToHashSet();
         if (services.Player().Position.DistanceTo(drop.At) > 8)
             await services.WalkAsync(drop.At, arriveWithin: 6, what: $"what {drop.From} dropped", cancellationToken: cancellationToken).ConfigureAwait(false);
-        var lay = before.Concat(Lying(drop.At)).DistinctBy(i => i.Id).ToList();
+        // (Each has another id once the character has been to town and back: what was taken after a trip to sell was told as left, and what was
+        // left was told twice; run4183 17:52:23, 26 December 2026.)
+        static bool Same(Item one, Item other) => one.Id == other.Id || (one.Class, one.Quality, one.Position) == (other.Class, other.Quality, other.Position);
+        var lay = before.Concat(Lying(drop.At).Where(i => !before.Any(b => Same(b, i)))).ToList();
         for (var round = 0; round < Rounds; round++)
         {
             await services.FightNearbyAsync(FightWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -142,13 +146,17 @@ public sealed class BossLoot(QuestServices services)
 
         // Taken: what the character carries now (in their bag, belt or cube), not what is no longer seen lying there: after a trip to
         // town for room, unique Greaves out of sight were counted as taken while they lay on (17 December 2026).
-        var carried = services.ReadItems().Where(i => i.Location != ItemLocation.Ground).Select(i => i.Id).ToHashSet();
-        var taken = lay.Where(i => carried.Contains(i.Id)).ToList();
+        var carried = services.ReadItems().Where(i => i.Location != ItemLocation.Ground).ToList();
+        var still = Lying(drop.At);
+        var come = carried.Where(i => !had.Contains(i.Id) && !lay.Any(l => l.Id == i.Id)).ToList();
+        bool Taken(Item i) => carried.Any(c => c.Id == i.Id)
+            || !still.Any(s => Same(s, i)) && come.FirstOrDefault(c => (c.Class, c.Quality) == (i.Class, i.Quality)) is { } under && come.Remove(under);
+        var taken = lay.Where(Taken).ToList();
         var left = lay.Count - taken.Count;
         var things = taken.Count == 1 ? "1 thing" : $"{taken.Count} things";
         Log($"Looted {drop.From}: " + (lay.Count == 0 ? "nothing lay there."
             : taken.Count == 0 ? $"nothing worth taking among the {left} lying there ({string.Join(", ", lay.Select(Named))})."
-            : $"{things} taken ({string.Join(", ", taken.Select(Named))}), {left} left{(left > 0 ? $" ({string.Join(", ", lay.Where(i => !carried.Contains(i.Id)).Select(Named))})" : "")}."));
+            : $"{things} taken ({string.Join(", ", taken.Select(Named))}), {left} left{(left > 0 ? $" ({string.Join(", ", lay.Except(taken).Select(Named))})" : "")}."));
         Owed.Settle();
     }
 
