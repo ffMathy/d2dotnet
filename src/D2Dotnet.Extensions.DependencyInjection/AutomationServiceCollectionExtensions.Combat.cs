@@ -181,7 +181,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new ShotsInFlight(sp.Get<SkillOnTarget>(), sp.Get<SkillCooldowns>(), sp.Get<GameReader>(), sp.Get<SkillMana>(), sp.Get<IGameClock>().Time,
             () => sp.Get<GameDatabase>().SkillTraits, sp.Log<ShotsInFlight>()) { Motion = sp.Get<MonsterMotionTracker>() });
         services.TryAddSingleton(sp => new NearlyDead(sp.Get<SkillOnTarget>(), sp.Get<SkillMana>(), sp.Get<ICharacterProfileProvider>(), sp.Get<IGameClock>()) { Vitals = sp.Get<VitalsHistory>() });
-        services.TryAddSingleton(sp => new SkillEconomy(sp.Get<SkillOnTarget>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>()) { OnItsWay = sp.Get<ShotsInFlight>().Expected });
+        services.TryAddSingleton(sp => new SkillEconomy(sp.Get<SkillOnTarget>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>()) { OnItsWay = sp.Get<ShotsInFlight>().ExpectedOfShots });
         services.TryAddSingleton(sp => new SkillTableAttack(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Late<IFieldUpkeep>(), sp.Get<IScreenAim>(),
             sp.Get<IUnitTargeter>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<FlinchWatch>(),
             sp.Get<MonsterMotionTracker>(), new AttackTacticsChain(sp.Get<FightBuffs>(), sp.Get<CrowdBlast>(), sp.Get<SorceressMeteorTactics>(), sp.Get<CorpseExplosionFollowUp>()),

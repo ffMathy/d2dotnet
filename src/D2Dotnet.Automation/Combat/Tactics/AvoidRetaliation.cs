@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// One that throws lightning when hit (Lightning Enchanted, a scarab's charged bolts): a few steps off first, to 10 or
-/// more with a clear shot, at most 3 times a fight; not when it cannot be done.
+/// more with a clear shot, at most 3 times a fight; not from one of a pack, nor when it cannot be done.
 /// </summary>
 public sealed class AvoidRetaliation : IFightTactic
 {
@@ -49,6 +49,9 @@ public sealed class AvoidRetaliation : IFightTactic
     // How far off it the character steps.
     private const int OffBy = 10;
 
+    // From this many others coming with it the step gains nothing: they follow as one, and the next target of them asks for its own steps.
+    private const int Pack = 3;
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
@@ -62,6 +65,10 @@ public sealed class AvoidRetaliation : IFightTactic
         // Not one whose skill does not reach from there: off it, nothing is cast at it. (Tornado, cast from 7: eight steps off to 10 from Korlic in one
         // fight, each walked back from; run4090 12:53:00-12:54:14, 25 December 2026.)
         if (context.Reach < OffBy)
+            return TacticResult.Pass;
+        // Nor from one of a pack. (Ten Sand Warriors in a tunnel of the Maggot Lair: five steps off in ten seconds, each for the next target, four casts
+        // between them, 100 % to 38 % of the life; run4195 23:54:03-23:54:15, 26 December 2026.)
+        if (MonsterQueries.ShocksWhenHit(monster) && _monsters.Enemies(player.Position, OffBy + 5).Count(m => m.Id != monster.Id) >= Pack)
             return TacticResult.Pass;
 
         // One that throws lightning when hit (Lightning Enchanted, a scarab's charged bolts): a few steps off first, to

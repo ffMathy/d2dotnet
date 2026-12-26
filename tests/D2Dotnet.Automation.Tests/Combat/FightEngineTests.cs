@@ -879,6 +879,19 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
+    public async Task One_of_a_pack_of_lightning_throwers_is_not_stepped_off()
+    {
+        var f = new Fixture();
+        var beetle = Foe(1, new Point(105, 100), kind: MonsterId.DungSoldier);
+        f.World.Monsters.AddRange([beetle, Foe(2, new Point(107, 100), kind: MonsterId.DungSoldier), Foe(3, new Point(108, 102), kind: MonsterId.DungSoldier)]);
+        // Three of them: the character still steps off. A fourth makes them a pack.
+        Assert.Equal(TacticResult.Handled, await new AvoidRetaliation(f.Monsters, f.Fight, f.Reporter, f.Lines).TryAsync(f.Context(beetle)));
+        f.World.Monsters.Add(Foe(4, new Point(110, 100), kind: MonsterId.DungSoldier));
+        Assert.Equal(TacticResult.Pass, await new AvoidRetaliation(f.Monsters, f.Fight, f.Reporter, f.Lines).TryAsync(f.Context(beetle)));
+        Assert.Single(f.Fight.Walks);
+    }
+
+    [Fact]
     public async Task Pinned_by_others_the_character_fights_a_lightning_thrower_from_where_the_character_stands()
     {
         var f = new Fixture();

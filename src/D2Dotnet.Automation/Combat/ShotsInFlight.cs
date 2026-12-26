@@ -364,8 +364,18 @@ public sealed class ShotsInFlight
     /// <param name="monster">The monster.</param>
     public double Expected(MainPlayer player, Monster monster) => Coming(player, monster).Middle;
 
+    /// <summary>
+    /// What the shots on their way take off <paramref name="monster"/> on average, in points, without what comes down on the spot: what the next
+    /// shot at it is chosen by, which is for when that misses.
+    /// </summary>
+    /// <param name="player">Them.</param>
+    /// <param name="monster">The monster.</param>
+    // (A third of those a Blizzard was to kill lived through it. Reckoned dead, they were worth the cheapest bolt alone: 19 attacks, Ice Bolts most of
+    // them, at a Sand Warrior in a tunnel of the Maggot Lair, 100 % of its life left; run4196 00:07:16-23, 27 December 2026.)
+    public double ExpectedOfShots(MainPlayer player, Monster monster) => Coming(player, monster, blasts: false).Middle;
+
     // With how far it may stray: each hit is rolled between its least and its most by itself.
-    private (double Middle, double Variance) Coming(MainPlayer player, Monster monster)
+    private (double Middle, double Variance) Coming(MainPlayer player, Monster monster, bool blasts = true)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monster);
@@ -383,7 +393,7 @@ public sealed class ShotsInFlight
         foreach (var s in _shots.Where(s => s.Over > now && s.Spray is not null))
             Add(s.Skill, _on.DamageOfAHit(player, s.Skill, monster), SprayForecast.Hits(s.Spray!, s.From, s.At, monster.Position, now - s.Off, s.Burst - s.Off));
         // (One at them is not left for a blast two seconds off.)
-        if (monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy)
+        if (blasts && monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy)
             foreach (var b in _blasts.Falling(monster.Position, Motion?.VelocityOf(monster)))
                 Add(b.Skill, _on.DamageTo(player, b.Skill, monster), b.Left * DoneThere(monster));
         return (sum, variance);

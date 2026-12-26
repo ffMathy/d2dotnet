@@ -39,7 +39,7 @@ public sealed class SkillEconomy
         (_on, _monsters, _mana) = (onTarget, monsters, mana);
     }
 
-    /// <summary>What is on its way to take off a monster already, in points: only the life left after it is weighed (null: nothing is known of any).</summary>
+    /// <summary>What the shots on their way take off a monster already, in points: only the life left after them is weighed (null: nothing is known of any).</summary>
     public Func<MainPlayer, Monster, double>? OnItsWay { get; init; }
 
     // The life a cast now would still find.

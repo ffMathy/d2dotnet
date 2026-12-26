@@ -152,6 +152,23 @@ public sealed partial class FightEngineTests
         Assert.True(gun.Shots.Enough(f.Roles.Character, moved));
     }
 
+    [GoldenFact]
+    public void The_next_shot_is_chosen_as_if_the_blast_coming_down_missed()
+    {
+        var gun = Armed(CharacterClass.Sorceress, SkillId.FireBall);
+        var f = gun.F;
+        var foe = Taking(gun, SkillId.FireBall, 0.5, 1, new Point(120, 100));
+        f.World.Monsters.Add(foe);
+        gun.Blasts.Cast(SkillId.Meteor, foe.Position);
+        Assert.True(gun.Shots.Expected(f.Roles.Character, foe) > 0);
+        Assert.Equal(0, gun.Shots.ExpectedOfShots(f.Roles.Character, foe));
+        // A shot at it counts for both.
+        gun.Shots.Aimed(f.Roles.Character, SkillId.FireBall, foe, foe.Position, starts: true);
+        f.World.Missiles.Add(Missile(gun, SkillId.FireBall, 1, new Point(103, 100)));
+        gun.Shots.Look(f.Roles.Character);
+        Assert.Equal(gun.On.DamageTo(f.Roles.Character, SkillId.FireBall, foe), gun.Shots.ExpectedOfShots(f.Roles.Character, foe), 3);
+    }
+
     // 302% of a Mauler's life was on its way in a Meteor it walked out from under (2026-12-14), and 100 to 105% of a Council Member's did not do.
     [GoldenFact]
     public void A_blast_counts_for_who_will_be_under_it_and_what_would_just_do_is_not_enough()
