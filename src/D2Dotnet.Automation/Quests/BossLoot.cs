@@ -22,6 +22,9 @@ public sealed class OwedLoot
     /// <summary>How many times the character went back for it.</summary>
     public int Returns { get; private set; }
 
+    // A boss the character had to leave alive, where they stood, and the quests whose goal was met then.
+    internal (OwedDrop Where, IReadOnlySet<QuestId> Met)? LeftAlive { get; set; }
+
     /// <summary><paramref name="drop"/> lies there, or is about to.</summary>
     public void Owe(OwedDrop drop)
     {
@@ -41,6 +44,7 @@ public sealed class OwedLoot
     {
         var lost = Drop;
         Settle();
+        LeftAlive = null;
         return lost;
     }
 }
@@ -85,6 +89,7 @@ public sealed class BossLoot(QuestServices services)
         }
 
         var ended = false;
+        Owed.LeftAlive = null;
         try
         {
             var dead = await fight(Watched).ConfigureAwait(false);
@@ -95,8 +100,13 @@ public sealed class BossLoot(QuestServices services)
         finally
         {
             // (Interrupted at the moment they fell: their drop lies there all the same.)
-            if (!ended && last is { } hurt && Body(hurt.Id) is { } down)
-                Owed.Owe(new OwedDrop(name, area, down.Position));
+            if (!ended && last is { } hurt)
+            {
+                if (Body(hurt.Id) is { } down)
+                    Owed.Owe(new OwedDrop(name, area, down.Position));
+                else
+                    Owed.LeftAlive = (new OwedDrop(name, area, hurt.Position), GoalsMet());
+            }
         }
 
         Log($"{char.ToUpperInvariant(name[0])}{name[1..]} killed.");
@@ -167,6 +177,15 @@ public sealed class BossLoot(QuestServices services)
     // (The way back and the pick-up nested.)
     public async Task GoBackAsync(CancellationToken cancellationToken = default)
     {
+        // (Dead of what burnt or fell on them after the character had left: the quest log tells. Radament, left at 1 % of their life in a Meteor's fire, fell a
+        // second later; Atma was told, the quest taken for done, and the Book of Skill lay on; run4195 23:52:36-23:53:20, 26 December 2026.)
+        if (Owed.Drop is null && Owed.LeftAlive is { } left && !GoalsMet().IsSubsetOf(left.Met))
+        {
+            Log($"{char.ToUpperInvariant(left.Where.From[0])}{left.Where.From[1..]} died after the character had left.");
+            Owed.LeftAlive = null;
+            Owed.Owe(left.Where);
+        }
+
         if (Owed.Drop is not { } drop)
             return;
         if (Owed.Returns >= MaxReturns)
@@ -200,6 +219,8 @@ public sealed class BossLoot(QuestServices services)
     // (Among the bodies: the monsters read are the living only, so no boss's drop was ever owed after an interrupt. Radament fell at the last
     // of the character's mana, off to town at once, and the Book of Skill was left lying; run4019 19:13:29-33, 24 December 2026.)
     private Monster? Body(UnitId boss) => services.ReadCorpses().FirstOrDefault(m => m.Id == boss);
+
+    private HashSet<QuestId> GoalsMet() => [.. Enum.GetValues<QuestId>().Where(q => services.QuestState(q).IsGoalMet())];
 
     private List<Item> Lying(Point at) =>
         services.ReadItems().Where(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(at) <= PickUpWithin).ToList();

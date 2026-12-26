@@ -1044,3 +1044,5 @@ D2Dotnet.Automation.Combat.PortalFirstBossTactic.HardlyHurt.get -> System.Func<D
 D2Dotnet.Automation.Combat.PortalFirstBossTactic.HardlyHurt.init -> void
 D2Dotnet.Automation.Combat.ShotsInFlight.ExpectedOfShots(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> double
 D2Dotnet.Automation.Combat.ShotsInFlight.MissesThere(D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Combat.RaiserReach.Shoots.get -> System.Func<D2Dotnet.Game.Monster!, D2Dotnet.AreaId, bool>?
+D2Dotnet.Automation.Combat.RaiserReach.Shoots.init -> void

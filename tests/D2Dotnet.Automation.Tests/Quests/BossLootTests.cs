@@ -169,6 +169,25 @@ public sealed class BossLootTests
         Assert.Equal("Izual", services.Acts.Owed.Drop?.From);
     }
 
+    // (Radament, in a Meteor's fire; run4195 23:52:36, 26 December 2026.)
+    [Fact]
+    public async Task One_that_died_after_the_character_had_left_is_gone_back_for_once_the_quest_log_tells()
+    {
+        var (bot, services, log) = World();
+        bot.DropOnGround(ItemId.Gold, Fell);
+        await Assert.ThrowsAsync<LowLifeException>(() => services.BossLoot.KillAsync(IsIzual, "Izual", _ => throw new LowLifeException("Life is at 20%.")));
+        bot.Calls.Clear();
+        await services.BossLoot.GoBackAsync();
+        Assert.Empty(bot.Calls); // (alive, as far as anything tells)
+
+        bot.Put("Monsters", new List<Monster>());
+        bot.SetQuest(QuestId.Act4TheFallenAngel, QuestStatus.RewardPending);
+        await services.BossLoot.GoBackAsync();
+
+        Assert.Contains("Izual died after the character had left.", log.Lines);
+        Assert.Contains(services.ReadItems(), i => i.Class == ItemId.Gold && i.Location == ItemLocation.Inventory);
+    }
+
     [Fact]
     public async Task The_character_goes_back_twice_at_most()
     {

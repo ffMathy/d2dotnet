@@ -67,6 +67,21 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await new ToTheRaiser(f.Monsters, Raisers(f), new KeptAttack(), f.Movement, f.Reporter).TryAsync(f.Context(raiser)));
     }
 
+    [GoldenTheory]
+    [InlineData(2, false, true)] // two that shoot: hopped to all the same
+    [InlineData(5, false, false)] // a pack of them: not into their line
+    [InlineData(5, true, true)] // which the character stands in already: no worse there
+    public void No_landing_for_a_shot_lies_in_the_line_of_a_pack_that_shoots(int archers, bool seen, bool lands)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var raiser = Foe(1, new Point(seen ? 114 : 132, 100), kind: MonsterId.Unraveler);
+        f.World.Monsters.Add(raiser);
+        for (var i = 0; i < archers; i++)
+            f.World.Monsters.Add(Foe((uint)(i + 2), new Point(raiser.Position.X + 2, 96 + 2 * i), kind: MonsterId.BoneArcher));
+        var reach = new RaiserReach(f.Monsters, f.Hazards, _ => true, (_, _) => true) { Shoots = (m, _) => m.Class == MonsterId.BoneArcher };
+        Assert.Equal(lands, reach.Landing(f.Roles.Character, raiser, f.Roles.GridHere()) is not null);
+    }
+
     [GoldenFact]
     public async Task One_that_curses_them_is_hopped_to_as_one_that_raises_the_others_is()
     {

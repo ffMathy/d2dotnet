@@ -147,7 +147,7 @@ when the monsters are no danger to the character.
 - **A pack walled in**: when three or more of a named monster's pack run up to a Necromancer, Bone Prison goes round the nearest that is not yet at arm's
   length, then round the next, one a second with spears in between: each has to break its bones before it strikes. Those that shoot are
   left out, as a wall does not stop their shots.
-- Raisers and summoners first, then those that curse them (the Oblivion Knights), those that heal the others (the Zakarum priests, the Council) and aura enchanted bosses (a Conviction aura takes 80 off each of their resistances), from a little further than the rest when the character can shoot them from here or a hop away, and whatever else the character passes by, but not one their shots on their way already kill; with one behind its pack or a wall, the character hops to where the character can shoot it; a boss's guards fought until they stop coming, unless some breed more and their fights leave them no fewer: then the boss themselves; one that blows up shot on its way to them.
+- Raisers and summoners first, then those that curse them (the Oblivion Knights), those that heal the others (the Zakarum priests, the Council) and aura enchanted bosses (a Conviction aura takes 80 off each of their resistances), from a little further than the rest when the character can shoot them from here or a hop away, and whatever else the character passes by, but not one their shots on their way already kill; with one behind its pack or a wall, the character hops to where the character can shoot it, but not into the line of three or more that shoot; a boss's guards fought until they stop coming, unless some breed more and their fights leave them no fewer: then the boss themselves; one that blows up shot on its way to them.
   They go first of those there is reason to fight, and are no reason to fight themselves: on the way through a level, one that lays eggs or raises others
   is left behind once nothing where the character lands is a danger.
   Who casts on foot does not go after one that only curses, heals or lends its aura once it is out of range or behind a wall: whoever can
@@ -509,7 +509,7 @@ when the monsters are no danger to the character.
 - **A trip to sell when it is quiet**: a find the bag has no room for is worth a trip to town, but not while a pack stands where the
   portal would be: the character kills it first, and then goes, sells and comes back through the same portal, whatever
   the sale brings.
-- **What a boss dropped is fetched**, a quest's boss or one fought for their drop (the Countess): the monsters about it are fought first, and called to town the moment they fell, the character goes back for it in the same game. Radament's
+- **What a boss dropped is fetched**, a quest's boss or one fought for their drop (the Countess): the monsters about it are fought first, and called to town the moment they fell, the character goes back for it in the same game, also when the boss died of its burns after the character had left. Radament's
   Lair counts as done once their Book of Skill is read; with the book lost with an old game, Radament is killed once more for it.
 - **Room for a gift**: before the character asks for a quest's reward in town (Qual-Kehk's runes, Malah's scroll, Anya's rare item), the bag is
   laid out to take it, and sold and stashed empty first when that is not enough.

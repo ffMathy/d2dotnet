@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 
@@ -70,6 +71,9 @@ public sealed class RaiserReach
     /// <summary>The game's read generation, by which an answer is kept until the game is read again (null: worked out each time).</summary>
     public GameStateGeneration? Generation { get; init; }
 
+    /// <summary>Whether a monster in the level shoots from afar (<see cref="Shooters.Shoots"/>): no landing in the line of a pack of those (null: not asked).</summary>
+    public Func<Monster, AreaId, bool>? Shoots { get; init; }
+
     /// <summary>Where a slow answer is told, with its parts (null: nowhere).</summary>
     public Action<string>? Log { get; init; }
 
@@ -125,11 +129,18 @@ public sealed class RaiserReach
                     where off >= Clear
                     orderby p.DistanceTo(raiser.Position) <= fled, Math.Min(boss ? Math.Min(off, p.DistanceTo(raiser.Position)) : off, 14) descending, p.DistanceTo(player.Position)
                     select p;
+        // Not into the line of a pack that shoots, where fewer of them see the character now: one shot at their leader for a volley of all of theirs. (Before
+        // five Bone Mages with their unique, 78 % to 36 % of the life in one volley and out of the game, run4198 00:23:30-32, 27 December 2026; before
+        // five Bone Archers, 92 % of a life in 10 s, run4194 23:35:03-13, 26 December.)
+        var shooters = Shoots is { } shoots ? others.Append(raiser).Where(m => shoots(m, player.Area)).ToList() : [];
+        int Seen(Point at) => shooters.Count(m => m.Position.DistanceTo(at) <= MonsterStrength.ShotReach && grid.IsLineClear(m.Position, at));
+        var exposed = shooters.Count >= Shooters.Many ? Math.Max(Shooters.Many - 1, Seen(player.Position)) : int.MaxValue;
         // The costly tests (whether a cast lands there, the fire, the line) asked in that order until one passes, not of
         // every spot before the sort: 190 ms of the target's choice among 3 in Hell's Jail (run3589 23:04:00, "those to
         // kill first and whether the character reaches them").
         return spots.Where(p => _castReaches(player.Position, p) && !HazardService.InFire(p, fire) && Free(p, raiser, others, grid, far)
-                && (p.DistanceTo(raiser.Position) <= range || grid.IsLineClear(p, raiser.Position, stoppedBy)))
+                && (p.DistanceTo(raiser.Position) <= range || grid.IsLineClear(p, raiser.Position, stoppedBy))
+                && (exposed == int.MaxValue || Seen(p) <= exposed))
             .Select(p => (Point?)p).FirstOrDefault();
     }
 
