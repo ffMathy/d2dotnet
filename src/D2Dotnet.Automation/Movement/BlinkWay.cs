@@ -20,9 +20,14 @@ public sealed class BlinkWay(Func<bool> stopped, Func<Point, Point, bool> open, 
     /// <param name="to">The landing.</param>
     public bool Open(Point from, Point to)
     {
-        var now = generation.Current;
-        if (_known is not { } known || known.Generation != now)
-            _known = known = (now, stopped());
+        if (_known is not { } known || known.Generation != generation.Current)
+        {
+            // (The generation noted after: the asking reads the game itself, and moves it on. Noted before, it was asked anew for every
+            // landing all the same, 1.4 to 2.0 s a fight; run4158 09:36:43, 26 December 2026.)
+            var now = stopped();
+            _known = known = (generation.Current, now);
+        }
+
         return !known.Stopped || open(from, to);
     }
 }

@@ -643,7 +643,8 @@ public sealed class MovementTests
     {
         var (asked, stopped) = (0, true);
         var generation = new D2Dotnet.Automation.World.GameStateGeneration();
-        var way = new BlinkWay(() => { asked++; return stopped; }, (_, to) => to.X < 115, generation);
+        // (Asking reads them afresh, which moves the generation on, as in the game.)
+        var way = new BlinkWay(() => { asked++; generation.Advance(); return stopped; }, (_, to) => to.X < 115, generation);
         for (var x = 101; x < 130; x++)
             Assert.Equal(x < 115, way.Open(new Point(100, 100), new Point(x, 100)));
         Assert.Equal(1, asked);

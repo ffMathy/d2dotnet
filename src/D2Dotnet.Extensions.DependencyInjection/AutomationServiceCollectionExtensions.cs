@@ -279,8 +279,9 @@ public static partial class AutomationServiceCollectionExtensions
             sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<TeleportOptions>(), sp.GetService<ILogger<TeleportPlanner>>())
         {
             // (Blade Warp's blade is stopped by a wall; a character with Teleport, or neither, is asked nothing.)
+            // (Them as last read: a fresh read here would make every answer kept for this read of the game stale.)
             WayOpen = new BlinkWay(
-                () => sp.Get<HeartbeatPlayer>().Player() is var character && sp.Get<BladeWarpMobility>().Has(character) && !sp.Get<TeleportMobility>().Has(character),
+                () => sp.Get<CachedGameState>().PlayerOrNull is { } character && sp.Get<BladeWarpMobility>().Has(character) && !sp.Get<TeleportMobility>().Has(character),
                 (from, to) => sp.Get<BladeWarpMobility>().WayOpen?.Invoke(from, to) != false, sp.Get<GameStateGeneration>()).Open,
             // (The enemies within two screens of them, each with how far it comes in one cast of theirs (its pace from the tables,
             // their faster cast rate's frames): each landing weighed by those that can be near it as the character lands.)
