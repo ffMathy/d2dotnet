@@ -168,6 +168,23 @@ public sealed class SocketRoutesTests
         Assert.False(Planner([.. Spirit, ItemId.RalRune]).Planner.KeepsGem(ItemId.ChippedAmethyst));
     }
 
+    // (Brakka's one Thul, of an Obedience, went into the cube for a lesser Lore, as the best runeword wanted needed none; run4149 06:31:16.)
+    [GoldenFact]
+    public void The_cube_takes_no_rune_of_a_better_runeword_that_is_not_the_best()
+    {
+        // Their Insight is the best and needs no Thul, their Spirit needs the one there is; a Lore is worth less than either.
+        ItemId[] runes = [.. Insight, .. Spirit, ItemId.RalRune, ItemId.OrtRune, ItemId.SolRune];
+        var one = Planner(runes, ItemId.PerfectSapphire, ItemId.HoradricCube);
+        one.Game.Monsters = [Guard];
+        var wanted = one.Planner.Wanted().Select(p => p.Runeword.Name).Distinct().ToList();
+        Assert.Equal("Insight", wanted[0]);
+        Assert.InRange(wanted.IndexOf("Spirit"), 1, wanted.IndexOf("Lore") - 1);
+        Assert.Null(one.Planner.BestFor(Plain("skp", 42)));
+        var two = Planner([.. runes, ItemId.ThulRune], ItemId.PerfectSapphire, ItemId.HoradricCube);
+        two.Game.Monsters = [Guard];
+        Assert.Equal(("Lore", SocketRoute.Cube), (two.Planner.BestFor(Plain("skp", 42))?.Runeword.Name, two.Planner.BestFor(Plain("skp", 42))?.Route));
+    }
+
     [GoldenFact]
     public void The_cube_takes_no_rune_the_better_runeword_needs()
     {

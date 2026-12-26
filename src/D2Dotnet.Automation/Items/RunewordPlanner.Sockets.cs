@@ -106,18 +106,20 @@ public sealed partial class RunewordPlanner : ISocketBases
         {
             var chance = caps.Min(c => SocketRules.CubeChance(c, sockets));
             if (chance >= LeastCubeChance && BestSocketed(@base, Planned(kind, sockets), left, worn) is { } plan
-                && plan.Gain * chance > (best is null ? WorthMaking : best.Gain * best.Chance) && LeavesTheBest(plan, left))
+                && plan.Gain * chance > (best is null ? WorthMaking : best.Gain * best.Chance) && LeavesTheBetter(plan, left))
                 best = plan with { Route = SocketRoute.Cube, Chance = chance };
         }
 
         return best;
     }
 
-    // Whether the runes left after the recipe's and the plan's still make the best runeword wanted, when that is better: the
-    // recipe's Amn or Ral is not worth the mercenary's Insight.
-    private bool LeavesTheBest(RunewordPlan plan, IReadOnlyDictionary<ItemId, int> left) =>
-        Wanted().FirstOrDefault() is not { } best || best.Gain <= plan.Gain || best.Runeword == plan.Runeword
-        || (Without(left, plan.Runeword.Runes) is { } rest && Without(rest, best.Runeword.Runes) is not null);
+    // Whether the runes left after the recipe's and the plan's still make each better runeword wanted: the recipe's Amn or Ral is not
+    // worth the mercenary's Insight.
+    // (Not only the best of them: the one Thul went into a Bone Helm's sockets for the mercenary's Lore, +20, the best, a Rhyme, needing none;
+    // the Obedience it belonged to, +52, then sent Brakka to the Countess for a Thul; run4149 06:31:16 and 06:36:22, 26 December 2026.)
+    private bool LeavesTheBetter(RunewordPlan plan, IReadOnlyDictionary<ItemId, int> left) =>
+        Without(left, plan.Runeword.Runes) is { } rest
+        && Wanted().All(p => p.Gain <= plan.Gain || p.Runeword == plan.Runeword || Without(rest, p.Runeword.Runes) is not null);
 
     /// <inheritdoc/>
     // (Of the colour of a recipe whose runes the character has beside those of a runeword wanted, for a kind that gets its sockets at
