@@ -100,6 +100,9 @@ public sealed class DiabloSealsTactic : IBossTactic
 
     private readonly IMovement? _movement;
 
+    // The seal bosses met alive since they were last gone back to.
+    private readonly HashSet<int> _met = [];
+
     /// <inheritdoc/>
     public int Priority => 20;
 
@@ -196,7 +199,8 @@ public sealed class DiabloSealsTactic : IBossTactic
             Log("Diablo did not come: hunting the seal bosses still alive round the seals.");
             // (Those not seen dead; all of them when every one is thought to be.)
             var missing = Sides.Where(s => !Progress.Dead.Contains(s.Boss)).SelectMany(s => s.Seals).ToList();
-            Progress.Dead.Clear();
+            if (missing.Count == 0)
+                Progress.Dead.Clear();
             var seals = missing.Count > 0 ? missing : [.. Seals];
             var spots = seals.Select(s => bot.PresetPosition(s)).OfType<Point>().ToList();
             await HuntAsync(spots, null, cancellationToken).ConfigureAwait(false);
@@ -336,8 +340,13 @@ public sealed class DiabloSealsTactic : IBossTactic
             Log($"{Titled(alive.Name)} is still alive: back to them before Diablo.");
             await _steps.MarkAsync($"back to {alive.Name} before Diablo", cancellationToken).ConfigureAwait(false);
             await ReadyForAsync(alive, cancellationToken).ConfigureAwait(false);
+            _met.Remove(alive.Boss);
             await HuntAsync(SpotsOf(alive), alive, cancellationToken).ConfigureAwait(false);
             NoteTheDead();
+            // (Nowhere they could be: dead unseen, or gone off. Whether Diablo comes tells which, at the star, and they are looked for again when Diablo does not.
+            // Six tries went on Lord De Seis, all five seals open, with nobody going to see; run4164 12:06:45-12:13:40, 26 December 2026.)
+            if (!_met.Contains(alive.Boss) && Progress.Alive.Remove(alive.Boss))
+                Log($"{Titled(alive.Name)} is nowhere to be found: to the star, to see whether Diablo comes.");
         }
 
         // (Diablo can be hurt without them: no gold is farmed for them while Diablo waits.)
@@ -608,6 +617,7 @@ public sealed class DiabloSealsTactic : IBossTactic
     {
         if (boss.SuperUniqueId is { } id && boss.LifePercent > 0)
         {
+            _met.Add(id);
             Progress.Seen[id] = boss.Position;
             Progress.LifeLeft[id] = boss.LifePercent ?? 100;
             // Its life come back while nobody was there: what the next trips get off it is counted from there. (The Grand Vizier of Chaos, 2 % when last counted, back at

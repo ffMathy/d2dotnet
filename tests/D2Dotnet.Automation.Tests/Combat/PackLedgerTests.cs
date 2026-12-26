@@ -58,6 +58,23 @@ public class PackLedgerTests
         Assert.Equal([38], fell);
     }
 
+    // (Lord De Seis behind their Doom Knights as an Abyss went at one of those; run4164 12:06:18, 26 December 2026.)
+    [Fact]
+    public void A_super_unique_that_falls_beyond_the_pack_is_told_by_their_body()
+    {
+        var fell = new List<int>();
+        IReadOnlyList<Monster> dead = [];
+        _ledger = new PackLedger(new Lazy<IThreatAssessment>(new Says()), _lines) { SuperUniqueFell = fell.Add, Dead = () => dead };
+        var far = Monsters(1, striking: 0)[0] with { Id = new UnitId(90), Type = MonsterType.SuperUnique, SuperUniqueId = 37, Position = new Point(130, 100) };
+        Beat(1000, [.. Monsters(2, striking: 0), far]);
+        Beat(1000, Monsters(2, striking: 0)); // (out of sight, no body)
+        Assert.Empty(fell);
+        Beat(1000, [.. Monsters(2, striking: 0), far]);
+        dead = [far with { Mode = 12 }];
+        Beat(1000, Monsters(2, striking: 0));
+        Assert.Equal([37], fell);
+    }
+
     [Fact]
     public void The_blow_that_kills_them_belongs_to_the_pack_and_is_told_once()
     {

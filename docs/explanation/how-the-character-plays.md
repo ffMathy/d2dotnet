@@ -402,7 +402,7 @@ when the monsters are no danger to the character.
   With both of them well, that one hops straight back to the boss through its pack, and stays right beside it with the mercenary for as long as it loses life and neither of them has lost much.
 - **A boss that loses life is fought on**: hops out of its pack end no fight for as long as its life keeps falling.
 - **Going back to a seal's boss**: after a trip to town out of a seal boss's fight, the character goes straight back to that boss, where they were last seen, before
-  another seal is opened, three times a game at most. Before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other: the Grand
+  another seal is opened, three times a game at most. Before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other (one found nowhere may have died unseen: the character then goes to the star to see whether Diablo comes): the Grand
   Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first, the
   seals still open.
   Beside a boss left to the mercenary the character hops off as soon as they are down to two thirds of their life, and goes straight back only once clearly fewer guards stand round it. In among guards that are Extra Strong (Lord De Seis's own) they do not go: those are led off the boss first.

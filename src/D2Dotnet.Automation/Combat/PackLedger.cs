@@ -65,6 +65,11 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
     // 21:01:17, 22 December 2026.)
     public Action<int>? SuperUniqueFell { get; init; }
 
+    /// <summary>Those lying dead near the character (null: not read): a super unique among them fell, however far off it stood.</summary>
+    // (Lord De Seis stood behind their Doom Knights, beyond the reach the living are looked at in, as an Abyss went at one of those; not seen to fall,
+    // the character went home a second later, and De Seis was looked for by an open seal in try after try; run4164 12:06:18-12:13:40, 26 December 2026.)
+    public Func<IReadOnlyList<Monster>>? Dead { get; init; }
+
     /// <summary>Told after each fight, for each kind in it: its seconds near them and striking, and whether the character died or fled (null: nobody is told).</summary>
     public Action<MonsterId, double, double, bool>? Struck { get; init; }
 
@@ -106,6 +111,18 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             {
                 _looked = now;
                 var all = monsters();
+                // (The dead are read only when a super unique of the last look is not among the living.)
+                if (_superUniques.Exists(id => all.All(m => m.Id != id)))
+                {
+                    foreach (var body in Dead?.Invoke() ?? [])
+                    {
+                        if (body.SuperUniqueId is { } row)
+                            SuperUniqueFell?.Invoke(row);
+                    }
+                }
+
+                _superUniques = [.. all.Where(m => m.IsEnemy && m.SuperUniqueId is not null).Select(m => m.Id)];
+
                 if (Bursting is { } about)
                 {
                     if (fell >= BurstTakes * (character.GetStat(StatId.MaxLife) ?? 0) && _bursts.Burst(all, fell) is { } burst)
@@ -137,6 +154,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
     }
 
     private DateTimeOffset _looked = DateTimeOffset.MinValue;
+    private List<UnitId> _superUniques = [];
     private string _them = "";
 
     private void End(string how)

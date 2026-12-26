@@ -410,6 +410,25 @@ public sealed partial class Act4QuestsTests
         Assert.DoesNotContain("TerrorsEndQuest.WaitForDiablo", bot.Clock.Waits);
     }
 
+    // (Lord De Seis dead unseen, five seals open, six tries at their empty spots: run4164 12:06:45-12:13:40, 26 December 2026.)
+    [Fact]
+    public async Task A_seal_boss_that_is_nowhere_to_be_found_does_not_keep_the_character_from_the_star()
+    {
+        var (bot, services, log) = World();
+        SealsWorld(bot);
+        services.Acts.Sanctuary.Open.Add(ObjectId.DiabloSeal3);
+        bot.Put("Objects", bot.ReadObjects().Select(o => o.Class == ObjectId.DiabloSeal3 ? o with { Mode = 2 } : o).ToList());
+        services.Acts.Sanctuary.Alive.Add(37);
+
+        // (Diablo does not come in this world: another test's.)
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new DiabloSealsTactic(services).FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Equal("Diablo did not come (a seal boss still alive?).", stuck.Message);
+        Assert.Single(log.Lines, l => l == "Lord De Seis is still alive: back to them before Diablo.");
+        Assert.Contains("Lord De Seis is nowhere to be found: to the star, to see whether Diablo comes.", log.Lines);
+        Assert.Contains("TerrorsEndQuest.WaitForDiablo", bot.Clock.Waits);
+    }
+
     // (The Grand Vizier called with one healing potion left, the last trip 4 min 52 s before, for the Infector: run4040 23:49:32, 24 December 2026.)
     [Theory]
     [InlineData("the Grand Vizier of Chaos", 1, true)]
@@ -935,10 +954,11 @@ public sealed partial class Act4QuestsTests
                 ObjectId.DiabloSeal5 => (MonsterId.StormCaster, 38),
                 _ => (MonsterId.OblivionKnight, 37),
             };
+            // (One still alive stays where it is.)
             bot.Put("Monsters", new List<Monster>
             {
                 Unit(kind, new Point(bot.Player().Position.X + 5, bot.Player().Position.Y), MonsterType.SuperUnique, id: (uint)(60 + superUnique), superUnique: superUnique),
-            });
+            }.Concat(bot.ReadMonsters().Where(m => m.SuperUniqueId is { } row && row != superUnique)).ToList());
         };
     }
 
