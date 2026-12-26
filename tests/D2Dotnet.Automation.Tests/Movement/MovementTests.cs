@@ -638,6 +638,22 @@ public sealed class MovementTests
         Assert.Null(Teleport().Teleport.WayOpen);
     }
 
+    [Fact]
+    public void What_blink_the_character_has_is_asked_once_per_read_of_the_game_not_per_landing()
+    {
+        var (asked, stopped) = (0, true);
+        var generation = new D2Dotnet.Automation.World.GameStateGeneration();
+        var way = new BlinkWay(() => { asked++; return stopped; }, (_, to) => to.X < 115, generation);
+        for (var x = 101; x < 130; x++)
+            Assert.Equal(x < 115, way.Open(new Point(100, 100), new Point(x, 100)));
+        Assert.Equal(1, asked);
+        // Teleport since: over the wall.
+        stopped = false;
+        generation.Advance();
+        Assert.True(way.Open(new Point(100, 100), new Point(120, 100)));
+        Assert.Equal(2, asked);
+    }
+
     // (The state still on after the table's 0.8 s: the click waits for its end, 14 of them lost in 17 s before; run4155, 26 December 2026.)
     [GoldenFact]
     public async Task A_blade_warp_is_clicked_only_once_the_game_shows_it_cooled()
