@@ -439,8 +439,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             using var release = new Released(() => held?.Dispose());
             AimAt(player);
             // A stream (Arctic Blast) goes on while the button is held: held for the burst, the aim following the target.
-            // (And a spell of a hand-to-hand build, cast about them whoever moves: held, each cast follows the last with no click to wait for.)
-            var streaming = !onLeft && (_reader.Database.SkillTraits.Find(chosen) is { Held: true } || (spell && Casts.CooldownOf(chosen) <= TimeSpan.Zero))
+            // (And any spell on the right button that need not cool down: held, each cast follows the last with no click to wait for. Brakka's War Cry went
+            // from one in 0.93 s to two and three; run4147 and run4148, 26 December 2026.)
+            var streaming = !onLeft && _reader.Database.SkillTraits.Find(chosen) is { } trait && (trait.Held || (trait.IsCast && Casts.CooldownOf(chosen) <= TimeSpan.Zero))
                 ? _input as IButtonHold : null;
             using var button = streaming?.HoldRight();
             // Nothing at arm's length when the burst starts: it stops once something steps up (Andariel closing in),

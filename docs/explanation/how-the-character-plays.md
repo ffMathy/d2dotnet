@@ -252,8 +252,9 @@ when the monsters are no danger to the character.
 - **A portal standing for the long fights**: at each act boss, at the High Council and in the Plains of Despair, where Izual is, the
   character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
   Low means that the hardest blow the boss dealt in the last seconds could not be taken once more on the way out.
-- **War Cry as a spell**: a build that fights hand to hand holds the button down for a skill that is cast (War Cry), so each cast follows the
-  last at once; what is swung (Zeal, Bash) walks them into reach and is clicked.
+- **The button held for a spell**: a skill that is cast and need not cool down is held down on the right button, so each cast follows the last at
+  once, the aim following the target; War Cry too, though its build fights hand to hand. What is swung (Zeal, Bash) walks them into reach
+  and is clicked.
 - **Shouts and armours before they run out**: how long each buff lasts is worked out from the game's tables and the skill's level, and it is
   put on again some fifteen seconds before its end, before a boss from half its length on. Battle Orders, Holy Shield and Burst of Speed
   are put back in the middle of a fight too when they are gone.
