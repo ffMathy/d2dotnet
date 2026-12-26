@@ -178,6 +178,26 @@ public sealed partial class CombatTests
         Assert.True(Math.Abs(to.Y - 100) >= 4 || to.X >= 110, $"{to} is on the stream's line");
     }
 
+    // (Out of a Venom Lord's fire twice, 1.2 s, four striking within 5 and no hammer thrown: run4141 03:23:52, 26 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Paladin, 75, 90, false)]
+    [InlineData(CharacterClass.Barbarian, 75, 90, false)]
+    [InlineData(CharacterClass.Barbarian, 0, 90, true)] // unresisted
+    [InlineData(CharacterClass.Barbarian, 75, 85, true)] // none there to fight
+    [InlineData(CharacterClass.Sorceress, 75, 90, true)] // fights from afar
+    public async Task One_who_fights_at_arms_length_stays_with_monsters_there_through_a_stream_they_resist(CharacterClass characterClass, int resist, int foeAt, bool leaves)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var player = With(f.Player, characterClass, characterClass == CharacterClass.Sorceress ? SkillId.FireBall : SkillId.Zeal);
+        f.Roles.Character = player with { Stats = new StatList([.. player.Stats.Where(s => s.Id != StatId.FireResist), new(StatId.FireResist, resist + 40)]) };
+        f.World.Monsters.Add(Foe(1, new Point(foeAt, 100), kind: MonsterId.VenomLord));
+        f.World.Missiles.Add(Named("fetishinferno1", new Point(95, 100)));
+        f.World.Missiles.Add(Named("fetishinferno1", new Point(98, 100)));
+        await f.Hazards.StepOutOfFireAsync(f.Player);
+        Hurt(f);
+        Assert.Equal(leaves, await f.Hazards.StepOutOfFireAsync(f.Player));
+    }
+
     // (43 casts in 111 s of the Chaos Sanctuary's fights, the rest hopping out of streams that flew past: run4042 to run4044, 25 December 2026.)
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]

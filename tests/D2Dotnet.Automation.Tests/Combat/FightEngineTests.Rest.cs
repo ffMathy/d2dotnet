@@ -181,6 +181,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(crowd ? ["attack 2"] : [], attack.Attacks);
     }
 
+    // (Two of four at 5.1, and the one on the hammers' way stepped round: run4141 03:23:53, 26 December 2026.)
+    [Fact]
+    public async Task Those_a_little_beyond_the_hammers_first_turn_count_to_the_crowd()
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var attack = new KeptAttack();
+        var tactic = new PressingAttacker(f.Monsters, attack, f.Clock) { Profiles = hammers };
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        var target = Foe(1, new Point(x + 5, y - 1));
+        f.World.Monsters.AddRange([target, Foe(2, new Point(x, y + 2)), Foe(3, new Point(x + 5, y + 1)), Foe(4, new Point(x + 1, y))]);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(["attack 2"], attack.Attacks);
+    }
+
     // (Four Maulers beside them, 3 s of steps and stuns and not a hammer thrown: run4138 02:35:01, 26 December 2026.)
     [Theory]
     [InlineData(3, 1, 1, 3)] // round them, none on the hammers' first turn

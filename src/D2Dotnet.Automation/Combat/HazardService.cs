@@ -192,7 +192,9 @@ public sealed partial class HazardService
         var under = hazards.Where(h => h.Burns(player.Position)).OrderBy(h => h.Sight > 0 ? 1 : 0).ThenBy(h => h.At.DistanceTo(player.Position)).FirstOrDefault();
         NoteStanding(player, under);
         if (under is null || Now() < _through || !WorthLeaving(under, _standing?.Life, player.LifePercent)
-            || (under.Sight > 0 && _price.ResistsFire(player) && FightsHere(player)))
+            // (A stream breathed at them too: two steps out of a Venom Lord's fire at 75 % resistance, 1.2 s and no life lost by it, with four
+            // striking within 5 and not a hammer thrown, 74 % to 47 %; run4141 03:23:52-54, 26 December 2026.)
+            || ((under.Sight > 0 || under.Sweeps) && _price.ResistsFire(player) && FightsHere(player)))
             return false;
         // Back in the same patch the third time in a few seconds: what the character is after lies through it (the only way on, an item in
         // the flames). On through it then: in and out of it burns longer.
