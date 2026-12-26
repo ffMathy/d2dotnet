@@ -146,7 +146,11 @@ public sealed class Kite : IFightTactic
         // Thrashers walked up from 13 off while the character stood and cast at one, and took them from 91% to 57% in a second once all
         // were beside them (Upper Kurast, 17 December 2026, 20:28:19); a step back while they come keeps them off.
         var cast = player.CastingFrames / 25.0;
-        var closing = _monsters.Enemies(player.Position, 30).Where(m => !Outruns(m) && RunsUp(_monsters, player, m)).ToList();
+        // (On foot, not for one that blows up as it dies and is faster than the character: the step gains nothing on it, and costs the shot that would have it
+        // die farther off. Undead Soul Killers run 18 a second: two 11 and 15 off, half a second of walking, then the throw with them 4 off, 311 of
+        // Sereth's 407 life; the same at each of five meetings, run4180 16:20:20-16:22:27, 26 December 2026.)
+        bool BlowsUpFaster(Monster m) => !canHop && _monsters.ExplodesOnDeath(m) && _monsters.KeepsUp(m, player);
+        var closing = _monsters.Enemies(player.Position, 30).Where(m => !Outruns(m) && !BlowsUpFaster(m) && RunsUp(_monsters, player, m)).ToList();
         var strongest = atArm.Concat(bossNear).Append(monster)
             .MaxBy(m => m.Type switch { MonsterType.Unique or MonsterType.SuperUnique => 2, MonsterType.Champion => 1, _ => 0 })!;
         // With Teleport and the mana for it, a hop away is cheap and the pack cannot follow at once (Act 4's Dark

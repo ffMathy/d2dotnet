@@ -985,6 +985,21 @@ public sealed partial class FightEngineTests
         Assert.Equal(steps ? TacticResult.Handled : TacticResult.Pass, await far.TryAsync(f.Context(target)));
     }
 
+    // (Half a second walked, then the throw with both 4 off, 311 of 407 life: run4180 16:22:26, 26 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.UndeadSoulKiller, false)]
+    [InlineData(MonsterId.Thrasher, true)]
+    public async Task On_foot_no_step_back_from_those_that_blow_up_and_outrun_the_character(MonsterId kind, bool steps)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = false;
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        var target = Foe(1, new Point(105, 100), kind) with { Mode = 15 };
+        f.World.Monsters.AddRange([target, Foe(2, new Point(105, 102), kind) with { Mode = 15 }]);
+        Assert.Equal(steps ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(steps, f.Movement.Moves.Count > 0);
+    }
+
     // (Andariel, three trips to town with five traps standing round them: run4095 14:17-14:19, 25 December 2026.)
     [GoldenTheory]
     [InlineData(MonsterId.Andariel, true, 124, true)]

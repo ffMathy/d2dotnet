@@ -171,7 +171,8 @@ when the monsters are no danger to the character.
   skill only when none of their others reaches from where the character stands: with a boss coming at their 20 steps away the character throws Fire
   Balls, not a walk to them for a Frozen Orb, as long as what reaches does at least half as much to them.
 - **Monsters that blow up as they die** (undead Stygian Dolls and their kind) are shot before all others while they run up: no buff is cast
-  meanwhile, and one already at arm's length is not shot at while others are still on their way.
+  meanwhile, and one already at arm's length is not shot at while others are still on their way. They run faster than any character: on foot
+  no step back is taken from them, as every step would only have them die closer.
 - **A pack that comes is let come**: with two or more running at a character who fights from range, the character stands and lets them
   come into range instead of walking on to one behind them. With half their mana or more the character shoots meanwhile, as far as the
   shot flies.

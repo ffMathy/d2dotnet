@@ -126,9 +126,11 @@ public sealed class BossLoot(QuestServices services)
             await clock.DelayAsync(TimeSpan.FromMilliseconds(50), "BossLoot.BodyDown", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
+        // (What is picked up on the way there counts: three runes of the Countess's taken so, and "nothing worth taking" said; run4180 16:24:58.)
+        var before = Lying(drop.At);
         if (services.Player().Position.DistanceTo(drop.At) > 8)
             await services.WalkAsync(drop.At, arriveWithin: 6, what: $"what {drop.From} dropped", cancellationToken: cancellationToken).ConfigureAwait(false);
-        var lay = Lying(drop.At);
+        var lay = before.Concat(Lying(drop.At)).DistinctBy(i => i.Id).ToList();
         for (var round = 0; round < Rounds; round++)
         {
             await services.FightNearbyAsync(FightWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
