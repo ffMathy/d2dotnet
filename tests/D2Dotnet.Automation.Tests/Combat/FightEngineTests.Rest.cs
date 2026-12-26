@@ -1221,6 +1221,9 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.End(outcome), (await tactic.TryAsync(f.Context(target))));
         f.World.Monsters.RemoveAt(2);
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));
+        // With one other about, or none: only what the staff hits now and then.
+        Assert.Equal(TacticResult.Pass, await new CasterMeleeGiveUp(f.Monsters, attack, f.Roles) { ChanceToHit = (_, _) => 0.6 }.TryAsync(f.Context(target)));
+        Assert.Equal(TacticResult.End(outcome), await new CasterMeleeGiveUp(f.Monsters, attack, f.Roles) { ChanceToHit = (_, _) => 0.06 }.TryAsync(f.Context(target)));
     }
 
     // ---- SkillTableAttack, SorceressMeteorTactics ----

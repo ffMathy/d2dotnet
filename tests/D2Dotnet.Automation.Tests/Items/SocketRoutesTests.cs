@@ -363,6 +363,8 @@ public sealed class SocketRoutesTests
         Assert.Empty(Bought(without, 28, larzuk: false, gems: 0));
         Assert.Equal((12, 28, 36, 70), (LowerDifficultyBases.ShopItemLevel(Difficulty.Normal, ActId.Act1, 65), LowerDifficultyBases.ShopItemLevel(Difficulty.Normal, ActId.Act3, 65),
             LowerDifficultyBases.ShopItemLevel(Difficulty.Normal, ActId.Act4, 65), LowerDifficultyBases.ShopItemLevel(Difficulty.Nightmare, ActId.Act1, 65)));
+        // Nightmare's shops sell a character at Hell's level nothing plain at all.
+        Assert.Equal((true, false), (LowerDifficultyBases.AnyPlain(Difficulty.Normal, 65), LowerDifficultyBases.AnyPlain(Difficulty.Nightmare, 65)));
     }
 
     [GoldenTheory]

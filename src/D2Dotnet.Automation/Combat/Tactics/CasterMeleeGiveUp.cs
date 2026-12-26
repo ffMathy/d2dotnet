@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Combat;
 // melee the IAttackStrategy's. Stage 43: only for a build whose melee is a fallback (CombatStyle.MeleeIsFallback, section
 // 6.3), so it can no longer gut a melee build; every built-in profile's is, so nothing changes for them.
 
-/// <summary>Past Normal, no skill of theirs hurts the target and others are about: not with the staff among them.</summary>
+/// <summary>Past Normal, no skill of theirs hurts the target and others are about, or a swing hardly ever hits it: not with the staff.</summary>
 public sealed class CasterMeleeGiveUp : IFightTactic
 {
     private readonly MonsterQueries _monsters;
@@ -41,6 +41,12 @@ public sealed class CasterMeleeGiveUp : IFightTactic
     /// <summary>The weapon the character wears; null: not asked, no weapon shoots.</summary>
     public Items.WeaponSkills? Weapons { get; init; }
 
+    /// <summary>How often a swing of theirs hits it, 0 to 1 (<see cref="SkillOnTarget.ChanceToHit"/>); null: not asked, a swing is as good as another.</summary>
+    public Func<MainPlayer, Monster, double>? ChanceToHit { get; init; }
+
+    // A swing that hits less often than this is a blow taken for nothing given, one alone or not.
+    private const double WorthASwing = 0.2;
+
     /// <inheritdoc/>
     public int Order => 1600;
 
@@ -62,13 +68,15 @@ public sealed class CasterMeleeGiveUp : IFightTactic
         // read, Radament's sewers in Nightmare). Left alone, the fight goes on with the others.
         // (A bow or a crossbow in hand is shot at it from afar.)
         if (!style.SwingsWithoutSkills(_acts.KnownAct?.Difficulty) && !CastReach.ShootsWeapon(player, style, Weapons) && _attack.Melees(player, monster)
-            && _monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id) >= 2)
+            && (_monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id) is var others && others >= 2 || ChanceToHit?.Invoke(player, monster) < WorthASwing))
         {
+            // (A staff of 6 % to hit at one of the Countess's guards, with the others coming up: 100 % to 60 % of their life in 2 s, and out of the
+            // game; run4192 23:07:19-23:07:23, 26 December 2026.)
             // (Hammers that a wall ends before they come round to it, or no mana for a skill that would: not the same as one nothing hurts;
             // a Gargantuan Beast at 60 % by two hammers, run4122 23:17:42, 25 December 2026.)
             var elsewhere = _attack.CanHurt(player, monster);
             var why = elsewhere ? "none of their skills reaches it from here now" : "no skill of theirs hurts it";
-            CombatLog.Line(_logger, $"{name} {id.Value}: {why} (mana {player.GetStat(StatId.Mana)}), and {_monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id)} others about: not with the staff, left alone.");
+            CombatLog.Line(_logger, $"{name} {id.Value}: {why} (mana {player.GetStat(StatId.Mana)}), and {others} others about{(ChanceToHit is { } hits ? $", {hits(player, monster):P0} to hit it" : "")}: not with the staff, left alone.");
             return TacticResult.End(elsewhere ? FightEngine.NotFromHere : "gave up");
         }
 

@@ -49,6 +49,9 @@ public sealed record ThreatOptions
     /// <summary>How long the best attack may take for one ordinary monster of an area, in seconds, before the character is said not to be able to kill it.</summary>
     public double OneIsBeyond { get; init; } = 30;
 
+    /// <summary>The same for a boss, whom the character fights alone for as long as it takes.</summary>
+    public double BossIsBeyond { get; init; } = 180;
+
     /// <summary>
     /// The share of the shots of one who fights from afar that hit: they run on while it flies. (180 of 260 in the logs of 14
     /// December 2026. A swing's chance is in its damage already.)
@@ -297,6 +300,22 @@ public sealed partial class ThreatAssessment : IThreatAssessment
                 _strength.Of(kind, difficulty, _data.Levels.Find(area)?.MonsterLevelIn(difficulty) ?? 0, MonsterType.Normal) is { } powers
                 && !CanKill(there, Group(there, kind, 1, MonsterType.Normal, 0)[0], powers.Life)),
         ];
+    }
+
+    /// <inheritdoc/>
+    public bool CannotKillBoss(MainPlayer character, AreaId area, string superUnique)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(superUnique);
+        static string Plain(string name) => name.Replace(" ", "", StringComparison.Ordinal);
+        if (_strength.CertainIn(_data, area).FirstOrDefault(c => c.Type == MonsterType.SuperUnique && string.Equals(Plain(c.Name), Plain(superUnique), StringComparison.OrdinalIgnoreCase)) is not { } boss)
+            return false;
+        var difficulty = _acts.KnownAct?.Difficulty ?? Difficulty.Normal;
+        var there = character with { Area = area };
+        if (_strength.Of(boss.Kind, difficulty, _data.Levels.Find(area)?.MonsterLevelIn(difficulty) ?? 0, boss.Type) is not { } powers)
+            return false;
+        var monster = Group(there, boss.Kind, 1, boss.Type, 0)[0] with { Mods = boss.Mods };
+        return powers.Life / Math.Max(1, BestOn(there, monster).Damage) * _options.AttackSeconds > _options.BossIsBeyond;
     }
 
     // One of them, alone: by some attack within the time, and a spell on no more than all their mana (what strikes with the weapon takes its mana

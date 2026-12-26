@@ -55,6 +55,19 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     }
 
     [GoldenFact]
+    public void Hells_countess_is_beyond_a_blizzard_alone_and_no_other_boss_is_for_that()
+    {
+        var cold = Sorceress65(AreaId.TowerCellarLevel5) with { Skills = Skills((SkillId.Blizzard, 20), (SkillId.GlacialSpike, 20), (SkillId.IceBlast, 7), (SkillId.ColdMastery, 5)) };
+        Assert.True(Threat(Difficulty.Hell).CannotKillBoss(cold, AreaId.TowerCellarLevel5, "TheCountess"));
+        Assert.False(Threat(Difficulty.Nightmare).CannotKillBoss(cold, AreaId.TowerCellarLevel5, "The Countess"));
+        Assert.False(Threat(Difficulty.Hell).CannotKillBoss(cold, AreaId.Tristram, "Griswold"));
+        Assert.False(Threat(Difficulty.Hell).CannotKillBoss(cold, AreaId.ColdPlains, "TheCountess"));
+        var blows = Barbarian65(AreaId.TowerCellarLevel5);
+        Assert.False(Threat(Difficulty.Hell).CannotKillBoss(blows with { Stats = Stats([.. blows.Stats.Where(s => s.Id is not (StatId.MinDamage or StatId.MaxDamage)).Select(s => (s.Id, s.Value)),
+            (StatId.MinDamage, 200), (StatId.MaxDamage, 400)]) }, AreaId.TowerCellarLevel5, "TheCountess"));
+    }
+
+    [GoldenFact]
     public void In_normal_the_countess_tower_is_a_danger_at_12_and_nothing_at_65()
     {
         var pack = Pack(8, 8, MonsterId.DarkArcher, MonsterId.Ghost);

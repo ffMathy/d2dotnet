@@ -168,7 +168,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         new(Reader, Heart, this, this, this, this, this, this, this, this, this, this, this, this, this, this, Trail, Clock,
             new ActQuestRoles(Database, this, () => Profile,
                 new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => this)),
-                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { Store = Kept, Mercenary = Mercenary, BringBackMercenary = () => BringBack, SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Folder = Folder, LeadOff = Lead, SizeOf = item => Sizes.TryGetValue(item, out var size) ? size : null, CannotKillIn = area => Beyond.GetValueOrDefault(area, []), KilledHere = (area, kind) => Killed.Contains((area, kind)), SuperUniqueKilled = SuperUniquesKilled.Contains },
+                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { Store = Kept, Mercenary = Mercenary, BringBackMercenary = () => BringBack, SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Folder = Folder, LeadOff = Lead, SizeOf = item => Sizes.TryGetValue(item, out var size) ? size : null, CannotKillIn = area => Beyond.GetValueOrDefault(area, []), CannotKillBoss = (area, _) => BossBeyond == area, KilledHere = (area, kind) => Killed.Contains((area, kind)), SuperUniqueKilled = SuperUniquesKilled.Contains },
             equipment ? new EquipmentService(Heart, this, Store) : null, logger);
 
     /// <summary>Why the character would go to town for their dead mercenary; null: they live.</summary>
@@ -188,6 +188,9 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
 
     /// <summary>The kinds an area always holds that the character cannot kill.</summary>
     public Dictionary<AreaId, MonsterId[]> Beyond { get; } = [];
+
+    /// <summary>The lair of a super unique the character cannot kill (null: none).</summary>
+    public AreaId? BossBeyond { get; set; }
 
     /// <summary>The super uniques their fights killed this game.</summary>
     public HashSet<int> SuperUniquesKilled { get; } = [];

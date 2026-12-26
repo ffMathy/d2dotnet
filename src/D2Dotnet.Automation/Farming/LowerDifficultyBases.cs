@@ -156,6 +156,10 @@ public sealed partial class LowerDifficultyBases : IActivity
         var (next, hadGem) = Kept();
         if (Now < next && (hadGem || Gems().Count == 0))
             return null;
+        // (And whether those shops sell anything plain, before what is wanted is weighed: Hell's character asked it of Nightmare's, whose goods are all
+        // magic, for 0.4 to 2.7 s at each choice; run4190-run4192 22:32:46-23:04:56, 26 December 2026.)
+        if (!AnyPlain(Here - 1, _roles.Player.Player().Level))
+            return null;
         var inventory = _reader.ReadInventory();
         if (!BaseHunter.WorthTheRound(inventory.Gold + inventory.StashGold.Sum(), savingUp: _roles.Field.Farming)
             || _runewords.Wanted().FirstOrDefault(p => !p.ForMercenary) is not { Gain: >= WorthTheTrip } best)
@@ -201,6 +205,9 @@ public sealed partial class LowerDifficultyBases : IActivity
     // them can have, 75 s a trip, twelve times and more; run4130 01:24:35, 26 December 2026.)
     internal static bool MayHaveSockets(GameDatabase data, ItemInfo kind, Difficulty difficulty, ActId act, int level, int sockets) =>
         ShopItemLevel(difficulty, act, level) is < AllMagicFrom and var itemLevel && data.SocketRules.Cap(kind, itemLevel) >= sockets;
+
+    /// <summary>Whether any act's shops sell plain weapons and armour in <paramref name="difficulty"/> to a character of <paramref name="level"/>.</summary>
+    internal static bool AnyPlain(Difficulty difficulty, int level) => TownNpcs.All.Any(t => ShopItemLevel(difficulty, t.Act, level) < AllMagicFrom);
 
     /// <summary>The item level from which every weapon and piece of armour in a shop is magic.</summary>
     // (diablo2.diablowiki.net, Socket: "all ilvl>=25 items will spawn with magic quality"; and of the goods counted in shop-sockets.txt, none of some 58,000

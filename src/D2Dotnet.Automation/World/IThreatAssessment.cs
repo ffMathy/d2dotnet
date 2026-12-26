@@ -136,4 +136,13 @@ public interface IThreatAssessment
     /// <param name="character">Them, as just read.</param>
     /// <param name="area">The area to be emptied.</param>
     IReadOnlyList<MonsterId> CannotKillIn(MainPlayer character, AreaId area) => [];
+
+    /// <summary>
+    /// True when the super unique of that name, which <paramref name="area"/> holds in every game, is one the character cannot kill as they are now, by
+    /// no attack of theirs: immune to it, or as good as. False for one the area does not place.
+    /// </summary>
+    /// <param name="character">Them, as just read.</param>
+    /// <param name="area">Its lair.</param>
+    /// <param name="superUnique">Its name in superuniques.txt, with or without its spaces.</param>
+    bool CannotKillBoss(MainPlayer character, AreaId area, string superUnique) => false;
 }

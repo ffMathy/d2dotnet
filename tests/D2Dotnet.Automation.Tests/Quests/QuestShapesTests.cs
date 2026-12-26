@@ -612,6 +612,12 @@ public sealed class QuestShapesTests
         Assert.Equal(ReadinessKind.PutOff, readiness.Kind);
         Assert.Contains("GargantuanBeast", readiness.Reason, StringComparison.Ordinal);
         Assert.True(new D2Dotnet.Automation.Quests.Act1.SistersBurialGrounds(services).Readiness(context).IsReady);
+
+        // A boss immune to all the character has: that quest too comes after everything else.
+        var tower = new D2Dotnet.Automation.Quests.Act1.ForgottenTower(services);
+        Assert.True(tower.Readiness(context).IsReady);
+        bot.BossBeyond = AreaId.TowerCellarLevel5;
+        Assert.Equal(ReadinessKind.PutOff, tower.Readiness(context).Kind);
     }
 
     [Fact]

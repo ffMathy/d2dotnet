@@ -48,7 +48,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   it is taken before anything that leaves that game. What the
   monsters of a quest's place are foreseen to do to them is said in the log and never holds it back: only their real tries do.
 - **A level to clear of every monster** (the Den of Evil) is put off behind every other quest while it holds, in every game, monsters the
-  character cannot hurt (Hell's den, full of what is immune to cold, for a Sorceress of Blizzard): it is gone to once a skill, a level
+  character cannot hurt (Hell's den, full of what is immune to cold, for a Sorceress of Blizzard); so is a quest for a boss that always stands
+  in its lair and that nothing of the character's hurts (Hell's Countess, for the same Sorceress). It is gone to once a skill, a level
   or a better weapon can kill them, or when nothing else is left. With every room looked at, the character goes back to each monster seen
   alive and not seen dead, those in plain sight that could not be reached before too, twice at most for each.
 - **Short of gold for a town visit** (their repairs and a belt of potions), the character also picks up plain and magic
@@ -91,7 +92,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   Arrow) looks over the smith's and the potion seller's weapons once a level, before any potion is bought, and buys the best that is worth a quarter more damage to them, the shield
   it would take the place of counted, for at most three quarters of their gold.
 - **Runs** for a runeword's runes (the Countess), none for a place whose better runeword already lies made, to be worn within a few levels; three in a row and then twenty minutes of the game, a restart or not; put off while the character is short of the
-  level they ask.
+  level they ask, or cannot hurt the boss.
 
 ## How the character judges danger
 

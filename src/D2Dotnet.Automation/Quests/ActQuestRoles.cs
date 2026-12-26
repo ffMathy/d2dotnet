@@ -157,6 +157,12 @@ public sealed class ActQuestRoles
     /// </summary>
     public Func<AreaId, IReadOnlyList<MonsterId>> CannotKillIn { get; init; } = static _ => [];
 
+    /// <summary>
+    /// Whether the character cannot kill the super unique of that name an area always holds, as they are now
+    /// (<see cref="IThreatAssessment.CannotKillBoss"/>): its quest is put off meanwhile.
+    /// </summary>
+    public Func<AreaId, string, bool> CannotKillBoss { get; init; } = static (_, _) => false;
+
     /// <summary>What the character cannot hurt left to their mercenary (null: nothing is).</summary>
     public Combat.MercenaryBossFight? ByMercenary { get; init; }
 

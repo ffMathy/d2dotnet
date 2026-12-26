@@ -1016,3 +1016,13 @@ override D2Dotnet.Automation.Quests.Act3.TheGuardian.HasBoss.get -> bool
 override D2Dotnet.Automation.Quests.Act5.BetrayalOfHarrogath.HasBoss.get -> bool
 override D2Dotnet.Automation.Quests.Act5.EveOfDestruction.HasBoss.get -> bool
 override D2Dotnet.Automation.Quests.Act5.RiteOfPassage.HasBoss.get -> bool
+D2Dotnet.Automation.Combat.ThreatAssessment.CannotKillBoss(D2Dotnet.Game.MainPlayer! character, D2Dotnet.AreaId area, string! superUnique) -> bool
+D2Dotnet.Automation.Combat.ThreatOptions.BossIsBeyond.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.BossIsBeyond.init -> void
+D2Dotnet.Automation.Farming.BossRun.Beyond.get -> System.Func<bool>?
+D2Dotnet.Automation.Farming.BossRun.Beyond.init -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.CannotKillBoss.get -> System.Func<D2Dotnet.AreaId, string!, bool>!
+D2Dotnet.Automation.Quests.ActQuestRoles.CannotKillBoss.init -> void
+D2Dotnet.Automation.World.IThreatAssessment.CannotKillBoss(D2Dotnet.Game.MainPlayer! character, D2Dotnet.AreaId area, string! superUnique) -> bool
+D2Dotnet.Automation.Combat.CasterMeleeGiveUp.ChanceToHit.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, double>?
+D2Dotnet.Automation.Combat.CasterMeleeGiveUp.ChanceToHit.init -> void

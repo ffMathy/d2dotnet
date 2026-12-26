@@ -133,6 +133,9 @@ public sealed partial class BossRun : IDeferrableActivity, Goals.INeedsFromTown
     /// </summary>
     public Func<bool>? KeepsGame { get; init; }
 
+    /// <summary>True while the character cannot kill the boss as they are now (immune to all the character has): no run then. Null: never.</summary>
+    public Func<bool>? Beyond { get; init; }
+
     /// <summary>Where the round is kept across restarts; null: a restart begins a new one.</summary>
     public Persistence.FarmRounds? Rounds { get; init; }
 
@@ -165,7 +168,7 @@ public sealed partial class BossRun : IDeferrableActivity, Goals.INeedsFromTown
                 (_state.RunsLeft, _state.NextRound) = (Math.Clamp(kept.RunsLeft, 1, _options.RunsInARow), kept.NextRound);
         }
 
-        if (KeepsGame?.Invoke() == true || Now < _state.NextRound || _roles.Reader.ReadMainPlayer() is not { } player || player.Level < _options.MinimumLevel)
+        if (KeepsGame?.Invoke() == true || Now < _state.NextRound || _roles.Reader.ReadMainPlayer() is not { } player || player.Level < _options.MinimumLevel || Beyond?.Invoke() == true)
             return true;
         // (Worked out again every 5 minutes: it weighs every runeword in every base kind.)
         if (Now - _state.TargetAt > TimeSpan.FromMinutes(5))

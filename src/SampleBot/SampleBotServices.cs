@@ -58,7 +58,8 @@ internal static class SampleBotServices
         .AddSingleton(sp => PlacedActivity.AfterActivity(sp.GetRequiredService<LowerDifficultyBases>(), a => a is RespecActivity)).AddSingleton(new BossRunState())
         .AddSingleton(sp => PlacedActivity.AfterActivity(new BossRun(sp.GetRequiredService<FarmRoles>(), sp.GetRequiredService<ICarriedItems>(),
             sp.GetRequiredService<ICountessTargets>(), sp.GetRequiredService<IGameClock>(), BossRuns.CountessForRunewordRunes,
-            sp.GetRequiredService<BossRunState>(), new BossRunOptions { MinimumLevel = 12 }, sp.GetService<ILogger<BossRun>>()) { BossNext = () => sp.GetRequiredService<D2Dotnet.Automation.Town.MercenaryService>().BossNext(), KeepsGame = () => sp.GetRequiredService<GameWorthKeeping>().Now, Rounds = sp.GetRequiredService<D2Dotnet.Automation.Persistence.FarmRounds>() }, a => a is RespecActivity))
+            sp.GetRequiredService<BossRunState>(), new BossRunOptions { MinimumLevel = 12 }, sp.GetService<ILogger<BossRun>>()) { BossNext = () => sp.GetRequiredService<D2Dotnet.Automation.Town.MercenaryService>().BossNext(), KeepsGame = () => sp.GetRequiredService<GameWorthKeeping>().Now,
+            Beyond = () => sp.GetRequiredService<D2Dotnet.Memory.GameReader>().ReadMainPlayer() is { } character && sp.GetRequiredService<IThreatAssessment>().CannotKillBoss(character, AreaId.TowerCellarLevel5, "TheCountess"), Rounds = sp.GetRequiredService<D2Dotnet.Automation.Persistence.FarmRounds>() }, a => a is RespecActivity))
         // The run's goal: every quest of the difficulty, with the gold farming and the Countess runs in their places.
         .AddSingleton(sp => thisDifficultyOnly
             ? Goals.CompleteDifficulty(QuestScope.AllQuests, sp.GetRequiredService<QuestCatalog>(), sp.GetServices<PlacedActivity>())

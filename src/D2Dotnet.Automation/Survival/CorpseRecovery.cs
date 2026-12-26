@@ -114,7 +114,8 @@ public sealed partial class CorpseRecovery
             Log(_logger, $"The corpse is picked up: all their gear is back ({now.Count} items).");
         // (What the death cost, measured: the guides say three quarters of it come back with the corpse.)
         if (Deaths?.Experience is { BeforeDeath: > 0 } cost && _reader.ReadMainPlayer()?.Experience is { } back)
-            Log(_logger, $"Experience: {cost.BeforeDeath:N0} before the death, {cost.AfterDeath:N0} after it, {back:N0} with the corpse picked up: {(long)cost.BeforeDeath - back:N0} lost for good.");
+            Log(_logger, $"Experience: {cost.BeforeDeath:N0} before the death, {cost.AfterDeath:N0} after it, {back:N0} with the corpse picked up: "
+                + (back < cost.BeforeDeath ? $"{(long)cost.BeforeDeath - back:N0} lost for good." : "more than before it by now."));
         _store.ClearPending();
         RememberGear();
     }
