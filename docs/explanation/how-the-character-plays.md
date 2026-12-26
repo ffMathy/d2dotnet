@@ -440,6 +440,8 @@ when the monsters are no danger to the character.
   when two or more monsters have caught up with them.
 - **No more shots than it takes**: with enough on its way to kill a monster the character turns to another or waits for it to land. One that lived through a storm
   where it stands (beside a wall much of a Blizzard never comes down) is not counted on to die of the next one there: it is shot at in full meanwhile.
+- **A skill of a few points is no attack**: one that does less than a tenth of the build's best does not make an ordinary monster worth fighting. What is immune to
+  the rest is passed by, led off or left to the mercenary. A boss is fought with it: they stand in the fire a Meteor leaves.
 - **A Meteor at one alone**: it is kept for packs and bosses, except at a monster that stands in one place and that nothing else of theirs
   hurts (a Gargoyle Trap, immune to cold, for a Sorceress of Blizzard).
 - **A Meteor over those in front**: a monster that curses, heals or raises others, or one behind a monster fire does not hurt, gets a Meteor when

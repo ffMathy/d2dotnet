@@ -618,6 +618,20 @@ public sealed partial class FightEngineTests
         Assert.Equal(cast, attack.Choose(f.Roles.Character, target));
     }
 
+    // (Three points in Meteor beside a Blizzard of 20, at Hell's Huntresses, and at a cold enchanted Radament: run4195, 26 December 2026.)
+    [GoldenTheory]
+    [InlineData(3, 130, false)]
+    [InlineData(20, 130, true)]
+    [InlineData(3, 60, true)]
+    public void A_skill_of_a_few_points_beside_the_builds_best_makes_nothing_a_monster_to_fight(int meteor, int cold, bool hurts)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var attack = TwoElements(f, build: Profiles.BlizzardSorceress);
+        f.Roles.Character = With(f, (SkillId.Blizzard, 20), (SkillId.GlacialSpike, 20), (SkillId.IceBlast, 7), (SkillId.IceBolt, 1), (SkillId.ColdMastery, 3), (SkillId.Meteor, meteor), (SkillId.FireBall, 1), (SkillId.FireBolt, 1));
+        Assert.Equal(hurts, attack.CanHurt(f.Roles.Character, Resisting(1, new Point(112, 100), 0, cold)));
+        Assert.True(attack.CanHurt(f.Roles.Character, Resisting(1, new Point(112, 100), 0, cold, type: MonsterType.SuperUnique)));
+    }
+
     [GoldenFact]
     public void What_a_monster_resists_is_that_of_the_attack_that_hurts_it_most()
     {

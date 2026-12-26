@@ -891,7 +891,22 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // for none: the character swings or throws with the left skill, which this table does not judge; before, every monster was
         // "immune to every attack" to a new build at level 1.)
         var character = table.Where(s => player.Skills.ContainsKey(s) && WeaponCasts(s)).ToList();
-        return character.Count == 0 || character.Any(s => SkillHurts(player, s, target));
+        return character.Count == 0 || character.Any(s => SkillHurts(player, s, target) && (target.Type is MonsterType.Unique or MonsterType.SuperUnique || LifeShare.IsBoss(target) || !IsSideline(player, s, character)));
+    }
+
+    // A skill does less than this share of what the build's best does, before any resistance, is no attack to fight with.
+    private const double Sideline = 0.1;
+
+    // (Three points in Meteor beside a Blizzard of 20 made the Huntresses, immune to cold, monsters to fight: 100 s among thirty of them, until the mana and
+    // the mercenary were gone; run4195 23:47:42-23:49:33, 26 December 2026. Not said of a boss, who stands in the fire: the same Meteors took a cold enchanted
+    // Radament from 89 % to their death in 45 s, 23:51:51-23:52:36.)
+    private bool IsSideline(MainPlayer player, SkillId skill, IReadOnlyList<SkillId> all)
+    {
+        // (A build whose skills are not measured against each other has one element: all of its attacks count.)
+        if (Damage?.Value is not { } damage || _profiles.For(player).Skills.HitsPerCast is not { Count: > 0 } hits)
+            return false;
+        double Worth(SkillId of) => AttackWorth.Of(damage, player, of, hits.GetValueOrDefault(of, 1), 0);
+        return Worth(skill) < Sideline * all.Max(Worth);
     }
 
     /// <summary>Whether <paramref name="skill"/> hurts <paramref name="monster"/>: it is not immune to what the skill deals.</summary>
