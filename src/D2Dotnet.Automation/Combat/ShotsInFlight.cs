@@ -91,6 +91,11 @@ public sealed class ShotsInFlight
     // stood, and from where they went.
     private readonly List<(Shot Shot, DateTimeOffset At)> _toJudge = [];
     private readonly Dictionary<UnitId, (int Times, Point At, Point From)> _stopped = [];
+    // Those that lived through what came down on them, and stand there still: where, and the share of it that was done.
+    // (A champion Bone Archer beside a wall lived through "enough" seven times, 112 to 200 % of its life from above each time: 52 s, 16 of them
+    // waiting for the storm and the rest mostly Ice Bolts for the little said to be left; run4194 23:41:54-23:42:46, 26 December 2026.
+    // Of 49 such survivors since run4160 a storm had done nothing at all to 26.)
+    private readonly Dictionary<UnitId, (Point At, double Share)> _livedThrough = [];
     private int _counted, _died, _fromAbove, _fromAboveDied;
 
     // So many of those in a row are something in the way that the map does not show, not a miss.
@@ -129,6 +134,7 @@ public sealed class ShotsInFlight
         _flownThrough.Clear();
         _toJudge.Clear();
         _stopped.Clear();
+        _livedThrough.Clear();
         _aimed = null;
     }
 
@@ -379,9 +385,13 @@ public sealed class ShotsInFlight
         // (One at them is not left for a blast two seconds off.)
         if (monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy)
             foreach (var b in _blasts.Falling(monster.Position, Motion?.VelocityOf(monster)))
-                Add(b.Skill, _on.DamageTo(player, b.Skill, monster), b.Left);
+                Add(b.Skill, _on.DamageTo(player, b.Skill, monster), b.Left * DoneThere(monster));
         return (sum, variance);
     }
+
+    // The share of what comes down that is done to the monster where it stands: all of it, until it has lived through some there.
+    private double DoneThere(Monster monster) =>
+        _livedThrough.TryGetValue(monster.Id, out var known) && known.At.DistanceTo(monster.Position) <= 1.5 ? known.Share : 1;
 
     /// <summary>True when what is on its way kills <paramref name="monster"/>: another shot at it would be wasted.</summary>
     /// <param name="player">Them.</param>
@@ -413,7 +423,7 @@ public sealed class ShotsInFlight
     // Of what is expected, what comes down on the spot: the monster can walk out from under that.
     private double OfBlasts(MainPlayer player, Monster monster) =>
         monster.Position.DistanceTo(player.Position) <= SummonersFirstSelector.CloseBy ? 0
-            : _blasts.Falling(monster.Position, Motion?.VelocityOf(monster)).Sum(b => _on.DamageTo(player, b.Skill, monster) * b.Left);
+            : _blasts.Falling(monster.Position, Motion?.VelocityOf(monster)).Sum(b => _on.DamageTo(player, b.Skill, monster) * b.Left) * DoneThere(monster);
 
     // How good the count is: those that were to die, and did or did not.
     private void TellWhatBecameOfThem(MainPlayer player, DateTimeOffset now)
@@ -442,6 +452,9 @@ public sealed class ShotsInFlight
             var blast = ofBlasts > share / 2;
             if (blast)
                 _fromAbove++;
+            // (One that has walked since was missed, and says nothing of the spot it is on now.)
+            if (alive && blast && monster!.Position.DistanceTo(then.Position) <= 1.5 && then.LifePercent is > 0 and var before)
+                _livedThrough[id] = (monster.Position, DoneThere(monster) * Math.Clamp((before - gone!.Value.Life) / (before * share), 0, 1));
             if (alive)
                 Log($"{then.Class} {id.Value} lived through what was to kill it: {then.LifePercent}% of its life left then, {share:P0} of that on its way ({ofBlasts:P0} from above), {gone!.Value.Life}% when it was over, {monster!.LifePercent}% now." + (ended is null ? "" : $" The last shot, {ended}."));
             else

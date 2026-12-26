@@ -125,6 +125,33 @@ public sealed partial class FightEngineTests
         Assert.False(gun.Shots.Enough(f.Roles.Character, there));
     }
 
+    // A champion Bone Archer beside a wall lived through 112 to 200 % of its life from above seven times over (run4194, 26 December 2026).
+    [GoldenFact]
+    public void A_blast_that_did_nothing_to_one_that_stands_there_is_not_counted_on_again_until_it_moves()
+    {
+        var gun = Armed(CharacterClass.Sorceress, SkillId.FireBall);
+        var f = gun.F;
+        var foe = Taking(gun, SkillId.FireBall, 0.5, 1, new Point(120, 100));
+        f.World.Monsters.Add(foe);
+        gun.Blasts.Cast(SkillId.Meteor, foe.Position);
+        Assert.True(gun.Shots.Enough(f.Roles.Character, foe));
+        gun.Shots.LeaveToThem(f.Roles.Character, foe, forAnother: false);
+        for (var i = 0; i < 8; i++)
+        {
+            f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
+            gun.Shots.Look(f.Roles.Character);
+        }
+
+        gun.Blasts.Cast(SkillId.Meteor, foe.Position);
+        Assert.Equal(0, gun.Shots.Expected(f.Roles.Character, foe));
+        Assert.False(gun.Shots.Enough(f.Roles.Character, foe));
+        // Another there, and this one elsewhere, are counted on as before.
+        Assert.True(gun.Shots.Enough(f.Roles.Character, foe with { Id = new UnitId(2) }));
+        var moved = foe with { Position = new Point(125, 100) };
+        gun.Blasts.Cast(SkillId.Meteor, moved.Position);
+        Assert.True(gun.Shots.Enough(f.Roles.Character, moved));
+    }
+
     // 302% of a Mauler's life was on its way in a Meteor it walked out from under (2026-12-14), and 100 to 105% of a Council Member's did not do.
     [GoldenFact]
     public void A_blast_counts_for_who_will_be_under_it_and_what_would_just_do_is_not_enough()

@@ -438,6 +438,8 @@ when the monsters are no danger to the character.
 - **No hop back in while cursed**: with Decrepify, Amplify Damage or Lower Resist on them, the character hops to where one can be shot only when nothing
   reaches the landing before the shot and the hop away are over. Out of a crowd that cursed them the character hops once, and up to twice more while the curse lasts
   when two or more monsters have caught up with them.
+- **No more shots than it takes**: with enough on its way to kill a monster the character turns to another or waits for it to land. One that lived through a storm
+  where it stands (beside a wall much of a Blizzard never comes down) is not counted on to die of the next one there: it is shot at in full meanwhile.
 - **A Meteor at one alone**: it is kept for packs and bosses, except at a monster that stands in one place and that nothing else of theirs
   hurts (a Gargoyle Trap, immune to cold, for a Sorceress of Blizzard).
 - **A Meteor over those in front**: a monster that curses, heals or raises others, or one behind a monster fire does not hurt, gets a Meteor when
