@@ -177,18 +177,6 @@ public sealed partial class MercenaryService
         }
         else if (swap)
             Log(_logger, $"The mercenary is not {kind}: {hirer}'s entry {State.NextHireEntry + 1} instead.");
-        // Their gear kept for the next one: room made for it in their bag first, what the character carries parked in the stash meanwhile
-        // (carried again once the new one wears it), never dropped. (The swap at 00:03:21, run3757, 21 December 2026, had no
-        // room for their Studded Leather and Helm: "put down, to be picked up again" on the town's ground.)
-        if (swap && geared && !await _roles.Bus.InvokeAsync<bool>(new ParkInStash([.. inventory.Items.Where(i => i.Location == ItemLocation.Mercenary)], new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false))
-        {
-            Log(_logger, "Another mercenary is wanted, but the bag has no room for the gear of this one even with the stash's help: kept as they are.");
-            return mercenaryWantsGold;
-        }
-
-        if (swap && geared && !await StripMercenaryAsync(ui, cancellationToken).ConfigureAwait(false))
-            return mercenaryWantsGold;
-
         var again = false;
         var home = _roles.Town;
         if (Hireling(home) is null && !_waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act))
@@ -197,6 +185,24 @@ public sealed partial class MercenaryService
         }
         try
         {
+            // The list looked at before a piece of gear comes off: with none of the kind on it, the one there is stays as they are. (Greiz had no
+            // Might: things parked in the stash, a Voulge, armour and helm taken off, put on and carried again, 22 s of a visit for
+            // nothing; run4128 00:55:27-49, 26 December 2026.)
+            if (swap && geared && !outgrown && !await ListsTheKindAsync(hireIn, hirer, kind, cancellationToken).ConfigureAwait(false))
+                return mercenaryWantsGold;
+
+            // Their gear kept for the next one: room made for it in their bag first, what the character carries parked in the stash meanwhile
+            // (carried again once the new one wears it), never dropped. (The swap at 00:03:21, run3757, 21 December 2026, had no
+            // room for their Studded Leather and Helm: "put down, to be picked up again" on the town's ground.)
+            if (swap && geared && !await _roles.Bus.InvokeAsync<bool>(new ParkInStash([.. inventory.Items.Where(i => i.Location == ItemLocation.Mercenary)], new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false))
+            {
+                Log(_logger, "Another mercenary is wanted, but the bag has no room for the gear of this one even with the stash's help: kept as they are.");
+                return mercenaryWantsGold;
+            }
+
+            if (swap && geared && !await StripMercenaryAsync(ui, cancellationToken).ConfigureAwait(false))
+                return mercenaryWantsGold;
+
             // Act 4's town hires none out, but Tyrael brings one back: asked first, there (the trip to Lut Gholein and back
             // is two loads, half a minute).
             if (!swap && Hireling(home) is null && (State.MercenaryDead ?? geared))
@@ -212,7 +218,7 @@ public sealed partial class MercenaryService
             // A town with no hireling: Lut Gholein's
             // Greiz, for the resurrection first (a dead one was replaced there at once, their gear lost).
             // (Stage 46: the plan's town, Lut Gholein for every build before.)
-            if (Hireling(home) is null || (swap && inPlansAct && home != hireIn))
+            if (_roles.Town != hireIn && (Hireling(home) is null || (swap && inPlansAct)))
             {
                 Log(_logger, swap ? $"To {TownWords(hireIn)} for another {kind} one." : $"No mercenary: to {TownWords(hireIn)}, to bring them back or hire one.");
                 await _roles.Bus.InvokeAsync(new Navigation.TravelTo(hireIn), cancellationToken).ConfigureAwait(false);
@@ -283,12 +289,7 @@ public sealed partial class MercenaryService
             if (await _shops.ChooseOptionByKeysAsync(hirer, ListOpen, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 // The entry of the kind wanted, by the skill each names; none of it there: the one the character has is kept, the gold too.
-                var texts = HireListTexts();
-                var offered = HireList.Entries(texts);
-                var skill = HireList.SkillOf(kind, _roles.Act.Act.Difficulty);
-                Log(_logger, offered.Count > 0 ? $"{hirer}'s list: {string.Join(", ", offered)}; wanted: {skill}."
-                    : $"{hirer}'s list names no skill the character knows: {string.Join(" | ", texts.Take(60).Select(t => $"{t.Path}: \"{t.Text.ReplaceLineEndings(" ")}\""))}.");
-                if (offered.ToList().IndexOf(skill) is >= 0 and var at)
+                if (EntryOf(kind, hirer) is >= 0 and var at)
                     entry = at;
                 else if (swap)
                 {
@@ -343,5 +344,35 @@ public sealed partial class MercenaryService
 
         // Not of the kind: the list's next one at once, while they still wear nothing (up to four tries, and the gold for it).
         return again ? await SeeToMercenary(ui, cancellationToken).ConfigureAwait(false) : mercenaryWantsGold;
+    }
+
+    // Where the open list names the skill of the kind wanted; -1: nowhere.
+    private int EntryOf(MercenaryKind kind, MonsterId hirer)
+    {
+        var texts = HireListTexts();
+        var offered = HireList.Entries(texts);
+        var skill = HireList.SkillOf(kind, _roles.Act.Act.Difficulty);
+        Log(_logger, offered.Count > 0 ? $"{hirer}'s list: {string.Join(", ", offered)}; wanted: {skill}."
+            : $"{hirer}'s list names no skill the character knows: {string.Join(" | ", texts.Take(60).Select(t => $"{t.Path}: \"{t.Text.ReplaceLineEndings(" ")}\""))}.");
+        return offered.ToList().IndexOf(skill);
+    }
+
+    // Whether the hirer has one of the kind, asked with nothing taken off yet; none: not asked again for a while.
+    private async Task<bool> ListsTheKindAsync(AreaId hireIn, MonsterId hirer, MercenaryKind kind, CancellationToken cancellationToken)
+    {
+        if (_roles.Town != hireIn)
+        {
+            Log(_logger, $"To {TownWords(hireIn)} for another {kind} one.");
+            await _roles.Bus.InvokeAsync(new Navigation.TravelTo(hireIn), cancellationToken).ConfigureAwait(false);
+        }
+
+        // (Their menu did not open: kept as they are, asked at the next visit.)
+        if (!await _shops.ChooseOptionByKeysAsync(hirer, ListOpen, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
+            return false;
+        var listed = EntryOf(kind, hirer) >= 0;
+        if (!listed)
+            NoneOfTheKindUntil = UtcNow + AnotherListAfter;
+        await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        return listed;
     }
 }

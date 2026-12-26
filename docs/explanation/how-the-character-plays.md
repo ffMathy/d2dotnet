@@ -56,7 +56,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   new one's price, a first resurrection and the next potions, 10,000 at most. The old one's gear
   comes off first and the new one wears it. A mercenary under two thirds of the character's level is swapped the same
   way, in Act 1 too. The hirer's list names each one's skill: the one wanted is taken, and with none of that kind on it the
-  character keeps the mercenary and the gold, and looks again after half an hour, a new game or not. One brought back in town is given what waited for them in the stash.
+  character keeps the mercenary, whose gear is taken off only once the list has one, and the gold, and looks again after half an hour, a new game or not. One brought back in town is given what waited for them in the stash.
   One with no weapon is bought the best the town's smith sells that they can use, for 1,000 gold or a third of the
   character's, whichever is more; how briefly they lived without one is not held against bringing them back.
 - **A barrel or an urn in the way**, such as one behind a narrow door, is broken as soon as the character walks against it, also on
