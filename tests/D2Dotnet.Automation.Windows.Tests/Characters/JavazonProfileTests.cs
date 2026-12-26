@@ -305,6 +305,25 @@ public sealed class JavazonProfileTests
         Assert.True(gear.HasWantedWeapon(character with { Class = CharacterClass.Sorceress, Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.FireBolt] = new(5, 0, 0) }.ToFrozenDictionary() }, []));
     }
 
+    // (Thrown to the last, the game keeps no quantity: it was read as one left, and nothing was thrown for two minutes; run4172 13:52:40, 26 December 2026.)
+    [GoldenFact]
+    public void Javelins_thrown_to_the_last_cast_nothing_and_give_way_to_the_spare_stack()
+    {
+        var spent = InHand(Weapon(ItemId.ShortSpear));
+        Assert.Equal((0, 0.0), (WeaponSkills.Left(spent), WeaponSkills.ThrowsLeft(Data, [spent])));
+        Assert.False(WeaponSkills.CanCast(Data, SkillId.LightningFury, [spent]));
+        Item few = Weapon(ItemId.Javelin, x: 1, quantity: 10) with { IsIdentified = true }, many = Weapon(ItemId.Pilum, x: 2, quantity: 30) with { IsIdentified = true };
+        var unknown = Weapon(ItemId.Javelin, x: 3, quantity: 90) with { IsIdentified = false };
+        Assert.Same(many, WeaponSkills.SpareThrows(Data, [spent, few, many, unknown], _ => true));
+        Assert.Same(few, WeaponSkills.SpareThrows(Data, [spent, few, many], i => i.Class != ItemId.Pilum));
+        // Not a throwing axe for javelins, nor a stack with less left than the one in hand, nor anything for a sword.
+        Assert.Null(WeaponSkills.SpareThrows(Data, [spent, Weapon(ItemId.ThrowingAxe, x: 1, quantity: 90) with { IsIdentified = true }], _ => true));
+        Assert.Null(WeaponSkills.SpareThrows(Data, [InHand(Weapon(ItemId.Javelin, quantity: 40)), few, many], _ => true));
+        Assert.Null(WeaponSkills.SpareThrows(Data, [InHand(Weapon(ItemId.ShortSword)), few], _ => true));
+        // The fullest spare is kept from the sale, the other is not.
+        Assert.Equal((true, false), (WeaponSkills.Keeps(Data, [spent, few, many], many), WeaponSkills.Keeps(Data, [spent, few, many], few)));
+    }
+
     // ---- The points, spent level by level ----
 
     /// <summary>

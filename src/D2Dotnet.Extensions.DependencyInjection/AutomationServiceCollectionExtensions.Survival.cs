@@ -60,6 +60,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             Threats = sp.Get<IThreatAssessment>(),
             Hazards = sp.Get<HazardService>,
+            Throws = () => sp.Get<GearWearer>() is var gear && gear.ThrowsLeft() is var left && left < WeaponSkills.AmmunitionLow ? (left, gear.SpareThrows() is not null) : (1, false),
         });
         services.TryAddRole<IFieldUpkeep, FieldUpkeep>();
         services.TryAddRole<IManaTopUp, FieldUpkeep>();
@@ -80,6 +81,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Late<IRepairBudget>(), sp.Get<GameReader>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<TownTripCheck>())
         { Steps = sp.Get<StepScope>(),
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
+            OutOfThrows = () => sp.Get<GearWearer>() is var gear && gear.ThrowsLeft() <= 0 && gear.SpareThrows() is null,
             Selling = sp.Get<SellPolicy>(),
             Wishes = sp.Get<IWishList>(),
             WayBackClosed = () => sp.Get<TownPortalService>().WayBackClosedHere(),

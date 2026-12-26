@@ -669,6 +669,9 @@ public sealed partial class GearEvaluator : IItemEvaluator
     internal bool HasWantedWeapon(MainPlayer player, IReadOnlyList<Item> items) => WeaponsWanted(player) is var wanted
         && (wanted.Count == 0 || items.Any(i => (i.Location == ItemLocation.Equipped || i.IsOwned) && FitsWanted([i], wanted) && (i.Location == ItemLocation.Equipped || CanWear(player, i))));
 
+    /// <summary>The share of throws left in the thrown weapon worn (<see cref="WeaponSkills.ThrowsLeft"/>).</summary>
+    internal double ThrowsLeft(IEnumerable<Item> equipped) => WeaponSkills.ThrowsLeft(_data, equipped);
+
     // True when the weapon among the items is of one of the types wanted.
     private bool FitsWanted(IEnumerable<Item> items, IReadOnlyList<string> wanted) =>
         items.Where(i => SlotOf(i) == GearSlot.Weapon).Any(w => w.TypeCode is { } type && wanted.Any(t => _data.IsItemType(type, t)));

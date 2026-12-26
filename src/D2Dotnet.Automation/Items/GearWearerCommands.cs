@@ -30,9 +30,28 @@ public sealed record WearOnSwap : ITellsPanel
     public string Doing => "putting a wand on the weapon swap";
 }
 
+/// <summary>A carried stack of javelins (or throwing axes, knives) put in hand for one thrown to its end: true when it was.</summary>
+public sealed record WearSpareThrows : ITellsPanel
+{
+    /// <inheritdoc/>
+    public string Doing => "taking the spare javelins in hand";
+}
+
 /// <summary>The commands run by <see cref="GearWearer"/>.</summary>
 public static class GearWearerHandler
 {
+    /// <summary>Wears it.</summary>
+    /// <param name="command">The command.</param>
+    /// <param name="service">The service that does it.</param>
+    /// <param name="ui">The panels' clicks.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    public static Task<bool> Handle(WearSpareThrows command, GearWearer service, Steps.Panels.GameUi ui, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(service);
+        return service.WearSpareThrowsAsync(ui, cancellationToken);
+    }
+
     /// <summary>Wears them.</summary>
     /// <param name="command">The command.</param>
     /// <param name="service">The service that does it.</param>

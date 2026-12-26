@@ -243,11 +243,13 @@ public sealed class WeaponSkills
         return weapon.TypeCode is not { } type || !data.IsItemType(type, "thro") || Left(weapon) > 0;
     }
 
-    /// <summary>What is left of a stack (a quiver's arrows, a javelin's throws): its quantity, or 1 for an item without one.</summary>
+    /// <summary>What is left of a stack (a quiver's arrows, a javelin's throws): its quantity, 0 for an empty one, 1 for an item that does not stack.</summary>
+    // (The game keeps no quantity at all for a stack thrown to its last: read as 1, a Short Spear with nothing left was "thrown" at Ghosts for two minutes, no mana
+    // spent, never repaired and the spare in the bag left there; run4172 13:52:40-13:54:41, 26 December 2026.)
     public static int Left(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return item.GetStat(StatId.Quantity) ?? 1;
+        return item.GetStat(StatId.Quantity) ?? (item.Info is { MaxStack: > 0 } ? 0 : 1);
     }
 
     /// <summary>
@@ -257,7 +259,7 @@ public sealed class WeaponSkills
     public static double ShareLeft(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return item.Info is { MaxStack: > 0 } info && item.GetStat(StatId.Quantity) is { } left ? Math.Clamp(left / (double)info.MaxStack, 0, 1) : 1;
+        return item.Info is { MaxStack: > 0 } info ? Math.Clamp(Left(item) / (double)info.MaxStack, 0, 1) : 1;
     }
 
     // ---- The ammunition (a bow's quiver) and the throws (javelins) ----
@@ -313,13 +315,40 @@ public sealed class WeaponSkills
     public static double ThrowsLeft(GameDatabase data, IEnumerable<Item> equipped)
     {
         ArgumentNullException.ThrowIfNull(data);
-        return InHands(equipped).Where(i => i.TypeCode is { } type && data.IsItemType(type, "thro") && data.IsItemType(type, "weap"))
+        return InHands(equipped).Where(i => IsThrown(data, i))
             .Select(ShareLeft).DefaultIfEmpty(1).Min();
     }
 
+    /// <summary>True for a weapon thrown from a stack (javelins, throwing axes and knives).</summary>
+    public static bool IsThrown(GameDatabase data, Item item)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(item);
+        return item.TypeCode is { } type && data.IsItemType(type, "thro") && data.IsItemType(type, "weap");
+    }
+
+    /// <summary>
+    /// The carried stack to throw from once the one in their hands runs out: the fullest one of its kind (any javelins for javelins) with more
+    /// left than it that <paramref name="canWear"/> allows; null for none, or with no thrown weapon in hand.
+    /// </summary>
+    /// <param name="data">The item types.</param>
+    /// <param name="items">What the character wears and carries.</param>
+    /// <param name="canWear">Whether the character can wear an item.</param>
+    public static Item? SpareThrows(GameDatabase data, IReadOnlyList<Item> items, Func<Item, bool> canWear)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(canWear);
+        return WeaponOf(data, items.Where(i => i.Location == ItemLocation.Equipped)) is not { } worn || !IsThrown(data, worn) ? null
+            : items.Where(i => i.Location == ItemLocation.Inventory && i.IsIdentified && SameThrown(data, i, worn) && Left(i) > Left(worn) && canWear(i)).MaxBy(Left);
+    }
+
+    private static bool SameThrown(GameDatabase data, Item one, Item other) => IsThrown(data, one) && IsThrown(data, other)
+        && (data.IsItemType(one.TypeCode!, other.TypeCode!) || data.IsItemType(other.TypeCode!, one.TypeCode!));
+
     /// <summary>
     /// True for a carried item their weapon needs kept (not sold): a stack of the ammunition the bow the character wears or carries
-    /// shoots.
+    /// shoots, or a spare stack of the thrown weapon in their hands.
     /// </summary>
     public static bool Keeps(GameDatabase data, IReadOnlyList<Item> items, Item item)
     {
@@ -328,6 +357,9 @@ public sealed class WeaponSkills
         ArgumentNullException.ThrowIfNull(item);
         if (item.TypeCode is not { } type)
             return false;
+        if (WeaponOf(data, items.Where(i => i.Location == ItemLocation.Equipped)) is { } worn && worn.Id != item.Id && SameThrown(data, item, worn))
+            return Left(item) > 0 && items.Count(i => i.Location != ItemLocation.Equipped && i.Id != item.Id && SameThrown(data, i, worn)
+                && (Left(i) > Left(item) || Left(i) == Left(item) && i.Id.Value > item.Id.Value)) < SpareThrownStacks;
         if (!items.Where(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory && !IsOnSwap(i) && IsWeapon(data, i))
                 .Select(w => AmmunitionOf(data, w)).OfType<string>().Any(a => data.IsItemType(type, a)))
             return false;
@@ -342,6 +374,13 @@ public sealed class WeaponSkills
     // (Every stack was kept: Sereth carried six quivers of bolts, twelve cells, and found no room for a Magic Cap from the
     // stash nor for antidotes, run3744 23:18:59, 20 December 2026. Two spare quivers last a day of their shooting.)
     public const int SpareQuivers = 2;
+
+    /// <summary>The spare stacks of the thrown weapon in their hands kept beside it: the fullest one.</summary>
+    // (Three or four cells each; the smith fills the one in hand at every visit.)
+    public const int SpareThrownStacks = 1;
+
+    /// <summary>The share of throws left from which the smith fills a stack again on a visit to town: a trip from the field later costs more.</summary>
+    public const double RefillThrowsBelow = 0.9;
 
     /// <summary>
     /// The charges of <paramref name="skill"/> an item holds (a Wand of Lower Resistance's): the level they cast at and

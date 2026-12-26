@@ -409,6 +409,12 @@ public sealed partial class TownTripCheck
     }
 
     /// <summary>
+    /// Whether the last throw is gone from the javelins in their hands with no spare stack to take instead: to town for the smith, who fills them.
+    /// Null: never.
+    /// </summary>
+    public Func<bool>? OutOfThrows { get; init; }
+
+    /// <summary>
     /// Something the character wears broke (it does nothing until repaired): to town for the smith (throws the NeedTown), at most
     /// every two minutes, once per item.
     /// </summary>
@@ -419,6 +425,12 @@ public sealed partial class TownTripCheck
         if (Now() < _nextBrokenCheck || _walk.Retreating || player.Area.IsTown() || _portals.ScrollsCarried() == 0)
             return;
         _nextBrokenCheck = Now().AddSeconds(10);
+        if (OutOfThrows?.Invoke() == true && _repairs.Value.RepairsAffordable())
+        {
+            _nextBrokenCheck = Now().AddMinutes(2);
+            throw new NeedTownException("Nothing left to throw: to town, where the smith fills the stack.");
+        }
+
         // (Not an ethereal one: no smith repairs it, as LowestDurability and the repair know; Sereth's ethereal Heavy Boots sent
         // them out of the Maggot Lair to town and straight back, run3744 23:12:37, 20 December 2026.)
         if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken && !i.IsEthereal) is not { } broken

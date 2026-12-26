@@ -118,7 +118,9 @@ public sealed partial class RepairService : IRepairBudget
         var lowest = _roles.Carried.LowestDurability();
         var broken = Equipped().Any(i => i.IsBroken && !i.IsEthereal);
         var gold = _reader.ReadInventory().Gold + _reader.ReadInventory().StashGold.Sum();
-        var worn = Wanted(lowest, broken, gold, Now(), NoRepairUntil, FailedWithGold);
+        // (Throws are filled again at any visit, not only below half: thrown to the last one in the field, the character has no attack.)
+        var spent = _gear.ThrowsLeft(Equipped()) < WeaponSkills.RefillThrowsBelow;
+        var worn = Wanted(spent ? 0 : lowest, broken, gold, Now(), NoRepairUntil, FailedWithGold);
         if (!worn && CarriedToRepair(gold).Count == 0)
             return;
         // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").

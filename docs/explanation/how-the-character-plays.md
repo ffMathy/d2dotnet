@@ -454,6 +454,8 @@ when the monsters are no danger to the character.
   counted) for them and their mercenary; what the character keeps, sells, buys, gambles and crafts all asks it.
 - A character whose attack asks a kind of weapon (an Amazon's javelins or bow, an Assassin's claws) and who owns none they can wear buys one from the town's
   smith; when that smith has none, as Charsi in Nightmare may not, they make a short trip to a smith of an easier difficulty who has one in every game.
+- Javelins and other thrown weapons run out: the smith fills the stack in hand at every visit to town, one spare stack stays in the bag and is taken in hand when
+  the first runs low (at once, in a fight too, when the last one is thrown), and with nothing left to throw and no spare the character goes to town.
 - Runewords from the runes the character has, with bases bought or hunted (a plain one that Larzuk gives exactly the sockets is picked up too,
   and taken to them in a short game when their reward still waits in an easier difficulty), the guides' picks for their build first (Stealth, Lore,
   Spirit for a Sorceress; each class's from its levelling guides), and none whose stats do nothing for the build (Steel for a caster). Runes a better runeword needs are kept for it, none go into a

@@ -295,6 +295,32 @@ public sealed partial class GearWearer
         return true;
     }
 
+    /// <summary>The carried stack to throw from once the one in their hands runs out (<see cref="WeaponSkills.SpareThrows"/>); null for none.</summary>
+    public Item? SpareThrows()
+    {
+        var player = _roles.Player.Player();
+        return WeaponSkills.SpareThrows(_data, _reader.ReadInventory().Items, i => _rules.CanWear(player, i));
+    }
+
+    /// <summary>The share of throws left in their hands; 1 with no thrown weapon there.</summary>
+    public double ThrowsLeft() => WeaponSkills.ThrowsLeft(_data, _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped));
+
+    // The spare stack in hand, the spent one in the bag: true when it was put there.
+    internal async Task<bool> WearSpareThrowsAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        if (SpareThrows() is not { } spare)
+            return false;
+        Log(_logger, $"{ThrowsLeft():P0} of the throws in hand left: the {spare.Class} with {WeaponSkills.Left(spare)} from the bag instead.");
+        try
+        {
+            return await WearAsync(ui, spare, GearSlot.Weapon, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await _inventory.CloseAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>
     /// A carried weapon with charges of a curse their build wants from the weapon swap (the Amazon's Wand of Lower Resistance)
     /// put in the swap's weapon hand: the inventory opened, the hands swapped, the wand worn, the hands swapped back. True

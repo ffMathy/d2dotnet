@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -76,6 +77,7 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
         ArgumentNullException.ThrowIfNull(player);
         var outer = _reporter.Where;
         _reporter.Where = $"{outer} / repair";
+        await TakeSpareThrowsAsync(player, cancellationToken).ConfigureAwait(false);
         _townTrips.RepairWhenBroken(player);
         _reporter.Where = $"{outer} / the mercenary";
         _mercenary.TendMercenary(player);
@@ -89,6 +91,30 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
         if (Hazards is { } hazards)
             await hazards().StepOutOfFireAsync(player, cancellationToken).ConfigureAwait(false);
         _reporter.Where = outer;
+    }
+
+    /// <summary>The throws left in their hands (0 to 1) and whether a fuller stack is carried; null: not looked at.</summary>
+    public Func<(double Left, bool Spare)>? Throws { get; init; }
+
+    private bool _takingThrows;
+    private DateTimeOffset _nextThrows = DateTimeOffset.MinValue;
+
+    // The spare stack in hand: at once when the last throw is gone, in a fight too, and from a quarter on while no monster is near.
+    private async Task TakeSpareThrowsAsync(MainPlayer player, CancellationToken cancellationToken)
+    {
+        var now = _clock.Time.GetUtcNow();
+        if (Throws is not { } throws || _takingThrows || now < _nextThrows || player.Area.IsTown() || throws() is not { Left: < WeaponSkills.AmmunitionLow, Spare: true } left
+            || left.Left > 0 && _monsters.Enemies(player.Position, 20).Any())
+            return;
+        (_takingThrows, _nextThrows) = (true, now.AddSeconds(5));
+        try
+        {
+            await _bus.InvokeAsync<bool>(new WearSpareThrows(), cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _takingThrows = false;
+        }
     }
 
     /// <summary>What the monsters near are to them (null: any near is fought before mana is waited for).</summary>
