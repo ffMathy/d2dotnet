@@ -52,6 +52,39 @@ public static class CubeRecipes
         .. Colours.SelectMany(c => Enumerable.Range(0, 4).Select(g => new CubeUpgrade(c + g, null, c + g + 1))),
     ];
 
+    /// <summary>
+    /// The upgrades that make what a runeword's runes lack out of the others owned, in the order they are made: empty when none is
+    /// lacking, null when the cube cannot make them all. The runeword's own runes are never used up, nor those kept.
+    /// </summary>
+    /// <param name="runes">The runeword's runes, one entry per rune.</param>
+    /// <param name="owned">The runes and gems owned, by kind.</param>
+    /// <param name="kept">How many of a rune are kept for something else; null: none.</param>
+    public static IReadOnlyList<CubeUpgrade>? StepsTo(IEnumerable<ItemId> runes, IReadOnlyDictionary<ItemId, int> owned, Func<ItemId, int>? kept = null)
+    {
+        ArgumentNullException.ThrowIfNull(runes);
+        ArgumentNullException.ThrowIfNull(owned);
+        var takes = runes.GroupBy(r => r).ToDictionary(g => g.Key, g => g.Count());
+        var lacks = takes.ToDictionary(t => t.Key, t => Math.Max(0, t.Value - owned.GetValueOrDefault(t.Key)));
+        var gems = new Dictionary<ItemId, int>();
+        var steps = new List<CubeUpgrade>();
+        // The highest rune first: what it is made of may be lacking in turn.
+        for (var rune = ItemId.ZodRune; rune >= ItemId.ElRune; rune--)
+        {
+            if (lacks.GetValueOrDefault(rune) is not (> 0 and var count))
+                continue;
+            if (Upgrades.FirstOrDefault(u => u.Output == rune) is not { } upgrade)
+                return null;
+            if (upgrade.Gem is { } gem && (gems[gem] = gems.GetValueOrDefault(gem) + count) > owned.GetValueOrDefault(gem))
+                return null;
+            steps.AddRange(Enumerable.Repeat(upgrade, count));
+            var spare = Math.Max(0, owned.GetValueOrDefault(upgrade.Main) - Math.Max(takes.GetValueOrDefault(upgrade.Main), kept?.Invoke(upgrade.Main) ?? 0));
+            lacks[upgrade.Main] = lacks.GetValueOrDefault(upgrade.Main) + Math.Max(0, 3 * count - spare);
+        }
+
+        steps.Reverse();
+        return steps;
+    }
+
     /// <summary>A gem of any grade, skulls included.</summary>
     public static bool IsGem(ItemId item) => Colours.Any(c => item >= c && item <= c + 4);
 

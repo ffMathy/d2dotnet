@@ -881,3 +881,26 @@ D2Dotnet.Automation.Movement.TeleportPlanner.WayOpen.init -> void
 D2Dotnet.Automation.Movement.BlinkWay
 D2Dotnet.Automation.Movement.BlinkWay.BlinkWay(System.Func<bool>! stopped, System.Func<D2Dotnet.Point, D2Dotnet.Point, bool>! open, D2Dotnet.Automation.World.GameStateGeneration! generation) -> void
 D2Dotnet.Automation.Movement.BlinkWay.Open(D2Dotnet.Point from, D2Dotnet.Point to) -> bool
+D2Dotnet.Automation.Items.CubedRunewordPlan
+D2Dotnet.Automation.Items.CubedRunewordPlan.CubedRunewordPlan(D2Dotnet.Automation.Items.RunewordPlan! Plan, System.Collections.Generic.IReadOnlyList<D2Dotnet.Data.CubeUpgrade!>! Steps) -> void
+D2Dotnet.Automation.Items.CubedRunewordPlan.Plan.get -> D2Dotnet.Automation.Items.RunewordPlan!
+D2Dotnet.Automation.Items.CubedRunewordPlan.Plan.init -> void
+D2Dotnet.Automation.Items.CubedRunewordPlan.Steps.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Data.CubeUpgrade!>!
+D2Dotnet.Automation.Items.CubedRunewordPlan.Steps.init -> void
+D2Dotnet.Automation.Items.RunewordPlanner.CubeTarget(double minGain) -> D2Dotnet.Automation.Items.CubedRunewordPlan?
+D2Dotnet.Automation.Town.CubeUpgrades.Runewords.get -> D2Dotnet.Automation.Items.RunewordPlanner?
+D2Dotnet.Automation.Town.CubeUpgrades.Runewords.init -> void
+const D2Dotnet.Automation.Town.CubeUpgrades.WorthCubing = 30 -> double
+D2Dotnet.Automation.Items.CubedRunewordPlan.<Clone>$() -> D2Dotnet.Automation.Items.CubedRunewordPlan!
+D2Dotnet.Automation.Items.CubedRunewordPlan.Deconstruct(out D2Dotnet.Automation.Items.RunewordPlan! Plan, out System.Collections.Generic.IReadOnlyList<D2Dotnet.Data.CubeUpgrade!>! Steps) -> void
+D2Dotnet.Automation.Items.CubedRunewordPlan.Equals(D2Dotnet.Automation.Items.CubedRunewordPlan? other) -> bool
+override D2Dotnet.Automation.Items.CubedRunewordPlan.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.CubedRunewordPlan.GetHashCode() -> int
+override D2Dotnet.Automation.Items.CubedRunewordPlan.ToString() -> string!
+static D2Dotnet.Automation.Items.CubedRunewordPlan.operator !=(D2Dotnet.Automation.Items.CubedRunewordPlan? left, D2Dotnet.Automation.Items.CubedRunewordPlan? right) -> bool
+static D2Dotnet.Automation.Items.CubedRunewordPlan.operator ==(D2Dotnet.Automation.Items.CubedRunewordPlan? left, D2Dotnet.Automation.Items.CubedRunewordPlan? right) -> bool
+D2Dotnet.Automation.Combat.BossKite.ShutDoor.get -> System.Func<D2Dotnet.Point, D2Dotnet.Point, bool>?
+D2Dotnet.Automation.Combat.BossKite.ShutDoor.init -> void
+D2Dotnet.Automation.Navigation.DoorService.IsShutOff(D2Dotnet.Game.UnitId monster) -> bool
+D2Dotnet.Automation.World.TargetBlacklist.ShutOff.get -> System.Func<D2Dotnet.Game.UnitId, bool>?
+D2Dotnet.Automation.World.TargetBlacklist.ShutOff.init -> void

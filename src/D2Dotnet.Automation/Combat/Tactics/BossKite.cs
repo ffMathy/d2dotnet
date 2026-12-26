@@ -68,6 +68,9 @@ public sealed class BossKite : IFightTactic
     /// <summary>Whether the character's traps fight a boss on their own (<see cref="TrapsAtWork"/>): a walk costs no cast then, so one slower than the character is kept off all fight long (null: never).</summary>
     public Func<MainPlayer, Monster, bool>? TrapsWork { get; init; }
 
+    /// <summary>Whether a shut door stands between two points: a boss behind one reaches nobody, and the door is opened first (null: never).</summary>
+    public Func<Point, Point, bool>? ShutDoor { get; init; }
+
     /// <summary>How near a spot is beside the portal: a second's run.</summary>
     internal const int BesidePortal = 9;
 
@@ -108,7 +111,8 @@ public sealed class BossKite : IFightTactic
         // (Too short a reach to keep a boss 11 away and still hit it: nothing to kite to.)
         if (session.BossKites < 40 && farthest >= 11
             && _monsters.Enemies(player.Position, 30).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique
-                && player.Position.DistanceTo(m.Position) <= Reach(m) && (canHop || WalksFree(m) || (session.BossWalksFollowed < MostFollowed && !_monsters.KeepsUp(m, player)))).ToList() is { Count: > 0 } bosses
+                && player.Position.DistanceTo(m.Position) <= Reach(m) && (canHop || WalksFree(m) || (session.BossWalksFollowed < MostFollowed && !_monsters.KeepsUp(m, player)))
+                && ShutDoor?.Invoke(player.Position, m.Position) != true).ToList() is { Count: > 0 } bosses
             // (An act boss is kept off all the same: their blows kill.)
             && !(NearlyDead is { } nearly && bosses.All(b => nearly(player, b)))
             && (Dry?.Invoke(player) != true || bosses.Any(b => Survival.DefaultSurvivalPolicy.ActBosses.Contains(b.Class)))

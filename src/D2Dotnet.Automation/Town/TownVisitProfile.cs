@@ -209,7 +209,7 @@ public sealed class TownVisitProfile
         new(TownTaskNames.WearUpgrades, "carried items that beat what the character wears"),
         new(TownTaskNames.WearSetGroup) { IfChanged = [WearUpgradesStep] },
         new(TownTaskNames.GearMercenary, "items that beat what the mercenary wears"),
-        new(TownTaskNames.CubeUpgrades, "surplus low runes: three into the next in the cube"),
+        new(TownTaskNames.CubeUpgrades, "runes a runeword lacks, made of the others; surplus low runes: three into the next in the cube"),
         new(TownTaskNames.StoreTreasures, "unique and set items of no use now: kept in the stash"),
         new(TownTaskNames.FreeBeltForHealing, "belt rows wanted for healing potions"),
         new(TownTaskNames.Repair, Repairs),

@@ -105,6 +105,40 @@ public sealed class RunewordsMadeTests
         Assert.False(target is { Plan: { ForMercenary: false, Runeword.Name: "Honor" or "Spirit" } });
     }
 
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Warlock)]
+    public void A_rune_the_cube_makes_of_the_others_is_made_and_not_farmed(CharacterClass characterClass)
+    {
+        // All of Spirit's runes but the Thul, and three Ort to spare: one is made of them.
+        ItemId[] lacking = [.. Spirit.Where(r => r != ItemId.ThulRune)];
+        var (planner, _) = Planner(Character(characterClass, 41, 50), [.. lacking, ItemId.OrtRune, ItemId.OrtRune, ItemId.OrtRune]);
+        var cubed = planner.CubeTarget(30);
+        Assert.Equal("Spirit", cubed?.Plan.Runeword.Name);
+        Assert.Equal([new CubeUpgrade(ItemId.OrtRune, null, ItemId.ThulRune)], cubed!.Steps);
+        Assert.NotEqual("Spirit", planner.CountessTarget(Difficulty.Nightmare, 30)?.Plan.Runeword.Name);
+
+        // Two to spare make none: the Countess has it.
+        (planner, _) = Planner(Character(characterClass, 41, 50), [.. lacking, ItemId.OrtRune, ItemId.OrtRune]);
+        Assert.Null(planner.CubeTarget(30));
+        Assert.Equal([ItemId.ThulRune], planner.CountessTarget(Difficulty.Nightmare, 30)?.Missing);
+    }
+
+    [Fact]
+    public void What_a_rune_is_made_of_is_made_first_and_a_gem_must_be_there()
+    {
+        ItemId[] spirit = [ItemId.TalRune, ItemId.ThulRune, ItemId.OrtRune, ItemId.AmnRune];
+        var owned = new Dictionary<ItemId, int> { [ItemId.TalRune] = 1, [ItemId.RalRune] = 6, [ItemId.OrtRune] = 2, [ItemId.AmnRune] = 1 };
+        Assert.Equal([ItemId.OrtRune, ItemId.OrtRune, ItemId.ThulRune], CubeRecipes.StepsTo(spirit, owned)!.Select(s => s.Output));
+        Assert.Null(CubeRecipes.StepsTo(spirit, owned, kept: r => r == ItemId.RalRune ? 1 : 0));
+        Assert.Empty(CubeRecipes.StepsTo([ItemId.TalRune, ItemId.OrtRune], owned)!);
+
+        owned = new Dictionary<ItemId, int> { [ItemId.TalRune] = 1, [ItemId.ThulRune] = 4, [ItemId.OrtRune] = 1 };
+        Assert.Null(CubeRecipes.StepsTo(spirit, owned));
+        owned[ItemId.ChippedTopaz] = 1;
+        Assert.Equal([ItemId.AmnRune], CubeRecipes.StepsTo(spirit, owned)!.Select(s => s.Output));
+    }
+
     [GoldenFact]
     public void An_item_tells_which_runeword_it_is() =>
         Assert.Equal(["Hearth", "Spirit"], new[] { Made("Hearth", "crn", 3, GemSlot.Helm), Made("Spirit", "bsd", 4, GemSlot.Weapon) }

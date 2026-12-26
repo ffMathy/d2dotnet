@@ -389,6 +389,27 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
+    public async Task What_stands_behind_a_door_being_opened_is_left_alone_until_it_is_open()
+    {
+        var f = new Fixture();
+        var navigation = new FakeNavigation();
+        var doors = Doors(f, navigation);
+        var (behind, beside) = (Foe(1, new Point(110, 100)), Foe(2, new Point(95, 100)));
+        f.World.Monsters.AddRange([behind, beside]);
+        f.World.Objects.Add(new GameObject { Id = new UnitId(50), Class = ObjectId.DoorCathedralLeft, Position = new Point(105, 101), IsSelectable = true });
+        var blacklist = new D2Dotnet.Automation.World.TargetBlacklist(f.Clock) { ShutOff = doors.IsShutOff };
+        (bool Behind, bool Beside)? meanwhile = null;
+        navigation.OnUseObject = (_, _) =>
+        {
+            meanwhile = (blacklist.GivenUp(behind.Id), blacklist.GivenUp(beside.Id));
+            return true;
+        };
+        Assert.Equal(TacticResult.Handled, await new DoorOnLine(f.Reader, doors).TryAsync(f.Context(behind)));
+        Assert.Equal((true, false), meanwhile);
+        Assert.False(blacklist.GivenUp(behind.Id));
+    }
+
+    [Fact]
     public void A_door_beside_their_counts_once_their_moves_got_no_shot()
     {
         var f = new Fixture();

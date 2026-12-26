@@ -23,3 +23,4 @@ D2Dotnet.Data.SkillLengths.Of(D2Dotnet.SkillId skill, int level, System.Func<D2D
 D2Dotnet.Data.SkillLengths.SkillLengths(D2Dotnet.Data.GameDatabase! data) -> void
 D2Dotnet.Data.SkillTrait.IsCast.get -> bool
 D2Dotnet.Data.SkillTrait.IsCast.init -> void
+static D2Dotnet.Data.CubeRecipes.StepsTo(System.Collections.Generic.IEnumerable<D2Dotnet.ItemId>! runes, System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.ItemId, int>! owned, System.Func<D2Dotnet.ItemId, int>? kept = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Data.CubeUpgrade!>?

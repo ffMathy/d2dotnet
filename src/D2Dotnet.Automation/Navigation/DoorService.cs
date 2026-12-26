@@ -76,6 +76,14 @@ public sealed class DoorService
     // had begun to open: 12 s pressed against it and three of them given up, "blocked", run4126 00:32:15-28, 26 December 2026.)
     private readonly HashSet<UnitId> _openingInFight = [];
 
+    // The monsters behind a door a fight is opening: none is fought on the few steps up to it, where nothing reaches them.
+    private readonly HashSet<UnitId> _behind = [];
+
+    /// <summary>True for a monster behind a door that is being opened to get at it: left alone until it is open.</summary>
+    // (Andariel's Ghouls behind their door: the walk up to it stopped to fight them, a fight that could not open the door as it was being
+    // opened, and pressed against it for 11 s, one Ghoul after another given up; run4159 09:48:20-09:48:32, 26 December 2026.)
+    public bool IsShutOff(UnitId monster) => _behind.Contains(monster);
+
     /// <summary>True while <paramref name="door"/> itself is being opened.</summary>
     internal bool IsOpening(UnitId door) => _opening.Contains(door);
 
@@ -84,6 +92,7 @@ public sealed class DoorService
     {
         _opening.Clear();
         _openingInFight.Clear();
+        _behind.Clear();
     }
 
     /// <summary>True when the door at <paramref name="at"/> in <paramref name="area"/> would not open (a wall from now on).</summary>
@@ -177,6 +186,8 @@ public sealed class DoorService
         Log($"A closed {closedDoor.Class} at {closedDoor.Position} is between them and {name}: opening it.");
         var walkOpens = !_opening.Add(closedDoor.Id);
         _openingInFight.Add(closedDoor.Id);
+        var here = Player().Position;
+        _behind.UnionWith(_reader.ReadMonsters().Where(m => ClosedDoorOnLine([closedDoor], here, m.Position, Size) is not null).Select(m => m.Id));
         try
         {
             bool opened;
@@ -196,6 +207,7 @@ public sealed class DoorService
         finally
         {
             _openingInFight.Remove(closedDoor.Id);
+            _behind.Clear();
             if (!walkOpens)
                 _opening.Remove(closedDoor.Id);
         }

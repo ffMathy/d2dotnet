@@ -428,6 +428,17 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(f.World.Monsters[0]))));
     }
 
+    [Fact]
+    public async Task A_boss_behind_a_shut_door_is_not_moved_away_from()
+    {
+        var f = new Fixture();
+        var boss = Foe(1, new Point(105, 100), type: MonsterType.SuperUnique);
+        f.World.Monsters.Add(boss);
+        var tactic = new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines) { ShutDoor = (_, to) => to == boss.Position };
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(boss)));
+        Assert.Empty(f.Movement.Moves);
+    }
+
     // (Osmund at 5 mana, walking off from Blood Raven for a single cast, run3894, 23 December 2026.)
     [Theory]
     [InlineData(MonsterId.BloodRaven, false)]

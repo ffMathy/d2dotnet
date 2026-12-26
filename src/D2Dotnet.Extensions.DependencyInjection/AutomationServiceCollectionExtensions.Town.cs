@@ -104,7 +104,7 @@ public static partial class AutomationServiceCollectionExtensions
                 StaysCarried = i => sp.Get<RunewordPlanner>().BestFor(i)?.Route == SocketRoute.Larzuk });
         services.TryAddSingleton(sp => new GoldService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GoldDialog>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(),
             sp.Get<IRestockPlan>(), sp.Get<TownServiceRoles>(), sp.Log<GoldService>()) { Costs = sp.Get<RepairCosts>() });
-        services.TryAddSingleton(sp => new CubeUpgrades(sp.Get<GameReader>(), sp.Get<ITransmuter>(), sp.Get<IMessageBus>(), sp.Get<TownServiceRoles>(), sp.Log<CubeUpgrades>()) { SocketBases = sp.Get<ISocketBases>(), Crafts = sp.Get<CraftPlanner>(), Wishes = sp.Get<IWishList>() });
+        services.TryAddSingleton(sp => new CubeUpgrades(sp.Get<GameReader>(), sp.Get<ITransmuter>(), sp.Get<IMessageBus>(), sp.Get<TownServiceRoles>(), sp.Log<CubeUpgrades>()) { Runewords = sp.Get<RunewordPlanner>(), SocketBases = sp.Get<ISocketBases>(), Crafts = sp.Get<CraftPlanner>(), Wishes = sp.Get<IWishList>() });
         // The loot sold in the open shop, the repairs at the smith (and what the last failed one left), identifying at Cain or
         // with the tome.
         services.TryAddSingleton(sp => new LootSale(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<HeartbeatPlayer>(), sp.Get<SellPolicy>(), sp.Get<GearEvaluator>(),

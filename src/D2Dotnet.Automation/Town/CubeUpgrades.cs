@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Town;
 /// 3 of a gem into the next grade (chipped to perfect). <see cref="Reserve"/> of each kept as it is for runewords and
 /// the cube's rejuvenations. The stash had filled up with runes (19 Nef, 17 Eth, 14 Tal, 11 Ith, 11 Tir, 10 El among
 /// 85 items): nothing more could be stashed, the inventory filled with what was carried on, and nothing was picked up
-/// any more.
+/// any more. Whether or not it is full, the runes a runeword worth making lacks are made of the others (<see cref="Runewords"/>).
 /// </summary>
 public sealed partial class CubeUpgrades
 {
@@ -38,6 +38,12 @@ public sealed partial class CubeUpgrades
 
     /// <summary>What the character wants now: the runes of a runeword aimed at are left. Null: <see cref="Reserve"/> of each alone.</summary>
     public Items.IWishList? Wishes { get; init; }
+
+    /// <summary>The runewords whose lacking runes are made of the others owned; null: none is.</summary>
+    public Items.RunewordPlanner? Runewords { get; init; }
+
+    /// <summary>What a runeword must add for its lacking runes to be made: as much as for a run to the Countess for them.</summary>
+    public const double WorthCubing = 30;
 
     private readonly GameReader _reader;
     private readonly ITransmuter _cube;
@@ -124,6 +130,7 @@ public sealed partial class CubeUpgrades
     {
         if (!_roles.Carried.HasItem(ItemId.HoradricCube))
             return;
+        await MakeLackingRunesAsync(cancellationToken).ConfigureAwait(false);
         var inventory = _reader.ReadInventory();
         var free = FreeCells(inventory);
         var full = IsCrowded(inventory);
@@ -144,35 +151,13 @@ public sealed partial class CubeUpgrades
             if (recipe is null)
                 break;
 
-            // What is missing from the inventory, from the stash.
-            var missing = new List<Item>();
-            foreach (var kind in recipe.Inputs.GroupBy(i => i))
+            switch (await CombineAsync(recipe, items, cancellationToken).ConfigureAwait(false))
             {
-                var carried = items.Count(i => i.Location == ItemLocation.Inventory && i.Class == kind.Key);
-                missing.AddRange(items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.StackedStash && i.Class == kind.Key).Take(Math.Max(0, kind.Count() - carried)));
-            }
-
-            if (missing.Count > 0)
-            {
-                await _bus.InvokeAsync<bool>(new TakeFromStash(missing, "for the cube"), cancellationToken).ConfigureAwait(false);
-                _roles.Panels.ClosePanels();
-                var now = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
-                if (recipe.Inputs.GroupBy(i => i).Any(k => now.Count(i => i.Class == k.Key) < k.Count()))
-                {
+                case Combined.NotHad:
                     skipped.Add(recipe);
                     continue;
-                }
-            }
-
-            Log(_logger, $"The Horadric Cube: {string.Join(", ", recipe.Inputs)} into a {recipe.Output} ({owned.GetValueOrDefault(recipe.Main)} {recipe.Main} owned).");
-            try
-            {
-                await _cube.TransmuteAsync(recipe.Inputs, recipe.Output, makeRoom: false, cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
-            catch (NavigationStuckException stuck)
-            {
-                _roles.Proof.Failure($"Combining {recipe.Main}s in the cube failed: {stuck.Message}");
-                return;
+                case Combined.Failed:
+                    return;
             }
 
             made++;
@@ -183,6 +168,57 @@ public sealed partial class CubeUpgrades
         {
             _roles.Proof.Proof("runes and gems combined");
             Log(_logger, $"Combined runes and gems in the cube {made} times: the stash now has {FreeCells(_reader.ReadInventory())} cells free.");
+        }
+    }
+
+    // The runes a runeword worth making lacks, made of the others.
+    private async Task MakeLackingRunesAsync(CancellationToken cancellationToken)
+    {
+        if (Runewords?.CubeTarget(WorthCubing) is not { } target || target.Steps.Count > MaxTransmutes)
+            return;
+        Log(_logger, $"The cube makes the runes they lack for {target.Plan}: {string.Join(", then ", target.Steps.Select(s => $"3 {s.Main} into a {s.Output}"))}.");
+        foreach (var step in target.Steps)
+            if (await CombineAsync(step, _reader.ReadInventory().Items, cancellationToken).ConfigureAwait(false) != Combined.Made)
+                return;
+        _roles.Proof.Proof($"runes made for {target.Plan.Runeword.Name}");
+    }
+
+    private enum Combined
+    {
+        Made,
+        NotHad,
+        Failed,
+    }
+
+    // One upgrade: what is missing from the inventory taken from the stash, and all of it combined.
+    private async Task<Combined> CombineAsync(CubeUpgrade recipe, IReadOnlyList<Item> items, CancellationToken cancellationToken)
+    {
+        var missing = new List<Item>();
+        foreach (var kind in recipe.Inputs.GroupBy(i => i))
+        {
+            var carried = items.Count(i => i.Location == ItemLocation.Inventory && i.Class == kind.Key);
+            missing.AddRange(items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.StackedStash && i.Class == kind.Key).Take(Math.Max(0, kind.Count() - carried)));
+        }
+
+        if (missing.Count > 0)
+        {
+            await _bus.InvokeAsync<bool>(new TakeFromStash(missing, "for the cube"), cancellationToken).ConfigureAwait(false);
+            _roles.Panels.ClosePanels();
+            var now = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+            if (recipe.Inputs.GroupBy(i => i).Any(k => now.Count(i => i.Class == k.Key) < k.Count()))
+                return Combined.NotHad;
+        }
+
+        Log(_logger, $"The Horadric Cube: {string.Join(", ", recipe.Inputs)} into a {recipe.Output} ({items.Count(i => i.IsOwned && i.Class == recipe.Main)} {recipe.Main} owned).");
+        try
+        {
+            await _cube.TransmuteAsync(recipe.Inputs, recipe.Output, makeRoom: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return Combined.Made;
+        }
+        catch (NavigationStuckException stuck)
+        {
+            _roles.Proof.Failure($"Combining {recipe.Main}s in the cube failed: {stuck.Message}");
+            return Combined.Failed;
         }
     }
 

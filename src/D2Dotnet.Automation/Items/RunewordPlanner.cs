@@ -303,6 +303,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         var inventory = _reader.ReadInventory();
         var (owned, worn) = (OwnedRunes(inventory.Items), WornOf(inventory));
         _look = (now, owned, worn);
+        _gems = inventory.Items.Where(i => i.IsOwned && CubeRecipes.IsGem(i.Class)).GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
         return (owned, worn);
     }
 
@@ -486,7 +487,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         // (The same answer while nothing it weighs changed: the runes the character owns, what the character and they wear and hold, their
         // levels. Weighing every runeword in every base took 521 ms, every 5 minutes, at the choice of the next activity,
         // standing them still; run3820 21:53:30, 21 December 2026.)
-        var key = string.Join(",", owned.OrderBy(o => o.Key).Select(o => $"{o.Key}{o.Value}")) + $"|{difficulty}|{minGain}|{maxRuns}|{worn.Player.Level}|{level}|"
+        var key = string.Join(",", WithGems(owned).OrderBy(o => o.Key).Select(o => $"{o.Key}{o.Value}")) + $"|{difficulty}|{minGain}|{maxRuns}|{worn.Player.Level}|{level}|"
                   + string.Join(",", worn.Equipped.Concat(worn.Wears).Concat(worn.Hands).Select(i => i.Id.Value).Order());
         if (_target is { } known && known.Key == key)
             return known.Target;
@@ -500,20 +501,18 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     private CountessRunewordPlan? TargetFor(Difficulty difficulty, double minGain, double maxRuns, Dictionary<ItemId, int> owned, Worn worn, int level)
     {
         CountessRunewordPlan? best = null;
+        var kept = KeptRunes();
         foreach (var runeword in _data.Runewords.Where(r => r.Enabled && r.Runes.Count > 0))
         {
-            var missing = runeword.Runes.GroupBy(r => r).SelectMany(g => Enumerable.Repeat(g.Key, Math.Max(0, g.Count() - owned.GetValueOrDefault(g.Key)))).ToList();
+            // (Those the cube makes of the runes owned are not farmed: three Countess runs for a Thul with 39 Ort in the stash, three of
+            // which make one; run4158 09:34:23, 26 December 2026.)
+            var missing = ToFarm(runeword, owned, kept);
             if (missing.Count == 0)
                 continue;
             var runs = missing.Sum(r => CountessChance(r, difficulty) is var c and > 0 ? 1 / c : double.PositiveInfinity);
             if (runs > maxRuns)
                 continue;
-            var withThem = new Dictionary<ItemId, int>(owned);
-            foreach (var r in missing)
-                withThem[r] = withThem.GetValueOrDefault(r) + 1;
-            var plan = _data.Items.Where(i => i.Type.Length > 0 && i.MaxSockets >= runeword.Runes.Count && i.RequiredLevel <= level && !i.IsQuest)
-                .Select(i => Planned(i, runeword.Runes.Count))
-                .Where(b => Fits(runeword, b)).Select(b => BestFor(b, withThem, worn)).OfType<RunewordPlan>().Where(p => p.Runeword == runeword).MaxBy(p => p.Gain);
+            var plan = InBestKind(runeword, owned, worn, level);
             if (plan is null || plan.Gain < minGain || !plan.ForMercenary && WaitsReady(plan, worn, minGain))
                 continue;
             var target = new CountessRunewordPlan(plan, missing, runs);

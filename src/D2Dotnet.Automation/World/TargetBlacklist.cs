@@ -61,11 +61,14 @@ public sealed class TargetBlacklist
     /// <summary>True for one their shots go through where it is, hidden under the water or the ground (null: none is known of).</summary>
     public Func<UnitId, bool>? Hidden { get; init; }
 
+    /// <summary>True for one behind a door that is being opened to get at it (null: none is known of).</summary>
+    public Func<UnitId, bool>? ShutOff { get; init; }
+
     /// <summary>True for one that stands beside the character now (null: not known, and a time given up for want of a shot runs out).</summary>
     public Func<UnitId, bool>? Beside { get; init; }
 
-    /// <summary>True while the monster is given up on, away out of their reach, or hidden.</summary>
-    public bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && Now() < until && !(_noShot.Contains(id) && Beside?.Invoke(id) == true) || RanOff?.Invoke(id) == true || Hidden?.Invoke(id) == true;
+    /// <summary>True while the monster is given up on, away out of their reach, hidden, or behind a door being opened.</summary>
+    public bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && Now() < until && !(_noShot.Contains(id) && Beside?.Invoke(id) == true) || RanOff?.Invoke(id) == true || Hidden?.Invoke(id) == true || ShutOff?.Invoke(id) == true;
 
     /// <summary>True for a plain monster whose kind was given up on unhurt three times in their area.</summary>
     public bool Hopeless(MainPlayer player, Monster monster)

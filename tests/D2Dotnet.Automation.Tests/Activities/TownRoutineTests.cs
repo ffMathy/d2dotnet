@@ -290,7 +290,7 @@ public sealed class TownRoutineTests
             "TakeStashedUpgrades [stashed items that beat what the character wears]",
             "WearOldWeapon", "Repair [worn items lose durability: repairs before gold goes elsewhere]",
             "WearUpgrades [carried items that beat what the character wears]", "WearSetGroup", "GearMercenary [items that beat what the mercenary wears]",
-            "CubeUpgrades [surplus low runes: three into the next in the cube]",
+            "CubeUpgrades [runes a runeword lacks, made of the others; surplus low runes: three into the next in the cube]",
             "StoreTreasures [unique and set items of no use now: kept in the stash]", "FreeBeltForHealing [belt rows wanted for healing potions]",
             "Repair [worn items lose durability: repairs before gold goes elsewhere]",
             "HireMercenary [a mercenary wanted at their side: hired again if they are gone]", "TakeStashedUpgrades [stashed items for the mercenary just brought back]", "GearMercenary [items that beat what the mercenary wears]", "RefillBelt [the belt refilled with potions]",
