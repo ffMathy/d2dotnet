@@ -181,6 +181,30 @@ public sealed partial class FightEngineTests
         Assert.Equal(crowd ? ["attack 2"] : [], attack.Attacks);
     }
 
+    // (Four Maulers beside them, 3 s of steps and stuns and not a hammer thrown: run4138 02:35:01, 26 December 2026.)
+    [Theory]
+    [InlineData(3, 1, 1, 3)] // round them, none on the hammers' first turn
+    [InlineData(10, 1, 2, 3)] // walking up
+    [InlineData(10, 1, 1, 0)] // standing off
+    [InlineData(17, 1, 2, 0)] // too far off yet
+    public async Task A_pack_round_them_or_walking_up_is_met_with_hammers_before_any_step(int off, int apart, int mode, int thrown)
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var attack = new KeptAttack();
+        var tactic = new PressingAttacker(f.Monsters, attack, f.Clock) { Profiles = hammers };
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        f.World.Monsters.AddRange([.. Enumerable.Range(0, 3).Select(i => Foe((uint)(i + 1), new Point(x + off, y + 1 + i * apart)) with { Mode = (uint)mode })]);
+        var context = f.Context(f.World.Monsters[0]);
+        for (var i = 0; i < thrown; i++)
+            Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        // Then the step for one of them, as ever.
+        var after = attack.Attacks.Count;
+        await tactic.TryAsync(context);
+        Assert.Equal((thrown, thrown), (after, attack.Attacks.Count));
+    }
+
     // (Two walks, at them and then round them, and not a hammer thrown at a Diablo of 16 %: run3966 00:25:29, 24 December 2026.)
     [Fact]
     public async Task One_who_stands_just_so_is_not_walked_at_the_target_first_when_it_is_near()

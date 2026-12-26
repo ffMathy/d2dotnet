@@ -20,6 +20,12 @@ public sealed class PressingAttacker : IFightTactic
     // lost, driven out with none dead; run4132 01:37:43-49, 26 December 2026.)
     private const int CrowdAbout = 3;
 
+    // A pack is met with hammers from as far off as it walks while two are thrown; and so many are thrown with none of it on their first turn
+    // before a step is taken for one.
+    // (Four Maulers walked up to and walked round for 3 s, each blow of theirs a stun, and not a hammer thrown: 92 % to 38 %; run4138 02:35:01-04,
+    // 26 December 2026. A hammer flies on for 4.8 s, each turn wider than the last, missiles.txt, and the Maulers walk into it.)
+    private const int PackComesFrom = 14, ThrowsAhead = 3;
+
     private readonly MonsterQueries _monsters;
     private readonly IAttackStrategy _attack;
     private readonly TimeProvider _time;
@@ -78,6 +84,20 @@ public sealed class PressingAttacker : IFightTactic
             && (pack.Count >= PackOnTheWay || about.Count >= CrowdAbout))
         {
             await AttackAsync(session, player, pack[0], cancellationToken).ConfigureAwait(false);
+            return TacticResult.Handled;
+        }
+
+        // A pack about them or walking up, none of it on the hammers' first turn from here: thrown all the same, as they fly on in wider turns
+        // through those who come, where a step among them throws none.
+        if (hammers && session.ThrownAhead < ThrowsAhead && !HammerPositioning.Passes(player.Position, monster.Position, context.Grid)
+            && HammerPositioning.IsOpen(player.Position, context.Grid)
+            && _monsters.Enemies(player.Position, PackComesFrom)
+                .Where(m => (m.Mode is 2 or 15 || m.Position.DistanceTo(player.Position) <= HammerPositioning.HitRange)
+                    && !_monsters.IsImmune(player, m) && context.Grid.IsLineClear(player.Position, m.Position))
+                .OrderBy(m => m.Position.DistanceTo(player.Position)).ToList() is { Count: >= CrowdAbout } comers)
+        {
+            session.ThrownAhead++;
+            await AttackAsync(session, player, comers[0], cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }
 
