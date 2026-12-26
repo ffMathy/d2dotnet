@@ -296,14 +296,63 @@ public sealed partial class TownTripCheck
         var area = _player.Player().Area;
         if (area == Town || BossLevels.Contains(area) || _portals.ScrollsCarried() == 0 || BringBackMercenary?.Invoke() is not { } why)
             return false;
-        Log(_logger, $"{char.ToUpperInvariant(why[0])}{why[1..]}: to town for them, and back by the portal.");
-        using var spent = new Diagnostics.SpentTime(_clock.Time, "a trip to town for the mercenary");
-        if (!await _bus.InvokeAsync<bool>(new TakePortalHome($"{why}: for them"), cancellationToken).ConfigureAwait(false))
+        return await ErrandAsync(area, why, "the mercenary", "with their mercenary", cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The profile of the character who plays: how many columns of the belt hold healing potions. Null: no trip for potions on the way.</summary>
+    public Func<Characters.CharacterProfile>? Profile { get; init; }
+
+    /// <summary>The gold, carried and in the stash, under which no trip is made for healing potions: some five of them.</summary>
+    public const int GoldForPotions = 500;
+
+    /// <summary>The least time between two trips for healing potions: one that brought none is not made again at once.</summary>
+    public static readonly TimeSpan PotionTripEvery = TimeSpan.FromMinutes(3);
+
+    private DateTime _nextPotionTrip = DateTime.MinValue;
+
+    /// <summary>
+    /// Whether the healing and rejuvenation potions, in the belt and the bag, are fewer than half of what the profile's healing columns hold,
+    /// with the gold for more and no such trip made lately. Not while gold is farmed without potions.
+    /// </summary>
+    // (Aldren on through the Durance of Hate's second level with a potion or two left, 228,000 gold in the stash: the next pack of Undead Stygian
+    // Dolls took 62 % of their life in 2 s, nothing was left to drink, and the game was left with the level almost crossed; run4132 01:45:03,
+    // 26 December 2026.)
+    public bool WantsPotionTrip()
+    {
+        if (Profile is null || Now() < _nextPotionTrip || _field.NoPotions || _field.Farming || BossLevels.Contains(_player.Player().Area) || _portals.ScrollsCarried() == 0)
+            return false;
+        var inventory = _reader.ReadInventory();
+        return HealingCarried(inventory) < Profile().Belt.HealingColumns * inventory.Belt.Rows / 2 && inventory.Gold + inventory.StashGold.Sum() >= GoldForPotions;
+    }
+
+    /// <summary>The healing and rejuvenation potions in the belt and the bag.</summary>
+    internal static int HealingCarried(Inventory inventory) =>
+        inventory.Belt.Items.Concat(inventory.Items.Where(i => i.Location == ItemLocation.Inventory)).Count(i => i.IsHealingPotion || i.IsRejuvenationPotion);
+
+    /// <summary>
+    /// By town portal to town for healing potions (<see cref="WantsPotionTrip"/>), and back through the same portal. False when no trip was
+    /// made; the <see cref="NeedTownException"/> when the portal back did not take them.
+    /// </summary>
+    public async Task<bool> PotionTripAsync(CancellationToken cancellationToken = default)
+    {
+        var area = _player.Player().Area;
+        if (area == Town || !WantsPotionTrip())
+            return false;
+        _nextPotionTrip = Now() + PotionTripEvery;
+        return await ErrandAsync(area, $"{HealingCarried(_reader.ReadInventory())} healing potions left", "healing potions", "with their potions", cancellationToken).ConfigureAwait(false);
+    }
+
+    // To town by a portal, the short visit there, and back through the same portal.
+    private async Task<bool> ErrandAsync(AreaId area, string why, string what, string with, CancellationToken cancellationToken)
+    {
+        Log(_logger, $"{char.ToUpperInvariant(why[0])}{why[1..]}: to town for {what}, and back by the portal.");
+        using var spent = new Diagnostics.SpentTime(_clock.Time, $"a trip to town for {what}");
+        if (!await _bus.InvokeAsync<bool>(new TakePortalHome($"{why}: for {what}"), cancellationToken).ConfigureAwait(false))
             return false;
         await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Quick), cancellationToken).ConfigureAwait(false);
         if (!await _bus.InvokeAsync<bool>(new TakePortalBack(area) { Errand = true }, cancellationToken).ConfigureAwait(false))
             throw new NeedTownException($"{why}: seen to, but the portal back to {area} did not take them.");
-        Log(_logger, $"Back in {area} with their mercenary: picking up on.");
+        Log(_logger, $"Back in {area} {with}: picking up on.");
         return true;
     }
 

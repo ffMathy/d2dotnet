@@ -147,7 +147,7 @@ public sealed class WalkerTests
     {
         var (walker, movement, _, _, _) = Make();
         var (worth, trips) = (false, 0);
-        var errand = new MercenaryInterjection(() => worth, _ => Task.FromResult(++trips > 0), movement.Heart, movement.Queries(hurts: true), new FakeNavigation());
+        var errand = new TownErrandInterjection(() => worth, _ => Task.FromResult(++trips > 0), movement.Heart, movement.Queries(hurts: true), new FakeNavigation());
         var context = new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false);
         Assert.False(errand.Wants(context));
         worth = true;

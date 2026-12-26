@@ -545,7 +545,7 @@ public sealed partial class QuestServices
     public const int CastsForABoss = 25;
 
     /// <summary>The gold, carried and in the stash, under which no trip is made for healing potions: some five of them.</summary>
-    public const int GoldForPotions = 500;
+    public const int GoldForPotions = Automation.Town.TownTripCheck.GoldForPotions;
 
     /// <summary>The least time between two trips to town for mana before a boss: one that brought none is not made again at once.</summary>
     public static readonly TimeSpan ManaTripEvery = TimeSpan.FromMinutes(5);
@@ -617,8 +617,7 @@ public sealed partial class QuestServices
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(inventory);
         var least = profile.Belt.HealingColumns * inventory.Belt.Rows / 2 + (profile.Style.FightsFromAfar ? 0 : inventory.Belt.Rows);
-        return inventory.Belt.Items.Concat(inventory.Items.Where(i => i.Location == ItemLocation.Inventory))
-            .Count(i => i.IsHealingPotion || i.IsRejuvenationPotion) < least;
+        return Automation.Town.TownTripCheck.HealingCarried(inventory) < least;
     }
 
     /// <summary>The mana they have, with what the mana potions in the belt and the bag give them.</summary>

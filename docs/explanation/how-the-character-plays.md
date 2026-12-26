@@ -65,6 +65,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **A town the character passes through**, by a portal and a waypoint to the next quest, is a visit: healed, potions bought, the loot sold.
 - **A mercenary who dies on the way through a level** is fetched as soon as no monster is near, when the character has their price
   three times over beside what repairs and potions cost: to town by portal, brought back, and back through the same portal, once in ten minutes at most.
+- **Healing potions running out on the way through a level**, fewer in the belt and the bag than half of what the belt's healing columns hold:
+  with no monster near and 500 gold at hand, the character goes to town by portal for more and back through the same one, once in three minutes at most.
 - **Monsters none of their skills hurts**, standing in the way with the mercenary dead: the character goes to town and brings the
   mercenary back, once in ten minutes at most and when the gold is there, and leaves those monsters to them. Not in the Chaos Sanctuary for one who
   can hop: they are led off the seals there, the mercenary is not waited for to kill them, and is brought back only for a seal boss that nothing else hurts.

@@ -519,6 +519,36 @@ public sealed partial class InteractionTests
         f.Trips.RepairTripIfDue();
     }
 
+    // (On through the Durance of Hate with a potion or two and 228,000 gold: run4132 01:45:03, 26 December 2026.)
+    [Fact]
+    public async Task Hardly_any_healing_potion_left_sends_them_to_town_and_back_with_the_gold_for_more()
+    {
+        var f = new Fixture();
+        f.Portals.Back = f.Rules.PotionsOnly = true;
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
+        {
+            Profile = () => D2Dotnet.Automation.Characters.Profiles.Hammerdin,
+        };
+        Item belt = new() { Id = new UnitId(70), Class = ItemId.Belt, Location = ItemLocation.Equipped };
+        Inventory With(int potions, int gold) => new()
+        {
+            Items = [belt, .. Enumerable.Range(0, potions).Select(i => Carried(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, i, 0))],
+            Gold = gold,
+        };
+        var least = 2 * With(0, 0).Belt.Rows / 2;
+        f.Scene.Inventory = With(least, 5_000);
+        Assert.False(trips.WantsPotionTrip());
+        f.Scene.Inventory = With(least - 1, 100);
+        Assert.False(trips.WantsPotionTrip());
+        f.Scene.Inventory = With(least - 1, 5_000);
+        Assert.True(trips.WantsPotionTrip());
+        Assert.True(await trips.PotionTripAsync());
+        Assert.Contains(f.TripLines.Lines, l => l.Contains("with their potions", StringComparison.Ordinal));
+        Assert.False(trips.WantsPotionTrip()); // (not again at once)
+        f.Clock.Fake.Advance(TownTripCheck.PotionTripEvery);
+        Assert.True(trips.WantsPotionTrip());
+    }
+
     [Fact]
     public void Something_broken_sends_them_to_the_smith_once_per_item()
     {
@@ -1393,9 +1423,11 @@ public sealed partial class InteractionTests
 
         // ---- VisitTown (the selling visit) ----
 
+        public bool PotionsOnly { get; set; }
+
         public Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
         {
-            Assert.Same(TownVisitProfile.Selling, profile);
+            Assert.Same(PotionsOnly ? TownVisitProfile.Quick : TownVisitProfile.Selling, profile);
             Calls.Add("selling visit");
             OnSellingVisit?.Invoke();
             return Task.CompletedTask;

@@ -84,6 +84,7 @@ public static partial class AutomationServiceCollectionExtensions
             Wishes = sp.Get<IWishList>(),
             WayBackClosed = () => sp.Get<TownPortalService>().WayBackClosedHere(),
             BringBackMercenary = () => sp.Get<MercenaryService>().BringBackOnTheWay(),
+            Profile = () => sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(sp.Get<HeartbeatPlayer>().Player().Class),
         });
 
         // Town portals: home by one, one left standing for a boss, back through the one the character came home by.
