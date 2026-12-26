@@ -300,6 +300,36 @@ public sealed partial class InteractionTests
         Assert.Empty(f.Portals.Calls);
     }
 
+    // (A Voulge for the mercenary's Insight, left beside fifteen potions; run4183 18:10:32, 26 December 2026.)
+    [Theory]
+    [InlineData(ItemQuality.Unique, true)]
+    [InlineData(ItemQuality.Rare, false)]
+    public async Task A_large_find_that_does_not_come_again_takes_the_place_of_potions_too(ItemQuality quality, bool room)
+    {
+        var f = new Fixture();
+        // Eight potions strewn over the bag, no two of them beside one another, and the rest full.
+        (int X, int Y)[] at = [(0, 0), (2, 1), (4, 0), (6, 1), (8, 2), (1, 3), (3, 3), (9, 3)];
+        List<Item> bag = [.. Fill(at), .. at.Select(p => Carried(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, p.X, p.Y))];
+        f.Scene.Inventory = new Inventory { Items = bag };
+        var asked = 0;
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Of(command =>
+        {
+            if (command is not MakeRoom { SparePotionsOnly: true })
+                return;
+            asked++;
+            f.Scene.Inventory = new Inventory();
+        }), f.Clock, f.TripLines);
+        try
+        {
+            Assert.Equal(room, await trips.NoRoomForAsync(Ground(ItemId.Voulge, "pole", 2, 4, quality)));
+        }
+        catch (NeedTownException) when (!room)
+        {
+        }
+
+        Assert.Equal(room ? 1 : 0, asked);
+    }
+
     [Fact]
     public async Task Out_of_a_boss_s_level_only_a_unique_or_set_item_is_worth_a_selling_trip()
     {

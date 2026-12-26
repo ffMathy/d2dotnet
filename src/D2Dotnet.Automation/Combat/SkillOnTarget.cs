@@ -92,6 +92,9 @@ public sealed class SkillOnTarget
         SkillId.BoneSpear, SkillId.BoneSpirit, SkillId.FireArrow, SkillId.ExplodingArrow, SkillId.ColdArrow, SkillId.IceArrow, SkillId.MagicArrow, SkillId.MiasmaBolt,
     }.ToFrozenSet();
 
+    /// <summary>Whether <paramref name="skill"/> strikes with the weapon's own damage (a blow, an arrow), not as a spell.</summary>
+    internal bool StrikesWithTheWeapon(SkillId skill) => _cells.Value.TryGetValue(skill, out var cells) && cells.ByWeapon;
+
     /// <summary>What one full cast of <paramref name="skill"/> takes off <paramref name="monster"/> on average, in points; 0 when it cannot hurt it.</summary>
     public double DamageTo(MainPlayer player, SkillId skill, Monster monster)
     {

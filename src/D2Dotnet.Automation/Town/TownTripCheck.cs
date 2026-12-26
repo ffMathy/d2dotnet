@@ -125,6 +125,9 @@ public sealed partial class TownTripCheck
     // The finds the bag was laid out for.
     private readonly HashSet<UnitId> _laidOutFor = [];
 
+    // Such a find does not come again at a shop's: a runeword's base, a unique or a set item.
+    private bool ComesOnce(Item item) => item.Quality is ItemQuality.Unique or ItemQuality.Set || Selling?.IsBase(item) == true;
+
     // The finds potions were given up for, and the most cells of such a find: a rune, a gem, a ring, a charm of any size.
     private readonly HashSet<UnitId> _potionsGivenFor = [];
     private const int SmallFind = 3;
@@ -140,7 +143,7 @@ public sealed partial class TownTripCheck
             return true;
         var items = _reader.ReadInventory().Items;
         var worth = selling.WorthSelling(items.Where(i => i.Location == ItemLocation.Inventory), _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]);
-        if (item.Quality is ItemQuality.Unique or ItemQuality.Set || selling.IsBase(item) || Wishes?.For(item) is not null
+        if (ComesOnce(item) || Wishes?.For(item) is not null
                 ? worth > 0 || items.Any(i => i.Location == ItemLocation.Inventory && KeepPolicy.IsTreasure(i) && !selling.IsCharm(i))
                 : worth >= WorthATrip)
         {
@@ -208,7 +211,12 @@ public sealed partial class TownTripCheck
 
         // A small one in the place of potions every shop sells again: 225 gold each, for the half minute there and back. (Out of Radament's room for a
         // Sol Rune with sixteen potions in the bag, 46 s; run4125 00:23:56, 26 December 2026. Runes, gems and charms were 15 of the trips in the logs.)
-        if (!_walk.Retreating && WayBackClosed?.Invoke() != true && width * height <= SmallFind && carried.Exists(WantedGuard.IsSparePotion) && _potionsGivenFor.Add(item.Id))
+        // (And a base, a unique or a set item of any size, once the rest moved together leaves its room: plain Voulges and Bills for the mercenary's Insight were
+        // left lying six times beside fifteen potions; run4183 18:10:32, 26 December 2026.)
+        if (!_walk.Retreating && WayBackClosed?.Invoke() != true && carried.Exists(WantedGuard.IsSparePotion)
+            && (width * height <= SmallFind
+                || ComesOnce(item) && Items.Packing.ItemPacking.RoomInBag([.. carried.Where(i => !WantedGuard.IsSparePotion(i))], width, height) is not null)
+            && _potionsGivenFor.Add(item.Id))
         {
             await _bus.InvokeAsync(new Items.MakeRoom(width, height) { SparePotionsOnly = true }, cancellationToken).ConfigureAwait(false);
             if (InventoryRoom.FitsFind(_reader.ReadInventory().Items, item, valuable: true))
@@ -248,7 +256,7 @@ public sealed partial class TownTripCheck
     // were left lying after it).
     private async Task<bool> SellingTripAsync(string why, Item? find, CancellationToken cancellationToken)
     {
-        return await SellingTripCore(why, find, cancellationToken).ConfigureAwait(false);
+        return await Steps.WholeAsync(ct => SellingTripCore(why, find, ct), cancellationToken).ConfigureAwait(false);
     }
 
     // The trip (.claude/rules/flow-and-interrupts.md): home by a portal, the sale, room for the find, and back, each a
@@ -372,7 +380,10 @@ public sealed partial class TownTripCheck
     }
 
     // To town by a portal, the short visit there, and back through the same portal.
-    private async Task<bool> ErrandAsync(AreaId area, string why, string what, string with, CancellationToken cancellationToken)
+    private Task<bool> ErrandAsync(AreaId area, string why, string what, string with, CancellationToken cancellationToken) =>
+        Steps.WholeAsync(ct => ErrandCore(area, why, what, with, ct), cancellationToken);
+
+    private async Task<bool> ErrandCore(AreaId area, string why, string what, string with, CancellationToken cancellationToken)
     {
         Log(_logger, $"{char.ToUpperInvariant(why[0])}{why[1..]}: to town for {what}, and back by the portal.");
         using var spent = new Diagnostics.SpentTime(_clock.Time, $"a trip to town for {what}");

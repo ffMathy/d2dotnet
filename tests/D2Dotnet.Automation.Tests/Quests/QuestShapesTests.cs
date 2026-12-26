@@ -597,6 +597,23 @@ public sealed class QuestShapesTests
         }
     }
 
+    // (Ysmira's Blizzard and the Gargantuan Beasts of Hell's Den of Evil; run4188, 26 December 2026.)
+    [Fact]
+    public void A_level_to_be_emptied_is_put_off_while_it_holds_what_the_character_cannot_kill_and_a_boss_is_not()
+    {
+        var (bot, services, _) = World();
+        var context = new ActivityContext(new ActivityReporter());
+        var den = new D2Dotnet.Automation.Quests.Act1.DenOfEvil(services);
+        Assert.True(den.Readiness(context).IsReady);
+
+        bot.Beyond[AreaId.DenOfEvil] = [MonsterId.GargantuanBeast];
+        bot.Beyond[AreaId.BurialGrounds] = [MonsterId.GargantuanBeast];
+        var readiness = den.Readiness(context);
+        Assert.Equal(ReadinessKind.PutOff, readiness.Kind);
+        Assert.Contains("GargantuanBeast", readiness.Reason, StringComparison.Ordinal);
+        Assert.True(new D2Dotnet.Automation.Quests.Act1.SistersBurialGrounds(services).Readiness(context).IsReady);
+    }
+
     [Fact]
     public async Task QuestActivity_keeps_its_items_then_runs_its_steps_with_the_old_defaults()
     {

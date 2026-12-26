@@ -216,20 +216,21 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
     private async Task MakingRoom(int width, int height, bool dropKept, bool keepPotions, bool sparePotionsOnly,
         CancellationToken cancellationToken)
     {
-        if (LaidOutFits(_reader.ReadInventory().Items, width, height))
+        for (var dropped = 0; dropped <= 8; dropped++)
         {
-            await Steps.MarkAsync("moving things together in the bag", cancellationToken).ConfigureAwait(false);
-            await Mover!.Value.RoomInBagAsync(_ui, width, height, cancellationToken).ConfigureAwait(false);
-            await _panel.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
+            // (Looked at again after each drop: potions given up here and there leave a room in pieces.)
+            if (LaidOutFits(_reader.ReadInventory().Items, width, height))
+            {
+                await Steps.MarkAsync("moving things together in the bag", cancellationToken).ConfigureAwait(false);
+                await Mover!.Value.RoomInBagAsync(_ui, width, height, cancellationToken).ConfigureAwait(false);
+                await _panel.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
 
-        for (var dropped = 0; dropped < 8; dropped++)
-        {
             var inventory = _reader.ReadInventory();
             if (InventoryRoom.Fits(inventory.Items, width, height))
                 return;
             var drop = GivenUp(width, height, dropKept, keepPotions, sparePotionsOnly);
-            if (drop is null || !_guard.MayDrop(drop, dropKept))
+            if (dropped == 8 || drop is null || !_guard.MayDrop(drop, dropKept))
                 return;
             await Steps.MarkAsync($"dropping the {WantedGuard.NameOf(drop)}", cancellationToken).ConfigureAwait(false);
             await _panel.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -305,6 +306,9 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
             cheapestCost = total;
         }
 
+        // (Potions lie where they were picked up: no place is of them alone, and yet the rest moved together leaves it.)
+        if (cheapest is null && sparePotionsOnly && LaidOutFits([.. carried.Where(i => !WantedGuard.IsSparePotion(i))], width, height))
+            return carried.Where(WantedGuard.IsSparePotion).MinBy(i => i.Class);
         return cheapest?.OrderBy(Cost).FirstOrDefault();
     }
 

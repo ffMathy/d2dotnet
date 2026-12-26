@@ -20,10 +20,13 @@ public enum ReadinessKind
 
     /// <summary>It cannot run in this game (a way that is shut): it is passed over, never counted as done.</summary>
     Blocked,
+
+    /// <summary>It can run, but badly as the character is now (monsters they cannot hurt): everything else comes first, and it runs once nothing else is left.</summary>
+    PutOff,
 }
 
 /// <summary>Whether an activity can run now, and why not, in plain words.</summary>
-/// <param name="Kind">Ready, not yet, or blocked.</param>
+/// <param name="Kind">Ready, not yet, blocked, or put off.</param>
 /// <param name="Reason">Why not, as a player would say it (empty when ready).</param>
 public readonly record struct Readiness(ReadinessKind Kind, string Reason)
 {
@@ -36,7 +39,10 @@ public readonly record struct Readiness(ReadinessKind Kind, string Reason)
     /// <summary>Blocked in this game, for <paramref name="reason"/>.</summary>
     public static Readiness Blocked(string reason) => new(ReadinessKind.Blocked, reason);
 
-    /// <summary>True when it can run.</summary>
+    /// <summary>Put off behind everything else, for <paramref name="reason"/>.</summary>
+    public static Readiness PutOff(string reason) => new(ReadinessKind.PutOff, reason);
+
+    /// <summary>True when it can run and nothing speaks against it.</summary>
     public bool IsReady => Kind == ReadinessKind.Ready;
 }
 

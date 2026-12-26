@@ -45,6 +45,16 @@ public class ClearAreaQuest : QuestActivity
     /// <inheritdoc/>
     public override IReadOnlyList<MonsterId> RewardGivers => [_giver];
 
+    // (Hell's Den of Evil holds Gargantuan Beasts and zombies in every game, both immune to cold: Ysmira's Blizzard did nothing, their mercenary
+    // died twice at them for 60,000 gold, and three tries ended with a third of the den alive; run4188 21:57-22:04, 26 December 2026. The guides
+    // skip what a build cannot hurt. Nothing waits for the den, and the levels and gear of the quests after it are what it takes.)
+    /// <summary>Put off while a level to be emptied holds, in every game, monsters the character cannot kill as they are now; a boss is gone to whoever stands round it.</summary>
+    /// <param name="context">The run's.</param>
+    public override Readiness Readiness(ActivityContext context) =>
+        _boss is null && _superUnique is null && Services.Acts.CannotKillIn(_area) is { Count: > 0 } kinds
+            ? Activities.Readiness.PutOff($"the character cannot kill the {string.Join(" and the ", kinds)} there yet")
+            : base.Readiness(context);
+
     // The goal is met once the quest log has moved on to the reward (or the quest is done): QuestActivity's IsDone.
     // (The rule moved to D2Dotnet.Game.QuestStatusExtensions.IsGoalMet, stage 11.)
     private bool Done() => Services.QuestState(_quest).IsGoalMet();

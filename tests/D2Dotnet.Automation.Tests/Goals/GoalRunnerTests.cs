@@ -16,6 +16,27 @@ namespace D2Dotnet.Automation.Tests.Goals;
 /// </summary>
 public sealed class GoalRunnerTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void What_is_put_off_comes_after_everything_else_and_not_never(bool funds)
+    {
+        var log = new List<string>();
+        var den = new FakeActivity("Den of Evil", log) { Ready = D2Dotnet.Automation.Activities.Readiness.PutOff("the beasts are immune to cold") };
+        var blocked = new FakeActivity("A way that is shut", log) { Ready = D2Dotnet.Automation.Activities.Readiness.Blocked("shut") };
+        var graves = new FakeActivity("Sisters' Burial Grounds", log);
+        var context = new ActivityContext(new ActivityReporter());
+        var selector = new PriorityActivitySelector(funds ? new D2Dotnet.Automation.Farming.FundsRequests() : null);
+
+        Assert.Same(graves, selector.Next([den, blocked, graves], context)?.Activity);
+        graves.Done = true;
+        var last = selector.Next([den, blocked, graves], context);
+        Assert.Same(den, last?.Activity);
+        Assert.Contains("immune to cold", last!.Reason, StringComparison.Ordinal);
+        den.Done = true;
+        Assert.Null(selector.Next([den, blocked, graves], context));
+    }
+
     private class FakeActivity(string title, List<string> log) : IActivity
     {
         public string Title => title;

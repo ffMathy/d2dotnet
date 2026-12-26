@@ -47,7 +47,9 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   through it before any farming or errand that would leave the game. The Hell Gate to Act 4 is the same: open only in the game Mephisto died in,
   it is taken before anything that leaves that game. What the
   monsters of a quest's place are foreseen to do to them is said in the log and never holds it back: only their real tries do.
-- **A level to clear of every monster** (the Den of Evil): with every room looked at, the character goes back to each monster seen
+- **A level to clear of every monster** (the Den of Evil) is put off behind every other quest while it holds, in every game, monsters the
+  character cannot hurt (Hell's den, full of what is immune to cold, for a Sorceress of Blizzard): it is gone to once a skill, a level
+  or a better weapon can kill them, or when nothing else is left. With every room looked at, the character goes back to each monster seen
   alive and not seen dead, those in plain sight that could not be reached before too, twice at most for each.
 - **Short of gold for a town visit** (their repairs and a belt of potions), the character also picks up plain and magic
   weapons and armour that sell for the price of a potion, the plain ones as long as the bag keeps its free block, and sells

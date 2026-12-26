@@ -145,6 +145,12 @@ public sealed class ActQuestRoles
     /// <summary>Whether their fights killed the super unique of a row in this game (<see cref="World.TargetBlacklist.WasKilled(int)"/>).</summary>
     public Func<int, bool> SuperUniqueKilled { get; init; } = static _ => false;
 
+    /// <summary>
+    /// The kinds of monsters every game places in an area that the character cannot kill as they are now
+    /// (<see cref="IThreatAssessment.CannotKillIn"/>): a level to be emptied is put off meanwhile.
+    /// </summary>
+    public Func<AreaId, IReadOnlyList<MonsterId>> CannotKillIn { get; init; } = static _ => [];
+
     /// <summary>What the character cannot hurt left to their mercenary (null: nothing is).</summary>
     public Combat.MercenaryBossFight? ByMercenary { get; init; }
 

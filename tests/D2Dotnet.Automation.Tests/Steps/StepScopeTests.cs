@@ -55,6 +55,34 @@ public sealed class StepScopeTests
         Assert.False(after);
     }
 
+    // (The walk of a gold hunt, whose end came with the sale of a trip to town for a Lance; run4188 22:09:12, 26 December 2026.)
+    [Fact]
+    public async Task What_is_run_whole_goes_to_its_end_and_the_run_round_it_ends_after_it()
+    {
+        var scope = new StepScope();
+        var other = new StepScope();
+        var enough = false;
+        var steps = new List<string>();
+        var run = await scope.RunAsync(async ct =>
+        {
+            await scope.MarkAsync("walking", ct);
+            steps.Add(await other.WholeAsync(async trip =>
+            {
+                await other.MarkAsync("selling", trip);
+                enough = true;
+                await scope.RunAsync(async deeper => await scope.MarkAsync("back through the portal", deeper), cancellationToken: trip);
+                // One of its own inside it still ends itself.
+                var own = await scope.RunAsync(async deeper => await scope.MarkAsync("a pick-up", deeper), () => "a danger near", trip);
+                return own.BrokenOff ? "back" : "lost";
+            }, ct));
+            await scope.MarkAsync("walking on", ct);
+            steps.Add("walked on");
+        }, () => enough ? "the gold is there" : null);
+
+        Assert.Equal(["back"], steps);
+        Assert.Equal("the gold is there", run.Why);
+    }
+
     [Fact]
     public async Task A_scope_of_its_own_inside_a_run_marks_in_that_run()
     {

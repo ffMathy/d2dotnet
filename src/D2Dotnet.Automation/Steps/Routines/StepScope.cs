@@ -138,12 +138,27 @@ public sealed class StepScope(IActivityReporter? reporter = null)
         return RunCoreAsync(body, breakOff, cancellationToken);
     }
 
-    private async Task<StepRun<T>> RunCoreAsync<T>(Func<CancellationToken, Task<T>> body, Func<string?>? breakOff, CancellationToken cancellationToken)
+    /// <summary>
+    /// Runs <paramref name="body"/> as one piece: the runs it is inside are not asked at its checkpoints whether to break off, but at the first one
+    /// after it. For what must not end half way: a trip to town for a find that lies where the character left, and back.
+    /// </summary>
+    /// <typeparam name="T">What the body gives.</typeparam>
+    /// <param name="body">The steps.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    // (A walk of a gold hunt ends once the gold is there: the sale in town that made room for a Lance with five sockets, the base of the mercenary's
+    // Obedience, brought that gold, the trip ended at Charsi's, and the Lance stayed in the Jail; run4188 22:08:55-22:09:27, 26 December 2026.)
+    public async Task<T> WholeAsync<T>(Func<CancellationToken, Task<T>> body, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        return (await RunCoreAsync(body, null, cancellationToken, whole: true).ConfigureAwait(false)).Value!;
+    }
+
+    private async Task<StepRun<T>> RunCoreAsync<T>(Func<CancellationToken, Task<T>> body, Func<string?>? breakOff, CancellationToken cancellationToken, bool whole = false)
     {
         var parent = Current.Value;
         if (parent is not null && !ReferenceEquals(parent.Owner, this))
-            return await parent.Owner.RunCoreAsync(body, breakOff, cancellationToken).ConfigureAwait(false);
-        var frame = new Frame(parent, breakOff, this);
+            return await parent.Owner.RunCoreAsync(body, breakOff, cancellationToken, whole).ConfigureAwait(false);
+        var frame = new Frame(parent, breakOff, this, whole);
         // (The step shown before the run, put back after it.)
         var before = _reporter?.Step;
         Current.Value = frame;
@@ -205,7 +220,7 @@ public sealed class StepScope(IActivityReporter? reporter = null)
         }
 
         // Every run it is inside is asked, the outermost first: the one that must stop takes the steps under it with it.
-        foreach (var run in frame.Chain())
+        foreach (var run in frame.Asked())
         {
             if (run.BreakOff?.Invoke() is { } why)
                 throw new StepBrokenOffException(why, run);
@@ -268,7 +283,7 @@ public sealed class StepScope(IActivityReporter? reporter = null)
     }
 
     // One run: its break-off and its open tasks; a run inside another keeps its parent.
-    private sealed class Frame(Frame? parent, Func<string?>? breakOff, StepScope owner)
+    private sealed class Frame(Frame? parent, Func<string?>? breakOff, StepScope owner, bool whole)
     {
         // The scope whose panel the run's checkpoints use (the outermost run's).
         public StepScope Owner { get; } = owner;
@@ -283,6 +298,9 @@ public sealed class StepScope(IActivityReporter? reporter = null)
 
         // Outermost first.
         public IEnumerable<Frame> Chain() => Parent is null ? [this] : Parent.Chain().Append(this);
+
+        // Those asked at a checkpoint: out to the innermost piece that is run whole.
+        public IEnumerable<Frame> Asked() => Parent is null || whole ? [this] : Parent.Asked().Append(this);
 
         public IReadOnlyList<string> AllTasks() => Chain().SelectMany(f => f.Tasks.Select(t => t.Task)).ToList();
 

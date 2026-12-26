@@ -127,4 +127,13 @@ public interface IThreatAssessment
     /// <param name="character">Them, as the character is or would be there (a full life asks whether the character could ever stand it).</param>
     /// <param name="area">Where the character means to go.</param>
     AreaThreat AssessArea(MainPlayer character, AreaId area);
+
+    /// <summary>
+    /// The kinds of monsters that stand in <paramref name="area"/> in every game (no more kinds than a game draws for it) and that the
+    /// character cannot kill as they are now, by no attack of theirs: immune to it, or as good as. Empty when the character can empty the area,
+    /// or another game may bring others.
+    /// </summary>
+    /// <param name="character">Them, as just read.</param>
+    /// <param name="area">The area to be emptied.</param>
+    IReadOnlyList<MonsterId> CannotKillIn(MainPlayer character, AreaId area) => [];
 }

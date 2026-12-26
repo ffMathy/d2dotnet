@@ -46,6 +46,9 @@ public sealed record ThreatOptions
     /// <summary>A swing or a cast, in seconds (13 to 16 frames of 25).</summary>
     public double AttackSeconds { get; init; } = 0.6;
 
+    /// <summary>How long the best attack may take for one ordinary monster of an area, in seconds, before the character is said not to be able to kill it.</summary>
+    public double OneIsBeyond { get; init; } = 30;
+
     /// <summary>
     /// The share of the shots of one who fights from afar that hit: they run on while it flies. (180 of 260 in the logs of 14
     /// December 2026. A swing's chance is in its damage already.)
@@ -282,6 +285,31 @@ public sealed partial class ThreatAssessment : IThreatAssessment
         return new AreaThreat(packs ?? ThreatReport.None, encounter ?? ThreatReport.None);
     }
 
+    /// <inheritdoc/>
+    public IReadOnlyList<MonsterId> CannotKillIn(MainPlayer character, AreaId area)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var difficulty = _acts.KnownAct?.Difficulty ?? Difficulty.Normal;
+        var there = character with { Area = area };
+        return
+        [
+            .. _strength.AlwaysIn(area, difficulty).Where(kind =>
+                _strength.Of(kind, difficulty, _data.Levels.Find(area)?.MonsterLevelIn(difficulty) ?? 0, MonsterType.Normal) is { } powers
+                && !CanKill(there, Group(there, kind, 1, MonsterType.Normal, 0)[0], powers.Life)),
+        ];
+    }
+
+    // One of them, alone: by some attack within the time, and a spell on no more than all their mana (what strikes with the weapon takes its mana
+    // back as it hits). (A first point in Meteor hurts a Gargantuan Beast of 7,300 life for some 100 a cast: a den of them would take hours.)
+    private bool CanKill(MainPlayer character, Monster monster, double life)
+    {
+        bool InTime(double damage) => life / damage * _options.AttackSeconds <= _options.OneIsBeyond;
+        bool OnOnePool(SkillId skill, double damage) => _onTarget.StrikesWithTheWeapon(skill) || _data.Skills.Find(skill) is not { } info
+            || life / damage * info.ManaCost(SkillLevels.Total(_data, character, skill)) <= (character.GetStat(StatId.MaxMana) ?? 0);
+        return _profiles.For(character).Skills.Attacks.Any(s => _onTarget.DamageTo(character, s, monster) is > 0 and var damage && InTime(damage) && OnOnePool(s, damage))
+            || InTime(SwingOn(character, monster));
+    }
+
     // So many as stand close in an area (AreaPack), of packs of the kind with its followers.
     private Monster[] PackOf(MainPlayer character, MonsterId kind)
     {
@@ -376,10 +404,14 @@ public sealed partial class ThreatAssessment : IThreatAssessment
             if (_onTarget.DamageTo(character, attack, monster) is var damage && damage > best.Damage)
                 best = (attack, damage);
 
-        var swing = ((character.GetStat(StatId.MinDamage) ?? 1) + (character.GetStat(StatId.MaxDamage) ?? 2)) / 2.0 * (1 + (character.GetStat(StatId.Strength) ?? 0) / 100.0)
-            * (1 - Math.Clamp(_monsters.Resistance(monster, StatId.DamageReduced), 0, 100) / 100.0);
-        return Math.Max(1, swing) > best.Damage ? (null, Math.Max(1, swing)) : best;
+        var swing = SwingOn(character, monster);
+        return swing > best.Damage ? (null, swing) : best;
     }
+
+    // What the weapon's plain swing takes off it, one point at the least.
+    private double SwingOn(MainPlayer character, Monster monster) =>
+        Math.Max(1, ((character.GetStat(StatId.MinDamage) ?? 1) + (character.GetStat(StatId.MaxDamage) ?? 2)) / 2.0 * (1 + (character.GetStat(StatId.Strength) ?? 0) / 100.0)
+            * (1 - Math.Clamp(_monsters.Resistance(monster, StatId.DamageReduced), 0, 100) / 100.0));
 
     /// <summary>How long the character needs to kill the monster with their best attack, in seconds.</summary>
     private double KillSeconds(MainPlayer character, Monster monster, MonsterMight powers)

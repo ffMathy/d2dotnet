@@ -41,7 +41,8 @@ public sealed record ActivityChoice(IActivity Activity, string Reason);
 /// <summary>Picks the next activity, with a reason.</summary>
 /// <remarks>
 /// Default <see cref="PriorityActivitySelector"/>: an <see cref="D2Dotnet.Automation.Farming.IFundsActivity"/>
-/// while gold is asked for, else the first candidate that is not done and is ready. Register one of your own before
+/// while gold is asked for, else the first candidate that is not done and is ready,
+/// else the first that was put off (<see cref="ReadinessKind.PutOff"/>). Register one of your own before
 /// <c>AddD2Automation</c>, and every consumer takes it.
 /// </remarks>
 /// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IActivitySelector"/></example>
@@ -53,7 +54,7 @@ public interface IActivitySelector
 
 /// <summary>
 /// The default selector: the first candidate that is not done and is ready, in the goal's order (the SampleBot's
-/// QuestRunner.Next).
+/// QuestRunner.Next); with none left, the first that was put off.
 /// </summary>
 public sealed class PriorityActivitySelector : IActivitySelector
 {
@@ -67,13 +68,14 @@ public sealed class PriorityActivitySelector : IActivitySelector
     {
         ArgumentNullException.ThrowIfNull(candidates);
         _checks.Clear();
+        _putOff = null;
         if (_funds is null)
         {
             // Twice over: a later quest's check can ask for an earlier one (the Leaf staff asks for gold farming, listed
             // first); the first pass makes the request, the second sees it (once, a restart went to Izual with 38,000
             // gold, not to 50,000).
             _ = candidates.FirstOrDefault(a => Due(a, context));
-            return Choice(candidates.FirstOrDefault(a => Due(a, context)));
+            return Choice(candidates.FirstOrDefault(a => Due(a, context))) ?? PutOffUntilNow();
         }
 
         var first = candidates.FirstOrDefault(a => Due(a, context));
@@ -81,8 +83,14 @@ public sealed class PriorityActivitySelector : IActivitySelector
         if (first is not IFundsActivity && _funds.Open is not null
             && candidates.OfType<IFundsActivity>().FirstOrDefault(a => Due(a, context)) is { } farming)
             return Choice(farming);
-        return Choice(first);
+        return Choice(first) ?? PutOffUntilNow();
     }
+
+    private ActivityChoice? PutOffUntilNow() =>
+        _putOff is { } last ? new ActivityChoice(last.Activity, $"everything else is done; put off until now: {last.Activity.Title} ({last.Reason})") : null;
+
+    // The first of the last choice that can run but was put off behind the others.
+    private (IActivity Activity, string Reason)? _putOff;
 
     private static ActivityChoice? Choice(IActivity? next) =>
         next is not null ? new ActivityChoice(next, $"the next quest not done: {next.Title}") : null;
@@ -92,7 +100,10 @@ public sealed class PriorityActivitySelector : IActivitySelector
     private bool Due(IActivity activity, ActivityContext context)
     {
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        var due = !activity.IsDone(context) && activity.Readiness(context).IsReady;
+        var readiness = activity.IsDone(context) ? (Readiness?)null : activity.Readiness(context);
+        if (readiness is { Kind: ReadinessKind.PutOff } later)
+            _putOff ??= (activity, later.Reason);
+        var due = readiness is { IsReady: true };
         _checks.Add((activity.Title, (long)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds));
         return due;
     }

@@ -164,6 +164,15 @@ public sealed class MonsterStrength
     public ImmutableArray<MonsterId> MonstersOf(AreaId area, Difficulty difficulty) => _tables.Value.KindsIn(area, difficulty);
 
     /// <summary>
+    /// The kinds that stand in the area in every game: all of <see cref="MonstersOf"/> where the area has no more of them than a game draws
+    /// (levels.txt: <c>NumMon</c>), as Hell's Den of Evil has three of three; none where a game chooses.
+    /// </summary>
+    /// <param name="area">The area.</param>
+    /// <param name="difficulty">The difficulty.</param>
+    public ImmutableArray<MonsterId> AlwaysIn(AreaId area, Difficulty difficulty) =>
+        _tables.Value.KindsIn(area, difficulty) is var kinds && kinds.Length <= _tables.Value.DrawnIn(area) ? kinds : [];
+
+    /// <summary>
     /// A pack of a kind as the game places it (monstats.txt): so many of the kind together (<c>MaxGrp</c>), and those that
     /// follow them (<c>minion1</c>, <c>PartyMax</c>: an Unraveler stands alone among their skeletons).
     /// </summary>
@@ -229,6 +238,8 @@ public sealed class MonsterStrength
             for (var row = 0; row < _missiles.RowCount; row++)
                 _missileRows.TryAdd(_missiles.GetString(row, "Missile"), row);
         }
+
+        public int DrawnIn(AreaId area) => _areas.FindRow("Id", (int)area) is { } row ? _areas.GetInt32(row, "NumMon") : 0;
 
         public ImmutableArray<MonsterId> KindsIn(AreaId area, Difficulty difficulty)
         {

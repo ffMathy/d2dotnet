@@ -31,6 +31,29 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         Assert.Equal(ThreatGrade.Deadly, weak.Grade);
     }
 
+    // (Ysmira at the Den of Evil in Hell, run4188, 26 December 2026.)
+    [GoldenFact]
+    public void Hells_den_is_beyond_a_blizzard_alone_and_not_beyond_fire_or_blows()
+    {
+        var cold = Sorceress65(AreaId.DenOfEvil) with { Skills = Skills((SkillId.Blizzard, 20), (SkillId.GlacialSpike, 20), (SkillId.IceBlast, 1), (SkillId.ColdMastery, 5)) };
+        var kinds = Threat(Difficulty.Hell).CannotKillIn(cold, AreaId.DenOfEvil);
+        output.WriteLine(string.Join(", ", kinds));
+        Assert.Equal(2, kinds.Count);
+        Assert.Empty(Threat(Difficulty.Nightmare).CannotKillIn(cold, AreaId.DenOfEvil));
+        // (With a two-handed sword of the quality Hell asks for; with one of 60 to 140 the beasts, half immune to blows, are beyond them too.)
+        var blows = Barbarian65(AreaId.DenOfEvil);
+        Assert.Empty(Threat(Difficulty.Hell).CannotKillIn(blows with { Stats = Stats([.. blows.Stats.Where(s => s.Id is not (StatId.MinDamage or StatId.MaxDamage)).Select(s => (s.Id, s.Value)), (StatId.MinDamage, 150), (StatId.MaxDamage, 350), (StatId.AttackRating, 3000)]) }, AreaId.DenOfEvil));
+        // (The Cold Plains draw three kinds of its four: another game may bring others.)
+        Assert.Empty(Threat(Difficulty.Hell).CannotKillIn(cold, AreaId.ColdPlains));
+        // Fire hurts those two, and not the Fallen, who are nothing to the ice.
+        var fire = Threat(Difficulty.Hell).CannotKillIn(Sorceress65(AreaId.DenOfEvil), AreaId.DenOfEvil);
+        Assert.Empty(fire.Intersect(kinds));
+        MainPlayer WithMeteor(int points) => cold with { Skills = Skills((SkillId.Blizzard, 20), (SkillId.GlacialSpike, 20), (SkillId.FireBolt, 1), (SkillId.FireBall, 1), (SkillId.Meteor, (ushort)points), (SkillId.FireMastery, 1)) };
+        for (var points = 1; points <= 20; points++)
+            output.WriteLine($"Meteor {points}: {string.Join(", ", Threat(Difficulty.Hell).CannotKillIn(WithMeteor(points), AreaId.DenOfEvil))}");
+        Assert.Equal(2, Threat(Difficulty.Hell).CannotKillIn(WithMeteor(1), AreaId.DenOfEvil).Count);
+    }
+
     [GoldenFact]
     public void In_normal_the_countess_tower_is_a_danger_at_12_and_nothing_at_65()
     {
