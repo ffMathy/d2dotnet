@@ -25,3 +25,4 @@ D2Dotnet.Data.SkillTrait.IsCast.get -> bool
 D2Dotnet.Data.SkillTrait.IsCast.init -> void
 static D2Dotnet.Data.CubeRecipes.StepsTo(System.Collections.Generic.IEnumerable<D2Dotnet.ItemId>! runes, System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.ItemId, int>! owned, System.Func<D2Dotnet.ItemId, int>? kept = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Data.CubeUpgrade!>?
 D2Dotnet.Data.MonsterStrength.AlwaysIn(D2Dotnet.AreaId area, D2Dotnet.Difficulty difficulty) -> System.Collections.Immutable.ImmutableArray<D2Dotnet.MonsterId>
+D2Dotnet.Maps.MapGrid.Reaches(D2Dotnet.Point from, D2Dotnet.Point to, double within, float maxLength) -> bool

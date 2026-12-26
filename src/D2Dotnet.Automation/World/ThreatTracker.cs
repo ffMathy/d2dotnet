@@ -97,7 +97,7 @@ public sealed class ThreatTracker
         // (A clear line only as far as a cast flies: a World Killer 28 off across the lava had one, and the way nearer to it led round for
         // more than 4 s; the character walked at it and back three times, and was sent to town for walking to and fro, River of Flame,
         // run3877 22:04:37 to 22:08:36, 22 December 2026.)
-        return from.DistanceTo(to) <= Combat.RangedPositioning.CastRange && grid.IsLineClear(from, to, missileHalfWidth) || grid.FindPathTo(from, p => p.DistanceTo(to) <= 2, maxLength: 2 * FightRange) is not null;
+        return from.DistanceTo(to) <= Combat.RangedPositioning.CastRange && grid.IsLineClear(from, to, missileHalfWidth) || grid.Reaches(from, to, within: 2, maxLength: 2 * FightRange);
     }
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;

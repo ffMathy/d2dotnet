@@ -128,8 +128,10 @@ public sealed partial class MapGrid
 
     private void Forget(Point world)
     {
-        if (Inside(world))
-            _walkable[IndexOf(world)] = Unknown;
+        if (!Inside(world))
+            return;
+        _walkable[IndexOf(world)] = Unknown;
+        _changes++;
     }
 
     /// <summary>
@@ -168,7 +170,11 @@ public sealed partial class MapGrid
                 var flags = cells[(y - bounds.Y) * bounds.Width + (x - bounds.X)];
                 var index = IndexOf(world);
                 if (_live[index] != flags)
-                    (_live[index], _walkable[index]) = (flags, Unknown);
+                {
+                    _live[index] = flags;
+                    Forget(world);
+                }
+
                 if (LevelAt(world) is not { } level)
                     continue;
                 var live = (flags & CollisionMap.BlockWalking) == 0;

@@ -312,6 +312,33 @@ public sealed class MapGridTests
         Assert.Throws<ArgumentException>(() => new MapGrid());
         Assert.Throws<ArgumentException>(() => new MapGrid(new MapLevel { Id = AreaId.BloodMoor }));
     }
+
+    [Fact]
+    public void Reaches_AnswersAsThePathSearchDoes_AlsoAfterTheGridChanged()
+    {
+        var random = new Random(7);
+        string Row() => new([.. Enumerable.Range(0, 80).Select(_ => random.Next(100) < 20 ? '#' : '.')]);
+        var grid = new MapGrid(Level(AreaId.BloodMoor, 0, 0, [.. Enumerable.Range(0, 80).Select(_ => Row())]));
+        Point Any() => new(random.Next(80), random.Next(80));
+        var (reached, not) = (0, 0);
+        for (var round = 0; round < 60; round++)
+        {
+            var from = Any();
+            for (var i = 0; i < 10; i++)
+            {
+                var to = Any();
+                if (i % 3 == 1)
+                    grid.Block(new Point(from.X + random.Next(-6, 7), from.Y + random.Next(-6, 7)), radius: 1);
+                else if (i % 3 == 2)
+                    grid.Overlay(new Rect(Math.Clamp(from.X, 1, 76), Math.Clamp(from.Y, 1, 76), 3, 1), [0, CollisionMap.BlockPlayer, 0]);
+                var found = grid.FindPathTo(from, p => p.DistanceTo(to) <= 2, maxLength: 36) is not null;
+                Assert.Equal(found, grid.Reaches(from, to, within: 2, maxLength: 36));
+                (reached, not) = found ? (reached + 1, not) : (reached, not + 1);
+            }
+        }
+
+        Assert.True(reached > 50 && not > 50, $"{reached} reached, {not} not");
+    }
 }
 
 /// <summary>Routes across an act's levels, on hand-made levels.</summary>
