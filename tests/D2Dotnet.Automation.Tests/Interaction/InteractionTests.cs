@@ -942,6 +942,33 @@ public sealed partial class InteractionTests
         Assert.Equal(2, f.Navigation.Calls.Count(c => c.StartsWith("click", StringComparison.Ordinal)));
     }
 
+    // (Cain with two finds to identify, run4148 06:17:39-41, 26 December 2026: two speeches and a click that only shut one took all four tries.)
+    [Fact]
+    public async Task An_NPC_with_two_things_to_say_is_clicked_until_their_menu_and_one_who_never_stops_is_given_up()
+    {
+        foreach (var endless in new[] { false, true })
+        {
+            var f = new Fixture();
+            f.Movement.Area = AreaId.RogueEncampment;
+            f.Movement.Mode = 1;
+            f.Scene.Monsters.Add(new Monster { Id = new UnitId(110), Class = MonsterId.Akara, Position = new Point(102, 100) });
+            var clicks = 0;
+            f.Navigation.OnClick = _ =>
+            {
+                clicks++;
+                if (endless || clicks is 1 or 2 or 4)
+                    f.Scene.Panels.UnionWith(["NpcDialogPanel", "ScrollSpeechPanel"]);
+                else
+                    f.Scene.Panels.ExceptWith(["NpcDialogPanel", "ScrollSpeechPanel"]);
+                if (!endless && clicks == 5)
+                    f.Scene.Menus = f.Scene.Menus with { NpcInteract = true };
+                return true;
+            };
+            Assert.Equal(!endless, await f.Npcs.OpenDialogAsync(MonsterId.Akara));
+            Assert.Equal(endless ? 8 : 5, clicks);
+        }
+    }
+
     // (Meshif's after Duriel, "Sail East" in sight and no flag for it: clicked away three times, run3958 22:20:20.)
     [Fact]
     public async Task A_menu_whose_flag_never_comes_is_known_by_its_panel()

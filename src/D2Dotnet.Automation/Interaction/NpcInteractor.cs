@@ -213,6 +213,10 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         // A click that started the NPC's quest speech instead of the menu (a text box at the top, no menu: Akara after
         // the Forgotten Tower, Cain after Tristram): the next click, from where the character stands, opens the menu.
         var spoke = false;
+        // (A click that began a speech was taken: it is none of the tries, or an NPC with two things to say has used them all up before their
+        // menu. Cain, two finds to identify: "Could not open DeckardCain3's dialog", their menu there at the next click; run4148 06:17:39-41,
+        // 26 December 2026.)
+        var speeches = 0;
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
             if (_reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is not { } who)
@@ -388,6 +392,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 if (speaking)
                 {
                     Log($"{npc}: their speech began {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click: clicked away for their menu.");
+                    if (++speeches <= MostSpeeches)
+                        attempt--;
                     continue;
                 }
 
@@ -416,6 +422,9 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
     // How many clicks an NPC is given before the dialog is given up.
     private const int Attempts = 4;
+
+    // How many speeches are clicked away before each counts as a try: a cap, for one that never ends. (Two in a row were seen at most.)
+    private const int MostSpeeches = 4;
 
     // A click on an NPC not taken: the character has neither moved nor got the menu after this. In reach the menu comes a server
     // frame after the click (single player: the client's packet read the next frame, the answer the one after), out of
