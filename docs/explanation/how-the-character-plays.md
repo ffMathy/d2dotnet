@@ -174,6 +174,7 @@ when the monsters are no danger to the character.
 - **A pack that comes is let come**: with two or more running at a character who fights from range, the character stands and lets them
   come into range instead of walking on to one behind them. With half their mana or more the character shoots meanwhile, as far as the
   shot flies.
+  One alone that comes is let come for a moment only, and then gone to: one that runs to and fro never arrives.
 - **What is in range first**: the character never walks towards a monster out of range while another the character can hurt is in range with a
   clear line: that one is fought first. For a character who swings, "in range" is a step or two away, not only the
   weapon's reach, when it is nearer than the one they were walking to. One who raises the dead, lays curses, heals the others or spreads an

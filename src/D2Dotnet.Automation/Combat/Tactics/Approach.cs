@@ -146,7 +146,7 @@ public sealed class Approach : IFightTactic
             // 13:10:53-13:10:55, 24 December 2026.)
             var pack = PackComing(player, monster, session);
             if (Clock is not null && (Motion?.ComesCloser(monster, player.Position) == true
-                    && !(session.LetComeFrames >= GameFrames.PerSecond / 5 && Profiles?.For(player).Style.FightsFromAfar == false)
+                    && session.LetComeFrames < (Profiles?.For(player).Style.FightsFromAfar == false ? GameFrames.PerSecond / 5 : OneLetCome)
                 || pack && session.LetComeFrames < PackLetCome && !_monsters.Enemies(player.Position, castRange).Any()))
             {
                 // Shot at meanwhile when the shot gets there and the mana is not short: a wind Druid, whose Tornado is cast from within 8, let the High
@@ -268,6 +268,10 @@ public sealed class Approach : IFightTactic
     // How many of the game's frames a pack is let come in one fight at the most: what one 45 off runs in, at a Doom Knight's pace.
     // Their mana (percent) from which shots are spent at one still on its way, past the range the build casts from.
     private const int ManaToSpare = 50;
+
+    // And one alone, by one who fights from afar: one that comes is in range by then, and one that runs to and fro never is. (A Carver let come
+    // 39 times in four seconds and given up unshot; run4156 09:19:34-09:19:38, 26 December 2026.)
+    private const int OneLetCome = GameFrames.PerSecond / 2;
 
     private const int PackLetCome = 5 * GameFrames.PerSecond;
 
