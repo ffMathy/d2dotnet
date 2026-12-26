@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Steps.Routines;
@@ -90,6 +91,9 @@ public sealed class TakeCover : IFightTactic
     // run4102 16:56:40-16:56:44, 25 December 2026.)
     public Func<MainPlayer, Monster, bool>? TrapsWork { get; init; }
 
+    /// <summary>Their style: one who fights at arm's length stays with those that strike beside them (null: always behind the wall).</summary>
+    public ICharacterProfileProvider? Profiles { get; init; }
+
     /// <inheritdoc/>
     public int Order => 1060;
 
@@ -113,6 +117,9 @@ public sealed class TakeCover : IFightTactic
         if (seeing.Count < Shooters)
             return TacticResult.Pass;
         var near = _monsters.Enemies(player.Position, Within + Clear).ToList();
+        if (Profiles?.For(player).Style.FightsFromAfar == false
+            && ComeAlong(player.Position, [.. near.Where(m => !_monsters.IsImmune(player, m) && !_shooters.Shoots(m, player.Area))]))
+            return TacticResult.Pass;
         if (Spot(grid, player.Position, shooters, near) is not { } cover)
         {
             if (trapsWork && Back(grid, player.Position, seeing, near) is { } back)
@@ -137,6 +144,17 @@ public sealed class TakeCover : IFightTactic
         _until = _clock.Time.GetUtcNow().UtcDateTime + Holds;
         return TacticResult.Handled;
     }
+
+    /// <summary>
+    /// Whether two or more of those that strike, at <paramref name="strikers"/>, are at arm's length or a step off: round the corner they are still
+    /// there, and for one who fights at arm's length the steps are blows taken with none given back.
+    /// </summary>
+    // (Seven off to a wall, out of the line of five Bone Mages and Vipers' charges, with four Claw Vipers striking at 2 to 5: 78 % to 54 %, no hammer
+    // thrown, and home by portal; run4143 04:02:40-42, 26 December 2026.)
+    internal static bool ComeAlong(Point character, IReadOnlyCollection<Monster> strikers) =>
+        strikers.Count(m => m.Position.DistanceTo(character) <= BesideThem) >= 2;
+
+    private const int BesideThem = 5;
 
     // In cover: the target in their line is shot; another in their line and reach makes the fight its; else the character waits for one to
     // come round, out of the open (the next tactics would walk them back into their lines).

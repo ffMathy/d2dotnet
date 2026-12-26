@@ -793,6 +793,8 @@ D2Dotnet.Automation.Combat.LayTraps.Monsters.get -> D2Dotnet.Automation.World.Mo
 D2Dotnet.Automation.Combat.LayTraps.Monsters.init -> void
 D2Dotnet.Automation.Combat.TakeCover.TrapsWork.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Combat.TakeCover.TrapsWork.init -> void
+D2Dotnet.Automation.Combat.TakeCover.Profiles.get -> D2Dotnet.Automation.Characters.ICharacterProfileProvider?
+D2Dotnet.Automation.Combat.TakeCover.Profiles.init -> void
 D2Dotnet.Automation.Combat.AreaPrecast.LayTrapsAsync(D2Dotnet.Point at, string! why, System.Func<bool>? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Combat.AreaPrecast.Traps.get -> D2Dotnet.Automation.Combat.TrapsAhead?
 D2Dotnet.Automation.Combat.AreaPrecast.Traps.init -> void

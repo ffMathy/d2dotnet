@@ -758,6 +758,14 @@ public sealed partial class FightEngineTests
         return (f, attack, new RangedPositioning(f.Hazards, f.Roles.Heart, f.Roles, f.Monsters) { Reach = reach });
     }
 
+    // (Seven off to a wall from five that shoot, four Claw Vipers striking: run4143 04:02:40, 26 December 2026.)
+    [Theory]
+    [InlineData(2, 4, true)]
+    [InlineData(2, 9, false)] // one alone at them
+    [InlineData(9, 12, false)]
+    public void Those_striking_at_arms_length_come_along_behind_the_wall(int first, int second, bool along) =>
+        Assert.Equal(along, TakeCover.ComeAlong(new Point(100, 100), [Foe(1, new Point(100 + first, 100)), Foe(2, new Point(100, 100 + second))]));
+
     // (Four swings of the sceptre at one with nine about: run4142 03:33:13-18, 26 December 2026.)
     [GoldenTheory]
     [InlineData(0, false, null)] // alone, and the hammers pass it by: the weapon

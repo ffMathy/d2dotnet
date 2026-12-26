@@ -221,7 +221,8 @@ when the monsters are no danger to the character.
   along the ground (a Firestorm, a Molten Boulder, a Flame Wave) ends there, and is not cast at what hovers beyond it.
 - **Behind a wall from a pack that shoots**: when three or more archers or casters have a clear line to them and their life
   is going (15 points in three seconds, or below 60 %), the character takes a few steps to a spot behind a wall that at most one of
-  them can see, waits there up to five seconds, and shoots those that come round it one by one. This is for every class. With no such
+  them can see, waits there up to five seconds, and shoots those that come round it one by one. This is for every class, but one who
+  fights at arm's length stays with two or more that strike beside them, as those would come along. With no such
   wall near, a trapper whose traps are all at work walks back from them, out of their shots, while the traps shoot on.
 - **Round a bend from a pack**: when the one the character fights stands round a wall and the way round leads into a pack, the character does
   not walk into them: the character holds where the character is up to four seconds for them to come round into their line, as long as they come
