@@ -632,7 +632,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     private SkillId? StrikeAt(MainPlayer player, Monster target, SkillId? otherwise)
     {
         var profile = _profiles.For(player);
-        if (profile.Skills.Strikes is not { Count: > 0 } strikes || !InReach(player, target, Math.Max(1, profile.Style.AttackRange))
+        if (profile.Skills.Strikes is not { Count: > 0 } strikes || !InReach(player, target, Math.Max(1, profile.Style.AttackRange) + (LifeShare.IsBoss(target) ? UponThem : 0))
             || otherwise is not null && _monsters.Enemies(target.Position, 6).Count(m => !_monsters.IsImmune(player, m)) >= 3)
             return null;
         foreach (var skill in strikes)
@@ -641,6 +641,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 return skill;
         return null;
     }
+
+    // How much farther off than a swing's reach a boss is struck: one that far off is upon the character already, the strike's click walks the last step, and a boss's
+    // body keeps its middle, which is what is measured, out of the reach.
+    // (Duriel, three subtiles wide, stood 3.6 to 4.5 off and was thrown Lightning Fury for 88 s, 99 % to 31 % of its life, one in a hundred a second and two trips for
+    // mana, where Charged Strike took 45 in a hundred of Andariel's in 11 s; run4178 15:29:49-15:32:09, 26 December 2026.)
+    private const int UponThem = 3;
 
     private bool InReach(MainPlayer player, Monster target, int reach) => Grid?.GridHere() is { } ground
         ? MeleePositioning.InReach(player.Position, target.Position, reach, ground) : player.Position.DistanceTo(target.Position) <= reach;

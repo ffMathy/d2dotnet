@@ -224,7 +224,7 @@ public sealed class LifeShare
     // How long a cast is given to show on their life (one cast's animation and more).
     private static readonly TimeSpan Landing = TimeSpan.FromMilliseconds(500);
 
-    private static bool IsBoss(Monster monster) => monster.Type is MonsterType.Unique or MonsterType.SuperUnique || DefaultSurvivalPolicy.ActBosses.Contains(monster.Class);
+    internal static bool IsBoss(Monster monster) => monster.Type is MonsterType.Unique or MonsterType.SuperUnique || DefaultSurvivalPolicy.ActBosses.Contains(monster.Class);
 
     private ShareOfLife? KindOf(SkillId skill) => _kinds.TryGetValue(skill, out var kind) ? kind : _kinds[skill] = ShareOfLife.Of(_data, skill);
 

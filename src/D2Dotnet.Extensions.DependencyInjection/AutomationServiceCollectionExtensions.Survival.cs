@@ -60,7 +60,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             Threats = sp.Get<IThreatAssessment>(),
             Hazards = sp.Get<HazardService>,
-            Throws = () => sp.Get<GearWearer>() is var gear && gear.ThrowsLeft() is var left && left < WeaponSkills.AmmunitionLow ? (left, gear.SpareThrows() is not null) : (1, false),
+            Throws = () => sp.Get<GearWearer>() is var gear && gear.ThrowsLeft() is var left && left < WeaponSkills.AmmunitionLow ? (left, gear.SpareThrowsWorthTaking()) : (1, false),
         });
         services.TryAddRole<IFieldUpkeep, FieldUpkeep>();
         services.TryAddRole<IManaTopUp, FieldUpkeep>();

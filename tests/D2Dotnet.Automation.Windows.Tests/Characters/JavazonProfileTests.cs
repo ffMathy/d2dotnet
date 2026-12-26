@@ -325,6 +325,9 @@ public sealed class JavazonProfileTests
         Assert.Same(many, WeaponSkills.SpareThrows(Data, [few, many, unknown], _ => true, ["jave"]));
         Assert.Null(WeaponSkills.SpareThrows(Data, [few, many], _ => true, ["bow"]));
         Assert.Equal((true, false), (WeaponSkills.Keeps(Data, [few, many], many), WeaponSkills.Keeps(Data, [few, many], few)));
+        // (Two stacks near their end are not changed to and fro: 21 throws and 20, four times in 38 s, run4178 15:23:40.)
+        Assert.Equal((true, true, false), (WeaponSkills.WorthTaking(few, spent), WeaponSkills.WorthTaking(few, null), WeaponSkills.WorthTaking(many, InHand(Weapon(ItemId.Javelin, quantity: 20)))));
+        Assert.True(WeaponSkills.WorthTaking(many, InHand(Weapon(ItemId.Javelin, quantity: 15))));
         // The fullest spare is kept from the sale, the other is not.
         Assert.Equal((true, false), (WeaponSkills.Keeps(Data, [spent, few, many], many), WeaponSkills.Keeps(Data, [spent, few, many], few)));
     }

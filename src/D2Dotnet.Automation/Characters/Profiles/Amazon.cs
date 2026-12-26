@@ -22,7 +22,7 @@ public static partial class Profiles
     /// Arrow, javelins for Poison Javelin and Lightning Fury, each once it is an attack the character plays: 4 points, or as many as the
     /// one the character has most in), so a found bow replaces the javelins at 2 and javelins come back once Poison Javelin is played,
     /// only when found or bought; Charged Strike is struck at what stands within reach
-    /// (SkillTable.Strikes), and no boss is walked up to for it, as the guide has it; Multiple Shot, Dodge, Avoid and Evade are in the plan as the guide's, not
+    /// (SkillTable.Strikes), at a boss a few steps farther off too, and no boss is walked up to from afar for it, as the guide has it; Multiple Shot, Dodge, Avoid and Evade are in the plan as the guide's, not
     /// cast (the dodges are passive); the Dexterity "for 50% block" has no form (no block chance is read), so it is a target
     /// for a shield of about 40% block at 38 and after (15 + 2.5 a level); the mercenary is today's Act 2 Might from Greiz,
     /// without the guide's Pike from Halbu (no role buys them a weapon).)

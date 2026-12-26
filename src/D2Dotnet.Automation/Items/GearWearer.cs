@@ -302,6 +302,10 @@ public sealed partial class GearWearer
         return WeaponSkills.SpareThrows(_data, _reader.ReadInventory().Items, i => _rules.CanWear(player, i), _rules.WeaponsWanted(player));
     }
 
+    /// <summary>True when the stack carried has enough more throws than the one in hand to change them (<see cref="WeaponSkills.WorthTaking"/>).</summary>
+    public bool SpareThrowsWorthTaking() => SpareThrows() is { } spare
+        && WeaponSkills.WorthTaking(spare, WeaponSkills.WeaponOf(_data, _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped)));
+
     /// <summary>The share of throws left in their hands; 0 with empty hands and an attack that is thrown, 1 with a weapon that is not thrown.</summary>
     public double ThrowsLeft()
     {

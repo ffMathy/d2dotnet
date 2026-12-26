@@ -954,3 +954,5 @@ D2Dotnet.Automation.Town.TownTripCheck.ThrowsCarried.get -> System.Func<int?>?
 D2Dotnet.Automation.Town.TownTripCheck.ThrowsCarried.init -> void
 D2Dotnet.Automation.Town.TownTripCheck.WantsThrowsTrip() -> bool
 D2Dotnet.Automation.Town.TownTripCheck.ThrowsTripAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Items.GearWearer.SpareThrowsWorthTaking() -> bool
+static D2Dotnet.Automation.Items.WeaponSkills.WorthTaking(D2Dotnet.Game.Item! spare, D2Dotnet.Game.Item? worn) -> bool

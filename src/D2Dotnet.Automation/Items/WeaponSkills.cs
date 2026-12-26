@@ -349,6 +349,16 @@ public sealed class WeaponSkills
             && (worn is null ? wanted.Any(t => data.IsItemType(i.TypeCode!, t)) : SameThrown(data, i, worn)) && canWear(i)).MaxBy(Left);
     }
 
+    /// <summary>
+    /// Whether the <paramref name="spare"/> stack is worth taking in hand for the one <paramref name="worn"/>: twice its throws at least, or none left in it.
+    /// </summary>
+    // (Two stacks near their end, 21 throws and 20, changed places four times in 38 s, the inventory opened for each; run4178 15:23:40-15:24:18, 26 December 2026.)
+    public static bool WorthTaking(Item spare, Item? worn)
+    {
+        ArgumentNullException.ThrowIfNull(spare);
+        return Left(spare) > 0 && (worn is null || Left(spare) >= 2 * Left(worn));
+    }
+
     private static bool SameThrown(GameDatabase data, Item one, Item other) => IsThrown(data, one) && IsThrown(data, other)
         && (data.IsItemType(one.TypeCode!, other.TypeCode!) || data.IsItemType(other.TypeCode!, one.TypeCode!));
 
