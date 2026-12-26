@@ -139,6 +139,9 @@ public sealed class WalkerTests
         await errand.RunAsync(context);
         Assert.Equal(1, spender.Times);
         Assert.False(errand.Wants(context)); // (what is left over waits for the next level)
+        // (A quest's point come since does not: Akara's for the Den of Evil, after the visit had spent the others; run4155, 26 December 2026.)
+        movement.SkillPoints = 2;
+        Assert.True(errand.Wants(context));
     }
 
     // (Aldren's mercenary lay dead for two minutes with 117,000 gold carried: run3973 01:37:39, 24 December 2026.)

@@ -305,6 +305,7 @@ public sealed class WaypointTraveler : IWaypointActivation
         if (!WaypointPanel.HasWaypoint(destination))
             return false;
 
+        var listed = Player().AvailableWaypoints.Contains(destination);
         var waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
         if (waypoint is null)
         {
@@ -330,6 +331,15 @@ public sealed class WaypointTraveler : IWaypointActivation
             return false;
         }
 
+        // (The game reads a character's waypoints anew only as the panel opens; until then the ones of the character played before stand there.
+        // Velmora, straight after Sereth, chose the Black Marsh they had never been to and waited 10 s for it, run4155 08:48:24, 26 December 2026.)
+        if (listed && Player() is var now && !now.AvailableWaypoints.Contains(destination) && !_registry.Known(now).Contains(destination))
+        {
+            Log($"The {destination} waypoint is not theirs: it was the character's played before.");
+            await CloseAsync(cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+
         await Steps.MarkAsync($"choosing {Name(destination)} on the waypoint", cancellationToken).ConfigureAwait(false);
         await _menu.ChooseAsync(destination, cancellationToken).ConfigureAwait(false);
         await Steps.MarkAsync($"on the way to {Name(destination)}", cancellationToken).ConfigureAwait(false);
@@ -343,10 +353,15 @@ public sealed class WaypointTraveler : IWaypointActivation
         _memory.FailedWaypoints.Add(destination); // not activated after all: not tried again
         if (_registry.Forget(destination))
             Log($"Forgetting the {destination} waypoint.");
+        await CloseAsync(cancellationToken).ConfigureAwait(false);
+        return false;
+    }
+
+    private async Task CloseAsync(CancellationToken cancellationToken)
+    {
         await Steps.MarkAsync("closing the waypoint", cancellationToken).ConfigureAwait(false);
         await _dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _menu.CloseIfOpenAsync(cancellationToken).ConfigureAwait(false);
-        return false;
     }
 
     // The character has the waypoint: known from here on, whatever it did before.

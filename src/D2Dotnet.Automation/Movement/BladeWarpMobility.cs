@@ -63,7 +63,7 @@ public sealed class BladeWarpMobility : CastBlinkMobility
     /// <inheritdoc/>
     protected override string Moved => "Warped";
 
-    /// <summary>False: whether the blade flies over a wall the map holds closed is unproven (Teleport's to cross).</summary>
+    /// <summary>False: a wall stops the blade.</summary>
     public override bool CanCrossHiddenWalls => false;
 
     /// <summary>The blade flies before the character warps: 1.3 s travelling, else 2 s (Teleport's 0.8 and 1.5, and the flight's 0.8 at most).</summary>
@@ -75,6 +75,14 @@ public sealed class BladeWarpMobility : CastBlinkMobility
     /// <summary>Blade Warp, the mana for a cast and a melee weapon in their hand (in a town too: asked ahead of a trip).</summary>
     public override bool Has(MainPlayer player) => base.Has(player) && _weaponCasts(SkillId.BladeWarp);
 
-    /// <summary>Above the walk and a leap, below Teleport (which crosses walls and has no cooldown): 1.9.</summary>
-    public override double Score(MoveContext context, Point to) => 1.9;
+    /// <summary>
+    /// Above the walk and a leap, below Teleport (which crosses walls and has no cooldown): 1.9. Below the walk (0.9) while it cools and
+    /// a run is there before the next cast would be.
+    /// </summary>
+    // (In the Countess's fire the character stood out the cooldown for a warp of 6: 1.1 s in it, twice; run4156 09:02:28, 26 December 2026.)
+    public override double Score(MoveContext context, Point to) =>
+        CoolsFor is { Ticks: > 0 } cools && context.Player.Position.DistanceTo(to) / RunSpeed <= (cools + Timing.For(context.Player)).TotalSeconds ? 0.9 : 1.9;
+
+    // Subtiles a second of a run with no faster run/walk on their gear: with some the character is there sooner still.
+    private const double RunSpeed = 9;
 }

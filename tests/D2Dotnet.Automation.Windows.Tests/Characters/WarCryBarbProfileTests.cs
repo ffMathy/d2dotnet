@@ -84,7 +84,7 @@ public sealed class WarCryBarbProfileTests
     public void Every_skill_they_cast_is_bound_their_attacks_the_shouts_and_leap()
     {
         Assert.Equal(
-            [SkillId.Teleport, SkillId.Leap, SkillId.TomeOfTownPortal, SkillId.WarCry, SkillId.Bash, SkillId.BattleCommand, SkillId.BattleOrders, SkillId.Shout],
+            [SkillId.Teleport, SkillId.Leap, SkillId.TomeOfTownPortal, SkillId.WarCry, SkillId.Bash, SkillId.BattleCommand, SkillId.BattleOrders, SkillId.Shout, SkillId.BattleCry],
             SkillTableAttack.SkillsToBind(Barb, [SkillId.Teleport, SkillId.Leap]));
         // The other builds' lists as before (Leap, which they do not have, is skipped when the keys are bound).
         Assert.Equal(

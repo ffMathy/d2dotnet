@@ -76,6 +76,9 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
     /// <summary>Their skill points not yet spent.</summary>
     public int SkillPoints { get; set; }
 
+    /// <summary>The waypoints the game's memory says the character has.</summary>
+    public IReadOnlyList<AreaId> Waypoints { get; set; } = [];
+
     public bool Enemy { get; set; }
 
     /// <summary>Their mercenary's life in per cent, beside that Zombie and one more; none: no mercenary.</summary>
@@ -156,6 +159,7 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
         return alive with
         {
             Position = At, RightSkill = SkillId.Teleport, Class = CharacterClass.Sorceress, Skills = skills.ToFrozenDictionary(),
+            AvailableWaypoints = Waypoints,
             Stats = new StatList([.. alive.Stats, new Stat(StatId.Mana, mana), .. SkillPoints > 0 ? new[] { new Stat(StatId.SkillPoints, SkillPoints) } : []]),
         };
     }
@@ -178,10 +182,10 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
     public Func<IDisposable?>? HoverNone { get; set; }
 
     public BladeWarpMobility BladeWarp(ISkillCaster caster, IGameInput input, GameReader reader, IGameClock clock, Func<SkillId, bool>? weaponCasts = null,
-        ILogger<BladeWarpMobility>? logger = null, SkillCooldowns? casts = null) =>
+        ILogger<BladeWarpMobility>? logger = null, SkillCooldowns? casts = null, Func<Point, Point, bool>? wayOpen = null) =>
         // (Blade Warp's cooldown as skills.txt has it, localdelay 20 frames: no game files here; the golden test reads the table.)
         new(Heart, ManaRule, SkillKeys, this, Arrival, caster, input, reader, clock, new CastTiming(), weaponCasts, logger)
-            { Cooldowns = s => s == SkillId.BladeWarp ? TimeSpan.FromMilliseconds(20 * 40) : TimeSpan.Zero, Casts = casts };
+            { Cooldowns = s => s == SkillId.BladeWarp ? TimeSpan.FromMilliseconds(20 * 40) : TimeSpan.Zero, Casts = casts, WayOpen = wayOpen };
 
     public LeapMobility Leap(ISkillCaster caster, IGameInput input, IGameClock clock, ILogger<LeapMobility>? logger = null) =>
         new(Heart, ManaRule, SkillKeys, this, Arrival, this, caster, input, clock, logger);

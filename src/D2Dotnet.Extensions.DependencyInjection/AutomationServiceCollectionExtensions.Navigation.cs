@@ -68,7 +68,7 @@ public static partial class AutomationServiceCollectionExtensions
         // skill.
         services.TryAddSingleton(sp => new BladeWarpMobility(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(),
             sp.Get<AreaArrivalGuard>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<CastTiming>(),
-            sp.Get<WeaponSkills>().CanCast, sp.Log<BladeWarpMobility>()) { HoverNone = HoverNone(sp), Cooldowns = sp.Get<SkillCooldowns>().CooldownOf, Casts = sp.Get<SkillCooldowns>(), ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp) });
+            sp.Get<WeaponSkills>().CanCast, sp.Log<BladeWarpMobility>()) { WayOpen = (from, to) => (sp.Get<IPlayerGrid>().KnownGrid ?? sp.Get<IPlayerGrid>().GridHere()).IsLineClear(from, to, halfWidth: 0.5f), HoverNone = HoverNone(sp), Cooldowns = sp.Get<SkillCooldowns>().CooldownOf, Casts = sp.Get<SkillCooldowns>(), ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp) });
         // Their ways of moving (stage 41: the one list the movement, the hidden wall's handler and the keys bound read):
         // Teleport and the walk; since stage 46 Leap too (a Barbarian's: none can use it without the skill, and a skill the character
         // does not have is skipped when the keys are bound); since stage 50 Blade Warp (a Warlock's, the same).

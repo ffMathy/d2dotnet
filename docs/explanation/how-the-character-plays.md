@@ -126,7 +126,8 @@ when the monsters are no danger to the character.
   frames, and a click on a warp, an item or a chest waits until their cast is over. While a skill cools down the character casts another
   that hurts the monster (an Ice Bolt at one immune to fire while their Frozen Orb comes back), unless the first is back before
   that cast would end. One the game refuses although its time is over is left for the others too, until the next cast.
-  A hop with a cooldown of its own (a Warlock's Blade Warp) is clicked the moment the game shows it cooled.
+  A hop with a cooldown of its own (a Warlock's Blade Warp) is clicked the moment the game shows it cooled. While it cools the character runs on along
+  the way, and it is never thrown at a spot behind a wall, which would stop the blade.
 - **Attacks that do nothing are not repeated**: after three that took nothing off the monster, with a tombstone or a low wall between that stops another attack
   of theirs that runs along the ground, the character walks to a spot from which it is open; after eight in any case. Three shots in a row
   that end before a monster standing still, and take nothing off it, do the same: something the map does not show is in their way.
@@ -488,7 +489,7 @@ when the monsters are no danger to the character.
   points once, and they go into Blizzard and Glacial Spike, and from level 57 on into Meteor for what is immune to cold, as the levelling guides have it.
 - Stat points: Strength and Dexterity only for what their gear needs, their gear's own Strength counted; the rest Vitality,
   as the guides have it. Of two better outfits that wait for points, the one that gains most for each point comes first.
-  A level gained in the field has its points spent there, as soon as no monster is near.
+  A level gained in the field, or a quest's point, has its points spent there, as soon as no monster is near.
   Skill points go first, as they say which weapon the attack needs, and no point goes to a weapon it cannot be cast with. With all points to
   spend again, after Akara's reset, the build's own Strength and Dexterity come first, and more only for the outfit worth most beyond its price.
 - The weapon their attack asks for (a bow, a javelin) goes before any other, whatever the other is worth.

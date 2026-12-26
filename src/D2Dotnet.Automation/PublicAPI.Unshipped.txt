@@ -872,3 +872,9 @@ D2Dotnet.Automation.Movement.CastBlinkMobility.Casts.get -> D2Dotnet.Automation.
 D2Dotnet.Automation.Movement.CastBlinkMobility.Casts.init -> void
 D2Dotnet.Automation.Town.GearShopper.Loot.get -> D2Dotnet.Automation.Town.LootSale?
 D2Dotnet.Automation.Town.GearShopper.Loot.init -> void
+D2Dotnet.Automation.Movement.CastBlinkMobility.IsCooling.get -> bool
+D2Dotnet.Automation.Movement.CastBlinkMobility.WayOpen.get -> System.Func<D2Dotnet.Point, D2Dotnet.Point, bool>?
+D2Dotnet.Automation.Movement.CastBlinkMobility.WayOpen.init -> void
+D2Dotnet.Automation.Movement.CastBlinkMobility.CoolsFor.get -> System.TimeSpan
+D2Dotnet.Automation.Movement.TeleportPlanner.WayOpen.get -> System.Func<D2Dotnet.Point, D2Dotnet.Point, bool>?
+D2Dotnet.Automation.Movement.TeleportPlanner.WayOpen.init -> void

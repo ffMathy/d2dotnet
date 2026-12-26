@@ -153,8 +153,11 @@ public sealed partial class TeleportPlanner
     public bool Reaches(Point from, Point to)
     {
         var (_, _, width, height) = _window.ClientArea();
-        return CanTeleportBy(to.X - from.X, to.Y - from.Y, 360.0 * width / Math.Max(1, height));
+        return CanTeleportBy(to.X - from.X, to.Y - from.Y, 360.0 * width / Math.Max(1, height)) && WayOpen?.Invoke(from, to) != false;
     }
+
+    /// <summary>Whether the blink the character has gets from a spot to another (<see cref="CastBlinkMobility.WayOpen"/>); null: over everything.</summary>
+    public Func<Point, Point, bool>? WayOpen { get; init; }
 
     /// <summary>The paths repaired from where the character stood off them instead of searched again.</summary>
     public int Repairs { get; private set; }

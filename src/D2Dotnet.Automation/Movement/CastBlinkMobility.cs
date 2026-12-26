@@ -113,6 +113,17 @@ public abstract partial class CastBlinkMobility : IMobility
     // them: 14 in 17 s across the Blood Moor, half a second and more each, run4155 08:42:25-08:42:41, 26 December 2026.)
     public SkillCooldowns? Casts { get; init; }
 
+    /// <summary>True while the game would take no cast of the skill yet (none with no cooldown, as Teleport).</summary>
+    public bool IsCooling => CoolsFor > TimeSpan.Zero;
+
+    /// <summary>How long until the game takes the next cast of the skill.</summary>
+    protected TimeSpan CoolsFor => Casts?.CoolsFor(Skill) ?? TimeSpan.Zero;
+
+    /// <summary>Whether the skill gets from a spot to another (a thrown blade is stopped by a wall between); null: it gets everywhere.</summary>
+    // (37 of the 50 casts of Blade Warp that moved nobody between the Dark Wood and the Tower's third level went at a landing behind a wall,
+    // 1.1 s each; run4156 08:56-08:59, 26 December 2026.)
+    public Func<Point, Point, bool>? WayOpen { get; init; }
+
     // Their mode standing still, out of town; and how soon a cast that was taken shows in it.
     private const string Standing = "1";
 
@@ -194,6 +205,13 @@ public abstract partial class CastBlinkMobility : IMobility
         if (_caster.KeyFor(Skill) is null)
         {
             Log(_logger, $"No {Name}: it has no key.");
+            return false;
+        }
+
+        // (Asked before the cooldown is waited out.)
+        if (WayOpen?.Invoke(player.Position, point) == false)
+        {
+            Log(_logger, $"No {Name}: a wall between {player.Position} and {point}.");
             return false;
         }
 

@@ -563,6 +563,31 @@ public sealed class TravelerTests
         Assert.Equal(["remember DarkWood"], f.Registry.Calls);
     }
 
+    // (The one played before had the Black Marsh, and the game's memory still held it until the panel opened; run4155 08:48:24, 26 December 2026.)
+    [Fact]
+    public async Task A_waypoint_of_the_character_played_before_is_not_chosen_once_the_panel_shows_theirs()
+    {
+        var f = new Fixture();
+        var lines = new ListLogger<WaypointTraveler>();
+        var waypoints = f.MakeWaypoints(lines);
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Movement.Waypoints = [AreaId.BlackMarsh];
+        f.World.Objects.Add(Waypoint());
+        f.Navigation.OnUseObject = (_, _) =>
+        {
+            f.Movement.Waypoints = [];
+            return true;
+        };
+        Assert.False(await waypoints.UseWaypointAsync(AreaId.BlackMarsh));
+        Assert.Equal(["The BlackMarsh waypoint is not theirs: it was the character's played before."], lines.Lines);
+        Assert.Equal(["close if open"], f.Menu.Calls);
+        Assert.Empty(f.Transitions.Areas);
+        // Theirs all along: chosen.
+        f.Movement.Waypoints = [AreaId.BlackMarsh];
+        f.Navigation.OnUseObject = (_, _) => true;
+        Assert.True(await waypoints.UseWaypointAsync(AreaId.BlackMarsh));
+    }
+
     [Fact]
     public async Task A_waypoint_that_does_not_take_them_is_forgotten_and_not_tried_again()
     {

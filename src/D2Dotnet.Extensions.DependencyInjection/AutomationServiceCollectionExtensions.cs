@@ -278,6 +278,9 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new TeleportPlanner(sp.GetRequiredService<HeartbeatPlayer>(), sp.GetRequiredService<IClientArea>(),
             sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<TeleportOptions>(), sp.GetService<ILogger<TeleportPlanner>>())
         {
+            // (Blade Warp's blade is stopped by a wall; a character with Teleport, or neither, is asked nothing.)
+            WayOpen = (from, to) => !sp.Get<BladeWarpMobility>().Has(sp.Get<HeartbeatPlayer>().Player()) || sp.Get<BladeWarpMobility>().WayOpen?.Invoke(from, to) != false
+                || sp.Get<TeleportMobility>().Has(sp.Get<HeartbeatPlayer>().Player()),
             // (The enemies within two screens of them, each with how far it comes in one cast of theirs (its pace from the tables,
             // their faster cast rate's frames): each landing weighed by those that can be near it as the character lands.)
             Enemies = () =>

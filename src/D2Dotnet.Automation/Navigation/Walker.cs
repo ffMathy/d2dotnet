@@ -656,10 +656,26 @@ public sealed partial class Walker : IWalker
                     Log($"The teleport to {landing} did not move them: that landing is left out of the teleport path.");
                 }
 
-                if (TeleportTravel(Player()) && path.Count > 12
-                    && path.Take(Math.Min(TeleportHop, path.Count)).Skip(6).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
-                    && (hopper = blink ??= Hopper()) is not null
-                    && (await hopper.TimedHopAsync(hop, teleportMs, cancellationToken: cancellationToken).ConfigureAwait(false) || (path.Take(Math.Min(TeleportHop / 2 + 3, path.Count)).Skip(5).Where(grid.IsWalkable).LastOrDefault() is { } nearer
+                // (While the skill cools, on along the path: Blade Warp's 0.6 s after each landing were stood out, 24 times on the way through
+                // the Dark Wood; run4156 08:56, 26 December 2026.)
+                if (path.Count > 12 && TeleportTravel(Player()) && (blink ??= Hopper()).IsCooling)
+                {
+                    await _doors.OpenInWayAsync(path, cancellationToken).ConfigureAwait(false);
+                    await Steps.MarkAsync($"{session.Words} (teleporting, running while it cools)", cancellationToken).ConfigureAwait(false);
+                    if (await _walk.FollowPathAsync(path, StepsWhileCooling, fight && !_walkState.Travelling ? _threats.MonsterToFight : null, cancellationToken).ConfigureAwait(false))
+                    {
+                        hopper?.NotePart("steps while it cools");
+                        session.Failures = 0;
+                        continue;
+                    }
+                }
+
+                var from = Player().Position;
+                bool Lands(Point p) => grid.IsWalkable(p) && blink!.WayOpen?.Invoke(from, p) != false;
+                if (TeleportTravel(Player()) && path.Count > 12 && (blink ??= Hopper()) is not null
+                    && path.Take(Math.Min(TeleportHop, path.Count)).Skip(6).Where(Lands).LastOrDefault() is { } hop && hop != default
+                    && (hopper = blink) is not null
+                    && (await hopper.TimedHopAsync(hop, teleportMs, cancellationToken: cancellationToken).ConfigureAwait(false) || (path.Take(Math.Min(TeleportHop / 2 + 3, path.Count)).Skip(5).Where(Lands).LastOrDefault() is { } nearer
                     && nearer != default && await hopper.TimedHopAsync(nearer, teleportMs, cancellationToken: cancellationToken).ConfigureAwait(false))))
                 {
                     session.Failures = 0;
@@ -714,6 +730,9 @@ public sealed partial class Walker : IWalker
             }
         }
     }
+
+    // The steps run at a time while the skill cools: a third of a second's or so, and it is looked at again.
+    private const int StepsWhileCooling = 4;
 
     // The subtiles of a way, both ends included, whose end three off counts as reached: a way straight there, a corner in it at the most.
     private const int AsNearAsItGets = 6;

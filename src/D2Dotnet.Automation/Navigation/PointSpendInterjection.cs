@@ -23,8 +23,10 @@ public sealed class PointSpendInterjection : IInterjection
     private readonly ILogger _logger;
     private StepScope? _steps;
 
-    // The level the points were last spent at: what is left over then (no skill of the build open to them) waits for the next level or town.
-    private int _spentAt = -1;
+    // The level the points were last spent at and what was left over then (no skill of the build open to them): it waits for the next level or
+    // town, but not a point that came since. (Akara's for the Den of Evil came after the town visit had spent the others, and Velmora carried it
+    // across three areas; run4155 08:48:13, 26 December 2026.)
+    private (int Level, int Points) _spentAt = (-1, 0);
 
     /// <summary>Spends through <paramref name="points"/>.</summary>
     /// <param name="points">What spends them by the build of their class.</param>
@@ -51,21 +53,25 @@ public sealed class PointSpendInterjection : IInterjection
     /// <inheritdoc/>
     public int Priority => 500;
 
-    /// <summary>Points unspent since a new level, out of town (a town visit spends them itself), and no monster near.</summary>
+    /// <summary>Points come since they were last spent (a new level, a quest's reward), out of town (a town visit spends them itself), and no monster near.</summary>
     public bool Wants(InterjectionContext context)
     {
         var player = _player.Player();
-        return player.Level != _spentAt && !player.Area.IsTown()
-            && ((player.GetStat(StatId.StatPoints) ?? 0) > 0 || (player.GetStat(StatId.SkillPoints) ?? 0) > 0)
+        return !player.Area.IsTown() && Unspent(player) is > 0 and var unspent && (player.Level != _spentAt.Level || unspent > _spentAt.Points)
             && !_monsters.Enemies(player.Position, Quiet).Any();
     }
 
     /// <inheritdoc/>
     public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
-        await Steps.MarkAsync("spending the points of the new level", cancellationToken).ConfigureAwait(false);
-        _spentAt = _player.Player().Level;
+        await Steps.MarkAsync("spending the new points", cancellationToken).ConfigureAwait(false);
+        var player = _player.Player();
+        _spentAt = (player.Level, Unspent(player));
         using (new SlowTimer(_time, _logger, "spending points on the way"))
             await _points.Value.SpendPointsAsync(cancellationToken).ConfigureAwait(false);
+        player = _player.Player();
+        _spentAt = (player.Level, Unspent(player));
     }
+
+    private static int Unspent(MainPlayer player) => (player.GetStat(StatId.StatPoints) ?? 0) + (player.GetStat(StatId.SkillPoints) ?? 0);
 }

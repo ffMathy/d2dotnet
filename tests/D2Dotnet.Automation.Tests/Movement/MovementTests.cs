@@ -621,6 +621,23 @@ public sealed class MovementTests
         Assert.StartsWith("Warped once on the way to", log.Lines[^1], StringComparison.Ordinal);
     }
 
+    // (A blade thrown at a wall moves nobody: 37 such casts in three minutes, 1.1 s each; run4156, 26 December 2026.)
+    [Fact]
+    public async Task A_blade_warp_is_not_thrown_at_a_landing_behind_a_wall()
+    {
+        var legacy = new MoveWorld();
+        var input = new Input();
+        var log = new ListLogger<BladeWarpMobility>();
+        var warp = legacy.BladeWarp(new Caster(), input, Reads.Reader(legacy), new FakeClock(), logger: log, wayOpen: (from, to) => to.X < 115);
+        input.OnRightClick = () => legacy.At = new Point(legacy.At.X + 10, 100);
+        Assert.False(await warp.CastToAsync(new Point(120, 100)));
+        Assert.Empty(input.Clicks);
+        Assert.StartsWith("No Blade Warp: a wall between", log.Lines[^1], StringComparison.Ordinal);
+        Assert.True(await warp.CastToAsync(new Point(110, 100)));
+        // Teleport crosses it: it has no such question to ask.
+        Assert.Null(Teleport().Teleport.WayOpen);
+    }
+
     // (The state still on after the table's 0.8 s: the click waits for its end, 14 of them lost in 17 s before; run4155, 26 December 2026.)
     [GoldenFact]
     public async Task A_blade_warp_is_clicked_only_once_the_game_shows_it_cooled()
@@ -639,7 +656,13 @@ public sealed class MovementTests
             cooled = clicks[^1] + TimeSpan.FromMilliseconds(1200);
             legacy.At = new Point(legacy.At.X + 10, 100);
         };
+        Assert.False(warp.IsCooling);
         Assert.True(await warp.CastToAsync(new Point(110, 100)));
+        Assert.True(warp.IsCooling);
+        // While it cools a step is run and a long way warped: 5 off and 40 off.
+        var context = new MoveContext(legacy.Player(), Fleeing: true);
+        Assert.True(warp.Score(context, new Point(legacy.At.X + 5, 100)) < Walk().Walk.Score(context, legacy.At));
+        Assert.True(warp.Score(context, new Point(legacy.At.X + 40, 100)) > Walk().Walk.Score(context, legacy.At));
         Assert.True(await warp.CastToAsync(new Point(120, 100)));
         Assert.Equal(2, clicks.Count);
         Assert.InRange((clicks[1] - clicks[0]).TotalMilliseconds, 1200, 1260);
