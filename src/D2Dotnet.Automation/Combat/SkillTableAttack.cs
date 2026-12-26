@@ -507,7 +507,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                         // 10 of the 15 that "lived through what was to kill it" had all their life, a Crush Biest at run3884 00:05:14.)
                         Log($"{chosen} at {target.Class} {target.Id.Value} was not cast in {refused.Count} clicks: modes {string.Join(",", refused)}, right skill {me.RightSkill}, "
                             + $"mana {sign.MostMana}, {target.Position.DistanceTo(me.Position):F0} away, life {me.LifePercent}%, moved {me.Position.DistanceTo(player.Position):F0}, from {me.Position} to {target.Position}"
-                            + $"{(Grid?.GridHere() is { } here ? $", the ground between {(here.IsLineClear(me.Position, target.Position) ? "walkable" : "not walkable")}, there {(here.IsWalkable(target.Position) ? "walkable" : "not")}" : "")}.");
+                            + $"{(Grid?.GridHere() is { } here ? $", the ground between {(here.IsLineClear(me.Position, target.Position) ? "walkable" : "not walkable")}, there {(here.IsWalkable(target.Position) ? "walkable" : "not")}" : "")}, {FreeGround(target.Position)}.");
                         // (Clicks never taken say nothing of the spot, and are tried again.)
                         if (began)
                             Casts.RefusedFrom(chosen, me.Position, target.Position);
@@ -515,6 +515,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     }
 
                     Casts.Cast(chosen, aim.Position);
+                    // (What the game refuses such a spell for is not known: every refused spot had blocked ground within three steps, 17 of 17 at
+                    // run4161 and run4162, 26 December 2026. The spots it takes tell whether that is the reason.)
+                    Log($"{chosen} went at {target.Class} {target.Id.Value}, {target.Position.DistanceTo(me.Position):F0} away, at {aim.Position}, {FreeGround(aim.Position)}.");
                     return;
                 }
 
@@ -685,6 +688,27 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         Grid is { } level && !level.GridHere().IsLineClear(from, target.Position, CastReach.GroundBlocks)
         && TableAt(player, target) is { } table && table.Any(s => player.Skills.TryGetValue(s, out var points) && points.Learned > 0
             && _reader.Database.SkillTraits.Find(s) is { AlongTheGround: true } && SkillHurts(player, s, target));
+
+    // How much free ground lies round a spot, for the log.
+    private string FreeGround(Point at)
+    {
+        if (Grid?.GridHere() is not { } ground)
+            return "the ground unread";
+        const int Most = 8;
+        for (var steps = 0; steps <= Most; steps++)
+        {
+            for (var x = -steps; x <= steps; x++)
+            {
+                for (var y = -steps; y <= steps; y++)
+                {
+                    if (!ground.IsWalkable(new Point(at.X + x, at.Y + y)))
+                        return $"blocked ground {steps} from it";
+                }
+            }
+        }
+
+        return $"free ground {Most} round it";
+    }
 
     // The mode of a character who stands and does nothing (outside a town).
     private const int Standing = 1;
