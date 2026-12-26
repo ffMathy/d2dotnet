@@ -15,8 +15,11 @@ namespace D2Dotnet.Automation.Goals;
 // ten minutes later over the same ground again; run4114 20:58:22; and out of the Flayer Jungle to a shop trip, run4023 20:15:58.)
 public sealed class GameWorthKeeping(PortalTracker portal, RetreatOptions retreat, ChaosSanctuaryProgress chaos)
 {
-    /// <summary>True while a town portal of the character's stands where a boss is fought by coming back to it (<see cref="RetreatOptions.HitAndRunAreas"/>).</summary>
-    public bool BossWaits => portal.Area is { } there && retreat.HitAndRunAreas.Contains(there);
+    /// <summary>True while a town portal of the character's stands where a boss is fought by coming back to it (<see cref="RetreatOptions.HitAndRunAreas"/>), or while <see cref="HurtBossLeft"/>.</summary>
+    public bool BossWaits => portal.Area is { } there && retreat.HitAndRunAreas.Contains(there) || HurtBossLeft?.Invoke() == true;
+
+    /// <summary>Whether a quest's boss, wherever they are fought, was left in this game with half of their life or less (null: not known, taken for no).</summary>
+    public Func<bool>? HurtBossLeft { get; init; }
 
     /// <summary>Whether Mephisto was killed in this game (null: not known, taken for no).</summary>
     public Func<bool>? MephistoDead { get; init; }

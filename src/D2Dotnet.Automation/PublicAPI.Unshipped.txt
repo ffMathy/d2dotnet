@@ -1046,3 +1046,6 @@ D2Dotnet.Automation.Combat.ShotsInFlight.ExpectedOfShots(D2Dotnet.Game.MainPlaye
 D2Dotnet.Automation.Combat.ShotsInFlight.MissesThere(D2Dotnet.Game.Monster! monster) -> bool
 D2Dotnet.Automation.Combat.RaiserReach.Shoots.get -> System.Func<D2Dotnet.Game.Monster!, D2Dotnet.AreaId, bool>?
 D2Dotnet.Automation.Combat.RaiserReach.Shoots.init -> void
+D2Dotnet.Automation.Quests.OwedLoot.HurtBossWaits(System.DateTime now) -> bool
+D2Dotnet.Automation.Goals.GameWorthKeeping.HurtBossLeft.get -> System.Func<bool>?
+D2Dotnet.Automation.Goals.GameWorthKeeping.HurtBossLeft.init -> void

@@ -188,6 +188,23 @@ public sealed class BossLootTests
         Assert.Contains(services.ReadItems(), i => i.Class == ItemId.Gold && i.Location == ItemLocation.Inventory);
     }
 
+    // (Radament at 25 %, and off to the Jail for gold and a new game; run4199 00:31:37, 27 December 2026.)
+    [Theory]
+    [InlineData(25, true)]
+    [InlineData(80, false)]
+    public async Task The_game_is_kept_for_a_boss_left_with_little_life_until_it_has_it_back(int life, bool waits)
+    {
+        var (bot, services, _) = World();
+        bot.Put("Monsters", new List<Monster> { Izual(1, life * 32768 / 100) }); // (of the 32768 the game tells every monster's full life as)
+        var worth = new D2Dotnet.Automation.Goals.GameWorthKeeping(new D2Dotnet.Automation.Town.PortalTracker(), new D2Dotnet.Automation.Survival.RetreatOptions(),
+            new Automation.Quests.Act4.ChaosSanctuaryProgress()) { HurtBossLeft = () => services.Acts.Owed.HurtBossWaits(services.Clock.Time.GetUtcNow().UtcDateTime) };
+        await Assert.ThrowsAsync<LowLifeException>(() => services.BossLoot.KillAsync(IsIzual, "Izual", _ => throw new LowLifeException("Life is at 20%.")));
+        Assert.Equal((waits, waits), (worth.BossWaits, worth.Now));
+        Assert.False(services.Acts.Owed.HurtBossWaits(services.Clock.Time.GetUtcNow().UtcDateTime + TimeSpan.FromMinutes(5)));
+        services.BossLoot.ForgetGame();
+        Assert.False(worth.Now);
+    }
+
     [Fact]
     public async Task The_character_goes_back_twice_at_most()
     {

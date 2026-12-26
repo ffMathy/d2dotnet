@@ -22,8 +22,14 @@ public sealed class OwedLoot
     /// <summary>How many times the character went back for it.</summary>
     public int Returns { get; private set; }
 
-    // A boss the character had to leave alive, where they stood, and the quests whose goal was met then.
-    internal (OwedDrop Where, IReadOnlySet<QuestId> Met)? LeftAlive { get; set; }
+    // A boss the character had to leave alive: where they stood, the quests whose goal was met then, their life in percent and the time.
+    internal (OwedDrop Where, IReadOnlySet<QuestId> Met, double Life, DateTime At)? LeftAlive { get; set; }
+
+    /// <summary>True while a boss the character had to leave has lost half of their life or more and not yet got it back: they are finished before anything else, and the game is not left.</summary>
+    /// <param name="now">The time now (UTC).</param>
+    // (Radament left at 25 % for a potion, 11,632 gold after the shopping, and the character off to the Jail for gold and into a new game, where they stood with
+    // all of their life again; run4199 00:30:58-00:36:48, 27 December 2026.)
+    public bool HurtBossWaits(DateTime now) => LeftAlive is { Life: <= 50 } left && now - left.At < Act4.ChaosSanctuaryProgress.LifeKeptFor;
 
     /// <summary><paramref name="drop"/> lies there, or is about to.</summary>
     public void Owe(OwedDrop drop)
@@ -105,7 +111,7 @@ public sealed class BossLoot(QuestServices services)
                 if (Body(hurt.Id) is { } down)
                     Owed.Owe(new OwedDrop(name, area, down.Position));
                 else
-                    Owed.LeftAlive = (new OwedDrop(name, area, hurt.Position), GoalsMet());
+                    Owed.LeftAlive = (new OwedDrop(name, area, hurt.Position), GoalsMet(), hurt.LifePercent ?? 100, services.Clock.Time.GetUtcNow().UtcDateTime);
             }
         }
 

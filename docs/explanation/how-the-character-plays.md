@@ -509,7 +509,7 @@ when the monsters are no danger to the character.
 - **A trip to sell when it is quiet**: a find the bag has no room for is worth a trip to town, but not while a pack stands where the
   portal would be: the character kills it first, and then goes, sells and comes back through the same portal, whatever
   the sale brings.
-- **What a boss dropped is fetched**, a quest's boss or one fought for their drop (the Countess): the monsters about it are fought first, and called to town the moment they fell, the character goes back for it in the same game, also when the boss died of its burns after the character had left. Radament's
+- **What a boss dropped is fetched**, a quest's boss or one fought for their drop (the Countess): the monsters about it are fought first, and called to town the moment they fell, the character goes back for it in the same game, also when the boss died of its burns after the character had left. A boss left with half of its life or less is finished before gold is farmed or a new game begun, for as long as it keeps that wound. Radament's
   Lair counts as done once their Book of Skill is read; with the book lost with an old game, Radament is killed once more for it.
 - **Room for a gift**: before the character asks for a quest's reward in town (Qual-Kehk's runes, Malah's scroll, Anya's rare item), the bag is
   laid out to take it, and sold and stashed empty first when that is not enough.

@@ -177,6 +177,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>())
         {
             MephistoDead = () => sp.Get<TargetBlacklist>().WasKilled(AreaId.DuranceOfHateLevel3, MonsterId.Mephisto),
+            HurtBossLeft = () => sp.Get<D2Dotnet.Automation.Quests.OwedLoot>().HurtBossWaits(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime),
             PandemoniumFortressReached = () => sp.Get<IWaypointRegistry>().HasBeenInAct(ActId.Act4, sp.Get<IActMap>().Act.Act),
         });
 
