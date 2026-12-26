@@ -768,7 +768,24 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.True(style.SwingsWithoutSkills(Difficulty.Normal));
         Assert.False(style.SwingsWithoutSkills(Difficulty.Nightmare));
         Assert.False(style.SwingsWithoutSkills(null));
-        Assert.True((style with { Kind = D2Dotnet.Automation.Characters.CombatKind.Melee }).SwingsWithoutSkills(Difficulty.Hell));
+        Assert.True((style with { Kind = D2Dotnet.Automation.Characters.CombatKind.Melee, MeleeIsFallback = false }).SwingsWithoutSkills(Difficulty.Hell));
+    }
+
+    // (Brakka among the Ghoul Lords of Tal Rasha's Tomb, two and a half minutes of Bash; run4148 05:47:17-05:50:18, 26 December 2026.)
+    [Fact]
+    public void Out_of_mana_a_War_Cry_Barbarian_goes_for_mana_past_Normal_and_a_Barbarian_who_bashes_fights_on()
+    {
+        static bool Swings(SkillId skill, Difficulty difficulty) => Profiles.WarCryBarb.AsPlayed(new MainPlayer
+        {
+            Class = CharacterClass.Barbarian, Skills = new Dictionary<SkillId, SkillPoints> { [skill] = new(12, 0, 0) },
+        }).Style.SwingsWithoutSkills(difficulty);
+        Assert.False(Swings(SkillId.WarCry, Difficulty.Nightmare));
+        Assert.True(Swings(SkillId.WarCry, Difficulty.Normal));
+        Assert.True(Swings(SkillId.Bash, Difficulty.Nightmare));
+
+        var among = Context(life: 80, mana: 6) with { CastsLeft = 0, Fights = D2Dotnet.Automation.Characters.CombatKind.Melee, TownPortals = 5, UsesMana = true, Class = CharacterClass.Barbarian, Enemies = [Foe(4)] };
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(among with { SwingsWithoutMana = false }).Action);
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(among with { SwingsWithoutMana = true }).Action);
     }
 
     [Fact]

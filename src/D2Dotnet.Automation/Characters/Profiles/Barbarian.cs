@@ -34,6 +34,14 @@ public static partial class Profiles
         // War Cry once it has 4 points (from the respec, when Bash keeps none), Bash before (the table takes the strongest
         // with 4 points, or as many as the best has).
         Skills = new SkillTable([SkillId.WarCry, SkillId.Bash]),
+        // With War Cry they fight as close, but by the cry alone: past Normal a swing without the mana for one is nothing to stand among monsters
+        // with. (Brakka's mana gone to the Ghoul Lords of Tal Rasha's Tomb: 27 Bashes took nothing off a sarcophagus and two and a half minutes went
+        // before the character was driven out; run4148 05:47:17-05:50:18, 26 December 2026.)
+        Phases =
+        [
+            new CombatPhase(SkillId.WarCry, new CombatStyle(CombatKind.Melee, CastRange: 3, MissileHalfWidth: 0, MeleeIsFallback: true) { AttackRange = 3 },
+                new SkillTable([SkillId.WarCry, SkillId.Bash])),
+        ],
         // The shouts kept up: Battle Command first (a skill more for Battle Orders), Battle Orders (life, mana and stamina,
         // theirs and their mercenary's), Shout (defense); each from their first point in it.
         Buffs =

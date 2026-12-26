@@ -356,6 +356,8 @@ when the monsters are no danger to the character.
   With no scroll for a portal, the character fights the boss with the weapon, past one or two plain monsters on the way.
   Four of them come first; more only beside room for four healing spares and for a rejuvenation from the cube.
   Having to flee with a kind of potion all gone adds a belt column more of it to the spares for the next hour, a restart or not.
+- **War Cry's build without mana**: a Barbarian who lives by War Cry, past Normal, does not go on with the wand in hand among monsters: with no
+  cast left and nothing to drink they go to town for mana through a portal, and come back to what they left.
 - **Only potions worth a belt slot**: one that heals less than half of the strongest of its kind the character carries (a Healing
   Potion beside Super ones) is left on the ground.
 - **Out of a dying cold enchanted monster's reach**: such a monster casts a Frost Nova where it dies. One who strikes or casts from close by

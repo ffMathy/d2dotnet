@@ -34,7 +34,7 @@ public enum CombatKind
 /// <param name="Kind">Ranged, melee, summoner, trapper or stationary.</param>
 /// <param name="CastRange">How far the character casts from (subtiles).</param>
 /// <param name="MissileHalfWidth">Half the width of their missiles, for a clear line (subtiles).</param>
-/// <param name="MeleeIsFallback">True when a swing is only what the character does without a castable skill (a caster's staff).</param>
+/// <param name="MeleeIsFallback">True when a swing is only what the character does without a castable skill (a caster's staff, a War Cry Barbarian's wand).</param>
 public sealed record CombatStyle(CombatKind Kind, int CastRange, double MissileHalfWidth, bool MeleeIsFallback = false)
 {
     // (Stage 43 of the architecture's migration: section 6.1's AttackRange, the reach of a swing, read by MeleePositioning and
@@ -44,12 +44,12 @@ public sealed record CombatStyle(CombatKind Kind, int CastRange, double MissileH
     internal bool FightsFromAfar => Kind is CombatKind.Ranged or CombatKind.Summoner or CombatKind.Trapper;
 
     /// <summary>
-    /// True when their weapon fights on <paramref name="difficulty"/> without their skills: a melee build's always, a caster's
-    /// staff or dagger (<see cref="MeleeIsFallback"/>) in Normal only; past it the monsters outlast a swing of theirs while
+    /// True when their weapon fights on <paramref name="difficulty"/> without their skills: a build's that swings always, one whose
+    /// swing is a fallback (a caster's staff or dagger, a War Cry Barbarian's wand: <see cref="MeleeIsFallback"/>) in Normal only; past it the monsters outlast a swing of theirs while
     /// their packs close in (Burning Dead Mages in Nightmare's sewers: 65% to dead in one read).
     /// </summary>
     /// <param name="difficulty">The game's difficulty; null: not known yet, taken as past Normal.</param>
-    public bool SwingsWithoutSkills(Difficulty? difficulty) => Kind == CombatKind.Melee || (MeleeIsFallback && difficulty == Difficulty.Normal);
+    public bool SwingsWithoutSkills(Difficulty? difficulty) => MeleeIsFallback ? difficulty == Difficulty.Normal : Kind == CombatKind.Melee;
 
     /// <summary>How far a swing reaches, in subtiles (a melee build stands this close to hit).</summary>
     public int AttackRange { get; init; } = 3;

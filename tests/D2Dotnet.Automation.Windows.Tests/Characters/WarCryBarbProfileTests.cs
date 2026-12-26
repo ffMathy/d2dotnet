@@ -39,10 +39,14 @@ public sealed class WarCryBarbProfileTests
     {
         Assert.Same(Barb, Profiles.Builtin[CharacterClass.Barbarian]);
         Assert.Same(Barb, CharacterProfileProvider.Default.For(CharacterClass.Barbarian));
-        Assert.Same(Barb, CharacterProfileProvider.Default.For(Character(31, skills: [(SkillId.WarCry, 2)])));
+        Assert.Same(Barb, CharacterProfileProvider.Default.For(Character(29, skills: [(SkillId.Bash, 2)])));
+        // With War Cry: as close, by the same attacks, but a swing is only what is left without the mana for a cry.
+        var cry = CharacterProfileProvider.Default.For(Character(31, skills: [(SkillId.WarCry, 2)]));
+        Assert.Equal(Barb.Style with { MeleeIsFallback = true }, cry.Style);
+        Assert.Equal(Barb.Skills.Attacks, cry.Skills.Attacks);
         Assert.Equal(("War Cry Barbarian", CharacterClass.Barbarian), (Barb.Build, Barb.Class));
         Assert.False(Barb.Preview);
-        Assert.Empty(Barb.Phases);
+        Assert.Equal(SkillId.WarCry, Assert.Single(Barb.Phases).When);
         Assert.Empty(Barb.Auras);
         Assert.Empty(Barb.Summons);
         Assert.Null(Barb.CorpseFollowUp);
