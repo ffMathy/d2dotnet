@@ -54,7 +54,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   them at the next visit.
 - **With magic finds, but nothing to identify them with** (no tome, no scroll, no Deckard Cain yet) and not the gold for a tome,
   the character sells one of the plain magic ones unread, the cheapest kind first, to pay for reading the others.
-- **The mercenary the build plans**: one of another act or another kind is swapped at a town visit once the gold covers the
+- **The mercenary the build plans** (a guard of Act 2 with Holy Freeze or Might, for hire from Nightmare on, for most builds): one of another act or another kind is swapped at a town visit once the gold covers the
   new one's price, a first resurrection and the next potions, 10,000 at most. The old one's gear
   comes off first and the new one wears it. A mercenary under two thirds of the character's level is swapped the same
   way, in Act 1 too. The hirer's list names each one's skill: the one wanted is taken, and with none of that kind on it the

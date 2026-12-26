@@ -545,7 +545,11 @@ public sealed class ItemsTests
         static Dictionary<SkillId, SkillPoints> With(params SkillId[] skills) => skills.ToDictionary(s => s, _ => default(SkillPoints)!);
         Assert.True(MercenaryService.IsKind(With(SkillId.Jab, SkillId.BlessedAim), MercenaryKind.Act2Offensive, Difficulty.Normal));
         Assert.False(MercenaryService.IsKind(With(SkillId.Jab, SkillId.Defiance), MercenaryKind.Act2Offensive, Difficulty.Normal));
-        Assert.True(MercenaryService.IsKind(With(SkillId.Jab, SkillId.Defiance), MercenaryKind.Act2Defensive, Difficulty.Hell));
+        Assert.True(MercenaryService.IsKind(With(SkillId.Jab, SkillId.Defiance), MercenaryKind.Act2Defensive, Difficulty.Normal));
+        // Hell's guards have Nightmare's auras for hire too: one brought along from there is kept.
+        Assert.True(MercenaryService.IsKind(With(SkillId.Jab, SkillId.HolyFreeze), MercenaryKind.Act2Defensive, Difficulty.Hell));
+        Assert.True(MercenaryService.IsKind(With(SkillId.Jab, SkillId.Might), MercenaryKind.Act2Offensive, Difficulty.Hell));
+        Assert.False(MercenaryService.IsKind(With(SkillId.Jab, SkillId.Defiance), MercenaryKind.Act2Defensive, Difficulty.Hell));
         Assert.True(MercenaryService.IsKind(With(SkillId.Jab, SkillId.HolyFreeze), MercenaryKind.Act2Defensive, Difficulty.Nightmare));
         Assert.True(MercenaryService.IsKind(With(SkillId.Jab, SkillId.Might), MercenaryKind.Act2Offensive, Difficulty.Nightmare));
         Assert.True(MercenaryService.IsKind(With(SkillId.InnerSight, SkillId.FireArrow), MercenaryKind.Act1Fire, Difficulty.Normal));

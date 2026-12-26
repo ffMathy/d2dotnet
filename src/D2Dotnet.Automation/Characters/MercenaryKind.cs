@@ -6,10 +6,10 @@ namespace D2Dotnet.Automation.Characters;
 /// <summary>The kind of mercenary a class takes, kept all game long.</summary>
 public enum MercenaryKind
 {
-    /// <summary>Act 2 Defensive: Defiance in Normal and Hell, Holy Freeze in Nightmare.</summary>
+    /// <summary>Act 2 Defensive: Defiance in Normal, Holy Freeze from Nightmare on.</summary>
     Act2Defensive,
 
-    /// <summary>Act 2 Offensive: Blessed Aim in Normal and Hell, Might in Nightmare.</summary>
+    /// <summary>Act 2 Offensive: Blessed Aim in Normal, Might from Nightmare on.</summary>
     Act2Offensive,
 
     // (Stage 46 of the architecture's migration: the War Cry Barbarian's mercenary, as Maxroll's Barbarian leveling guide has it.)

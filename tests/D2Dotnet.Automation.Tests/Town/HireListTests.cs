@@ -17,7 +17,9 @@ public class HireListTests
     }
 
     [Theory]
-    [InlineData(MercenaryKind.Act2Offensive, Difficulty.Hell, "Blessed Aim")]
+    [InlineData(MercenaryKind.Act2Offensive, Difficulty.Hell, "Might")]
+    [InlineData(MercenaryKind.Act2Defensive, Difficulty.Hell, "Holy Freeze")]
+    [InlineData(MercenaryKind.Act2Offensive, Difficulty.Normal, "Blessed Aim")]
     [InlineData(MercenaryKind.Act2Defensive, Difficulty.Nightmare, "Holy Freeze")]
     [InlineData(MercenaryKind.Act2Defensive, Difficulty.Normal, "Defiance")]
     [InlineData(MercenaryKind.Act1Fire, Difficulty.Normal, "Fire Arrow")]

@@ -93,7 +93,7 @@ public static partial class Profiles
         // A magic immune (their Teeth and Bone Spear are magic): a corpse beside it blown up, Amplify Damage on it once a
         // fight (the blast's physical half), else left to the mercenary.
         Immunity = new ImmunityFallback(Curses: [SkillId.AmplifyDamage], Mercenary: true) { AtCorpse = SkillId.CorpseExplosion },
-        // The Act 2 Defensive mercenary (Holy Freeze in Nightmare), as today's KindFor gave a Necromancer.
+        // The Act 2 Defensive mercenary (Holy Freeze from Nightmare on), as today's KindFor gave a Necromancer.
         Mercenary = new MercenaryPlan(MercenaryKind.Act2Defensive, MercenaryKind.Act2Defensive, MercenaryKind.Act2Defensive, AreaId.LutGholein),
         // A caster: healing in the first two columns, mana in the last two.
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),

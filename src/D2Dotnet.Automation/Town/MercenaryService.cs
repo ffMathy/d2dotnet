@@ -252,12 +252,12 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     public static bool? IsKind(IReadOnlyDictionary<SkillId, SkillPoints> skills, MercenaryKind kind, Difficulty difficulty)
     {
         ArgumentNullException.ThrowIfNull(skills);
-        var nightmare = difficulty == Difficulty.Nightmare;
+        var guides = HireList.SellsTheGuidesAuras(difficulty);
         var theirs = kind switch
         {
             MercenaryKind.Act1Fire => SkillId.FireArrow,
-            MercenaryKind.Act2Defensive => nightmare ? SkillId.HolyFreeze : SkillId.Defiance,
-            _ => nightmare ? SkillId.Might : SkillId.BlessedAim,
+            MercenaryKind.Act2Defensive => guides ? SkillId.HolyFreeze : SkillId.Defiance,
+            _ => guides ? SkillId.Might : SkillId.BlessedAim,
         };
         return skills.Count == 0 ? null : skills.ContainsKey(theirs);
     }

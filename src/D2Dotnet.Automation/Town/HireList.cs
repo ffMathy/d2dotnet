@@ -16,10 +16,16 @@ internal static class HireList
         [.. texts.Select(t => (t.Path, Skill: Skills.FirstOrDefault(s => t.Text.Contains(s, StringComparison.OrdinalIgnoreCase))))
             .Where(t => t.Skill is not null).DistinctBy(t => t.Path).Select(t => t.Skill!)];
 
+    // (Hell's guards sell Holy Freeze and Might as Nightmare's do: hireling.txt's rows 33 to 35, difficulty 3, beside the 12 to 14 of Prayer, Defiance
+    // and Blessed Aim. By the old list alone Ysmira's Holy Freeze guard was to be swapped for a Defiance one; run4188 21:57:09, 26 December 2026.)
+    /// <summary>Whether Act 2's guards with Holy Freeze and Might, the guides' choice, are for hire on the difficulty: from Nightmare on.</summary>
+    /// <param name="difficulty">The difficulty hired on.</param>
+    public static bool SellsTheGuidesAuras(Difficulty difficulty) => difficulty != Difficulty.Normal;
+
     /// <summary>The skill a mercenary of the kind has on the difficulty.</summary>
     /// <param name="kind">The kind.</param>
     /// <param name="difficulty">The difficulty hired on.</param>
-    public static string SkillOf(MercenaryKind kind, Difficulty difficulty) => (kind, difficulty == Difficulty.Nightmare) switch
+    public static string SkillOf(MercenaryKind kind, Difficulty difficulty) => (kind, SellsTheGuidesAuras(difficulty)) switch
     {
         (MercenaryKind.Act1Fire, _) => "Fire Arrow",
         (MercenaryKind.Act2Defensive, true) => "Holy Freeze",
