@@ -223,6 +223,9 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 // positions): try each in turn, the end one first.
                 // (Cain's in the Rogue Encampment is CainStartPosition, without the "Deckard": looked for at the town's centre
                 // instead, 30 away, run3849.)
+                // (Hratli stands at the dock until a quest of the act is under way, and by the forge from the next game on: two walks through all of Kurast
+                // Docks, 20 s, at every character's first visits; run4128 01:00:37, run4129 01:01:52, 26 December 2026.)
+                var begun = _reader.ReadQuests().Any(q => q.Value != QuestStatus.None && q.Key.Act() == Player().Area.GetAct());
                 var called = TownNpcs.DeckardCains.Contains(npc) ? "Cain" : npc.ToString();
                 var homes = level.Presets.Where(p => p.Kind == PresetKind.Npc && p.ClassId == (int)npc)
                     .Concat(level.Presets.Where(p => p.Kind == PresetKind.Object
@@ -233,8 +236,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                         // for at the town's centre, round and round, run3784, 14:40, 21 December 2026.)
                         && (name.Contains("Position", StringComparison.Ordinal) || name.Contains("PlaceHolder", StringComparison.Ordinal)
                             || name.EndsWith("Greeting", StringComparison.Ordinal) || name.EndsWith("Standard", StringComparison.Ordinal)))
-                        // (The later place first: where the NPC moves to as the act goes on.)
-                        .OrderBy(p => Enum.GetName((ObjectId)p.ClassId)! is var name && (name.Contains("End", StringComparison.Ordinal) || name.EndsWith('2') || name.EndsWith("Standard", StringComparison.Ordinal)) ? 0 : 1))
+                        // (The later place first: where the NPC moves to as the act goes on; the first while nothing of the act has begun.)
+                        .OrderBy(p => (Enum.GetName((ObjectId)p.ClassId)! is var name && (name.Contains("End", StringComparison.Ordinal) || name.EndsWith('2') || name.EndsWith("Standard", StringComparison.Ordinal))) == begun ? 0 : 1))
                     .Select(p => level.ToWorld(p.Position))
                     .Append(level.ToWorld(new Point(level.Collision!.Width / 2, level.Collision.Height / 2)))
                     .ToList();
