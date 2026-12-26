@@ -270,6 +270,7 @@ public abstract partial class CastBlinkMobility : IMobility
         // (Still in the last cast or a step when the click goes: that one's end says nothing of this cast.)
         var busy = _player.Player().Mode.ToString() != Standing;
         var modes = new List<string>();
+        var mana = _player.Player().GetStat(StatId.Mana) ?? 0;
         _input.RightClick();
         Casts?.Cast(Skill);
         // Up to 1.5 s: slowed (Duriel's Holy Freeze, a cold blow) the cast takes longer than the 0.7 s first waited, and
@@ -293,6 +294,10 @@ public abstract partial class CastBlinkMobility : IMobility
                 || now.Position.DistanceTo(start) >= start.DistanceTo(point) / 2 && now.Position.DistanceTo(point) < start.DistanceTo(point))
             {
                 Landings?.Landed(now.Position);
+                // (A fifth of the Blade Warps move nobody, 902 to 3,546 on 26 December 2026, over ground the map holds open: where those that go went
+                // from and to is what tells them apart.)
+                if (Cooldown > TimeSpan.Zero)
+                    Log(_logger, $"{Name} went: from {start} at {point}, {start.DistanceTo(point):0.0} off, to {now.Position}.");
                 return true;
             }
 
@@ -333,7 +338,7 @@ public abstract partial class CastBlinkMobility : IMobility
             (lost, deadline, acted, struck, busy) = (Now() + CastTaken, Now() + MoveWait(quick), false, false, false);
         }
 
-        Log(_logger, $"No {Name}: cast at {point} but the character did not move (from {start}, {start.DistanceTo(point):0.0} off it, now at {_player.Player().Position}; their modes while waited for: {string.Join(" ", modes)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");
+        Log(_logger, $"No {Name}: cast at {point} but the character did not move (from {start}, {start.DistanceTo(point):0.0} off it, now at {_player.Player().Position}; their modes while waited for: {string.Join(" ", modes)}; mana {mana} -> {_player.Player().GetStat(StatId.Mana)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");
         return false;
     }
 
