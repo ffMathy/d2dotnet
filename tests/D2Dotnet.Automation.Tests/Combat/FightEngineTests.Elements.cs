@@ -545,13 +545,13 @@ public sealed partial class FightEngineTests
 
     // ---- Two elements ----
 
-    private static SkillTableAttack TwoElements(Fixture f, int coldMastery = 10, CharacterProfile? build = null)
+    private static SkillTableAttack TwoElements(Fixture f, int coldMastery = 10, CharacterProfile? build = null, ShotsInFlight? shots = null)
     {
         f.Monsters.Pierce = new ResistancePierce(new(() => new SkillDamage(f.Data)));
         f.Roles.Character = With(f, (SkillId.FrozenOrb, 20), (SkillId.ColdMastery, coldMastery), (SkillId.FireBall, 20), (SkillId.FireBolt, 12), (SkillId.FireMastery, 1), (SkillId.IceBolt, 1));
         return new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), new Clicks(),
             f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: new CharacterProfileProvider([build ?? Profiles.OrbFireSorceress]))
-        { Damage = new(() => new SkillDamage(f.Data)) };
+        { Damage = new(() => new SkillDamage(f.Data)), Shots = shots };
     }
 
     // (A new Necromancer's wand gives Raise Skeleton, which hurts nothing: the wand is swung instead, run3890, 23 December 2026.)

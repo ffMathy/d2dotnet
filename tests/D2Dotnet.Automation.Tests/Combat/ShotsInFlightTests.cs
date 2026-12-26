@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.World;
@@ -145,6 +146,16 @@ public sealed partial class FightEngineTests
         gun.Blasts.Cast(SkillId.Meteor, foe.Position);
         Assert.Equal(0, gun.Shots.Expected(f.Roles.Character, foe));
         Assert.False(gun.Shots.Enough(f.Roles.Character, foe));
+        Assert.True(gun.Shots.MissesThere(foe));
+        Assert.False(gun.Shots.MissesThere(foe with { Position = new Point(125, 100) }));
+        // Shot at instead: with the storm the build's best, the bolt is chosen for it, and the storm for another.
+        var before = f.Roles.Character;
+        var attack = TwoElements(f, build: Profiles.BlizzardSorceress, shots: gun.Shots);
+        f.Roles.Character = With(f, (SkillId.Blizzard, 20), (SkillId.GlacialSpike, 20), (SkillId.IceBlast, 7), (SkillId.IceBolt, 1), (SkillId.ColdMastery, 3));
+        var champion = foe with { Type = MonsterType.Champion };
+        Assert.Equal(SkillId.GlacialSpike, attack.Choose(f.Roles.Character, champion));
+        Assert.Equal(SkillId.Blizzard, attack.Choose(f.Roles.Character, champion with { Id = new UnitId(2) }));
+        f.Roles.Character = before;
         // Another there, and this one elsewhere, are counted on as before.
         Assert.True(gun.Shots.Enough(f.Roles.Character, foe with { Id = new UnitId(2) }));
         var moved = foe with { Position = new Point(125, 100) };

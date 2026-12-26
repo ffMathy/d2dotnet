@@ -1043,3 +1043,4 @@ D2Dotnet.Automation.Combat.PlainBossTactic.HardlyHurt.init -> void
 D2Dotnet.Automation.Combat.PortalFirstBossTactic.HardlyHurt.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Combat.PortalFirstBossTactic.HardlyHurt.init -> void
 D2Dotnet.Automation.Combat.ShotsInFlight.ExpectedOfShots(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> double
+D2Dotnet.Automation.Combat.ShotsInFlight.MissesThere(D2Dotnet.Game.Monster! monster) -> bool

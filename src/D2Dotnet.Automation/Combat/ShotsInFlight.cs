@@ -403,6 +403,16 @@ public sealed class ShotsInFlight
     private double DoneThere(Monster monster) =>
         _livedThrough.TryGetValue(monster.Id, out var known) && known.At.DistanceTo(monster.Position) <= 1.5 ? known.Share : 1;
 
+    /// <summary>True when a blast that was to kill <paramref name="monster"/> where it stands did less than half of that: the next one there does no better.</summary>
+    /// <param name="monster">The monster, as read now.</param>
+    // (Within two steps of a wall 43 storms failed one they were to kill and 57 did not, 6 % of its life gone by those that failed; three and more
+    // off it 27 failed and 79 did not; the logs of 26 December 2026.)
+    public bool MissesThere(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return DoneThere(monster) < 0.5;
+    }
+
     /// <summary>True when what is on its way kills <paramref name="monster"/>: another shot at it would be wasted.</summary>
     /// <param name="player">Them.</param>
     /// <param name="monster">The monster, as read now.</param>

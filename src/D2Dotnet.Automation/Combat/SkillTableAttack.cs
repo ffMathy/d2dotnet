@@ -812,6 +812,11 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 && !_monsters.Enemies(target.Position, 6).Any(m => m.Id != target.Id) && finisher.ByDirectCasts(player, target))
                 usable.RemoveAll(s => Delayed(s.Skill));
 
+            // One that a storm did next to nothing to where it stands, beside a wall, is shot at instead. (Eight Blizzards on a Bone Mage one step from a wall,
+            // 42 mana each, for 7 % of its life in 18 s, its three archers shooting meanwhile; run4195 00:00:47-00:01:05, 27 December 2026.)
+            if (target is not null && Shots?.MissesThere(target) == true && usable.Exists(s => !Delayed(s.Skill)))
+                usable.RemoveAll(s => Delayed(s.Skill));
+
             Lap("usable");
             // What the class's own rules want at this one before all else (a Meteor at one standing still), when it can be cast, and does something
             // beside the best: a Blizzard Sorceress's first point in Meteor is no reason to leave their cold at 20.

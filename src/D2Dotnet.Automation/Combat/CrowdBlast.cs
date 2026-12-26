@@ -242,7 +242,7 @@ public sealed class CrowdBlast : IAttackTactics
     public IEnumerable<Monster> Standing(IReadOnlyCollection<Monster> enemies)
     {
         ArgumentNullException.ThrowIfNull(enemies);
-        return enemies.Where(m => _motion.StillFor(m) is var still
+        return enemies.Where(m => _motion.StillFor(m) is var still && Shots?.MissesThere(m) != true
             && (still > _options.RaiserStill && _monsters.IsSummoner(m)
                 || still > _options.Still && enemies.Count(o => o.Position.DistanceTo(m.Position) <= _options.Radius) >= _options.Ahead));
     }
