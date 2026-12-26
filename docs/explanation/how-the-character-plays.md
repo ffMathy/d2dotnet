@@ -317,6 +317,7 @@ when the monsters are no danger to the character.
   through it, with no wall in their way, and casts there. One that keeps moving is not danced round: after two walks they cast all the same.
   With three or more about them the character does not step at all while the hammers hit even one of them from there.
   While monsters that blow up as they die run up, hammers are thrown without a step or a wait, so that they are in the air before the monsters are near.
+  Once such a blast has hurt them and no monster is near, a character on foot heals up from the belt to 90 % of their life before going on, keeping two healing potions.
   With a wall in the way of every hammer and others about, another monster is fought for two seconds, then this one again.
 - **An aura, up while they fight**: a Paladin's aura (Might, then Holy Fire, then Concentration) stays on the right button and their
   attacks go on the left one, so Zeal burns with Holy Fire and every Blessed Hammer flies with Concentration's damage. On the way, with no

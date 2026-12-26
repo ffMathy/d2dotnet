@@ -72,6 +72,17 @@ public sealed class SurvivalContextReader
 
     private readonly BlastWatch _blasts = new();
 
+    /// <summary>When a monster that blew up as it died last took life off the character, as of the last check (<see cref="DateTime.MinValue"/>: none did of late).</summary>
+    public DateTime LastBlast { get; private set; } = DateTime.MinValue;
+
+    // (The watch forgets one after a pause between two looks; for the way on it is kept.)
+    private DateTime BlastSeen(DateTime at)
+    {
+        if (at > LastBlast)
+            LastBlast = at;
+        return at;
+    }
+
     // Those near enough for their blast to hit by the time a potion's key is pressed and shows.
     private const double PotionTakes = 0.35;
 
@@ -122,7 +133,7 @@ public sealed class SurvivalContextReader
             Enemies = enemies,
             SafeLanding = () => SafeLanding?.Invoke(player, enemies),
             BurstKills = BurstKills(player, enemies),
-            LastBlast = _blasts.Look(now, (player.GetStat(StatId.Life) ?? 0) / (double)Math.Max(1, player.GetStat(StatId.MaxLife) ?? 1), player.Position, enemies, _monsters.CorpseBlowsUp),
+            LastBlast = BlastSeen(_blasts.Look(now, (player.GetStat(StatId.Life) ?? 0) / (double)Math.Max(1, player.GetStat(StatId.MaxLife) ?? 1), player.Position, enemies, _monsters.CorpseBlowsUp)),
             Belt = inventory.Belt,
             Carried = [.. inventory.Items.Where(i => i.Location == ItemLocation.Inventory)],
             HeldUp = HeldUp is { IsHeldUp: true } watch ? watch.Lately : TimeSpan.Zero,

@@ -844,3 +844,14 @@ D2Dotnet.Automation.Town.TownTripCheck.WantsPotionTrip() -> bool
 D2Dotnet.Automation.Town.TownTripCheck.PotionTripAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 const D2Dotnet.Automation.Town.TownTripCheck.GoldForPotions = 500 -> int
 static readonly D2Dotnet.Automation.Town.TownTripCheck.PotionTripEvery -> System.TimeSpan
+D2Dotnet.Automation.Survival.SurvivalContextReader.LastBlast.get -> System.DateTime
+D2Dotnet.Automation.Navigation.BlastRestInterjection
+D2Dotnet.Automation.Navigation.BlastRestInterjection.BlastRestInterjection(System.Func<System.DateTime>! lastBlast, System.Func<D2Dotnet.Game.MainPlayer!, bool>! drink, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.IWalkState! walk, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.BlastRestInterjection!>? logger = null) -> void
+D2Dotnet.Automation.Navigation.BlastRestInterjection.Priority.get -> int
+D2Dotnet.Automation.Navigation.BlastRestInterjection.Quiet.get -> int
+D2Dotnet.Automation.Navigation.BlastRestInterjection.Quiet.init -> void
+D2Dotnet.Automation.Navigation.BlastRestInterjection.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
+D2Dotnet.Automation.Navigation.BlastRestInterjection.Steps.init -> void
+D2Dotnet.Automation.Navigation.BlastRestInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
+D2Dotnet.Automation.Navigation.BlastRestInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+const D2Dotnet.Automation.Navigation.BlastRestInterjection.LifeToGoOn = 90 -> int

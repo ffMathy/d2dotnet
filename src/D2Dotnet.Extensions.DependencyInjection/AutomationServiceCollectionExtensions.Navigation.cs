@@ -14,6 +14,7 @@ using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
 using D2Dotnet.Data;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.DependencyInjection;
@@ -91,7 +92,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<ISpotDescriber, SpotDescriber>();
 
         // The walk along the level's paths, with its chores at each step: the interjections in their order (the oncoming
-        // threat, the buffs, the pick-up, the chests and shrines, the belt, a new level's points, a mercenary who died, healing potions running out), and the blinks it hops with, the first the character can
+        // threat, the buffs, healing up after a blast, the pick-up, the chests and shrines, the belt, a new level's points, a mercenary who died, healing potions running out), and the blinks it hops with, the first the character can
         // use (Teleport, then Blade Warp).
         services.TryAddSingleton(sp => new Walker(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<PanelCloser>(), sp.Get<GameReader>(),
             sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TeleportPlanner>(), sp.Get<TeleportMobility>(), sp.Get<WalkMobility>(),
@@ -99,6 +100,8 @@ public static partial class AutomationServiceCollectionExtensions
                 new OncomingThreatInterjection(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<ThreatTracker>(), sp.Get<TargetBlacklist>(),
                     sp.Get<IWalkState>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<OncomingThreatInterjection>(), sp.Get<FightLeave>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>(), Doors = sp.Get<DoorService>() },
                 new BuffInterjection(sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameClock>(), sp.Log<BuffInterjection>()) { Steps = sp.Get<StepScope>() },
+                new BlastRestInterjection(() => sp.Get<SurvivalContextReader>().LastBlast, player => DrinkToSpare(sp, player), sp.Get<HeartbeatPlayer>(),
+                    sp.Get<MonsterQueries>(), sp.Get<IWalkState>(), sp.Get<IGameClock>(), sp.Log<BlastRestInterjection>()) { Steps = sp.Get<StepScope>() },
                 new LootInterjection(sp.Late<INearbyLoot>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<LootInterjection>()) { Steps = sp.Get<StepScope>(), Doors = sp.Get<DoorService>() },
                 new ShrineAndChestInterjection(sp.Late<INearbyObjects>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<ShrineAndChestInterjection>()) { Steps = sp.Get<StepScope>(), Doors = sp.Get<DoorService>() },
                 new BeltRefillInterjection(sp.Get<IBeltRefill>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<BeltRefillInterjection>()) { Steps = sp.Get<StepScope>() },
@@ -213,6 +216,18 @@ public static partial class AutomationServiceCollectionExtensions
     }
 
     // The ways out of a stall of a walk, in their order.
+    // A healing potion from the belt for the rest after a blast; the last two stay for the next fight.
+    private static bool DrinkToSpare(IServiceProvider sp, MainPlayer player)
+    {
+        var belt = sp.Get<GameReader>().ReadInventory().Belt;
+        if (belt.Items.Count(i => i.IsHealingPotion) <= 2 || belt.FindPotion(PotionType.Healing) is not { } potion)
+            return false;
+        var drinker = sp.Get<PotionDrinker>();
+        drinker.HealingAsked(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime, player.LifePercent ?? 0);
+        drinker.DrinkFromBelt(potion);
+        return true;
+    }
+
     private static StuckChain NewStuckChain(IServiceProvider sp) => new([
         new BreakableStuckHandler(sp.Get<WayClearer>()),
         new DoorStuckHandler(sp.Get<DoorService>(), sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Log<DoorStuckHandler>()),

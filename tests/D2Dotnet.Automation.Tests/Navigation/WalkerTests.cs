@@ -161,6 +161,52 @@ public sealed class WalkerTests
         Assert.Equal(1, trips);
     }
 
+    // (Three undead Stygian Dolls blew up beside the character, 23 % left, and they walked on into the next two: run4135 02:09:04, 26 December 2026.)
+    [Fact]
+    public async Task Hurt_by_a_blast_the_character_heals_up_before_going_on_unless_a_monster_comes()
+    {
+        var (walker, movement, _, _, _) = Make();
+        var clock = new FakeClock();
+        movement.Life = 40;
+        var (blast, potions, working) = (DateTime.MinValue, 3, 0);
+        bool Drink(MainPlayer _)
+        {
+            if (potions == 0)
+                return false;
+            potions--;
+            working += 30;
+            return true;
+        }
+
+        clock.OnWait = () =>
+        {
+            if (working > 0)
+                (movement.Life, working) = (movement.Life + 1, working - 1);
+        };
+        var rest = new BlastRestInterjection(() => blast, Drink, movement.Heart, movement.Queries(hurts: true), new FakeNavigation(), clock);
+        var context = new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false);
+        Assert.False(rest.Wants(context));
+        blast = clock.Fake.GetUtcNow().UtcDateTime;
+        movement.Enemy = true;
+        Assert.False(rest.Wants(context));
+        movement.Enemy = false;
+        Assert.True(rest.Wants(context));
+        await rest.RunAsync(context);
+        Assert.Equal((BlastRestInterjection.LifeToGoOn, 1), (movement.Life, potions));
+        Assert.False(rest.Wants(context));
+
+        // With nothing left to drink the character goes on, and does not try again for the same blast.
+        (movement.Life, potions, working) = (40, 0, 0);
+        Assert.True(rest.Wants(context));
+        await rest.RunAsync(context);
+        Assert.False(rest.Wants(context));
+
+        // A blast long past is no reason.
+        (movement.Life, potions, blast) = (40, 3, clock.Fake.GetUtcNow().UtcDateTime);
+        clock.Fake.Advance(TimeSpan.FromMinutes(2));
+        Assert.False(rest.Wants(context));
+    }
+
     private sealed class Spender : D2Dotnet.Automation.Build.IPointSpender
     {
         public int Times { get; private set; }
