@@ -9,7 +9,7 @@ internal static class SurvivalRoles
 {
     #region IHopRest
     public static Task<bool> BeforeTheHopAsync(IHopRest rest, CancellationToken cancellationToken) =>
-        rest.RestBeforeHopAsync(SkillId.Teleport, cancellationToken);
+        rest.RestBeforeHopAsync(SkillId.Teleport, cancellationToken: cancellationToken);
     #endregion
 
     #region IBeltRefill

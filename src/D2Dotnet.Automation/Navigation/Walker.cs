@@ -305,7 +305,8 @@ public sealed partial class Walker : IWalker
         {
             await rest.CheckAsync(cancellationToken).ConfigureAwait(false);
             blink.NotePart("their life looked at");
-            if (fight && await rest.RestBeforeHopAsync(blink.Skill, cancellationToken).ConfigureAwait(false))
+            // (Where steps on foot would do instead of a rest, they are the round's.)
+            if (fight && await rest.RestBeforeHopAsync(blink.Skill, static _ => Task.FromResult(true), cancellationToken).ConfigureAwait(false))
             {
                 blink.NotePart("a rest", stop: true);
                 return null;
@@ -581,7 +582,19 @@ public sealed partial class Walker : IWalker
                 {
                     hopper?.NotePart("the landing looked at");
                     await Steps.MarkAsync($"{session.Words} (filling up before the next hop)", cancellationToken).ConfigureAwait(false);
-                    if (await rest.RestBeforeHopAsync(Hopper().Skill, cancellationToken).ConfigureAwait(false))
+                    // (On foot meanwhile where the way on foot leads there: not the long way round a river the hops go over.)
+                    var direct = !Hopper().CanCrossHiddenWalls || path.Count <= 1.5 * Player().Position.DistanceTo(target);
+                    async Task<bool> OnFoot(CancellationToken stop)
+                    {
+                        await _doors.OpenInWayAsync(path, stop).ConfigureAwait(false);
+                        await Steps.MarkAsync($"{session.Words} (on foot while the mana comes back)", stop).ConfigureAwait(false);
+                        if (!await _walk.FollowPathAsync(path, WalkMobility.StepLength, !_walkState.Travelling ? _threats.MonsterToFight : null, stop).ConfigureAwait(false))
+                            return false;
+                        session.Failures = 0;
+                        return true;
+                    }
+
+                    if (await rest.RestBeforeHopAsync(Hopper().Skill, direct ? OnFoot : null, cancellationToken).ConfigureAwait(false))
                     {
                         hopper?.NotePart("a rest", stop: true);
                         continue;

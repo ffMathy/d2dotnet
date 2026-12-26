@@ -32,6 +32,7 @@ public sealed class SkillCooldowns
         var now = _time.GetUtcNow();
         _castAt[skill] = now;
         _refused.Remove(skill);
+        _refusedFrom.Remove(skill);
         _falling.RemoveAll(f => f.Lands <= now);
         if (at is { } spot && CoverOf(skill) is { Ticks: > 0 } cover)
             _falling.Add((skill, spot, now + cover));
@@ -95,6 +96,23 @@ public sealed class SkillCooldowns
 
     /// <summary>Whether the game refused the skill a moment ago (<see cref="Refused"/>).</summary>
     internal bool WasRefused(SkillId skill) => _refused.TryGetValue(skill, out var until) && until > _time.GetUtcNow();
+
+    private readonly Dictionary<SkillId, (Point From, Point At, DateTimeOffset Until)> _refusedFrom = [];
+
+    // How long a spot is remembered as one the game casts the skill at from nowhere near here, and how far either may have moved for it still to hold.
+    private static readonly TimeSpan SpotRefused = TimeSpan.FromSeconds(10);
+
+    private const int SameSpot = 2;
+
+    /// <summary>The game cast nothing in a whole burst of clicks from <paramref name="from"/> at <paramref name="at"/>: another skill there, until one of the two is elsewhere.</summary>
+    // (Abyss at a Ghoul Lord across the void of the Arcane Sanctuary: the arms went up, no mana went, ten times over in 11 s, with Miasma Chains at
+    // hand, which flew there; run4160 10:11:06-10:11:17, 26 December 2026. Its start function validates the target's spot, by the D2R Data Guide,
+    // locbones.github.io/D2R_DataGuide, which does not say how.)
+    internal void RefusedFrom(SkillId skill, Point from, Point at) => _refusedFrom[skill] = (from, at, _time.GetUtcNow() + SpotRefused);
+
+    /// <summary>Whether the game refused the skill a moment ago from here at this spot (<see cref="RefusedFrom"/>).</summary>
+    internal bool WasRefusedFrom(SkillId skill, Point from, Point at) => _refusedFrom.TryGetValue(skill, out var no) && no.Until > _time.GetUtcNow()
+        && no.From.DistanceTo(from) <= SameSpot && no.At.DistanceTo(at) <= SameSpot;
 
     /// <summary>True while the game would not cast the skill again.</summary>
     public bool Cooling(SkillId skill) => CoolsFor(skill) > TimeSpan.Zero;

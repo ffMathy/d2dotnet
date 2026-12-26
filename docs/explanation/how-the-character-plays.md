@@ -274,6 +274,7 @@ when the monsters are no danger to the character.
   which takes a good part off the damage of every one of them who hears it.
 - **Mana on the way**: from Nightmare on, a character travelling by teleport hops on with the mana for this hop and a fight where it lands.
   Short of it, one potion is drunk and the trip goes on while it works: a mana potion stops the moment the mana is full.
+  With no potion left for it, the character goes on on foot while the mana comes back, where the way on foot leads there.
 - **Mana before a boss**: a build that lives on mana fills up before going down to Duriel, at the Ancients' altar, or beside one of Diablo's seals that calls a boss, once all
   about it are dead; with
   less than half of it and no mana potion left, it fetches more in town first. One that fights from afar also does with mana, in its pool and its

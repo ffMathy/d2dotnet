@@ -688,6 +688,12 @@ public sealed partial class FightEngineTests
         Assert.Equal(SkillId.Firestorm, attack.Choose(f.Roles.Character, target));
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(700));
         Assert.Equal(SkillId.Fissure, attack.Choose(f.Roles.Character, target));
+        // A whole burst for nothing at one spot: another there, until the target or the character is elsewhere, or ten seconds on.
+        attack.Casts.RefusedFrom(SkillId.Fissure, f.Roles.Character.Position, target.Position);
+        Assert.Equal(SkillId.Firestorm, attack.Choose(f.Roles.Character, target));
+        Assert.Equal(SkillId.Fissure, attack.Choose(f.Roles.Character, target with { Position = new Point(110, 104) }));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(SkillId.Fissure, attack.Choose(f.Roles.Character, target));
     }
 
     // ---- An attack kept for the immune ----

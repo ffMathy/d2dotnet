@@ -456,6 +456,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             var sign = new CastSign(player, _mana.ManaCostOf(player, chosen), Casts.CooldownOf(chosen) > TimeSpan.Zero);
             var refused = new List<string>(); // (their mode at each click that cast nothing)
             var asked = false; // (whether another was looked for instead, once)
+            var (stood, began) = (false, false); // (whether the character stood, and a cast of this burst's own began after it)
             Shots?.Aimed(_player.Player(), chosen, aim, lead?.At ?? aim.Position, starts: true);
             // What a burst at a boss came to: the casts the mana says went, and what the character was doing at each look.
             // (Diablo lost 190 life, one Bone Spear, a second of attacking where a cast takes 0.6 s; run3928 16:08-16:09, 23 December 2026.)
@@ -488,6 +489,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     // (Clicked on until their mana says it went: one click alone, during the cast before, was lost.)
                     if (!sign.Went(me))
                     {
+                        began |= stood && !me.IsIdle;
+                        stood |= me.IsIdle;
                         refused.Add($"{me.Mode}{(me.States.Contains(StateId.Cooldown) ? "/cooling" : "")}");
                         // (Standing, two clicks not taken, and the game showing them waiting: another of theirs meanwhile, when one is ready.)
                         if (!asked && refused.Count >= 2 && me.Mode == Standing && me.States.Contains(StateId.Cooldown))
@@ -503,7 +506,11 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                         // (Never cast: no blast is on its way and nothing cools. Noted as cast, it was left for a fire that never came:
                         // 10 of the 15 that "lived through what was to kill it" had all their life, a Crush Biest at run3884 00:05:14.)
                         Log($"{chosen} at {target.Class} {target.Id.Value} was not cast in {refused.Count} clicks: modes {string.Join(",", refused)}, right skill {me.RightSkill}, "
-                            + $"mana {sign.MostMana}, {target.Position.DistanceTo(me.Position):F0} away, life {me.LifePercent}%, moved {me.Position.DistanceTo(player.Position):F0}.");
+                            + $"mana {sign.MostMana}, {target.Position.DistanceTo(me.Position):F0} away, life {me.LifePercent}%, moved {me.Position.DistanceTo(player.Position):F0}, from {me.Position} to {target.Position}"
+                            + $"{(Grid?.GridHere() is { } here ? $", the ground between {(here.IsLineClear(me.Position, target.Position) ? "walkable" : "not walkable")}, there {(here.IsWalkable(target.Position) ? "walkable" : "not")}" : "")}.");
+                        // (Clicks never taken say nothing of the spot, and are tried again.)
+                        if (began)
+                            Casts.RefusedFrom(chosen, me.Position, target.Position);
                         return;
                     }
 
@@ -731,8 +738,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             var oneCast = TimeSpan.FromSeconds(player.CastingFrames / 25.0);
             // (Each by its own time: one nearly back is no reason to click on another with two seconds to go. And one the game refused a moment
             // ago is left for the others, whatever the table says.)
-            if (usable.Exists(s => !Cooling(s.Skill) && !Casts.WasRefused(s.Skill)))
-                usable.RemoveAll(s => Casts.CoolsFor(s.Skill) > oneCast || Casts.WasRefused(s.Skill));
+            bool Refused(SkillId skill) => Casts.WasRefused(skill) || (target is not null && Casts.WasRefusedFrom(skill, player.Position, target.Position));
+            if (usable.Exists(s => !Cooling(s.Skill) && !Refused(s.Skill)))
+                usable.RemoveAll(s => Casts.CoolsFor(s.Skill) > oneCast || Refused(s.Skill));
             // (A build of two elements: the order is what each does to this one, so every rule below picks by it.)
             var measured = false;
             if (target is not null && _profiles.For(player).Skills.HitsPerCast is { Count: > 0 } hits && Damage?.Value is { } damage)

@@ -22,8 +22,12 @@ public interface IHopRest
     /// wait left them short: the character hops on as the character is.
     /// </summary>
     /// <param name="hop">The blink the character travels by.</param>
+    /// <param name="onFoot">
+    /// A few steps on along the way, false when they got the character nowhere: taken instead of standing where only mana is
+    /// waited for and no potion gives it, as it comes back as fast on the way (null: the character stands).
+    /// </param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    Task<bool> RestBeforeHopAsync(SkillId hop, CancellationToken cancellationToken = default);
+    Task<bool> RestBeforeHopAsync(SkillId hop, Func<CancellationToken, Task<bool>>? onFoot = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The survival check between two hops, whatever is near: a potion, the way to town, or out of the game.
@@ -131,7 +135,7 @@ public sealed partial class HopRest : IHopRest
     public Task CheckAsync(CancellationToken cancellationToken = default) => _upkeep.DrinkIfNeededAsync(_player(), cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<bool> RestBeforeHopAsync(SkillId hop, CancellationToken cancellationToken = default)
+    public async Task<bool> RestBeforeHopAsync(SkillId hop, Func<CancellationToken, Task<bool>>? onFoot = null, CancellationToken cancellationToken = default)
     {
         if (BeforeHopInClearing is { } before && _field.Clearing)
             await before(cancellationToken).ConfigureAwait(false);
@@ -154,6 +158,11 @@ public sealed partial class HopRest : IHopRest
 
         if (!ToWaitFor(me, hop) || Near(me))
             return false;
+        // (Out of mana potions, 30 s stood out in three rests on the way to an altar already cleared round, walkable all the way; run4159
+        // 10:05:10-10:05:41, 26 December 2026.)
+        if (onFoot is not null && !(LifeShort(me) && _lifeStill < 0) && !PotionFor(PotionType.Mana, _drinker.LastMana)
+            && await onFoot(cancellationToken).ConfigureAwait(false))
+            return true;
         var started = Now();
         var deadline = started.AddSeconds(20);
         var (lifeRose, manaRose) = (started, started);

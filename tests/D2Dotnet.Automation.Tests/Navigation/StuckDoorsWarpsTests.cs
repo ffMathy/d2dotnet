@@ -394,7 +394,7 @@ public sealed class StuckDoorsWarpsTests
     {
         public Task CheckAsync(CancellationToken cancellationToken = default) => throw new NavigationStuckException("out, their life low");
 
-        public Task<bool> RestBeforeHopAsync(SkillId hop, CancellationToken cancellationToken = default) => Task.FromResult(false);
+        public Task<bool> RestBeforeHopAsync(SkillId hop, Func<CancellationToken, Task<bool>>? onFoot = null, CancellationToken cancellationToken = default) => Task.FromResult(false);
     }
 
     // ---- Seams and exploring ----

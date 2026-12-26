@@ -4915,7 +4915,7 @@ D2Dotnet.Automation.Survival.HopRest.BeforeHopInClearing.get -> System.Func<Syst
 D2Dotnet.Automation.Survival.HopRest.BeforeHopInClearing.init -> void
 D2Dotnet.Automation.Survival.HopRest.CheckAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Survival.HopRest.HopRest(System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Survival.PotionDrinker! drinker, D2Dotnet.Automation.Survival.IFieldUpkeep! upkeep, D2Dotnet.Automation.World.IActMap! acts, D2Dotnet.Automation.Survival.FieldMode! field, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.HopRest!>? logger = null, D2Dotnet.Automation.Survival.IBeltRefill? belt = null) -> void
-D2Dotnet.Automation.Survival.HopRest.RestBeforeHopAsync(D2Dotnet.SkillId hop, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Survival.HopRest.RestBeforeHopAsync(D2Dotnet.SkillId hop, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>? onFoot = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Survival.HopRest.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
 D2Dotnet.Automation.Survival.HopRest.Threats.init -> void
 D2Dotnet.Automation.Survival.HuntWork
@@ -4932,7 +4932,7 @@ D2Dotnet.Automation.Survival.IFieldUpkeep
 D2Dotnet.Automation.Survival.IFieldUpkeep.DrinkIfNeededAsync(D2Dotnet.Game.MainPlayer! player, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Survival.IHopRest
 D2Dotnet.Automation.Survival.IHopRest.CheckAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Survival.IHopRest.RestBeforeHopAsync(D2Dotnet.SkillId hop, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Survival.IHopRest.RestBeforeHopAsync(D2Dotnet.SkillId hop, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>? onFoot = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Survival.IManaTopUp
 D2Dotnet.Automation.Survival.IManaTopUp.TopUpManaAsync(int percent, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Survival.ISurvivalPolicy

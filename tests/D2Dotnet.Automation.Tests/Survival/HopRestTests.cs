@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.World;
@@ -23,7 +24,7 @@ public sealed class HopRestTests
     {
         Character(life: 50, mana: 100);
         var provider = TestHost.Over(_game, s => s.AddSingleton<IGameClock>(_clock).AddSingleton<IActMap>(new NightmareAct()).AddSingleton<IFieldUpkeep>(new NoUpkeep()).AddSingleton<IBeltRefill>(_belt)
-            .AddSingleton(FakeGame.NoCombatQueries(_game.Reader))
+            .AddSingleton(FakeGame.NoCombatQueries(_game.Reader)).AddSingleton(new Movement.MoveWorld().ManaRule)
             // (What stands near is a nuisance: the character rests beside what is harmless alone.)
             .AddSingleton<IThreatAssessment>(new Combat.EngagementTests.Says(() => _game.Monsters.Count == 0 ? ThreatGrade.Harmless : _near)));
         _rest = provider.GetRequiredService<IHopRest>();
@@ -81,6 +82,24 @@ public sealed class HopRestTests
         _game.Monsters.Clear();
         _clock.OnWait = () => _game.Player = _game.Player! with { Area = AreaId.ColdPlains };
         Assert.True(await _rest.RestBeforeHopAsync(SkillId.Teleport));
+    }
+
+    [Fact]
+    public async Task Short_of_mana_alone_with_no_potion_for_it_the_character_goes_on_on_foot_meanwhile()
+    {
+        var steps = 0;
+        Task<bool> OnFoot(CancellationToken stop) => Task.FromResult(++steps > 0);
+        void Hopper() => _game.Player = _game.Player! with { Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.Teleport] = new(1, 0, 0) }.ToFrozenDictionary() };
+        Character(life: 100, mana: 5);
+        Hopper();
+        Assert.True(await _rest.RestBeforeHopAsync(SkillId.Teleport, OnFoot));
+        Assert.Equal((1, 0.0), (steps, Waited));
+        // Their life low too: that is seen to first, where nothing is near.
+        Character(life: 50, mana: 5);
+        Hopper();
+        Assert.True(await _rest.RestBeforeHopAsync(SkillId.Teleport, OnFoot));
+        Assert.Equal(1, steps);
+        Assert.True(Waited > 1);
     }
 
     [Fact]
