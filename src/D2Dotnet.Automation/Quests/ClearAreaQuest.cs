@@ -39,6 +39,9 @@ public class ClearAreaQuest : QuestActivity
     /// <inheritdoc/>
     public override QuestId Quest => _quest;
 
+    /// <inheritdoc/>
+    public override bool HasBoss => _boss is not null || _superUnique is not null;
+
     // (The SampleBot's IQuest.Title was the id; the quest log's name is QuestActivity's.)
 
     // The giver has the reward once the goal is met (Tyrael's two skill points for Izual, Atma's for Radament).

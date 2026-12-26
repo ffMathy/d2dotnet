@@ -710,7 +710,7 @@ public sealed class QuestContext
 /// A quest the goal runner can choose (template method): <see cref="RunAsync"/> keeps the quest's items, then runs
 /// <see cref="RunQuestAsync"/>. A quest says which it is, its items and its steps; the rest has the old IQuest's defaults.
 /// </summary>
-public abstract class QuestActivity : IQuestActivity
+public abstract class QuestActivity : IQuestActivity, Goals.INeedsFromTown
 {
     /// <summary>A quest whose steps are taken with <paramref name="services"/>.</summary>
     protected QuestActivity(QuestServices services)
@@ -733,6 +733,18 @@ public abstract class QuestActivity : IQuestActivity
 
     /// <inheritdoc/>
     public virtual bool IsErrand => false;
+
+    /// <summary>Whether the quest ends in a fight with a boss: the town visit before it brings a dead mercenary back for that, when they are paid for.</summary>
+    public virtual bool HasBoss => false;
+
+    // (Left dead in town, "they lived less than 10 minutes the last time", and fetched from the Countess's door 85 s later, "their resurrection is paid for": the
+    // tower gone down twice; run4191 22:47:22 and 22:48:48, 26 December 2026.)
+    /// <inheritdoc/>
+    public virtual void BeforeTown()
+    {
+        if (HasBoss && !Services.QuestState(Quest).IsGoalMet())
+            Services.Acts.BossNext?.Invoke();
+    }
 
     // (The way to Act 5's waypoints waited for the level Diablo is fought at.)
     /// <inheritdoc/>

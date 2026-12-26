@@ -81,7 +81,7 @@ public sealed class BossRunState
 /// <see cref="BossRunOptions.Between"/> before more. The base is bought by the shop hunt, the runeword made by the town
 /// chores.
 /// </summary>
-public sealed partial class BossRun : IDeferrableActivity
+public sealed partial class BossRun : IDeferrableActivity, Goals.INeedsFromTown
 {
     private readonly StepScope _steps = new();
 
@@ -120,6 +120,12 @@ public sealed partial class BossRun : IDeferrableActivity
     }
 
     private DateTimeOffset Now => _clock.Time.GetUtcNow();
+
+    /// <summary>Told before the town visit that comes before a run, so that a dead mercenary is brought back there (null: not told).</summary>
+    public Action? BossNext { get; init; }
+
+    /// <inheritdoc/>
+    public void BeforeTown() => BossNext?.Invoke();
 
     /// <summary>
     /// True while what is done in the game the character is in is lost with it (the seals open in the Chaos Sanctuary): no run then, which begins

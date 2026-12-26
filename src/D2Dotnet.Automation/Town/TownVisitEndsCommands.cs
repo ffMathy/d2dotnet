@@ -16,7 +16,8 @@ public static class TownVisitEndsHandler
     /// <param name="command">The command.</param>
     /// <param name="service">The service that does it.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    public static Task Handle(PickUpCorpseInTown command, TownVisitEnds service, CancellationToken cancellationToken)
+    /// <returns>True when nothing of theirs lies there any more.</returns>
+    public static Task<bool> Handle(PickUpCorpseInTown command, TownVisitEnds service, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(service);

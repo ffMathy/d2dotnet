@@ -186,6 +186,28 @@ public sealed class ResurrectionTests : IDisposable
         Assert.False(town.Service.WorthBringingBack(100));
     }
 
+    // (Left dead in town with 57,026 gold, and fetched from the Countess's door 85 s later: run4191 22:47:22, 26 December 2026.)
+    [Theory]
+    [InlineData(60_000, true)]
+    [InlineData(100, false)] // not paid for: no gold is farmed for them either
+    public async Task Who_fell_soon_is_brought_back_in_the_town_visit_before_a_boss_when_paid_for(int stash, bool back)
+    {
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true, Stash = stash };
+        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var now = town.Clock.Time.GetUtcNow().UtcDateTime;
+        record.BroughtBack("Ayla", Difficulty.Normal, now.AddMinutes(-9));
+        record.Died("Ayla", Difficulty.Normal, now.AddMinutes(-2));
+        (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind) = (true, true);
+        town.Service.BossNext();
+        Assert.Equal(back, town.Service.State.NeededForBoss);
+        await town.HireAsync();
+        Assert.Equal(back, town.Talks.Contains(MonsterId.Greiz));
+        // (Dead again within ten minutes of it: the boss without them.)
+        (town.Service.State.MercenaryDead, town.Service.State.NeededForBoss) = (true, false);
+        town.Service.BossNext();
+        Assert.False(town.Service.State.NeededForBoss);
+    }
+
     // (The Durance of Hate walked into alone with 49,819 gold: run4082 11:10:22, 25 December 2026.)
     [Fact]
     public async Task Who_was_missed_on_a_try_that_drove_the_character_out_is_brought_back_for_the_next()

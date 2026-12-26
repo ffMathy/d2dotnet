@@ -351,7 +351,10 @@ public sealed class OutOfThePack : IFightTactic
     /// <param name="at">Where the character stands.</param>
     /// <param name="enemies">Where they stand.</param>
     /// <param name="reached">Whether a cast reaches a landing from where the character stands (any, when null).</param>
-    public static Point? SafeLanding(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null)
+    /// <param name="shooters">Where those of them stand that shoot from afar (null: none does): a spot <see cref="Clear"/> of them all that none of these has a clear line to is as good as one <see cref="Safe"/> from them, and goes before a way of two hops.</param>
+    // (Hopped clear at 46 % life to 17 off three champion Bone Archers, in the open line of them: two arrows more, 251 the hardest, and dead in Hell's
+    // Jail 4 s later; run4191 22:55:19-22:55:23, 26 December 2026.)
+    public static Point? SafeLanding(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null, IReadOnlyCollection<Point>? shooters = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(enemies);
@@ -359,6 +362,8 @@ public sealed class OutOfThePack : IFightTactic
             return null;
         if (Landing(grid, at, enemies, reached, clear: Safe) is { } one)
             return one;
+        if (shooters is { Count: > 0 } && Landing(grid, at, enemies, p => (reached?.Invoke(p) ?? true) && !shooters.Any(s => grid.IsLineClear(s, p))) is { } hidden)
+            return hidden;
         // (The second hop is asked of the first's landings farthest off, a few of them: the whole search for each costs too much.)
         var firsts = Enumerable.Range(0, 8).Select(i => (Angle: i * Math.PI / 4, Off: (double)Reach))
             .Select(d => new Point(at.X + (int)Math.Round(d.Off * Math.Cos(d.Angle)), at.Y + (int)Math.Round(d.Off * Math.Sin(d.Angle))))

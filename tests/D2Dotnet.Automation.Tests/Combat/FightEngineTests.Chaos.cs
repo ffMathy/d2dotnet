@@ -236,4 +236,30 @@ public sealed partial class FightEngineTests
         Assert.Null(OutOfThePack.Landing(grid, me, ring, clear: OutOfThePack.Safe));
         Assert.True(OutOfThePack.SafeLanding(grid, me, ring) is { } first && OutOfThePack.Landing(grid, first, ring, clear: OutOfThePack.Safe) is not null);
     }
+
+    [Fact]
+    public void With_no_spot_out_of_range_the_hop_for_life_ends_out_of_the_archers_lines()
+    {
+        // A hall of 60 by 40 with a wall across it at x = 30, open at its lower end; archers in both corners of the near side and one beside them.
+        var grid = Hall();
+        var me = new Point(14, 20);
+        Point[] archers = [new(4, 6), new(4, 34), new(20, 20)];
+        Assert.Null(OutOfThePack.Landing(grid, me, archers, clear: OutOfThePack.Safe));
+
+        var landing = OutOfThePack.SafeLanding(grid, me, archers, null, archers);
+
+        Assert.NotNull(landing);
+        Assert.DoesNotContain(archers, a => grid.IsLineClear(a, landing.Value));
+        Assert.True(archers.Min(a => a.DistanceTo(landing.Value)) >= OutOfThePack.Clear);
+    }
+
+    private static MapGrid Hall()
+    {
+        var walls = new ushort[60 * 40];
+        for (var x = 0; x < 60; x++)
+            for (var y = 0; y < 40; y++)
+                if (x is 0 or >= 40 || y is 0 or 39 || x == 30 && y < 34)
+                    walls[y * 60 + x] = 0xFFFF;
+        return new MapGrid(new MapLevel { Id = AreaId.JailLevel1, Bounds = new Rect(0, 0, 12, 8), Collision = new CollisionMap(60, 40, walls) });
+    }
 }

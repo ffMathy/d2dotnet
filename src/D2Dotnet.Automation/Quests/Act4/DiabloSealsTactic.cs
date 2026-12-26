@@ -730,10 +730,10 @@ public sealed class DiabloSealsTactic : IBossTactic
 /// </summary>
 // Stage 57 of the architecture's migration: the SampleBot's TerrorsEndQuest (QuestsAct4.cs) moved verbatim onto QuestActivity, its
 // seals and Diablo the DiabloSealsTactic beside it.
-public sealed class TerrorsEnd : QuestActivity, Goals.INeedsFromTown
+public sealed class TerrorsEnd : QuestActivity
 {
     /// <inheritdoc/>
-    public void BeforeTown() => _seals.BeforeTown();
+    public override void BeforeTown() => _seals.BeforeTown();
 
     /// <inheritdoc/>
     protected override int LogLineShown => 1;

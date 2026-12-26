@@ -34,6 +34,9 @@ public sealed class RiteOfPassage : QuestActivity
     public override QuestId Quest => QuestId.Act5RiteOfPassage;
 
     /// <inheritdoc/>
+    public override bool HasBoss => true;
+
+    /// <inheritdoc/>
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.QualKehk];
 
     /// <summary>The Ancients, as the altar's tactic tells them.</summary>

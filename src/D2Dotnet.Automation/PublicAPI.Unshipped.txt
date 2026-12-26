@@ -720,7 +720,7 @@ D2Dotnet.Automation.Combat.PortalFirstBossTactic.Lead.get -> D2Dotnet.Automation
 D2Dotnet.Automation.Combat.PortalFirstBossTactic.Lead.init -> void
 D2Dotnet.Automation.Goals.INeedsFromTown
 D2Dotnet.Automation.Goals.INeedsFromTown.BeforeTown() -> void
-D2Dotnet.Automation.Quests.Act4.TerrorsEnd.BeforeTown() -> void
+override D2Dotnet.Automation.Quests.Act4.TerrorsEnd.BeforeTown() -> void
 D2Dotnet.Automation.Farming.FundsRequests.Hurries.get -> System.Func<bool>?
 D2Dotnet.Automation.Farming.FundsRequests.Hurries.init -> void
 D2Dotnet.Automation.Farming.FundsRequests.OnceMore.get -> System.Func<bool>?
@@ -1000,3 +1000,19 @@ D2Dotnet.Automation.Combat.HealClear.Order.get -> int
 D2Dotnet.Automation.Combat.HealClear.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
 D2Dotnet.Automation.Combat.HealClear.Steps.init -> void
 D2Dotnet.Automation.Combat.HealClear.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+D2Dotnet.Automation.Farming.BossRun.BeforeTown() -> void
+D2Dotnet.Automation.Farming.BossRun.BossNext.get -> System.Action?
+D2Dotnet.Automation.Farming.BossRun.BossNext.init -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.BossNext.get -> System.Action?
+D2Dotnet.Automation.Quests.ActQuestRoles.BossNext.init -> void
+D2Dotnet.Automation.Town.MercenaryService.BossNext() -> void
+virtual D2Dotnet.Automation.Quests.QuestActivity.BeforeTown() -> void
+virtual D2Dotnet.Automation.Quests.QuestActivity.HasBoss.get -> bool
+override D2Dotnet.Automation.Quests.ClearAreaQuest.HasBoss.get -> bool
+override D2Dotnet.Automation.Quests.Act2.SevenTombs.HasBoss.get -> bool
+override D2Dotnet.Automation.Quests.Act2.TheSummoner.HasBoss.get -> bool
+override D2Dotnet.Automation.Quests.Act3.BlackenedTemple.HasBoss.get -> bool
+override D2Dotnet.Automation.Quests.Act3.TheGuardian.HasBoss.get -> bool
+override D2Dotnet.Automation.Quests.Act5.BetrayalOfHarrogath.HasBoss.get -> bool
+override D2Dotnet.Automation.Quests.Act5.EveOfDestruction.HasBoss.get -> bool
+override D2Dotnet.Automation.Quests.Act5.RiteOfPassage.HasBoss.get -> bool

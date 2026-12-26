@@ -141,7 +141,7 @@ public sealed class TownTasks
         ArgumentNullException.ThrowIfNull(state);
         All =
         [
-            new ChoresTask(this, Names.PickUpCorpse, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new PickUpCorpseInTown(), cancellationToken)), _ => roles.Ends.CorpseInTown,
+            new ChoresTask(this, Names.PickUpCorpse, Changes((_, cancellationToken) => roles.Bus.InvokeAsync<bool>(new PickUpCorpseInTown(), cancellationToken)), _ => roles.Ends.CorpseInTown,
                 "their corpse lies in town", "no corpse of theirs in town"),
             new ChoresTask(this, Names.LogCarried, Do(_ => roles.Packer.LogCarried())),
             new ChoresTask(this, Names.RecoverQuestItems, Do((_, cancellationToken) => roles.Loot.RecoverQuestItemsAsync(cancellationToken: cancellationToken))),

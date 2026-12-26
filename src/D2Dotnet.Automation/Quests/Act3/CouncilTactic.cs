@@ -217,6 +217,9 @@ public sealed class BlackenedTemple : QuestActivity
     public override QuestId Quest => QuestId.Act3TheBlackenedTemple;
 
     /// <inheritdoc/>
+    public override bool HasBoss => true;
+
+    /// <inheritdoc/>
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.DeckardCain3];
 
     /// <inheritdoc/>

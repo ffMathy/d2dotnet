@@ -120,6 +120,14 @@ public sealed partial class CorpsePickup : ICorpsePickup
             if (await _clicks.ClickAsync(new UnitRef(UnitType.Player, corpse.Id, corpse.Position, "Corpse", null, (0, -15)), onScreen: attempt == 4, cancellationToken: cancellationToken).ConfigureAwait(false))
                 // (Until the corpse is gone, picked up; a second, the fixed wait it was, caps a click that did not take.)
                 await _clock.UntilAsync(() => !_reader.ReadPlayers().Any(p => p.IsCorpse), TimeSpan.FromSeconds(1), "PickUpCorpse", cancellationToken).ConfigureAwait(false);
+            // (What the character cannot put on goes to the bag, and stays on the corpse when the bag has no room: no click changes that, only a town
+            // visit's sale. Their body armour lay there through 28 clicks and the character left for Hell's Jail without it; run4191
+            // 22:55:56-22:58:25, 26 December 2026.)
+            if (_reader.ReadPlayers().Any(p => p.IsCorpse) && NoRoomForTheRest(_reader.ReadInventory().Items))
+            {
+                Log(_logger, "What is left on the corpse has no room in the bag: picked up once room is made.");
+                return;
+            }
         }
 
         if (_reader.ReadPlayers().Any(p => p.IsCorpse))
@@ -130,6 +138,13 @@ public sealed partial class CorpsePickup : ICorpsePickup
             await _corpses.PickedUpAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
+
+    /// <summary>
+    /// Whether what is still on the corpse may lie there for want of room: the character wears what came off it, and the bag has no room for the
+    /// biggest piece of gear.
+    /// </summary>
+    internal static bool NoRoomForTheRest(IReadOnlyList<Item> items) =>
+        items.Any(i => i.Location == ItemLocation.Equipped) && !Items.InventoryRoom.HasReserve(items);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

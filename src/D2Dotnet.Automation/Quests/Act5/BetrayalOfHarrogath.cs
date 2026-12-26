@@ -22,6 +22,9 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
     public override QuestId Quest => QuestId.Act5BetrayalOfHarrogath;
 
     /// <inheritdoc/>
+    public override bool HasBoss => true;
+
+    /// <inheritdoc/>
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.Drehya];
 
     // Anya's speeches before the portal (three seen), the click that ends the last, and one to spare.

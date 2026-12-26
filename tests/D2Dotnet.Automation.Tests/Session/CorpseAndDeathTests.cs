@@ -68,6 +68,22 @@ public sealed class CorpseAndDeathTests
     }
 
     [Fact]
+    public void What_is_left_on_the_corpse_waits_for_room_only_once_the_character_wears_the_rest_and_the_bag_is_full()
+    {
+        var worn = FakeGame.Worn(ItemQuality.Normal, ItemId.ShortSword);
+        // A bag of 10 by 4 full of 1 by 4 things: nothing more goes in.
+        Item[] full = [.. Enumerable.Range(0, 10).Select(x => new Item
+        {
+            Id = new UnitId((uint)(100 + x)), Class = ItemId.ShortStaff, Location = ItemLocation.Inventory, Position = new Point(x, 0),
+            Info = new D2Dotnet.Data.ItemInfo(ItemId.ShortStaff, D2Dotnet.Data.ItemKind.Weapon, "Short Staff", "", "sst", "", "", "", "staf", 1, 4, 0, 0),
+        })];
+        Assert.True(CorpsePickup.NoRoomForTheRest([worn, .. full]));
+        // A bag with room, or a character still naked: the click did not take, and goes again.
+        Assert.False(CorpsePickup.NoRoomForTheRest([worn]));
+        Assert.False(CorpsePickup.NoRoomForTheRest(full));
+    }
+
+    [Fact]
     public async Task A_pickup_missing_gear_is_a_failure()
     {
         var (game, store, legacy, _, corpses) = Make();

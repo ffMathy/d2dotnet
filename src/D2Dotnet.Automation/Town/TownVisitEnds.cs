@@ -54,11 +54,12 @@ public sealed partial class TownVisitEnds
 
     /// <summary>Their corpse lying in town picked up.</summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    internal async Task PickUpCorpseInTownAsync(CancellationToken cancellationToken = default)
+    internal async Task<bool> PickUpCorpseInTownAsync(CancellationToken cancellationToken = default)
     {
         // Their corpse lying in town (a run stopped while the character was dead: the next one played on naked) picked up first.
         Log(_logger, "Their corpse lies in town: picking it up.");
         await _corpses.PickUpAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        return !CorpseInTown;
     }
 
     /// <summary>The quick visit announced in the log (back from a hit-and-run fight, healed already).</summary>

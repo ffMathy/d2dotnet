@@ -600,6 +600,18 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         return why;
     }
 
+    /// <summary>
+    /// Told in town that a boss comes next: this visit brings a dead mercenary back as <see cref="BringBackBeforeBoss"/> would from the boss's door, on the same
+    /// terms (paid for beside the upkeep, and not within ten minutes of the last time for a boss).
+    /// </summary>
+    public void BossNext()
+    {
+        if (State.MercenaryDead != true || State.NeededForBoss || UtcNow - _lastTripForBoss < WorthALife || Hired()
+            || _shops.Purse() < ResurrectionCostAtMost() + UpkeepKept() || !WorthForBoss())
+            return;
+        (State.NeededForBoss, _lastTripForBoss) = (true, UtcNow);
+    }
+
     // Whether the town, asked for them for the boss, brings them back: no trip for a mercenary who then stays dead. (To town from Lord De Seis, their
     // seal just opened, "their resurrection is paid for", and there "the mercenary stays dead for now"; run4052 02:23:10-14, 25 December 2026.)
     private bool WorthForBoss()

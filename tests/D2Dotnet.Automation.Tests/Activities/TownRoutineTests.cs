@@ -294,7 +294,7 @@ public sealed class TownRoutineTests
             "StoreTreasures [unique and set items of no use now: kept in the stash]", "FreeBeltForHealing [belt rows wanted for healing potions]",
             "Repair [worn items lose durability: repairs before gold goes elsewhere]",
             "HireMercenary [a mercenary wanted at their side: hired again if they are gone]", "TakeStashedUpgrades [stashed items for the mercenary just brought back]", "GearMercenary [items that beat what the mercenary wears]", "RefillBelt [the belt refilled with potions]",
-            "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to them: sold for gold, room made]",
+            "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to them: sold for gold, room made]", "PickUpCorpse [the rest of their gear on the corpse, now that the bag has room]",
             "BuyBetterWeapon [their attack swings the weapon: a better one, before the gold goes on potions]", "BuyPotions",
             "HireWithSaleGold [a mercenary wanted at their side: brought back with the sale's gold]",
             "BuyMissingGear [empty gear slots, their mercenary's hands too: filled from the smith's goods]",
@@ -304,7 +304,7 @@ public sealed class TownRoutineTests
             "HuntBases [a runeword whose runes the character has wants a base: every town's shops looked over]",
             "WearOnSwap [a wand whose curse breaks immunities: put on their weapon swap]", "MakeRunewords", "CraftItems",
             "ClearBag [what the character has just replaced, and all but charms and tools: kept in the stash]", "BuyPotions", "BuyKeys", "Gamble [over a million gold: rings, amulets and circlets gambled at the act's gambler]",
-            "IdentifyLeftovers", "CubeRejuvenations", "RefillBelt", "MergeKeys", "PackInventory", "KeepReserve", "RememberGear", "StashGold",
+            "IdentifyLeftovers", "CubeRejuvenations", "RefillBelt", "MergeKeys", "PackInventory", "KeepReserve", "PickUpCorpse [the rest of their gear on the corpse, now that the bag has room]", "RememberGear", "StashGold",
         ], h.Log);
     }
 

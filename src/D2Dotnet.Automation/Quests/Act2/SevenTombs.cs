@@ -28,6 +28,9 @@ public sealed class SevenTombs : QuestActivity
     /// <inheritdoc/>
     public override QuestId Quest => QuestId.Act2TheSevenTombs;
 
+    /// <inheritdoc/>
+    public override bool HasBoss => true;
+
     /// <summary>The tomb whose level places the Horadric Orifice, among the act's seven.</summary>
     public static AreaId? TrueTomb(QuestServices services)
     {

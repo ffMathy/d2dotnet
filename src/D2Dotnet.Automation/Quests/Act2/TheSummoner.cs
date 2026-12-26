@@ -90,6 +90,9 @@ public sealed class TheSummoner : QuestActivity
     public override QuestId Quest => QuestId.Act2TheSummoner;
 
     /// <inheritdoc/>
+    public override bool HasBoss => true;
+
+    /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) =>
         Services.QuestState(QuestId.Act2TheSummoner) is var status
         && (status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending)) != 0)

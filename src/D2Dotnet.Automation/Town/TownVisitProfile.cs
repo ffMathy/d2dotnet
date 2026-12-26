@@ -188,6 +188,12 @@ public sealed class TownVisitProfile
     // gems at hand; run3957 22:04:16-22:04:58, 23 December 2026.)
     private static readonly TownStep BeforeWearing = new(TownTaskNames.CubeRejuvenations);
 
+    // What the character could not put on stays on the corpse while the bag has no room for it: fetched and worn as soon as the visit has made some.
+    private static readonly TownStep CorpseOnceThereIsRoom = new(TownTaskNames.PickUpCorpse, "the rest of their gear on the corpse, now that the bag has room")
+    {
+        IfChanged = [new(TownTaskNames.CloseDialog), WearUpgradesStep],
+    };
+
     /// <summary>
     /// Everything, in TownChores.Run's order: their corpse, the quest items, identify, the stash's upgrades, repairs, the
     /// upgrades worn, the mercenary geared, the cube's runes, the treasures stashed, the belt, the mercenary hired,
@@ -221,6 +227,7 @@ public sealed class TownVisitProfile
         new(TownTaskNames.RefillBelt, "the belt refilled with potions"),
         new(TownTaskNames.MergeKeys, "key stacks put together before selling"),
         new(TownTaskNames.Sell, "loot of no use to them: sold for gold, room made"),
+        CorpseOnceThereIsRoom,
         // (Before the potions: twice the damage saves more of them than their price buys. A wand sold for 1,917 went on potions, gloves and
         // keys, and the character went back to nine Skeleton Archers with their first Short Sword, run3941 19:06:29, 23 December 2026.)
         new(TownTaskNames.BuyBetterWeapon, "their attack swings the weapon: a better one, before the gold goes on potions")
@@ -268,6 +275,7 @@ public sealed class TownVisitProfile
         new(TownTaskNames.MergeKeys),
         new(TownTaskNames.PackInventory),
         new(TownTaskNames.KeepReserve),
+        CorpseOnceThereIsRoom,
         new(TownTaskNames.RememberGear),
         new(TownTaskNames.StashGold),
     ]);

@@ -36,6 +36,9 @@ public sealed class EveOfDestruction : QuestActivity
     /// <inheritdoc/>
     public override QuestId Quest => QuestId.Act5EveOfDestruction;
 
+    /// <inheritdoc/>
+    public override bool HasBoss => true;
+
     /// <summary>Baal, as the waves' tactic tells them.</summary>
     public static BossContext Baal(MainPlayer player) =>
         new(m => m.IsEnemy && m.Class == MonsterId.BaalCrab, "Baal", player);
