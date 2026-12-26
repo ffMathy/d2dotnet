@@ -344,6 +344,10 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     {
         bool There(Point at) => at.DistanceTo(point) <= within;
         static bool Walks(MainPlayer player) => player.Mode is 2 or 3 or 6; // (Walking, running, walking in town.)
+        // (The game takes no step until the throw, the cast or the blow under way has ended, and forgets the keys pressed meanwhile: a step's whole 0.6 s
+        // went by in one throw, and 16 more flew from the same spot past two Burning Dead Archers; run4176 14:43:50, 26 December 2026. A second caps it, as before a blink.)
+        if (_player.Player().IsInAction)
+            await _clock.UntilAsync(() => !_player.Player().IsInAction, TimeSpan.FromSeconds(1), "MoveTo.ActionEnds", cancellationToken).ConfigureAwait(false);
         var start = _player.Player().Position;
         bool Beside(Point at) => at != start && at.DistanceTo(point) < 2;
         var (began, stoodAt) = (Now(), start);

@@ -812,6 +812,24 @@ public sealed class MovementTests
         Assert.True(legacy.At.DistanceTo(spot) <= 1);
     }
 
+    // (The whole 0.6 s of a step went by in one throw, and the next 16 flew from the same spot; run4176 14:43:50, 26 December 2026.)
+    [Fact]
+    public async Task A_step_asked_in_the_middle_of_a_throw_is_taken_once_it_ends()
+    {
+        var (walk, legacy, input, clock, _) = Walk();
+        var start = clock.Time.GetUtcNow();
+        bool Throwing() => clock.Time.GetUtcNow() - start < TimeSpan.FromMilliseconds(700);
+        legacy.ModeNow = () => Throwing() ? 11u : 1u;
+        input.OnKey = key =>
+        {
+            if (key == ForceMoveKey && !Throwing())
+                legacy.StepTowardAim(1);
+        };
+        var spot = new Point(legacy.At.X + 2, legacy.At.Y);
+        Assert.True(await walk.MoveToAsync(new MoveContext(legacy.Player(), Straight: true), spot));
+        Assert.True(legacy.At.DistanceTo(spot) <= 1);
+    }
+
     // (Pressed again as they ran, each aim that much further on: one step off the spot, six past it, run3966 00:13:34, 24 December 2026.)
     [Fact]
     public async Task A_short_step_is_not_pressed_again_while_they_still_run()
