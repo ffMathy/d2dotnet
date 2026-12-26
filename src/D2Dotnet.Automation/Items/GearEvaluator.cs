@@ -812,7 +812,15 @@ public sealed partial class GearEvaluator : IItemEvaluator
 
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Item, MercenaryScored> _mercenaryScores = new();
 
-    internal static double AurasWorth(Item item) => item.Stats.Where(s => s.Id == StatId.Aura).Sum(s => s.Value) * 15;
+    // An aura that helps kill or gives mana back is worth much; one that only helps against what is hardly met, little. (Brakka's Rogue kept an Edge,
+    // Thorns at 15 counted as Insight's Meditation, and an Insight was never planned with its runes in the stash: the character out of mana at
+    // Blood Raven, 147 blows of a wand in 163 s, run4145 04:40-04:43, 26 December 2026. What each is worn for:
+    // cn.wowhead.com/guides/diablo-2-mercenary-item-builds-runewords, slashingcreeps.com's Act 1 mercenary guide.)
+    internal static double AurasWorth(Item item) =>
+        item.Stats.Where(s => s.Id == StatId.Aura).Sum(s => s.Value * (LittleAuras.Contains((SkillId)s.Layer) ? 2.0 : 15.0));
+
+    private static readonly HashSet<SkillId> LittleAuras =
+        [SkillId.Thorns, SkillId.Vigor, SkillId.Defiance, SkillId.Cleansing, SkillId.Prayer, SkillId.ResistFire, SkillId.ResistCold, SkillId.ResistLightning];
 
     /// <summary>
     /// True when the mercenary can use and wear the item (identified) and it scores better than what it wears in that

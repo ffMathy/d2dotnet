@@ -51,7 +51,7 @@ public static partial class Profiles
                 new SkillTable([SkillId.LightningSentry, SkillId.ChargedBoltSentry])),
         ],
         // Burst of Speed (the character runs and strikes faster) from their first point in it, at 6, and after the respec.
-        Buffs = [new BuffSpec(SkillId.BurstOfSpeed, StateId.Quickness)],
+        Buffs = [new BuffSpec(SkillId.BurstOfSpeed, StateId.Quickness) { InFight = true }],
         CrowdStun = new BuffSpec(SkillId.MindBlast, StateId.Stunned),
         Plan = new BuildPlan(
             // Energy to 35 with the points of levels 2 and 3 (Fire Blast's mana); Strength as the gear asks (20 is their start),

@@ -38,7 +38,7 @@ public static partial class Profiles
         // theirs and their mercenary's), Shout (defense); each from their first point in it.
         Buffs =
         [
-            new BuffSpec(SkillId.BattleCommand, StateId.BattleCommand), new BuffSpec(SkillId.BattleOrders, StateId.BattleOrders),
+            new BuffSpec(SkillId.BattleCommand, StateId.BattleCommand), new BuffSpec(SkillId.BattleOrders, StateId.BattleOrders) { InFight = true },
             new BuffSpec(SkillId.Shout, StateId.Shout),
         ],
         Plan = new BuildPlan(

@@ -142,7 +142,9 @@ public static partial class AutomationServiceCollectionExtensions
         // Their profile's buffs and summons, kept up (stage 43), and its fight buffs, cast round them before an attack (the
         // Druid's Hurricane; stage 48).
         services.TryAddSingleton<IBuffStrategy>(sp => new ProfileBuffs(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<IGameClock>(),
-            sp.Get<IActivityReporter>(), sp.Log<ProfileBuffs>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Monsters = sp.Get<MonsterQueries>() });
+            sp.Get<IActivityReporter>(), sp.Log<ProfileBuffs>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Monsters = sp.Get<MonsterQueries>(),
+            Lasts = (player, skill) => sp.Get<GameDatabase>().SkillLengths.Of(skill, SkillLevels.Total(sp.Get<GameDatabase>(), player, skill),
+                s => player.Skills.TryGetValue(s, out var fed) ? fed.Learned : 0) });
         services.TryAddSingleton<ISummonStrategy>(sp => new ProfileSummons(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<SkillCast>(), sp.Get<IActivityReporter>(), sp.Log<ProfileSummons>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Grid = () => sp.Get<IPlayerGrid>().GridHere(), Time = sp.Get<IGameClock>().Time });
         services.TryAddSingleton(sp => new FightBuffs(sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<IGameClock>().Time, sp.Get<IActivityReporter>(), sp.Log<FightBuffs>(),

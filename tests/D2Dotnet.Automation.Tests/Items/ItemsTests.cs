@@ -333,6 +333,17 @@ public sealed class ItemsTests
         Assert.True(gear.MercenaryScore(leech) > gear.MercenaryScore(life));
     }
 
+    // (An Edge's Thorns kept an Insight from ever being planned: Brakka's Rogue, run4145, 26 December 2026.)
+    [GoldenTheory]
+    [InlineData(SkillId.Thorns, 15)]
+    [InlineData(SkillId.Vigor, 10)]
+    public void An_aura_that_does_little_does_not_outweigh_Insights_mana(SkillId little, int level)
+    {
+        var bow = Of("sbb") with { Quality = ItemQuality.Magic, IsIdentified = true };
+        Item With(SkillId aura, int at) => bow with { Stats = new StatList([new Stat(StatId.Aura, at, (ushort)aura)]) };
+        Assert.True(Gear().MercenaryScore(With(SkillId.Meditation, 12)) > Gear().MercenaryScore(With(little, level)) + 100);
+    }
+
     // ---- RunewordPlanner ----
 
     [GoldenFact]

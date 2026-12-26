@@ -46,7 +46,7 @@ public static partial class Profiles
         // On the way, from the respec's points in it: 7 to 50 % faster (skills.txt's velocitypercent).
         TravelAura = SkillId.Vigor,
         // Holy Shield from 24 (its level): defense, and a share of the hits blocked.
-        Buffs = [new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24)],
+        Buffs = [new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24) { InFight = true }],
         Plan = new BuildPlan(
             // Strength as the gear asks (25 is their start), Energy to 25 with the points of levels 12 and 13 (Zeal's and
             // Charge's mana), the rest Vitality.

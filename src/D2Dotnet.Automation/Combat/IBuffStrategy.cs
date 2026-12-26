@@ -121,6 +121,21 @@ public sealed class ProfileBuffs : IBuffStrategy
     /// <summary>How long a buff whose cast did not take is left before it is tried again.</summary>
     public static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(10);
 
+    /// <summary>How long a cast of a skill lasts on them (<see cref="D2Dotnet.Data.SkillLengths"/>); null, or null for a skill: it is cast anew only once it is gone.</summary>
+    public Func<MainPlayer, SkillId, TimeSpan?>? Lasts { get; init; }
+
+    /// <summary>How long before its end a buff is cast anew on the way, a quarter of its length at most: Battle Orders takes 40 % of their life with it when it runs out.</summary>
+    public static readonly TimeSpan RenewWithin = TimeSpan.FromSeconds(15);
+
+    // When each buff cast here ends, and how long it lasts.
+    private readonly Dictionary<SkillId, (DateTimeOffset At, TimeSpan Length)> _ends = [];
+
+    // (Brakka's Battle Orders ran out in the Den of Evil, 1152 life down to 686, and was put back a moment later, run4145 04:38:55, 26 December
+    // 2026. Before a boss from half its length on: nobody stops there to shout again. One past its end and still up was cast by the fight.)
+    private bool RunsOut(BuffSpec buff, BuffMoment moment) =>
+        buff.Soaks is null && _ends.TryGetValue(buff.Skill, out var end) && end.At - _time.GetUtcNow() is var left && left > TimeSpan.Zero
+        && left <= (moment == BuffMoment.BeforeBoss ? end.Length / 2 : end.Length / 4 < RenewWithin ? end.Length / 4 : RenewWithin);
+
     /// <summary>The part of a buff that soaks damage below which it is cast anew, on the way and before a boss.</summary>
     public const double WornBelow = 0.5;
 
@@ -128,7 +143,10 @@ public sealed class ProfileBuffs : IBuffStrategy
     /// The buffs of <paramref name="profile"/> that are due on <paramref name="player"/>: from their level, a skill the character has,
     /// not on them or worn thin (<see cref="WornBelow"/>), out of town, and one the character can cast now (<paramref name="canCast"/>: its mana and its key).
     /// </summary>
-    public static IReadOnlyList<BuffSpec> Due(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canCast)
+    public static IReadOnlyList<BuffSpec> Due(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canCast) =>
+        Due(profile, player, canCast, _ => false);
+
+    internal static IReadOnlyList<BuffSpec> Due(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canCast, Func<BuffSpec, bool> runsOut)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(player);
@@ -137,7 +155,7 @@ public sealed class ProfileBuffs : IBuffStrategy
             return [];
         return profile.Buffs
             .Where(b => player.Level >= b.From && player.Skills.TryGetValue(b.Skill, out var points) && points.Learned > 0
-                        && !b.IsUpOn(player, WornBelow) && canCast(b.Skill))
+                        && (!b.IsUpOn(player, WornBelow) || runsOut(b)) && canCast(b.Skill))
             .ToList();
     }
 
@@ -169,7 +187,7 @@ public sealed class ProfileBuffs : IBuffStrategy
     {
         ArgumentNullException.ThrowIfNull(player);
         var profile = _profiles.For(player);
-        return (profile.Buffs.Count > 0 && Due(profile, player, s => CanCastNow(player, s)).Count > 0)
+        return (profile.Buffs.Count > 0 && Due(profile, player, s => CanCastNow(player, s), b => RunsOut(b, BuffMoment.Lapsed)).Count > 0)
                || AuraWanted(profile, player, BuffMoment.Lapsed) is not null;
     }
 
@@ -178,15 +196,19 @@ public sealed class ProfileBuffs : IBuffStrategy
     {
         var player = _player.Player();
         var profile = _profiles.For(player);
-        foreach (var buff in Due(profile, player, s => CanCastNow(player, s)))
+        foreach (var buff in Due(profile, player, s => CanCastNow(player, s), b => RunsOut(b, moment)))
         {
             var name = SkillWords.Of(buff.Skill);
+            var renewed = buff.IsUpOn(player, WornBelow);
             var why = moment switch
             {
+                _ when renewed => $"{name} is about to run out",
                 BuffMoment.Arrival => $"{name} is not on them, here in a new area",
                 BuffMoment.BeforeBoss => $"{name} is not on them, and a boss is next",
                 _ => $"{name} wore off",
             };
+            // (As it is before the cast: Battle Command adds a level to the next one, not to itself.)
+            var lasts = Lasts?.Invoke(_player.Player(), buff.Skill);
             var cast = false;
             await Steps.StepAsync($"putting on {name}", async ct =>
             {
@@ -198,7 +220,11 @@ public sealed class ProfileBuffs : IBuffStrategy
             var me = _player.Player();
             if (buff.IsUpOn(me, WornBelow))
             {
-                CombatLog.Line(_logger, $"{name} put on ({Words(moment)}).");
+                if (lasts is { } length)
+                    _ends[buff.Skill] = (_time.GetUtcNow() + length, length);
+                else
+                    _ends.Remove(buff.Skill);
+                CombatLog.Line(_logger, $"{name} put on ({(renewed ? "it was about to run out" : Words(moment))}{(lasts is { } l ? $"; it lasts {l.TotalSeconds:0} s" : "")}).");
             }
             else
             {

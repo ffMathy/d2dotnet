@@ -20,7 +20,7 @@ namespace D2Dotnet.Automation.Combat;
 /// <summary>
 /// Casts the profile's <see cref="CharacterProfile.FightBuffs"/> on themselves before an attack when their state is missing
 /// (the Druid's Hurricane), and one of their <see cref="CharacterProfile.Buffs"/> that soaks damage once nothing is left of it
-/// (<see cref="BuffSpec.Soaks"/>: Bone Armor, Cyclone Armor).
+/// (<see cref="BuffSpec.Soaks"/>: Bone Armor, Cyclone Armor) or that a fight is not fought without (<see cref="BuffSpec.InFight"/>: Battle Orders, Holy Shield).
 /// </summary>
 public sealed class FightBuffs : IAttackTactics
 {
@@ -77,7 +77,7 @@ public sealed class FightBuffs : IAttackTactics
         ArgumentNullException.ThrowIfNull(canCast);
         if (player.Area.IsTown())
             return null;
-        return profile.FightBuffs.Concat(profile.Buffs.Where(b => b.Soaks is not null)).FirstOrDefault(b => player.Level >= b.From && player.Skills.TryGetValue(b.Skill, out var points)
+        return profile.FightBuffs.Concat(profile.Buffs.Where(b => b.Soaks is not null || b.InFight)).FirstOrDefault(b => player.Level >= b.From && player.Skills.TryGetValue(b.Skill, out var points)
                                                        && points.Learned > 0 && !b.IsUpOn(player) && canCast(b.Skill));
     }
 

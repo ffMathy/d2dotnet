@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -204,6 +205,39 @@ public sealed class NewRolesTests
         Assert.Empty(ProfileBuffs.Due(armored, Player(CharacterClass.Sorceress, Character, level: 10), _ => true));
     }
 
+    // (Brakka's Battle Orders, 12 with 8 spent, a point in Shout and 2 in Battle Command: 1152 life down to 686 as it ran out 156 s after its cast,
+    // run4145 04:36:19 to 04:38:55, 26 December 2026.)
+    [GoldenFact]
+    public void Battle_Orders_lasts_as_long_as_the_table_says()
+    {
+        var points = new Dictionary<SkillId, int> { [SkillId.Shout] = 1, [SkillId.BattleCommand] = 2, [SkillId.BattleOrders] = 8 };
+        var lengths = GoldenGame.Install!.Data.SkillLengths;
+        Assert.Equal(155, lengths.Of(SkillId.BattleOrders, 12, s => points.GetValueOrDefault(s))!.Value.TotalSeconds);
+        Assert.Null(lengths.Of(SkillId.WarCry, 0, _ => 0));
+        Assert.NotNull(lengths.Of(SkillId.HolyShield, 4, _ => 0));
+        Assert.NotNull(lengths.Of(SkillId.BurstOfSpeed, 5, _ => 0));
+    }
+
+    [Fact]
+    public void A_buff_about_to_run_out_is_due_again_while_it_is_still_on_them()
+    {
+        var armored = Profiles.FireSorceress with { Buffs = [new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)] };
+        var character = Player(CharacterClass.Sorceress, Character, level: 10, skills: [SkillId.FrozenArmor]) with { States = [StateId.FrozenArmor] };
+        Assert.Empty(ProfileBuffs.Due(armored, character, _ => true, _ => false));
+        Assert.Equal([SkillId.FrozenArmor], ProfileBuffs.Due(armored, character, _ => true, _ => true).Select(b => b.Skill));
+    }
+
+    [Theory]
+    [InlineData(CharacterClass.Barbarian, SkillId.BattleOrders, StateId.BattleOrders)]
+    [InlineData(CharacterClass.Paladin, SkillId.HolyShield, StateId.HolyShield)]
+    public void A_buff_a_fight_is_not_fought_without_is_cast_again_in_it(CharacterClass @class, SkillId skill, StateId state)
+    {
+        var character = Player(@class, Character, level: 40, skills: [skill]);
+        var profile = @class == CharacterClass.Barbarian ? Profiles.WarCryBarb : Profiles.Hammerdin;
+        Assert.Equal(skill, FightBuffs.Due(profile, character, _ => true)?.Skill);
+        Assert.Null(FightBuffs.Due(profile, character with { States = [state] }, _ => true));
+    }
+
     [Fact]
     public void Every_built_in_profile_has_its_buffs_from_the_profile_only()
     {
@@ -211,7 +245,7 @@ public sealed class NewRolesTests
         // (Stage 44: the Hammerdin's Holy Shield, from 24.)
         foreach (var characterClass in Enum.GetValues<CharacterClass>().Where(c => !Profiles.Builtin.ContainsKey(c)))
             Assert.Empty(CharacterProfileProvider.Default.For(characterClass).Buffs);
-        Assert.Equal([new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24)], Profiles.Hammerdin.Buffs);
+        Assert.Equal([new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24) { InFight = true }], Profiles.Hammerdin.Buffs);
         Assert.Equal([new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)], Profiles.FireSorceress.Buffs);
         // Bound after their attacks (and their wand's Lower Resist, since 2026-12-16, after it); Teleport and the tome first of all
         // since 17 December 2026.

@@ -312,6 +312,10 @@ public sealed record BuffSpec(SkillId Skill, StateId State, int From = 1)
     // 34 % of their life in 2 s, run3909 10:51:18, 23 December 2026.)
     public (StatId Left, StatId Full)? Soaks { get; init; }
 
+    /// <summary>Cast in a fight too when it is not on them: one worth an attack's time (Battle Orders' life, Holy Shield's block, Burst of Speed's faster traps).</summary>
+    // (A boss outlives it: Battle Orders lasts one to three minutes, and was put back only once the character walked on.)
+    public bool InFight { get; init; }
+
     /// <summary>True when the buff is on <paramref name="player"/>, with more than <paramref name="least"/> (0 to 1) of what it soaks left.</summary>
     /// <param name="player">The character.</param>
     /// <param name="least">The part that must be left, of a buff that soaks damage.</param>

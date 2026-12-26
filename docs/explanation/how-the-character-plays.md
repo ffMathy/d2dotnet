@@ -63,6 +63,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   the way up to a monster.
 - **A shut door between the character and a monster** is opened by the fight, also when the walk was about to open it.
 - **A town the character passes through**, by a portal and a waypoint to the next quest, is a visit: healed, potions bought, the loot sold.
+- **An aura on the mercenary's gear counts for what it does**: an Insight's Meditation, which brings the character's mana back, or an aura that helps
+  kill weighs much; Thorns, Vigor and the like weigh little.
 - **A mercenary who dies on the way through a level** is fetched as soon as no monster is near, when the character has their price
   three times over beside what repairs and potions cost: to town by portal, brought back, and back through the same portal, once in ten minutes at most.
 - **Healing potions running out on the way through a level**, fewer in the belt and the bag than half of what the belt's healing columns hold:
@@ -250,6 +252,9 @@ when the monsters are no danger to the character.
 - **A portal standing for the long fights**: at each act boss, at the High Council and in the Plains of Despair, where Izual is, the
   character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
   Low means that the hardest blow the boss dealt in the last seconds could not be taken once more on the way out.
+- **Shouts and armours before they run out**: how long each buff lasts is worked out from the game's tables and the skill's level, and it is
+  put on again some fifteen seconds before its end, before a boss from half its length on. Battle Orders, Holy Shield and Burst of Speed
+  are put back in the middle of a fight too when they are gone.
 - **Ready before a boss, unless struck already**: the character puts on their buffs and calls their summons before a boss. Back through the
   portal to one already met, or struck already, the fight starts at once instead: first out of the blow, the armour and the golem as it goes.
 - **Armour that soaks blows is renewed**: Bone Armor and Cyclone Armor are cast anew when less than half of what they soak is

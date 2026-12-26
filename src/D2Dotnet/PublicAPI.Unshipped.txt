@@ -17,3 +17,7 @@ D2Dotnet.Data.ShopPrices.Asks(D2Dotnet.Game.MonsterId vendor, System.Collections
 D2Dotnet.Memory.GameReader.ReadPanelTexts(string! panel, int depth = 8) -> System.Collections.Generic.IReadOnlyList<(string! Path, string! Text)>!
 D2Dotnet.Data.ObjectInfo.UsedOnceOpen.get -> bool
 D2Dotnet.Data.ObjectInfo.UsedOnceOpen.init -> void
+D2Dotnet.Data.GameDatabase.SkillLengths.get -> D2Dotnet.Data.SkillLengths!
+D2Dotnet.Data.SkillLengths
+D2Dotnet.Data.SkillLengths.Of(D2Dotnet.SkillId skill, int level, System.Func<D2Dotnet.SkillId, int>! points) -> System.TimeSpan?
+D2Dotnet.Data.SkillLengths.SkillLengths(D2Dotnet.Data.GameDatabase! data) -> void
