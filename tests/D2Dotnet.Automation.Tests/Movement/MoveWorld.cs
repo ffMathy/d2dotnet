@@ -181,11 +181,14 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
     /// <summary>Holds nothing as hovered (null: no targeter does), given to the teleports made from then on.</summary>
     public Func<IDisposable?>? HoverNone { get; set; }
 
+    /// <summary>How long the blade of a warp flies, given to the warps made from then on (null: no time).</summary>
+    public Func<SkillId, double, TimeSpan>? BladeFlight { get; set; }
+
     public BladeWarpMobility BladeWarp(ISkillCaster caster, IGameInput input, GameReader reader, IGameClock clock, Func<SkillId, bool>? weaponCasts = null,
         ILogger<BladeWarpMobility>? logger = null, SkillCooldowns? casts = null, Func<Point, Point, bool>? wayOpen = null) =>
         // (Blade Warp's cooldown as skills.txt has it, localdelay 20 frames: no game files here; the golden test reads the table.)
         new(Heart, ManaRule, SkillKeys, this, Arrival, caster, input, reader, clock, new CastTiming(), weaponCasts, logger)
-            { Cooldowns = s => s == SkillId.BladeWarp ? TimeSpan.FromMilliseconds(20 * 40) : TimeSpan.Zero, Casts = casts, WayOpen = wayOpen };
+            { Cooldowns = s => s == SkillId.BladeWarp ? TimeSpan.FromMilliseconds(20 * 40) : TimeSpan.Zero, Casts = casts, WayOpen = wayOpen, FlightTime = BladeFlight };
 
     public LeapMobility Leap(ISkillCaster caster, IGameInput input, IGameClock clock, ILogger<LeapMobility>? logger = null) =>
         new(Heart, ManaRule, SkillKeys, this, Arrival, this, caster, input, clock, logger);

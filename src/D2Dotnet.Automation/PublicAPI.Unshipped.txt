@@ -907,3 +907,6 @@ D2Dotnet.Automation.World.TargetBlacklist.ShutOff.init -> void
 static D2Dotnet.Automation.Navigation.Walker.LooksForWalled(bool fight, bool hops, int failures, int fought) -> bool
 D2Dotnet.Automation.Combat.PackLedger.Dead.get -> System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!>?
 D2Dotnet.Automation.Combat.PackLedger.Dead.init -> void
+D2Dotnet.Automation.Combat.CastReach.FlightTime(D2Dotnet.SkillId skill, double distance) -> System.TimeSpan
+D2Dotnet.Automation.Movement.CastBlinkMobility.FlightTime.get -> System.Func<D2Dotnet.SkillId, double, System.TimeSpan>?
+D2Dotnet.Automation.Movement.CastBlinkMobility.FlightTime.init -> void

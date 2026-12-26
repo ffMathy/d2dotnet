@@ -124,6 +124,17 @@ public abstract partial class CastBlinkMobility : IMobility
     // 1.1 s each; run4156 08:56-08:59, 26 December 2026.)
     public Func<Point, Point, bool>? WayOpen { get; init; }
 
+    /// <summary>
+    /// How long a skill's missile takes over a distance (<see cref="Combat.CastReach.FlightTime"/>), for a blink whose blade flies before the character
+    /// moves; null, or zero from it: they move as the cast ends.
+    /// </summary>
+    // (A cast of Blade Warp was called failed 0.15 s after its animation, its blade still under way: 10 of 12 "did not move" landed where they were
+    // aimed, 14 to 18 off, the next hop then going back from there; run4167 12:34-12:36, 26 December 2026. 902 such lines that day.)
+    public Func<SkillId, double, TimeSpan>? FlightTime { get; init; }
+
+    // Their mode casting: seen after the click, the cast is the blink's (the click waits for any other action's end).
+    private const string Casting = "10";
+
     // Their mode standing still, out of town; and how soon a cast that was taken shows in it.
     private const string Standing = "1";
 
@@ -282,6 +293,9 @@ public abstract partial class CastBlinkMobility : IMobility
         var deadline = Now() + MoveWait(quick);
         var lost = Now() + CastTaken;
         var (clicks, acted, struck) = (1, busy, false);
+        // (Its missile's flight, waited for once the cast is through: the move comes as it lands.)
+        var flight = FlightTime?.Invoke(Skill, start.DistanceTo(point)) ?? TimeSpan.Zero;
+        var thrown = false;
         DateTime? cast = null;
         while (Now() < deadline)
         {
@@ -308,6 +322,7 @@ public abstract partial class CastBlinkMobility : IMobility
             {
                 (acted, cast) = (true, null);
                 struck |= mode == Struck;
+                thrown |= mode == Casting;
                 continue;
             }
 
@@ -315,10 +330,17 @@ public abstract partial class CastBlinkMobility : IMobility
             // a moment for it).
             if (acted && !struck)
             {
-                cast ??= Now();
-                if (Now() - cast.Value <= CastEnded)
+                var ended = thrown ? CastEnded + flight : CastEnded;
+                if (cast is null)
+                {
+                    cast = Now();
+                    if (thrown && cast.Value + ended is var lands && lands > deadline)
+                        deadline = lands;
+                }
+
+                if (Now() - cast.Value <= ended)
                     continue;
-                if (!busy)
+                if (!busy || thrown)
                     break;
             }
 
@@ -335,7 +357,7 @@ public abstract partial class CastBlinkMobility : IMobility
                 : acted ? $"{Name}: the click came while the character was still at something else: clicked again."
                 : $"{Name}: the click was not taken in {CastTaken.TotalMilliseconds:0} ms (the character only stands; right skill {now.RightSkill}): clicked again.");
             _input.RightClick();
-            (lost, deadline, acted, struck, busy) = (Now() + CastTaken, Now() + MoveWait(quick), false, false, false);
+            (lost, deadline, acted, struck, busy, thrown) = (Now() + CastTaken, Now() + MoveWait(quick), false, false, false, false);
         }
 
         Log(_logger, $"No {Name}: cast at {point} but the character did not move (from {start}, {start.DistanceTo(point):0.0} off it, now at {_player.Player().Position}; their modes while waited for: {string.Join(" ", modes)}; mana {mana} -> {_player.Player().GetStat(StatId.Mana)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");

@@ -140,6 +140,14 @@ public sealed class CastReach
             ? Math.Clamp((int)Math.Floor(FlightOf(velocity, frames)), Math.Min(Least, cap), cap)
             : cap;
 
+    /// <summary>How long the skill's missile takes over a distance, at most its life; zero when none of its missiles flies.</summary>
+    /// <param name="skill">The skill.</param>
+    /// <param name="distance">How far, in subtiles.</param>
+    public TimeSpan FlightTime(SkillId skill, double distance) =>
+        _traits().Find(skill) is { MissileVelocity: > 0 and var velocity, MissileFrames: > 0 and var frames }
+            ? TimeSpan.FromSeconds(Math.Min(distance / (velocity * ShotLead.SubtilesPerVelocity), frames / 25.0))
+            : TimeSpan.Zero;
+
     /// <summary>How far a missile flies, in subtiles: its speed (missiles.txt's <c>Vel</c>) times its life (<c>Range</c>, frames of 40 ms).</summary>
     /// <param name="velocity">Its <c>Vel</c>.</param>
     /// <param name="frames">Its <c>Range</c>.</param>

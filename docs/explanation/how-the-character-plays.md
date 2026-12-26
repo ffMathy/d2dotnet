@@ -128,6 +128,7 @@ when the monsters are no danger to the character.
   that cast would end. One the game refuses although its time is over is left for the others too, until the next cast.
   A hop with a cooldown of its own (a Warlock's Blade Warp) is clicked the moment the game shows it cooled. While it cools the character runs on along
   the way, and it is never thrown at a spot behind a wall, which would stop the blade.
+  The character arrives when the blade lands, so a warp is waited for as long as its blade flies that far.
 - **Attacks that do nothing are not repeated**: after three that took nothing off the monster, with a tombstone or a low wall between that stops another attack
   of theirs that runs along the ground, the character walks to a spot from which it is open; after eight in any case. Three shots in a row
   that end before a monster standing still, and take nothing off it, do the same: something the map does not show is in their way.

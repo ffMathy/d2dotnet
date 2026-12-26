@@ -698,6 +698,32 @@ public sealed class MovementTests
         Assert.Equal(TimeSpan.FromMilliseconds(waitedMs), clock.Time.GetUtcNow() - FakeClockStart);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_blade_warp_is_waited_for_until_its_blade_has_landed(bool lands)
+    {
+        // (Run4167 12:35:02: called failed 0.15 s after the cast, with the blade 17 off still flying; the next hop went back from where it landed.)
+        var clock = new FakeClock();
+        var legacy = new MoveWorld { BladeFlight = (_, distance) => TimeSpan.FromSeconds(distance / 42) };
+        var input = new Input();
+        var log = new ListLogger<BladeWarpMobility>();
+        var warp = legacy.BladeWarp(new Caster(), input, Reads.Reader(legacy), clock, logger: log);
+        DateTimeOffset? clicked = null;
+        input.OnRightClick = () => clicked ??= clock.Time.GetUtcNow();
+        legacy.ModeNow = () =>
+        {
+            var since = clicked is { } at ? clock.Time.GetUtcNow() - at : TimeSpan.Zero;
+            if (lands && since >= TimeSpan.FromMilliseconds(400 + 400))
+                legacy.At = new Point(117, 100);
+            return clicked is not null && since < TimeSpan.FromMilliseconds(400) ? 10u : 1u;
+        };
+        Assert.Equal(lands, await warp.CastToAsync(new Point(117, 100), quick: true));
+        Assert.Single(input.Clicks);
+        Assert.InRange(clock.Time.GetUtcNow() - clicked!.Value, TimeSpan.FromMilliseconds(800), TimeSpan.FromMilliseconds(1050));
+        Assert.StartsWith(lands ? "Blade Warp went" : "No Blade Warp: cast at", log.Lines[^1], StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Without_teleport_the_blinks_are_blade_warps_and_the_keys_bound_have_it()
     {
