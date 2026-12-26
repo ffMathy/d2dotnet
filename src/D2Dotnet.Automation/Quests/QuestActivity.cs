@@ -391,7 +391,7 @@ public sealed partial class QuestServices
             {
                 if (left.Count > 0)
                     QuestSteps.Log(Logger, $"Still about it before it is opened: {string.Join(", ", left.Select(m => m.Class))}"
-                                           + (fightable.Count == 0 ? " (none the character can hurt)." : $" after {round} rounds."));
+                                           + (fightable.Count == 0 ? " (none the character can hurt)." : " after what fighting got to them."));
                 // (Not opened among them: led off first, by whoever has the hop for it.)
                 if (Acts.LeadOff is { } lead && spots.Count > 0)
                     await lead.OffAsync(spots[0], what, atLeast: 1, cancellationToken).ConfigureAwait(false);
@@ -408,8 +408,17 @@ public sealed partial class QuestServices
             {
                 await Bus.InvokeAsync(new Combat.FightMonster(passed.Id, Seconds: 8), cancellationToken).ConfigureAwait(false);
             }
+
+            // Not one hurt, and the character where they were: no other round comes to more. (A Storm Caster no spot had a shot at, three rounds and
+            // 360 ms at each of two seals, run4143 03:43:46 and 03:43:52, 26 December 2026.)
+            if (NothingCameOfIt(fightable, ReadMonsters(), me.Position.DistanceTo(Player().Position)))
+                round = MostCallClearRounds;
         }
     }
+
+    /// <summary>Whether a round against <paramref name="fought"/> did nothing: all alive with as much life as before, the character having walked <paramref name="walked"/> for it.</summary>
+    internal static bool NothingCameOfIt(IReadOnlyList<Monster> fought, IReadOnlyList<Monster> now, double walked) =>
+        walked < 1 && fought.All(m => now.Any(n => n.Id == m.Id && n.LifePercent >= m.LifePercent));
 
     /// <summary>Whether so many that none of the character's skills hurt are left to the mercenary before an object that calls a boss is opened.</summary>
     internal static bool ForTheMercenary(int left) => left is > 0 and <= MostCallClearRounds;

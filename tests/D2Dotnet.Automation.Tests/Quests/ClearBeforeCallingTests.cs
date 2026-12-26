@@ -40,6 +40,15 @@ public sealed class ClearBeforeCallingTests
         Assert.False(D2Dotnet.Automation.Farming.GoldFarmRun.Full(spot, _ => true));
     }
 
+    // (A Storm Caster no spot had a shot at, tried three times over at each of two seals: run4143 03:43:46, 26 December 2026.)
+    [Theory]
+    [InlineData(100, 0, true)]
+    [InlineData(100, 5, false)] // walked for it: a shot from there next
+    [InlineData(80, 0, false)] // hurt
+    [InlineData(0, 0, false)] // killed
+    public void A_round_that_hurt_none_of_them_from_the_same_spot_is_not_done_again(int life, double walked, bool nothing) =>
+        Assert.Equal(nothing, QuestServices.NothingCameOfIt([At(1, 112, 100)], [At(1, 112, 100, life: life)], walked));
+
     // ("Led 7 monsters off the a seal", run4046 00:52:04, 25 December 2026.)
     [Theory]
     [InlineData("a seal", "seal")]
