@@ -47,6 +47,37 @@ public sealed class Act2QuestsTests
         Assert.True(quest.IsDone(Context));
     }
 
+    // (Brakka read the book and left the game in the same second: the log never said granted, and the bot started again killed Radament once more
+    // for it; run4148 05:29:58, 26 December 2026.)
+    [Fact]
+    public async Task A_bot_started_again_knows_that_the_Book_of_Skill_was_had()
+    {
+        var (bot, services, _) = World(AreaId.LutGholein);
+        bot.Kept = new Memory();
+        services = bot.Services();
+        bot.MonsterPresets[MonsterId.Radament] = new Point(1300, 1200);
+        bot.OnGoTo = () => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Radament, new Point(1305, 1200)) });
+        bot.OnTalk = npc => bot.SetQuest(QuestId.Act2RadamentsLair, npc == MonsterId.Atma ? QuestStatus.RewardPending : QuestStatus.None);
+        bot.Carry(ItemId.BookOfSkill);
+        await new RadamentsLair(services).RunAsync(Context);
+        bot.Put("Inventory", new Inventory());
+
+        Assert.True(new RadamentsLair(services).IsDone(Context));
+        bot.Kept = null;
+        Assert.False(new RadamentsLair(bot.Services()).IsDone(Context));
+    }
+
+    private sealed class Memory : D2Dotnet.Automation.Persistence.IPersistentStore
+    {
+        private readonly Dictionary<string, object?> _values = [];
+
+        public T? Get<T>(D2Dotnet.Automation.Persistence.StoreKey key) => _values.TryGetValue(key.FileStem, out var value) ? (T?)value : default;
+
+        public void Set<T>(D2Dotnet.Automation.Persistence.StoreKey key, T value) => _values[key.FileStem] = value;
+
+        public bool Remove(D2Dotnet.Automation.Persistence.StoreKey key) => _values.Remove(key.FileStem);
+    }
+
     [Fact]
     public void Radaments_Lair_is_not_done_while_their_Book_of_Skill_is_neither_read_nor_carried()
     {

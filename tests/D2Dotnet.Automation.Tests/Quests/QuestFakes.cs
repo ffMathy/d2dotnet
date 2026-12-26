@@ -161,11 +161,14 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     private List<Item> Items => Game.Snapshot.Inventory.Items.ToList();
 
     /// <summary>The real quests' services over this fake's roles (with the quest weapons unless <paramref name="equipment"/> is false).</summary>
+    /// <summary>What the quests keep across restarts (nothing, when null).</summary>
+    public D2Dotnet.Automation.Persistence.IPersistentStore? Kept { get; set; }
+
     public QuestServices Services(ILogger? logger = null, bool equipment = true) =>
         new(Reader, Heart, this, this, this, this, this, this, this, this, this, this, this, this, this, this, Trail, Clock,
             new ActQuestRoles(Database, this, () => Profile,
                 new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => this)),
-                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { Mercenary = Mercenary, BringBackMercenary = () => BringBack, SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Folder = Folder, KilledHere = (area, kind) => Killed.Contains((area, kind)), SuperUniqueKilled = SuperUniquesKilled.Contains },
+                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { Store = Kept, Mercenary = Mercenary, BringBackMercenary = () => BringBack, SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Folder = Folder, KilledHere = (area, kind) => Killed.Contains((area, kind)), SuperUniqueKilled = SuperUniquesKilled.Contains },
             equipment ? new EquipmentService(Heart, this, Store) : null, logger);
 
     /// <summary>Why the character would go to town for their dead mercenary; null: they live.</summary>

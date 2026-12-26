@@ -862,3 +862,5 @@ D2Dotnet.Automation.Characters.BuffSpec.InFight.init -> void
 D2Dotnet.Automation.Combat.ProfileBuffs.Lasts.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.SkillId, System.TimeSpan?>?
 D2Dotnet.Automation.Combat.ProfileBuffs.Lasts.init -> void
 static readonly D2Dotnet.Automation.Combat.ProfileBuffs.RenewWithin -> System.TimeSpan
+D2Dotnet.Automation.Quests.ActQuestRoles.Store.get -> D2Dotnet.Automation.Persistence.IPersistentStore?
+D2Dotnet.Automation.Quests.ActQuestRoles.Store.init -> void

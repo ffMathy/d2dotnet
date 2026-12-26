@@ -175,6 +175,9 @@ public sealed class ActQuestRoles
     /// <summary>Where what the quests remember across games is kept; null: nothing is.</summary>
     public DataFolder? Folder { get; init; }
 
+    /// <summary>What a quest must know again after a restart, that the quest log does not tell (a book read); null: nothing is kept.</summary>
+    public IPersistentStore? Store { get; init; }
+
     /// <summary>One monster fought by its unit.</summary>
     public IMonsterFight MonsterFight { get; }
 
