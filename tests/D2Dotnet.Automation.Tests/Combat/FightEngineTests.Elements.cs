@@ -906,6 +906,32 @@ public sealed partial class FightEngineTests
         { Damage = new(() => new SkillDamage(f.Data)) };
     }
 
+    // (Any build from afar: the Amazon as played, and a Paladin of afar with a strike of theirs.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Amazon, 2, 0, SkillId.ChargedStrike)] // one within reach
+    [InlineData(CharacterClass.Amazon, 8, 0, SkillId.LightningFury)] // one farther off
+    [InlineData(CharacterClass.Amazon, 2, 3, SkillId.LightningFury)] // a pack round it
+    [InlineData(CharacterClass.Paladin, 2, 0, SkillId.Vengeance)]
+    [InlineData(CharacterClass.Paladin, 8, 0, SkillId.HolyBolt)]
+    public void One_alone_within_reach_is_struck_hand_to_hand_and_the_rest_from_afar(CharacterClass who, int away, int others, SkillId cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var amazon = who == CharacterClass.Amazon;
+        var profile = amazon ? Profiles.Javazon
+            : Profiles.Javazon with { Class = who, Phases = [], Skills = new SkillTable([SkillId.HolyBolt]) { Strikes = [SkillId.Vengeance] } };
+        f.Roles.Character = With(f, amazon ? [(SkillId.LightningFury, 9), (SkillId.ChargedStrike, 18)] : [(SkillId.HolyBolt, 9), (SkillId.Vengeance, 18)]) with { Class = who };
+        var target = Foe(1, new Point(100 + away, 100), type: MonsterType.Champion) with
+        {
+            Stats = new StatList([new Stat(StatId.Life, 32_768)]),
+        };
+        f.World.Monsters.Add(target);
+        for (var i = 0; i < others; i++)
+            f.World.Monsters.Add(Foe((uint)(i + 2), new Point(101 + away, 99 + i)));
+        var attack = new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), new Clicks(),
+            f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: new CharacterProfileProvider([profile]));
+        Assert.Equal(cast, attack.Choose(f.Roles.Character, target));
+    }
+
     [GoldenTheory]
     [InlineData(10, 0, SkillId.Teeth)]
     [InlineData(10, 1, SkillId.BoneSpear)]

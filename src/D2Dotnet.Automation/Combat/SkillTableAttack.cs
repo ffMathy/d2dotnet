@@ -214,6 +214,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // (Stage 47: the Javazon's arrows and javelins, as skills.txt's EType has them.)
         [SkillId.FireArrow] = StatId.FireResist, [SkillId.ExplodingArrow] = StatId.FireResist,
         [SkillId.PoisonJavelin] = StatId.PoisonResist, [SkillId.LightningFury] = StatId.LightningResist,
+        [SkillId.ChargedStrike] = StatId.LightningResist,
         // (Stage 48: the Wind Druid's leveling skills are fire, as skills.txt's EType has them; Molten Boulder's physical
         // part is not counted.)
         [SkillId.Firestorm] = StatId.FireResist, [SkillId.MoltenBoulder] = StatId.FireResist, [SkillId.Fissure] = StatId.FireResist,
@@ -375,7 +376,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // (Not a cast of a hand-to-hand build: a War Cry is a spell, no swing. Clicked every 120 ms with rounds that ended on the clock, Brakka stood
         // 100 to 250 ms between one and the next, 12 in 11.2 s at Radament where a cast takes half a second; run4147 05:15:56, 26 December 2026.)
         var spell = _profiles.For(player).Style.Kind == CombatKind.Melee && skill is { } cry && _reader.Database.SkillTraits.Find(cry) is { IsCast: true };
-        if (_melee is not null && !spell && _profiles.For(player) is var profile && (profile.Style.Kind == CombatKind.Melee || skill is null))
+        if (_melee is not null && !spell && _profiles.For(player) is var profile && (profile.Style.Kind == CombatKind.Melee || skill is null || profile.Skills.Strikes.Contains(skill.Value)))
         {
             _selected = skill;
             Aims?.Aimed(skill ?? SkillId.None, target.Position, blow: true);
@@ -619,9 +620,30 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     {
         ArgumentNullException.ThrowIfNull(player);
         var chosen = ByTable(player, target, out var usable);
+        if (target is not null && StrikeAt(player, target, otherwise: chosen) is { } strike)
+            return strike;
         var best = chosen is { } skill && target is not null && Economy is { } economy && usable.Contains(skill) ? economy.Best(player, skill, target, usable) : chosen;
         return best is { } pick && target is not null ? FromHere(player, target, pick, usable) : best;
     }
+
+    // The hand-to-hand skill of a build that fights from afar, at a monster within reach of it: at one with no pack round it, or when nothing else
+    // can be cast.
+    // (Sereth, with twice the points in Charged Strike, threw only Lightning Fury, a javelin each, until none was left; run4172-4173, 26 December 2026.)
+    private SkillId? StrikeAt(MainPlayer player, Monster target, SkillId? otherwise)
+    {
+        var profile = _profiles.For(player);
+        if (profile.Skills.Strikes is not { Count: > 0 } strikes || !InReach(player, target, Math.Max(1, profile.Style.AttackRange))
+            || otherwise is not null && _monsters.Enemies(target.Position, 6).Count(m => !_monsters.IsImmune(player, m)) >= 3)
+            return null;
+        foreach (var skill in strikes)
+            if (player.Skills.TryGetValue(skill, out var points) && points.Learned > 0 && WeaponCasts(skill) && _mana.CanCast(player, skill, false)
+                && (player.RightSkill == skill || _caster.KeyFor(skill) is not null) && !Casts.WasRefused(skill) && SkillHurts(player, skill, target))
+                return skill;
+        return null;
+    }
+
+    private bool InReach(MainPlayer player, Monster target, int reach) => Grid?.GridHere() is { } ground
+        ? MeleePositioning.InReach(player.Position, target.Position, reach, ground) : player.Position.DistanceTo(target.Position) <= reach;
 
     // A skill that reaches the target from where the character stands, rather than a walk closer to cast the best one: the walk is time
     // the character does not shoot, and a monster that comes at them meets them on the way. The best one when it reaches, when none

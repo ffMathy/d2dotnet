@@ -66,6 +66,7 @@ public sealed class JavazonProfileTests
         // After the respec: Lightning Fury (the last phase the character has points in).
         var fury = Zon.AsPlayed(Character(38, (SkillId.LightningFury, 9), (SkillId.ChargedStrike, 18)));
         Assert.Equal([SkillId.LightningFury], fury.Skills.Attacks);
+        Assert.Equal([SkillId.ChargedStrike], fury.Skills.Strikes);
         // The ranged tactics are theirs.
         Assert.True(new ForCombatKinds(new NoTactic(), CharacterProfileProvider.Default, ForCombatKinds.RangedKinds).AppliesTo(Zon));
     }
@@ -74,7 +75,7 @@ public sealed class JavazonProfileTests
     public void Every_skill_the_character_casts_is_bound_the_attacks_of_every_phase_and_lower_resist()
     {
         Assert.Equal(
-            [SkillId.TomeOfTownPortal, SkillId.PoisonJavelin, SkillId.FireArrow, SkillId.MagicArrow, SkillId.ExplodingArrow, SkillId.LightningFury, SkillId.LowerResist],
+            [SkillId.TomeOfTownPortal, SkillId.PoisonJavelin, SkillId.FireArrow, SkillId.MagicArrow, SkillId.ExplodingArrow, SkillId.LightningFury, SkillId.ChargedStrike, SkillId.LowerResist],
             SkillTableAttack.SkillsToBind(Zon, []));
     }
 

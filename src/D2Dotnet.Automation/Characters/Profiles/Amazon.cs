@@ -21,9 +21,8 @@ public static partial class Profiles
     /// their first attack with points is cast with (GearEvaluator.WeaponsWanted: a bow for Fire Arrow at 2 to 5 and Exploding
     /// Arrow, javelins for Poison Javelin and Lightning Fury, each once it is an attack the character plays: 4 points, or as many as the
     /// one the character has most in), so a found bow replaces the javelins at 2 and javelins come back once Poison Javelin is played,
-    /// only when found or bought; Charged Strike, a melee strike, is not cast (the profile's style is one per
-    /// phase, and theirs is ranged: its points are Lightning Fury's synergy and the guide's boss skill waits for a role that
-    /// strikes in melee inside a ranged build); Multiple Shot, Dodge, Avoid and Evade are in the plan as the guide's, not
+    /// only when found or bought; Charged Strike is struck at what stands within reach
+    /// (SkillTable.Strikes), and no boss is walked up to for it, as the guide has it; Multiple Shot, Dodge, Avoid and Evade are in the plan as the guide's, not
     /// cast (the dodges are passive); the Dexterity "for 50% block" has no form (no block chance is read), so it is a target
     /// for a shield of about 40% block at 38 and after (15 + 2.5 a level); the mercenary is today's Act 2 Might from Greiz,
     /// without the guide's Pike from Halbu (no role buys them a weapon).)
@@ -44,7 +43,9 @@ public static partial class Profiles
                 new SkillTable([SkillId.ExplodingArrow, SkillId.FireArrow, SkillId.MagicArrow])),
             // From the respec (Lightning Fury, 38): javelins, the bolts that split at every monster hit.
             new CombatPhase(SkillId.LightningFury, new CombatStyle(CombatKind.Ranged, CastRange: 20, MissileHalfWidth: 0.75, MeleeIsFallback: true),
-                new SkillTable([SkillId.LightningFury])),
+                // Lightning Fury for packs, Charged Strike for one alone within reach, which uses up no javelin (skills.txt's decquant): Maxroll's
+                // Lightning Fury guide, "finish off any stragglers with Charged Strike" (read 2026-12-26).
+                new SkillTable([SkillId.LightningFury]) { Strikes = [SkillId.ChargedStrike] }),
         ],
         Plan = new BuildPlan(
             // Strength as the gear asks (20 is their start); Dexterity to 28 and Strength to 27 with the points of 12 and 13

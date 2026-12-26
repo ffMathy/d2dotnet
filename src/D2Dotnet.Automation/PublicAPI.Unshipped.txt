@@ -945,3 +945,5 @@ override D2Dotnet.Automation.Items.WearSpareThrows.GetHashCode() -> int
 override D2Dotnet.Automation.Items.WearSpareThrows.ToString() -> string!
 static D2Dotnet.Automation.Items.WearSpareThrows.operator !=(D2Dotnet.Automation.Items.WearSpareThrows? left, D2Dotnet.Automation.Items.WearSpareThrows? right) -> bool
 static D2Dotnet.Automation.Items.WearSpareThrows.operator ==(D2Dotnet.Automation.Items.WearSpareThrows? left, D2Dotnet.Automation.Items.WearSpareThrows? right) -> bool
+D2Dotnet.Automation.Characters.SkillTable.Strikes.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Characters.SkillTable.Strikes.init -> void

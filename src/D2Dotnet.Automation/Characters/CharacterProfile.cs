@@ -103,8 +103,15 @@ public sealed record SkillTable(IReadOnlyList<SkillId> Attacks)
     /// </summary>
     public IReadOnlyList<SkillId> Reserve { get; init; } = [];
 
+    /// <summary>
+    /// For a build that fights from afar: the hand-to-hand skills it strikes with, strongest first, at a monster already within its
+    /// <see cref="CombatStyle.AttackRange"/> with no pack round it (a javelin Amazon's Charged Strike). It never walks up to one for them. None: it casts at
+    /// arm's length as from afar.
+    /// </summary>
+    public IReadOnlyList<SkillId> Strikes { get; init; } = [];
+
     /// <summary>Every skill of the table.</summary>
-    public IEnumerable<SkillId> All => Attacks.Concat(Reserve);
+    public IEnumerable<SkillId> All => Attacks.Concat(Reserve).Concat(Strikes);
 
     /// <summary>
     /// For a build whose attacks are weighed against each other: how many times its damage a cast of each skill deals to one
