@@ -377,7 +377,11 @@ public sealed class AreaClearer : INearbyFight
             Lap($"{inRange.Count} in range");
             var hurt = inRange.Where(m => !_monsters.IsImmune(player, m)).ToList();
             Lap($"{hurt.Count} the character can hurt");
-            var enemies = hurt.Where(m => worth?.Invoke(m) != false || GoesFirst(m)).ToList();
+            // (First of those worth fighting, that is: with none of them left there is nothing it raises that matters, and no fight to go on with. Passing
+            // through the Maggot Lair, the landing long clear, the character hopped from one maggot to the next and to an egg 21 off for 84 s, until
+            // the mana was gone; run4196 00:10:11-00:11:36, 27 December 2026.)
+            var worthIt = hurt.Where(m => worth?.Invoke(m) != false).Select(m => m.Id).ToHashSet();
+            var enemies = worthIt.Count == 0 ? [] : hurt.Where(m => worthIt.Contains(m.Id) || GoesFirst(m)).ToList();
             Lap($"{enemies.Count} worth it");
             var target = _selector.Next(player, grid, enemies);
             Lap("the target chosen");

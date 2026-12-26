@@ -562,9 +562,27 @@ public sealed partial class CombatTests
             using var left = signal.When(() => leave || fights++ > 0);
             var picks = new Nearest();
             var clearer = new AreaClearer(f.Monsters, f.Blacklist, picks, f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter) { Leave = signal };
-            await clearer.FightNearbyAsync(20, _ => false);
+            await clearer.FightNearbyAsync(20);
             return picks.Asked;
         }
+    }
+
+    [GoldenTheory]
+    [InlineData(false, 0)] // an egg-layer alone, on the way through: passed by
+    [InlineData(true, 2)] // with one worth fighting it is a target too
+    public async Task One_that_makes_others_is_fought_first_only_while_something_is_worth_fighting(bool another, int targets)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(108, 100), kind: MonsterId.SandMaggot));
+        if (another)
+            f.World.Monsters.Add(Foe(2, new Point(106, 100), kind: MonsterId.SandWarrior));
+        var fights = 0;
+        var signal = new FightLeave();
+        using var left = signal.When(() => fights++ > 0);
+        var picks = new Nearest();
+        var clearer = new AreaClearer(f.Monsters, f.Blacklist, picks, f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter) { Leave = signal };
+        await clearer.FightNearbyAsync(20, m => m.Class == MonsterId.SandWarrior);
+        Assert.Equal(targets, picks.Most);
     }
 
     // (The entrance of the Chaos Sanctuary, three to ten Doom Knights immune to fire waited beside until 24 were about; run4026 21:21:20-21:22:18, 24 December 2026.)
@@ -720,9 +738,12 @@ public sealed partial class CombatTests
     {
         public int Asked { get; private set; }
 
+        public int Most { get; private set; }
+
         public Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates)
         {
             Asked++;
+            Most = Math.Max(Most, candidates.Count);
             return candidates.OrderBy(m => player.Position.DistanceTo(m.Position)).FirstOrDefault();
         }
     }
