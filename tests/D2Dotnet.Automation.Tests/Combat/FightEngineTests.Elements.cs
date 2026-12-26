@@ -162,6 +162,25 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Unique, MonsterId.Zombie));
     }
 
+    // (Brakka never shouted it, 18 points in it: run4151 08:11:38, 26 December 2026.)
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 0)]
+    public async Task A_War_Cry_Barbarian_shouts_Battle_Cry_at_the_Ancients_who_have_not_heard_it(bool heard, int shouted)
+    {
+        var f = new Fixture();
+        f.Roles.Character = With(f, (SkillId.BattleCry, 18), (SkillId.WarCry, 20)) with { Class = CharacterClass.Barbarian };
+        StateId[] on = heard ? [StateId.BattleCry] : [];
+        var fought = Foe(1, new Point(102, 100), MonsterId.AncientBarbarian, type: MonsterType.SuperUnique) with { States = on };
+        f.World.Monsters.AddRange([fought, Foe(2, new Point(98, 100), MonsterId.AncientBarbarian2, type: MonsterType.SuperUnique) with { States = on }]);
+        var tactic = new CurseTheBoss(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+            new CharacterProfileProvider([Profiles.WarCryBarb]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
+        var shouts = 0;
+        while (shouts < 5 && await tactic.TryAsync(f.Context(fought)) == TacticResult.Handled)
+            shouts++;
+        Assert.Equal(shouted, shouts);
+    }
+
     // (Five Bone Mages, no wall near, five traps standing: run4102 16:56:40, 25 December 2026.)
     [Fact]
     public void Back_from_those_that_shoot_is_the_farthest_spot_of_a_straight_walk_clear_of_others()

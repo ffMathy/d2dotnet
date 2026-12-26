@@ -431,7 +431,7 @@ public sealed record CharacterProfile
     /// <summary>The buffs the character keeps up.</summary>
     public IReadOnlyList<BuffSpec> Buffs { get; init; } = [];
 
-    /// <summary>The curse kept on a named monster or an act boss while it is fought (<see cref="Combat.CurseTheBoss"/>), with the state it puts on it; none: no such curse.</summary>
+    /// <summary>The curse (or a shout that weakens, as Battle Cry) kept on a named monster or an act boss while it is fought (<see cref="Combat.CurseTheBoss"/>), with the state it puts on it; none: no such curse.</summary>
     public BuffSpec? BossCurse { get; init; }
 
     /// <summary>The stun cast at a crowd that hems the character in (<see cref="Combat.StunTheCrowd"/>), with the state it puts on them; none: no such stun.</summary>

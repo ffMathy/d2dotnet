@@ -267,6 +267,8 @@ when the monsters are no danger to the character.
   or at the altar that wakes the Ancients (who all stand whole again once the character leaves for town), a character with too few
   healing potions left fetches more in town first, a melee build with a column more than a caster. Back through the portal beside a boss
   alone, a melee build strikes at once, where the others get clear first.
+- **A boss weakened**: a build with a curse or a shout for bosses keeps it on them: the Bone Necromancer's Iron Maiden, the Barbarian's Battle Cry,
+  which takes a good part off the damage of every one of them who hears it.
 - **Mana on the way**: from Nightmare on, a character travelling by teleport hops on with the mana for this hop and a fight where it lands.
   Short of it, one potion is drunk and the trip goes on while it works: a mana potion stops the moment the mana is full.
 - **Mana before a boss**: a build that lives on mana fills up before going down to Duriel, at the Ancients' altar, or beside one of Diablo's seals that calls a boss, once all

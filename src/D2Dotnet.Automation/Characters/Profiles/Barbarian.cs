@@ -108,6 +108,10 @@ public static partial class Profiles
                 GearStrengthCap = 156,
             },
         },
+        // Battle Cry on a boss: skills.txt takes 25 % and 1 a level more off the damage of all who hear it (42 % at Brakka's 18 points), for 12 s and 2.4 s
+        // a level, at 5 mana; rankedboost.com's table says the same, and diablobytes.com's War Cry Barb that it matters on act bosses (read 26 December
+        // 2026). Never shouted before: the Ancients took 230 to 335 life a second and every healing potion, run4151 08:11:17-38.
+        BossCurse = new BuffSpec(SkillId.BattleCry, StateId.BattleCry),
         // A physical immune (War Cry and Bash are physical) left to the mercenary, whose arrows burn.
         Immunity = new ImmunityFallback(Mercenary: true),
         // The Act 1 Fire Rogue (Maxroll's Barbarian guide), from Kashya, on every difficulty.
