@@ -519,6 +519,40 @@ public sealed partial class InteractionTests
         f.Trips.RepairTripIfDue();
     }
 
+    // (Ten javelins in hand and bag, and none left in the first fight of the Catacombs; run4175 14:23:07-14:24:09, 26 December 2026.)
+    [Fact]
+    public async Task Fewer_throws_than_a_fight_takes_send_them_to_the_smith_and_none_left_at_once_but_once()
+    {
+        var f = new Fixture();
+        f.Portals.Back = f.Rules.PotionsOnly = true;
+        int? throws = TownTripCheck.ThrowsForAFight;
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
+        {
+            ThrowsCarried = () => throws,
+            OutOfThrows = () => throws == 0,
+        };
+        Assert.False(trips.WantsThrowsTrip());
+        throws = null; // (an attack that is not thrown)
+        Assert.False(trips.WantsThrowsTrip());
+        throws = 10;
+        Assert.True(await trips.ThrowsTripAsync());
+        Assert.False(trips.WantsThrowsTrip()); // (not again at once)
+        f.Clock.Fake.Advance(TownTripCheck.ThrowsTripEvery);
+        Assert.True(trips.WantsThrowsTrip());
+        // The last one thrown: home at once, and not again until there were some.
+        throws = 0;
+        var player = f.Movement.Heart.Player();
+        Assert.Throws<NeedTownException>(() => trips.RepairWhenBroken(player));
+        f.Clock.Fake.Advance(TimeSpan.FromMinutes(5));
+        trips.RepairWhenBroken(player);
+        throws = 40;
+        f.Clock.Fake.Advance(TimeSpan.FromMinutes(5));
+        trips.RepairWhenBroken(player);
+        throws = 0;
+        f.Clock.Fake.Advance(TimeSpan.FromMinutes(5));
+        Assert.Throws<NeedTownException>(() => trips.RepairWhenBroken(player));
+    }
+
     // (On through the Durance of Hate with a potion or two and 228,000 gold: run4132 01:45:03, 26 December 2026.)
     [Fact]
     public async Task Hardly_any_healing_potion_left_sends_them_to_town_and_back_with_the_gold_for_more()

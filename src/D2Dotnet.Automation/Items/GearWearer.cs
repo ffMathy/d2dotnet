@@ -299,11 +299,26 @@ public sealed partial class GearWearer
     public Item? SpareThrows()
     {
         var player = _roles.Player.Player();
-        return WeaponSkills.SpareThrows(_data, _reader.ReadInventory().Items, i => _rules.CanWear(player, i));
+        return WeaponSkills.SpareThrows(_data, _reader.ReadInventory().Items, i => _rules.CanWear(player, i), _rules.WeaponsWanted(player));
     }
 
-    /// <summary>The share of throws left in their hands; 1 with no thrown weapon there.</summary>
-    public double ThrowsLeft() => WeaponSkills.ThrowsLeft(_data, _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped));
+    /// <summary>The share of throws left in their hands; 0 with empty hands and an attack that is thrown, 1 with a weapon that is not thrown.</summary>
+    public double ThrowsLeft()
+    {
+        var worn = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        return WeaponSkills.WeaponOf(_data, worn) is null && Throws(_rules.WeaponsWanted(_roles.Player.Player())) ? 0 : WeaponSkills.ThrowsLeft(_data, worn);
+    }
+
+    /// <summary>The throws in their hands and in the stack carried beside it, for an attack that is thrown; null for any other.</summary>
+    public int? ThrowsCarried()
+    {
+        var items = _reader.ReadInventory().Items;
+        var worn = WeaponSkills.WeaponOf(_data, items.Where(i => i.Location == ItemLocation.Equipped));
+        return (worn is null ? Throws(_rules.WeaponsWanted(_roles.Player.Player())) : WeaponSkills.IsThrown(_data, worn))
+            ? (worn is null ? 0 : WeaponSkills.Left(worn)) + (SpareThrows() is { } spare ? WeaponSkills.Left(spare) : 0) : null;
+    }
+
+    private bool Throws(IReadOnlyList<string> wanted) => wanted.Count > 0 && wanted.All(t => _data.IsItemType(t, "thro"));
 
     // The spare stack in hand, the spent one in the bag: true when it was put there.
     internal async Task<bool> WearSpareThrowsAsync(GameUi ui, CancellationToken cancellationToken = default)

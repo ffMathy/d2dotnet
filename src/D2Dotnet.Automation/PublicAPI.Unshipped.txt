@@ -927,7 +927,7 @@ static readonly D2Dotnet.Automation.Farming.LowerDifficultyWeapons.Between -> Sy
 const D2Dotnet.Automation.Items.WeaponSkills.RefillThrowsBelow = 0.9 -> double
 const D2Dotnet.Automation.Items.WeaponSkills.SpareThrownStacks = 1 -> int
 static D2Dotnet.Automation.Items.WeaponSkills.IsThrown(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Game.Item! item) -> bool
-static D2Dotnet.Automation.Items.WeaponSkills.SpareThrows(D2Dotnet.Data.GameDatabase! data, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items, System.Func<D2Dotnet.Game.Item!, bool>! canWear) -> D2Dotnet.Game.Item?
+static D2Dotnet.Automation.Items.WeaponSkills.SpareThrows(D2Dotnet.Data.GameDatabase! data, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items, System.Func<D2Dotnet.Game.Item!, bool>! canWear, System.Collections.Generic.IReadOnlyList<string!>! wanted) -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.GearWearer.SpareThrows() -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.GearWearer.ThrowsLeft() -> double
 D2Dotnet.Automation.Items.WearSpareThrows
@@ -947,3 +947,10 @@ static D2Dotnet.Automation.Items.WearSpareThrows.operator !=(D2Dotnet.Automation
 static D2Dotnet.Automation.Items.WearSpareThrows.operator ==(D2Dotnet.Automation.Items.WearSpareThrows? left, D2Dotnet.Automation.Items.WearSpareThrows? right) -> bool
 D2Dotnet.Automation.Characters.SkillTable.Strikes.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 D2Dotnet.Automation.Characters.SkillTable.Strikes.init -> void
+D2Dotnet.Automation.Items.GearWearer.ThrowsCarried() -> int?
+const D2Dotnet.Automation.Town.TownTripCheck.ThrowsForAFight = 15 -> int
+static readonly D2Dotnet.Automation.Town.TownTripCheck.ThrowsTripEvery -> System.TimeSpan
+D2Dotnet.Automation.Town.TownTripCheck.ThrowsCarried.get -> System.Func<int?>?
+D2Dotnet.Automation.Town.TownTripCheck.ThrowsCarried.init -> void
+D2Dotnet.Automation.Town.TownTripCheck.WantsThrowsTrip() -> bool
+D2Dotnet.Automation.Town.TownTripCheck.ThrowsTripAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

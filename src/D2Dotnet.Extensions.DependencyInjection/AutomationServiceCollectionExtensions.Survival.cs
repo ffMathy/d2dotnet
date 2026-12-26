@@ -81,6 +81,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Late<IRepairBudget>(), sp.Get<GameReader>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<TownTripCheck>())
         { Steps = sp.Get<StepScope>(),
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
+            ThrowsCarried = () => sp.Get<GearWearer>().ThrowsCarried(),
             OutOfThrows = () => sp.Get<GearWearer>() is var gear && gear.ThrowsLeft() <= 0 && gear.SpareThrows() is null,
             Selling = sp.Get<SellPolicy>(),
             Wishes = sp.Get<IWishList>(),

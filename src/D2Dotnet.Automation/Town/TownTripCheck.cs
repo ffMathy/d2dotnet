@@ -325,6 +325,35 @@ public sealed partial class TownTripCheck
         return HealingCarried(inventory) < Profile().Belt.HealingColumns * inventory.Belt.Rows / 2 && inventory.Gold + inventory.StashGold.Sum() >= GoldForPotions;
     }
 
+    /// <summary>The throws carried, in hand and in the spare stack, by a character whose attack is thrown; null for another. Unset: no trip for them.</summary>
+    public Func<int?>? ThrowsCarried { get; init; }
+
+    /// <summary>
+    /// The throws carried from which the character goes to the smith while it is quiet: about what one pack takes. Fewer run out in the next fight.
+    /// </summary>
+    // (Seven javelins in hand and three in the bag went into the Catacombs' champions: none left in the first fight, run4175 14:23:07-14:24:09, 26 December 2026.)
+    public const int ThrowsForAFight = 15;
+
+    /// <summary>The least time between two trips for throws.</summary>
+    public static readonly TimeSpan ThrowsTripEvery = TimeSpan.FromMinutes(3);
+
+    private DateTime _nextThrowsTrip = DateTime.MinValue;
+
+    /// <summary>True when a trip to the smith for throws is worth it now: fewer than a fight takes, the gold for it, a portal, and no boss's level.</summary>
+    public bool WantsThrowsTrip() => ThrowsCarried is not null && Now() >= _nextThrowsTrip && !BossLevels.Contains(_player.Player().Area)
+        && _portals.ScrollsCarried() > 0 && ThrowsCarried() is < ThrowsForAFight && _repairs.Value.RepairsAffordable();
+
+    /// <summary>By town portal to the smith (<see cref="WantsThrowsTrip"/>), and back through the same portal; false when no trip was made.</summary>
+    /// <param name="cancellationToken">Ends the trip early.</param>
+    public async Task<bool> ThrowsTripAsync(CancellationToken cancellationToken = default)
+    {
+        var area = _player.Player().Area;
+        if (area == Town || !WantsThrowsTrip())
+            return false;
+        _nextThrowsTrip = Now() + ThrowsTripEvery;
+        return await ErrandAsync(area, $"{ThrowsCarried?.Invoke()} throws left", "the smith to fill them", "with their throws", cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>The healing and rejuvenation potions in the belt and the bag.</summary>
     internal static int HealingCarried(Inventory inventory) =>
         inventory.Belt.Items.Concat(inventory.Items.Where(i => i.Location == ItemLocation.Inventory)).Count(i => i.IsHealingPotion || i.IsRejuvenationPotion);
@@ -414,6 +443,8 @@ public sealed partial class TownTripCheck
     /// </summary>
     public Func<bool>? OutOfThrows { get; init; }
 
+    private bool _outOfThrowsTold;
+
     /// <summary>
     /// Something the character wears broke (it does nothing until repaired): to town for the smith (throws the NeedTown), at most
     /// every two minutes, once per item.
@@ -425,9 +456,13 @@ public sealed partial class TownTripCheck
         if (Now() < _nextBrokenCheck || _walk.Retreating || player.Area.IsTown() || _portals.ScrollsCarried() == 0)
             return;
         _nextBrokenCheck = Now().AddSeconds(10);
-        if (OutOfThrows?.Invoke() == true && _repairs.Value.RepairsAffordable())
+        // (Once until there are throws again: a town with nothing to throw for them is not tried every two minutes.)
+        var none = OutOfThrows?.Invoke() == true;
+        var told = _outOfThrowsTold;
+        _outOfThrowsTold = none && told;
+        if (none && !told && _repairs.Value.RepairsAffordable())
         {
-            _nextBrokenCheck = Now().AddMinutes(2);
+            _outOfThrowsTold = true;
             throw new NeedTownException("Nothing left to throw: to town, where the smith fills the stack.");
         }
 

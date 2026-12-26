@@ -327,20 +327,26 @@ public sealed class WeaponSkills
         return item.TypeCode is { } type && data.IsItemType(type, "thro") && data.IsItemType(type, "weap");
     }
 
+    // (A plain stack is gone from the hand with its last throw, a magic one stays there spent: Sereth threw nothing at a champion Arach for 30 s with three
+    // javelins in the bag, run4175 14:23:37-14:24:09, 26 December 2026.)
     /// <summary>
     /// The carried stack to throw from once the one in their hands runs out: the fullest one of its kind (any javelins for javelins) with more
-    /// left than it that <paramref name="canWear"/> allows; null for none, or with no thrown weapon in hand.
+    /// left than it that <paramref name="canWear"/> allows; with no weapon in hand the fullest one of the kinds <paramref name="wanted"/>. Null for none, or with
+    /// another weapon in hand.
     /// </summary>
     /// <param name="data">The item types.</param>
     /// <param name="items">What the character wears and carries.</param>
     /// <param name="canWear">Whether the character can wear an item.</param>
-    public static Item? SpareThrows(GameDatabase data, IReadOnlyList<Item> items, Func<Item, bool> canWear)
+    /// <param name="wanted">The weapon types their attack asks for.</param>
+    public static Item? SpareThrows(GameDatabase data, IReadOnlyList<Item> items, Func<Item, bool> canWear, IReadOnlyList<string> wanted)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(canWear);
-        return WeaponOf(data, items.Where(i => i.Location == ItemLocation.Equipped)) is not { } worn || !IsThrown(data, worn) ? null
-            : items.Where(i => i.Location == ItemLocation.Inventory && i.IsIdentified && SameThrown(data, i, worn) && Left(i) > Left(worn) && canWear(i)).MaxBy(Left);
+        ArgumentNullException.ThrowIfNull(wanted);
+        var worn = WeaponOf(data, items.Where(i => i.Location == ItemLocation.Equipped));
+        return items.Where(i => i.Location == ItemLocation.Inventory && i.IsIdentified && IsThrown(data, i) && Left(i) > (worn is null ? 0 : Left(worn))
+            && (worn is null ? wanted.Any(t => data.IsItemType(i.TypeCode!, t)) : SameThrown(data, i, worn)) && canWear(i)).MaxBy(Left);
     }
 
     private static bool SameThrown(GameDatabase data, Item one, Item other) => IsThrown(data, one) && IsThrown(data, other)
@@ -357,8 +363,9 @@ public sealed class WeaponSkills
         ArgumentNullException.ThrowIfNull(item);
         if (item.TypeCode is not { } type)
             return false;
-        if (WeaponOf(data, items.Where(i => i.Location == ItemLocation.Equipped)) is { } worn && worn.Id != item.Id && SameThrown(data, item, worn))
-            return Left(item) > 0 && items.Count(i => i.Location != ItemLocation.Equipped && i.Id != item.Id && SameThrown(data, i, worn)
+        // (With no weapon in hand, one to take up: a plain stack goes from the hand with its last throw.)
+        if (IsThrown(data, item) && WeaponOf(data, items.Where(i => i.Location == ItemLocation.Equipped)) is var worn && worn?.Id != item.Id && (worn is null || SameThrown(data, item, worn)))
+            return Left(item) > 0 && items.Count(i => i.Location != ItemLocation.Equipped && i.Id != item.Id && SameThrown(data, i, worn ?? item)
                 && (Left(i) > Left(item) || Left(i) == Left(item) && i.Id.Value > item.Id.Value)) < SpareThrownStacks;
         if (!items.Where(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory && !IsOnSwap(i) && IsWeapon(data, i))
                 .Select(w => AmmunitionOf(data, w)).OfType<string>().Any(a => data.IsItemType(type, a)))

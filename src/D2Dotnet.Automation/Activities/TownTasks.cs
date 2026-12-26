@@ -211,9 +211,9 @@ public sealed class TownTasks
             new ChoresTask(this, Names.RememberGear, Do(_ => roles.Corpses.RememberGear())),
             new ChoresTask(this, Names.StashGold, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new StashGold(), cancellationToken))),
             new ChoresTask(this, Names.AnnounceQuickVisit, Do(_ => roles.Ends.AnnounceQuickVisit())),
-            new ChoresTask(this, Names.RepairBroken, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new RepairGear(), cancellationToken)), _ => roles.Wearer.WearsRepairable(),
-                "something the character wears is broken", "nothing the character wears is broken and repairable"),
-            new ChoresTask(this, Names.ReplaceBroken, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new Items.WearUpgrades(), cancellationToken)), _ => roles.Wearer.WearsBroken(),
+            new ChoresTask(this, Names.RepairBroken, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new RepairGear(), cancellationToken)), _ => roles.Wearer.WearsRepairable() || roles.Wearer.ThrowsLeft() < 0.5,
+                "something the character wears is broken, or half their throws are gone", "nothing the character wears is broken and repairable, and their throws are not half gone"),
+            new ChoresTask(this, Names.ReplaceBroken, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new Items.WearUpgrades(), cancellationToken)), _ => roles.Wearer.WearsBroken() || roles.Wearer.ThrowsLeft() <= 0,
                 "something the character wears is still broken: another for the slot", "nothing the character wears is broken"),
             new ChoresTask(this, Names.TopUpPotions, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new TopUpPotions(), cancellationToken)), _ => roles.BeltStocker.BeltRunsShort() || roles.Restock.TownPortalsShort(),
                 // (The tome too: back and forth through a portal at a boss emptied it, eleven in two minutes, and the last

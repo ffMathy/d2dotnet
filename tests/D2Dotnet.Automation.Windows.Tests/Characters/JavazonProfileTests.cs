@@ -315,12 +315,16 @@ public sealed class JavazonProfileTests
         Assert.False(WeaponSkills.CanCast(Data, SkillId.LightningFury, [spent]));
         Item few = Weapon(ItemId.Javelin, x: 1, quantity: 10) with { IsIdentified = true }, many = Weapon(ItemId.Pilum, x: 2, quantity: 30) with { IsIdentified = true };
         var unknown = Weapon(ItemId.Javelin, x: 3, quantity: 90) with { IsIdentified = false };
-        Assert.Same(many, WeaponSkills.SpareThrows(Data, [spent, few, many, unknown], _ => true));
-        Assert.Same(few, WeaponSkills.SpareThrows(Data, [spent, few, many], i => i.Class != ItemId.Pilum));
+        Assert.Same(many, WeaponSkills.SpareThrows(Data, [spent, few, many, unknown], _ => true, ["jave"]));
+        Assert.Same(few, WeaponSkills.SpareThrows(Data, [spent, few, many], i => i.Class != ItemId.Pilum, ["jave"]));
         // Not a throwing axe for javelins, nor a stack with less left than the one in hand, nor anything for a sword.
-        Assert.Null(WeaponSkills.SpareThrows(Data, [spent, Weapon(ItemId.ThrowingAxe, x: 1, quantity: 90) with { IsIdentified = true }], _ => true));
-        Assert.Null(WeaponSkills.SpareThrows(Data, [InHand(Weapon(ItemId.Javelin, quantity: 40)), few, many], _ => true));
-        Assert.Null(WeaponSkills.SpareThrows(Data, [InHand(Weapon(ItemId.ShortSword)), few], _ => true));
+        Assert.Null(WeaponSkills.SpareThrows(Data, [spent, Weapon(ItemId.ThrowingAxe, x: 1, quantity: 90) with { IsIdentified = true }], _ => true, ["jave"]));
+        Assert.Null(WeaponSkills.SpareThrows(Data, [InHand(Weapon(ItemId.Javelin, quantity: 40)), few, many], _ => true, ["jave"]));
+        Assert.Null(WeaponSkills.SpareThrows(Data, [InHand(Weapon(ItemId.ShortSword)), few], _ => true, ["jave"]));
+        // A plain stack is gone from the hand with its last throw: the fullest of what their attack asks for.
+        Assert.Same(many, WeaponSkills.SpareThrows(Data, [few, many, unknown], _ => true, ["jave"]));
+        Assert.Null(WeaponSkills.SpareThrows(Data, [few, many], _ => true, ["bow"]));
+        Assert.Equal((true, false), (WeaponSkills.Keeps(Data, [few, many], many), WeaponSkills.Keeps(Data, [few, many], few)));
         // The fullest spare is kept from the sale, the other is not.
         Assert.Equal((true, false), (WeaponSkills.Keeps(Data, [spent, few, many], many), WeaponSkills.Keeps(Data, [spent, few, many], few)));
     }
