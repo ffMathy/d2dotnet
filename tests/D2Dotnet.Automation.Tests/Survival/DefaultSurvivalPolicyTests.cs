@@ -410,6 +410,11 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(falling with { Timers = new SurvivalTimers { LastHopAway = Now.AddMilliseconds(-50) } }).Action);
         // Struck there as well: out, as anywhere.
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(falling with { Timers = new SurvivalTimers { LastHopAway = Now.AddSeconds(-2) } }).Action);
+        // By any other hop clear of them too, and on the way to town (run4193 23:16:18: Andariel's lost half of their life given back).
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(falling with { Retreating = true }).Action);
+        var landed = falling with { Retreating = true, Timers = new SurvivalTimers { LastLandedClear = Now.AddMilliseconds(-50) } };
+        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(landed).Action);
+        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(landed with { Retreating = false }).Action);
     }
 
     [Theory]
@@ -608,6 +613,30 @@ public sealed class DefaultSurvivalPolicyTests
         // With room to step aside, that comes first.
         Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(Falling(caged with { ShutIn = false }, 20)).Action);
     }
+
+    [Fact]
+    public void Poisoned_again_for_long_another_antidote_is_drunk_from_the_belt_and_no_way_home_taken()
+    {
+        // (run4193 23:17:53: 73 %, "poisoned for up to 64 s more at 37 a second", home through the portal, with Andariel hurt.)
+        var policy = new DefaultSurvivalPolicy(new SurvivalOptions(), _ => true) { PoisonPerSecond = (_, _, _) => 37, PoisonFrames = (_, _) => 25 * 64 };
+        var antidote = Potion(PotionType.Antidote, 2);
+        var poisoned = InNightmare(Context(life: 73, belt: BeltOf(antidote), enemies: [Foe(10, MonsterType.Unique, MonsterId.Andariel)]))
+            with { States = [StateId.Poison], Timers = new() { LastAntidote = Now.AddSeconds(-10) } };
+        Assert.Equal(SurvivalAction.DrinkAntidote, policy.Evaluate(poisoned).Action);
+        // Not before the last one can show, and none for a poison that takes little.
+        Assert.NotEqual(SurvivalAction.DrinkAntidote, policy.Evaluate(poisoned with { Timers = new() { LastAntidote = Now.AddSeconds(-1) } }).Action);
+        Assert.NotEqual(SurvivalAction.DrinkAntidote,
+            new DefaultSurvivalPolicy(new SurvivalOptions(), _ => true) { PoisonPerSecond = (_, _, _) => 1, PoisonFrames = (_, _) => 25 * 4 }.Evaluate(poisoned).Action);
+    }
+
+    [Theory]
+    [InlineData(4, 0, 3, 3)] // Andariel ahead: as many as there are cells
+    [InlineData(4, 1, 20, 3)]
+    [InlineData(2, 0, 5, 0)] // a trip's two leave loot its room
+    [InlineData(2, 0, 6, 2)]
+    [InlineData(4, 5, 9, 0)]
+    public void Antidotes_for_a_boss_ahead_take_the_bags_last_cells(int planned, int had, int cells, int bought) =>
+        Assert.Equal(bought, D2Dotnet.Automation.Town.RestockService.SpecialPotionsFitting(planned, had, cells));
 
     [Fact]
     public void An_antidote_when_poisoned_or_beside_a_boss_that_poisons_and_a_thawing_potion_beside_Duriel()

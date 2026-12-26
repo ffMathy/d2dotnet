@@ -808,6 +808,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // run some steps along the way; was CanCast(Teleport) && TeleportTo(quick), else MoveTo.)
         var teleported = await _movement.MoveAsync(new MoveRequest(to[Math.Min(to.Count - 1, _options.WalkSteps)])
             { CastTo = to[^1], Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
+        if (teleported)
+            _roles.LandedClear?.Invoke();
         Log(_logger, $"{said} beside {(bosses.Count > 0 ? $"{bosses[0].Class} ({player.Position.DistanceTo(bosses[0].Position):0.#} away)" : $"{pack.Count} monsters")}: {(teleported ? "teleported" : "walked")} clear to {to[^1]}.");
         _roles.Proof.Proof(doing);
     }

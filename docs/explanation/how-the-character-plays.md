@@ -262,7 +262,7 @@ when the monsters are no danger to the character.
 - **Where the character flees to**: every hop away from monsters lands as far as the character can from all those near any spot the character could hop
   to, not only those round them, so the character does not draw in a pack just beyond; never in fire, a hydra or a trap when there is
   clear ground; and back over ground the character has already been over before new ground. Once landed clear, only what is lost from
-  there on sends the character home, not what the pack struck before the hop.
+  there on sends the character home, not what the pack struck before the hop; so too after a hop out of a pack, or clear of them to open a town portal.
 - **A portal standing for the long fights**: at each act boss, at the High Council and in the Plains of Despair, where Izual is, the
   character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
   Low means that the hardest blow the boss dealt in the last seconds could not be taken once more on the way out.
@@ -371,7 +371,8 @@ when the monsters are no danger to the character.
   the bag is short of room for loot. Any such build carries four more for an hour after it ran out of mana, and another four when it
   did twice and the bag has room. A column of antidotes takes the place of mana only once Andariel is the next quest, and one of
   thawing potions once Duriel is, or Mephisto or Anya's Frozen River while the character's cold resistance is under 50 %; one is drunk as the boss
-  comes near, and whenever the character is chilled and losing life.
+  comes near, and whenever the character is chilled and losing life. Those potions are bought before the spare healing and mana potions, into the bag's last cells
+  if need be, and an antidote is drunk again as soon as the character is poisoned anew by enough to matter.
   Before there is gold for a tome of town portals, one scroll is carried for the way home. A quest's item lying among
   monsters is fought for until it is picked up.
   With no scroll for a portal, the character fights the boss with the weapon, past one or two plain monsters on the way.

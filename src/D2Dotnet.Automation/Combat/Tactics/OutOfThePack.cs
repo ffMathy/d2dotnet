@@ -159,6 +159,9 @@ public sealed class OutOfThePack : IFightTactic
     /// <summary>Their life as the character has really lost it of late (null: the forecast alone decides).</summary>
     public VitalsHistory? Vitals { get; init; }
 
+    /// <summary>Told as the character has landed clear of them all, so that the watch on their life forgets what struck them there; null: not told.</summary>
+    public Action? LandedClear { get; init; }
+
     // And what the character has really lost says so too: the life fallen from its highest of the last seconds, at that pace, gone within
     // twice OutpacedWithin. (The Chaos Sanctuary's door, run3594 23:45:39-23:46:18: ten hops in 40 s, "their potions outpaced",
     // at 74 to 86 % life all along; each ended a fight with a Pit Lord half dead, and none was killed.)
@@ -219,6 +222,8 @@ public sealed class OutOfThePack : IFightTactic
         await Steps.MarkAsync($"hopping {(blast ? "clear of one that blows up as it dies" : outpaced ? $"out of {pack} monsters that hurt their faster than their potions heal" : $"out of {pack} monsters round them")}", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
+        if (near.Min(m => m.Position.DistanceTo(to)) >= Clear)
+            LandedClear?.Invoke();
         CombatLog.Line(_logger, $"Hopped out of the pack round them (life {player.LifePercent}%, {near.Count} about{(outpaced ? ", their potions outpaced" : "")}): to {to}, {near.Min(m => m.Position.DistanceTo(to)):0} from the nearest{(_walked is null ? "" : _walked.Knows(player.Area, to) ? ", the way the character came" : ", new ground")}.");
         return TacticResult.End("out of the pack");
     }

@@ -122,9 +122,9 @@ public sealed partial class RestockService
         // (With the room the purchase below asks for: without it Lysander was walked to for "antidotes" twice in a row and
         // nothing bought, their bag 5 cells from full, run3744 23:18:59-23:19:03, 20 December 2026.)
         var antidotesMissing = Carried().Count(i => i.IsAntidotePotion) is var antidotesHad && antidotesHad < _plan.Antidotes() && _shops.Purse() >= 500
-                               && !_without.Of.Contains((seller, ItemId.AntidotePotion)) && SpecialPotionsFit(_plan.Antidotes() - antidotesHad);
+                               && !_without.Of.Contains((seller, ItemId.AntidotePotion)) && SpecialPotionsFitting(_plan.Antidotes(), antidotesHad) > 0;
         var thawingMissing = Carried().Count(i => i.IsThawingPotion) is var thawingsHad && thawingsHad < _plan.Thawings() && _shops.Purse() >= 500
-                             && !_without.Of.Contains((seller, ItemId.ThawingPotion)) && SpecialPotionsFit(_plan.Thawings() - thawingsHad);
+                             && !_without.Of.Contains((seller, ItemId.ThawingPotion)) && SpecialPotionsFitting(_plan.Thawings(), thawingsHad) > 0;
         // (Mana potions missing count too: a belt full of healing potions picked up, the mana columns too, and the
         // spare healing ones carried skipped the shop with no mana potion at all; out of mana in a fight, again and again
         // in Act 5.)
@@ -276,6 +276,20 @@ public sealed partial class RestockService
                 await _shops.BuyFillAsync(ui, ItemId.ScrollOfIdentify, TomeSize - (idTome.GetStat(StatId.Quantity) ?? 0), 5 - (idTome.GetStat(StatId.Quantity) ?? 0), cancellationToken).ConfigureAwait(false);
 
             Phase("tomes and scrolls");
+            // Antidotes against poison (Andariel's, the spiders' and the Venom Lords'), more while a poisoning boss is ahead (Andariel, Radament:
+            // their blows and their skeletons' poison), and thawing potions while Duriel is: their Holy Freeze and cold blows, half of it resisted.
+            async Task BuySpecialAsync(ItemId kind, int planned, int had)
+            {
+                if (goods.Any(g => g.Class == kind) && _shops.Purse() >= 500 && SpecialPotionsFitting(planned, had) is > 0 and var fitting)
+                    await _shops.BuyAsync(ui, kind, fitting, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+
+            // (Those a boss ahead asks for before the spares, which took the last cells of the bag: four visits in a row on the way back to Andariel
+            // bought no antidote, and each was driven home by the poison; run4193 23:16:56-23:20:37, 26 December 2026.)
+            if (_plan.Antidotes() > ForLoot)
+                await BuySpecialAsync(ItemId.AntidotePotion, _plan.Antidotes(), Carried().Count(i => i.IsAntidotePotion)).ConfigureAwait(false);
+            if (_plan.Thawings() > ForLoot)
+                await BuySpecialAsync(ItemId.ThawingPotion, _plan.Thawings(), Carried().Count(i => i.IsThawingPotion)).ConfigureAwait(false);
             async Task BuySpareMana()
             {
                 if (caster && SpareManaToBuy() is > 0 and var spares)
@@ -291,17 +305,8 @@ public sealed partial class RestockService
             var spares = _sparesForTheCube == 0 ? spare : Math.Clamp(_plan.SpareHealing - _sparesForTheCube - Carried().Count(i => i.IsHealingPotion), 0, spare);
             await _shops.BuyAsync(ui, healing, spares, cancellationToken: cancellationToken).ConfigureAwait(false);
             await BuyKeysAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
-            // Antidotes against poison (Andariel's, the spiders' and the Venom Lords'), drunk from the inventory.
-            // More while a poisoning boss is ahead (Andariel, Radament: their blows and their skeletons' poison).
-            if (goods.Any(g => g.Class == ItemId.AntidotePotion) && _shops.Purse() >= 500
-                && Carried().Count(i => i.IsAntidotePotion) is var antidotes && antidotes < _plan.Antidotes()
-                && SpecialPotionsFit(_plan.Antidotes() - antidotes))
-                await _shops.BuyAsync(ui, ItemId.AntidotePotion, _plan.Antidotes() - antidotes, cancellationToken: cancellationToken).ConfigureAwait(false);
-            // Thawing potions while Duriel is ahead: their Holy Freeze and cold blows, half of it resisted for a while.
-            if (goods.Any(g => g.Class == ItemId.ThawingPotion) && _shops.Purse() >= 500
-                && Carried().Count(i => i.IsThawingPotion) is var thawings && thawings < _plan.Thawings()
-                && SpecialPotionsFit(_plan.Thawings() - thawings))
-                await _shops.BuyAsync(ui, ItemId.ThawingPotion, _plan.Thawings() - thawings, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await BuySpecialAsync(ItemId.AntidotePotion, _plan.Antidotes(), Carried().Count(i => i.IsAntidotePotion)).ConfigureAwait(false);
+            await BuySpecialAsync(ItemId.ThawingPotion, _plan.Thawings(), Carried().Count(i => i.IsThawingPotion)).ConfigureAwait(false);
             if (!manaFirst)
                 await BuySpareMana().ConfigureAwait(false);
 
@@ -411,8 +416,20 @@ public sealed partial class RestockService
     internal static int ManaSpares(int wanted, int room, int carried, int others) =>
         Math.Max(0, Math.Min(wanted, Math.Max(Math.Min(room, OneColumn - carried), room - others)));
 
-    // Room for so many antidotes or thawing potions, with four cells left free for loot.
-    private bool SpecialPotionsFit(int wanted) => InventoryRoom.FreeCellsOf(Carried()) >= 4 + wanted;
+    // How many of the antidotes or thawing potions planned are carried on any trip, and only when loot keeps its room; more are for a boss ahead.
+    private const int ForLoot = 2;
+
+    private int SpecialPotionsFitting(int planned, int had) => SpecialPotionsFitting(planned, had, InventoryRoom.FreeCellsOf(Carried()));
+
+    /// <summary>
+    /// How many antidotes or thawing potions the bag takes: all that are missing with four cells left free for loot; for a boss ahead, who asks for
+    /// more than a trip's two, as many as there are cells.
+    /// </summary>
+    /// <param name="planned">How many are to be carried.</param>
+    /// <param name="had">How many are.</param>
+    /// <param name="cells">The bag's free cells.</param>
+    internal static int SpecialPotionsFitting(int planned, int had, int cells) =>
+        Math.Max(0, planned - had) is var missing && planned > ForLoot ? Math.Min(missing, cells) : cells >= 4 + missing ? missing : 0;
 
     // Each of healing and mana potions the cube's rejuvenations take (three a potion), for as many as there are gems and cells for.
     private int CubePotionsWanted()

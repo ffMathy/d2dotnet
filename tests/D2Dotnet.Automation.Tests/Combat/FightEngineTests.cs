@@ -577,9 +577,11 @@ public sealed partial class FightEngineTests
         var boss = Foe(1, new Point(106, 100), type: MonsterType.Unique);
         f.World.Monsters.AddRange([boss, Foe(2, new Point(103, 100)), Foe(3, new Point(100, 103)), Foe(4, new Point(103, 103))]);
         f.Movement.Kind = MobilityKind.Blink;
-        var tactic = new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines);
+        var landed = 0;
+        var tactic = new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines) { LandedClear = () => landed++ };
         var context = f.Context(boss);
         Assert.Equal(TacticVerdict.End, (await tactic.TryAsync(context)).Verdict);
+        Assert.Equal(1, landed);
         var move = Assert.Single(f.Movement.Blinks).Item1;
         Assert.All(f.World.Monsters, m => Assert.True(move.DistanceTo(m.Position) >= OutOfThePack.Clear));
         Assert.True(move.DistanceTo(new Point(100, 100)) <= OutOfThePack.Reach);

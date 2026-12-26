@@ -1026,3 +1026,11 @@ D2Dotnet.Automation.Quests.ActQuestRoles.CannotKillBoss.init -> void
 D2Dotnet.Automation.World.IThreatAssessment.CannotKillBoss(D2Dotnet.Game.MainPlayer! character, D2Dotnet.AreaId area, string! superUnique) -> bool
 D2Dotnet.Automation.Combat.CasterMeleeGiveUp.ChanceToHit.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, double>?
 D2Dotnet.Automation.Combat.CasterMeleeGiveUp.ChanceToHit.init -> void
+D2Dotnet.Automation.Combat.OutOfThePack.LandedClear.get -> System.Action?
+D2Dotnet.Automation.Combat.OutOfThePack.LandedClear.init -> void
+D2Dotnet.Automation.Survival.PotionDrinker.LandedClear(System.DateTime at) -> void
+D2Dotnet.Automation.Survival.PotionDrinker.LastLandedClear.get -> System.DateTime
+D2Dotnet.Automation.Survival.SurvivalTimers.LastLandedClear.get -> System.DateTime
+D2Dotnet.Automation.Survival.SurvivalTimers.LastLandedClear.init -> void
+D2Dotnet.Automation.Town.TownPortalRoles.LandedClear.get -> System.Action?
+D2Dotnet.Automation.Town.TownPortalRoles.LandedClear.init -> void

@@ -115,6 +115,9 @@ public sealed class TownPortalRoles
     /// <summary>Puts a summon that shields beside a boss (<see cref="Combat.SummonAtTheBoss"/>), when the character has one; not when not given.</summary>
     public Func<D2Dotnet.Game.MainPlayer, D2Dotnet.Game.Monster, CancellationToken, Task>? HoldBoss { get; init; }
 
+    /// <summary>Told as the character has teleported clear of the monsters round them, so that the watch on their life forgets what struck them there; null: not told.</summary>
+    public Action? LandedClear { get; init; }
+
     /// <summary>Whether a teleport from the first point lands at the second in this window (the TeleportPlanner's Reaches); none does when not given.</summary>
     public Func<Point, Point, bool> Reaches { get; init; } = static (_, _) => false;
 

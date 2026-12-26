@@ -125,8 +125,14 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // (What struck them before a hop clear of it strikes there, not at the landing: a way out is judged by what was lost since. At 55 % a
         // second's fall of 236 sent them out of the game in the very second they had landed clear of it; run4028 21:44:30, 24 December 2026.)
         // (So too what a blast took: the one that blew up is dead. Not with others beside them that would take what is left as they die.)
-        var since = !c.BurstKills && c.LastBlast > c.Timers.LastHopAway ? c.LastBlast : c.Timers.LastHopAway;
+        // (By whatever hop: at 42 %, teleported clear of Andariel's crowd to open a town portal, the 210 a second lost among them still counted, "the
+        // portal would be too late", and Andariel's lost half of their life was given back; run4193 23:16:18, 26 December 2026.)
+        var landed = c.Timers.LastLandedClear > c.Timers.LastHopAway ? c.Timers.LastLandedClear : c.Timers.LastHopAway;
+        var since = !c.BurstKills && c.LastBlast > landed ? c.LastBlast : landed;
         var lost = c.LifeSeen.Any(r => r.At < since) ? LifeDemand(c with { LifeSeen = [.. c.LifeSeen.Where(r => r.At >= since)] }) : life;
+        // (The poison cured first, with a key: a way out weighed with a minute of it still to come is one the antidote saves.)
+        if (CureOfALongPoison(c, lost) is { } cure)
+            return cure;
         if (WayOut(c, lost) is { } leaving)
             return leaving;
         // One potion a second at most (the leaving above is checked every time).
@@ -611,6 +617,21 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     }
 
     // ----------------------------------------------------------------------------------------------- poison and cold
+
+    // Poisoned again within the half minute of the last antidote, by enough to matter: another from the belt, which ends the poison there and then.
+    // (Andariel's in Hell, 64 s of it at 37 a second after one antidote: four of six visits ended in a way home to be cured, at 52 to 81 % of
+    // their life; run4193 23:17:53-23:20:23, 26 December 2026. What it does: "cures poison", +50 % resistance for 30 s, Maxroll "Potions".)
+    private SurvivalDecision? CureOfALongPoison(SurvivalContext c, VitalDemand v) =>
+        c.Belt.FindPotion(PotionType.Antidote) is { } antidote && c.Now - c.Timers.LastAntidote > CureShows
+        && PoisonDrain(c) * PoisonLeft(c) >= v.Max * LongPoison
+        && !c.BurstKills && v.Points - Math.Max(v.Loss, v.Burst) > 0
+            ? new SurvivalDecision(SurvivalAction.DrinkAntidote, $"poisoned for up to {PoisonLeft(c):F0} s more at {PoisonDrain(c):F0} a second") { BeltPotion = antidote }
+            : null;
+
+    // The least a poison still takes, of all their life, to be worth an antidote, and how long one is waited for to show in what is read:
+    // what poisons them again meanwhile is not told from what it has not cured yet.
+    private const double LongPoison = 0.25;
+    private static readonly TimeSpan CureShows = TimeSpan.FromSeconds(2);
 
     private SurvivalDecision? AgainstPoisonOrCold(SurvivalContext c)
     {

@@ -42,6 +42,12 @@ public sealed record SurvivalTimers
 
     /// <summary>When the character last landed clear of the monsters after a <see cref="SurvivalAction.HopAway"/>: what was lost before it was lost elsewhere.</summary>
     public DateTime LastHopAway { get; init; } = DateTime.MinValue;
+
+    /// <summary>
+    /// When the character last landed clear of the monsters by any hop (out of a pack, away from them before a town portal, or a
+    /// <see cref="SurvivalAction.HopAway"/>): a way out is judged by what was lost since.
+    /// </summary>
+    public DateTime LastLandedClear { get; init; } = DateTime.MinValue;
 }
 
 /// <summary>
