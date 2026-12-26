@@ -57,6 +57,18 @@ public sealed class PressingAttacker : IFightTactic
         var session = context.Session;
         var (player, monster) = (context.Player, context.Target);
         var hammers = Profiles?.For(player).Style.Kind == CombatKind.Stationary;
+        // Those that blow up as they die, on the run here: hammers thrown from where the character stands until they come, not a step toward them
+        // nor a wait, as a hammer flies on outward for seconds and each doll it kills on the way spares its blast.
+        // (670 ms waiting for a Doll to come into range and 4.5 s of steps for a shot at another, not a hammer in the air: every one died at
+        // 1 to 3 off, 180 life each, 82 % to 42 % and 74 % to 26 %; run4133 01:53:19-01:53:40, 26 December 2026.)
+        if (hammers && _monsters.ComingToBurst(player.Position)
+                .Where(m => !_monsters.IsImmune(player, m) && context.Grid.IsLineClear(player.Position, m.Position))
+                .MinBy(m => m.Position.DistanceTo(player.Position)) is { } coming)
+        {
+            await AttackAsync(session, player, coming, cancellationToken).ConfigureAwait(false);
+            return TacticResult.Handled;
+        }
+
         // Hammers from here already come to several of a pack: thrown where the character stands, whoever the target is, before any step
         // toward it. (Ten Venom Lords of the Infector of Souls about them, 5.3 s of steps for a shot at one and not a hammer thrown, 40 % of
         // their life left: run3965 00:02:50-56, 24 December 2026.)

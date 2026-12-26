@@ -102,6 +102,29 @@ public sealed partial class FightEngineTests
         Assert.False(monsters.BlastRunsUp(f.Roles.Character));
     }
 
+    // (Waited for and walked up to, every Doll died beside them: run4133 01:53:19-01:53:40, 26 December 2026.)
+    [GoldenFact]
+    public async Task Hammers_are_in_the_air_while_those_that_blow_up_run_up()
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var attack = new KeptAttack();
+        var monsters = new D2Dotnet.Automation.World.MonsterQueries(f.Reader, GoldenGame.Install!.Data, f.Roles, new Lazy<D2Dotnet.Automation.World.IHurtCheck>(() => f.Roles));
+        var tactic = new PressingAttacker(monsters, attack, f.Clock)
+        {
+            Profiles = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]),
+        };
+        var at = f.Roles.Character.Position;
+        var doll = Foe(1, new Point(at.X + 18, at.Y), kind: MonsterId.UndeadStygianDoll);
+        f.World.Monsters.Add(doll);
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(doll))); // (standing still: nothing to meet)
+        f.World.Monsters[0] = doll with { Mode = 15 };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(doll)));
+        f.World.Monsters[0] = Foe(1, doll.Position, kind: MonsterId.Zombie) with { Mode = 15 };
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
+        Assert.Equal(["attack 1"], attack.Attacks);
+    }
+
     // (29 hammers past the one beside them, a Horadrim Ancient further off the target: run3960 22:55:13, 23 December 2026.)
     [Fact]
     public async Task The_fight_turns_once_to_one_beside_them_the_hammers_would_pass_by()
