@@ -655,7 +655,8 @@ public sealed partial class InteractionTests
         f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Position = new Point(102, 100) }] };
         // (Off to the bench's end, though nothing moves them on here.)
         await f.Loot.PickUpNearbyAsync();
-        Assert.Contains("aim 100,96", f.Movement.Calls);
+        // (Both ends are as near.)
+        Assert.Contains(f.Movement.Calls, c => c is "aim 100,96" or "aim 100,104");
 
         f = new Fixture();
         f.Movement.Grid = Benched(0, 200);

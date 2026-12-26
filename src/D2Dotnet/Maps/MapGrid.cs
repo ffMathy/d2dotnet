@@ -8,7 +8,8 @@ namespace D2Dotnet.Maps;
 /// <remarks>
 /// A subtile is walkable when the first level whose collision map covers it says so (<see cref="CollisionMap.IsWalkable(Point)"/>).
 /// Paths are A* over the eight neighbours of a subtile, diagonal steps costing √2, and never cut a corner: a diagonal
-/// step needs both subtiles beside it to be walkable. <see cref="Block"/> adds obstacles the collision map does not
+/// step needs both subtiles beside it to be walkable. A step with no room to stand (<see cref="HasRoomToStand"/>), away from the path's ends,
+/// is dear, so a gap too narrow for a character is taken only where there is no other way. <see cref="Block"/> adds obstacles the collision map does not
 /// hold; a grid with blocks is not thread-safe.
 /// </remarks>
 public sealed partial class MapGrid
@@ -447,7 +448,7 @@ public sealed partial class MapGrid
     /// <param name="from">Where the path starts.</param>
     /// <param name="to">Where it ends.</param>
     /// <param name="extraCost">What entering a subtile costs besides its step; asked once a subtile.</param>
-    /// <param name="maxCost">The dearest path wanted (steps, a diagonal counting about 1.4, and the extra costs): null when the cheapest is dearer.</param>
+    /// <param name="maxCost">The dearest path wanted (steps, a diagonal counting about 1.4, the extra costs, and what the steps without room to stand cost): null when the cheapest is dearer.</param>
     public IReadOnlyList<Point>? FindPath(Point from, Point to, Func<Point, float>? extraCost, float maxCost = float.PositiveInfinity)
     {
         if (NearestWalkable(from) is not { } start || NearestWalkable(to) is not { } goal)
@@ -489,7 +490,7 @@ public sealed partial class MapGrid
                 if (dx != 0 && dy != 0 && (!IsWalkable(at + dx, new Point(current.X + dx, current.Y)) || !IsWalkable(at + dy * width, new Point(current.X, current.Y + dy))))
                     continue;
 
-                var nextCost = currentCost + stepCost + (extra is null ? 0 : ExtraOf(i, next)) + (_costs?[next] ?? 0) + BesideObject(next);
+                var nextCost = currentCost + stepCost + (extra is null ? 0 : ExtraOf(i, next)) + (_costs?[next] ?? 0) + RoomCost(next, start, goal);
                 if (nextCost >= cost[i])
                     continue;
                 cost[i] = nextCost;
@@ -515,11 +516,11 @@ public sealed partial class MapGrid
     public IReadOnlyList<Point>? FindPathTo(Point from, Func<Point, bool> isGoal, float maxLength = float.PositiveInfinity)
     {
         ArgumentNullException.ThrowIfNull(isGoal);
-        // (What it costs to get there is no reason to call it out of reach: then the shortest way, whatever lies on it.)
-        return SearchTo(from, isGoal, maxLength) ?? (_costs is null || float.IsPositiveInfinity(maxLength) ? null : With(null).SearchTo(from, isGoal, maxLength));
+        // (What it costs to get there is no reason to call it out of reach: then the shortest way, whatever lies on it or beside it.)
+        return SearchTo(from, isGoal, maxLength) ?? (float.IsPositiveInfinity(maxLength) ? null : SearchTo(from, isGoal, maxLength, free: true));
     }
 
-    private IReadOnlyList<Point>? SearchTo(Point from, Func<Point, bool> isGoal, float maxLength)
+    private IReadOnlyList<Point>? SearchTo(Point from, Func<Point, bool> isGoal, float maxLength, bool free = false)
     {
         if (NearestWalkable(from) is not { } start)
             return null;
@@ -547,7 +548,7 @@ public sealed partial class MapGrid
                 if (dx != 0 && dy != 0 && (!IsWalkable(new Point(current.X + dx, current.Y)) || !IsWalkable(new Point(current.X, current.Y + dy))))
                     continue;
 
-                var nextCost = currentCost + stepCost + (_costs?[next] ?? 0) + BesideObject(next);
+                var nextCost = currentCost + stepCost + (free ? 0 : (_costs?[next] ?? 0) + RoomCost(next, start, start));
                 var i = Index(next);
                 if (nextCost >= cost[i] || nextCost > maxLength)
                     continue;
@@ -745,7 +746,7 @@ public sealed partial class MapGrid
         // (What lies on it up to each point: a straight line is not drawn through a fire the path goes round.)
         var dear = new float[path.Count];
         for (var k = 1; k < path.Count; k++)
-            dear[k] = dear[k - 1] + (_costs?[path[k]] ?? 0) + BesideObject(path[k]);
+            dear[k] = dear[k - 1] + (_costs?[path[k]] ?? 0) + RoomCost(path[k], path[0], path[^1]);
         var result = new List<Point> { path[0] };
         var i = 0;
         while (i < path.Count - 1)
@@ -753,7 +754,7 @@ public sealed partial class MapGrid
             var j = i + 1;
             for (var k = Math.Min(path.Count - 1, i + StraightenAhead); k > i + 1; k--)
             {
-                if (IsWalkClear(path[i], path[k]) && LineCost(path[i], path[k]) <= dear[k] - dear[i] + 0.01f)
+                if (IsWalkClear(path[i], path[k]) && LineCost(path[i], path[k], path[0], path[^1]) <= dear[k] - dear[i] + 0.01f)
                 {
                     j = k;
                     break;

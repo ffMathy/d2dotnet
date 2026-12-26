@@ -78,7 +78,7 @@ public sealed class LevelMapCommand : OfflineCommand
             return seen;
         }
         var (fromA, fromB) = (Reach(a), Reach(b));
-        context.Output.WriteLine($"{lvl.Id} {lvl.Bounds} origin {lvl.Origin}: A {a} walkable {g.IsWalkable(a)}, B {b} walkable {g.IsWalkable(b)}; path {(found is null ? "none" : found.Count + " steps")}");
+        context.Output.WriteLine($"{lvl.Id} {lvl.Bounds} origin {lvl.Origin}: A {a} walkable {g.IsWalkable(a)}, B {b} walkable {g.IsWalkable(b)}; path {(found is null ? "none" : $"{found.Count} steps, {found.Count(p => !g.HasRoomToStand(p))} of them without room to stand")}");
         for (var ty = lvl.Bounds.Top; ty < lvl.Bounds.Bottom; ty++)
         {
             var row = new System.Text.StringBuilder();

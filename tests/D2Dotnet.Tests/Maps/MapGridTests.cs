@@ -78,6 +78,35 @@ public sealed class MapGridTests
         Assert.Equal(room, !grid.FindPathTo(new Point(5, middle), p => p.X == 35)!.Any(p => Math.Abs(p.X - 20) + Math.Abs(p.Y - middle) <= 1));
     }
 
+    // (The Arreat Plateau's rampart: a gap two subtiles wide lets no character through; they walked at it for five minutes.)
+    [Theory]
+    [InlineData(2, true, 30)] // too narrow: the wide gap farther on
+    [InlineData(3, true, 5)] // room enough: straight through
+    [InlineData(2, false, 5)] // no other way: at it all the same
+    public void FindPath_LeavesAGapTooNarrowToStandIn_ForAWiderOneFartherOn(int gap, bool wideOne, int crossedAt)
+    {
+        const int Wall = 20;
+        var grid = new MapGrid(new MapLevel
+        {
+            Id = AreaId.BloodMoor,
+            Bounds = new Rect(0, 0, 8, 8),
+            Collision = new CollisionMap(40, 40, [.. Enumerable.Range(0, 40 * 40).Select(i =>
+                i % 40 is >= Wall and < Wall + 10 && !(i / 40 >= 5 && i / 40 < 5 + gap) && !(wideOne && i / 40 is >= 30 and < 36) ? CollisionMap.BlockPlayer : (ushort)0)]),
+        });
+        var path = grid.FindPath(new Point(5, 6), new Point(38, 6))!;
+        Assert.InRange(path.First(p => p.X == Wall + 5).Y, crossedAt, crossedAt + 5);
+        Assert.InRange(grid.FindPathTo(new Point(5, 6), p => p.X == 38)!.First(p => p.X == Wall + 5).Y, crossedAt, crossedAt + 5);
+    }
+
+    // (What lies right against a wall is still reached by the short way.)
+    [Fact]
+    public void FindPathTo_AtTheEndOfTheWay_AWallBesideItCostsNothing()
+    {
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 8, 3), Collision = new CollisionMap(40, 15, [.. Enumerable.Range(0, 40 * 15).Select(i => i / 40 < 14 ? (ushort)0 : CollisionMap.BlockPlayer)]) });
+        Assert.NotNull(grid.FindPathTo(new Point(5, 10), p => p == new Point(12, 13), maxLength: 12));
+        Assert.NotNull(grid.FindPath(new Point(5, 13), new Point(12, 13), null, 40));
+    }
+
     [Fact]
     public void Overlay_TheGamesCollision_DecidesWhereItLies()
     {
@@ -157,11 +186,19 @@ public sealed class MapGridTests
     [Fact]
     public void FindPath_CrossesLevels_AroundWalls_WithoutCuttingCorners()
     {
-        var grid = new MapGrid(Town, Moor);
-        var path = grid.FindPath(new Point(52, 103), new Point(60, 100))!;
+        // The town and the moor with each subtile drawn three wide, so there is room to stand in the middle of every passage.
+        static MapLevel Wide(MapLevel of, int tileX) => new()
+        {
+            Id = of.Id,
+            Bounds = new Rect(tileX, 20, of.Bounds.Width * 3, of.Bounds.Height * 3),
+            Collision = new CollisionMap(of.Collision!.Width * 3, of.Collision.Height * 3,
+                [.. Enumerable.Range(0, of.Collision.Width * of.Collision.Height * 9).Select(i => of.Collision[i % (of.Collision.Width * 3) / 3, i / (of.Collision.Width * 3) / 3])]),
+        };
+        var grid = new MapGrid(Wide(Town, 10), Wide(Moor, 13));
+        var path = grid.FindPath(new Point(57, 110), new Point(81, 101))!;
 
-        Assert.Equal(new Point(52, 103), path[0]);
-        Assert.Equal(new Point(60, 100), path[^1]);
+        Assert.Equal(new Point(57, 110), path[0]);
+        Assert.Equal(new Point(81, 101), path[^1]);
         Assert.All(path, p => Assert.True(grid.IsWalkable(p), $"{p} is not walkable"));
         for (var i = 1; i < path.Count; i++)
         {
@@ -172,10 +209,11 @@ public sealed class MapGridTests
         }
 
         // The short way climbs the town's right column and follows the top row into the moor, rather than going round
-        // the moor's wall on its far side: (52,103) (52,102) (53,102) (54,102) (54,101) (54,100) ... (60,100).
-        Assert.Equal(12, path.Count);
-        Assert.Contains(new Point(54, 101), path);
-        Assert.Contains(new Point(55, 100), path);
+        // the moor's wall on its far side, in the middle of each passage.
+        Assert.InRange(path.Count, 25, 34);
+        Assert.Contains(new Point(63, 104), path);
+        Assert.Contains(new Point(66, 101), path);
+        Assert.All(path.Skip(4).SkipLast(4), p => Assert.True(grid.HasRoomToStand(p), $"{p} has no room")); // (at the ends it is not asked)
     }
 
     [Fact]
@@ -447,11 +485,11 @@ public sealed class CostlyPathTests
 /// <summary>Paths by teleport: over walls, a hop at a time.</summary>
 public sealed class TeleportPathTests
 {
-    // 40 by 15 subtiles: a wall down the middle (x 19 to 21) from the top to row 13, the way round it along row 14.
+    // 40 by 15 subtiles: a wall down the middle (x 19 to 21) from the top to row 11, the way round it along rows 12 to 14.
     private static MapGrid Walled()
     {
         var cells = new ushort[40 * 15];
-        for (var y = 0; y < 14; y++)
+        for (var y = 0; y < 12; y++)
             for (var x = 19; x <= 21; x++)
                 cells[y * 40 + x] = CollisionMap.BlockPlayer;
         return new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 8, 3), Collision = new CollisionMap(40, 15, cells) });
@@ -554,7 +592,7 @@ public sealed class TeleportPathTests
         var path = grid.FindPath(new Point(10, 2), new Point(30, 2))!;
 
         Assert.All(path, p => Assert.True(grid.IsWalkable(p)));
-        Assert.Contains(path, p => p.Y == 14);
+        Assert.Contains(path, p => p.Y == 13);
         Assert.All(path.Zip(path.Skip(1)), s => Assert.True(Math.Max(Math.Abs(s.First.X - s.Second.X), Math.Abs(s.First.Y - s.Second.Y)) == 1));
     }
 }
