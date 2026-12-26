@@ -435,6 +435,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// <remarks>Without the game's tables; the instance's <see cref="ResurrectionCostAtMost()"/> reads them (<see cref="Hirelings.ResurrectionCostAtMost"/>).</remarks>
     public static int ResurrectionCostAtMost(int level) => Math.Min(level * level / 2 * 15, 50_000);
 
+    /// <summary>Whether a trip to town now would undo the boss fight under way (the Ancients, whole again once the summit is left): no trip for them then; null: never.</summary>
+    public Func<bool>? FightLostByLeaving { get; init; }
+
     /// <summary>The gold kept for something better than them (the base of their own weapon); null: none.</summary>
     public Func<int>? GoldKept { get; init; }
 
@@ -591,7 +594,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // 2026. Within WorthALife of that trip the character fights the boss without them; after it, they are worth a trip again.)
     public string? BringBackBeforeBoss()
     {
-        if (State.MercenaryDead != true || !WorthForBoss() || BringBack("the boss") is not { } why)
+        if (State.MercenaryDead != true || FightLostByLeaving?.Invoke() == true || !WorthForBoss() || BringBack("the boss") is not { } why)
             return null;
         State.NeededForBoss = true;
         return why;

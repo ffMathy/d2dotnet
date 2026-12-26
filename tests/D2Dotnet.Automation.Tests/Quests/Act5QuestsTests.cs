@@ -323,6 +323,29 @@ public sealed class Act5QuestsTests
     }
 
     [Fact]
+    public async Task The_mercenary_is_fetched_before_the_altar_is_touched()
+    {
+        var (bot, services, _) = World();
+        AncientsWorld(bot);
+        bot.BringBack = "their mercenary is dead";
+
+        Assert.Equal("their mercenary is dead; the Ancients are next",
+            (await Assert.ThrowsAsync<NeedTownException>(async () => await new RiteOfPassage(services, new AncientsTactic(services)).RunAsync(Context))).Message);
+        Assert.DoesNotContain("UseObject AncientsAltar", bot.Calls);
+    }
+
+    [Theory]
+    [InlineData(AreaId.ArreatSummit, false, 60, true)] // awake, and each of them hurt by the character: leaving brings the dead ones back
+    [InlineData(AreaId.ArreatSummit, true, 60, false)] // one that only the mercenary hurts
+    [InlineData(AreaId.ArreatSummit, false, 0, false)] // on their pedestals still
+    [InlineData(AreaId.HallsOfVaught, false, 60, false)]
+    public void The_summit_is_not_left_for_the_mercenary_once_the_Ancients_are_awake(AreaId area, bool immune, int life, bool lost)
+    {
+        var (bot, _, _) = World(area);
+        Assert.Equal(lost, AncientsTactic.FightLostByLeaving(bot.Player(), Ancients().Select(m => m with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * life / 100)]) }), m => immune && m.Class == MonsterId.AncientBarbarian2));
+    }
+
+    [Fact]
     public async Task The_Ancients_awake_already_are_fought_without_the_altar()
     {
         var (bot, services, _) = World(AreaId.ArreatSummit);

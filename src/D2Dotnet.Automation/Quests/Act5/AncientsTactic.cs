@@ -36,6 +36,27 @@ public sealed class AncientsTactic : IBossTactic
     /// <inheritdoc/>
     public int Priority => 20;
 
+    /// <summary>
+    /// Whether a trip to town now would only undo the fight: the Ancients are awake and the character can hurt every one left. The game sets all
+    /// three back, whole, when the character leaves the summit. With one left that is immune to them, leaving is right: only the mercenary
+    /// hurts it, and the three come back with other modifiers.
+    /// </summary>
+    /// <param name="player">The character.</param>
+    /// <param name="monsters">The monsters about.</param>
+    /// <param name="immune">Whether the character cannot hurt a monster.</param>
+    // (The mercenary dead 13 s after they woke, two of the three dead and Talic at 60 %, the character at 93 % life: off to town for the mercenary, "Talic
+    // is next", and all three met again; run4185 18:57:43-18:57:58, 26 December 2026. That time Madawc, at 97 %, was immune.)
+    public static bool FightLostByLeaving(MainPlayer player, IEnumerable<Monster> monsters, Func<Monster, bool> immune)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(immune);
+        if (player.Area != AreaId.ArreatSummit)
+            return false;
+        var left = monsters.Where(m => m.IsEnemy && RiteOfPassage.Ancients.Contains(m.Class) && m.LifePercent > 0).ToList();
+        return left.Count > 0 && !left.Any(immune);
+    }
+
     /// <summary>True on Arreat Summit.</summary>
     public bool CanUse(BossContext context)
     {
@@ -72,6 +93,9 @@ public sealed class AncientsTactic : IBossTactic
             // the summit left. Woken with one healing potion in the belt, Ysmira left for mana with one of them dead and one at 42 %, and met all three
             // anew; run4070 07:41:05-07:42:33, 25 December 2026.)
             await bot.ManaUpForAsync("the Ancients", QuestServices.CastsForTheAncients, cancellationToken).ConfigureAwait(false);
+            // (And their mercenary: once the three are awake no trip is made for them, see FightLostByLeaving.)
+            if (bot.Acts.BringBackMercenary?.Invoke() is { } why)
+                throw new NeedTownException($"{why}; the Ancients are next");
             // (A trapper's traps first: they shoot as the three come down.)
             if (bot.Acts.Precast is { } precast)
                 await precast.LayTrapsAsync(altar, "by the altar before the Ancients wake", cancellationToken: cancellationToken).ConfigureAwait(false);
