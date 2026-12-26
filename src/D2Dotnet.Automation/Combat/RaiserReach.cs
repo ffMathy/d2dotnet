@@ -112,6 +112,9 @@ public sealed class RaiserReach
         // (A boss themselves is no safer to stand beside than their guards: 10 from Lord De Seis, 69 % to 6 % in two seconds, run4040 23:35:37,
         // 24 December 2026. The landing as far from them as from the others, when there is one.)
         var boss = raiser.Type is MonsterType.Unique or MonsterType.SuperUnique;
+        // (And outside what the character moves away from a boss for (BossKite), when there is such a landing: 14 from Nihlathak for a shot, moved away from them
+        // to 21, back to 13 and away again, 4.6 s without an attack; run4169 13:14:39-13:14:43, 26 December 2026. Aimed at 15.2, landed at 13.9.)
+        var fled = boss ? BossKite.FledWithin(_monsters.Comes(raiser, 2 * player.CastingFrames / 25.0), reach) + LandsOff : 0;
         var spots = from x in Enumerable.Range(-most / 2, most + 1)
                     from y in Enumerable.Range(-most / 2, most + 1)
                     let p = new Point(raiser.Position.X + 2 * x, raiser.Position.Y + 2 * y)
@@ -120,7 +123,7 @@ public sealed class RaiserReach
                     // (One with such a gap before it comes no nearer in that time.)
                     let off = others.Select(o => o.Position.DistanceTo(p) - (GapBetween(grid, o.Position, p) ? 0 : comes[o.Id])).DefaultIfEmpty(Hop).Min()
                     where off >= Clear
-                    orderby Math.Min(boss ? Math.Min(off, p.DistanceTo(raiser.Position)) : off, 14) descending, p.DistanceTo(player.Position)
+                    orderby p.DistanceTo(raiser.Position) <= fled, Math.Min(boss ? Math.Min(off, p.DistanceTo(raiser.Position)) : off, 14) descending, p.DistanceTo(player.Position)
                     select p;
         // The costly tests (whether a cast lands there, the fire, the line) asked in that order until one passes, not of
         // every spot before the sort: 190 ms of the target's choice among 3 in Hell's Jail (run3589 23:04:00, "those to
@@ -129,6 +132,9 @@ public sealed class RaiserReach
                 && (p.DistanceTo(raiser.Position) <= range || grid.IsLineClear(p, raiser.Position, stoppedBy)))
             .Select(p => (Point?)p).FirstOrDefault();
     }
+
+    /// <summary>How far beside its aim a blink comes down (650 of Blade Warp: 1.4 in the middle); less than the room <see cref="BossKite"/> leaves to shoot from.</summary>
+    internal const int LandsOff = 2;
 
     // The farthest across a gap the character shoots from: an aim that far is still told from its neighbours. And how wide a gap keeps a monster off for a few casts.
     private const int Across = 26, Gap = 8;

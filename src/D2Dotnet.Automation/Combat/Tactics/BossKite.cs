@@ -46,6 +46,17 @@ public sealed class BossKite : IFightTactic
 
     private readonly TeleportPlanner? _casts;
 
+    /// <summary>
+    /// How near a boss is moved away from: what it comes in two of their casts and the 7 it swings from; the 7 alone when that would leave no room to
+    /// shoot from. A landing for a shot at it is chosen outside that (<see cref="RaiserReach"/>).
+    /// </summary>
+    /// <param name="comes">How far it comes in two casts.</param>
+    /// <param name="reach">How far the character shoots.</param>
+    internal static double FledWithin(double comes, int reach) => NearestStand + comes is var r && r + KeepBeyond <= reach - 2 ? r : NearestStand;
+
+    // How far past that the character goes.
+    private const int KeepBeyond = 3;
+
     // How near a boss may stand: the 7 of the first rule (Andariel), what a melee boss swings from and a little.
     private const int NearestStand = 7;
 
@@ -97,10 +108,9 @@ public sealed class BossKite : IFightTactic
         // further than that in two casts is not run from early: the character could only flee it, never shoot (a fast Jungle Hunter
         // fled from at 20 every half second, run3511, 11:03), so it counts within 7 only, as before.
         var casts = 2 * player.CastingFrames / 25.0;
-        const int keepBeyond = 3;
         var farthest = context.Reach - 2;
-        double Reach(Monster b) => NearestStand + _monsters.Comes(b, casts) is var r && r + keepBeyond <= farthest ? r : NearestStand;
-        double Keep(Monster b) => Math.Clamp(Reach(b) + keepBeyond, 11, farthest);
+        double Reach(Monster b) => FledWithin(_monsters.Comes(b, casts), context.Reach);
+        double Keep(Monster b) => Math.Clamp(Reach(b) + KeepBeyond, 11, farthest);
         // On foot, only from one the walk gains a cast on.
         var canHop = _movement.Can(MobilityKind.Blink, new MoveContext(player));
         // (On foot a way the others stand in is none: five Tainted round Ysmira, their unique 5,8 off, and the walk to a spot

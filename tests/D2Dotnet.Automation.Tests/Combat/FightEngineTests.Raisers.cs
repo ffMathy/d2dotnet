@@ -109,6 +109,21 @@ public sealed partial class FightEngineTests
         Assert.True(Raisers(f).Landing(cursed, raiser, f.Roles.GridHere()) is not { } far || Off(far, cursed) >= 7);
     }
 
+    // (14 from Nihlathak for a shot, moved away from them to 21, back to 13 and away again: 4.6 s without an attack; run4169 13:14:39, 26 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.Nihlathak)]
+    [InlineData(MonsterId.OblivionKnight)]
+    public void A_hop_for_a_shot_at_a_boss_lands_outside_what_the_character_moves_away_from_it_for(MonsterId kind)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var boss = Foe(1, new Point(122, 100), kind: kind, type: MonsterType.SuperUnique);
+        f.World.Monsters.Add(boss);
+        var player = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats, new Stat(StatId.FasterCastRate, 40)]) };
+        var fled = BossKite.FledWithin(f.Monsters.Comes(boss, 2 * player.CastingFrames / 25.0), RangedPositioning.CastRange) + RaiserReach.LandsOff;
+        Assert.True(fled > 14, $"{fled}: no room to be moved away from");
+        Assert.True(Raisers(f).Landing(player, boss, f.Roles.GridHere()) is { } to && to.DistanceTo(boss.Position) > fled, $"moved away from within {fled}");
+    }
+
     [GoldenFact]
     public async Task An_aura_enchanted_boss_is_hopped_to_as_one_that_curses_them_is()
     {

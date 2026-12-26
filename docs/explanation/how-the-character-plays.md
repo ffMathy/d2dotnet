@@ -396,7 +396,8 @@ when the monsters are no danger to the character.
   Beside their own town portal on the way home, the character goes in rather than walk off out of a fire: it lets them in within a second.
 - **Up to a boss, but not into its pack**: with Teleport, one who fights from afar goes from out of range to a spot with a clear shot at the boss,
   as far from the others as there is one, not up to the boss itself; its guards are fought from there too. The same when only monsters that the character's attacks do not hurt
-  stand between the two: the character hops to where the shot is clear.
+  stand between the two: the character hops to where the shot is clear. At a boss, that is a spot farther off than the boss could come before
+  the character is away again, so the hop is not followed by one straight back.
 - **Off what only the mercenary can fight**: while the mercenary fights one that resists every skill of the character's, the character keeps in sight
   but clear of its pack, and steps up for a Static Field only when fewer than three such monsters stand there.
   One who can hop leads such a pack off the boss first and is back at it before them, so that the mercenary and the Static Field get at it.
