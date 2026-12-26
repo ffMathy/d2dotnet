@@ -766,7 +766,7 @@ public sealed class TerrorsEnd : QuestActivity, Goals.INeedsFromTown
         q.Log("Terror's End: to the Chaos Sanctuary.");
         await bot.TravelAsync(AreaId.ChaosSanctuary, cancellationToken).ConfigureAwait(false);
         await _seals.FightAsync(Diablo(bot.Player()), cancellationToken).ConfigureAwait(false);
-        await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
+        // (Not waited for the count here: from the Sanctuary the character goes to Tyrael either way, and 4 of 6 kills stood out the 3 s in vain.)
         // The quest log moves on only once Tyrael is spoken to in the Pandemonium Fortress (StrategyWiki's and almarsguides'
         // Terror's End). Run 2794: Diablo killed at 15:45:48, the log unmoved, and the character went back to hunt seals for them again.
         // (To them also when the log reads done already: their speech is what opens the red portal to Harrogath. Sereth's log

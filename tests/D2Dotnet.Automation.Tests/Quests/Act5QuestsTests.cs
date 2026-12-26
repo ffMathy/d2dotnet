@@ -392,10 +392,11 @@ public sealed class Act5QuestsTests
         [
             "Eve of Destruction: to Baal's throne.", $"Eve of Destruction: Baal's throne at {Throne}.",
 "Baal killed.", "Looted Baal: nothing lay there.",
+            "Eve of Destruction: Baal is dead; waiting in the chamber while the worldstone breaks, for the quest to be counted.",
             "Act5EveOfDestruction: the goal is met.",
         ], log.Lines);
         // (What the game shows at once is not waited for: the waits end on it, no fixed time after.)
-        Assert.Equal(["Quest.Counted"], bot.Clock.Waits);
+        Assert.Equal(["Eve.WorldstoneBreaks"], bot.Clock.Waits);
     }
 
     [Fact]

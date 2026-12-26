@@ -63,7 +63,9 @@ public sealed class EveOfDestruction : QuestActivity
         }
 
         await _waves.FightAsync(Baal(bot.Player()), cancellationToken).ConfigureAwait(false);
-        await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
+        // (In the chamber the wait for the worldstone below ends on the count as well.)
+        if (bot.Player().Area != AreaId.WorldstoneChamber)
+            await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
         // The worldstone breaks after Baal's death (its shake, Tyrael's debris, Baal's head), and the game counts the quest
         // at its end, with them still in the chamber: the character went home by portal in the middle of it and the log stayed at
         // "QuestInitiated" (run3790, 15:43:37, 21 December 2026); the Barbarian's, who stayed, was counted there (run3714,
