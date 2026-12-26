@@ -252,6 +252,10 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
         _roles.Events.Publish(new ActivityStarted(activity.Title));
         // Gold farming: no potions bought or drunk, its town chores included.
         _roles.FieldMode.NoPotions = activity is IFundsActivity;
+        // Begun before and not done: the same way once more, past the plain chests on it. A gold hunt opens them all.
+        // (Eight tries' ways through the Durance of Hate, 26 December 2026: 1 to 5 s a chest, one in three empty, and five times a pack that came
+        // for the character at one; run4132-run4134, driven out four times before its third level.)
+        _roles.FieldMode.LeavesPlainChests = !_begun.Add(activity) && activity is not IFundsActivity;
         if (_roles.Hook?.Blocked is { } blocked && blocked != _blockedLogged)
         {
             _blockedLogged = blocked;
@@ -267,6 +271,9 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     private StepScope? _steps;
+
+    // What was tried since the bot started.
+    private readonly HashSet<IActivity> _begun = [];
 
     private async Task PrepareCore(IActivity activity, bool choresDone, CancellationToken cancellationToken)
     {

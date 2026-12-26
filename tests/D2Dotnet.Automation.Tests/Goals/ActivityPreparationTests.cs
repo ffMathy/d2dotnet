@@ -49,6 +49,19 @@ public sealed class ActivityPreparationTests
 
     private static IEnumerable<string> Kept => KeptItems.Select(i => $"KeepQuestItem {i}");
 
+    // (Packs met five times at plain chests of the Durance of Hate, driven out four times: run4132-run4134, 26 December 2026.)
+    [Fact]
+    public void A_quest_tried_again_goes_past_the_plain_chests()
+    {
+        var rig = new Rig(AreaId.LutGholein);
+        rig.Preparation.Trying(rig.Quest);
+        Assert.False(rig.Field.LeavesPlainChests);
+        rig.Preparation.Trying(rig.Quest);
+        Assert.True(rig.Field.LeavesPlainChests);
+        rig.Preparation.Trying(new Radament());
+        Assert.False(rig.Field.LeavesPlainChests);
+    }
+
     [Fact]
     public async Task The_first_preparation_looks_at_the_game_once_then_the_town_s_chores()
     {

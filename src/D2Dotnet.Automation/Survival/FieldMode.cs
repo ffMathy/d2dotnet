@@ -32,7 +32,10 @@ public sealed class FieldMode
     /// </summary>
     public Func<Monster, bool>? OnlyWorth { get; set; }
 
-    /// <summary>True while the character is after the experience of some monsters alone: only the sparkling chests are opened on the way.</summary>
+    /// <summary>
+    /// True while the character is after the experience of some monsters alone, or goes the way of a quest begun before and not done: only the
+    /// sparkling chests are opened on the way.
+    /// </summary>
     // (A plain one takes 1.2 s, and 450 of 14 December 2026 gave nothing a time in three and else gold, potions and arrows for
     // the most part: less than the 2,400 experience of those 1.2 s, at 120,000 a minute, is worth to them.)
     public bool LeavesPlainChests { get; set; }

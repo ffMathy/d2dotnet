@@ -356,6 +356,7 @@ when the monsters are no danger to the character.
   a second or monsters that are a danger come near (`PerilWatch`), and the fight or the flight takes over. The character stops at
   the next safe point of it: on the way to the item, between the looks for it to leave the ground, in the wait for a
   chest's lid and its drop; a click already sent is let finish.
+- **A quest tried again goes past the plain chests** on its way: only the sparkling ones are opened, as each stop draws monsters that need not be met.
 - **A new game only when still needed**: with the game's menu open (the game stands still), their life is looked at once
   more before Save and Exit; when their potions have brought it back since, the menu closes and the character plays on.
 - Fire, poison and storms on the ground are walked round, never into; so are the hydras a monster raises (the Council's in
