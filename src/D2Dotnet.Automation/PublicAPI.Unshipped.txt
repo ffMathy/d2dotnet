@@ -864,3 +864,7 @@ D2Dotnet.Automation.Combat.ProfileBuffs.Lasts.init -> void
 static readonly D2Dotnet.Automation.Combat.ProfileBuffs.RenewWithin -> System.TimeSpan
 D2Dotnet.Automation.Quests.ActQuestRoles.Store.get -> D2Dotnet.Automation.Persistence.IPersistentStore?
 D2Dotnet.Automation.Quests.ActQuestRoles.Store.init -> void
+D2Dotnet.Automation.Survival.SurvivalDecision.ForMana.get -> bool
+D2Dotnet.Automation.Survival.SurvivalDecision.ForMana.init -> void
+D2Dotnet.Automation.World.NeedTownException.ForMana.get -> bool
+D2Dotnet.Automation.World.NeedTownException.ForMana.init -> void

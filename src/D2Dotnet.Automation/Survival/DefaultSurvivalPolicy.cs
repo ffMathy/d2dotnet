@@ -530,7 +530,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
                 && (c.EnemiesWithin(DryAmong).Count() >= DryAmongPack || c.EnemiesWithin(DryAmong).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)))
             && c.EnemiesWithin(DryAmong).Any()
             && (PortalClose(c) || c.TownPortals > 0 && c.Now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1)))
-            return new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {c.Mana}%, no mana potion left and {c.EnemiesWithin(20).Count()} monsters about: to town for mana, by portal ({(c.Area == AreaId.ArreatSummit ? "the Ancients stand whole again after it" : "what was killed stays dead")}).") { FleeToTown = true };
+            return new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {c.Mana}%, no mana potion left and {c.EnemiesWithin(20).Count()} monsters about: to town for mana, by portal ({(c.Area == AreaId.ArreatSummit ? "the Ancients stand whole again after it" : "what was killed stays dead")}).") { FleeToTown = true, ForMana = c.Area != AreaId.ArreatSummit };
         return SurvivalDecision.Continue;
     }
 

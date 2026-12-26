@@ -97,6 +97,9 @@ public sealed class NeedTownException : AutomationInterruptedException
 
     /// <summary>True when their life sends them (to be healed), not an errand (selling, repairs).</summary>
     public bool ForOwnLife { get; init; }
+
+    /// <summary>True when their mana, spent with every potion for it, sends them out of a fight they come back to.</summary>
+    public bool ForMana { get; init; }
 }
 
 /// <summary>

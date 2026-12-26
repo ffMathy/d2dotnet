@@ -332,6 +332,20 @@ public sealed class GoalRunnerTests
         Assert.Contains("HealedInTown Andariel", rig.Log);
     }
 
+    // (Every trip for mana was counted as one to heal; run4151 07:44:23, 26 December 2026.)
+    [Fact]
+    public async Task A_trip_for_mana_is_told_by_the_exception_too_and_is_not_one_to_heal()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Prison of Ice");
+        a.Runs.Enqueue(() => new NeedTownException("out of it: to town for more.") { ForMana = true });
+        a.Runs.Enqueue(() => new NeedTownException("Mana for 3 casts, too little for the boss: to town for more first."));
+        a.Runs.Enqueue(() => null);
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
+        Assert.Single(rig.Log, l => l == "OutOfMana Prison of Ice");
+        Assert.DoesNotContain("HealedInTown Prison of Ice", rig.Log);
+    }
+
     [Fact]
     public async Task Dying_on_the_way_to_town_the_character_is_brought_back_to_life_and_goes_on()
     {

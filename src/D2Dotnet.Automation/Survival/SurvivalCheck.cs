@@ -353,7 +353,7 @@ public sealed partial class SurvivalCheck
         }
         if (decision.FleeToTown)
             _drinker.FledToTown(c.Now);
-        throw new NeedTownException(reason) { ForOwnLife = true };
+        throw new NeedTownException(reason) { ForOwnLife = !decision.ForMana, ForMana = decision.ForMana };
     }
 
     // The belt's key, and what is remembered of it.

@@ -655,7 +655,7 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Class = CharacterClass.Paladin, UsesMana = false }));
         // Monsters within 20: no standing there; to town by portal for mana, never out of the game for it, and not twice
         // within a minute.
-        Assert.Equal(new SurvivalDecision(SurvivalAction.Retreat, "Mana is at 3%, no mana potion left and 1 monsters about: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true },
+        Assert.Equal(new SurvivalDecision(SurvivalAction.Retreat, "Mana is at 3%, no mana potion left and 1 monsters about: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true, ForMana = true },
             Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2 }));
         // Some in the bag, a belt column free for them: the belt is filled there and then (run3901 08:27:50).
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2, Carried = [CarriedOf(PotionType.Mana)] }));
@@ -717,7 +717,7 @@ public sealed class DefaultSurvivalPolicyTests
             Class = CharacterClass.Druid, UsesMana = true, Fights = CombatKind.Ranged, SwingsWithoutMana = true, TownPortals = 2, CastsLeft = 1,
         };
         Assert.True(oneCast.OutOfMana);
-        Assert.Equal(new SurvivalDecision(SurvivalAction.Retreat, "Mana is at 13%, no mana potion left and 3 monsters about: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true },
+        Assert.Equal(new SurvivalDecision(SurvivalAction.Retreat, "Mana is at 13%, no mana potion left and 3 monsters about: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true, ForMana = true },
             Policy.Evaluate(oneCast));
         // Two casts or more, or an attack that costs nothing: the share decides, as before.
         Assert.False((oneCast with { CastsLeft = 2 }).OutOfMana);

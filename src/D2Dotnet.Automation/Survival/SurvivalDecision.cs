@@ -70,6 +70,9 @@ public sealed record SurvivalDecision(SurvivalAction Action, string? Reason = nu
     /// <summary>A retreat from a fast fall: it marks the time (not twice within a minute).</summary>
     public bool FleeToTown { get; init; }
 
+    /// <summary>A retreat for mana, their life not in danger: they come back to what they left, and what was killed stays dead.</summary>
+    public bool ForMana { get; init; }
+
     /// <summary>The decision in a log line: <c>DrinkHealing (need Healing, belt column 2)</c>, <c>LeaveGame "Life is at..."</c>.</summary>
     public override string ToString()
     {
