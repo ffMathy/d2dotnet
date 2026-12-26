@@ -93,6 +93,29 @@ public sealed partial class CursorStower
         return await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Puts what came off for <paramref name="wornNow"/> (on the cursor) into the bag: where that lay, else wherever it fits. With room nowhere it is
+    /// laid where that lay all the same, and what the game gives for it is stowed (<see cref="StowCursorItemAsync"/>).
+    /// </summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="wornNow">What was put on, as it lay in the bag.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    // (A long spear laid where a shorter javelin had lain gave the potion below it, and the wait for an empty cursor ran its two seconds out, a pack
+    // about; run4179 16:05:10-16:05:13, 26 December 2026.)
+    internal async Task StowInItsPlaceAsync(GameUi ui, Item wornNow, CancellationToken cancellationToken = default)
+    {
+        if (OnCursor() is not { } off)
+            return;
+        var (width, height) = ItemGrid.SizeOf(off);
+        var carried = Carried();
+        var bag = ItemGrid.Inventory(carried);
+        // (Its corner there, moved in where the item is too long or too wide for the rows and columns left.)
+        var there = (X: Math.Min(wornNow.Position.X, bag.Columns - width), Y: Math.Min(wornNow.Position.Y, bag.Rows - height));
+        ui.ClickRightPanel(_inventory.CentreOfCells(bag.FitsAt(there.X, there.Y, width, height) ? there : FreeSpot(carried, width, height) ?? there, width, height));
+        await CursorItem.ChangedAsync(_clock, _reader, off.Id, TimeSpan.FromSeconds(2), "TownChores.Wait", cancellationToken).ConfigureAwait(false);
+        await StowCursorItemAsync(ui, cancellationToken).ConfigureAwait(false);
+    }
+
     // The top-left cell of the first free place of the size in the inventory, or null.
     private static (int X, int Y)? FreeSpot(IReadOnlyList<Item> carried, int width, int height) => Packing.ItemPacking.PlaceInBag(carried, width, height);
 

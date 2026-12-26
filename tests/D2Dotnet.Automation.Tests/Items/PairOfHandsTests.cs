@@ -91,6 +91,31 @@ public sealed class PairOfHandsTests
         Assert.Equal(shieldGoesOn, provider.GetRequiredService<FormerGear>().Holds(game.Inventory.Items.Single(i => i.Id == Leaf().Id)));
     }
 
+    // (A spear laid where a shorter javelin had lain gave the potion under it, and two seconds were waited for an empty cursor; run4179 16:05:10.)
+    [GoldenTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task What_comes_off_goes_where_it_fits_and_a_potion_in_its_way_is_stowed_at_once(bool roomElsewhere)
+    {
+        // Every column but the first (three cells free over a potion) is full, or free from the fourth on; one cell is left free.
+        var potions = Enumerable.Range(0, 40).Select(n => (X: n / 4, Y: n % 4)).Where(c => c is { X: 0, Y: 3 } || c.X is 1 or 2 && c.Y > 0 || c.X > 2 && !roomElsewhere)
+            .Select((c, n) => Weapon("mp4", (uint)(10 + n), 0) with { Position = new Point(c.X, c.Y) }).ToList();
+        var spear = Weapon("tsp", 1, 0) with { Location = ItemLocation.Cursor };
+        var javelin = Weapon("jav", 2, 0) with { Location = ItemLocation.Equipped };
+        var game = new FakeGame { Player = Character(), Menus = new OpenMenus { Inventory = true }, Inventory = new Inventory { Items = [spear, javelin, .. potions] } };
+        var hands = new Hands(game, true);
+        await using var provider = TestHost.Over(game, s => s.AddSingleton(Data).AddSingleton<IGameInput>(hands).AddSingleton<IClientArea>(new Window())
+            .AddSingleton(new DataFolder(Directory.CreateTempSubdirectory("pair").FullName)));
+        hands.Learn(provider.GetRequiredService<GameUi>(), provider.GetRequiredService<InventoryPanel>());
+
+        await provider.GetRequiredService<CursorStower>().StowInItsPlaceAsync(provider.GetRequiredService<GameUi>(), javelin with { Position = new Point(0, 0) });
+
+        Assert.DoesNotContain(game.Inventory.Items, i => i.Location == ItemLocation.Cursor);
+        Assert.Equal(roomElsewhere ? 1 : 2, hands.Laid);
+        Assert.Equal(roomElsewhere, game.Inventory.Items.Single(i => i.Id == potions[0].Id).Position == potions[0].Position);
+        Assert.Equal(roomElsewhere, game.Inventory.Items.Single(i => i.Id == spear.Id).Position.X > 0);
+    }
+
     // ---- Fixture ----
 
     private static GearEvaluator Gear()
@@ -138,29 +163,26 @@ public sealed class PairOfHandsTests
     /// <summary>The game's answer to the clicks: an item picked up from its cell, worn at a click beside the cells (what it replaces onto the cursor), put back into them.</summary>
     private sealed class Hands(FakeGame game, bool shieldGoesOn) : IGameInput
     {
-        private readonly Dictionary<(int X, int Y), UnitId> _cells = [];
+        private Func<(int X, int Y), int, int, (int X, int Y)> _clickOf = (_, _, _) => default;
         private (int X, int Y) _aim;
+
+        /// <summary>How often something held was laid in the bag.</summary>
+        public int Laid { get; private set; }
 
         public List<ItemId> Worn { get; } = [];
 
-        private Action<Item> _aimAt = _ => { };
         private bool _learning;
 
-        public void Learn(GameUi ui, InventoryPanel panel)
+        /// <summary>Where the bot clicks for a place of the bag, on the screen.</summary>
+        public void Learn(GameUi ui, InventoryPanel panel) => _clickOf = (cell, width, height) =>
         {
-            _aimAt = item => ui.ClickRightPanel(panel.CentreOf(item));
-            foreach (var item in game.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList())
-                Learn(item);
-        }
-
-        // Where the bot clicks for the item as it lies.
-        private void Learn(Item item)
-        {
+            var aim = _aim;
             _learning = true;
-            _aimAt(item);
+            ui.ClickRightPanel(panel.CentreOfCells(cell, width, height));
             _learning = false;
-            _cells[_aim] = item.Id;
-        }
+            (aim, _aim) = (_aim, aim);
+            return aim;
+        };
 
         public void AimAt((int X, int Y) screen) => _aim = screen;
 
@@ -169,21 +191,27 @@ public sealed class PairOfHandsTests
             if (_learning)
                 return;
             var held = game.Inventory.Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
-            if (_cells.TryGetValue(_aim, out var there))
+            var bag = game.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+            if (held is null)
             {
-                if (held is null)
-                {
-                    Put(i => i.Id == there ? i with { Location = ItemLocation.Cursor } : i);
-                    return;
-                }
-
-                // Where the cell's own item was: what is held goes there.
-                var at = game.Inventory.Items.First(i => i.Id == there).Position;
-                var put = held with { Location = ItemLocation.Inventory, Position = at };
-                Put(i => i.Id == held.Id ? put : i);
-                Learn(put);
+                if (bag.FirstOrDefault(i => ItemGrid.SizeOf(i) is var (w, h) && _clickOf((i.Position.X, i.Position.Y), w, h) == _aim) is { } there)
+                    Put(i => i.Id == there.Id ? i with { Location = ItemLocation.Cursor } : i);
+                return;
             }
-            else if (held is not null && (shieldGoesOn || held.Class != ItemId.LargeShield))
+
+            // In the bag: what is held goes there, and the one item it covers comes up for it (over two or more nothing happens).
+            var (width, height) = ItemGrid.SizeOf(held);
+            var grid = ItemGrid.Inventory(bag);
+            if (grid.Positions(width, height).Where(p => _clickOf(p, width, height) == _aim).Select(p => ((int X, int Y)?)p).FirstOrDefault() is { } at)
+            {
+                var covered = grid.Covering(at.X, at.Y, width, height).ToList();
+                if (covered.Count > 1)
+                    return;
+                Laid++;
+                Put(i => i.Id == held.Id ? i with { Location = ItemLocation.Inventory, Position = new Point(at.X, at.Y) }
+                    : covered.Any(c => c.Id == i.Id) ? i with { Location = ItemLocation.Cursor } : i);
+            }
+            else if (shieldGoesOn || held.Class != ItemId.LargeShield)
             {
                 var shield = held.Class == ItemId.LargeShield;
                 Put(i => i.Id == held.Id ? i with { Location = ItemLocation.Equipped }

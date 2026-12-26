@@ -856,8 +856,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                 await WaitAsync(() => OnCursor() is not null, 1, cancellationToken).ConfigureAwait(false);
             if (OnCursor() is { } off)
             {
-                ui.ClickRightPanel(_inventory.CentreOf(upgrade));
-                await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false);
+                await _roles.Stower.StowInItsPlaceAsync(ui, upgrade, cancellationToken).ConfigureAwait(false);
                 Log(_logger, $"The mercenary wears {upgrade.Quality} {upgrade.Class} instead of {off.Class}.");
             }
             else

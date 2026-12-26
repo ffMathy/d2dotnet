@@ -281,10 +281,7 @@ public sealed partial class GearWearer
             Former?.Replaced(equipped.Where(e => !WeaponSkills.IsOnSwap(e) && Equipped().All(now => now.Id != e.Id)), upgrade);
         if (OnCursor() is { } off)
         {
-            ui.ClickRightPanel(_inventory.CentreOf(upgrade));
-            // (Bigger than the upgrade, it may not fit there: into any room there is, else the next click drops it.)
-            if (!await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false))
-                await _roles.Stower.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Stower.StowInItsPlaceAsync(ui, upgrade, cancellationToken).ConfigureAwait(false);
             Log(_logger, $"Wearing {upgrade.Quality} {upgrade.Class} instead of {off.Class}.");
         }
         else
