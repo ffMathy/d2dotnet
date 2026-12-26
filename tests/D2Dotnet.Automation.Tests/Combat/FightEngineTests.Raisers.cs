@@ -291,6 +291,31 @@ public sealed partial class FightEngineTests
         Assert.Equal(SkillId.Meteor, attack.Choose(f.Roles.Character, foe));
     }
 
+    // (The burst's 0.9 s passes in the cast before it; the next begins at its end, and its mana goes in its middle.)
+    [GoldenFact]
+    public async Task A_cast_begun_at_the_end_of_a_burst_is_seen_to_its_end()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = Fiery(f, mana: 1000);
+        var (attack, input) = AttackOf(f);
+        var foe = Foe(1, new Point(112, 100), type: MonsterType.Champion);
+        f.World.Monsters.AddRange([foe, Foe(2, new Point(114, 101)), Foe(3, new Point(114, 98))]);
+        attack.Motion.Read([foe]);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(2.5));
+        attack.Motion.Read([foe]);
+        var start = f.Clock.Fake.GetUtcNow();
+        input.OnCast = () =>
+        {
+            var at = (f.Clock.Fake.GetUtcNow() - start).TotalMilliseconds;
+            f.Roles.Character = Fiery(f, at >= 1100 ? 950 : 1000) with { Mode = at is >= 500 and < 600 ? 1u : 10u };
+        };
+
+        await attack.AttackAsync(f.Roles.Character, foe);
+
+        Assert.True(attack.Casts.Cooling(SkillId.Meteor));
+        Assert.False(attack.Casts.WasRefusedFrom(SkillId.Meteor, f.Roles.Character.Position, foe.Position));
+    }
+
     private static (CrowdBlast Blast, Clicks Input, MonsterMotionTracker Motion) BlastOf(Fixture f, SkillCooldowns? cooldowns = null)
     {
         var (input, motion) = (new Clicks(), new MonsterMotionTracker(f.Clock.Time));

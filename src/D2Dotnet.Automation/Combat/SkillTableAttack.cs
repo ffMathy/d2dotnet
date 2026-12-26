@@ -501,7 +501,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                                 return;
                         }
 
-                        if (Now() < deadline)
+                        // (A cast that has begun is seen to its end: the mana goes in its middle. The burst's first half passes in the cast before, and all 64
+                        // Abysses "not cast" that had begun were left with 4 to 6 looks at theirs, some 0.4 s; the game showed one cooling right after,
+                        // run4164 11:55:28, 26 December 2026.)
+                        if (Now() < deadline || (began && !me.IsIdle && Now() < deadline.AddSeconds(me.CastingFrames / 25.0)))
                             continue;
                         // (Never cast: no blast is on its way and nothing cools. Noted as cast, it was left for a fire that never came:
                         // 10 of the 15 that "lived through what was to kill it" had all their life, a Crush Biest at run3884 00:05:14.)
