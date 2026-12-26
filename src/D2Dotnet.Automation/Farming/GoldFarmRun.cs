@@ -152,15 +152,15 @@ public sealed partial class GoldFarmRun : IFundsActivity
     private readonly GoldFarmOptions _options;
     private readonly ILogger _logger;
 
-    // The poor rounds in a row by spot (its first area), counted at this level of theirs on this difficulty.
-    private readonly Dictionary<AreaId, int> _poorRounds = [];
-    private (Difficulty Difficulty, int Level) _countedAt;
+    // The poor rounds in a row by spot (its difficulty and its first area), counted at this level of theirs.
+    private readonly Dictionary<(Difficulty Difficulty, AreaId Area), int> _poorRounds = [];
+    private int _countedAt;
 
     // Their gold when last read, for the title.
     private int _held;
 
     // The round before: its spot, the gold the character had at its start, and whether it was cleared to the end.
-    private (AreaId Spot, int Gold, bool Cleared)? _lastRound;
+    private ((Difficulty Difficulty, AreaId Area) Spot, int Gold, bool Cleared)? _lastRound;
 
     /// <summary>A gold farm run through <paramref name="roles"/>, answering <paramref name="funds"/>.</summary>
     /// <param name="roles">The reads, the travel, the explore, the pick-up and the new game.</param>
@@ -243,15 +243,48 @@ public sealed partial class GoldFarmRun : IFundsActivity
     }
 
     /// <summary>One round: the spot cleared, the loot sold in town, a new game; cut short once the gold is there.</summary>
-    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) =>
-        Round(cancellationToken);
+    /// <remarks>Where every spot of the difficulty played is too hard, and they brought nothing, the rounds are played in the difficulty below until the gold is there.</remarks>
+    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+    {
+        CountLastRound();
+        return Below() is { } lower ? RoundsBelow(lower, cancellationToken) : Round(cancellationToken);
+    }
+
+    // The difficulty below, when no spot of this one is easy for the character, the lowest was cut short round after round, and one down there is easy.
+    // (Hell's lowest spot, the Jail at monster level 71, seven rounds in a row for a Sorceress of level 62, five of them out within half a minute with less gold
+    // than before, and none of Hell is easy before level 83. Nightmare's Pit, Mausoleum
+    // and Jail paid 4,400 to 5,000 a minute; run4194 23:26:57-23:36:22, 26 December 2026.)
+    private Difficulty? Below()
+    {
+        var here = _roles.Act.Act.Difficulty;
+        if (here == Difficulty.Normal || KeepsGame?.Invoke() == true || _poorRounds.GetValueOrDefault((here, SpotsBestFirst()[0][0])) < _options.PoorRounds)
+            return null;
+        var level = _player.Player().Level;
+        return _options.Spots[here - 1].Any(s => _options.IsEasy(here - 1, _data.Levels.Find(s[0])?.MonsterLevelIn(here - 1) ?? 0, level)) ? here - 1 : null;
+    }
+
+    // Round after round in the difficulty below, until the gold is there or a round brings next to nothing, and back.
+    private Task RoundsBelow(Difficulty lower, CancellationToken cancellationToken)
+    {
+        Log(_logger, $"No spot of {_roles.Act.Act.Difficulty} is easy for the character yet: the gold is farmed in {lower}.");
+        return _roles.NewGames.ThereAndBackAsync(_roles.Reader, _roles.Steps, _roles.Act.Act.Difficulty, lower, async () =>
+        {
+            int before;
+            do
+            {
+                before = Gold();
+                await Round(cancellationToken).ConfigureAwait(false);
+            }
+            while (!Enough() && Gold() - before >= _options.EarnsAtLeast);
+        }, cancellationToken);
+    }
 
     // The round: the journeys, the exploring, the town visit and the new game awaited in its marks.
     private async Task Round(CancellationToken cancellationToken)
     {
         CountLastRound();
         var spot = Spot();
-        _lastRound = (spot[0], Gold(), false);
+        _lastRound = ((_roles.Act.Act.Difficulty, spot[0]), Gold(), false);
         Log(_logger, $"Gold farming in {string.Join(", ", spot)} (monster level {MonsterLevel(spot[0])}): champions, uniques and chests only, the rest passed by.");
         var before = Gold();
         Hunt?.BeginRound();
@@ -354,7 +387,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
             .OrderBy(s => MonsterLevel(s[0])).ToList();
         if (spots.Count == 0)
             spots = _options.Spots[_roles.Act.Act.Difficulty].OrderBy(s => MonsterLevel(s[0])).ToList();
-        var easy = spots.Where(s => _options.IsEasy(_roles.Act.Act.Difficulty, MonsterLevel(s[0]), level) && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds)
+        var easy = spots.Where(s => _options.IsEasy(_roles.Act.Act.Difficulty, MonsterLevel(s[0]), level) && _poorRounds.GetValueOrDefault((_roles.Act.Act.Difficulty, s[0])) < _options.PoorRounds)
             .OrderBy(Pays).Reverse().ToList();
         if (easy.Count == 0)
             easy = [spots[0]];
@@ -370,7 +403,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
     // the Pit had paid 20,000 a round.)
     private void CountLastRound()
     {
-        var now = (_roles.Act.Act.Difficulty, _player.Player().Level);
+        var now = _player.Player().Level;
         if (_countedAt != now)
         {
             _poorRounds.Clear();
@@ -388,8 +421,8 @@ public sealed partial class GoldFarmRun : IFundsActivity
         }
 
         var poor = _poorRounds[last.Spot] = _poorRounds.GetValueOrDefault(last.Spot) + 1;
-        Log(_logger, $"The round in {last.Spot} was cut short and earned {earned} gold ({poor} in a row)"
-            + $"{(poor >= _options.PoorRounds ? ": an easier spot until the character levels, when there is one" : "")}.");
+        Log(_logger, $"The round in {last.Spot.Area} was cut short and earned {earned} gold ({poor} in a row)"
+            + $"{(poor >= _options.PoorRounds ? ": an easier spot until the character levels, in the difficulty below when this one has none" : "")}.");
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

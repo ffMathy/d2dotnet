@@ -33,6 +33,9 @@ internal sealed class FakeGame : IGameReadSource
     /// <summary>The quests (none begun unless set).</summary>
     public Dictionary<QuestId, QuestStatus> Quests { get; } = [];
 
+    /// <summary>The difficulty of the game's map, for what reads it (null: a read this fake does not hold).</summary>
+    public Difficulty? Difficulty { get; set; }
+
     public OpenMenus Menus { get; set; }
 
     /// <summary>The menus as they are at each read, instead of <see cref="Menus"/>.</summary>
@@ -57,6 +60,7 @@ internal sealed class FakeGame : IGameReadSource
         "Monsters" => Monsters,
         "Corpses" => Corpses,
         "Quests" => Quests,
+        "Map" when Difficulty is { } on && Player is { } here => new D2Dotnet.Maps.MapContext(1, on, here.Area),
         "KeyBindings" => Keys,
         "Menus" => ReadMenus?.Invoke() ?? Menus,
         "Widgets" => Widgets.ToDictionary(w => w, w => new Widget(w, true, true)),

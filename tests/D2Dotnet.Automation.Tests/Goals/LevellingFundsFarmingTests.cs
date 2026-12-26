@@ -1118,13 +1118,17 @@ public sealed class LevellingFundsFarmingTests
 
         Task INewGames.NewGameAsync(Difficulty? difficulty, CancellationToken cancellationToken)
         {
-            Assert.Null(difficulty);
-            Log.Add("new game");
+            Log.Add($"new game{(difficulty is { } on ? $" on {on}" : "")}");
+            Act = new GeneratedAct { Act = Act.Act, Difficulty = difficulty ?? Act.Difficulty };
+            _game.Difficulty = Act.Difficulty;
             return Task.CompletedTask;
         }
 
-        Task<bool> INewGames.NewGameOnAsync(Difficulty difficulty, CancellationToken cancellationToken) =>
-            throw new NotSupportedException("The farm runs start a new game on the same difficulty.");
+        async Task<bool> INewGames.NewGameOnAsync(Difficulty difficulty, CancellationToken cancellationToken)
+        {
+            await ((INewGames)this).NewGameAsync(difficulty, cancellationToken);
+            return true;
+        }
 
         Task<bool> INewGames.StartFromCharacterSelectionAsync(Difficulty difficulty, CancellationToken cancellationToken) =>
             throw new NotSupportedException("The farm runs start no game from the character selection.");
@@ -1303,6 +1307,36 @@ public sealed class LevellingFundsFarmingTests
         // At 58 the tombs are no spot for them at all: the Jail (41), three levels of it with more leaders than the Sewers (43).
         bot.Me = Character(58);
         Assert.Equal("travel JailLevel1", await CutShort());
+    }
+
+    [GoldenFact]
+    public async Task Where_no_spot_of_hell_pays_the_gold_is_farmed_in_nightmare_and_the_character_comes_back()
+    {
+        var bot = new FakeFarming { GoldHeld = 0, Me = Character(62), Act = new GeneratedAct { Act = ActId.Act2, Difficulty = Difficulty.Hell } };
+        bot.ActsBeenIn.UnionWith([ActId.Act2]);
+        var funds = new FundsRequests();
+        var run = bot.GoldFarm(GoldenGame.Install!.Data, funds);
+        Assert.False(run.IsDone(Context()));
+        // Twice cut short for nothing in Hell's lowest spot.
+        bot.CutShort = true;
+        for (var i = 0; i < 2; i++)
+            await Assert.ThrowsAsync<InvalidOperationException>(() => run.RunAsync(Context()));
+        Assert.DoesNotContain(bot.Log, l => l.StartsWith("new game", StringComparison.Ordinal));
+        bot.Log.Clear();
+        bot.CutShort = false;
+        bot.OnExplore = () => bot.GoldHeld += funds.Target / 2;
+        await run.RunAsync(Context());
+        Assert.Equal("new game on Nightmare", bot.Log[0]);
+        Assert.Equal("new game on Hell", bot.Log[^1]);
+        Assert.True(run.IsDone(Context()));
+        // Driven out of Nightmare too: home all the same.
+        bot.GoldHeld = 0;
+        Assert.False(run.IsDone(Context()));
+        bot.Log.Clear();
+        bot.CutShort = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => run.RunAsync(Context()));
+        Assert.Equal("new game on Nightmare", bot.Log[0]);
+        Assert.Equal("new game on Hell", bot.Log[^1]);
     }
 
     // (The first tomb walked through five times in one game: run3997 12:05-12:15, 24 December 2026.)

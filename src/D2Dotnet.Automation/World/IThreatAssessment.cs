@@ -145,4 +145,12 @@ public interface IThreatAssessment
     /// <param name="area">Its lair.</param>
     /// <param name="superUnique">Its name in superuniques.txt, with or without its spaces.</param>
     bool CannotKillBoss(MainPlayer character, AreaId area, string superUnique) => false;
+
+    /// <summary>
+    /// True when <paramref name="monster"/>, one of the many and no boss, would take the character far too long with every attack they have, or more than all
+    /// their mana: immune to them, or as good as. It is fought after all others, and not cleared away before a boss.
+    /// </summary>
+    /// <param name="character">Them, as just read.</param>
+    /// <param name="monster">The monster, with the life it has left.</param>
+    bool IsBeyond(MainPlayer character, Monster monster) => false;
 }

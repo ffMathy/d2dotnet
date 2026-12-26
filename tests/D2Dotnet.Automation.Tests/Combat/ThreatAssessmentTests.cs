@@ -68,6 +68,21 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     }
 
     [GoldenFact]
+    public void Hells_huntress_is_beyond_cold_alone_and_not_beyond_fire_or_blows()
+    {
+        var cold = Sorceress65(AreaId.SewersLevel3Act2) with { Skills = Skills((SkillId.Blizzard, 20), (SkillId.GlacialSpike, 20), (SkillId.IceBlast, 7), (SkillId.ColdMastery, 5)) };
+        var huntress = One(1, MonsterId.Huntress, Here);
+        Assert.True(Threat(Difficulty.Hell).IsBeyond(cold, huntress));
+        Assert.False(Threat(Difficulty.Nightmare).IsBeyond(cold, huntress));
+        Assert.False(Threat(Difficulty.Hell).IsBeyond(cold, huntress with { Type = MonsterType.Unique }));
+        Assert.False(Threat(Difficulty.Hell).IsBeyond(cold, One(2, MonsterId.Radament, Here)));
+        Assert.False(Threat(Difficulty.Hell).IsBeyond(Sorceress65(AreaId.SewersLevel3Act2), huntress));
+        var blows = Barbarian65(AreaId.SewersLevel3Act2);
+        Assert.False(Threat(Difficulty.Hell).IsBeyond(blows with { Stats = Stats([.. blows.Stats.Where(s => s.Id is not (StatId.MinDamage or StatId.MaxDamage)).Select(s => (s.Id, s.Value)),
+            (StatId.MinDamage, 200), (StatId.MaxDamage, 400)]) }, huntress));
+    }
+
+    [GoldenFact]
     public void In_normal_the_countess_tower_is_a_danger_at_12_and_nothing_at_65()
     {
         var pack = Pack(8, 8, MonsterId.DarkArcher, MonsterId.Ghost);

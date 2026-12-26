@@ -125,7 +125,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The clear of the enemies near them, the summoners first.
         // Which monsters shoot from afar, and so never come to the character: one answer for the tactics that wait, walk up or hide.
         services.TryAddSingleton(sp => new Shooters(sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), sp.Get<IActMap>()));
-        services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Logger = sp.Log<SummonersFirstSelector>(), Reach = sp.Get<RaiserReach>(), Blasts = sp.Get<SkillCooldowns>(), Shots = sp.Get<ShotsInFlight>() });
+        services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Logger = sp.Log<SummonersFirstSelector>(), Reach = sp.Get<RaiserReach>(), Blasts = sp.Get<SkillCooldowns>(), Shots = sp.Get<ShotsInFlight>(), Beyond = sp.Get<IThreatAssessment>().IsBeyond });
         services.TryAddSingleton(sp => new AreaClearer(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<ITargetSelector>(), sp.Get<HeartbeatPlayer>(),
             sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<IActivityReporter>()) { Steps = sp.Get<StepScope>(), Leave = sp.Get<FightLeave>(), Raisers = sp.Get<RaiserReach>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Mercenary = sp.GetService<MercenaryState>(), BringBack = () => sp.Get<MercenaryService>().BringBackAgainstImmunes(), LedOffHere = () => sp.Get<HeartbeatPlayer>().Player().Area == AreaId.ChaosSanctuary && sp.Get<LeadOff>().Knows, Movement = sp.Get<IMovement>(), Logger = sp.Log<AreaClearer>(), Clock = sp.Get<IGameClock>(), Reach = sp.Get<CastReach>(), Share = sp.Get<LifeShare>(), BeltDry = () => BeltRunsDry.NeedsRefill(sp.Get<GameReader>().ReadInventory()) });
         services.TryAddRole<INearbyFight, AreaClearer>();
@@ -243,10 +243,10 @@ public static partial class AutomationServiceCollectionExtensions
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Blacklist = sp.Get<TargetBlacklist>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
+                { Blacklist = sp.Get<TargetBlacklist>(), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<IGameClock>(), sp.Log<PlainBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Blacklist = sp.Get<TargetBlacklist>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
+                { Blacklist = sp.Get<TargetBlacklist>(), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
         ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>())
         {
             Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>(),

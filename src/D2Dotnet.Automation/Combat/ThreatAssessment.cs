@@ -318,6 +318,20 @@ public sealed partial class ThreatAssessment : IThreatAssessment
         return powers.Life / Math.Max(1, BestOn(there, monster).Damage) * _options.AttackSeconds > _options.BossIsBeyond;
     }
 
+    /// <inheritdoc/>
+    // (Hell's Huntresses, immune to cold: some 40 of the 105 s of a Blizzard Sorceress's first try for Radament went on them for a Meteor of level 7,
+    // while Radament and the Burning Dead, whom cold kills, went on; run4193 23:22:52-23:25:26, 26 December 2026.)
+    public bool IsBeyond(MainPlayer character, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(monster);
+        if (LifeShare.IsBoss(monster) || _data.Monsters.Find(monster.Class)?.IsBoss == true)
+            return false;
+        var difficulty = _acts.KnownAct?.Difficulty ?? Difficulty.Normal;
+        return _strength.Of(monster.Class, difficulty, _data.Levels.Find(character.Area)?.MonsterLevelIn(difficulty) ?? 0, monster.Type) is { } powers
+               && !CanKill(character, monster, powers.Life * Math.Clamp(monster.LifePercent ?? 100, 1, 100) / 100.0);
+    }
+
     // One of them, alone: by some attack within the time, and a spell on no more than all their mana (what strikes with the weapon takes its mana
     // back as it hits). (A first point in Meteor hurts a Gargantuan Beast of 7,300 life for some 100 a cast: a den of them would take hours.)
     private bool CanKill(MainPlayer character, Monster monster, double life)

@@ -466,6 +466,16 @@ public sealed partial class CombatTests
     }
 
     [GoldenFact]
+    public void One_the_character_hardly_hurts_is_fought_after_the_others_and_before_a_barricade()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var (hard, zombie, wall) = (Foe(1, new Point(104, 100)), Foe(2, new Point(112, 100)), Foe(3, new Point(102, 100), kind: MonsterId.BarricadeWallRight));
+        var selector = new SummonersFirstSelector(f.Monsters) { Beyond = (_, m) => m.Id == hard.Id };
+        Assert.Equal(zombie, selector.Next(f.Player, Open(), [wall, hard, zombie]));
+        Assert.Equal(hard, selector.Next(f.Player, Open(), [wall, hard]));
+    }
+
+    [GoldenFact]
     public void A_barricade_is_fought_after_all_that_can_hurt_them()
     {
         var f = new Fixture(GoldenGame.Install!.Data);

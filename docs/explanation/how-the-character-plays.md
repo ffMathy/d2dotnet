@@ -185,7 +185,9 @@ when the monsters are no danger to the character.
   clear line: that one is fought first. For a character who swings, "in range" is a step or two away, not only the
   weapon's reach, when it is nearer than the one they were walking to. One who raises the dead, lays curses, heals the others or spreads an
   aura is never left for one that matters less: Radament is not left for the Burning Dead they raise. What only stands there (a barricade, a
-  siege's door) is fought after everything that can hurt them.
+  siege's door) is fought after everything that can hurt them, and before it, after all the others, what the character hardly hurts: an ordinary
+  monster that would take over half a minute or more than all their mana (Hell's Huntresses, immune to cold, for a Sorceress of Blizzard). Such ones
+  are not cleared away before a boss either.
 - **What stands beside the character is fought**: a monster that ran out of their reach, or that no shot got to, is left alone for a while and
   not run after, but once it comes within five steps the character takes it on again.
 - **A fight nearly won is finished**: each fight has a time it is given up after, but when the monster's life, at the
@@ -422,6 +424,9 @@ when the monsters are no danger to the character.
   Beside a boss left to the mercenary the character hops off as soon as they are down to two thirds of their life, and goes straight back only once clearly fewer guards stand round it. In among guards that are Extra Strong (Lord De Seis's own) they do not go: those are led off the boss first.
 - **A boss the game did not count**: with a quest's boss killed, or nowhere to be found in the level, and the quest log still where it was after the talk in town,
   a new game is begun, where the boss stands again: an emptied level is not searched twice.
+- **Gold where it is easy**: gold is farmed in the spot that pays the most among those whose monsters are well below the character's level, champions, uniques and
+  chests only. Where every spot of the difficulty is too hard and the lowest one threw the character out twice without paying, the rounds are played in the
+  difficulty below, one after another until the gold is there, and then it is back to the quests.
 - **Nothing that begins a new game while Diablo's seals stand open, or while a town portal stands by a boss not yet dead or leads back to a quest
   broken off for town**: the Countess runs and the trips to an easier difficulty's shops (for a plain base, which only shops with goods below item level 25 have) wait
   until Diablo is dead, and gold is farmed in levels not yet emptied in that game while there are any, harder ones too then, up to the character's own level.
@@ -433,6 +438,8 @@ when the monsters are no danger to the character.
 - **No hop back in while cursed**: with Decrepify, Amplify Damage or Lower Resist on them, the character hops to where one can be shot only when nothing
   reaches the landing before the shot and the hop away are over. Out of a crowd that cursed them the character hops once, and up to twice more while the curse lasts
   when two or more monsters have caught up with them.
+- **A Meteor at one alone**: it is kept for packs and bosses, except at a monster that stands in one place and that nothing else of theirs
+  hurts (a Gargoyle Trap, immune to cold, for a Sorceress of Blizzard).
 - **A Meteor over those in front**: a monster that curses, heals or raises others, or one behind a monster fire does not hurt, gets a Meteor when
   it stands still, as a ball bursts on the first it meets.
 - **Round the ramparts' towers**: the archers' towers in the ramparts of Act 5 cannot be broken down, so the way never leads through one; the

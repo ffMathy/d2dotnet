@@ -148,6 +148,9 @@ public sealed class PlainBossTactic : IBossTactic
     /// <summary>The monsters the fights gave up on: none of them is fought as a guard while given up (null: none known).</summary>
     public TargetBlacklist? Blacklist { get => _rounds.Blacklist; init => _rounds.Blacklist = value; }
 
+    /// <summary>Whether a guard is beyond what the character can kill in good time (<see cref="IThreatAssessment.IsBeyond"/>): not cleared away before the boss (null: none is).</summary>
+    public Func<MainPlayer, Monster, bool>? HardlyHurt { get => _rounds.HardlyHurt; init => _rounds.HardlyHurt = value; }
+
     /// <summary>Why the character goes to town for a mercenary lost to the boss's guards (<c>MercenaryService.BringBackBeforeBoss</c>); null: never.</summary>
     public Func<string?>? BringBack { get => _rounds.BringBack; init => _rounds.BringBack = value; }
 
@@ -219,6 +222,9 @@ public sealed class PortalFirstBossTactic : IBossTactic
 {
     /// <summary>The monsters the fights gave up on: none of them is fought as a guard while given up (null: none known).</summary>
     public TargetBlacklist? Blacklist { get => _rounds.Blacklist; init => _rounds.Blacklist = value; }
+
+    /// <summary>Whether a guard is beyond what the character can kill in good time (<see cref="IThreatAssessment.IsBeyond"/>): not cleared away before the boss (null: none is).</summary>
+    public Func<MainPlayer, Monster, bool>? HardlyHurt { get => _rounds.HardlyHurt; init => _rounds.HardlyHurt = value; }
 
     /// <summary>Why the character goes to town for a mercenary lost to the boss's guards (<c>MercenaryService.BringBackBeforeBoss</c>); null: never.</summary>
     public Func<string?>? BringBack { get => _rounds.BringBack; init => _rounds.BringBack = value; }
@@ -304,6 +310,8 @@ internal sealed class BossRounds
     // at the Countess, run3665 21:27:29, a picture asked each time.)
     internal TargetBlacklist? Blacklist { get; set; }
 
+    internal Func<MainPlayer, Monster, bool>? HardlyHurt { get; set; }
+
     internal Func<string?>? BringBack { get; set; }
 
     internal Func<MainPlayer, Monster, Point?>? ShotSpot { get; set; }
@@ -379,7 +387,7 @@ internal sealed class BossRounds
             if (endless)
                 return [];
             var me = _player.Player();
-            var guards = PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || Blacklist?.GivenUp(m.Id) == true || guardFights!.GetValueOrDefault(m.Id) >= 8
+            var guards = PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || HardlyHurt?.Invoke(me, m) == true || Blacklist?.GivenUp(m.Id) == true || guardFights!.GetValueOrDefault(m.Id) >= 8
                 || (unhurt.Contains(m.Id) && m.Position.DistanceTo(me.Position) > UnhurtCloseIn), within);
             return guards.Count > 0 && _monsters.IsSummoner(boss) ? [] : guards;
         }
@@ -459,7 +467,9 @@ internal sealed class BossRounds
                 {
                     // Hopped out of their guards, and they on their way to them: let them come, to be shot as they do. (Back
                     // at them at once, the character landed among them again: 100% to 31% in 12 s, one shot fired.)
-                    if (guardFights.Count > 0 && waits < 6 && Guards(found, PlainBossTactic.Coming).Count > 0)
+                    // (Only with no spot clear of them to shoot the boss from: with one, the character stood 1.0, 2.0 and 3.1 s before Andariel for guards
+                    // who did not come, and hopped to it after all; run4193 23:14:54, 23:17:43 and 23:19:23, 26 December 2026.)
+                    if (guardFights.Count > 0 && waits < 6 && !(hops && ShotSpot!(_player.Player(), found) is not null) && Guards(found, PlainBossTactic.Coming).Count > 0)
                     {
                         waits++;
                         // Only while they do come: the nearest of them no nearer in half a second, and the wait is over.

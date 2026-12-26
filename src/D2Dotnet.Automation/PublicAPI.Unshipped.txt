@@ -1034,3 +1034,11 @@ D2Dotnet.Automation.Survival.SurvivalTimers.LastLandedClear.get -> System.DateTi
 D2Dotnet.Automation.Survival.SurvivalTimers.LastLandedClear.init -> void
 D2Dotnet.Automation.Town.TownPortalRoles.LandedClear.get -> System.Action?
 D2Dotnet.Automation.Town.TownPortalRoles.LandedClear.init -> void
+D2Dotnet.Automation.World.IThreatAssessment.IsBeyond(D2Dotnet.Game.MainPlayer! character, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Combat.ThreatAssessment.IsBeyond(D2Dotnet.Game.MainPlayer! character, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Combat.SummonersFirstSelector.Beyond.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.SummonersFirstSelector.Beyond.init -> void
+D2Dotnet.Automation.Combat.PlainBossTactic.HardlyHurt.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.PlainBossTactic.HardlyHurt.init -> void
+D2Dotnet.Automation.Combat.PortalFirstBossTactic.HardlyHurt.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.PortalFirstBossTactic.HardlyHurt.init -> void

@@ -819,7 +819,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 && WorthBeside(player, target, preferred, usable[0].Skill))
                 return preferred;
             // (Stage 36: the Meteor only at a pack standing still is the SorceressMeteorTactics' Allows.)
-            if (Tactics is { } tactics)
+            // (But at one that stands there, when nothing else of theirs hurts it, what the rules keep for a pack is cast at it alone: a Blizzard Sorceress
+            // swung the staff at a Gargoyle Trap, immune to cold, 26 times in 28 s for 18 % of its life; run4194 23:29:04-32, 26 December 2026.)
+            if (Tactics is { } tactics && (target is null || usable.Exists(s => tactics.Allows(s.Skill, target)) || Motion.StillFor(target) <= SorceressMeteorTactics.LongStill))
                 usable.RemoveAll(s => !tactics.Allows(s.Skill, target));
             castable = [.. usable.Select(s => s.Skill)];
             Lap("Meteor");

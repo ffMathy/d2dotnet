@@ -1350,6 +1350,26 @@ public sealed partial class FightEngineTests
         Assert.Null(attack.Choose(f.Roles.Character, immune));
     }
 
+    [GoldenFact]
+    public void Meteor_goes_at_one_alone_that_stands_there_when_nothing_else_of_theirs_hurts_it()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = f.Roles.Character with
+        {
+            Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.Meteor] = new(2, 0, 0), [SkillId.GlacialSpike] = new(20, 0, 0) }.ToFrozenDictionary(),
+            RightSkill = SkillId.Meteor, Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 62), new Stat(StatId.Mana, 300)]),
+        };
+        var (attack, _) = AttackOf(f);
+        var trap = Foe(1, new Point(110, 100)) with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.ColdResist, 100)]) };
+        f.World.Monsters.Add(trap);
+        attack.Motion.Read([trap]);
+        Assert.NotEqual(SkillId.Meteor, attack.Choose(f.Roles.Character, trap));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(2.5));
+        Assert.Equal(SkillId.Meteor, attack.Choose(f.Roles.Character, trap));
+        // One that cold does hurt gets the cold.
+        Assert.NotEqual(SkillId.Meteor, attack.Choose(f.Roles.Character with { RightSkill = SkillId.GlacialSpike }, trap with { Stats = new StatList([new Stat(StatId.Life, 100)]) }));
+    }
+
     [Fact]
     public async Task Meteor_is_held_back_at_one_on_the_move_and_cast_at_a_pack_where_the_character_lands()
     {
