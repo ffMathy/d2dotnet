@@ -59,7 +59,7 @@ public sealed class ToTheRaiser : IFightTactic
         // (Every one the target's choice puts first through this reach (MonsterQueries.KillFirstRank: makers, and those that curse
         // them), not only summoners: an Oblivion Knight 27 off was picked again and again, Approach would not walk to it with a
         // Doom Knight in range, and no hop was taken; cursed, 100 % to 57 %, the Chaos Sanctuary, run3588 22:46:40-22:46:43.)
-        if (session.RaiserHops >= MostHops || _monsters.KillFirstRank(raiser) == 0 || _reach.ShotFrom(player, raiser, grid))
+        if (session.RaiserHops >= MostHops || _monsters.KillFirstRank(raiser) == 0 || _monsters.IsImmune(player, raiser) || _reach.ShotFrom(player, raiser, grid))
             return TacticResult.Pass;
         var inRange = player.Position.DistanceTo(raiser.Position) <= context.Reach && grid.IsLineClear(player.Position, raiser.Position, RangedPositioning.MissileHalfWidth);
         if (inRange && !_attack.StopsAtFirstHit(player, raiser) || _reach.Landing(player, raiser, grid) is not { } to)

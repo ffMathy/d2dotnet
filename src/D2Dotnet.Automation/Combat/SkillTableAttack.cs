@@ -891,7 +891,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // for none: the character swings or throws with the left skill, which this table does not judge; before, every monster was
         // "immune to every attack" to a new build at level 1.)
         var character = table.Where(s => player.Skills.ContainsKey(s) && WeaponCasts(s)).ToList();
-        return character.Count == 0 || character.Any(s => SkillHurts(player, s, target) && (target.Type is MonsterType.Unique or MonsterType.SuperUnique || LifeShare.IsBoss(target) || !IsSideline(player, s, character)));
+        return character.Count == 0 || character.Any(s => SkillHurts(player, s, target) && (target.Type is MonsterType.SuperUnique || Survival.DefaultSurvivalPolicy.ActBosses.Contains(target.Class) || !IsSideline(player, s, character)));
     }
 
     // A skill does less than this share of what the build's best does, before any resistance, is no attack to fight with.
@@ -899,7 +899,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
     // (Three points in Meteor beside a Blizzard of 20 made the Huntresses, immune to cold, monsters to fight: 100 s among thirty of them, until the mana and
     // the mercenary were gone; run4195 23:47:42-23:49:33, 26 December 2026. Not said of a boss, who stands in the fire: the same Meteors took a cold enchanted
-    // Radament from 89 % to their death in 45 s, 23:51:51-23:52:36.)
+    // Radament from 89 % to their death in 45 s, 23:51:51-23:52:36. A pack's own leader is no such boss: two hops into the line of five Bone Archers for a
+    // shot at theirs, cold enchanted, and 92 % of a life gone in 10 s; run4194 23:35:03-13.)
     private bool IsSideline(MainPlayer player, SkillId skill, IReadOnlyList<SkillId> all)
     {
         // (A build whose skills are not measured against each other has one element: all of its attacks count.)

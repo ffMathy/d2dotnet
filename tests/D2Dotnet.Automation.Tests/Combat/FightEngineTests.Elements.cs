@@ -630,6 +630,7 @@ public sealed partial class FightEngineTests
         f.Roles.Character = With(f, (SkillId.Blizzard, 20), (SkillId.GlacialSpike, 20), (SkillId.IceBlast, 7), (SkillId.IceBolt, 1), (SkillId.ColdMastery, 3), (SkillId.Meteor, meteor), (SkillId.FireBall, 1), (SkillId.FireBolt, 1));
         Assert.Equal(hurts, attack.CanHurt(f.Roles.Character, Resisting(1, new Point(112, 100), 0, cold)));
         Assert.True(attack.CanHurt(f.Roles.Character, Resisting(1, new Point(112, 100), 0, cold, type: MonsterType.SuperUnique)));
+        Assert.Equal(hurts, attack.CanHurt(f.Roles.Character, Resisting(1, new Point(112, 100), 0, cold, type: MonsterType.Unique)));
     }
 
     [GoldenFact]
