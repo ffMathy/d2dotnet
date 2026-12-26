@@ -223,21 +223,26 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         var now = Best(player, items);
         var price = _gear.PointWorth(player);
         WaitingOutfit? best = null;
+        // (All their points to spend again, after a reset: what the outfit is worth beyond all it costs counts then, and every cheaper one is
+        // weighed too. With 190 of them free an Amazon's 68 Strength and more went to a sword and a shield, run4154 08:36:50, 26 December 2026.)
+        var reset = AfterReset(player);
+        var points = GearEvaluator.PointsToCome(player, reset ? 0 : LevelsAhead);
         // (The most points first: when they win nothing, fewer do not. Then whether fewer win nearly as much.)
-        for (var levels = LevelsAhead; levels >= 0; levels--)
+        for (var solved = 0; points > 0 && solved < (reset ? BudgetsAfterReset : LevelsAhead + 1); solved++)
         {
-            if (GearEvaluator.PointsToCome(player, levels) is not (> 0 and var points))
-                break;
             var then = Solve(CharacterWearer(player, items, 0, points));
             if (then.Worth - now.Worth < WorthWaiting)
                 break;
+            var (strength, dexterity) = (then.Lacks.Sum(l => l.Short.Strength), then.Lacks.Sum(l => l.Short.Dexterity));
+            points = reset ? strength + dexterity - 1 : points - GearEvaluator.PointsALevel;
             if (then.Lacks.Count == 0)
                 continue;
-            var (strength, dexterity) = (then.Lacks.Sum(l => l.Short.Strength), then.Lacks.Sum(l => l.Short.Dexterity));
             // The most for each point first, the greater one after it: a point of Dexterity put the Leadcrow back in Ysmira's hands, and all five
             // of level 13 went to a set 19 short instead (run3984 08:53:31, 24 December 2026).
             var gain = then.Worth - now.Worth - (strength + dexterity) * price;
-            if (gain >= WorthWaiting && gain / (strength + dexterity) > (best is null ? 0 : best.Gain / (best.Strength + best.Dexterity) - price))
+            var rate = reset ? 1 : strength + dexterity;
+            var bestRate = best is null ? 0 : reset ? best.Gain - (best.Strength + best.Dexterity) * price : best.Gain / (best.Strength + best.Dexterity) - price;
+            if (gain >= WorthWaiting && gain / rate > bestRate)
                 best = new WaitingOutfit(then, strength, dexterity, then.Worth - now.Worth)
                 {
                     For = string.Join(" and ", then.Lacks.Select(l => l.For).DistinctBy(i => i.Id).Select(PossessiveOf)), Why = Difference(now, then),
@@ -248,6 +253,12 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
 
         string PossessiveOf(Item item) => _data.RunewordCatalog.MadeIn(item) is { } made ? $"the {item.Info?.Name?.Trim() ?? item.Class.ToString()}'s {made.Name}" : $"the {NameOf(item)}";
     }
+
+    /// <summary>True when <paramref name="player"/> has more points to spend than a few levels give: those of a reset.</summary>
+    internal static bool AfterReset(MainPlayer player) => (player.GetStat(StatId.StatPoints) ?? 0) > LevelsAhead * GearEvaluator.PointsALevel;
+
+    // The outfits weighed after a reset, each cheaper than the one before.
+    private const int BudgetsAfterReset = 12;
 
     // Points are not got back: an outfit is worth them when it adds this much beyond what they give in Vitality.
     private const double WorthWaiting = RunewordPlanner.WorthMaking;

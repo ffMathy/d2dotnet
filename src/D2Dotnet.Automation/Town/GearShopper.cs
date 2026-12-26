@@ -131,14 +131,13 @@ public sealed partial class GearShopper
             if (weaponWanted)
             {
                 // (The best the character can wear of the types wanted, within what a plain one costs them: the purse's share.)
-                var weapons = goods.Where(g => Fits(g) && _rules.CanWear(player, g)
-                                               && InventoryRoom.Fits(Carried(), g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1))
+                var weapons = goods.Where(g => Fits(g) && _rules.CanWear(player, g))
                     .OrderByDescending(g => _rules.Score(g, player.Class) ?? 0).Take(4).ToList();
                 if (weapons.Count == 0)
                     Log(_logger, $"{smith} sells no {string.Join(" or ", wanted)} the character can wear for their attack.");
                 foreach (var one in weapons)
                 {
-                    if (!await _shops.BuyThisAsync(ui, one, Math.Max(1000, BaseHunter.ShopBudget(_shops.Purse())), cancellationToken: cancellationToken).ConfigureAwait(false))
+                    if (!await RoomForAsync(ui, one, cancellationToken).ConfigureAwait(false) || !await _shops.BuyThisAsync(ui, one, Math.Max(1000, BaseHunter.ShopBudget(_shops.Purse())), cancellationToken: cancellationToken).ConfigureAwait(false))
                         continue;
                     Log(_logger, $"Bought a {one.Class} from {smith}: the weapon their attack is cast with.");
                     bought = true;
@@ -151,7 +150,7 @@ public sealed partial class GearShopper
                 Log(_logger, $"{smith} sells no weapon their mercenary can use.");
             foreach (var one in arms)
             {
-                if (!await _shops.BuyThisAsync(ui, one, Math.Max(1000, BaseHunter.ShopBudget(_shops.Purse())), cancellationToken: cancellationToken).ConfigureAwait(false))
+                if (!await RoomForAsync(ui, one, cancellationToken).ConfigureAwait(false) || !await _shops.BuyThisAsync(ui, one, Math.Max(1000, BaseHunter.ShopBudget(_shops.Purse())), cancellationToken: cancellationToken).ConfigureAwait(false))
                     continue;
                 _boughtForMercenary.Add(one.Class);
                 Log(_logger, $"Bought a {one.Class} from {smith} for the mercenary, who has no weapon.");
@@ -166,8 +165,7 @@ public sealed partial class GearShopper
                 _cheapest[smith] = wantedGoods.Min();
             foreach (var slot in empty)
             {
-                var best = goods.Where(g => _rules.SlotOf(g) == slot && _rules.CanWear(player, g)
-                                            && InventoryRoom.Fits(Carried(), g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1))
+                var best = goods.Where(g => _rules.SlotOf(g) == slot && _rules.CanWear(player, g))
                     .OrderByDescending(g => _rules.Score(g, player.Class) ?? 0).Take(4).ToList();
                 if (best.Count == 0)
                 {
@@ -179,7 +177,7 @@ public sealed partial class GearShopper
                 var atMost = Math.Max(5000, BaseHunter.ShopBudget(_shops.Purse()));
                 foreach (var one in best)
                 {
-                    if (!await _shops.BuyThisAsync(ui, one, atMost, cancellationToken: cancellationToken).ConfigureAwait(false))
+                    if (!await RoomForAsync(ui, one, cancellationToken).ConfigureAwait(false) || !await _shops.BuyThisAsync(ui, one, atMost, cancellationToken: cancellationToken).ConfigureAwait(false))
                         continue;
                     bought = true;
                     break;
@@ -196,6 +194,29 @@ public sealed partial class GearShopper
         return bought;
     }
 
+    /// <summary>The sale in the open shop of the potions in the way of what the character goes without (null: none is sold for room).</summary>
+    public LootSale? Loot { get; init; }
+
+    // Room in the bag for what the character or the mercenary goes without: the fewest potions in its way sold, which the next visit buys again.
+    // (Charsi had javelins, and an Amazon whose every skill asks one had two cells free: "sells no jave the character can wear", and out to the
+    // Tower with a sword; run4154 08:38:13, 26 December 2026.)
+    private async Task<bool> RoomForAsync(GameUi ui, Item item, CancellationToken cancellationToken)
+    {
+        var (width, height) = ItemGrid.SizeOf(item);
+        if (InventoryRoom.Fits(Carried(), width, height))
+            return true;
+        if (Loot is { } sale && InventoryRoom.PotionsInTheWay(Carried(), width, height) is { Count: > 0 } potions)
+        {
+            Log(_logger, $"No room in the bag for the {WantedGuard.NameOf(item)}: {potions.Count} potions sold for it.");
+            await sale.SellInOpenShopAsync(ui, potions, evenPotions: true, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (InventoryRoom.Fits(Carried(), width, height))
+            return true;
+        _roles.Proof.Failure($"No room in the bag for the {WantedGuard.NameOf(item)}, though nothing is worn in its place.");
+        return false;
+    }
+
     // Their mercenary, alive and with no weapon worn, and none in the bag for them; null otherwise.
     private Monster? UnarmedMercenary() =>
         _rules is GearEvaluator gear && _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is { } mercenary
@@ -203,8 +224,7 @@ public sealed partial class GearShopper
 
     // The weapons among them the mercenary can use, the best first; not of a kind bought for them before (they are without it still: refused).
     private List<Item> WeaponsFor(Monster mercenary, IEnumerable<Item> items) =>
-        _rules is not GearEvaluator gear ? [] : [.. gear.WeaponsFor(mercenary, items).Where(i => !_boughtForMercenary.Contains(i.Class)
-            && (i.Location == ItemLocation.Inventory || InventoryRoom.Fits(Carried(), i.Info?.InventoryWidth ?? 1, i.Info?.InventoryHeight ?? 1)))];
+        _rules is not GearEvaluator gear ? [] : [.. gear.WeaponsFor(mercenary, items).Where(i => !_boughtForMercenary.Contains(i.Class))];
 
     // The kinds bought for an unarmed mercenary (the process's).
     private readonly HashSet<ItemId> _boughtForMercenary = [];

@@ -49,6 +49,21 @@ public static class InventoryRoom
     /// <summary>True when an item of the size fits somewhere among the carried items.</summary>
     public static bool Fits(IReadOnlyList<Item> carried, int width, int height) => ItemGrid.Inventory(carried).Fits(width, height);
 
+    /// <summary>
+    /// The fewest healing and mana potions among <paramref name="carried"/> that, gone, leave a place of the size free (none when one is free
+    /// already), or null when no place is held by them alone.
+    /// </summary>
+    internal static IReadOnlyList<Item>? PotionsInTheWay(IReadOnlyList<Item> carried, int width, int height)
+    {
+        var grid = ItemGrid.Inventory(carried);
+        return (from x in Enumerable.Range(0, Math.Max(0, grid.Columns - width + 1))
+                from y in Enumerable.Range(0, Math.Max(0, grid.Rows - height + 1))
+                let there = grid.Covering(x, y, width, height)
+                where there.All(WantedGuard.IsSparePotion)
+                orderby there.Count
+                select there).FirstOrDefault();
+    }
+
     /// <summary>True when all of <paramref name="items"/> fit in the bag beside <paramref name="carried"/> at once (the largest placed first).</summary>
     public static bool FitsAll(IReadOnlyList<Item> carried, IEnumerable<Item> items)
     {

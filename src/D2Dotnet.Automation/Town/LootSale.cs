@@ -116,8 +116,9 @@ public sealed partial class LootSale
     /// <summary>Each of <paramref name="toSell"/> picked up and dropped on the open shop, checked through the gold.</summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="toSell">The carried items to sell.</param>
+    /// <param name="evenPotions">Potions the character wants go too: the room is needed for more.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    internal async Task SellInOpenShopAsync(GameUi ui, IReadOnlyList<Item> toSell, CancellationToken cancellationToken = default)
+    internal async Task SellInOpenShopAsync(GameUi ui, IReadOnlyList<Item> toSell, bool evenPotions = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         ArgumentNullException.ThrowIfNull(toSell);
@@ -127,7 +128,7 @@ public sealed partial class LootSale
             var gold = _reader.ReadInventory().Gold;
             // Where the item is now (selling moves nothing, but the list read before may be stale).
             var now = Carried().FirstOrDefault(i => i.Id == item.Id) ?? item;
-            if (!_guard.MaySell(now))
+            if (!(evenPotions && WantedGuard.IsSparePotion(now)) && !_guard.MaySell(now))
                 continue;
             phases.Ended("whether it may go");
             ui.ClickRightPanel(_inventory.CentreOf(now));

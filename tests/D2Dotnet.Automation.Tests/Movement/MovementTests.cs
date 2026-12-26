@@ -1,6 +1,8 @@
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Data;
 using D2Dotnet.Files;
@@ -617,6 +619,30 @@ public sealed class MovementTests
         Assert.Contains("first move warping", legacy.Calls);
         warp.EndTrip(new Point(130, 100), hops: 1, teleportMs: ms.Ms);
         Assert.StartsWith("Warped once on the way to", log.Lines[^1], StringComparison.Ordinal);
+    }
+
+    // (The state still on after the table's 0.8 s: the click waits for its end, 14 of them lost in 17 s before; run4155, 26 December 2026.)
+    [GoldenFact]
+    public async Task A_blade_warp_is_clicked_only_once_the_game_shows_it_cooled()
+    {
+        var clock = new FakeClock();
+        var legacy = new MoveWorld();
+        var input = new Input();
+        var traits = GoldenGame.Install!.Data.SkillTraits;
+        DateTimeOffset cooled = default;
+        var casts = new SkillCooldowns(clock.Time, () => traits) { StateShown = () => clock.Time.GetUtcNow() < cooled };
+        var warp = legacy.BladeWarp(new Caster(), input, Reads.Reader(legacy), clock, casts: casts);
+        var clicks = new List<DateTimeOffset>();
+        input.OnRightClick = () =>
+        {
+            clicks.Add(clock.Time.GetUtcNow());
+            cooled = clicks[^1] + TimeSpan.FromMilliseconds(1200);
+            legacy.At = new Point(legacy.At.X + 10, 100);
+        };
+        Assert.True(await warp.CastToAsync(new Point(110, 100)));
+        Assert.True(await warp.CastToAsync(new Point(120, 100)));
+        Assert.Equal(2, clicks.Count);
+        Assert.InRange((clicks[1] - clicks[0]).TotalMilliseconds, 1200, 1260);
     }
 
     [Theory]

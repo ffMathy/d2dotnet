@@ -153,7 +153,7 @@ public static partial class AutomationServiceCollectionExtensions
                 Reporter = sp.Get<IActivityReporter>(),
             });
         services.TryAddSingleton(sp => new GearShopper(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<ShopService>(),
-            sp.Get<GoldService>(), sp.Get<GearWearer>(), sp.Get<WeaponSkills>(), sp.Get<TownServiceRoles>(), sp.Log<GearShopper>()));
+            sp.Get<GoldService>(), sp.Get<GearWearer>(), sp.Get<WeaponSkills>(), sp.Get<TownServiceRoles>(), sp.Log<GearShopper>()) { Loot = sp.Get<LootSale>() });
         services.TryAddSingleton(sp => new InventoryPacker(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),
             sp.Log<InventoryPacker>()) { Mover = sp.Get<ItemMover>() });
         services.TryAddSingleton(sp => new BeltStocker(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<KeyBindingsCache>(), sp.Get<IRestockPlan>(),

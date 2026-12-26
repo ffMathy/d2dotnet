@@ -868,3 +868,7 @@ D2Dotnet.Automation.Survival.SurvivalDecision.ForMana.get -> bool
 D2Dotnet.Automation.Survival.SurvivalDecision.ForMana.init -> void
 D2Dotnet.Automation.World.NeedTownException.ForMana.get -> bool
 D2Dotnet.Automation.World.NeedTownException.ForMana.init -> void
+D2Dotnet.Automation.Movement.CastBlinkMobility.Casts.get -> D2Dotnet.Automation.Combat.SkillCooldowns?
+D2Dotnet.Automation.Movement.CastBlinkMobility.Casts.init -> void
+D2Dotnet.Automation.Town.GearShopper.Loot.get -> D2Dotnet.Automation.Town.LootSale?
+D2Dotnet.Automation.Town.GearShopper.Loot.init -> void

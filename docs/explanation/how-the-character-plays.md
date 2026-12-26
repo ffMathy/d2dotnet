@@ -84,7 +84,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   for a piece of gear is worked out as the game does it, from its tables: the item's worth, what its quality, affixes and
   bonuses add, the vendor's own rate and the quest rewards that lower it; each purchase checks it against the gold paid. An empty
   gear slot sends the character to the smith only while their gold reaches the least that the goods they want there cost the
-  last time they looked. One whose attack swings or shoots the weapon (a Paladin with Sacrifice or Zeal, an Amazon with Fire
+  last time they looked. Where the bag has no room for it, or for a weapon the character or the mercenary goes without, the fewest potions in its way are sold first. One whose attack swings or shoots the weapon (a Paladin with Sacrifice or Zeal, an Amazon with Fire
   Arrow) looks over the smith's and the potion seller's weapons once a level, before any potion is bought, and buys the best that is worth a quarter more damage to them, the shield
   it would take the place of counted, for at most three quarters of their gold.
 - **Runs** for a runeword's runes (the Countess), none for a place whose better runeword already lies made, to be worn within a few levels; three in a row and then twenty minutes of the game, a restart or not; put off while the character is short of the
@@ -126,6 +126,7 @@ when the monsters are no danger to the character.
   frames, and a click on a warp, an item or a chest waits until their cast is over. While a skill cools down the character casts another
   that hurts the monster (an Ice Bolt at one immune to fire while their Frozen Orb comes back), unless the first is back before
   that cast would end. One the game refuses although its time is over is left for the others too, until the next cast.
+  A hop with a cooldown of its own (a Warlock's Blade Warp) is clicked the moment the game shows it cooled.
 - **Attacks that do nothing are not repeated**: after three that took nothing off the monster, with a tombstone or a low wall between that stops another attack
   of theirs that runs along the ground, the character walks to a spot from which it is open; after eight in any case. Three shots in a row
   that end before a monster standing still, and take nothing off it, do the same: something the map does not show is in their way.
@@ -488,3 +489,6 @@ when the monsters are no danger to the character.
 - Stat points: Strength and Dexterity only for what their gear needs, their gear's own Strength counted; the rest Vitality,
   as the guides have it. Of two better outfits that wait for points, the one that gains most for each point comes first.
   A level gained in the field has its points spent there, as soon as no monster is near.
+  Skill points go first, as they say which weapon the attack needs, and no point goes to a weapon it cannot be cast with. With all points to
+  spend again, after Akara's reset, the build's own Strength and Dexterity come first, and more only for the outfit worth most beyond its price.
+- The weapon their attack asks for (a bow, a javelin) goes before any other, whatever the other is worth.

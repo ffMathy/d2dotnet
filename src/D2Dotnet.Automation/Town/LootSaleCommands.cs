@@ -42,6 +42,6 @@ public static class LootSaleHandler
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(service);
-        return service.SellInOpenShopAsync(ui, command.Items, cancellationToken);
+        return service.SellInOpenShopAsync(ui, command.Items, cancellationToken: cancellationToken);
     }
 }

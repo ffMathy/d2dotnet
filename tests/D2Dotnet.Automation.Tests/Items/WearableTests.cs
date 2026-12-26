@@ -88,6 +88,63 @@ public sealed class WearableTests
         Assert.Equal((0, 18), then.Get<OutfitPlanner>().Waiting() is { } next ? (next.Strength, next.Dexterity) : default);
     }
 
+    // (Sereth's reset: every point free, and 68 Strength of them for a sword their javelin skills cannot be cast with; run4154, 26 December 2026.)
+    [GoldenFact]
+    public void After_a_reset_no_point_goes_to_a_weapon_the_attack_is_not_cast_with()
+    {
+        var sword = Of("wsd", 22, (StatId.AllSkills, 2), (StatId.MaxLife, 150)); // (71 Strength, 45 Dexterity)
+        var javelin = Of("glv", 23); // (52 Strength, 35 Dexterity)
+        MainPlayer Amazon(int points, params SkillId[] learned) => Character(CharacterClass.Amazon, 20, 25, points) with
+        {
+            Skills = learned.ToDictionary(s => s, _ => new SkillPoints(10, 0, 0)),
+        };
+        WaitingOutfit? Waiting(MainPlayer player, params Item[] items)
+        {
+            var bank = new Bank(CharacterClass.Amazon, items);
+            bank.Game.Player = player;
+            return bank.Get<OutfitPlanner>().Waiting();
+        }
+
+        Assert.Null(Waiting(Amazon(190, SkillId.LightningFury), sword));
+        Assert.Equal((32, 10), Waiting(Amazon(190, SkillId.LightningFury), sword, javelin) is { } both ? (both.Strength, both.Dexterity) : default);
+        // One the character can hold as they are is worn all the same, for want of the other.
+        var bare = new Bank(CharacterClass.Amazon, [sword]);
+        Assert.True(bare.Get<OutfitPlanner>().Best(Character(CharacterClass.Amazon, 71, 45), [sword]).Holds(sword.Id));
+    }
+
+    [GoldenFact]
+    public void After_a_reset_an_outfit_is_worth_its_points_over_every_cheaper_one()
+    {
+        // (The dear one gives 2 life more for 44 more Strength.)
+        var dear = Of("ful", 31, (StatId.MaxLife, 62)); // (80 Strength)
+        var cheap = Of("rng", 32, (StatId.MaxLife, 60)); // (36 Strength)
+        var bank = new Bank(CharacterClass.Sorceress, [dear, cheap]);
+        bank.Game.Player = Character(CharacterClass.Sorceress, 10, 25, points: 190);
+        var waiting = bank.Get<OutfitPlanner>().Waiting();
+        Assert.Equal((26, 0), (waiting?.Strength, waiting?.Dexterity));
+        // The build's own targets come before it, and only after a reset.
+        var plan = new CharacterBuild([(StatId.Dexterity, 60)], StatId.Vitality, []);
+        var spender = bank.Get<PointSpender>();
+        Assert.True(spender.PlanFirst(plan, bank.Game.Player));
+        Assert.False(spender.PlanFirst(plan, Character(CharacterClass.Sorceress, 10, 60, points: 150)));
+        Assert.False(spender.PlanFirst(plan, Character(CharacterClass.Sorceress, 10, 25, points: 5)));
+    }
+
+    [GoldenFact]
+    public void The_fewest_potions_give_way_to_a_javelin()
+    {
+        static Item At(Item item, int x, int y) => item with { Position = new Point(x, y) };
+        uint id = 100;
+        var carried = new List<Item>();
+        for (var x = 0; x < 10; x++)
+            for (var y = 0; y < 4; y++)
+                if (x != 3 || y > 1)
+                    carried.Add(At(Of(x == 3 ? "hp3" : x == 5 ? "mp3" : "key", id++), x, y));
+        Assert.Equal([new Point(3, 2), new Point(3, 3)], InventoryRoom.PotionsInTheWay(carried, 1, 4)!.Select(i => i.Position).Order(Comparer<Point>.Create((a, b) => a.Y - b.Y)));
+        Assert.Empty(InventoryRoom.PotionsInTheWay(carried, 1, 2)!);
+        Assert.Null(InventoryRoom.PotionsInTheWay(carried, 2, 3));
+    }
+
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Necromancer)]

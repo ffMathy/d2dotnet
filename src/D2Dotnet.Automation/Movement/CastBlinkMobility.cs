@@ -105,6 +105,14 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <summary>Each skill's cooldown, from the game's tables (<see cref="D2Dotnet.Data.SkillTrait.Cooldown"/>); null: none known.</summary>
     public Func<SkillId, TimeSpan>? Cooldowns { get; init; }
 
+    /// <summary>
+    /// The casts of every skill and their cooldowns: a hop is noted there, and none is clicked while the game still shows the character waiting for
+    /// the skill. Null: only the table's time is waited.
+    /// </summary>
+    // (Blade Warp's 20 frames are 0.8 s, counted here from before the click; the game was still cooling at the next hop's click and took none of
+    // them: 14 in 17 s across the Blood Moor, half a second and more each, run4155 08:42:25-08:42:41, 26 December 2026.)
+    public SkillCooldowns? Casts { get; init; }
+
     // Their mode standing still, out of town; and how soon a cast that was taken shows in it.
     private const string Standing = "1";
 
@@ -224,6 +232,10 @@ public abstract partial class CastBlinkMobility : IMobility
         if (_player.Player().IsInAction)
             await _clock.UntilAsync(() => !_player.Player().IsInAction, MoveWait(quick), "TeleportTo.ActionEnds", cancellationToken).ConfigureAwait(false);
 
+        // (And still cooling, by the game's own word: the click would be lost.)
+        if (Casts is { } casts && casts.Cooling(Skill))
+            await _clock.UntilAsync(() => !casts.Cooling(Skill), MoveWait(quick), "TeleportTo.Cooling", cancellationToken).ConfigureAwait(false);
+
         // (The mana asked again after the waits, as the leap does: one that drains it may have taken it meanwhile, and a cast
         // with too little goes nowhere, "I need mana"; an Apparition drained a Barbarian's to 0 while their leap waited, run3691
         // 01:43:49.)
@@ -241,6 +253,7 @@ public abstract partial class CastBlinkMobility : IMobility
         var busy = _player.Player().Mode.ToString() != Standing;
         var modes = new List<string>();
         _input.RightClick();
+        Casts?.Cast(Skill);
         // Up to 1.5 s: slowed (Duriel's Holy Freeze, a cold blow) the cast takes longer than the 0.7 s first waited, and
         // a walk then started over it.
         // (Travelling, 0.8 s: a cast that has not moved them by then failed; else 1.5, for one slowed by Holy Freeze.)

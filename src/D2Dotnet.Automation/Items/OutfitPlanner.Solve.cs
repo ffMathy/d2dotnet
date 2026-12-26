@@ -39,12 +39,17 @@ public sealed partial class OutfitPlanner
         var charms = items.Where(i => i.Location == ItemLocation.Inventory && i.IsIdentified && i.TypeCode is { } type && _data.IsItemType(type, "char")).ToList();
         int Own(StatId stat) => (player.BaseStats.GetValue(stat) ?? 0) + charms.Sum(c => c.GetStat(stat) ?? 0);
         var needs = _gear.Needs(player);
+        var wanted = WeaponSkills.Shootable(_data, _gear.WeaponsWanted(player), items);
+        // (No points for a weapon their attack cannot be cast with: one the character can hold as they are at the most.)
+        bool WorthPoints(Item i) => toSpend <= 0 || wanted.Count == 0 || _gear.SlotOf(i) != GearSlot.Weapon
+            || (i.TypeCode is { } type && wanted.Any(t => _data.IsItemType(type, t)))
+            || (GearEvaluator.RequiredStrength(i) <= Own(StatId.Strength) && GearEvaluator.RequiredDexterity(i) <= Own(StatId.Dexterity));
         return new Wearer(CharacterKey, player.Name ?? "", player.Level + levelsAhead, Own(StatId.Strength), Own(StatId.Dexterity), needs,
             [.. items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube
-                || (i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i)))])
+                || (i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i))).Where(WorthPoints)])
         {
             Points = toSpend, SlotOf = _gear.SlotOf, More = i => _gear.Extra(i, needs), Allowed = i => _gear.IsForClass(i, player.Class), Class = player.Class, Hands = hands, Charms = charms,
-            WeaponsWanted = WeaponSkills.Shootable(_data, _gear.WeaponsWanted(player), items),
+            WeaponsWanted = wanted,
             TwoHandersInOneHand = hands.TwoHandersBy is not { } skill || (player.Skills.TryGetValue(skill, out var points) && points.Learned > 0),
         };
     }

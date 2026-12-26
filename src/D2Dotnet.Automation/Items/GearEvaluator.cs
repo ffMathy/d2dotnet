@@ -640,9 +640,10 @@ public sealed partial class GearEvaluator : IItemEvaluator
 
     /// <summary>
     /// What a weapon their attack is cast with is worth over one it is not (stage 47: a bow when their arrows have the points,
-    /// though the javelins the character starts with weigh more): about a good item's worth.
+    /// though the javelins the character starts with weigh more): more than any outfit, as without it they have no attack.
     /// </summary>
-    public const double WeaponFitWorth = 40;
+    // (It was 40, a good item's worth: a level 38 Amazon's sword outfit was +362, and every skill of theirs asked a javelin; run4154, 26 December 2026.)
+    public const double WeaponFitWorth = 1000;
 
     /// <summary>
     /// The item types the weapon must be of for the attack the character plays now (stage 47): those of the first attack of their

@@ -91,17 +91,22 @@ public sealed partial class PointSpender : IPointSpender
         var known = _player.Player().Skills;
         try
         {
-            // (Asked once: what waits is the same for all the points of a visit.)
-            var gear = GearGoal(_player.Player());
-            while ((_player.Player().GetStat(StatId.StatPoints) ?? 0) > 0)
-            {
-                if (!await _ui.SpendStatPointAsync(NextStat(build, _player.Player(), gear), cancellationToken: cancellationToken).ConfigureAwait(false))
-                    break;
-            }
-
+            // (The skills first: the weapon their attack asks for is known only once it has its points. After a reset the gear was chosen with
+            // none learned, and an Amazon of javelin skills got the Strength for a sword, run4154 08:36:50, 26 December 2026.)
             while ((_player.Player().GetStat(StatId.SkillPoints) ?? 0) > 0)
             {
                 if (NextSkill(build, _player.Player()) is not { } skill || !await _ui.SpendSkillPointAsync(skill, cancellationToken: cancellationToken).ConfigureAwait(false))
+                    break;
+            }
+
+            // (Asked once: what waits is the same for all the points of a visit.)
+            (int Strength, int Dexterity)? gear = null;
+            while ((_player.Player().GetStat(StatId.StatPoints) ?? 0) > 0)
+            {
+                var them = _player.Player();
+                if (gear is null && !PlanFirst(build, them))
+                    gear = GearGoal(them);
+                if (!await _ui.SpendStatPointAsync(NextStat(build, them, gear ?? default), cancellationToken: cancellationToken).ConfigureAwait(false))
                     break;
             }
         }
@@ -120,6 +125,13 @@ public sealed partial class PointSpender : IPointSpender
         ArgumentNullException.ThrowIfNull(build);
         ArgumentNullException.ThrowIfNull(player);
         return NextStat(build, player, GearGoal(player));
+    }
+
+    // After a reset the plan's own targets come before what more the gear asks: among so many points to spend every outfit looks cheap.
+    internal bool PlanFirst(CharacterBuild build, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        return OutfitPlanner.AfterReset(player) && NextStat(build, player, default) != build.RestOfTheStats;
     }
 
     // The Strength and Dexterity of their own that the outfit waiting asks; none waiting: none.
