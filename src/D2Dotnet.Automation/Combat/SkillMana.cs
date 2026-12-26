@@ -120,13 +120,14 @@ public sealed class SkillMana
 
     private bool IsFree(MainPlayer player, SkillId skill) => Math.Max(ManaCostOf(player, skill), _data.SkillTraits.Find(skill)?.StartMana ?? 0) <= 0;
 
-    /// <summary>The same with their mana full: what a pool of this size is worth in casts.</summary>
+    /// <summary>How many casts of the main attack (<see cref="MainAttackCost"/>) a full pool of theirs pays for; null when it costs nothing.</summary>
     /// <param name="player">Them.</param>
+    // (Of the main one, not the cheapest: Brakka's 113 mana pay for 56 Bashes and six War Crys, and by the Bashes no spare mana was carried: 147
+    // blows of a wand at Blood Raven, run4145 04:40-04:43, 26 December 2026.)
     public int? CastsOfAFullPool(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        var full = player.GetStat(StatId.MaxMana) ?? 0;
-        return CastsLeft(player with { Stats = new StatList([.. player.Stats.Where(s => s.Id != StatId.Mana), new Stat(StatId.Mana, full)]) });
+        return MainAttackCost(player) is > 0 and var cost ? (int)((player.GetStat(StatId.MaxMana) ?? 0) / cost) : null;
     }
 
     /// <summary>

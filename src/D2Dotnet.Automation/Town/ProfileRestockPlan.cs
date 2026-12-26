@@ -168,13 +168,13 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     // the other, 15 mana potions drunk in half an hour and none left at any of them; run3894-3899, 23 December 2026.)
     public const int TinyPoolMana = 60;
 
-    /// <summary>The casts of the cheapest attack under which a small pool, when full, counts as a tiny one whatever its mana.</summary>
+    /// <summary>The casts of the main attack under which a small pool, when full, counts as a tiny one whatever its mana.</summary>
     // (A skill's cost grows with its points: at level 11 Osmund's 68 mana, over the 60, paid for nine Teeth of 7 each, fewer than the
     // eleven their 55 had; four spares fewer for having grown, and three trips to town for mana in 17 minutes with 10,000 gold in
     // hand, run3901 08:34:53 and run3902 08:44:59, 23 December 2026.)
     public const int TinyPoolCasts = 12;
 
-    /// <summary>How many casts of the cheapest attack a full pool of theirs pays for (null: not asked, or none costs mana).</summary>
+    /// <summary>How many casts of the main attack a full pool of theirs pays for (null: not asked, or none costs mana).</summary>
     public Func<MainPlayer, int?>? CastsOfAFullPool { get; init; }
 
     private bool TinyPool() => SmallPool()

@@ -696,6 +696,16 @@ public sealed partial class FightEngineTests
         Assert.False(without.CanHurt(f.Roles.Character, immune));
     }
 
+    // (Brakka at Blood Raven, out of War Cry's mana with 56 Bashes' worth in a full pool and so no spare potions; run4145 04:40, 26 December 2026.)
+    [GoldenFact]
+    public void A_full_pool_is_reckoned_in_casts_of_the_main_attack_not_of_the_cheapest()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        Druid(f, (SkillId.WarCry, 6), (SkillId.Bash, 1), (SkillId.BattleCry, 13));
+        var barbarian = f.Roles.Character with { Class = CharacterClass.Barbarian, Stats = new StatList([new Stat(StatId.Mana, 20), new Stat(StatId.MaxMana, 113), new Stat(StatId.Level, 35)]) };
+        Assert.InRange(f.Mana.CastsOfAFullPool(barbarian) ?? 0, 5, 11);
+    }
+
     // (80 s at 6 % mana at the Grand Vizier of Chaos, a Firestorm's 4 mana at hand and no fire hurting them; run3874, 22 December 2026.)
     [GoldenFact]
     public void The_casts_left_are_of_the_skills_that_hurt_those_near()
