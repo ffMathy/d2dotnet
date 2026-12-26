@@ -101,6 +101,12 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
     public bool Held { get; init; }
 
     /// <summary>
+    /// True when its animation is a spell's (skills.txt's <c>anim</c> SC: a War Cry, a Nova), cast where the character stands at the cast rate;
+    /// false for a weapon's swing, throw or a movement (Zeal, Bash, Leap).
+    /// </summary>
+    public bool IsCast { get; init; }
+
+    /// <summary>
     /// True when cast or swung at a monster it hurts it: damage of its own or the weapon's, and neither a summon, a passive, an aura, a
     /// skill for a corpse nor one for an ally (Fire Bolt and Zeal; not Raise Skeleton, Amplify Damage or Enchant).
     /// </summary>
@@ -183,6 +189,7 @@ public sealed partial class SkillTraits
         var delay = skills.FindColumn("localdelay", "delay");
         var repeat = skills.GetColumnIndex("repeat");
         var startMana = skills.GetColumnIndex("startmana");
+        var animation = skills.GetColumnIndex("anim");
         // (What hurts, and what makes a skill none for a monster whatever its numbers say: Enchant's are the ally's.)
         var damage = new[] { "EMin", "MinDam", "SrcDam" }.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
         var weapon = skills.GetColumnIndex("SrcDam");
@@ -212,6 +219,7 @@ public sealed partial class SkillTraits
                 NeedsLine = line >= 0 && skills.GetInt32(row, line) > 0,
                 Cooldown = TimeSpan.FromMilliseconds(40 * (delay >= 0 && !skills.IsEmpty(row, delay) ? skills.GetInt32(row, delay) : 0)),
                 Held = repeat >= 0 && skills.GetInt32(row, repeat) > 0,
+                IsCast = animation >= 0 && string.Equals(skills.GetString(row, animation), "SC", StringComparison.OrdinalIgnoreCase),
                 Attacks = damage.Any(c => Set(row, c)) && !elsewhere.Any(c => Set(row, c)),
                 WeaponShare = weapon >= 0 ? skills.GetInt32(row, weapon) / 128.0 : 0,
                 StartMana = startMana >= 0 ? skills.GetInt32(row, startMana) : 0,

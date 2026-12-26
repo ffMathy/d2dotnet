@@ -21,3 +21,5 @@ D2Dotnet.Data.GameDatabase.SkillLengths.get -> D2Dotnet.Data.SkillLengths!
 D2Dotnet.Data.SkillLengths
 D2Dotnet.Data.SkillLengths.Of(D2Dotnet.SkillId skill, int level, System.Func<D2Dotnet.SkillId, int>! points) -> System.TimeSpan?
 D2Dotnet.Data.SkillLengths.SkillLengths(D2Dotnet.Data.GameDatabase! data) -> void
+D2Dotnet.Data.SkillTrait.IsCast.get -> bool
+D2Dotnet.Data.SkillTrait.IsCast.init -> void

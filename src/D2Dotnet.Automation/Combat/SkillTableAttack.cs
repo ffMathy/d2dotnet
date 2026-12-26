@@ -372,7 +372,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // (A caster with no skill the character can pay for swings the same way, the target held: their staff's or dagger's click aimed by
         // the screen alone was not taken, run3607 19 December 2026, a Warlock out of mana clicking 33 times in 12 s at a Fallen
         // that was never hit.)
-        if (_melee is not null && _profiles.For(player) is var profile && (profile.Style.Kind == CombatKind.Melee || skill is null))
+        // (Not a cast of a hand-to-hand build: a War Cry is a spell, no swing. Clicked every 120 ms with rounds that ended on the clock, Brakka stood
+        // 100 to 250 ms between one and the next, 12 in 11.2 s at Radament where a cast takes half a second; run4147 05:15:56, 26 December 2026.)
+        var spell = _profiles.For(player).Style.Kind == CombatKind.Melee && skill is { } cry && _reader.Database.SkillTraits.Find(cry) is { IsCast: true };
+        if (_melee is not null && !spell && _profiles.For(player) is var profile && (profile.Style.Kind == CombatKind.Melee || skill is null))
         {
             _selected = skill;
             Aims?.Aimed(skill ?? SkillId.None, target.Position, blow: true);
@@ -436,11 +439,14 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             using var release = new Released(() => held?.Dispose());
             AimAt(player);
             // A stream (Arctic Blast) goes on while the button is held: held for the burst, the aim following the target.
-            var streaming = _reader.Database.SkillTraits.Find(chosen) is { Held: true } ? _input as IButtonHold : null;
+            // (And a spell of a hand-to-hand build, cast about them whoever moves: held, each cast follows the last with no click to wait for.)
+            var streaming = !onLeft && (_reader.Database.SkillTraits.Find(chosen) is { Held: true } || (spell && Casts.CooldownOf(chosen) <= TimeSpan.Zero))
+                ? _input as IButtonHold : null;
             using var button = streaming?.HoldRight();
             // Nothing at arm's length when the burst starts: it stops once something steps up (Andariel closing in),
             // for the fight to step back from it.
-            var clearAtStart = !_monsters.Enemies(player.Position, 3).Any();
+            // (One who fights hand to hand has them there by choice.)
+            var clearAtStart = !spell && !_monsters.Enemies(player.Position, 3).Any();
             // (For one who fights from afar, from when it is as good as there: the burst ends with the cast then under way, and the fight steps back. Held to 3 off, a
             // Doom Knight of Lord De Seis's guard ran up over the whole of one, run4048 01:10:07, 25 December 2026.)
             bool RunUpTo(MainPlayer at) => _monsters.Enemies(at.Position, 30).Any(m => Kite.RunsUp(_monsters, at, m));
