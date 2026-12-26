@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Tests.Golden;
@@ -62,6 +63,23 @@ public sealed class RunewordKindsTests
     {
         Item[] worn = [Plain("wnd", 1) with { Quality = ItemQuality.Magic, Stats = new StatList([new Stat(StatId.MaxMana, 16)]) }];
         Assert.Null(Planner(Character(characterClass, 85), [ItemId.TirRune, ItemId.ElRune], worn).BestFor(Base("mst", 3, 2)));
+    }
+
+    // (White in a wand, sixteen Countess runs for its Io, wanted while the last javelin was thrown and the hands empty; run4177 14:55:38, 26 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Amazon, false)]
+    [InlineData(CharacterClass.Sorceress, true)]
+    public void With_empty_hands_no_runeword_is_wanted_in_a_weapon_their_attack_is_not_cast_with(CharacterClass characterClass, bool wanted)
+    {
+        var character = Character(characterClass, 85) with
+        {
+            Skills = characterClass == CharacterClass.Amazon
+                ? new Dictionary<SkillId, SkillPoints> { [SkillId.LightningFury] = new(10, 0, 0), [SkillId.ChargedStrike] = new(19, 0, 0) }.ToFrozenDictionary()
+                : new Dictionary<SkillId, SkillPoints> { [SkillId.Blizzard] = new(20, 0, 0) }.ToFrozenDictionary(),
+        };
+        var planner = Planner(character, Spirit, []);
+        Assert.Equal(wanted, planner.BestFor(Base("bsd", 4)) is not null);
+        Assert.Equal(wanted, planner.Wanted().Any(p => !p.ForMercenary && p.Base.Info!.Type == "swor"));
     }
 
     [GoldenFact]

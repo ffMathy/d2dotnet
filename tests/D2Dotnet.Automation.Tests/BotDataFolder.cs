@@ -16,6 +16,20 @@ internal static class BotDataFolder
     /// <summary>The folder of this test run.</summary>
     public static string Folder { get; } = Path.Combine(Path.GetTempPath(), "D2Dotnet-tests", Guid.NewGuid().ToString("N"));
 
+    /// <summary>A folder of its own under it, as a test run starts with: what one replay learns and keeps no other reads.</summary>
+    public static string Fresh()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(Folder, "own", Guid.NewGuid().ToString("N"))).FullName;
+        Seed(folder);
+        return folder;
+    }
+
+    private static void Seed(string folder)
+    {
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(GoldenFile.Folder, "data")))
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+    }
+
     [ModuleInitializer]
     internal static void Point()
     {
@@ -23,8 +37,7 @@ internal static class BotDataFolder
         // tests that block one for another's sake waited out on a machine of two cores.)
         ThreadPool.SetMinThreads(32, 32);
         Directory.CreateDirectory(Folder);
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(GoldenFile.Folder, "data")))
-            File.Copy(file, Path.Combine(Folder, Path.GetFileName(file)));
+        Seed(Folder);
         Environment.SetEnvironmentVariable("D2DOTNET_DATA", Folder);
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {

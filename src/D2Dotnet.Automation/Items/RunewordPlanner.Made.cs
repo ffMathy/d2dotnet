@@ -31,6 +31,10 @@ public sealed partial class RunewordPlanner
     // hands and this one would leave a hand for a shield: another goal, told as such.
     private (bool Wanted, bool FreesHand) WantedByCharacter(RunewordInfo runeword, Item socketed, Worn worn)
     {
+        // (Nor in a weapon their attack is not cast with, whatever they hold just now: with their last javelin thrown an Amazon's hands were empty, any
+        // weapon was more than none, and off they went to the Countess for White in a wand; run4177 14:55:38, 26 December 2026.)
+        if (!_gear.CastsTheirAttack(worn.Player, socketed))
+            return (false, false);
         var made = worn.Character.Where(m => m.Runeword == runeword && m.Slot == _gear.SlotOf(socketed)).ToList();
         if (made.Count == 0)
             return (true, false);

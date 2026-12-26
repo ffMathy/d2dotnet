@@ -948,7 +948,7 @@ static D2Dotnet.Automation.Items.WearSpareThrows.operator ==(D2Dotnet.Automation
 D2Dotnet.Automation.Characters.SkillTable.Strikes.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 D2Dotnet.Automation.Characters.SkillTable.Strikes.init -> void
 D2Dotnet.Automation.Items.GearWearer.ThrowsCarried() -> int?
-const D2Dotnet.Automation.Town.TownTripCheck.ThrowsForAFight = 15 -> int
+const D2Dotnet.Automation.Town.TownTripCheck.ThrowsForAFight = 30 -> int
 static readonly D2Dotnet.Automation.Town.TownTripCheck.ThrowsTripEvery -> System.TimeSpan
 D2Dotnet.Automation.Town.TownTripCheck.ThrowsCarried.get -> System.Func<int?>?
 D2Dotnet.Automation.Town.TownTripCheck.ThrowsCarried.init -> void

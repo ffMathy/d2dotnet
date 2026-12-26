@@ -672,6 +672,10 @@ public sealed partial class GearEvaluator : IItemEvaluator
     /// <summary>The share of throws left in the thrown weapon worn (<see cref="WeaponSkills.ThrowsLeft"/>).</summary>
     internal double ThrowsLeft(IEnumerable<Item> equipped) => WeaponSkills.ThrowsLeft(_data, equipped);
 
+    /// <summary>True when the item is no weapon, their attack asks no weapon type, or it is of a type it asks (<see cref="WeaponsWanted"/>).</summary>
+    internal bool CastsTheirAttack(MainPlayer player, Item item) =>
+        SlotOf(item) != GearSlot.Weapon || WeaponsWanted(player) is { Count: 0 } || FitsWanted([item], WeaponsWanted(player));
+
     // True when the weapon among the items is of one of the types wanted.
     private bool FitsWanted(IEnumerable<Item> items, IReadOnlyList<string> wanted) =>
         items.Where(i => SlotOf(i) == GearSlot.Weapon).Any(w => w.TypeCode is { } type && wanted.Any(t => _data.IsItemType(type, t)));

@@ -331,8 +331,8 @@ public sealed partial class TownTripCheck
     /// <summary>
     /// The throws carried from which the character goes to the smith while it is quiet: about what one pack takes. Fewer run out in the next fight.
     /// </summary>
-    // (Seven javelins in hand and three in the bag went into the Catacombs' champions: none left in the first fight, run4175 14:23:07-14:24:09, 26 December 2026.)
-    public const int ThrowsForAFight = 15;
+    // (Seven javelins in hand and three in the bag went into the Catacombs' champions: none left in the first fight, run4175 14:23:07-14:24:09, 26 December 2026. One fight in the Maggot Lair took 27 in 23 s, run4176 14:54:43-14:55:06.)
+    public const int ThrowsForAFight = 30;
 
     /// <summary>The least time between two trips for throws.</summary>
     public static readonly TimeSpan ThrowsTripEvery = TimeSpan.FromMinutes(3);
