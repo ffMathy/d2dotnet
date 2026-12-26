@@ -34,6 +34,9 @@ internal sealed class HazardPrice(Func<Difficulty> difficulty)
     /// <summary>Whether the character's resistance takes at least half off lightning.</summary>
     public bool ResistsLightning(MainPlayer character) => Through(StatId.LightningResist, character) <= 0.5;
 
+    /// <summary>Whether the character's resistance takes at least half off fire.</summary>
+    public bool ResistsFire(MainPlayer character) => Through(StatId.FireResist, character) <= 0.5;
+
     /// <summary>What each step in it is worth, in steps.</summary>
     public float PerStep(MissileHazard hazard, MainPlayer character)
     {

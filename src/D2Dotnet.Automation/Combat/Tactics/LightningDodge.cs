@@ -50,6 +50,10 @@ public sealed class LightningDodge : IFightTactic
         if (CastReach.FromCloseBy(context.Reach) && MonsterQueries.ShocksWhenHit(monster) && _hazards.ResistsLightning(context.Player))
             return TacticResult.Pass;
 
+        // Nor what is resisted, for one who fights at arm's length with monsters there (HazardService.FightsHere).
+        if (_hazards.ResistsLightning(context.Player) && _hazards.FightsHere(context.Player))
+            return TacticResult.Pass;
+
         // Standing in fire (a fire wall, burning ground): out of it before anything else, a few times a fight.
         // Lightning coming at them: out of its way first (it hits very hard: Diablo's beam, Storm Casters).
         if (session.LightningDodges < 40 && (await _hazards.DodgeLightningAsync(context.Player, monster.Type is MonsterType.Unique or MonsterType.SuperUnique ? monster : null, cancellationToken: cancellationToken).ConfigureAwait(false)))

@@ -42,6 +42,7 @@ public sealed partial class HazardService
     private readonly ILogger _logger;
     private readonly HazardReader _hazards;
     private readonly HazardPrice _price;
+    private readonly ICharacterProfileProvider _profiles;
 
     private readonly HashSet<string> _fireSeen = [];
 
@@ -72,7 +73,8 @@ public sealed partial class HazardService
         (_reader, _player, _grid, _movement, _reporter, _time) = (reader, player, grid, movement, reporter, clock.Time);
         _logger = logger ?? (ILogger)NullLogger.Instance;
         _price = new HazardPrice(() => Difficulty?.Invoke() ?? D2Dotnet.Difficulty.Normal);
-        _hazards = new HazardReader(reader, profiles ?? CharacterProfileProvider.Default, () => Monsters, _price);
+        _profiles = profiles ?? CharacterProfileProvider.Default;
+        _hazards = new HazardReader(reader, _profiles, () => Monsters, _price);
     }
 
     /// <summary>The monsters near them: not stepped towards, and whose a fire may be; null: not looked at.</summary>
@@ -90,6 +92,17 @@ public sealed partial class HazardService
     public TeleportPlanner? Casts { get; init; }
 
     internal bool ResistsLightning(MainPlayer player) => _price.ResistsLightning(player);
+
+    /// <summary>
+    /// Whether the character stands in a fight at arm's length: one whose attacks reach no further, with a monster they can hurt within
+    /// <see cref="Beside"/>. Aimed bolts that they resist are no reason to leave it, as those who throw them strike all the way out and back in.
+    /// </summary>
+    // (Out of the High Council's hydras and lightning, both resisted at the cap, for 1.3 to 2 s at a time and some 20 steps, with seven of them
+    // striking: no hammer in 2.6 s and one in 2.7 s, 97 % to 65 % and 100 % to 52 % life; run4135 02:00:51-54 and 02:01:24-27, 26 December 2026.)
+    internal bool FightsHere(MainPlayer player) => !_profiles.For(player).Style.FightsFromAfar
+        && Monsters?.Enemies(player.Position, Beside).Any(m => !Monsters.IsImmune(player, m)) == true;
+
+    private const int Beside = 10;
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
@@ -178,7 +191,8 @@ public sealed partial class HazardService
         // (What burns on the ground first: a hydra beside it is left only for what it takes.)
         var under = hazards.Where(h => h.Burns(player.Position)).OrderBy(h => h.Sight > 0 ? 1 : 0).ThenBy(h => h.At.DistanceTo(player.Position)).FirstOrDefault();
         NoteStanding(player, under);
-        if (under is null || Now() < _through || !WorthLeaving(under, _standing?.Life, player.LifePercent))
+        if (under is null || Now() < _through || !WorthLeaving(under, _standing?.Life, player.LifePercent)
+            || (under.Sight > 0 && _price.ResistsFire(player) && FightsHere(player)))
             return false;
         // Back in the same patch the third time in a few seconds: what the character is after lies through it (the only way on, an item in
         // the flames). On through it then: in and out of it burns longer.

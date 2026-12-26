@@ -365,6 +365,7 @@ when the monsters are no danger to the character.
   once a tenth of their life has gone. A hydra or a trap beside the character is let shoot
   while the fight goes on, until it has taken a tenth of their life: its bolts come from afar as well. Then the character steps out beyond the
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
+  One who fights at arm's length and resists the fire and the lightning by half or more stays and strikes with monsters beside them: walking off gives those the blows for nothing.
   With four or more monsters round them, one who teleports hops clear of those in the same cast, to the clearest spot there is.
   Beside their own town portal on the way home, the character goes in rather than walk off out of a fire: it lets them in within a second.
 - **Up to a boss, but not into its pack**: with Teleport, one who fights from afar goes from out of range to a spot with a clear shot at the boss,

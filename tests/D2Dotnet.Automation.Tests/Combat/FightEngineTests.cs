@@ -257,6 +257,24 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Handled, await new LightningDodge(f.Hazards) { Profiles = hammers }.TryAsync(f.Context(Foe(8, new Point(108, 100)))));
     }
 
+    // (Off from the High Council's lightning and hydras, resisted at the cap, for 2 s at a time: run4135 02:00:51 and 02:01:24, 26 December 2026.)
+    [Theory]
+    [InlineData(75, 6, false)]
+    [InlineData(0, 6, true)]
+    [InlineData(75, 20, true)]
+    public async Task One_who_fights_at_arms_length_stays_with_monsters_there_through_lightning_they_resist(int resist, int off, bool leaves)
+    {
+        var f = new Fixture();
+        f.World.Missiles.Add(new Missile { Id = new UnitId(1), Name = "chargedbolt", Position = new Point(102, 100), Element = "ltng", Velocity = 20 });
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats, new Stat(StatId.LightningResist, resist)]) };
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var hazards = new HazardService(f.Reader, f.Roles.Heart, f.Roles, f.Movement, f.Reporter, f.Clock, null, hammers) { Monsters = f.Monsters };
+        var foe = Foe(9, new Point(100 + off, 100));
+        f.World.Monsters.Add(foe);
+        Assert.Equal(leaves ? TacticResult.Handled : TacticResult.Pass, await new LightningDodge(hazards) { Profiles = hammers }.TryAsync(f.Context(foe)));
+    }
+
     [Fact]
     public async Task Fire_under_them_is_stepped_out_of_up_to_thirty_times_a_fight()
     {
