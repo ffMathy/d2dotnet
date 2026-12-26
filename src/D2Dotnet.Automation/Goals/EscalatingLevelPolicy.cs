@@ -166,8 +166,45 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         // (Terror's End in Nightmare asked for five levels more after 17 tries: three were deaths, the rest trips to town to
         // heal and games left early, and the character had gained four levels by them.)
         var worthIt = GaveEnough(activity) && outcome != TryOutcome.Died;
+        // To town for mana and back through the portal: the character killed, and what is killed stays dead. Only a trip with nothing gained
+        // since the one before says that the mana goes nowhere.
+        // (Brakka, whose War Cries cost 30 mana each, cleared the River of Flame's first rooms, went for mana and was "driven out 1 times": five such
+        // trips sent them levelling, away from a quest that went well; run4150 07:08:28, 26 December 2026.)
+        if (outcome == TryOutcome.OutOfMana && KilledSinceTheLastTrip(activity))
+        {
+            MercenaryMissed();
+            Log(_logger, $"{NameOf(activity)}: to town for mana, and what was killed stays dead: not counted as too hard.");
+            return;
+        }
+
         CountBossBeating(activity, outcome == TryOutcome.Died, worthIt);
     }
+
+    // Them as the character was at the last trip for mana out of each activity.
+    private readonly Dictionary<string, MainPlayer> _lastTripForMana = [];
+
+    // Whether the character gained any experience since the last trip for mana out of it (the first trip: taken as true). Not with an act boss
+    // about: their life says it better, and is kept for the next flight (CountBossBeating).
+    private bool KilledSinceTheLastTrip(IActivity activity)
+    {
+        var key = KeyOf(activity);
+        if (_reader.ReadMainPlayer() is not { } now)
+            return false;
+        var killed = !_lastTripForMana.TryGetValue(key, out var from)
+            || Activities.LevellingActivity.GainOf(from, now, _data.ExperienceOfLevel).Experience > 0;
+        _lastTripForMana[key] = now;
+        return killed && (BossLevel(activity) == 0 || ActBossNear(now) is null);
+    }
+
+    // A mercenary who died on this try is brought back for the next.
+    private void MercenaryMissed()
+    {
+        if (Mercenary is { MercenaryDead: true } alone)
+            alone.MissedOnTheWay = true;
+    }
+
+    private Monster? ActBossNear(MainPlayer player) => _reader.ReadMonsters()
+        .FirstOrDefault(m => DefaultSurvivalPolicy.ActBosses.Contains(m.Class) && player.Position.DistanceTo(m.Position) <= 40);
 
     // Them as the character was when the tries of each activity last gave enough (at first: at the end of its first try).
     private readonly Dictionary<string, MainPlayer> _gainsFrom = [];
@@ -252,8 +289,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         }
 
         _lastBeating[key] = Now;
-        if (Mercenary is { MercenaryDead: true } alone)
-            alone.MissedOnTheWay = true;
+        MercenaryMissed();
         _hardTriedAt.TryAdd(key, player.Level);
         var tries = _hardTries[key] = _hardTries.GetValueOrDefault(key) + 1;
         if (_loaded is { } whose)
@@ -273,8 +309,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
 
         var key = KeyOf(quest);
         var player = _reader.ReadMainPlayer();
-        if (player is null || _reader.ReadMonsters()
-                .FirstOrDefault(m => DefaultSurvivalPolicy.ActBosses.Contains(m.Class) && player.Position.DistanceTo(m.Position) <= 40) is not { } boss)
+        if (player is null || ActBossNear(player) is not { } boss)
         {
             // Driven out on the way to the boss (the Chaos Sanctuary's packs before Diablo: 60 tries in 2.5 hours at
             // level 34, never a beating counted, so never levelled): a hard try, like any other quest's.
