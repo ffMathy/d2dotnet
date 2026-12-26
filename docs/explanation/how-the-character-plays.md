@@ -406,6 +406,8 @@ when the monsters are no danger to the character.
   Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first, the
   seals still open.
   Beside a boss left to the mercenary the character hops off as soon as they are down to two thirds of their life, and goes straight back only once clearly fewer guards stand round it. In among guards that are Extra Strong (Lord De Seis's own) they do not go: those are led off the boss first.
+- **A boss the game did not count**: with a quest's boss killed, or nowhere to be found in the level, and the quest log still where it was after the talk in town,
+  a new game is begun, where the boss stands again: an emptied level is not searched twice.
 - **Nothing that begins a new game while Diablo's seals stand open, or while a town portal stands by a boss not yet dead or leads back to a quest
   broken off for town**: the Countess runs and the trips to an easier difficulty's shops (for a plain base, which only shops with goods below item level 25 have) wait
   until Diablo is dead, and gold is farmed in levels not yet emptied in that game while there are any, harder ones too then, up to the character's own level.

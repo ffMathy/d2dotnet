@@ -89,9 +89,21 @@ public sealed class Act1QuestsTests
 
         await new SistersToTheSlaughter(services).RunAsync(Context);
 
-        Assert.Equal("Act1SistersToTheSlaughter: the quest log has not moved on.", log.Lines[^1]);
-        Assert.Equal("Proof Act1SistersToTheSlaughter not done", bot.Calls[^1]);
+        Assert.Contains("Act1SistersToTheSlaughter: the quest log has not moved on.", log.Lines);
         Assert.Contains("TalkTo Akara 6", bot.Calls);
+        // (Andariel is not there again in this game: a new one. Radament's emptied sewers were searched five times over; run4161, 26 December 2026.)
+        Assert.Equal(["Proof Act1SistersToTheSlaughter not done", "NewGame"], bot.Calls[^2..]);
+    }
+
+    [Fact]
+    public async Task A_level_not_yet_cleared_is_gone_on_with_in_the_same_game()
+    {
+        var (bot, services, _) = World();
+
+        await new DenOfEvil(services).RunAsync(Context);
+
+        Assert.Equal("Proof Act1DenOfEvil not done", bot.Calls[^1]);
+        Assert.DoesNotContain("NewGame", bot.Calls);
     }
 
     [GoldenFact]

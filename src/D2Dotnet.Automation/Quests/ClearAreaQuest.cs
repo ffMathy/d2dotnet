@@ -111,15 +111,24 @@ public class ClearAreaQuest : QuestActivity
             await bot.ExploreAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
+        var told = false;
         if (!Done())
         {
             q.Log($"{id}: explored {area}; back to {giver} for the quest log.");
             await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
-            await bot.TalkToAsync(giver, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            told = await bot.TalkToAsync(giver, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
             bot.Proof($"talked to {giver}");
         }
 
         q.Log(Done() ? $"{id}: the goal is met." : $"{id}: the quest log has not moved on.");
         bot.Proof(Done() ? $"{id} goal met" : $"{id} not done");
+        // A boss killed, or nowhere in the level, and the giver told: this game has none left to count, however often the level is searched.
+        // (The game forgot Radament's quest between two games and did not count the kill after it; the character searched the emptied sewers five
+        // times more, run4161 11:00-11:10, 26 December 2026.)
+        if (name is not null && told && !Done())
+        {
+            q.Log($"{name} is not to be had again in this game: a new one, where they stand again.");
+            await bot.NewGameAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 }
