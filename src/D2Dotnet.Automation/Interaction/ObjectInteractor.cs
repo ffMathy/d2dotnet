@@ -192,6 +192,20 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
                     Log($"The {target.Class} answered a click from {OffsetFrom(before, target)} of it (try {attempt + 1}, click {click + 1}, {(Now() - began).TotalMilliseconds:0} ms after it).");
                     return true;
                 }
+
+                // Opened by the click, and to be clicked again once it is open: the portal to the Arcane Sanctuary took no click while it
+                // opened, and two went into it, the second from a walk round to its other side (run4128 00:48:27, 26 December 2026).
+                // (Not one touched only once: a stone out of its turn.)
+                if (clicksFromOneSide > 1 && target.Mode == 0 && _data.Objects.Find(target.Class) is { UsedOnceOpen: true }
+                    && await OpenedAsync(target.Id, cancellationToken).ConfigureAwait(false) is { } open)
+                {
+                    Log($"The {target.Class} is open {(Now() - began).TotalMilliseconds:0} ms after the click: clicked again, to be used.");
+                    if (until?.Invoke() == true)
+                        return true;
+                    (target, click) = (open, -1);
+                    continue;
+                }
+
                 // (What the click met, to tell why it did nothing.)
                 var (after, menus) = (Player(), _reader.ReadMenus());
                 Log($"The click on the {target.Class} did nothing ({nothing}, {(Now() - began).TotalMilliseconds:0} ms): their mode {before.Mode} at the click and {after.Mode} now, "
@@ -201,6 +215,25 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
         }
         return false;
     }
+
+    // The object once it stands open, waited for while it opens; null when it is not opening.
+    private async Task<GameObject?> OpenedAsync(UnitId id, CancellationToken cancellationToken)
+    {
+        var until = Now() + OpensWithin;
+        while (_reader.ReadObjects().FirstOrDefault(o => o.Id == id) is { Mode: > 0 } now)
+        {
+            if (now.Mode > 1)
+                return now;
+            if (Now() >= until)
+                return null;
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(25), "UseObject.Opened", cancellationToken).ConfigureAwait(false);
+        }
+
+        return null;
+    }
+
+    // A cap on a wait that ends on the object's own mode (the slowest, the Arcane Sanctuary's portal, opens in 1.5 s).
+    private static readonly TimeSpan OpensWithin = TimeSpan.FromSeconds(3);
 
     private static string OffsetFrom(MainPlayer player, GameObject target) => $"{player.Position.X - target.Position.X},{player.Position.Y - target.Position.Y}";
 

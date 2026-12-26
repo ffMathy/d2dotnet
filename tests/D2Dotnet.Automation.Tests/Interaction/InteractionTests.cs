@@ -756,6 +756,25 @@ public sealed partial class InteractionTests
         Assert.Equal([$"click Object:{(int)ObjectId.LargeChestRight} 100 at 102,100"], f.Navigation.Calls);
     }
 
+    // (The portal to the Arcane Sanctuary: a click opens it, those while it opens are lost, and one more goes through it.)
+    [Fact]
+    public async Task A_portal_that_opens_on_the_click_is_clicked_again_once_it_is_open()
+    {
+        var f = new Fixture();
+        var portal = new GameObject { Id = new UnitId(100), Class = ObjectId.ArcaneSanctuaryPortal, Position = new Point(102, 100), IsSelectable = true };
+        f.Scene.Objects.Add(portal);
+        var clicks = 0;
+        f.Navigation.OnClick = _ =>
+        {
+            clicks++;
+            f.Scene.Objects[^1] = portal with { Mode = 2, IsSelectable = false };
+            return true;
+        };
+        Assert.True(await f.Objects.UseObjectAsync(ObjectId.ArcaneSanctuaryPortal, until: () => clicks == 2));
+        Assert.Equal(2, clicks);
+        Assert.DoesNotContain(f.Navigation.Calls, c => c.Contains("walk", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task An_object_out_of_sight_with_no_preset_is_a_failure()
     {
@@ -1478,12 +1497,12 @@ public sealed partial class InteractionTests
         public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 1280, 720);
     }
 
-    // No game files but an objects table with no rows (the object click asks a kind's selection box).
+    // No game files but an objects table with the Arcane Sanctuary's portal (the object click asks a kind's selection box, and how it opens).
     private sealed class NoFiles : IGameFileProvider
     {
         public bool Exists(string path) => path.EndsWith("objects.txt", StringComparison.OrdinalIgnoreCase);
 
-        public byte[]? ReadFile(string path) => Exists(path) ? "*ID\tName\n"u8.ToArray() : null;
+        public byte[]? ReadFile(string path) => Exists(path) ? "*ID\tName\tSelectable0\tSelectable1\tSelectable2\n298\tportal\t1\t0\t1\n"u8.ToArray() : null;
 
         public IEnumerable<string> EnumerateFiles(string directory) => [];
     }

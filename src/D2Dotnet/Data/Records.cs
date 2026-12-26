@@ -204,6 +204,12 @@ public sealed record ObjectInfo(ObjectId Id, string NameKey, int SizeX, int Size
     /// <c>HasCollision1</c> not (a barrel, a door that slides away; a chest or a jug still stands there when open).
     /// </summary>
     public bool GivesWayWhenUsed { get; init; }
+
+    /// <summary>
+    /// True when it takes a click to open, none while it opens, and one again once it is open: <c>Selectable0</c> and
+    /// <c>Selectable2</c> set, <c>Selectable1</c> not (the portal to the Arcane Sanctuary, a door, a waypoint).
+    /// </summary>
+    public bool UsedOnceOpen { get; init; }
 }
 
 /// <summary>A box to click, in the original game's pixels (800 by 600) from a unit's spot; empty when all zero.</summary>
