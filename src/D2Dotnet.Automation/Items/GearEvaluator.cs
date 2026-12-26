@@ -819,8 +819,8 @@ public sealed partial class GearEvaluator : IItemEvaluator
     internal static double AurasWorth(Item item) =>
         item.Stats.Where(s => s.Id == StatId.Aura).Sum(s => s.Value * (LittleAuras.Contains((SkillId)s.Layer) ? 2.0 : 15.0));
 
-    private static readonly HashSet<SkillId> LittleAuras =
-        [SkillId.Thorns, SkillId.Vigor, SkillId.Defiance, SkillId.Cleansing, SkillId.Prayer, SkillId.ResistFire, SkillId.ResistCold, SkillId.ResistLightning];
+    private static readonly FrozenSet<SkillId> LittleAuras =
+        new HashSet<SkillId>([SkillId.Thorns, SkillId.Vigor, SkillId.Defiance, SkillId.Cleansing, SkillId.Prayer, SkillId.ResistFire, SkillId.ResistCold, SkillId.ResistLightning]).ToFrozenSet();
 
     /// <summary>
     /// True when the mercenary can use and wear the item (identified) and it scores better than what it wears in that
