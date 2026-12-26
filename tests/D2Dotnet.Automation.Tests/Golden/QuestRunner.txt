@@ -1,54 +1,55 @@
 0: GoldFarming, "Gold farming", from level 1, givers [], not waiting for the guide's level
 1: Act1DenOfEvil, "Den of Evil", from level 1, givers [Akara]
 2: Act1DenOfEvil, "Respec at Akara", from level 1, givers [], not waiting for the guide's level
-3: LowerDifficultyBases, "A base from easier shops", from level 1, givers [], not waiting for the guide's level
-4: CountessRunes, "Countess runes", from level 12, givers [], not waiting for the guide's level
-5: Act1SistersBurialGrounds, "Sisters' Burial Grounds", from level 1, givers [Kashya]
-6: Act1TheSearchForCain, "The Search for Cain", from level 1, givers [Akara]
-7: Act1TheForgottenTower, "The Forgotten Tower", from level 1, givers [Akara]
-8: Act1ToolsOfTheTrade, "Tools of the Trade", from level 1, givers []
-9: Act1SistersToTheSlaughter, "Sisters to the Slaughter", from level 1, givers [Akara]
-10: Act1SistersToTheSlaughter, "Act 1: every reward", from level 1, givers [], not waiting for the guide's level
-11: Act1SistersToTheSlaughter, "Act 1: every waypoint", from level 1, givers [], not waiting for the guide's level
-12: Act1SistersToTheSlaughter, "To LutGholein with Warriv", from level 1, givers [], not waiting for the guide's level
-13: Act2RadamentsLair, "Radament's Lair", from level 1, givers [Atma]
-14: Act2TheHoradricStaff, "The Horadric Cube", from level 1, givers []
-15: Act2TheHoradricStaff, "The Staff of Kings", from level 1, givers []
-16: Act2TaintedSun, "Tainted Sun", from level 1, givers []
-17: Act2TheHoradricStaff, "The Horadric Staff", from level 1, givers []
-18: Act2TheSummoner, "The Summoner", from level 1, givers []
-19: Act2TheSevenTombs, "The Seven Tombs", from level 1, givers []
-20: Act2TheSevenTombs, "Act 2: every reward", from level 1, givers [], not waiting for the guide's level
-21: Act2TheSevenTombs, "Act 2: every waypoint", from level 1, givers [], not waiting for the guide's level
-22: Act2TheSevenTombs, "To KurastDocks with Meshif", from level 1, givers [], not waiting for the guide's level
-23: Act3KhalimsWill, "Khalim's Eye", from level 1, givers []
-24: Act3KhalimsWill, "Khalim's Brain", from level 1, givers []
-25: Act3KhalimsWill, "Khalim's Heart", from level 1, givers []
-26: Act3BladeOfTheOldReligion, "Blade of the Old Religion", from level 1, givers [Ormus]
-27: Act3LamEsensTome, "Lam Esen's Tome", from level 1, givers [Alkor]
-28: Act3TheGoldenBird, "The Golden Bird", from level 1, givers [Alkor]
-29: Act3KhalimsWill, "Khalim's Flail", from level 1, givers []
-30: Act3KhalimsWill, "Khalim's Will", from level 1, givers []
-31: Act3TheBlackenedTemple, "The Blackened Temple", from level 1, givers [DeckardCain3]
-32: Act3KhalimsWill, "The Compelling Orb", from level 1, givers []
-33: Act3TheGuardian, "The Guardian", from level 1, givers [DeckardCain3]
-34: Act3TheGuardian, "Act 3: every reward", from level 1, givers [], not waiting for the guide's level
-35: Act3TheGuardian, "Act 3: every waypoint", from level 1, givers [], not waiting for the guide's level
-36: Act3TheGuardian, "To Act 4 through the Hell Gate", from level 1, givers [], not waiting for the guide's level
-37: Act4TheFallenAngel, "The Fallen Angel", from level 1, givers [Tyrael2]
-38: Act4HellForge, "Hell's Forge", from level 1, givers [DeckardCain4]
-39: Act4TerrorsEnd, "Terror's End", from level 1, givers []
-40: Act4TerrorsEnd, "Act 4: every reward", from level 1, givers [], not waiting for the guide's level
-41: Act4TerrorsEnd, "Act 4: every waypoint", from level 1, givers [], not waiting for the guide's level
-42: Act4TerrorsEnd, "To Harrogath with Tyrael2", from level 1, givers [], not waiting for the guide's level
-43: Act5SiegeOnHarrogath, "Siege on Harrogath", from level 1, givers [Larzuk]
-44: Act5RescueOnMountArreat, "Rescue on Mount Arreat", from level 1, givers [QualKehk]
-45: Act5PrisonOfIce, "Prison of Ice", from level 1, givers [Malah, Drehya]
-46: Act5BetrayalOfHarrogath, "Betrayal of Harrogath", from level 1, givers [Drehya]
-47: Act5RiteOfPassage, "Rite of Passage", from level 1, givers [QualKehk]
-48: Act5EveOfDestruction, "Act 5: every reward", from level 1, givers [], not waiting for the guide's level
-49: Act5EveOfDestruction, "Act 5: every waypoint", from level 1, givers [], not waiting for the guide's level
-50: Act5EveOfDestruction, "Eve of Destruction", from level 1, givers []
+3: LowerDifficultyWeapons, "A weapon for their attack from an easier smith", from level 1, givers [], not waiting for the guide's level
+4: LowerDifficultyBases, "A base from easier shops", from level 1, givers [], not waiting for the guide's level
+5: CountessRunes, "Countess runes", from level 12, givers [], not waiting for the guide's level
+6: Act1SistersBurialGrounds, "Sisters' Burial Grounds", from level 1, givers [Kashya]
+7: Act1TheSearchForCain, "The Search for Cain", from level 1, givers [Akara]
+8: Act1TheForgottenTower, "The Forgotten Tower", from level 1, givers [Akara]
+9: Act1ToolsOfTheTrade, "Tools of the Trade", from level 1, givers []
+10: Act1SistersToTheSlaughter, "Sisters to the Slaughter", from level 1, givers [Akara]
+11: Act1SistersToTheSlaughter, "Act 1: every reward", from level 1, givers [], not waiting for the guide's level
+12: Act1SistersToTheSlaughter, "Act 1: every waypoint", from level 1, givers [], not waiting for the guide's level
+13: Act1SistersToTheSlaughter, "To LutGholein with Warriv", from level 1, givers [], not waiting for the guide's level
+14: Act2RadamentsLair, "Radament's Lair", from level 1, givers [Atma]
+15: Act2TheHoradricStaff, "The Horadric Cube", from level 1, givers []
+16: Act2TheHoradricStaff, "The Staff of Kings", from level 1, givers []
+17: Act2TaintedSun, "Tainted Sun", from level 1, givers []
+18: Act2TheHoradricStaff, "The Horadric Staff", from level 1, givers []
+19: Act2TheSummoner, "The Summoner", from level 1, givers []
+20: Act2TheSevenTombs, "The Seven Tombs", from level 1, givers []
+21: Act2TheSevenTombs, "Act 2: every reward", from level 1, givers [], not waiting for the guide's level
+22: Act2TheSevenTombs, "Act 2: every waypoint", from level 1, givers [], not waiting for the guide's level
+23: Act2TheSevenTombs, "To KurastDocks with Meshif", from level 1, givers [], not waiting for the guide's level
+24: Act3KhalimsWill, "Khalim's Eye", from level 1, givers []
+25: Act3KhalimsWill, "Khalim's Brain", from level 1, givers []
+26: Act3KhalimsWill, "Khalim's Heart", from level 1, givers []
+27: Act3BladeOfTheOldReligion, "Blade of the Old Religion", from level 1, givers [Ormus]
+28: Act3LamEsensTome, "Lam Esen's Tome", from level 1, givers [Alkor]
+29: Act3TheGoldenBird, "The Golden Bird", from level 1, givers [Alkor]
+30: Act3KhalimsWill, "Khalim's Flail", from level 1, givers []
+31: Act3KhalimsWill, "Khalim's Will", from level 1, givers []
+32: Act3TheBlackenedTemple, "The Blackened Temple", from level 1, givers [DeckardCain3]
+33: Act3KhalimsWill, "The Compelling Orb", from level 1, givers []
+34: Act3TheGuardian, "The Guardian", from level 1, givers [DeckardCain3]
+35: Act3TheGuardian, "Act 3: every reward", from level 1, givers [], not waiting for the guide's level
+36: Act3TheGuardian, "Act 3: every waypoint", from level 1, givers [], not waiting for the guide's level
+37: Act3TheGuardian, "To Act 4 through the Hell Gate", from level 1, givers [], not waiting for the guide's level
+38: Act4TheFallenAngel, "The Fallen Angel", from level 1, givers [Tyrael2]
+39: Act4HellForge, "Hell's Forge", from level 1, givers [DeckardCain4]
+40: Act4TerrorsEnd, "Terror's End", from level 1, givers []
+41: Act4TerrorsEnd, "Act 4: every reward", from level 1, givers [], not waiting for the guide's level
+42: Act4TerrorsEnd, "Act 4: every waypoint", from level 1, givers [], not waiting for the guide's level
+43: Act4TerrorsEnd, "To Harrogath with Tyrael2", from level 1, givers [], not waiting for the guide's level
+44: Act5SiegeOnHarrogath, "Siege on Harrogath", from level 1, givers [Larzuk]
+45: Act5RescueOnMountArreat, "Rescue on Mount Arreat", from level 1, givers [QualKehk]
+46: Act5PrisonOfIce, "Prison of Ice", from level 1, givers [Malah, Drehya]
+47: Act5BetrayalOfHarrogath, "Betrayal of Harrogath", from level 1, givers [Drehya]
+48: Act5RiteOfPassage, "Rite of Passage", from level 1, givers [QualKehk]
+49: Act5EveOfDestruction, "Act 5: every reward", from level 1, givers [], not waiting for the guide's level
+50: Act5EveOfDestruction, "Act 5: every waypoint", from level 1, givers [], not waiting for the guide's level
+51: Act5EveOfDestruction, "Eve of Destruction", from level 1, givers []
 #0 town in RogueEncampment (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
 #1 town in LutGholein (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara
 #2 town in KurastDocks (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara

@@ -94,9 +94,7 @@ public sealed partial class GearShopper
         // 20 December 2026). For every build whose attack asks a weapon type (a bow, javelins, a claw).
         var wanted = (_rules as GearEvaluator)?.WeaponsWanted(player) ?? [];
         bool Fits(Item i) => _rules.SlotOf(i) == GearSlot.Weapon && i.TypeCode is { } type && wanted.Any(t => _data.IsItemType(type, t));
-        // (One in the stash counts: the outfit wears it once it can shoot, WeaponSkills.Shootable.)
-        var weaponWanted = wanted.Count > 0 && !Equipped().Any(Fits) && !Carried().Any(c => Fits(c) && _rules.CanWear(player, c))
-                           && !_reader.ReadInventory().Items.Any(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && Fits(i) && _rules.CanWear(player, i));
+        var weaponWanted = (_rules as GearEvaluator)?.HasWantedWeapon(player, _reader.ReadInventory().Items) == false;
         // A mercenary with nothing in their hands: Ysmira's, hired in Lut Gholein for 402 gold, went through the Sewers with no spear, as only the
         // look over the shops from 10,000 gold on buys for them, and the character was driven out five times in ten minutes
         // (run3983 08:25:23-08:37:19, 24 December 2026).
@@ -134,7 +132,9 @@ public sealed partial class GearShopper
                 var weapons = goods.Where(g => Fits(g) && _rules.CanWear(player, g))
                     .OrderByDescending(g => _rules.Score(g, player.Class) ?? 0).Take(4).ToList();
                 if (weapons.Count == 0)
-                    Log(_logger, $"{smith} sells no {string.Join(" or ", wanted)} the character can wear for their attack.");
+                    // (What they do sell: Charsi has 2 to 3 javelins by weapons.txt, and Sereth found none in Nightmare; run4170 13:30:54, 26 December 2026.)
+                    Log(_logger, $"{smith} sells no {string.Join(" or ", wanted)} the character can wear for their attack. Their weapons: "
+                                 + string.Join(", ", goods.Where(g => _rules.SlotOf(g) == GearSlot.Weapon).Select(g => $"{g.Class} ({g.TypeCode}{(_rules.CanWear(player, g) ? "" : ", not wearable")})")) + $"; {goods.Count} goods in all.");
                 foreach (var one in weapons)
                 {
                     if (!await RoomForAsync(ui, one, cancellationToken).ConfigureAwait(false) || !await _shops.BuyThisAsync(ui, one, Math.Max(1000, BaseHunter.ShopBudget(_shops.Purse())), cancellationToken: cancellationToken).ConfigureAwait(false))

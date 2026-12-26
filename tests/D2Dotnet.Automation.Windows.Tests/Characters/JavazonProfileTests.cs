@@ -290,6 +290,21 @@ public sealed class JavazonProfileTests
         Assert.Empty(gear.WeaponsWanted(Character(10) with { Class = CharacterClass.Sorceress, Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.FireBolt] = new(5, 0, 0) }.ToFrozenDictionary() }));
     }
 
+    // (A trip to Normal was made with a Short Spear in hand: what is worn did not count as owned, run4172 13:46:56, 26 December 2026.)
+    [GoldenFact]
+    public void Javelins_in_hand_in_the_bag_or_the_stash_are_the_weapon_wanted_and_a_sword_is_not()
+    {
+        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        var character = Character(38, (SkillId.LightningFury, 9)) with { BaseStats = new StatList([new Stat(StatId.Strength, 102), new Stat(StatId.Dexterity, 110)]) };
+        Assert.True(gear.HasWantedWeapon(character, [InHand(Weapon(ItemId.ShortSpear, quantity: 35))]));
+        Assert.True(gear.HasWantedWeapon(character, [Weapon(ItemId.Javelin, quantity: 40)]));
+        Assert.True(gear.HasWantedWeapon(character, [Weapon(ItemId.Javelin, ItemLocation.SharedStash, quantity: 40)]));
+        Assert.False(gear.HasWantedWeapon(character, [InHand(Weapon(ItemId.ShortSword)), Weapon(ItemId.Javelin, ItemLocation.Vendor, quantity: 40)]));
+        // (A Pilum they are too weak for is no weapon of theirs; a Sorceress's spells ask none.)
+        Assert.False(gear.HasWantedWeapon(character with { BaseStats = new StatList([new Stat(StatId.Dexterity, 20)]) }, [Weapon(ItemId.Pilum, quantity: 40)]));
+        Assert.True(gear.HasWantedWeapon(character with { Class = CharacterClass.Sorceress, Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.FireBolt] = new(5, 0, 0) }.ToFrozenDictionary() }, []));
+    }
+
     // ---- The points, spent level by level ----
 
     /// <summary>

@@ -662,6 +662,13 @@ public sealed partial class GearEvaluator : IItemEvaluator
         return types;
     }
 
+    /// <summary>
+    /// True when their attack asks no weapon type, or the character wears a weapon of one it asks, or owns one (in the bag or a stash) they can wear.
+    /// </summary>
+    // (One in the stash counts: the outfit wears it once it can shoot, WeaponSkills.Shootable.)
+    internal bool HasWantedWeapon(MainPlayer player, IReadOnlyList<Item> items) => WeaponsWanted(player) is var wanted
+        && (wanted.Count == 0 || items.Any(i => (i.Location == ItemLocation.Equipped || i.IsOwned) && FitsWanted([i], wanted) && (i.Location == ItemLocation.Equipped || CanWear(player, i))));
+
     // True when the weapon among the items is of one of the types wanted.
     private bool FitsWanted(IEnumerable<Item> items, IReadOnlyList<string> wanted) =>
         items.Where(i => SlotOf(i) == GearSlot.Weapon).Any(w => w.TypeCode is { } type && wanted.Any(t => _data.IsItemType(type, t)));

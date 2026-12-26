@@ -910,3 +910,17 @@ D2Dotnet.Automation.Combat.PackLedger.Dead.init -> void
 D2Dotnet.Automation.Combat.CastReach.FlightTime(D2Dotnet.SkillId skill, double distance) -> System.TimeSpan
 D2Dotnet.Automation.Movement.CastBlinkMobility.FlightTime.get -> System.Func<D2Dotnet.SkillId, double, System.TimeSpan>?
 D2Dotnet.Automation.Movement.CastBlinkMobility.FlightTime.init -> void
+D2Dotnet.Automation.Farming.LowerDifficultyWeapons
+D2Dotnet.Automation.Farming.LowerDifficultyWeapons.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+D2Dotnet.Automation.Farming.LowerDifficultyWeapons.KeepsGame.get -> System.Func<bool>?
+D2Dotnet.Automation.Farming.LowerDifficultyWeapons.KeepsGame.init -> void
+D2Dotnet.Automation.Farming.LowerDifficultyWeapons.LogName.get -> string!
+D2Dotnet.Automation.Farming.LowerDifficultyWeapons.LowerDifficultyWeapons(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Items.GearEvaluator! rules, D2Dotnet.Automation.Town.ShopService! shops, D2Dotnet.Automation.Town.TownServiceRoles! roles, D2Dotnet.Automation.Session.INewGames! games, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Farming.LowerDifficultyWeapons!>? logger = null) -> void
+D2Dotnet.Automation.Farming.LowerDifficultyWeapons.MinimumLevel(D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+D2Dotnet.Automation.Farming.LowerDifficultyWeapons.Readiness(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Activities.Readiness
+D2Dotnet.Automation.Farming.LowerDifficultyWeapons.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+D2Dotnet.Automation.Farming.LowerDifficultyWeapons.RunAsync(D2Dotnet.Automation.Activities.ActivityContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Farming.LowerDifficultyWeapons.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
+D2Dotnet.Automation.Farming.LowerDifficultyWeapons.Steps.init -> void
+D2Dotnet.Automation.Farming.LowerDifficultyWeapons.Title.get -> string!
+static readonly D2Dotnet.Automation.Farming.LowerDifficultyWeapons.Between -> System.TimeSpan

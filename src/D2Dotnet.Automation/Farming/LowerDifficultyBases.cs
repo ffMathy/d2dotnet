@@ -274,22 +274,8 @@ public sealed partial class LowerDifficultyBases : IActivity
         await ThereAndBackAsync(home, lower, () => ShopCore(target, lower, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task ThereAndBackAsync(Difficulty home, Difficulty lower, Func<Task> there, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await _games.NewGameAsync(lower, cancellationToken).ConfigureAwait(false);
-            if (_reader.ReadMapContext()?.Difficulty != lower)
-                return;
-            await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
-            await there().ConfigureAwait(false);
-        }
-        finally
-        {
-            if (!cancellationToken.IsCancellationRequested && _reader.ReadMapContext()?.Difficulty != home)
-                await _games.NewGameOnAsync(home, cancellationToken).ConfigureAwait(false);
-        }
-    }
+    private Task ThereAndBackAsync(Difficulty home, Difficulty lower, Func<Task> there, CancellationToken cancellationToken) =>
+        _games.ThereAndBackAsync(_reader, Steps, home, lower, there, cancellationToken);
 
     // The carried base onto Larzuk's anvil. What waits there is kept anew before and after: a memory of a reward that is gone sends nobody twice.
     private async Task LarzukAsync(ItemId kind, BaseTripTarget target, Difficulty difficulty, CancellationToken cancellationToken)
