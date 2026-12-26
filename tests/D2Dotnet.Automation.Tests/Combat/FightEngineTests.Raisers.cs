@@ -23,6 +23,31 @@ public sealed partial class FightEngineTests
         return raiser;
     }
 
+    // (Back for a shot at Griswold in the second the character had hopped clear, cursed and at 41 % life: dead 3 s later, run4190 22:37:05, 26 December 2026.)
+    [Theory]
+    [InlineData(41, 0.5, 25, true, 0, true)]
+    [InlineData(80, 0.5, 25, true, 0, false)] // healed
+    [InlineData(41, 6, 25, true, 0, false)] // long enough
+    [InlineData(41, 0.5, 25, false, 0, false)] // nothing heals the character: no use in staying
+    [InlineData(41, 0.5, 12, true, 0, false)] // in reach from here: shot at
+    [InlineData(41, 0.5, 25, true, 5, false)] // one has come up
+    public async Task Hopped_clear_for_their_life_the_character_heals_before_going_back(int life, double ago, int away, bool heals, int beside, bool stays)
+    {
+        var f = new Fixture();
+        f.Roles.Character = f.Roles.Character with
+        {
+            Stats = new StatList([new Stat(StatId.Life, life * 256), new Stat(StatId.MaxLife, 100 * 256)]),
+            States = heals ? [StateId.HealthPotion] : [],
+        };
+        var target = Foe(1, new Point(100 + away, 100));
+        f.World.Monsters.Add(target);
+        if (beside > 0)
+            f.World.Monsters.Add(Foe(2, new Point(100, 100 + beside)));
+        var hopped = f.Clock.Time.GetUtcNow().UtcDateTime - TimeSpan.FromSeconds(ago);
+        var tactic = new HealClear(f.Monsters, () => hopped, f.Reporter, f.Clock);
+        Assert.Equal(stays ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(target)));
+    }
+
     [GoldenFact]
     public async Task One_that_raises_the_others_is_hopped_to_where_it_can_be_shot_clear_of_its_pack()
     {

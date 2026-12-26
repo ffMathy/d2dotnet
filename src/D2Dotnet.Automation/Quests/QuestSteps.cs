@@ -327,6 +327,7 @@ public sealed partial class QuestSteps
         {
             DoLocate(classes);
             Log(_logger, $"{_name}: the {item} from the {Located().Placed} in {_bot.ReadPlayer()?.Area.ToString() ?? "this level"}.");
+            await _bot.RoomForAsync(item, cancellationToken).ConfigureAwait(false);
             await DoClearAround(o.ClearRadius, o.ArriveWithin, cancellationToken).ConfigureAwait(false);
         }
 

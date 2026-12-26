@@ -990,3 +990,13 @@ D2Dotnet.Automation.World.IThreatAssessment.CannotKillIn(D2Dotnet.Game.MainPlaye
 override D2Dotnet.Automation.Quests.ClearAreaQuest.Readiness(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Activities.Readiness
 static D2Dotnet.Automation.Activities.Readiness.PutOff(string! reason) -> D2Dotnet.Automation.Activities.Readiness
 D2Dotnet.Automation.Steps.Routines.StepScope.WholeAsync<T>(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T>!
+D2Dotnet.Automation.Quests.QuestServices.SnatchAsync(D2Dotnet.ObjectId objectClass, D2Dotnet.Point spot, string! what, System.Func<bool>! until, D2Dotnet.ItemId? gives = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.QuestServices.RoomForAsync(D2Dotnet.ItemId item, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.ActQuestRoles.SizeOf.get -> System.Func<D2Dotnet.ItemId, (int Width, int Height)?>!
+D2Dotnet.Automation.Quests.ActQuestRoles.SizeOf.init -> void
+D2Dotnet.Automation.Combat.HealClear
+D2Dotnet.Automation.Combat.HealClear.HealClear(D2Dotnet.Automation.World.MonsterQueries! monsters, System.Func<System.DateTime>! hoppedAway, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Combat.HealClear.Order.get -> int
+D2Dotnet.Automation.Combat.HealClear.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
+D2Dotnet.Automation.Combat.HealClear.Steps.init -> void
+D2Dotnet.Automation.Combat.HealClear.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>

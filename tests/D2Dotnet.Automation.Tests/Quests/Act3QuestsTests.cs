@@ -752,7 +752,17 @@ public sealed class Act3QuestsTests
 
         public bool Escape(Point to) => MoveTo(to);
 
-        public MobilityKind? Move(MoveRequest request) => null;
+        /// <summary>Whether the character teleports to where a move goes.</summary>
+        public bool Hops { get; init; }
+
+        public MobilityKind? Move(MoveRequest request)
+        {
+            if (!Hops)
+                return null;
+            bot.Calls.Add("Hop");
+            bot.StandAt(request.CastTo ?? request.To);
+            return MobilityKind.Blink;
+        }
     }
 
     private sealed class Blink(MobilityKind kind, bool walls, bool has) : IMobility

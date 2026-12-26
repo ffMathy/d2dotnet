@@ -214,7 +214,8 @@ public sealed partial class QuestServices
 
     /// <summary>
     /// Picks up <paramref name="item"/> once it lies on the ground (out of a chest, a tree): what is about is fought first, and
-    /// again when it breaks the pick-up off, for as long as the item lies there. True once the character carries it.
+    /// again when it breaks the pick-up off, for as long as the item lies there; a fight that led the character out of sight of it is gone back from,
+    /// with the monsters led off it where the character can. True once the character carries it.
     /// </summary>
     /// <param name="item">The quest's item.</param>
     /// <param name="range">How near what is fought and picked up lies.</param>
@@ -225,16 +226,38 @@ public sealed partial class QuestServices
     {
         await UntilLandedAsync(cancellationToken).ConfigureAwait(false);
         var until = Clock.Time.GetUtcNow() + FoughtOver;
+        Point? lies = null;
+        Item? OnTheGround() => ReadItems().FirstOrDefault(i => i.Class == item && i.Location is ItemLocation.Ground);
         while (true)
         {
+            if (HasItem(item))
+                return true;
+            lies = OnTheGround()?.Position ?? lies;
             await FightNearbyAsync(range, cancellationToken: cancellationToken).ConfigureAwait(false);
             await PickUpAsync(range, cancellationToken).ConfigureAwait(false);
             if (HasItem(item))
                 return true;
-            if (Clock.Time.GetUtcNow() >= until || !ReadItems().Any(i => i.Class == item && i.Location is ItemLocation.Ground))
+            var there = OnTheGround();
+            lies = there?.Position ?? lies;
+            // (The game tells of no item so far off: the Scroll of Inifuss, a step away as Treehead's blows broke the pick-up off, was taken for gone once the fight had
+            // led the character 50 from it, and the bot stopped; run4189 22:31:45-22:32:01, 26 December 2026.)
+            if (Clock.Time.GetUtcNow() >= until || lies is not { } at || (there is null && Player().Position.DistanceTo(at) <= range))
                 return false;
+            if (Player().Position.DistanceTo(at) > range || Acts.LeadOff?.Can() == true)
+                await BackToAsync(at, NameOf(item), cancellationToken).ConfigureAwait(false);
             await Clock.DelayAsync(GameFrames.One, "Quest.PickUpQuestItem", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    // Back to what lies there, picked up at once: with those about it led off by who has the hop for it, else fighting on the way.
+    private async Task BackToAsync(Point at, string what, CancellationToken cancellationToken)
+    {
+        var leads = Acts.LeadOff?.Can() == true;
+        if (leads)
+            await GoAmongAsync(at, what, cancellationToken).ConfigureAwait(false);
+        else
+            await WalkAsync(at, arriveWithin: 4, what: $"the {what}", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await PickUpAsync(10, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The objects about them (no safe point).</summary>

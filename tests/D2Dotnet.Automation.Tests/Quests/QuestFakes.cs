@@ -168,11 +168,17 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         new(Reader, Heart, this, this, this, this, this, this, this, this, this, this, this, this, this, this, Trail, Clock,
             new ActQuestRoles(Database, this, () => Profile,
                 new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => this)),
-                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { Store = Kept, Mercenary = Mercenary, BringBackMercenary = () => BringBack, SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Folder = Folder, CannotKillIn = area => Beyond.GetValueOrDefault(area, []), KilledHere = (area, kind) => Killed.Contains((area, kind)), SuperUniqueKilled = SuperUniquesKilled.Contains },
+                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { Store = Kept, Mercenary = Mercenary, BringBackMercenary = () => BringBack, SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Folder = Folder, LeadOff = Lead, SizeOf = item => Sizes.TryGetValue(item, out var size) ? size : null, CannotKillIn = area => Beyond.GetValueOrDefault(area, []), KilledHere = (area, kind) => Killed.Contains((area, kind)), SuperUniqueKilled = SuperUniquesKilled.Contains },
             equipment ? new EquipmentService(Heart, this, Store) : null, logger);
 
     /// <summary>Why the character would go to town for their dead mercenary; null: they live.</summary>
     public string? BringBack { get; set; }
+
+    /// <summary>The items' cells, wide and high, where a test needs them known.</summary>
+    public Dictionary<ItemId, (int Width, int Height)> Sizes { get; } = [];
+
+    /// <summary>What leads monsters off a spot; null: nothing does.</summary>
+    public LeadOff? Lead { get; set; }
 
     /// <summary>What is known of their mercenary.</summary>
     public D2Dotnet.Automation.Town.MercenaryState Mercenary { get; } = new();

@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps.Routines;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -46,6 +47,64 @@ public sealed partial class QuestServices
             && m.Position.DistanceTo(spot) <= GuardReach);
         return WalkAsync(spot, arriveWithin, GuardInSight, what, cancellationToken);
     }
+
+    /// <summary>
+    /// Uses an object that monsters stand about without a fight for it, where the character can teleport: straight there, those about it led off
+    /// (<see cref="Combat.LeadOff"/>), and the object used, and what a quest wants of it picked up, before they are back. False when the character has no hop now,
+    /// they were not led off, or the use brought nothing: the object is then fought for.
+    /// </summary>
+    /// <param name="objectClass">The object.</param>
+    /// <param name="spot">Where it stands.</param>
+    /// <param name="what">Its name, for the panel, as said after "the".</param>
+    /// <param name="until">What using it brings.</param>
+    /// <param name="gives">The quest's item it gives, whose room in the bag is made before the character goes there; null: none.</param>
+    /// <param name="cancellationToken">Stops it.</param>
+    // (Hell's Dark Wood: Treehead Woodfist's Brutes are immune to cold, and six tries at the Tree of Inifuss were fights a blizzard cannot win, driven out at 36 to 50 %
+    // of life within 10 to 25 s; the pack had come 50 steps from the tree after the character each time. run4189 22:20-22:27, 26 December 2026.)
+    public async Task<bool> SnatchAsync(ObjectId objectClass, Point spot, string what, Func<bool> until, ItemId? gives = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(until);
+        if (Acts.LeadOff?.Can() != true)
+            return false;
+        if (gives is { } item)
+            await RoomForAsync(item, cancellationToken).ConfigureAwait(false);
+        if (!await GoAmongAsync(spot, what, cancellationToken).ConfigureAwait(false) || !await UseObjectAsync(objectClass, until, cancellationToken).ConfigureAwait(false))
+            return false;
+        QuestSteps.Log(Logger, $"Used the {what} with {Enemies(spot, ThreatTracker.OncomingRange).Count} monsters about it, none fought for it.");
+        await UntilLandedAsync(cancellationToken).ConfigureAwait(false);
+        if (ReadItems().Any(i => i.IsQuestItem && i.Location is ItemLocation.Ground))
+            await PickUpAsync(10, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>Makes the room in the bag a quest's item needs, as its pick-up would, before the character stands where it is to be had.</summary>
+    /// <param name="item">The item.</param>
+    /// <param name="cancellationToken">Stops it.</param>
+    // (Three potions dropped for the Scroll of Inifuss, 2 s beside Treehead's Brutes, who broke the pick-up off; run4189 22:31:43-22:31:45, 26 December 2026.)
+    public async Task RoomForAsync(ItemId item, CancellationToken cancellationToken = default)
+    {
+        if (!HasItem(item) && Acts.SizeOf(item) is var (width, height))
+            await Bus.InvokeAsync(new Items.MakeRoom(width, height, DropKept: true), cancellationToken).ConfigureAwait(false);
+    }
+
+    // To a spot with monsters about it, fought by nobody: those about it led off first. False when some stay beside it.
+    // (Those that shoot do not come after the character: five archers stayed about Cain's cage, 9 steps from the character at 74 % of life, and were fought for half a
+    // minute, the mercenary dead, before a click that took 0.2 s; run4191 22:45:39-22:46:09, 26 December 2026.)
+    private async Task<bool> GoAmongAsync(Point spot, string what, CancellationToken cancellationToken)
+    {
+        await Bus.InvokeAsync(new WalkTo(Grid.GridHere(), spot, SeenFrom, Fight: false, What: $"the {what}"), cancellationToken).ConfigureAwait(false);
+        if (Enemies(spot, ThreatTracker.OncomingRange).Count > 0 && !await Acts.LeadOff!.OffAsync(spot, what, atLeast: 1, cancellationToken).ConfigureAwait(false)
+            && Enemies(spot, BesideIt).Count > 0)
+            return false;
+        await Bus.InvokeAsync(new WalkTo(Grid.GridHere(), spot, ArriveWithin: 4, Fight: false, What: $"the {what}"), cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    // From where those about the spot are seen, and see the character: near enough for the game to tell of them, and out of their blows.
+    private const int SeenFrom = 28;
+
+    // How near a spot one that stays there is in the way of a click on it: it strikes before the character is off again.
+    private const int BesideIt = 8;
 
     /// <summary>How far from the spot it guards a boss stands (<see cref="WalkToGuardedAsync"/>).</summary>
     public const int GuardReach = 25;

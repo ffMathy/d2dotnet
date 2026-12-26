@@ -119,10 +119,15 @@ public sealed class SearchForCain : QuestActivity
         Log("Fetching the Scroll of Inifuss from the tree in the Dark Wood.");
         await bot.TravelAsync(AreaId.DarkWood, cancellationToken).ConfigureAwait(false);
         var tree = bot.PresetPosition(ObjectId.InifussTree) ?? throw new AutomationStoppedException("The Dark Wood has no Tree of Inifuss.");
-        await bot.WalkToGuardedAsync(tree, arriveWithin: 8, "the Tree of Inifuss", cancellationToken: cancellationToken).ConfigureAwait(false);
-        await bot.FightNearbyAsync(FightRange, cancellationToken: cancellationToken).ConfigureAwait(false);
-        bool used1 = default;
-        used1 = await bot.UseObjectAsync(ObjectId.InifussTree, until: () => bot.ReadItems().Any(i => i.Class == ItemId.ScrollOfInifuss), cancellationToken: cancellationToken).ConfigureAwait(false);
+        bool Given() => bot.ReadItems().Any(i => i.Class == ItemId.ScrollOfInifuss);
+        var used1 = await bot.SnatchAsync(ObjectId.InifussTree, tree, "Tree of Inifuss", Given, ItemId.ScrollOfInifuss, cancellationToken).ConfigureAwait(false);
+        if (!used1)
+        {
+            await bot.WalkToGuardedAsync(tree, arriveWithin: 8, "the Tree of Inifuss", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.FightNearbyAsync(FightRange, cancellationToken: cancellationToken).ConfigureAwait(false);
+            used1 = await bot.UseObjectAsync(ObjectId.InifussTree, until: Given, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
         if (!used1)
         {
             // The tree gives its scroll once a game (in Nightmare the scroll was gone after a try at the stones, and the
@@ -261,10 +266,14 @@ public sealed class SearchForCain : QuestActivity
         var bot = Services;
         Log("Freeing Cain in Tristram.");
         var cage = bot.PresetPosition(ObjectId.CainGibbet) ?? throw new AutomationStoppedException("Tristram has no cage for Cain.");
-        await bot.WalkAsync(cage, arriveWithin: 8, what: "Cain's cage", cancellationToken: cancellationToken).ConfigureAwait(false);
-        await bot.FightNearbyAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false);
-        bool used2 = default;
-        used2 = await bot.UseObjectAsync(ObjectId.CainGibbet, until: Done, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var used2 = await bot.SnatchAsync(ObjectId.CainGibbet, cage, "cage Cain hangs in", Done, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!used2)
+        {
+            await bot.WalkAsync(cage, arriveWithin: 8, what: "Cain's cage", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.FightNearbyAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false);
+            used2 = await bot.UseObjectAsync(ObjectId.CainGibbet, until: Done, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
         if (!used2)
             Log("Clicked Cain's cage, but the quest log has not moved on yet.");
         await UntilCainHasLeft(cancellationToken).ConfigureAwait(false);

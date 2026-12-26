@@ -251,8 +251,12 @@ when the monsters are no danger to the character.
 - **A guarded spot from as far as the character sees its guard**: on the way to a place a boss guards (the Hellforge, the Tree of
   Inifuss, the Cairn Stones) the character stops as soon as the boss is in sight, and the fight starts from there, not on the spot
   among their pack.
+- **One click needs no fight**: a character who can teleport takes the scroll from the Tree of Inifuss, and opens Cain's cage, without
+  fighting for it: the monsters about it are shown the character, led some hops away, and the character is back at it, and done, before they are.
 - **Nothing left to drink beside a boss**: the character hops clear once, and then goes home through the portal while there is time for it: the boss stays hurt.
 - **Hurt among monsters nothing of theirs hurts**: the character teleports out to the clearest spot there is, though none is far from them all.
+- **Healed before going back**: teleported clear for their life with a potion at work, the character stays out of reach, shooting only at what is in
+  reach from there, until 70 % of their life is back, one of them comes up, or four seconds have gone.
 - **Never into a corner**: of the landings clear of them all, one from which a further hop gets farther still goes before one walled in on the other sides.
 - **Where the character flees to**: every hop away from monsters lands as far as the character can from all those near any spot the character could hop
   to, not only those round them, so the character does not draw in a pack just beyond; never in fire, a hydra or a trap when there is
@@ -482,9 +486,11 @@ when the monsters are no danger to the character.
 - **Event pieces in the stash**: the Pandemonium keys, organs, essences and token, the Standard of Heroes and the like
   (quest items of no quest, by the game's tables) go to the stash at the next visit, not carried in the bag.
 - **A rune before a potion**: a small find worth taking (a rune, a gem, a ring, a charm) takes the place of healing or mana potions in a full bag,
-  which every shop sells; no trip to town is made for it.
+  which every shop sells; no trip to town is made for it. So does a larger find that does not come again (a runeword's base, a unique or a set item),
+  where the potions gone and the rest moved together leave its room.
 - **A trip to sell when it is quiet**: a find the bag has no room for is worth a trip to town, but not while a pack stands where the
-  portal would be: the character kills it first, and then goes, sells and comes back through the same portal.
+  portal would be: the character kills it first, and then goes, sells and comes back through the same portal, whatever
+  the sale brings.
 - **What a boss dropped is fetched**, a quest's boss or one fought for their drop (the Countess): the monsters about it are fought first, and called to town the moment they fell, the character goes back for it in the same game. Radament's
   Lair counts as done once their Book of Skill is read; with the book lost with an old game, Radament is killed once more for it.
 - **Room for a gift**: before the character asks for a quest's reward in town (Qual-Kehk's runes, Malah's scroll, Anya's rare item), the bag is

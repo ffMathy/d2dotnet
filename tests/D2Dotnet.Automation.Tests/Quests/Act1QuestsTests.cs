@@ -211,6 +211,106 @@ public sealed class Act1QuestsTests
         Assert.True(progress.CairnStonesOpened("Ayla", Difficulty.Normal));
     }
 
+    // (Six fights with Treehead Woodfist's Brutes, immune to cold, for one click on the tree they stood about; run4189 22:20-22:27, 26 December 2026.)
+    [Theory]
+    [InlineData(6, 1)]
+    [InlineData(0, 0)] // none about it: straight there
+    public async Task The_tree_s_scroll_is_taken_while_its_guards_are_led_off(int guards, int fewestHops)
+    {
+        var bot = new FakeQuestBot(AreaId.BloodMoor) { Sizes = { [ItemId.ScrollOfInifuss] = (2, 2) } };
+        var tree = new Point(60, 60);
+        CairnWorld(bot);
+        bot.Presets[ObjectId.InifussTree] = tree;
+        bot.Drops[ObjectId.InifussTree] = ItemId.ScrollOfInifuss;
+        bot.StandAt(new Point(100, 100));
+        bot.Put("Monsters", Enumerable.Range(0, guards).Select(i => new Monster
+        {
+            Id = new UnitId((uint)(500 + i)), Class = MonsterId.Brute, Position = new Point(tree.X + i % 3, tree.Y + 2 + i / 3), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        }).ToList());
+        bot.Lead = new D2Dotnet.Automation.Combat.LeadOff(new D2Dotnet.Automation.World.MonsterQueries(bot.Reader, bot.Database, bot, new Lazy<D2Dotnet.Automation.World.IHurtCheck>(() => bot)), bot.Heart, bot,
+            new Act3QuestsTests.Mover(bot) { Hops = true }, new Diagnostics.TellingReporter(), bot.Clock);
+        // The walks end near the tree, then at it; the guards run after the character, one step at each look.
+        bot.OnWalkWithoutFighting = () => bot.StandAt(bot.Calls[^1].EndsWith("within 4", StringComparison.Ordinal) ? tree : new Point(79, 79));
+        bot.Clock.OnWait = () =>
+        {
+            var me = bot.Player().Position;
+            bot.Put("Monsters", bot.ReadMonsters().Select(m => m.Position.DistanceTo(me) <= 2 ? m
+                : m with { Position = new Point(m.Position.X + Math.Sign(me.X - m.Position.X), m.Position.Y + Math.Sign(me.Y - m.Position.Y)) }).ToList());
+        };
+        var used = bot.OnUse;
+        var nearest = 0.0;
+        bot.OnUse = o =>
+        {
+            if (o == ObjectId.InifussTree)
+                nearest = bot.ReadMonsters().Select(m => m.Position.DistanceTo(tree)).DefaultIfEmpty(100).Min();
+            used?.Invoke(o);
+        };
+
+        await new SearchForCain(bot.Services(), new MemoryQuestProgress()).RunAsync(Context);
+
+        var before = bot.Calls.TakeWhile(c => c != "UseObject InifussTree").ToList();
+        Assert.DoesNotContain(before, c => c.StartsWith("FightNearby", StringComparison.Ordinal));
+        Assert.InRange(before.Count(c => c == "Hop"), fewestHops, guards == 0 ? 0 : 10);
+        Assert.True(nearest > 15, $"{nearest}");
+
+        Assert.True(bot.HasItem(ItemId.KeyToTheCairnStones));
+    }
+
+    // (Five archers that stayed about Cain's cage were fought for half a minute before the one click; run4191 22:45:39, 26 December 2026.)
+    [Theory]
+    [InlineData(12, false)]
+    [InlineData(4, true)] // beside it: in the way of the click
+    public async Task Those_that_stay_about_the_tree_are_fought_only_when_they_stand_beside_it(int off, bool fought)
+    {
+        var bot = new FakeQuestBot(AreaId.BloodMoor);
+        var tree = new Point(60, 60);
+        CairnWorld(bot);
+        bot.Presets[ObjectId.InifussTree] = tree;
+        bot.Drops[ObjectId.InifussTree] = ItemId.ScrollOfInifuss;
+        bot.StandAt(new Point(100, 100));
+        bot.Put("Monsters", new List<Monster>
+        {
+            new() { Id = new UnitId(500), Class = MonsterId.SkeletonArcher, Position = new Point(tree.X, tree.Y - off), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) },
+        });
+        bot.Lead = new D2Dotnet.Automation.Combat.LeadOff(new D2Dotnet.Automation.World.MonsterQueries(bot.Reader, bot.Database, bot, new Lazy<D2Dotnet.Automation.World.IHurtCheck>(() => bot)), bot.Heart, bot,
+            new Act3QuestsTests.Mover(bot) { Hops = true }, new Diagnostics.TellingReporter(), bot.Clock);
+        bot.OnWalkWithoutFighting = () => bot.StandAt(bot.Calls[^1].EndsWith("within 4", StringComparison.Ordinal) ? tree : new Point(79, 79));
+
+        await new SearchForCain(bot.Services(), new MemoryQuestProgress()).RunAsync(Context);
+
+        Assert.Equal(fought, bot.Calls.TakeWhile(c => c != "UseObject InifussTree").Any(c => c.StartsWith("FightNearby", StringComparison.Ordinal)));
+        Assert.True(bot.HasItem(ItemId.KeyToTheCairnStones));
+    }
+
+    // (Broken off a step from the scroll, and led 50 off by the fight: the game told of no scroll there, and the bot stopped; run4189 22:31:45-22:32:01, 26 December 2026.)
+    [Fact]
+    public async Task A_quest_s_item_the_fight_led_away_from_is_gone_back_for()
+    {
+        var (bot, services, _) = World();
+        var at = new Point(1000, 1000);
+        bot.StandAt(at);
+        bot.DropOnGround(ItemId.ScrollOfInifuss, at);
+        var scroll = bot.ReadItems().Single(i => i.Class == ItemId.ScrollOfInifuss);
+        // The fight ends 60 off, where the game tells nothing of it; the walk back brings it in sight.
+        bot.OnFight = _ =>
+        {
+            bot.OnFight = null;
+            bot.StandAt(new Point(1060, 1000));
+            bot.SetItemsTo([]);
+        };
+        bot.OnWalk = () =>
+        {
+            bot.StandAt(at);
+            bot.SetItemsTo([scroll]);
+        };
+
+        Assert.True(await services.PickUpQuestItemAsync(ItemId.ScrollOfInifuss));
+        Assert.Contains(bot.Calls, c => c.StartsWith("WalkTo (1000, 1000)", StringComparison.Ordinal));
+        // One that is not there where it lay is gone.
+        bot.SetItemsTo([]);
+        Assert.False(await services.PickUpQuestItemAsync(ItemId.ScrollOfInifuss));
+    }
+
     [Fact]
     public async Task Search_for_Cain_goes_straight_to_the_stones_when_the_quest_log_says_they_were_opened()
     {
