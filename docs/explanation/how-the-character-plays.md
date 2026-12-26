@@ -272,7 +272,9 @@ when the monsters are no danger to the character.
 - **Mana before a boss**: a build that lives on mana fills up before going down to Duriel, at the Ancients' altar, or beside one of Diablo's seals that calls a boss, once all
   about it are dead; with
   less than half of it and no mana potion left, it fetches more in town first. One that fights from afar also does with mana, in its pool and its
-  potions together, for fewer than 25 casts of its main attack: that is what a boss and their pack take. The belt is filled from the bag at the same time, whatever
+  potions together, for fewer than 25 casts of its main attack: that is what a boss and their pack take. For the Ancients, who are whole again after any
+  trip to town, every build that lives on mana brings enough for 60, and one that fights at arm's length stays and strikes with its weapon when the mana is gone, as long as
+  its life holds. The belt is filled from the bag at the same time, whatever
   the class, so all the potions carried are at hand when the boss comes.
 - **The belt runs dry in a fight**: with the last healing, rejuvenation or (for a build that lives on it) mana potion drunk and more in
   the bag, up to three are moved into the belt there and then, a rejuvenation first. A rejuvenation picked up while the belt holds none goes

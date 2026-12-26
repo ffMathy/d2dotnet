@@ -661,6 +661,11 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2, Carried = [CarriedOf(PotionType.Mana)] }));
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2, Timers = dry.Timers with { LastFleeToTown = Now.AddSeconds(-30) } }));
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)] }));
+        // At arm's length on Arreat Summit: on, as the Ancients stand whole again after a trip (run4151 08:08:54); a caster goes all the same.
+        var ancients = dry with { Area = AreaId.ArreatSummit, Fights = CombatKind.Melee, Enemies = [Foe(3), Foe(4)], TownPortals = 2 };
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(ancients));
+        Assert.Equal((SurvivalAction.Retreat, true), (Policy.Evaluate(ancients with { Area = AreaId.Travincal }).Action, Policy.Evaluate(ancients with { Area = AreaId.Travincal }).ForMana));
+        Assert.Equal((SurvivalAction.Retreat, false), (Policy.Evaluate(ancients with { Fights = CombatKind.Ranged }).Action, Policy.Evaluate(ancients with { Fights = CombatKind.Ranged }).ForMana));
         // A caster whose weapon fights on in Normal: on against one, to town among a pack (the character does not walk into one to swing).
         var swings = dry with { SwingsWithoutMana = true, Fights = CombatKind.Trapper, TownPortals = 2 };
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(swings with { Enemies = [Foe(15)] }));

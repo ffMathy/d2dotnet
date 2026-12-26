@@ -553,6 +553,11 @@ public sealed partial class QuestServices
     // dead once and driven out once; run4003 13:48:56 and run4004 13:56:36, 24 December 2026. A Venom Lord took 2.5 casts, of 50 killed that day.)
     public const int CastsForABoss = 25;
 
+    /// <summary>The casts of its main attack any build that lives on mana goes to the Ancients with, who are whole again after a trip for more.</summary>
+    // (Brakka's War Cries, all three in reach of most: 46 with one dead and one at 21 %, 88 with one dead and one at 7 %, both times out of mana;
+    // run4151 08:05:10-08:08:54, 26 December 2026. As many as a full stock pays for, with what comes back by itself.)
+    internal const int CastsForTheAncients = 60;
+
     /// <summary>The gold, carried and in the stash, under which no trip is made for healing potions: some five of them.</summary>
     public const int GoldForPotions = Automation.Town.TownTripCheck.GoldForPotions;
 
@@ -577,10 +582,13 @@ public sealed partial class QuestServices
     /// </summary>
     // (Osmund went down to Duriel with 15 % mana and no potion, and with 7 % before it: one golem, one curse, home a second later under
     // Duriel's blows, and it counted as beaten; run3909 10:49:33 and run3910 11:00:08, 23 December 2026.)
-    public async Task ManaUpForAsync(string boss, CancellationToken cancellationToken = default)
+    public Task ManaUpForAsync(string boss, CancellationToken cancellationToken = default) => ManaUpForAsync(boss, CastsForABoss, cancellationToken);
+
+    /// <summary>As above, with the mana for <paramref name="casts"/> of the main attack; past <see cref="CastsForABoss"/> it is asked of every build that lives on mana.</summary>
+    internal async Task ManaUpForAsync(string boss, int casts, CancellationToken cancellationToken)
     {
         // (The town asked first, before the wait for mana to come back, which drinks what is left: that potion is the fight's.)
-        StockUpFor(boss, ManaTripEvery);
+        StockUpFor(boss, ManaTripEvery, casts);
         if (await TopUpManaAsync(ManaForABoss, cancellationToken).ConfigureAwait(false) || !Profile.UsesMana)
             return;
         var now = Clock.Time.GetUtcNow();
@@ -596,7 +604,9 @@ public sealed partial class QuestServices
     /// </summary>
     /// <param name="boss">Who comes next, for the log.</param>
     /// <param name="every">The least time since the last such trip.</param>
-    public void StockUpFor(string boss, TimeSpan every)
+    public void StockUpFor(string boss, TimeSpan every) => StockUpFor(boss, every, CastsForABoss);
+
+    private void StockUpFor(string boss, TimeSpan every, int casts)
     {
         // (Aldren went down to Duriel with two healing potions and no rejuvenation, 10,000 gold in the stash: none for the mercenary, dead a second
         // later, and home after 6 s; run3954 21:26:41, 23 December 2026.)
@@ -608,9 +618,9 @@ public sealed partial class QuestServices
             throw new NeedTownException($"Too few healing potions left for {boss}: to town for more first.");
         }
 
-        if (Profile is { UsesMana: true, Style.FightsFromAfar: true } && Acts.Costs?.MainAttackCost(player) is > 0 and var cost
+        if (Profile.UsesMana && (Profile.Style.FightsFromAfar || casts > CastsForABoss) && Acts.Costs?.MainAttackCost(player) is > 0 and var cost
             && (player.GetStat(StatId.Gold) ?? 0) + (player.GetStat(StatId.StashGold) ?? 0) >= GoldForPotions && TripDue(boss, _manaTripFor, began - _manaTrip, every)
-            && ManaInHand(player, _reader.ReadInventory(), new Survival.PotionEffects(Data)) is var inHand && inHand < CastsForABoss * cost)
+            && ManaInHand(player, _reader.ReadInventory(), new Survival.PotionEffects(Data)) is var inHand && inHand < casts * cost)
         {
             (_manaTrip, _manaTripFor) = (began, boss);
             throw new NeedTownException($"Mana for {inHand / cost:0} casts in the pool and the potions, too little for {boss} and their pack: to town for more first.");

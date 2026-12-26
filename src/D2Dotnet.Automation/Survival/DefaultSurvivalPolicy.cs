@@ -526,7 +526,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // mana, stood at 3 and 4 (13%, one Firestorm) among 7 in the Dark Wood, five shooting from beyond their reach, life
         // 96% to 26% in five seconds, and the game was left, run3847 08:45:03-12, 22 December 2026.)
         // (Nor does it swing at a boss: the Grand Vizier of Chaos fought for 80 s at 6% mana, their portal standing; run3874, 21:21:57.)
-        if (c.OutOfMana && !c.Retreating && (!c.SwingsWithoutMana || c.Fights is not CombatKind.Melee
+        // (Not a build that fights at arm's length on Arreat Summit: the Ancients stand whole again once it is left, so a trip there only loses what was
+        // done, and between two casts the character bashes; their life is watched as ever. Brakka left with one Ancient dead, one at 7 % and 75 % life;
+        // run4151 08:08:54, 26 December 2026.)
+        if (c.OutOfMana && !c.Retreating && !(c.Area == AreaId.ArreatSummit && c.Fights == CombatKind.Melee) && (!c.SwingsWithoutMana || c.Fights is not CombatKind.Melee
                 && (c.EnemiesWithin(DryAmong).Count() >= DryAmongPack || c.EnemiesWithin(DryAmong).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)))
             && c.EnemiesWithin(DryAmong).Any()
             && (PortalClose(c) || c.TownPortals > 0 && c.Now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1)))

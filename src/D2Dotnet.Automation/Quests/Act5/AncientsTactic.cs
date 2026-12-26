@@ -71,7 +71,7 @@ public sealed class AncientsTactic : IBossTactic
             // (Potions and mana before they are called, not from the fight: the game sets the three back to their pedestals, whole, once a portal is opened or
             // the summit left. Woken with one healing potion in the belt, Ysmira left for mana with one of them dead and one at 42 %, and met all three
             // anew; run4070 07:41:05-07:42:33, 25 December 2026.)
-            await bot.ManaUpForAsync("the Ancients", cancellationToken).ConfigureAwait(false);
+            await bot.ManaUpForAsync("the Ancients", QuestServices.CastsForTheAncients, cancellationToken).ConfigureAwait(false);
             // (A trapper's traps first: they shoot as the three come down.)
             if (bot.Acts.Precast is { } precast)
                 await precast.LayTrapsAsync(altar, "by the altar before the Ancients wake", cancellationToken: cancellationToken).ConfigureAwait(false);
