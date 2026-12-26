@@ -48,6 +48,8 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         // Fire hurts those two, and not the Fallen, who are nothing to the ice.
         var fire = Threat(Difficulty.Hell).CannotKillIn(Sorceress65(AreaId.DenOfEvil), AreaId.DenOfEvil);
         Assert.Empty(fire.Intersect(kinds));
+        // (One the fight passes by is not killed either, whatever a skill of a few points would do to it.)
+        Assert.Contains(kinds[0], Threat(Difficulty.Hell, passedBy: kinds[0]).CannotKillIn(Sorceress65(AreaId.DenOfEvil), AreaId.DenOfEvil));
         MainPlayer WithMeteor(int points) => cold with { Skills = Skills((SkillId.Blizzard, 20), (SkillId.GlacialSpike, 20), (SkillId.FireBolt, 1), (SkillId.FireBall, 1), (SkillId.Meteor, (ushort)points), (SkillId.FireMastery, 1)) };
         for (var points = 1; points <= 20; points++)
             output.WriteLine($"Meteor {points}: {string.Join(", ", Threat(Difficulty.Hell).CannotKillIn(WithMeteor(points), AreaId.DenOfEvil))}");
@@ -313,11 +315,16 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
 
     private void Say(ThreatReport report) => output.WriteLine($"{report.Grade}: {report.Reason} ({report.LifePerSecond:F0}/s)");
 
-    internal static ThreatAssessment Threat(Difficulty difficulty, GameDatabase? data = null, double healing = 0, Func<MonsterId, double>? share = null)
+    internal static ThreatAssessment Threat(Difficulty difficulty, GameDatabase? data = null, double healing = 0, Func<MonsterId, double>? share = null, MonsterId? passedBy = null)
     {
         data ??= GoldenGame.Install!.Data;
         var acts = new Acts(difficulty);
-        return new ThreatAssessment(data, new MonsterStrength(data), acts, new MonsterQueries(new NavWorld(() => null).Reader, data, acts, new Lazy<IHurtCheck>(() => throw new NotSupportedException())), CharacterProfileProvider.Default, _ => healing) { StrikeShare = share };
+        return new ThreatAssessment(data, new MonsterStrength(data), acts, new MonsterQueries(new NavWorld(() => null).Reader, data, acts, new Lazy<IHurtCheck>(() => new PassesBy(passedBy))), CharacterProfileProvider.Default, _ => healing) { StrikeShare = share };
+    }
+
+    private sealed class PassesBy(MonsterId? kind) : IHurtCheck
+    {
+        public bool CanHurt(MainPlayer player, Monster monster) => monster.Class != kind;
     }
 
     internal static Monster One(uint id, MonsterId kind, Point at) => new() { Id = new UnitId(id), Class = kind, Position = at };
