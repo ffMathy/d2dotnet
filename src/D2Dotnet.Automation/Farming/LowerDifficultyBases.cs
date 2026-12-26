@@ -307,26 +307,30 @@ public sealed partial class LowerDifficultyBases : IActivity
             return;
         }
 
-        await SocketsAsync(forThem, target, cancellationToken).ConfigureAwait(false);
-        KeepWaiting(difficulty);
+        KeepWaiting(difficulty, await SocketsAsync(forThem, target, cancellationToken).ConfigureAwait(false));
     }
 
-    private async Task SocketsAsync(Item forThem, BaseTripTarget target, CancellationToken cancellationToken)
+    private async Task<bool> SocketsAsync(Item forThem, BaseTripTarget target, CancellationToken cancellationToken)
     {
         await _roles.Bus.InvokeAsync(new Navigation.TravelTo(AreaId.Harrogath), cancellationToken).ConfigureAwait(false);
         await Steps.MarkAsync($"Larzuk's sockets in the {forThem.Info?.Name?.Trim()}", cancellationToken).ConfigureAwait(false);
         var given = await _anvil.AnvilAsync(QuestId.Act5SiegeOnHarrogath, MonsterId.Larzuk, "Larzuk's sockets", i => i.Id == forThem.Id, cancellationToken).ConfigureAwait(false);
         Log(_logger, given ? $"Larzuk put sockets in the {forThem.Info?.Name?.Trim()} for {target.Runeword.Name}." : "Larzuk took no base.");
         _roles.Proof.Proof("Larzuk's sockets");
+        return given;
     }
 
     private bool LarzukWaits() => (_reader.ReadQuests().GetValueOrDefault(QuestId.Act5SiegeOnHarrogath) & QuestStatus.RewardPending) != 0;
 
-    private void KeepWaiting(Difficulty difficulty)
-    {
-        var quests = _reader.ReadQuests();
-        Rewards?.Keep(difficulty, TownNpcs.RewardGivers.Keys.Where(q => (quests.GetValueOrDefault(q) & QuestStatus.RewardPending) != 0));
-    }
+    private void KeepWaiting(Difficulty difficulty, bool larzukGave = false) => Rewards?.Keep(difficulty, Waiting(_reader.ReadQuests(), larzukGave));
+
+    /// <summary>The quests whose reward waits, by <paramref name="quests"/>.</summary>
+    /// <param name="quests">The game's quest log.</param>
+    /// <param name="larzukGave">Larzuk's sockets were given just now: they wait no more, whatever the log still says.</param>
+    // (The log said so a moment after the anvil yet, and the character went to Normal for sockets already in a Kite Shield: 23 s for nothing;
+    // run4147 05:17:10 and run4148 05:33:12, 26 December 2026.)
+    internal static IReadOnlyList<QuestId> Waiting(IReadOnlyDictionary<QuestId, QuestStatus> quests, bool larzukGave) =>
+        [.. TownNpcs.RewardGivers.Keys.Where(q => (quests.GetValueOrDefault(q) & QuestStatus.RewardPending) != 0 && !(larzukGave && q == QuestId.Act5SiegeOnHarrogath))];
 
     private async Task ShopCore(BaseTripTarget target, Difficulty difficulty, CancellationToken cancellationToken)
     {
@@ -382,8 +386,7 @@ public sealed partial class LowerDifficultyBases : IActivity
                 var mine = Carried().Where(i => bought.Contains(i.Class) && before.TrueForAll(b => b.Id != i.Id)).ToList();
                 if (ways.Larzuk && mine.Find(i => !i.IsSocketed && _data.SocketRules.Cap(i.Info!, ShopItemLevel(difficulty, act, level)) == sockets) is { } forThem)
                 {
-                    await SocketsAsync(forThem, target, cancellationToken).ConfigureAwait(false);
-                    KeepWaiting(difficulty);
+                    KeepWaiting(difficulty, await SocketsAsync(forThem, target, cancellationToken).ConfigureAwait(false));
                 }
 
                 return;

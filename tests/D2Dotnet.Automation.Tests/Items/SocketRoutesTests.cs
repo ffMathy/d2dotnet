@@ -136,6 +136,17 @@ public sealed class SocketRoutesTests
         }
     }
 
+    [Fact]
+    public void Larzuk_s_sockets_given_just_now_wait_no_more_though_the_quest_log_still_says_so()
+    {
+        var log = new Dictionary<QuestId, QuestStatus>
+        {
+            [QuestId.Act5SiegeOnHarrogath] = QuestStatus.RewardPending, [QuestId.Act1ToolsOfTheTrade] = QuestStatus.RewardPending, [QuestId.Act1DenOfEvil] = QuestStatus.None,
+        };
+        Assert.Contains(QuestId.Act5SiegeOnHarrogath, LowerDifficultyBases.Waiting(log, larzukGave: false));
+        Assert.Equal([QuestId.Act1ToolsOfTheTrade], LowerDifficultyBases.Waiting(log, larzukGave: true));
+    }
+
     // ---- The cube ----
 
     [GoldenFact]
