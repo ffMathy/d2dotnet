@@ -18,9 +18,7 @@ public sealed class PressingAttacker : IFightTactic
     // So many as near as the hammers' first turn goes: one of them on the way is enough, as every step among them costs life and no hammer flies.
     // (Seven of the High Council round them, three hammers' casts in 6.8 s between steps toward Toorc Icefist into their hydras, 400 life a second
     // lost, driven out with none dead; run4132 01:37:43-49, 26 December 2026.)
-    // (Counted a little further than that turn goes: with a Venom Lord and an Oblivion Knight at 5.1, a Doom Knight on the hammers' way beside them
-    // was no crowd, and stepped round; run4141 03:23:53, 26 December 2026.)
-    private const int CrowdAbout = 3, CrowdWithin = 7;
+    private const int CrowdAbout = HammerPositioning.CrowdAbout, CrowdWithin = HammerPositioning.CrowdWithin;
 
     // A pack is met with hammers from as far off as it walks while two are thrown; and so many are thrown with none of it on their first turn
     // before a step is taken for one.

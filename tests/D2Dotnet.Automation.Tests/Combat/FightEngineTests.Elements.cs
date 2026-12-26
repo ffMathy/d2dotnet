@@ -739,11 +739,14 @@ public sealed partial class FightEngineTests
 
     // A ledge (not to be walked on, though every arrow flies over it) between the character at (100, 100) and what stands at (110, 100).
     // (Run3870 19:52:08-26, 22 December 2026: 27 casts at a Storm Caster hovering behind one, the fires ending at the ledge.)
-    private static (Fixture F, SkillTableAttack Attack, RangedPositioning Positioning) BehindALedge(CharacterProfile profile, params (SkillId, int)[] skills)
+    private static (Fixture F, SkillTableAttack Attack, RangedPositioning Positioning) BehindALedge(CharacterProfile profile, params (SkillId, int)[] skills) =>
+        BehindALedge(105, profile, skills);
+
+    private static (Fixture F, SkillTableAttack Attack, RangedPositioning Positioning) BehindALedge(int ledge, CharacterProfile profile, params (SkillId, int)[] skills)
     {
         var cells = new ushort[200 * 200];
         for (var y = 0; y < 200; y++)
-            cells[y * 200 + 105] = CollisionMap.BlockPlayer;
+            cells[y * 200 + ledge] = CollisionMap.BlockPlayer;
         var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
         grid.Overlay(new Rect(0, 0, 200, 200), cells); // (as the running game has it: a generated map's ledge is taken for a wall)
         var f = new Fixture(GoldenGame.Install!.Data, grid);
@@ -753,6 +756,22 @@ public sealed partial class FightEngineTests
             f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: profiles) { Grid = f.Roles };
         var reach = new CastReach(profiles, () => f.Data.SkillTraits, () => attack);
         return (f, attack, new RangedPositioning(f.Hazards, f.Roles.Heart, f.Roles, f.Monsters) { Reach = reach });
+    }
+
+    // (Four swings of the sceptre at one with nine about: run4142 03:33:13-18, 26 December 2026.)
+    [GoldenTheory]
+    [InlineData(0, false, null)] // alone, and the hammers pass it by: the weapon
+    [InlineData(1, false, null)]
+    [InlineData(2, false, SkillId.BlessedHammer)] // a crowd in the open
+    [InlineData(2, true, null)] // every hammer ends at the wall
+    public void One_the_hammers_pass_by_is_struck_with_the_weapon_only_without_a_crowd_in_the_open(int others, bool walled, SkillId? cast)
+    {
+        var (f, attack, _) = BehindALedge(walled ? 99 : 150, Profiles.Hammerdin, (SkillId.BlessedHammer, 20), (SkillId.Concentration, 5));
+        var target = Foe(1, new Point(100, 103), type: MonsterType.Champion);
+        f.World.Monsters.Add(target);
+        for (var i = 0; i < others; i++)
+            f.World.Monsters.Add(Foe((uint)(i + 2), new Point(106, 101 + i)));
+        Assert.Equal(cast, attack.Choose(f.Roles.Character, target));
     }
 
     [GoldenFact]

@@ -117,6 +117,12 @@ public sealed class HammerPositioning : IPositioning
     /// <summary>How far off the hammers' first turn hits, in subtiles: its furthest point, and the width of who stands there.</summary>
     public const int HitRange = 5;
 
+    // So many within so far of them are a crowd: hammers are thrown among it from an open spot whoever they hit first, as they fly on for 4.8 s, each
+    // turn wider than the last.
+    // (Counted a little further than the first turn goes: with a Venom Lord and an Oblivion Knight at 5.1, a Doom Knight on the hammers' way beside
+    // them was no crowd, and stepped round; run4141 03:23:53, 26 December 2026.)
+    internal const int CrowdAbout = 3, CrowdWithin = 7;
+
     /// <summary>True when a hammer cast at <paramref name="from"/> passes <paramref name="at"/> in its first turn, whoever it is cast at.</summary>
     public static bool Passes(Point from, Point at, MapGrid grid)
     {
