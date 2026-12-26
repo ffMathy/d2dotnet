@@ -285,6 +285,12 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 Panels?.ClosePanels();
             var npcNow = _reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who;
             var before = Player();
+            // (A speech already up as the character clicks is the one the click takes down: its panel still stood 80 ms later, was taken for a new
+            // speech, and the click at that one shut the menu just opened: 56 times in runs 4100-4144, Anya four clicks and a failure at run4144
+            // 04:24:53, 26 December 2026. It counts as a speech again only once it was seen gone, or stands past NotTakenAfter.)
+            var leaving = _reader.IsNpcSpeaking();
+            var wasLeaving = leaving;
+            TimeSpan? goneAfter = null;
             if (await _clicks.ClickAsync(new UnitRef(UnitType.Monster, who.Id, npcNow.Position, $"Npc:{(int)npc}", null, (0, -50)), cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 var clickedAt = Now();
@@ -302,8 +308,22 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                     // 1.2 s where the speech is what the character came for.)
                     if (_reader.IsNpcSpeaking())
                     {
-                        spoke = speaking = true;
-                        break;
+                        if (!leaving || Now() - clickedAt > NotTakenAfter)
+                        {
+                            spoke = speaking = true;
+                            break;
+                        }
+
+                        // (The time for a click not taken runs from the speech's end.)
+                        stood = Now();
+                        await _clock.DelayAsync(GameFrame, "OpenDialog.SpeechShut", cancellationToken: cancellationToken).ConfigureAwait(false);
+                        continue;
+                    }
+
+                    if (leaving)
+                    {
+                        leaving = false;
+                        goneAfter = Now() - clickedAt;
                     }
 
                     flagsCame.UnionWith(_reader.ReadPanelFlagsSet().Where(f => !flagsBefore.Contains(f)));
@@ -372,7 +392,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 }
 
                 // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)
-                Log($"{npc}: clicked, but no dialog in {(Now() - clickedAt).TotalMilliseconds:F0} ms ({(spoke ? moved ? "the character walked up and stood: their speech, by the look of it" : "the click not taken, or their speech began: the character never moved" : "gave up")}); "
+                Log($"{npc}: clicked, but no dialog in {(Now() - clickedAt).TotalMilliseconds:F0} ms ({(wasLeaving ? $"their speech was up at the click, gone {goneAfter?.TotalMilliseconds:F0} ms after; " : "")}{(spoke ? moved ? "the character walked up and stood: their speech, by the look of it" : "the click not taken, or their speech began: the character never moved" : "gave up")}); "
                     + $"after the walk their mode {walkedUp}, at the click {before.Mode} at {before.Position}{Came(flagsCame)}, panel flags up now: [{string.Join(", ", _reader.ReadPanelFlagsSet().Select(f => $"0x{f:X2}"))}], menus {_reader.ReadMenus()}, now {Player().Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, their mode {Player().Mode}.");
                 _proof.Proof($"{npc}-no-dialog");
             }

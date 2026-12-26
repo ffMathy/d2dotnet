@@ -916,6 +916,32 @@ public sealed partial class InteractionTests
         Assert.InRange((f.Clock.Time.GetUtcNow() - began).TotalMilliseconds, 0, 200);
     }
 
+    // (Anya, run4144 04:24:52-53, 26 December 2026: the speech's panel still up as the click that ended it was looked at, and the next click shut the menu.)
+    [Fact]
+    public async Task A_speech_on_its_way_out_is_not_clicked_again()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Movement.Mode = 1;
+        f.Scene.Monsters.Add(new Monster { Id = new UnitId(110), Class = MonsterId.Akara, Position = new Point(102, 100) });
+        DateTimeOffset? shut = null;
+        f.Navigation.OnClick = _ =>
+        {
+            if (f.Scene.Panels.Contains("ScrollSpeechPanel"))
+                shut ??= f.Clock.Time.GetUtcNow() + TimeSpan.FromMilliseconds(120);
+            else
+                f.Scene.Panels.UnionWith(["NpcDialogPanel", "ScrollSpeechPanel"]);
+            return true;
+        };
+        f.Clock.OnWait = () =>
+        {
+            if (f.Clock.Time.GetUtcNow() >= shut && f.Scene.Panels.Remove("ScrollSpeechPanel"))
+                f.Scene.Menus = f.Scene.Menus with { NpcInteract = true };
+        };
+        Assert.True(await f.Npcs.OpenDialogAsync(MonsterId.Akara));
+        Assert.Equal(2, f.Navigation.Calls.Count(c => c.StartsWith("click", StringComparison.Ordinal)));
+    }
+
     // (Meshif's after Duriel, "Sail East" in sight and no flag for it: clicked away three times, run3958 22:20:20.)
     [Fact]
     public async Task A_menu_whose_flag_never_comes_is_known_by_its_panel()
