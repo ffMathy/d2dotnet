@@ -168,6 +168,9 @@ public sealed record SurvivalContext
     // When one that blew up as it died last took life off the character (DateTime.MinValue: none did).
     internal DateTime LastBlast { get; init; }
 
+    // One that blows up as it dies stands near enough to reach the character on the way out.
+    internal bool BurstersAbout { get; init; }
+
     /// <summary>Their belt.</summary>
     public Belt Belt { get; init; } = new();
 

@@ -323,6 +323,25 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(blast with { BurstKills = true }).Action);
     }
 
+    // (The game left at 23 %, losing 45 of 971 a second among three Cadavers, 14 undead Stygian Dolls killed on the way back with it:
+    // run4136 02:17:29, 26 December 2026.)
+    [Theory]
+    [InlineData(CharacterClass.Paladin)]
+    [InlineData(CharacterClass.Sorceress)]
+    public void Low_but_losing_little_the_character_goes_home_by_portal_and_not_out_of_the_game(CharacterClass who)
+    {
+        SurvivalContext At(int life, int losing) =>
+            Falling(InNightmare(Context(life: life, belt: BeltOf(Greater), enemies: Pack(3, 4), @class: who)), losing) with { TownPortals = 5 };
+        var low = Policy.Evaluate(At(23, 4));
+        Assert.Equal((SurvivalAction.Retreat, true), (low.Action, low.FleeToTown));
+        // On the way there it is not given up for the game's menu either.
+        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(At(20, 4) with { Retreating = true }).Action);
+        // One beside them that blows up, a loss that would not leave the time, or no scroll: out of the game, as ever.
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(At(23, 4) with { BurstersAbout = true }).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(At(23, 14)).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(At(23, 4) with { TownPortals = 0 }).Action);
+    }
+
     // (Ismail Vilehand dead beside the character, 99 % to 45 %: run4083 11:18:55, 25 December 2026.)
     [Theory]
     [InlineData(MonsterType.SuperUnique, MonsterMod.FireEnchanted, true)]

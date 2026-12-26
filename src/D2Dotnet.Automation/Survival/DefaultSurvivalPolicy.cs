@@ -220,7 +220,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             // Diablo's lost life given back; run3970 01:04:25, 24 December 2026.)
             var there = PortalClose(c) && WayToStandingPortal(c) is { } way && way < quit
                 ? Math.Max(leftWithoutPoison, LifeAfter(v with { Burst = 0 }, way, Math.Max(threat.Loss, v.Burst), best)) : leftWithoutPoison;
-            if (there >= kept && (leftAtQuit > 0 || there > leftWithoutPoison))
+            if (there >= kept && (leftAtQuit > 0 || there > leftWithoutPoison) || HomeInTime(c, v, losing, best))
                 return null;
             return Rejuvenate($"{what}, on the way to town")
                 ?? new SurvivalDecision(SurvivalAction.LeaveGame, $"On the way to town with {what}: the portal would be too late{Rejuvenations(c)}.");
@@ -303,6 +303,8 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             if (poisonDrain > 0 && leftWithoutPoison >= threat.Blow && (PortalClose(c) || c.TownPortals > 0)
                 && LifeAfter(v, WayToTown(c), threat.Loss + poisonDrain, best) >= threat.Blow)
                 return new SurvivalDecision(SurvivalAction.Retreat, $"{what}: to town to be cured, by portal (what was killed stays dead).") { FleeToTown = true };
+            if (HomeInTime(c, v, losing, best))
+                return new SurvivalDecision(SurvivalAction.Retreat, $"{what}, {Healing(v, best)}: to town to heal, by portal (what was killed stays dead).") { FleeToTown = true };
             return new SurvivalDecision(SurvivalAction.LeaveGame, $"{what}, {Healing(v, best)}{Rejuvenations(c)}.");
         }
 
@@ -322,6 +324,20 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
         return null;
     }
+
+    // Low, but losing little: the way to town is taken by what was really lost and the hardest blow of late, not by the blow such a level is
+    // taken to deal, as leaving the game brings back all that was killed.
+    // (In the Durance of Hate the game was left at 22 % losing 31 a second with one monster about, at 20 % losing 31 with two and at 23 % losing
+    // 45 with three, what a blast took over with it; the last 90 s and 14 undead Stygian Dolls into the level, all of them back in the next
+    // game; run4134 01:57:02, run4135 02:09:19 and run4136 02:17:29, 26 December 2026.)
+    // (Not cursed by what multiplies the next blow, nor in a boss's level, where a new portal was too long at 24 % among nine.)
+    private bool HomeInTime(SurvivalContext c, VitalDemand v, double losing, double best) =>
+        !c.BurstersAbout && !c.BurstKills && !c.InHitAndRunLevel && c.TownPortals > 0 && !c.States.Any(DangerousCurses.Contains)
+        && losing <= v.Max * LittleLost
+        && LifeAfter(v with { Burst = 0 }, WayToTown(c), losing, best) >= Math.Max(v.Max * LeftAtHome, v.Hardest);
+
+    // The share of all their life lost a second that counts as little, and the least share left when the portal is through.
+    private const double LittleLost = 0.06, LeftAtHome = 0.12;
 
     // Their life after that long: what the potions at work and the best one in the belt give by then, less what the character loses: what
     // was measured, what monsters are taken to do before they did it, or one more second like the worst of late.
