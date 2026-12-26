@@ -138,6 +138,26 @@ public sealed partial class FightEngineTests
         Assert.Equal(["attack 2"], attack.Attacks);
     }
 
+    // (The High Council round them, and steps toward Toorc Icefist in place of hammers: run4132 01:37:43, 26 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task In_a_crowd_one_on_the_hammers_way_is_enough_to_throw_them_from_there(bool crowd)
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var attack = new KeptAttack();
+        var tactic = new PressingAttacker(f.Monsters, attack, f.Clock) { Profiles = hammers };
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        var target = Foe(1, new Point(x + 5, y + 5));
+        f.World.Monsters.AddRange([target, Foe(2, new Point(x + 2, y - 4)), Foe(3, new Point(x + 4, y + 1))]);
+        if (crowd)
+            f.World.Monsters.Add(Foe(4, new Point(x + 1, y + 4)));
+        Assert.Equal(crowd ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(crowd ? ["attack 2"] : [], attack.Attacks);
+    }
+
     // (Two walks, at them and then round them, and not a hammer thrown at a Diablo of 16 %: run3966 00:25:29, 24 December 2026.)
     [Fact]
     public async Task One_who_stands_just_so_is_not_walked_at_the_target_first_when_it_is_near()

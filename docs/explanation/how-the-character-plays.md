@@ -313,6 +313,7 @@ when the monsters are no danger to the character.
 - **Standing where the hammers pass**: a Blessed Hammer flies the same spiral every time, whatever it is cast at: close by on the west
   side, then north, and wide of what stands east or south. So the character steps to the side of a monster from which the hammers go
   through it, with no wall in their way, and casts there. One that keeps moving is not danced round: after two walks they cast all the same.
+  With three or more about them the character does not step at all while the hammers hit even one of them from there.
   With a wall in the way of every hammer and others about, another monster is fought for two seconds, then this one again.
 - **An aura, up while they fight**: a Paladin's aura (Might, then Holy Fire, then Concentration) stays on the right button and their
   attacks go on the left one, so Zeal burns with Holy Fire and every Blessed Hammer flies with Concentration's damage. On the way, with no

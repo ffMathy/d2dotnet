@@ -15,6 +15,11 @@ public sealed class PressingAttacker : IFightTactic
     // So many on the hammers' way from here are worth more than a step for a shot at one.
     private const int PackOnTheWay = 2;
 
+    // So many as near as the hammers' first turn goes: one of them on the way is enough, as every step among them costs life and no hammer flies.
+    // (Seven of the High Council round them, three hammers' casts in 6.8 s between steps toward Toorc Icefist into their hydras, 400 life a second
+    // lost, driven out with none dead; run4132 01:37:43-49, 26 December 2026.)
+    private const int CrowdAbout = 3;
+
     private readonly MonsterQueries _monsters;
     private readonly IAttackStrategy _attack;
     private readonly TimeProvider _time;
@@ -56,9 +61,9 @@ public sealed class PressingAttacker : IFightTactic
         // toward it. (Ten Venom Lords of the Infector of Souls about them, 5.3 s of steps for a shot at one and not a hammer thrown, 40 % of
         // their life left: run3965 00:02:50-56, 24 December 2026.)
         if (hammers && !HammerPositioning.Passes(player.Position, monster.Position, context.Grid)
-            && _monsters.Enemies(player.Position, HammerPositioning.HitRange)
-                .Where(m => !_monsters.IsImmune(player, m) && HammerPositioning.Passes(player.Position, m.Position, context.Grid))
-                .OrderBy(m => m.Position.DistanceTo(player.Position)).Take(PackOnTheWay).ToList() is { Count: PackOnTheWay } pack)
+            && _monsters.Enemies(player.Position, HammerPositioning.HitRange).Where(m => !_monsters.IsImmune(player, m)).ToList() is { Count: >= PackOnTheWay } about
+            && about.Where(m => HammerPositioning.Passes(player.Position, m.Position, context.Grid)).OrderBy(m => m.Position.DistanceTo(player.Position)).ToList() is { Count: > 0 } pack
+            && (pack.Count >= PackOnTheWay || about.Count >= CrowdAbout))
         {
             await AttackAsync(session, player, pack[0], cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
