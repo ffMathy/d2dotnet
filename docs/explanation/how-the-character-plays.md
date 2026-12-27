@@ -232,6 +232,7 @@ when the monsters are no danger to the character.
   nor with one of the boss's guard that strikes hard beside them, nor when a unique monster that strikes hard (Toorc Icefist) would land its
   blow first. The bosses of the acts are given the cast all the same.
   A blast that is ready and takes more, such as a Blizzard on several of them, goes first; Static Field fills the wait for the next one.
+  While one that raises the dead and heals fast is the target, it is cast only where that one stands in its reach.
 - **Eight keys for the skills**: a build that casts more than the game has keys for leaves out its fillers, the attacks of a single point, and
   keeps the skills that decide a fight with a boss.
 - **A guard in the line to its boss** is walked round for a clear shot only while it stands still; one that is running itself is hit instead.

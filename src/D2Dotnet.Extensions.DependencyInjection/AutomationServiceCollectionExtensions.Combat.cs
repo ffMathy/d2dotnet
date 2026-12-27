@@ -343,7 +343,7 @@ public static partial class AutomationServiceCollectionExtensions
             new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()) { TrapsWork = traps.On, Steps = sp.Get<StepScope>(), NearlyDead = (me, m) => sp.Get<NearlyDead>().Is(me, m) || sp.Get<BlastAboutToLand>().On(me, m), Walked = sp.Get<WalkedGround>(), Casts = sp.Get<TeleportPlanner>(), Teleport = sp.Get<TeleportOptions>(), HopIsDear = p => sp.Get<SkillMana>().IsDearHop(p, SkillId.Teleport) }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new BackToTheWall(monsters, movement, reporter, clock, sp.Log<BackToTheWall>()) { Steps = sp.Get<StepScope>() }, profiles, CombatKind.Melee),
             new ShareOfABossFirst(sp.Get<LifeShare>(), monsters, clock) { Vitals = sp.Get<VitalsHistory>(), Shooters = shooters },
-            new ShareOfLifeCast(sp.Get<LifeShare>(), clock),
+            new ShareOfLifeCast(sp.Get<LifeShare>(), clock) { Monsters = monsters },
             new ArmsLengthAttacker(monsters, attack, clock),
             new ForCombatKinds(new ClearLine(monsters, positioning, attack, walking, reporter, clock, sp.Log<ClearLine>())
             {

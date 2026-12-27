@@ -381,6 +381,22 @@ public sealed partial class FightEngineTests
         Assert.True(await share.CastAsync(f.Roles.Character));
     }
 
+    // (The mages round Baal's mummy, the mummy out of its reach: run4286 00:18:59, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.BaalSubjectMummy, false)]
+    [InlineData(MonsterId.DoomKnight, true)]
+    public async Task With_one_that_raises_the_others_the_target_the_others_get_no_cast_of_it(MonsterId target, bool cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        for (var i = 0u; i < 3; i++)
+            f.World.Monsters.Add(Resisting(i + 1, new Point(108, 100), fire: 100, lifePercent: 100));
+        var far = Foe(9, new Point(118, 100), target);
+        f.World.Monsters.Add(far);
+        var (share, input) = ShareOf(f);
+        await new ShareOfLifeCast(share, f.Clock) { Monsters = f.Monsters }.TryAsync(f.Context(far));
+        Assert.Equal(cast ? 1 : 0, input.RightClicks);
+    }
+
     // (A Hell Witch behind a pillar, eight casts aimed at it that hurt those beside it: run4071 08:05:16, 25 December 2026.)
     [GoldenFact]
     public async Task One_it_takes_nothing_off_is_let_be_though_it_hurts_the_others()
