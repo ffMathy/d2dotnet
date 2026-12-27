@@ -633,6 +633,33 @@ public sealed partial class CombatTests
         Assert.Equal(waited, f.Clock.Fake.GetUtcNow() - began >= TimeSpan.FromSeconds(8));
     }
 
+    // (Eight seconds beside one of the High Council immune to everything, the character's life 66 % to 28 %: run4228 06:39:59-06:40:08, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(100, false)]
+    [InlineData(70, true)]
+    public async Task Standing_by_for_the_mercenary_ends_as_it_costs_life(int lifeThen, bool ended)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.DoomKnight));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        var clearer = new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter)
+        {
+            Clock = f.Clock, Movement = f.Movement, Mercenary = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = false },
+        };
+        void Life(int percent) =>
+            f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, percent), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8)]) };
+        Life(100);
+        f.Clock.OnWait = () =>
+        {
+            if (f.Clock.Waits.Count == 5)
+                Life(lifeThen);
+        };
+        var began = f.Clock.Fake.GetUtcNow();
+        await clearer.FightNearbyAsync(20);
+        Assert.Equal(ended, f.Clock.Fake.GetUtcNow() - began < TimeSpan.FromSeconds(4));
+        Assert.True(f.Blacklist.GivenUp(new UnitId(1)));
+    }
+
     // (Two Doom Knights side by side, and the mercenary fell to them with four potions in the bag: run4040 23:34:27, 24 December 2026.)
     [Fact]
     public void Two_side_by_side_are_gone_up_to_and_more_or_a_champion_are_not()

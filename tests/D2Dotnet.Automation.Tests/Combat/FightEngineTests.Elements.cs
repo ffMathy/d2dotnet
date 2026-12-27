@@ -499,6 +499,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(dodged ? 2 : 1, f.Movement.Moves.Count);
     }
 
+    // (Six hops in eight seconds from one of the High Council at 43 %, not a cast between: run4228 06:27:22, 27 December 2026.)
+    [GoldenFact]
+    public void A_blast_yet_to_be_cast_is_no_reason_to_step_out_of_a_death_nova_and_one_on_its_way_is()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var cold = Resisting(1, new Point(105, 100), fire: 0, lifePercent: 40, type: MonsterType.Unique) with { Class = MonsterId.CouncilMember, Mods = [(int)MonsterMod.ColdEnchanted] };
+        f.Roles.Character = With(f, (SkillId.Blizzard, 25), (SkillId.IceBlast, 1));
+        var damage = new SkillOnTarget(f.Data, f.Monsters, () => Difficulty.Normal);
+        var nearly = new NearlyDead(damage, f.Mana, CharacterProfileProvider.Default, f.Clock);
+        var blizzard = damage.DamageTo(f.Roles.Character, SkillId.Blizzard, cold);
+        var left = damage.LifeLeft(f.Roles.Character, cold)!.Value;
+        Assert.InRange(left, 1, 1.5 * blizzard);
+        Assert.False(nearly.ByTheNextCast(f.Roles.Character, cold, 0));
+        Assert.True(nearly.ByTheNextCast(f.Roles.Character, cold, blizzard));
+    }
+
     // (Ten seconds of running from one Fallen of Baal's first wave: run4092 13:15:28-13:15:49, 25 December 2026.)
     [GoldenTheory]
     [InlineData(20, true)]

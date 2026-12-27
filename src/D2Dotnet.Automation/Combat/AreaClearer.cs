@@ -98,6 +98,8 @@ public sealed class AreaClearer : INearbyFight
     // loses life for this long, or at all after the longest.)
     // (True when one the character can hurt came meanwhile: that is fought, not waited beside.)
     private const int RaiserBeside = 5;
+    // So many steps nearer than as the wait began, one that was about has come to them; and so much of their life lost (percent) ends the wait.
+    private const int ComeNearer = 5, WaitCosts = 15;
     // So many seconds ahead one that blows up is seen to: a shot at it and the hop away from it.
     private const double BlastAhead = 1.5;
     private static readonly TimeSpan MercenaryStalls = TimeSpan.FromSeconds(8);
@@ -128,7 +130,9 @@ public sealed class AreaClearer : INearbyFight
         // (Those about already were not to be fought: the search before this found no fight among them.)
         List<Monster> Hurt() => _monsters.Enemies(_player.Player().Position, range).Where(m => !_monsters.IsImmune(_player.Player(), m) && !skipped.Contains(m.Id) && !_blacklist.GivenUp(m.Id)
             && !_blacklist.Hopeless(_player.Player(), m) && worth?.Invoke(m) != false && ThreatTracker.InReach(_grid.GridHere(), _player.Player().Position, m.Position, RangedPositioning.MissileHalfWidth)).ToList();
-        var about = Hurt().Select(m => m.Id).ToHashSet();
+        // (By how far off each stood: one that has come nearer since is another matter, and one the character is struck beside too.)
+        var about = Hurt().ToDictionary(m => m.Id, m => _player.Player().Position.DistanceTo(m.Position));
+        var livesAtFirst = _player.Player().LifePercent;
         var started = clock.Time.GetUtcNow();
         var progress = started;
         var life = left.ToDictionary(m => m.Id, m => m.LifePercent);
@@ -140,11 +144,22 @@ public sealed class AreaClearer : INearbyFight
             await Steps.MarkAsync("keeping clear while their mercenary kills the monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
             // (One that blows up beside them too, though it was there before: the fight keeps out of its blast, this wait does not. A Soul Killer died 4 off in the
             // character's own Blizzard, 573 of 761 life; run4071 07:49:38, 25 December 2026.)
-            if (Hurt().FirstOrDefault(m => !about.Contains(m.Id)
+            // (And one that was behind a wall as the wait began and has walked up: five of Hell's High Council beside one immune to everything, 66 % to 28 % of the
+            // character's life in 8 s without a cast; run4228 06:39:59-06:40:08, 27 December 2026.)
+            if (Hurt().FirstOrDefault(m => !about.TryGetValue(m.Id, out var off) || _player.Player().Position.DistanceTo(m.Position) <= off - ComeNearer
                     || OutOfThePack.BlowsUpOnCharacter(_monsters, m, m.Position.DistanceTo(_player.Player().Position), BlastAhead)) is { } came)
             {
                 CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"{came.Class} came, which their skills hurt: fighting it; {left.Count} immune to them left to their mercenary meanwhile.");
                 return true;
+            }
+
+            // (Nor stood out while it costs the character's life: what strikes them there is not the mercenary's to end.)
+            if (livesAtFirst - _player.Player().LifePercent >= WaitCosts)
+            {
+                foreach (var one in left)
+                    _blacklist.GiveUp(one.Id, MercenaryLongest);
+                CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Standing by for their mercenary cost them life, {livesAtFirst}% to {_player.Player().LifePercent}%: {left.Count} immune to their skills left alone for now.");
+                return Hurt().Count > 0;
             }
 
             // The belt out of healing potions with more in the bag: filled now, for the mercenary to be given them. (12 s of standing by with four in the

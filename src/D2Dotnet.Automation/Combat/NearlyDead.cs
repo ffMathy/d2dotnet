@@ -75,9 +75,15 @@ public sealed class NearlyDead
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
-        var most = _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0)
-            .Select(s => _damage.DamageTo(player, s, target)).DefaultIfEmpty(0).Max();
-        return most > 0 && _damage.LifeLeft(player, target) is > 0 and var left ? left <= AtTheMost * (coming + most) : null;
+        var played = _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0)
+            .Select(s => (Skill: s, Takes: _damage.DamageTo(player, s, target))).Where(s => s.Takes > 0).ToList();
+        if (played.Count == 0 || _damage.LifeLeft(player, target) is not (> 0 and var left))
+            return null;
+        // (Not a skill that cools down: what falls from the sky or bursts on the way strikes well after its cast, and counts among what is coming by then, with
+        // the time to step out. Six hops in eight seconds from one of Hell's High Council at 43 %, not a cast between, for the whole Blizzard the next cast
+        // could have been; run4228 06:27:22-06:27:30, 27 December 2026.)
+        var next = played.Where(s => _damage.CooldownOf(s.Skill) == TimeSpan.Zero).Select(s => s.Takes).DefaultIfEmpty(0).Max();
+        return left <= AtTheMost * (coming + next);
     }
 
     // What a cast and the shots on their way take at the most, by their middle: a Fire Ball strays a fifth either way, and the life read is a percent.
