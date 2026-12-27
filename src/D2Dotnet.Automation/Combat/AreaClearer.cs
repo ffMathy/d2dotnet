@@ -89,6 +89,21 @@ public sealed class AreaClearer : INearbyFight
     // with them, and the character stood among them 18 s with no input, 85% to 37% life, until the character left the game.)
     public D2Dotnet.Automation.Movement.IMovement? Movement { get; init; }
 
+    /// <summary>The character's life as it was read of late (null: one given up on is never fought again for striking them).</summary>
+    public D2Dotnet.Automation.Survival.VitalsHistory? Vitals { get; init; }
+
+    // The nearest of those given up on that the character can hurt and has a line to, while they lose life.
+    private Monster? StruckBy(MainPlayer player, D2Dotnet.Maps.MapGrid grid, IEnumerable<Monster> about) =>
+        Vitals is { } vitals && Clock is { } clock && player.LifePercent is { } life
+        && vitals.HighestWithin(clock.Time.GetUtcNow().UtcDateTime, StruckWithin, life) - life >= Struck
+            ? about.Where(m => player.Position.DistanceTo(m.Position) <= RangedPositioning.CastRange && !_monsters.IsImmune(player, m) && grid.IsLineClear(player.Position, m.Position))
+                .OrderBy(m => player.Position.DistanceTo(m.Position)).FirstOrDefault(m => _blacklist.TakeUpForStriking(m.Id))
+            : null;
+
+    // The life, in percent, that is lost within a time to say that the character is being struck.
+    private const int Struck = 8;
+    private static readonly TimeSpan StruckWithin = TimeSpan.FromSeconds(4);
+
     /// <summary>The clock the character waits on while their mercenary kills what the character cannot hurt (null: the character does not wait for them).</summary>
     public IGameClock? Clock { get; init; }
 
@@ -425,6 +440,15 @@ public sealed class AreaClearer : INearbyFight
                 skipped.Add(far.Id);
                 enemies.RemoveAll(m => m.Id == far.Id);
                 target = enemies.Any(m => worthIt.Contains(m.Id)) ? _selector.Next(player, grid, enemies) : null;
+            }
+
+            // (One given up on that strikes the character, and nobody else to fight: fought again, not stood beside. A Dark Lord, given up on for a minute, took the
+            // character from 76 % to 47 % in 17 s, no cast at it, and drove them home; run4283 23:22:47-23:23:04, 27 December 2026.)
+            if (target is null && StruckBy(player, grid, read.Where(m => !skipped.Contains(m.Id) && worth(m))) is { } striking)
+            {
+                CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
+                    $"{striking.Class} {striking.Id.Value} was given up on, but takes life off the character and there is nobody else to fight: fought again.");
+                target = striking;
             }
 
             Lap("the target chosen");

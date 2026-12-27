@@ -178,6 +178,8 @@ D2Dotnet.Automation.Combat.TakeCover.Blacklist.get -> D2Dotnet.Automation.World.
 D2Dotnet.Automation.Combat.TakeCover.Blacklist.init -> void
 D2Dotnet.Automation.Combat.TakeCover.Selector.get -> D2Dotnet.Automation.Combat.SummonersFirstSelector?
 D2Dotnet.Automation.Combat.TakeCover.Selector.init -> void
+D2Dotnet.Automation.Combat.AreaClearer.Vitals.get -> D2Dotnet.Automation.Survival.VitalsHistory?
+D2Dotnet.Automation.Combat.AreaClearer.Vitals.init -> void
 D2Dotnet.Automation.Combat.TakeCover.Order.get -> int
 D2Dotnet.Automation.Combat.TakeCover.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
 D2Dotnet.Automation.Combat.TakeCover.Steps.init -> void

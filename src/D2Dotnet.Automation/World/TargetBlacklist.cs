@@ -44,6 +44,7 @@ public sealed class TargetBlacklist
     {
         _givenUp.Clear();
         _noShot.Clear();
+        _struck.Clear();
         _unhurtGiveUps.Clear();
         _killed.Clear();
         _superUniquesKilled.Clear();
@@ -103,6 +104,20 @@ public sealed class TargetBlacklist
         _givenUp.Remove(id);
         _noShot.Remove(id);
         GoneAfter?.Invoke(id);
+    }
+
+    // How often each was taken up again for striking the character, and the most it is: one that nothing kills does not hold the character for good.
+    private readonly Dictionary<UnitId, int> _struck = [];
+    private const int MostStruck = 3;
+
+    /// <summary>Takes up again one given up on that strikes the character with nothing else to fight; false when it is not given up on, or was taken up so three times already.</summary>
+    internal bool TakeUpForStriking(UnitId id)
+    {
+        if (!_givenUp.TryGetValue(id, out var until) || Now() >= until || _struck.GetValueOrDefault(id) >= MostStruck)
+            return false;
+        _struck[id] = _struck.GetValueOrDefault(id) + 1;
+        TakeUpAgain(id);
+        return !GivenUp(id);
     }
 
     /// <summary>Tells who keeps those that ran off that one is gone after again (null: nobody does).</summary>

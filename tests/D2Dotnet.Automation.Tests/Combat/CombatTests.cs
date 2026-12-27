@@ -752,6 +752,31 @@ public sealed partial class CombatTests
         Assert.Equal(fought, fights);
     }
 
+    // (Beside a Dark Lord given up on, 76 % to 47 % and no cast: run4283 23:22:47-23:23:04, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(76, 1)]
+    [InlineData(47, 0)]
+    public async Task One_given_up_on_that_takes_life_off_the_character_is_fought_again(int before, int fought)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, 47 * 256), new Stat(StatId.MaxLife, 100 * 256)]) };
+        f.World.Monsters.Add(Foe(1, new Point(108, 100), MonsterId.DoomKnight));
+        f.Blacklist.GiveUp(new UnitId(1), TimeSpan.FromMinutes(1));
+        var vitals = new D2Dotnet.Automation.Survival.VitalsHistory();
+        vitals.Add(f.Clock.Fake.GetUtcNow().UtcDateTime - TimeSpan.FromSeconds(2), before);
+        var fights = 0;
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is not FightMonster)
+                return null;
+            fights++;
+            f.World.Monsters.Clear();
+            return true;
+        });
+        await new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, bus, f.Reporter) { Vitals = vitals, Clock = f.Clock }.FightNearbyAsync(20);
+        Assert.Equal(fought, fights);
+    }
+
     // (A reading runs a whole beat, 7 to 13 ms: with one for each monster a pack of 35 took 0.3 to 0.4 s to choose from; run4245 10:44-10:52, 27 December 2026.)
     [GoldenFact]
     public async Task The_character_is_read_no_oftener_for_a_big_pack_than_for_a_small_one()
