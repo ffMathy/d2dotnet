@@ -54,6 +54,22 @@ public sealed class SummonersFirstSelector : ITargetSelector
     /// <summary>Whether one is beyond what the character can kill in good time (<see cref="IThreatAssessment.IsBeyond"/>): after all the others (null: none is).</summary>
     public Func<MainPlayer, Monster, bool>? Beyond { get; init; }
 
+    /// <summary>How long the character needs to kill one, in seconds (<see cref="ThreatAssessment.SecondsToKill"/>); null: not told.</summary>
+    public Func<MainPlayer, Monster, double>? SecondsToKill { get; init; }
+
+    // From how many times as long on a boss is not left for another.
+    private const double MuchLonger = 2;
+
+    /// <summary>
+    /// Whether <paramref name="other"/>, a boss like <paramref name="target"/>, takes the character so much longer to kill that the target is not left for it, though it is
+    /// the nearer one or alone in reach.
+    /// </summary>
+    // (Three bosses at once, the hardest one always the nearest: of 70 s with the Ancients in Hell most went to Korlic, 78 s to kill, some twenty attacks for 2 % of their
+    // life, "that one first" each time Talic, 16 s, or Madawc, 21 s, stood a few steps out of range; run4264 15:59:59-16:01:09, 27 December 2026.)
+    internal bool TakesMuchLonger(MainPlayer player, Monster target, Monster other) =>
+        SecondsToKill is { } seconds && target.Type == MonsterType.SuperUnique && other.Type == MonsterType.SuperUnique
+        && seconds(player, target) is > 0 and < double.PositiveInfinity and var one && seconds(player, other) >= one * MuchLonger;
+
     // One this near is fought, whatever falls on it.
     internal const int CloseBy = 6;
 

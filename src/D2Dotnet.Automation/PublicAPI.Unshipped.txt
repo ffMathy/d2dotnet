@@ -1058,6 +1058,8 @@ D2Dotnet.Automation.World.IThreatAssessment.IsBeyond(D2Dotnet.Game.MainPlayer! c
 D2Dotnet.Automation.Combat.ThreatAssessment.IsBeyond(D2Dotnet.Game.MainPlayer! character, D2Dotnet.Game.Monster! monster) -> bool
 D2Dotnet.Automation.Combat.SummonersFirstSelector.Beyond.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Combat.SummonersFirstSelector.Beyond.init -> void
+D2Dotnet.Automation.Combat.SummonersFirstSelector.SecondsToKill.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, double>?
+D2Dotnet.Automation.Combat.SummonersFirstSelector.SecondsToKill.init -> void
 D2Dotnet.Automation.Combat.PlainBossTactic.HardlyHurt.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Combat.PlainBossTactic.HardlyHurt.init -> void
 D2Dotnet.Automation.Combat.PortalFirstBossTactic.HardlyHurt.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?

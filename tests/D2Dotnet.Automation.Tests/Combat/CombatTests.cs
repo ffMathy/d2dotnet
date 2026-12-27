@@ -504,6 +504,34 @@ public sealed partial class CombatTests
         Assert.Null(AnotherTarget.Instead(f.Monsters, null, f.Player, zombie, Open(), 6));
     }
 
+    // (Korlic, 78 s to kill and always the nearest, took most of the fight from Talic, 16 s; run4264 15:59:59, 27 December 2026.)
+    [Theory]
+    [InlineData(MonsterType.SuperUnique, 78, true)] // much longer: the target is kept
+    [InlineData(MonsterType.SuperUnique, 21, false)] // about as long: the one in reach
+    [InlineData(MonsterType.Normal, 78, false)] // no boss: whatever is in reach
+    public void A_boss_is_not_left_for_a_nearer_one_that_takes_much_longer_to_kill(MonsterType nearType, double nearTakes, bool kept)
+    {
+        var f = new Fixture();
+        var target = Foe(1, new Point(125, 100), type: MonsterType.SuperUnique);
+        var near = Foe(2, new Point(110, 100), type: nearType);
+        var selector = new SummonersFirstSelector(f.Monsters) { SecondsToKill = (_, m) => m.Id == near.Id ? nearTakes : 16 };
+        Assert.Equal(kept, selector.TakesMuchLonger(f.Player, target, near));
+    }
+
+    [GoldenFact]
+    public void A_boss_out_of_reach_is_not_left_for_a_nearer_one_that_takes_much_longer_to_kill()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var target = Foe(1, new Point(125, 100), type: MonsterType.SuperUnique);
+        var near = Foe(2, new Point(110, 100), type: MonsterType.SuperUnique);
+        f.World.Monsters.AddRange([target, near]);
+        var takes = 78.0;
+        var selector = new SummonersFirstSelector(f.Monsters) { SecondsToKill = (_, m) => m.Id == near.Id ? takes : 16 };
+        Assert.Null(AnotherTarget.Instead(f.Monsters, null, f.Player, target, Open(), 20, selector: selector));
+        takes = 21;
+        Assert.Equal(near.Id, AnotherTarget.Instead(f.Monsters, null, f.Player, target, Open(), 20, selector: selector)?.Id);
+    }
+
     [GoldenFact]
     public void A_summoner_behind_a_wall_waits_for_those_the_character_can_shoot()
     {
