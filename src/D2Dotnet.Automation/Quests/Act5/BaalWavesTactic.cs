@@ -74,6 +74,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // With so many in the throne room that none of the character's skills hurts, the waves are not begun: the room's three kinds of ten are drawn
     // anew with a game. (Seven Hell Witches, immune to cold: 1 killed by the mercenary in 24 s, two of five tries ended by them and the second wave
     // on top of each other, one death; run4071 07:47:17-07:51:52, 25 December 2026. In the game after, Dark Lords stood where Blood Lords had.)
+    // (And those whose blast as they die takes half the character's life: Undead Soul Killers, two dozen in the room, six rejuvenations drunk in ten seconds and
+    // none of them killed; run4282 22:54:26-22:54:44, 27 December 2026. And those that heal back half of what the character takes off them: SkillOnTarget.HealsItBack.)
     private const int MostImmune = 3;
 
     // After so many games in a row whose room was no better, it is fought as it is.
@@ -190,12 +192,14 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         static bool Between(Point from, Point to, Point m) =>
             m.DistanceTo(from) + m.DistanceTo(to) <= from.DistanceTo(to) + 10;
         bool InTheRoom(Monster m) => m.Class != MonsterId.BaalThrone && (throne is not { } room || m.Position.DistanceTo(room) <= ThroneRoom);
-        List<Monster> Immune() => bot.Player() is var me ? [.. _services.Enemies(me.Position, 80).Where(m => InTheRoom(m) && _services.Acts.Monsters.IsImmune(me, m))] : [];
-        bool OtherMonstersWanted() => !wavesBegun && WantsOtherMonsters(Immune().Count, _newRooms);
+        List<Monster> Unwanted() => bot.Player() is var me ? [.. _services.Enemies(me.Position, 80).Where(m => InTheRoom(m)
+            && (_services.Acts.Monsters.IsImmune(me, m) || _services.Acts.Monsters.BlastTakesHalf(me, m) || _services.Acts.HealsItBack?.Invoke(me, m) == true))] : [];
+        bool OtherMonstersWanted() => !wavesBegun && WantsOtherMonsters(Unwanted().Count, _newRooms);
         void AskForOtherMonsters()
         {
             _newRooms++;
-            throw new TooDangerousException($"{Immune().Count} monsters in Baal's throne room that no skill of the character's hurts ({string.Join(", ", Immune().Select(m => bot.NameOf(m.Class)).Distinct())}): "
+            var unwanted = Unwanted();
+            throw new TooDangerousException($"{unwanted.Count} monsters in Baal's throne room that no skill of the character's hurts for good, or whose blast takes half their life ({string.Join(", ", unwanted.Select(m => bot.NameOf(m.Class)).Distinct())}): "
                 + "a new game, for other monsters there.");
         }
 
@@ -352,7 +356,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             }
             // Only such as nothing of theirs hurts, the mercenary dead or given up on them: the waves do not come while they live. (13 s of standing by a Hell
             // Witch, 91 % to 46 % life; run4071 08:06:20-08:06:33 and 08:06:43-08:06:51, 25 December 2026.)
-            else if (Now() - lastFight > TimeSpan.FromSeconds(8) && !wavesBegun && _newRooms < MostNewRooms && Immune().Count > 0)
+            else if (Now() - lastFight > TimeSpan.FromSeconds(8) && !wavesBegun && _newRooms < MostNewRooms && Unwanted().Count > 0)
             {
                 AskForOtherMonsters();
             }

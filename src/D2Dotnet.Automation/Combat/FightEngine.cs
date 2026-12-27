@@ -165,6 +165,9 @@ public sealed class FightEngine : IMonsterFight
     // 00:11:49 to 00:18:31.)
     private static readonly TimeSpan MostMoreToFinish = TimeSpan.FromSeconds(4);
 
+    // How long at a time one that heals fast is fought on, WornDown each time.
+    private static readonly TimeSpan WornDownWithin = TimeSpan.FromSeconds(6);
+
     // (With the fight it is an aside of, when it is one; its outcome.)
     private async Task<string> FightCoreAsync(UnitId id, int seconds, CancellationToken cancellationToken, FightSession? asideOf = null)
     {
@@ -308,6 +311,15 @@ public sealed class FightEngine : IMonsterFight
                         && needs <= Math.Max(MostMoreToFinish.TotalSeconds, (Now() - from).TotalSeconds / 2))
                     {
                         (extended, session.Deadline) = (true, Now().AddSeconds(Math.Max(1, needs * 1.5)));
+                        continue;
+                    }
+
+                    // (One that heals fast and is well on its way down is fought on, not left for another meanwhile: a Dark Lord down from 100 % to 39 % in 19 s
+                    // stood at 100 % again a minute later, and so did the three beside it, by turns; run4282 23:02:06-23:03:39, 27 December 2026.)
+                    if (fromLife is { } before && _reader.ReadMonsters().FirstOrDefault(m => m.Id == session.Id) is { LifePercent: { } remains } wounded
+                        && before - remains >= WornDown && _monsters.HealsFast(wounded) && !session.GoesNowhere(remains, Now()))
+                    {
+                        (fromLife, from, extended, session.Deadline) = (remains, Now(), false, Now() + WornDownWithin);
                         continue;
                     }
 

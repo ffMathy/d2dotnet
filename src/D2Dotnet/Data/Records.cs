@@ -132,6 +132,12 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     /// </summary>
     public bool Poisons { get; init; }
 
+    /// <summary>
+    /// The share of its whole life it heals a second: monstats.txt's <c>DamageRegen</c>, in 4096ths a frame, 25 frames a second (a Dark Lord's 5: 3 %;
+    /// most monsters' 2: 1.2 %).
+    /// </summary>
+    public double HealsPerSecond { get; init; }
+
     /// <summary>True when one of its skills or its shots does cold damage (a Zakarum priest's Blizzard, a Bone Mage's bolt, Mephisto's): not a mere cold blow.</summary>
     public bool CastsCold { get; init; }
 

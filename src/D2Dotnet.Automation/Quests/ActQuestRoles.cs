@@ -188,6 +188,9 @@ public sealed class ActQuestRoles
     /// <summary>Their area skill laid ahead where monsters will come out; null without one.</summary>
     public D2Dotnet.Automation.Combat.AreaPrecast? Precast { get; init; }
 
+    /// <summary>Whether a monster heals back so much of what the character takes off it that it hardly dies (null: never asked).</summary>
+    public Func<MainPlayer, Monster, bool>? HealsItBack { get; init; }
+
     /// <summary>Their belt refilled from their bag while the character stands and waits (where no walk refills it); null without one.</summary>
     public D2Dotnet.Automation.Survival.IBeltRefill? Belt { get; init; }
 

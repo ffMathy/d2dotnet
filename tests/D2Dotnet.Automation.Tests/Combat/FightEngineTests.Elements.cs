@@ -722,6 +722,35 @@ public sealed partial class FightEngineTests
             await new ShareOfABossFirst(share, f.Monsters, f.Clock) { Shooters = shooters }.TryAsync(f.Context(boss)));
     }
 
+    // (Two dozen Undead Soul Killers in Baal's throne room in Hell: run4282 22:54:26, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.UndeadSoulKiller2, true)]
+    [InlineData(MonsterId.BaalColdMage, false)]
+    public void The_blast_of_one_that_blows_up_is_weighed_against_the_character_s_life(MonsterId kind, bool half)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.KnownAct = new() { Levels = f.Roles.KnownAct!.Levels, Difficulty = Difficulty.Hell };
+        f.Roles.Character = f.Roles.Character with { Area = AreaId.ThroneOfDestruction, Stats = new StatList([new Stat(StatId.MaxLife, 1025)]) };
+        Assert.Equal(half, f.Monsters.BlastTakesHalf(f.Roles.Character, Foe(1, new Point(105, 100), kind)));
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.MaxLife, 100_000)]) };
+        Assert.False(f.Monsters.BlastTakesHalf(f.Roles.Character, Foe(1, new Point(105, 100), kind)));
+    }
+
+    // (Four Dark Lords in Baal's throne room in Hell, none dead in five minutes: run4282 22:58:55-23:03:44, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.DarkLord2, 6, true)]
+    [InlineData(MonsterId.DarkLord2, 60, false)]
+    [InlineData(MonsterId.BaalColdMage, 20, false)]
+    public void One_that_heals_back_half_of_what_the_best_attack_takes_is_told(MonsterId kind, int fireBall, bool heals)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.KnownAct = new() { Levels = f.Roles.KnownAct!.Levels, Difficulty = Difficulty.Hell };
+        f.Roles.Character = With(f, (SkillId.FireBall, fireBall)) with { Area = AreaId.ThroneOfDestruction };
+        var on = new SkillOnTarget(f.Data, f.Monsters, () => Difficulty.Hell);
+        Assert.Equal(heals, on.HealsItBack(f.Roles.Character, Foe(1, new Point(105, 100), kind), [SkillId.FireBall, SkillId.Meteor]));
+        Assert.Equal(kind == MonsterId.DarkLord2, f.Monsters.HealsFast(Foe(1, new Point(105, 100), kind)));
+    }
+
     [Fact]
     public void A_kind_that_has_landed_a_hard_blow_strikes_hard_from_then_on()
     {

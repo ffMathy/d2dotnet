@@ -140,6 +140,30 @@ public sealed class MonsterQueries
         }
     }
 
+    /// <summary>
+    /// Whether <paramref name="monster"/> takes half the life of <paramref name="player"/> or more from whoever stands beside it as it dies, before their armour, by the
+    /// game's tables for its kind, the level and the difficulty; false for one that does not blow up, and for a kind the tables lack.
+    /// </summary>
+    internal bool BlastTakesHalf(MainPlayer player, Monster monster)
+    {
+        if (_noTables || !ExplodesOnDeath(monster) || (player.GetStat(StatId.MaxLife) ?? 0) is not (> 0 and var life))
+            return false;
+        try
+        {
+            var difficulty = _acts.KnownAct?.Difficulty ?? Difficulty.Normal;
+            var level = _data.Levels.Find(player.Area)?.MonsterLevelIn(difficulty) ?? 0;
+            return _strength.Of(monster.Class, difficulty, level, monster.Type) is { } might && might.Life * MonsterStrength.BlastOfLife >= life / 2.0;
+        }
+        catch (FileNotFoundException)
+        {
+            _noTables = true;
+            return false;
+        }
+    }
+
+    /// <summary>Whether <paramref name="monster"/> heals faster than most: at 1.8 % of its whole life a second or more (the vampires' 1.8 and 3 %, most others' 1.2 %).</summary>
+    internal bool HealsFast(Monster monster) => _data.Monsters.Find(monster.Class)?.HealsPerSecond >= 0.018;
+
     // A character's own run, in subtiles a second: 11 steps back in some 0.9 s unhindered (run3853). The tables' 9 is the same for every class.
     private const double RunPace = 12;
 

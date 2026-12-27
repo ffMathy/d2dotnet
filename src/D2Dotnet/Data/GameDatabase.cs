@@ -465,6 +465,7 @@ public sealed partial class GameDatabase
         // Succubus witch's Amplify Damage and Weaken.)
         var cursing = CursingSkills();
         var chilling = ColdSkills();
+        var regenerates = t.GetColumnIndex("DamageRegen");
         // (What a monster's blows fire: a Bone Mage's bolt, a frost archer's arrow, no skill but the blow itself with the element of El1Type. Baal's second
         // wave in Hell is eleven of them, taken for no cold casters: run4281 22:36:16, 27 December 2026.)
         var fires = new[] { "MissA1", "MissA2", "MissS1", "MissSQ" }.Select(n => t.GetColumnIndex(n)).Where(c => c >= 0).ToArray();
@@ -486,6 +487,7 @@ public sealed partial class GameDatabase
                 IsSummoner = spawned.Length > 0 || skills.Any(c => SummoningSkills.Contains(t.GetString(r, c))),
                 IsBoss = boss >= 0 && t.GetInt32(r, boss) != 0,
                 ExplodesOnDeath = t.GetInt32(r, explodes) != 0,
+                HealsPerSecond = regenerates < 0 ? 0 : t.GetInt32(r, regenerates) * 25 / 4096.0,
                 Killable = killable < 0 || t.GetInt32(r, killable) != 0,
                 DrainsMana = elements.Any(c => t.GetString(r, c) == "mana"),
                 Curses = skills.Any(c => cursing.Contains(t.GetString(r, c))),
