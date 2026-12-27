@@ -300,13 +300,22 @@ public sealed class MissileHazards
                 ? new MissileHazard(name, MissileHazardKind.Sweeping, element, FlameReach, damage) : null;
 
         // What is about to come down where it lies: it bursts there at its end, or makes others that hurt.
-        var falls = table.GetInt32(row, "pSrvHitFunc") is 1 or 13 or 14 or 56;
+        // (2, 38 and 40: the siege's catapults, whose balls burst into a cloud, into charged bolts and into spikes. Three spikes of one took 58 % of a Sorceress's
+        // life in Hell within a second, the ball seen lying there for the second before; run4247 11:28:53, 27 December 2026.)
+        var falls = table.GetInt32(row, "pSrvHitFunc") is 1 or 2 or 13 or 14 or 38 or 40 or 56;
         var made = Named(table, row, ServerColumns).Where(tables.MissileRows.ContainsKey).Select(m => DamageOf(tables, tables.MissileRows[m])).FirstOrDefault(d => d.Damage.IsAny);
+        // (The spikes' own damage is the monster's, in none of missiles.txt's columns: what they leave on the ground stands for it, and no resistance helps.)
+        if (falls && !damage.IsAny && made.Damage is null && Later(tables, name) is { } later)
+            return new MissileHazard(name, MissileHazardKind.Falling, null, MostReach, later);
         if (falls && (damage.IsAny || made.Damage is not null) || !collides && made.Damage is not null)
             return new MissileHazard(name, MissileHazardKind.Falling, element ?? made.Element, BurstReach(tables, name, row), damage.IsAny ? damage : made.Damage!);
         return collides && damage.IsAny
             ? new MissileHazard(name, MissileHazardKind.Lingering, element, FlameReach + (table.GetInt32(row, "Size") >= 3 ? 1 : 0), damage) : null;
     }
+
+    // The damage of what the missiles it bursts into make in their turn; null: none.
+    private static MissileDamage? Later(Tables tables, string name) =>
+        Tree(tables, [name]).Where(m => tables.MissileRows.ContainsKey(m)).Select(m => DamageOf(tables, tables.MissileRows[m]).Damage).FirstOrDefault(d => d.IsAny);
 
     // The frames of a Range that may be a formula ("90 +  (lvl *  25)": 90); one that starts with none lasts.
     private static int Frames(string range)
@@ -326,6 +335,9 @@ public sealed class MissileHazards
                 radius = Math.Max(radius, tables.Skills.GetInt32(skill, "Param1"));
         }
 
+        // (Into missiles that fly off, all round: past the farthest a few of them would still hit together.)
+        if (Named(tables.Missiles, row, ServerColumns).Any(m => tables.MissileRows.TryGetValue(m, out var made) && tables.Missiles.GetInt32(made, "Vel") > 0))
+            return MostReach;
         return Math.Clamp(radius + 1, FlameReach, MostReach);
     }
 

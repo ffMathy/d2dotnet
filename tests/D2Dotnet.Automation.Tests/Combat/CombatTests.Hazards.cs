@@ -25,6 +25,11 @@ public sealed partial class CombatTests
     [InlineData("monblizcenter")]
     [InlineData("corpsepoisoncloud")]
     [InlineData("primepoisoncloud")]
+    [InlineData("catapult spike ball")] // the siege's catapults: about to burst into spikes, into bolts, into a cloud, into fire
+    [InlineData("catapultchargedball")]
+    [InlineData("catapult plague ball")]
+    [InlineData("catapult meteor ball")]
+    [InlineData("catapult cold ball")]
     public async Task Out_of_what_monsters_leave_on_the_ground_whatever_the_class(string missile)
     {
         foreach (var characterClass in new[] { CharacterClass.Sorceress, CharacterClass.Barbarian, CharacterClass.Paladin })
