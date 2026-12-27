@@ -68,6 +68,7 @@ public static partial class AutomationServiceCollectionExtensions
                         SizeOf = item => sp.Get<GameDatabase>().Items.Find(item) is { InventoryWidth: > 0 and var width, InventoryHeight: > 0 and var height } ? (width, height) : null,
                         CannotKillIn = area => sp.Get<GameReader>().ReadMainPlayer() is { } character ? sp.Get<IThreatAssessment>().CannotKillIn(character, area) : [],
                         CannotKillBoss = (area, name) => sp.Get<GameReader>().ReadMainPlayer() is { } character && sp.Get<IThreatAssessment>().CannotKillBoss(character, area, name),
+                        SecondsToKill = sp.Get<IThreatAssessment>() is ThreatAssessment threat ? threat.SecondsToKill : null,
                         LeadOff = sp.Get<LeadOff>(), Engagement = sp.Get<Engagement>(), Owed = sp.Get<OwedLoot>(), Bus = sp.Get<IMessageBus>(), Precast = sp.Get<AreaPrecast>(), Belt = sp.Get<IBeltRefill>(), Held = sp.Get<HeldGround>(), CorpsesReady = sp.Get<CorpseExplosionFollowUp>().Ready, Reporter = sp.GetService<IActivityReporter>(),
                         Folder = sp.Get<DataFolder>(), Store = sp.Get<IPersistentStore>(),
                     },

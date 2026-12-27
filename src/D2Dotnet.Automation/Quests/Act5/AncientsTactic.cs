@@ -182,6 +182,11 @@ public sealed class AncientsTactic : IBossTactic
     // out after 13 s; run4256 13:40:58-13:41:26, 27 December 2026. About one roll in five has nothing refused in Hell.)
     internal const int RollsForImmune = 30, RollsForHard = 20;
 
+    // From how many times its plain length on the kill of one is too long.
+    // (Korlic and Talic Lightning Enchanted, so that Static Field took nothing from either, which otherwise halves both in 2 s, and Madawc Cold Enchanted: Korlic at 94 %
+    // after 47 s, and dead there; run4257 13:54:54-13:55:41, 27 December 2026.)
+    private const double SlowerAtMost = 1.5;
+
     // Why the three as they woke are not fought: one the character cannot hurt though other modifiers would let them, or, in Hell, where each has two
     // modifiers, one that is Extra Strong or Cursed. Null: they are.
     // (PureDiablo's Rite of Passage page, https://www.purediablo.com/diablo-2/rite-of-passage: "if one or more of them have very difficult or impossible mods, respawn
@@ -192,7 +197,9 @@ public sealed class AncientsTactic : IBossTactic
         var player = _services.Player();
         var awake = _services.ReadMonsters().Where(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0).ToList();
         var queries = _services.Acts.Monsters;
-        return Refused(awake, m => queries.IsImmune(player, m) && !queries.IsImmuneEveryGame(player, m), _services.Difficulty, rolls) is var (ancient, why)
+        double Slower(Monster m) => _services.Acts.SecondsToKill is { } seconds && seconds(player, queries.AsInEveryGame(m)) is > 0 and < double.PositiveInfinity and var plain
+            ? seconds(player, m) / plain : 1;
+        return Refused(awake, m => queries.IsImmune(player, m) && !queries.IsImmuneEveryGame(player, m), Slower, _services.Difficulty, rolls) is var (ancient, why)
             ? $"{_services.NameOf(ancient.Class)} {why}"
             : null;
     }
@@ -200,12 +207,16 @@ public sealed class AncientsTactic : IBossTactic
     /// <summary>Which of the three as they woke is not fought, and why; null: they are fought as they are.</summary>
     /// <param name="awake">The three.</param>
     /// <param name="immuneByRoll">Whether the character cannot hurt one, by a modifier another roll may not have.</param>
+    /// <param name="slower">How many times as long as without the modifiers it rolled the character needs to kill one.</param>
     /// <param name="difficulty">The difficulty.</param>
     /// <param name="rolls">How many times they have woken.</param>
-    internal static (Monster Ancient, string Why)? Refused(IReadOnlyList<Monster> awake, Func<Monster, bool> immuneByRoll, Difficulty difficulty, int rolls)
+    internal static (Monster Ancient, string Why)? Refused(IReadOnlyList<Monster> awake, Func<Monster, bool> immuneByRoll, Func<Monster, double> slower,
+        Difficulty difficulty, int rolls)
     {
         if (rolls <= RollsForImmune && awake.FirstOrDefault(immuneByRoll) is { } immune)
             return (immune, "resists every skill the character has");
+        if (rolls <= RollsForImmune && awake.Select(m => (Ancient: m, Times: slower(m))).FirstOrDefault(m => m.Times >= SlowerAtMost) is { Ancient: { } tough } found)
+            return (tough, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"would take {found.Times:0.0} times as long to kill as without what it rolled"));
         if (rolls > RollsForHard || difficulty != Difficulty.Hell)
             return null;
         if (awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.ExtraStrong)) is { } strong)

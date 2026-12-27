@@ -12,6 +12,7 @@ using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
+using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests;
 
@@ -171,6 +172,9 @@ public sealed class ActQuestRoles
 
     /// <summary>What a moment beside an object with monsters about it would cost (null: not known, they are led off it or fought).</summary>
     public Combat.Engagement? Engagement { get; init; }
+
+    /// <summary>How long the character needs to kill a monster at the resistances it has here (<see cref="ThreatAssessment.SecondsToKill"/>); null: not told.</summary>
+    public Func<MainPlayer, Monster, double>? SecondsToKill { get; init; }
 
     /// <summary>The boss's drop still to be picked up in this game.</summary>
     public OwedLoot Owed { get; init; } = new();

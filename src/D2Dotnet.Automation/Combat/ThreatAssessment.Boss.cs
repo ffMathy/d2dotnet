@@ -44,18 +44,7 @@ public sealed partial class ThreatAssessment
         var afar = FromAfar(character);
 
         // Their side: the skill that takes a share of their life while a cast of it beats their attack, then their best attack.
-        var (_, best) = BestOn(character, them);
-        var cast = _options.AttackSeconds / (afar ? _options.ShotsLanding : 1);
-        double life = might.Life, killing = 0, sharing = 0;
-        if (_profiles.For(character).LifeShare is { } share && character.Skills.TryGetValue(share, out var points) && points.Learned > 0 && ShareOfLife.Of(_data, share) is { } kind)
-        {
-            var part = kind.Percent / 100.0 * (100 - Math.Clamp(_monsters.Resistance(character, them, LifeShare.ResistanceTo(kind.Element)), -100, 100)) / 100.0;
-            var floor = might.Life * ShareOfLife.Floor(_data, difficulty) / 100.0;
-            while (life > floor && Math.Min(life * part, life - floor) > best && sharing < _boss.LongestFight)
-                (life, sharing) = (life - Math.Min(life * part, life - floor), sharing + _options.AttackSeconds);
-        }
-
-        killing = best > 0 ? Math.Ceiling(life / best) * cast : double.PositiveInfinity;
+        var (sharing, killing) = Slaying(character, them, might.Life, difficulty, afar);
         var kills = sharing + killing <= _boss.LongestFight;
 
         // Their side: what they do a second, by how often they choose each move and how long each takes.
@@ -91,6 +80,41 @@ public sealed partial class ThreatAssessment
                 moves.SelectMany(m => m.Made.Select(p => (p.Of, PerSecond: weights <= 0 ? 0 : m.Weight * p.Points / weights / cycle)))
                     .GroupBy(p => p.Of).ToDictionary(g => g.Key, g => g.Sum(p => p.PerSecond))),
         };
+    }
+
+    /// <summary>
+    /// How long the character needs to kill <paramref name="monster"/> from the life it has now, in seconds, at the resistances it has here, its modifiers' included: the
+    /// skill that takes a share of its life first, while a cast of it beats their attack, then their best attack. Infinite for one nothing of theirs hurts.
+    /// </summary>
+    /// <param name="character">Them.</param>
+    /// <param name="monster">The monster.</param>
+    public double SecondsToKill(MainPlayer character, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(monster);
+        var difficulty = _acts.KnownAct?.Difficulty ?? Difficulty.Normal;
+        if (_strength.Of(monster.Class, difficulty, 0, monster.Type) is not { } might)
+            return 0;
+        var (sharing, killing) = Slaying(character, monster, might.Life, difficulty, FromAfar(character));
+        return sharing + killing;
+    }
+
+    // Seconds of the skill that takes a share of the life, then of their best attack.
+    private (double Sharing, double Killing) Slaying(MainPlayer character, Monster them, double full, Difficulty difficulty, bool afar)
+    {
+        var (_, best) = BestOn(character, them);
+        var cast = _options.AttackSeconds / (afar ? _options.ShotsLanding : 1);
+        var life = full * Math.Clamp(them.LifePercent ?? 100, 1, 100) / 100.0;
+        var sharing = 0.0;
+        if (_profiles.For(character).LifeShare is { } share && character.Skills.TryGetValue(share, out var points) && points.Learned > 0 && ShareOfLife.Of(_data, share) is { } kind)
+        {
+            var part = kind.Percent / 100.0 * (100 - Math.Clamp(_monsters.Resistance(character, them, LifeShare.ResistanceTo(kind.Element)), -100, 100)) / 100.0;
+            var floor = full * ShareOfLife.Floor(_data, difficulty) / 100.0;
+            while (life > floor && Math.Min(life * part, life - floor) > best && sharing < _boss.LongestFight)
+                (life, sharing) = (life - Math.Min(life * part, life - floor), sharing + _options.AttackSeconds);
+        }
+
+        return (sharing, best > 0 ? Math.Ceiling(life / best) * cast : double.PositiveInfinity);
     }
 
     // One thing they do, as it meets them: its weight, frames, what one use of it takes of them and by what, how long it holds them.

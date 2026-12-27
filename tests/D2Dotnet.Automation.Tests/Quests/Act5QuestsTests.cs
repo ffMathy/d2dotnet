@@ -483,7 +483,18 @@ public sealed class Act5QuestsTests
     public void An_Ancient_no_skill_hurts_by_its_roll_is_refused_and_a_hard_one_in_Hell_only_so_often(bool immune, Difficulty difficulty, int rolls, bool refused)
     {
         List<Monster> awake = [.. Ancients().Select(m => m with { Mods = [22, (int)MonsterMod.ExtraStrong, 22] })];
-        Assert.Equal(refused, AncientsTactic.Refused(awake, _ => immune, difficulty, rolls) is not null);
+        Assert.Equal(refused, AncientsTactic.Refused(awake, _ => immune, _ => 1, difficulty, rolls) is not null);
+    }
+
+    [Theory]
+    [InlineData(1.4, 1, false)]
+    [InlineData(1.5, 1, true)]
+    [InlineData(double.PositiveInfinity, 30, true)]
+    [InlineData(double.PositiveInfinity, 31, false)]
+    public void An_Ancient_whose_roll_makes_the_kill_much_longer_is_refused(double times, int rolls, bool refused)
+    {
+        var awake = Ancients().ToList();
+        Assert.Equal(refused, AncientsTactic.Refused(awake, _ => false, m => m.Id == awake[^1].Id ? times : 1, Difficulty.Nightmare, rolls) is not null);
     }
 
     [Fact]

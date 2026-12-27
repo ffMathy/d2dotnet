@@ -85,6 +85,32 @@ public class BossFightTests(ITestOutputHelper output)
         Assert.True(area.Encounter.LifeShare >= diablo.LifeShare);
     }
 
+    // (The Ancients of run4257, 27 December 2026: 47 s on Korlic and Talic, both Lightning Enchanted, and nothing of either taken by Static Field.)
+    [GoldenFact]
+    public void Hells_Ancients_that_Static_Field_takes_nothing_from_take_much_longer_to_kill()
+    {
+        var threat = Threat(Difficulty.Hell);
+        var character = Character() with
+        {
+            Area = AreaId.ArreatSummit,
+            Skills = Skills((SkillId.Blizzard, 20), (SkillId.GlacialSpike, 20), (SkillId.Meteor, 20), (SkillId.IceBlast, 7), (SkillId.StaticField, 5), (SkillId.ColdMastery, 3), (SkillId.Teleport, 1)),
+        };
+        double Times(MonsterId ancient, params int[] mods)
+        {
+            Monster With(params int[] rolled) => new() { Id = new UnitId(1), Class = ancient, Type = MonsterType.SuperUnique, Position = Here, Mods = [22, .. rolled] };
+            var (plain, rolled) = (threat.SecondsToKill(character, With()), threat.SecondsToKill(character, With(mods)));
+            output.WriteLine($"{ancient} {string.Join(",", mods)}: {rolled:F1} s against {plain:F1}");
+            return rolled / plain;
+        }
+
+        foreach (var ancient in new[] { MonsterId.AncientBarbarian, MonsterId.AncientBarbarian2, MonsterId.AncientBarbarian3 })
+            foreach (var mod in new[] { 6, 8, 9, 17, 18, 25, 28 })
+                Times(ancient, mod);
+        Assert.True(Times(MonsterId.AncientBarbarian, (int)MonsterMod.LightningEnchanted) >= 1.5);
+        Assert.True(Times(MonsterId.AncientBarbarian3, (int)MonsterMod.LightningEnchanted) >= 1.5);
+        Assert.Equal(1, Times(MonsterId.AncientBarbarian, 25), 2);
+    }
+
     private ThreatReport Boss(MainPlayer character)
     {
         var report = Threat(Difficulty.Nightmare, healing: 31).AssessBoss(character, MonsterId.Diablo);

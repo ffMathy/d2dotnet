@@ -328,22 +328,24 @@ public sealed class MonsterQueries
     /// </summary>
     // (The Grand Vizier of Chaos is fire enchanted in every game: a fire Assassin left for a new game at each try would only
     // meet them so again; 21 December 2026.)
-    public bool IsImmuneEveryGame(MainPlayer player, Monster monster)
+    public bool IsImmuneEveryGame(MainPlayer player, Monster monster) => IsImmune(player, AsInEveryGame(monster));
+
+    /// <summary>The monster with only what it has in every game: for a super unique, the modifiers superuniques.txt gives it, and none rolled for this game.</summary>
+    internal Monster AsInEveryGame(Monster monster)
     {
         ArgumentNullException.ThrowIfNull(monster);
         // (Nothing rolled on it: as it is, it is in every game.)
         if (monster.Mods.Count == 0)
-            return IsImmune(player, monster);
+            return monster;
         int[] fixedMods = monster.Type == MonsterType.SuperUnique && _data.Monsters.Find(monster.Class) is { } info
                           && _data.SuperUniques.FirstOrDefault(u => u.MonsterCode == info.Code) is { } unique
             ? [.. new[] { unique.Mods.First, unique.Mods.Second, unique.Mods.Third }.Where(m => m != 0)]
             : [];
-        var asEveryGame = monster with
+        return monster with
         {
             Mods = fixedMods,
             Stats = new StatList([.. monster.Stats.Where(s => s.Id is not (StatId.FireResist or StatId.ColdResist or StatId.LightningResist or StatId.PoisonResist))]),
         };
-        return IsImmune(player, asEveryGame);
     }
 
     /// <summary>
