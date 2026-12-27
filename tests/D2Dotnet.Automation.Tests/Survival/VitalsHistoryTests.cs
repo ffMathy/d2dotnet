@@ -20,6 +20,18 @@ public sealed class VitalsHistoryTests
     }
 
     [Fact]
+    public void The_hardest_blow_is_the_largest_fall_between_two_readings_kept()
+    {
+        var vitals = new VitalsHistory();
+        Assert.Equal(0, vitals.HardestBlow);
+        foreach (var (at, life) in new[] { (0.0, 90), (0.1, 70), (0.2, 85), (0.3, 82) })
+            vitals.Add(T0.AddSeconds(at), life);
+        Assert.Equal(20, vitals.HardestBlow);
+        vitals.Add(T0.AddSeconds(10.15), 80); // (the blow of 20 is older than 10 s now)
+        Assert.Equal(3, vitals.HardestBlow);
+    }
+
+    [Fact]
     public void An_area_load_forgets_what_was_read_before_it()
     {
         var vitals = new VitalsHistory();

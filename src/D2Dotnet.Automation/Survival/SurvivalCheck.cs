@@ -173,7 +173,7 @@ public sealed partial class SurvivalCheck
                 Drink(decision with { Reason = $"{decision.Reason}; seen in a wait" }, full, potion);
             // (Not again while the character is on their way out already: the waits of the way to town and of leaving the game beat too.)
             else if (decision.Action is SurvivalAction.Retreat or SurvivalAction.LeaveGame && Now() >= _underWayUntil
-                     && !(hopWanted && (now - _hopWantedSince < HopLeftToTheBot || context.Life >= StaysAbove && FightLostByLeaving?.Invoke() == true)))
+                     && !(hopWanted && (now - _hopWantedSince < HopLeftToTheBot || context.Life >= StaysAbove() && FightLostByLeaving?.Invoke() == true)))
                 Flee(decision, full);
         }
         finally
@@ -200,10 +200,10 @@ public sealed partial class SurvivalCheck
     // itself (SurvivalOptions.HopAwayTakes' default), which the policy counts them as outliving.
     private static readonly TimeSpan HopLeftToTheBot = TimeSpan.FromSeconds(0.5);
 
-    // Their life in percent down to which a hop held up is waited for, not left for, when leaving undoes the fight: two of the hardest blows seen there, 247 of 1,029.
+    // Their life in percent down to which a hop held up is waited for, not left for, when leaving undoes the fight: what two more of the hardest blow of the last seconds take, and no less than a quarter.
     // (Two teleports broken off by blows, at 62 % life with their potions at work: home from the Ancients with Talic at 21 % after 53 s, and all three whole
     // again; run4258 14:18:48, 27 December 2026.)
-    private const int StaysAbove = 48;
+    private double StaysAbove() => Math.Max(25, 2 * _vitals.HardestBlow);
 
     /// <summary>Whether their life is looked at by the heartbeat too (the default). False: only where a step asks, as a test of one check does.</summary>
     public bool ChecksAtBeats { get; set; } = true;

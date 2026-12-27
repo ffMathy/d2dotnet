@@ -38,6 +38,10 @@ public sealed class VitalsHistory
     public int HighestWithin(DateTime now, TimeSpan within, int otherwise) =>
         _seen.Where(l => now - l.At < within).Select(l => l.Life).DefaultIfEmpty(otherwise).Max();
 
+    /// <summary>The most life lost between two readings after one another, of those kept (0: none was).</summary>
+    // (The checks come some 100 ms apart, so it is a blow, or two that met.)
+    internal int HardestBlow => _seen.Zip(_seen.Skip(1), (a, b) => a.Life - b.Life).Append(0).Max();
+
     private void Add(LifeReading reading)
     {
         _seen.Enqueue(reading);
