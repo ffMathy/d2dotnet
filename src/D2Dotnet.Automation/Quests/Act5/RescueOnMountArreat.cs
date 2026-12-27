@@ -21,6 +21,9 @@ public sealed class RescueOnMountArreat : QuestActivity
     // How far from the middle of a cage its door may stand (the cages of the Frigid Highlands are some 16 across).
     private const int DoorWithin = 16;
 
+    // How often one cage is gone to before the character goes to Qual-Kehk with it shut.
+    private const int TriesEach = 3;
+
     /// <inheritdoc/>
     protected override int LogLineShown => 1;
 
@@ -48,10 +51,11 @@ public sealed class RescueOnMountArreat : QuestActivity
         var cages = Services.PresetPositions(AreaId.FrigidHighlands, ObjectId.CagedWussie).ToList();
         q.Log($"Rescue on Mount Arreat: {cages.Count} cages in the Frigid Highlands.");
         var opened = 0;
+        var tried = new Dictionary<Point, int>();
         while (cages.Count > 0 && !IsDone(q.Context))
         {
             var here = bot.Player().Position;
-            var cage = cages.MinBy(c => here.DistanceTo(c));
+            var cage = cages.MinBy(c => tried.GetValueOrDefault(c) * 10_000 + here.DistanceTo(c));
             cages.Remove(cage);
             q.Log($"Rescue on Mount Arreat: to the cage at {cage} ({cages.Count} left after it).");
             await bot.GoToAsync(cage, arriveWithin: 8, "a cage of the Barbarians", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -66,7 +70,12 @@ public sealed class RescueOnMountArreat : QuestActivity
                 await bot.Bus.InvokeAsync(new Combat.FightMonster(door.Id, Seconds: 20), cancellationToken).ConfigureAwait(false);
             if (Door() is not null)
             {
-                bot.Failure($"The door of the cage at {cage} still stands.");
+                // (Again after the others, come to from another side: the second of three stood at 17 % of its life with no shot at it, and all of Qual-Kehk's
+                // town and the way to the first two cages came before it was gone back to, a minute; run4247 11:35:16-11:36:31, 27 December 2026.)
+                var again = tried[cage] = tried.GetValueOrDefault(cage) + 1;
+                bot.Failure($"The door of the cage at {cage} still stands{(again < TriesEach ? ": tried again after the others" : "")}.");
+                if (again < TriesEach)
+                    cages.Add(cage);
                 continue;
             }
 

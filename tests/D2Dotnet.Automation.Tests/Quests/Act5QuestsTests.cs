@@ -137,6 +137,25 @@ public sealed class Act5QuestsTests
         Assert.Contains("Rescue on Mount Arreat: 2 cages opened; to Qual-Kehk.", log.Lines);
     }
 
+    // (The second of three cages in Hell stood at 17 % of its life with no shot at it, and Qual-Kehk was gone to first; run4247 11:35:16, 27 December 2026.)
+    [Theory]
+    [InlineData(2, 2)] // open at the second go: 3 visits in all
+    [InlineData(9, 1)] // never: 3 goes at it, and home
+    public async Task A_cage_still_shut_is_gone_back_to_after_the_others(int fightsItTakes, int opened)
+    {
+        var (bot, services, log) = World();
+        CagesWorld(bot);
+        // (Each fight breaks one door: as many of them one behind the other at the first cage.)
+        bot.Put("Monsters", bot.ReadMonsters().Concat(Enumerable.Range(0, fightsItTakes - 1)
+            .Select(i => new Monster { Id = new UnitId(80 + (uint)i), Class = MonsterId.PrisonDoor, Position = new Point(1108, 1000), Stats = Alive })).ToList());
+
+        await new RescueOnMountArreat(services).RunAsync(Context);
+
+        var goes = bot.Calls.Where(c => c.StartsWith("GoTo ", StringComparison.Ordinal)).ToList();
+        Assert.Equal(["GoTo (1100, 1000) within 8", "GoTo (1300, 1000) within 8", .. Enumerable.Repeat("GoTo (1100, 1000) within 8", Math.Min(fightsItTakes, 3) - 1)], goes);
+        Assert.Contains($"Rescue on Mount Arreat: {opened} cages opened; to Qual-Kehk.", log.Lines);
+    }
+
     [Fact]
     public async Task The_Rescue_stops_at_the_cage_that_met_the_goal()
     {
