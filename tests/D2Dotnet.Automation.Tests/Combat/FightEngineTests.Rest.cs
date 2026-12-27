@@ -1351,7 +1351,7 @@ public sealed partial class FightEngineTests
     }
 
     [GoldenFact]
-    public void Meteor_goes_at_one_alone_that_stands_there_when_nothing_else_of_theirs_hurts_it()
+    public void Meteor_goes_at_one_alone_when_nothing_else_of_theirs_hurts_it()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.Character = f.Roles.Character with
@@ -1363,9 +1363,20 @@ public sealed partial class FightEngineTests
         var trap = Foe(1, new Point(110, 100)) with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.ColdResist, 100)]) };
         f.World.Monsters.Add(trap);
         attack.Motion.Read([trap]);
-        Assert.NotEqual(SkillId.Meteor, attack.Choose(f.Roles.Character, trap));
+        Assert.Equal(SkillId.Meteor, attack.Choose(f.Roles.Character, trap));
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(2.5));
         Assert.Equal(SkillId.Meteor, attack.Choose(f.Roles.Character, trap));
+        // On the walk: where it will be when it falls, and at arm's length of the character at the nearest.
+        var fall = SkillCooldowns.FallOf(SkillId.Meteor);
+        Assert.Null(attack.FallsAhead(f.Roles.Character, trap, fall));
+        var walks = trap with { Id = new UnitId(2), Position = new Point(120, 100) };
+        attack.Motion.Read([walks]);
+        f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
+        walks = walks with { Position = new Point(119, 100) };
+        attack.Motion.Read([walks]);
+        Assert.Equal(SkillId.Meteor, attack.Choose(f.Roles.Character, walks));
+        Assert.True(attack.FallsAhead(f.Roles.Character, walks, fall) is { Y: 100, X: >= 112 and <= 115 }, $"{attack.FallsAhead(f.Roles.Character, walks, fall)}");
+        Assert.Equal(new Point(102, 100), attack.FallsAhead(f.Roles.Character, walks, TimeSpan.FromSeconds(30)));
         // One that cold does hurt gets the cold.
         Assert.NotEqual(SkillId.Meteor, attack.Choose(f.Roles.Character with { RightSkill = SkillId.GlacialSpike }, trap with { Stats = new StatList([new Stat(StatId.Life, 100)]) }));
     }

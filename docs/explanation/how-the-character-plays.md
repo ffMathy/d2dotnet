@@ -455,8 +455,8 @@ when the monsters are no danger to the character.
   No second storm is cast at it there while something can be shot at it. A shot at one a storm is coming down on is the one that does best if the storm misses, not the cheapest bolt.
 - **A skill of a few points is no attack**: one that does less than a tenth of the build's best does not make an ordinary monster worth fighting. What is immune to
   the rest is passed by, led off or left to the mercenary. A named boss is fought with it: they stand in the fire a Meteor leaves.
-- **A Meteor at one alone**: it is kept for packs and bosses, except at a monster that stands in one place and that nothing else of theirs
-  hurts (a Gargoyle Trap, immune to cold, for a Sorceress of Blizzard).
+- **A Meteor at one alone**: it is kept for packs and bosses, except at a monster that nothing else of theirs hurts (a Zombie of Hell,
+  immune to cold, for a Sorceress of Blizzard). One on the move gets it where it will be when the Meteor falls.
 - **A Meteor over those in front**: a monster that curses, heals or raises others, or one behind a monster fire does not hurt, gets a Meteor when
   it stands still, as a ball bursts on the first it meets.
 - **Round the ramparts' towers**: the archers' towers in the ramparts of Act 5 cannot be broken down, so the way never leads through one; the

@@ -422,7 +422,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // (Unless it walks across their view: then the cast goes at the ground where it and the missile meet, and the
             // target is not held, or the game would turn the cast back to where it stands.)
             // (A storm for one running up to them falls in front of the character, where it will be.)
-            var inFront = SkillCooldowns.FallOf(chosen) <= TimeSpan.Zero && _reader.Database.SkillTraits.Find(chosen)?.AtItsSpot is { Ticks: > 0 } rains ? StormBefore(player, target, rains) : null;
+            // (And what takes a while to come down on one that walks goes where it will stand by then.)
+            var inFront = SkillCooldowns.FallOf(chosen) is { Ticks: > 0 } fall ? FallsAhead(player, target, fall)
+                : _reader.Database.SkillTraits.Find(chosen)?.AtItsSpot is { Ticks: > 0 } rains ? StormBefore(player, target, rains) : null;
             var lead = inFront is { } spot ? new ShotLead.Aim(spot, 0, TimeSpan.Zero, TimeSpan.Zero) : Lead?.For(player, target, chosen);
             IDisposable? held = null;
             void AimAt(MainPlayer from)
@@ -523,7 +525,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     Casts.Cast(chosen, lead?.At ?? aim.Position);
                     // (What the game refuses such a spell for is not known: every refused spot had blocked ground within three steps, 17 of 17 at
                     // run4161 and run4162, 26 December 2026. The spots it takes tell whether that is the reason.)
-                    Log($"{chosen} went at {target.Class} {target.Id.Value}, {target.Position.DistanceTo(me.Position):F0} away, at {lead?.At ?? aim.Position}{(inFront is null ? "" : ", in front of the character: it runs up to them")}, {FreeGround(lead?.At ?? aim.Position)}.");
+                    Log($"{chosen} went at {target.Class} {target.Id.Value}, {target.Position.DistanceTo(me.Position):F0} away, at {lead?.At ?? aim.Position}{(inFront is null ? "" : SkillCooldowns.FallOf(chosen) > TimeSpan.Zero ? ", where it will be when it falls" : ", in front of the character: it runs up to them")}, {FreeGround(lead?.At ?? aim.Position)}.");
                     return;
                 }
 
@@ -749,6 +751,19 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         return Grid?.GridHere() is { } grid && !(grid.IsWalkable(spot) && grid.IsLineClear(player.Position, spot)) ? player.Position : spot;
     }
 
+    /// <summary>Where one on the move will stand when what falls on it comes down (a Meteor, 2.4 s); null for one that stands, or whose way is not known.</summary>
+    internal Point? FallsAhead(MainPlayer player, Monster target, TimeSpan fall)
+    {
+        if (Motion.VelocityOf(target) is not { } velocity || velocity == (0, 0))
+            return null;
+        // (It leaves their hands half way through the cast.)
+        var ahead = fall + TimeSpan.FromSeconds(player.CastingFrames / 2.0 / 25);
+        var fronts = _reader.ReadMonsters().Where(m => m.IsMercenary && m.GetStat(StatId.Life) > 0).Select(m => m.Position).Prepend(player.Position).ToList();
+        // (A forecast that ends in a wall or behind one is no place for it.)
+        return new BlastForecast(Motion).PositionIn(target, ahead, fronts) is { } there
+            && (Grid?.GridHere() is not { } grid || (grid.IsWalkable(there) && grid.IsLineClear(player.Position, there))) ? there : null;
+    }
+
     // How much free ground lies round a spot, for the log.
     private string FreeGround(Point at)
     {
@@ -855,7 +870,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // (Stage 36: the Meteor only at a pack standing still is the SorceressMeteorTactics' Allows.)
             // (But at one that stands there, when nothing else of theirs hurts it, what the rules keep for a pack is cast at it alone: a Blizzard Sorceress
             // swung the staff at a Gargoyle Trap, immune to cold, 26 times in 28 s for 18 % of its life; run4194 23:29:04-32, 26 December 2026.)
-            if (Tactics is { } tactics && (target is null || usable.Exists(s => tactics.Allows(s.Skill, target)) || Motion.StillFor(target) <= SorceressMeteorTactics.LongStill))
+            // (Nor only at one that stands: it goes where a walking one will be. The Zombies of Hell's Den of Evil, immune to cold, were left alone 83 times in seven
+            // minutes, one of them at 1 % of its life, and the cave was left with twelve of them alive; run4209 02:36:12-02:42:43, 27 December 2026.)
+            if (Tactics is { } tactics && (target is null || usable.Exists(s => tactics.Allows(s.Skill, target))))
                 usable.RemoveAll(s => !tactics.Allows(s.Skill, target));
             castable = [.. usable.Select(s => s.Skill)];
             Lap("Meteor");
