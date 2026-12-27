@@ -296,6 +296,7 @@ public abstract partial class CastBlinkMobility : IMobility
         // (Its missile's flight, waited for once the cast is through: the move comes as it lands.)
         var flight = FlightTime?.Invoke(Skill, start.DistanceTo(point)) ?? TimeSpan.Zero;
         var thrown = false;
+        var atMonster = false;
         DateTime? cast = null;
         while (Now() < deadline)
         {
@@ -340,7 +341,14 @@ public abstract partial class CastBlinkMobility : IMobility
 
                 if (Now() - cast.Value <= ended)
                     continue;
-                if (!busy || thrown)
+                // (It went at the monster under the cursor, held as hovering nothing or not: the game picks its hovered unit anew each frame, and
+                // now and then between two of the writes. Cast once more, from where the character stands now. Two hops of 18 and 24 steps ended
+                // 2 steps off beside a monster, the second in the middle of four Zealots, their death two seconds later; run4210 02:59:09 and
+                // run4215 03:46:37, 27 December 2026.)
+                atMonster = hovered is { Type: UnitType.Monster } && clicks < MostClicks && _mana.CanCast(now, Skill, fleeing: true);
+                if (atMonster)
+                    _aim.Aim(now.Position, point, aimHeight: 0);
+                else if (!busy || thrown)
                     break;
             }
 
@@ -352,12 +360,14 @@ public abstract partial class CastBlinkMobility : IMobility
             if (clicks == MostClicks)
                 break;
             clicks++;
-            Log(_logger, struck
+            Log(_logger, atMonster
+                ? $"{Name}: the cast went at the monster under the cursor: cast again."
+                : struck
                 ? $"{Name}: a blow broke the cast off: cast again."
                 : acted ? $"{Name}: the click came while the character was still at something else: clicked again."
                 : $"{Name}: the click was not taken in {CastTaken.TotalMilliseconds:0} ms (the character only stands; right skill {now.RightSkill}): clicked again.");
             _input.RightClick();
-            (lost, deadline, acted, struck, busy, thrown) = (Now() + CastTaken, Now() + MoveWait(quick), false, false, false, false);
+            (lost, deadline, acted, struck, busy, thrown, atMonster) = (Now() + CastTaken, Now() + MoveWait(quick), false, false, false, false, false);
         }
 
         Log(_logger, $"No {Name}: cast at {point} but the character did not move (from {start}, {start.DistanceTo(point):0.0} off it, now at {_player.Player().Position}; their modes while waited for: {string.Join(" ", modes)}; mana {mana} -> {_player.Player().GetStat(StatId.Mana)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");

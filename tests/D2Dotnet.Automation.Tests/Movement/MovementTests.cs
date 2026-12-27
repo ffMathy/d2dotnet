@@ -359,6 +359,21 @@ public sealed class MovementTests
         Assert.Equal(hovered && hook ? 1 : 0, held);
     }
 
+    // (Held as hovering nothing, and the game had picked the monster again between two writes: run4215 03:46:37, 27 December 2026.)
+    [Fact]
+    public async Task A_hop_that_went_at_the_monster_under_the_cursor_all_the_same_is_cast_again()
+    {
+        var clock = new FakeClock();
+        var world = new MoveWorld { Hover = new HoveredUnit(UnitType.Monster, new UnitId(7)), HoverNone = static () => new CancellationTokenSource() };
+        var input = new Input();
+        var teleport = world.Teleport(new Caster(), input, Reads.Reader(world), clock);
+        var thrownAt = clock.Time.GetUtcNow();
+        world.ModeNow = () => clock.Time.GetUtcNow() - thrownAt < TimeSpan.FromMilliseconds(200) ? 10u : 1u;
+        input.OnRightClick = () => (thrownAt, world.At) = (clock.Time.GetUtcNow(), input.Clicks.Count == 2 ? new Point(120, 100) : new Point(102, 100));
+        Assert.True(await teleport.TeleportToAsync(new Point(120, 100)));
+        Assert.Equal(2, input.Clicks.Count);
+    }
+
     /// <summary>
     /// A short hop, out of the fire: 3 off, landed where aimed (run2735 05:33:27) or one beside it (05:33:41), is a hop made, not
     /// one that did not move them and is cast again in the fire (465 of 531 such in runs 2700 to 2739 were under 5).

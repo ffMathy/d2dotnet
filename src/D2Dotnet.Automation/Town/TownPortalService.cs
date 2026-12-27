@@ -794,7 +794,13 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // (Only a boss's distance is the keep: without one, every monster is kept MonsterKeep away.)
         var keep = bosses.Count > 0 ? _options.BossKeep : 12;
         bool Safe(Point p) => threats.All(m => p.DistanceTo(m.Position) >= (bosses.Any(b => b.Id == m.Id) ? keep : _options.MonsterKeep)) && !HazardService.InFire(p, fire);
-        var to = grid.FindPathTo(player.Position, p => Safe(p) && p.DistanceTo(player.Position) <= _options.MaxHop
+        // (On the way out with a hop to make: the farthest landing from where each of them will be by then, as the fight's hop out picks it, not the
+        // nearest spot far enough from where they stand. Six steps off among Zealots, "teleported clear", and dead from 56 % before the portal
+        // stood; run4215 03:46:38, 27 December 2026.)
+        var hop = leaving && _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true))
+            ? Combat.OutOfThePack.LandingAhead(grid, player, threats, _roles.Monsters, p => _roles.Reaches(player.Position, p) && !HazardService.InFire(p, fire)) : null;
+        var to = hop is { } landing ? [player.Position, landing]
+                 : grid.FindPathTo(player.Position, p => Safe(p) && p.DistanceTo(player.Position) <= _options.MaxHop
                      && grid.IsLineClear(p, (bosses.FirstOrDefault() ?? pack[0]).Position, RangedPositioning.MissileHalfWidth), maxLength: _options.MaxPath)
                  ?? grid.FindPathTo(player.Position, Safe, maxLength: _options.MaxPath);
         if (to is not { Count: > 1 })
