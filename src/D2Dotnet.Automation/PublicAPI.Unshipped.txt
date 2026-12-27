@@ -1151,3 +1151,5 @@ D2Dotnet.Automation.Combat.BlastAboutToLand
 D2Dotnet.Automation.Combat.BlastAboutToLand.BlastAboutToLand(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.SkillCooldowns! casts, D2Dotnet.Automation.Survival.VitalsHistory! vitals, D2Dotnet.Automation.World.IGameClock! clock) -> void
 D2Dotnet.Automation.Combat.BlastAboutToLand.On(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! boss) -> bool
 static readonly D2Dotnet.Automation.Combat.BlastAboutToLand.Within -> System.TimeSpan
+D2Dotnet.Automation.Farming.GoldFarmRun.Events.get -> D2Dotnet.Automation.Diagnostics.IAutomationEvents?
+D2Dotnet.Automation.Farming.GoldFarmRun.Events.init -> void

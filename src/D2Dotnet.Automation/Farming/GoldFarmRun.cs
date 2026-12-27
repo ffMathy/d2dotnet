@@ -122,6 +122,9 @@ public sealed partial class GoldFarmRun : IFundsActivity
     /// <summary>What a town visit needs of their gold: under it the character is broke whatever <see cref="GoldFarmOptions.StartBelow"/> says, and is farmed for twice it.</summary>
     public Upkeep? Upkeep { get; init; }
 
+    /// <summary>Where the hunt's title is told again as the gold comes in (<see cref="Diagnostics.ActivityStarted"/>); null: it is told once, as the hunt begins.</summary>
+    public Diagnostics.IAutomationEvents? Events { get; init; }
+
     /// <summary>
     /// Whether a boss's level is gone back to through the portal left standing (null: never). No hunt begins then,
     /// however little gold there is: the boss keeps the life it lost only as long as this game lasts, and a healer in town
@@ -251,10 +254,18 @@ public sealed partial class GoldFarmRun : IFundsActivity
 
     /// <summary>One round: the spot cleared, the loot sold in town, a new game; cut short once the gold is there.</summary>
     /// <remarks>Where every spot of the difficulty played is too hard, and they brought nothing, the rounds are played in the difficulty below until the gold is there.</remarks>
-    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         CountLastRound();
-        return Below() is { } lower ? RoundsBelow(lower, cancellationToken) : Round(cancellationToken);
+        _onRound = true;
+        try
+        {
+            await (Below() is { } lower ? RoundsBelow(lower, cancellationToken) : Round(cancellationToken)).ConfigureAwait(false);
+        }
+        finally
+        {
+            _onRound = false;
+        }
     }
 
     // The difficulty below, when no spot of this one is easy for the character (outside Hell: and the lowest was cut short round after round), and one down there is easy.
@@ -363,8 +374,18 @@ public sealed partial class GoldFarmRun : IFundsActivity
     private int Gold()
     {
         var inventory = _roles.Reader.ReadInventory();
-        return _held = inventory.Gold + inventory.StashGold.Sum();
+        var gold = inventory.Gold + inventory.StashGold.Sum();
+        if (gold == _held)
+            return gold;
+        _held = gold;
+        // (The panel shows the title as it was last told: 13,034 all through a hunt that stood at 42,666; run4267 17:08:53, 27 December 2026.)
+        if (_onRound)
+            Events?.Publish(new Diagnostics.ActivityStarted(Title));
+        return gold;
     }
+
+    // Whether a round is under way: the panel shows the hunt's title then.
+    private bool _onRound;
 
     private int MonsterLevel(AreaId area) =>
         _data.Levels.Find(area)?.MonsterLevelIn(_roles.Act.Act.Difficulty) ?? 0;
