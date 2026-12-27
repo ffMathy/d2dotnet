@@ -313,7 +313,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     private int _outgrownAt;
 
     /// <summary>Whether their mercenary, known to be dead, waits for more gold than the character has.</summary>
-    public bool WaitsForGold() => State.MercenaryDead == true && WorthBringingBack(_shops.Purse()) && WaitsForGold(Hired(), true, _shops.Purse(), GoldForThem());
+    public bool WaitsForGold() => KnownDead() && WorthBringingBack(_shops.Purse()) && WaitsForGold(Hired(), true, _shops.Purse(), GoldForThem());
 
     /// <summary>
     /// Whether a mercenary known to be dead waits for the gold: less of it (<paramref name="gold"/>, carried and stashed)
@@ -603,10 +603,22 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // 2026. Within WorthALife of that trip the character fights the boss without them; after it, they are worth a trip again.)
     public string? BringBackBeforeBoss()
     {
-        if (State.MercenaryDead != true || FightLostByLeaving?.Invoke() == true || !WorthForBoss() || BringBack("the boss") is not { } why)
+        if (!KnownDead() || FightLostByLeaving?.Invoke() == true || !WorthForBoss() || BringBack("the boss") is not { } why)
             return null;
         State.NeededForBoss = true;
         return why;
+    }
+
+    // Whether they are dead, as seen or, in a run that has not looked yet, as the record says of the run before.
+    // (Only a death is taken from the record: it is kept in town, so one who died in the field before the bot was started anew still reads alive there,
+    // and they were looked for as one to hire, the gold their resurrection costs not asked after.)
+    // (Asked of what this run had seen alone, "the High Council comes next" was nothing at a run's start, and with 75,843 gold farmed for their 41,070 they stayed dead:
+    // "they lived less than 10 minutes the last time"; run4230 07:24:36, 27 December 2026.)
+    private bool KnownDead()
+    {
+        if (State.MercenaryDead is null && Deaths?.WasDead(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) == true)
+            State.MercenaryDead = true;
+        return State.MercenaryDead == true;
     }
 
     /// <summary>
@@ -615,7 +627,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// </summary>
     public void BossNext()
     {
-        if (State.MercenaryDead != true || State.NeededForBoss || UtcNow - _lastTripForBoss < WorthALife || Hired()
+        if (!KnownDead() || State.NeededForBoss || UtcNow - _lastTripForBoss < WorthALife || Hired()
             || _shops.Purse() < ResurrectionCostAtMost() + UpkeepKept() || !WorthForBoss())
             return;
         (State.NeededForBoss, _lastTripForBoss) = (true, UtcNow);
@@ -642,7 +654,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// Whether a trip to town for their dead mercenary pays on the way through a level, nothing hard ahead: the gold covers their price three
     /// times over beside the upkeep, and no trip was made for them within ten minutes (<see cref="BringBackOnTheWay"/>).
     /// </summary>
-    public bool WorthATripOnTheWay() => State.MercenaryDead == true && UtcNow - _lastTripForBoss >= WorthALife
+    public bool WorthATripOnTheWay() => KnownDead() && UtcNow - _lastTripForBoss >= WorthALife
         && _shops.Purse() is var gold && gold >= SmallChange * ResurrectionCostAtMost() + UpkeepKept() && !Hired() && WorthBringingBack(gold);
 
     /// <summary>Why the character goes to town for their dead mercenary on the way through a level; null when it does not pay (<see cref="WorthATripOnTheWay"/>).</summary>
@@ -658,7 +670,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // (With the upkeep kept, and not within WorthALife of their last resurrection, a trip for a boss or not: Sereth paid
         // 5,070 for them at a town visit at 05:46:47, they died as they came out of their portal 8 from Diablo, the character paid 5,070 again
         // at 05:47:26, and was sent gold farming for repairs and potions, run3764, 21 December 2026.)
-        if (State.MercenaryDead != true || Hired() || _shops.Purse() < ResurrectionCostAtMost() + UpkeepKept())
+        if (!KnownDead() || Hired() || _shops.Purse() < ResurrectionCostAtMost() + UpkeepKept())
             return null;
         if (UtcNow - _lastTripForBoss < WorthALife)
         {

@@ -75,11 +75,7 @@ public sealed partial class MercenaryService
     private async Task<bool> HireMercenaryCore(GameUi ui, CancellationToken cancellationToken)
     {
         var (character, difficulty) = (_roles.Player.Player().Name, _roles.Act.Act.Difficulty);
-        // (Only a death is taken from the record: it is kept in town, so one who died in the field before the bot was started
-        // anew still reads alive there, and they were looked for as one to hire, the gold their resurrection costs not asked after.)
-        if (State.MercenaryDead is null && Deaths?.WasDead(character, difficulty) == true)
-            State.MercenaryDead = true;
-        if (State.MercenaryDead == true)
+        if (KnownDead())
             Deaths?.Died(character, difficulty, State.MercenaryDiedAt ?? UtcNow);
         try
         {

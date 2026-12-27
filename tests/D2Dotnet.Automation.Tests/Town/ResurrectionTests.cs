@@ -188,16 +188,18 @@ public sealed class ResurrectionTests : IDisposable
 
     // (Left dead in town with 57,026 gold, and fetched from the Countess's door 85 s later: run4191 22:47:22, 26 December 2026.)
     [Theory]
-    [InlineData(60_000, true)]
-    [InlineData(100, false)] // not paid for: no gold is farmed for them either
-    public async Task Who_fell_soon_is_brought_back_in_the_town_visit_before_a_boss_when_paid_for(int stash, bool back)
+    [InlineData(60_000, true, true)]
+    [InlineData(60_000, true, false)] // a run that has not looked yet, their death in the record: run4230 07:24:36, 27 December 2026
+    [InlineData(100, false, true)] // not paid for: no gold is farmed for them either
+    public async Task Who_fell_soon_is_brought_back_in_the_town_visit_before_a_boss_when_paid_for(int stash, bool back, bool seen)
     {
         var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true, Stash = stash };
         var record = new MercenaryDeathRecord(new DataFolder(_folder));
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddMinutes(-9));
         record.Died("Ayla", Difficulty.Normal, now.AddMinutes(-2));
-        (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind) = (true, true);
+        record.Keep("Ayla", Difficulty.Normal, true);
+        (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind) = (seen ? true : null, true);
         town.Service.BossNext();
         Assert.Equal(back, town.Service.State.NeededForBoss);
         await town.HireAsync();
