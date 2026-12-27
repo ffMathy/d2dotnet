@@ -489,13 +489,16 @@ public sealed class MonsterQueries
     internal bool CorpseBlowsUp(Monster monster) => FireEnchantedUnique(monster) || ExplodesOnDeath(monster);
 
     /// <summary>The most a blast of a corpse takes, in percent of its full life, where an enemy within <paramref name="range"/> blows them up (Nihlathak); 0: none does.</summary>
-    internal int CorpsesBlownUp(Point at, int range)
+    internal int CorpsesBlownUp(Point at, int range) => Enemies(at, range).Select(BlowsUpCorpses).DefaultIfEmpty(0).Max();
+
+    /// <summary>The most of a corpse's full life, in percent, that <paramref name="monster"/> blows it up for (Nihlathak); 0: it blows up none.</summary>
+    internal int BlowsUpCorpses(Monster monster)
     {
         if (_noTables)
             return 0;
         try
         {
-            return Enemies(at, range).Select(m => _data.Monsters.Find(m.Class)?.BlowsUpCorpses ?? 0).DefaultIfEmpty(0).Max();
+            return _data.Monsters.Find(monster.Class)?.BlowsUpCorpses ?? 0;
         }
         catch (FileNotFoundException)
         {

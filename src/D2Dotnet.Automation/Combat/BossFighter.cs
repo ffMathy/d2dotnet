@@ -398,7 +398,9 @@ internal sealed class BossRounds
         var (guardsAtStart, endless) = (0, false);
         IReadOnlyList<Monster> Guards(Monster boss, int within = PlainBossTactic.InReach)
         {
-            if (endless)
+            // (Nor for one who blows corpses up: each guard killed is one more blast for them, and Nihlathak has some 13,000 life in Hell, less than two
+            // of their guards. Twelve seconds on guards, Nihlathak not hurt, out at 42 %; run4255 13:24:04, 27 December 2026.)
+            if (endless || _monsters.BlowsUpCorpses(boss) > 0)
                 return [];
             var me = _player.Player();
             var guards = PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || HardlyHurt?.Invoke(me, m) == true || Blacklist?.GivenUp(m.Id) == true || guardFights!.GetValueOrDefault(m.Id) >= 8

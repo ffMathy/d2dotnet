@@ -2196,6 +2196,7 @@ public sealed partial class FightEngineTests
     {
         // Blood Raven lets out zombies as long as Blood Raven lives; Andariel's guards are no more than they are.
         Assert.Equal([1u], await FoughtAmongFourZombies(MonsterId.BloodRaven));
+        Assert.Equal([1u], await FoughtAmongFourZombies(MonsterId.Nihlathak)); // (blows up the corpses of the guards)
         Assert.DoesNotContain(1u, (await FoughtAmongFourZombies(MonsterId.Andariel)).Take(1));
 
         static async Task<List<uint>> FoughtAmongFourZombies(MonsterId boss)
