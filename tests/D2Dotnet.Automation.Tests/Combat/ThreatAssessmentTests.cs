@@ -31,6 +31,25 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         Assert.Equal(ThreatGrade.Deadly, weak.Grade);
     }
 
+    // (Eleven Bone Mages in the Jail, weighed at a quarter for the easy packs there: run4238 09:12:47, 27 December 2026.)
+    [GoldenFact]
+    public void What_a_place_s_easy_packs_took_makes_no_other_kind_there_less_of_a_threat()
+    {
+        foreach (var character in new[] { Sorceress65(AreaId.JailLevel3), Barbarian65(AreaId.JailLevel3) })
+        {
+            var mages = Pack(10, 8, MonsterId.BoneMage4);
+            var (tables, easy) = (Threat(Difficulty.Hell), Threat(Difficulty.Hell, place: 0.25, kind: k => k == MonsterId.DarkArcher ? 0.25 : null));
+            var said = tables.Assess(character, Here, mages, ThreatStay.Fighting);
+            Assert.Equal(said.LifeShare, easy.Assess(character, Here, mages, ThreatStay.Fighting).LifeShare, 6);
+            Assert.Equal([MonsterId.BoneMage4], said.ByKind.Keys);
+            // The kind that was easy is weighed so; a place that was hard is one for a kind not yet known too; and one known to be hard is.
+            Assert.Equal(0.25, easy.Assess(character, Here, Pack(10, 8, MonsterId.DarkArcher), ThreatStay.Fighting).Measured, 6);
+            Assert.Equal(2, Threat(Difficulty.Hell, place: 2).Assess(character, Here, mages, ThreatStay.Fighting).Measured, 6);
+            Assert.Equal(3, Threat(Difficulty.Hell, place: 0.25, kind: _ => 3).Assess(character, Here, mages, ThreatStay.Fighting).Measured, 6);
+            Assert.InRange(easy.Assess(character, Here, Pack(10, 8, MonsterId.BoneMage4, MonsterId.DarkArcher), ThreatStay.Fighting).Measured, 0.26, 0.99);
+        }
+    }
+
     // (Ysmira at the Den of Evil in Hell, run4188, 26 December 2026.)
     [GoldenFact]
     public void Hells_den_is_beyond_a_blizzard_alone_and_not_beyond_fire_or_blows()
@@ -328,11 +347,12 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
 
     private void Say(ThreatReport report) => output.WriteLine($"{report.Grade}: {report.Reason} ({report.LifePerSecond:F0}/s)");
 
-    internal static ThreatAssessment Threat(Difficulty difficulty, GameDatabase? data = null, double healing = 0, Func<MonsterId, double>? share = null, MonsterId? passedBy = null)
+    internal static ThreatAssessment Threat(Difficulty difficulty, GameDatabase? data = null, double healing = 0, Func<MonsterId, double>? share = null, MonsterId? passedBy = null,
+        double? place = null, Func<MonsterId, double?>? kind = null)
     {
         data ??= GoldenGame.Install!.Data;
         var acts = new Acts(difficulty);
-        return new ThreatAssessment(data, new MonsterStrength(data), acts, new MonsterQueries(new NavWorld(() => null).Reader, data, acts, new Lazy<IHurtCheck>(() => new PassesBy(passedBy))), CharacterProfileProvider.Default, _ => healing) { StrikeShare = share };
+        return new ThreatAssessment(data, new MonsterStrength(data), acts, new MonsterQueries(new NavWorld(() => null).Reader, data, acts, new Lazy<IHurtCheck>(() => new PassesBy(passedBy))), CharacterProfileProvider.Default, _ => healing) { StrikeShare = share, Measured = place is null ? null : _ => place, MeasuredKind = kind };
     }
 
     private sealed class PassesBy(MonsterId? kind) : IHurtCheck

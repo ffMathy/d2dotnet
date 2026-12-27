@@ -71,6 +71,25 @@ public sealed class PersistentStoresTests : IDisposable
     }
 
     [Fact]
+    public void A_kind_is_measured_after_three_packs_with_it_by_what_it_took_whatever_the_others_did()
+    {
+        FoughtKinds Kinds() => new(_data, () => ("Testing", Difficulty.Hell));
+        var kinds = Kinds();
+        for (var pack = 0; pack < FoughtPlaces.Tries; pack++)
+        {
+            Assert.Null(kinds.Measured(MonsterId.BoneMage4));
+            kinds.Note(MonsterId.BoneMage4, 200, 220);
+            kinds.Note(MonsterId.Zombie, 200, 0);
+        }
+
+        Assert.Equal(1.1, Kinds().Measured(MonsterId.BoneMage4)!.Value, 3);
+        Assert.Equal(FoughtPlaces.LeastMeasured, Kinds().Measured(MonsterId.Zombie));
+        Assert.Null(Kinds().Measured(MonsterId.Fallen));
+        Assert.Null(new FoughtKinds(_data, () => ("Testing", Difficulty.Nightmare)).Measured(MonsterId.Zombie));
+        Assert.Null(new FoughtKinds(_data, () => null).Measured(MonsterId.Zombie));
+    }
+
+    [Fact]
     public void A_kind_strikes_its_high_share_never_under_a_fight_the_character_died_in_and_one_not_met_takes_its_way_of_fighting_s()
     {
         StrikeShares Shares() => new(_data, () => ("Testing", Difficulty.Nightmare), kind => kind == MonsterId.FallenShaman);

@@ -109,8 +109,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 ## How the character judges danger
 
 Every monster, pack and area is judged against their own stats by the game's tables: harmless, a nuisance, a danger or
-deadly. Packs are measured as the character fights them (what they took, how often each kind strikes), and what was said of a place
-is held against what it really took on their last tries there. A place is shut only after several tries prove it too much.
+deadly. Packs are measured as the character fights them (what they took, how often each kind strikes), and what was said of a kind
+of monster is held against what it really took in their fights with it: the easy packs of a level make no other kind there less of a danger. A place is shut only after several tries prove it too much.
 What is foreseen never makes them leave or turn back: not a lightning-enchanted monster judged deadly to fight, not a way
 into an area still guarded after the character fought at it. The character leaves on what is really taken from them, when their potions cannot
 keep up with it.

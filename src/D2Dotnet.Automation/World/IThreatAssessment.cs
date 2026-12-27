@@ -52,9 +52,12 @@ public sealed record ThreatReport(ThreatGrade Grade, double LifeShare, double Li
     public double MetAtOnce { get; init; }
 
     /// <summary>
-    /// What the tables' answer was scaled by, by what packs where the character is took of them on their tries there (1: the tables alone).
+    /// What the tables' answer was scaled by, by what each kind among them took in the fights before (1: the tables alone).
     /// </summary>
     public double Measured { get; init; } = 1;
+
+    /// <summary>How much of what they take is each kind's, together 1; empty where it was not worked out or they take nothing.</summary>
+    public IReadOnlyDictionary<MonsterId, double> ByKind { get; init; } = System.Collections.Frozen.FrozenDictionary<MonsterId, double>.Empty;
 
     /// <summary>One blow, or a burst of them together, takes all their life: deadly whatever <see cref="LifeShare"/> says.</summary>
     public bool OneBlowKills { get; init; }

@@ -116,6 +116,23 @@ public class PackLedgerTests
     }
 
     [Fact]
+    public void Each_kind_is_held_to_what_it_took_and_a_blow_nobody_was_seen_striking_is_shared_as_what_was_said()
+    {
+        var kinds = new List<(MonsterId, double, double)>();
+        _ledger = new PackLedger(new Lazy<IThreatAssessment>(new Says(new() { [MonsterId.Zombie] = 0.4, [MonsterId.BoneMage4] = 0.6 })), _lines) { FoughtKind = (kind, said, took) => kinds.Add((kind, said, took)) };
+        // The mage strikes for 300, then 300 more with nobody seen striking.
+        Beat(1000, Both(mage: 4));
+        Beat(700, Both(mage: 4));
+        for (var i = 0; i < 12; i++)
+            Beat(700, Both(mage: 1));
+        Beat(400, Both(mage: 1));
+        Beat(400, [], area: AreaId.ColdPlains);
+        Assert.Equal([(MonsterId.Zombie, 200.0, 120.0), (MonsterId.BoneMage4, 300.0, 480.0)], kinds.Select(k => (k.Item1, Math.Round(k.Item2, 3), Math.Round(k.Item3, 3))).OrderBy(k => k.Item2));
+
+        static List<Monster> Both(uint mage) => [Monsters(1, striking: 0)[0], Monsters(1, striking: 0)[0] with { Id = new UnitId(9), Class = MonsterId.BoneMage4, Mode = mage }];
+    }
+
+    [Fact]
     public void A_fight_broken_off_holds_the_assessment_to_it_only_when_it_took_more_than_was_said()
     {
         var fought = new List<(AreaId, double, double)>();
@@ -217,9 +234,9 @@ public class PackLedgerTests
             Id = new UnitId((uint)i + 1), Class = MonsterId.Zombie, Position = new Point(103, 100), Mode = i < striking ? 4u : 1u, Stats = new StatList([new Stat(StatId.Life, 100)]),
         })];
 
-    private sealed class Says : IThreatAssessment
+    private sealed class Says(Dictionary<MonsterId, double>? byKind = null) : IThreatAssessment
     {
-        public ThreatReport Assess(MainPlayer character, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => new(ThreatGrade.Danger, 0.5, 50, 10, "a pack");
+        public ThreatReport Assess(MainPlayer character, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => new(ThreatGrade.Danger, 0.5, 50, 10, "a pack") { ByKind = byKind ?? [] };
 
         public AreaThreat AssessArea(MainPlayer character, AreaId area) => new(ThreatReport.None, ThreatReport.None);
     }

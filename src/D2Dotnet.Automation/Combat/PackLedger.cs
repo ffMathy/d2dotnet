@@ -58,6 +58,12 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
     public Action<AreaId, double, double>? Fought { get; init; }
 
     /// <summary>
+    /// Told of each kind in such a pack: what those of it were said to take of them, and what they took (null: nobody is told). A fall of life nobody was seen
+    /// striking for is shared as what was said is.
+    /// </summary>
+    public Action<MonsterId, double, double>? FoughtKind { get; init; }
+
+    /// <summary>
     /// Told of each super unique (superuniques.txt's row) that fell near them, whoever killed them and whatever was shot at (null:
     /// nobody is told).
     /// </summary>
@@ -168,7 +174,12 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             // (What the tables said, not what was scaled by the tries before: else each try's measure would be of the last.)
             var said = Math.Min(pack.Said.Value.Report.LifeShare / pack.Said.Value.Report.Measured, 1) * pack.Said.Value.Life;
             if ((pack.Killed && how is ("over" or "the character died")) || pack.Lost > said || (pack.Killed && pack.Seconds >= pack.Said.Value.Report.Seconds / 2))
+            {
                 Fought?.Invoke(pack.Area, said, pack.Lost);
+                foreach (var (kind, share) in pack.Said.Value.Report.ByKind)
+                    FoughtKind?.Invoke(kind, said * share, pack.TakenBy.GetValueOrDefault(kind) + (pack.Unseen * share));
+            }
+
             // (Each kind's time near them and striking; the character fled when the character left it hurt.)
             foreach (var (kind, (near, striking)) in pack.ByKind)
                 Struck?.Invoke(kind, near, striking, how == "the character died" || (how == "left" && pack.Lost > 0));
@@ -188,7 +199,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
     {
         private readonly double _most = Math.Max(1, character.GetStat(StatId.MaxLife) ?? 1), _first = character.GetStat(StatId.Life) ?? 0;
         private readonly Dictionary<UnitId, (MonsterId Class, DateTimeOffset Struck)> _met = [];
-        private readonly Dictionary<string, double> _by = [];
+        private readonly Dictionary<MonsterId, double> _by = [];
         private readonly HashSet<UnitId> _killed = [];
         private HashSet<UnitId> _of = [];
         private Dictionary<UnitId, (Point At, int? SuperUnique)> _near = [];
@@ -219,6 +230,11 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         public bool Killed => _killed.Count > 0;
 
         public double Lost => _lost;
+
+        // What each kind took, and what fell with nobody seen striking.
+        public IReadOnlyDictionary<MonsterId, double> TakenBy => _by;
+
+        public double Unseen { get; private set; }
 
         public double Seconds => _seconds;
 
@@ -281,9 +297,9 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             {
                 var struck = _met.Values.Where(m => now - m.Struck <= StruckWithin).ToList();
                 foreach (var one in struck)
-                    _by[one.Class.ToString()] = _by.GetValueOrDefault(one.Class.ToString()) + fell / struck.Count;
+                    _by[one.Class] = _by.GetValueOrDefault(one.Class) + fell / struck.Count;
                 if (struck.Count == 0)
-                    _by["nobody seen striking"] = _by.GetValueOrDefault("nobody seen striking") + fell;
+                    Unseen += fell;
             }
 
             _near = near.DistinctBy(m => m.Id).ToDictionary(m => m.Id, m => (m.Position, m.SuperUniqueId));
@@ -323,7 +339,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             return F($"Pack measured in {Area}, {how}: met {_met.Count}, killed {_killed.Count}, most near {_largest}, still near {_near.Count}.")
                 + F($" Said: {report.LifeShare * life:0} life ({report.LifeShare * 100:0}%) in {report.Seconds:0.0} s")
                 + (parts is null ? "" : F($", at once {parts.AtOnce}, hits a second {parts.HitsPerSecond:0.0}, to kill {parts.KillSeconds:0.0} s, held {parts.Held * 100:0}%, striking {parts.Striking * 100:0}%, blasts {parts.Blasts:0}, healed {parts.Healed:0}, a second: {Of(parts.PerSecond)}"))
-                + F($". Was: {_lost:0} life ({_lost / _most * 100:0}% of {_most:0}) in {seconds:0.0} s, blows {_blows}, hardest {_hardest:0}, trickled {_trickled:0}, from {_first:0} to lowest {_lowest:0}, hops {_hops}, near {_nearSeconds / seconds:0.0}, at arm's length {_armSeconds / seconds:0.0}, striking {_strikingSeconds / seconds:0.0}, longest gap {_gap.TotalMilliseconds:0} ms{(_gapIn is null ? "" : F($" (in {_gapIn})"))}, by who struck: {Of(_by)}; by kind, seconds near and striking: {string.Join(", ", _byKind.Where(k => k.Value.Near >= 0.05).OrderByDescending(k => k.Value.Near).Select(k => F($"{k.Key} {k.Value.Near:0.0}/{k.Value.Striking:0.0}")))}.");
+                + F($". Was: {_lost:0} life ({_lost / _most * 100:0}% of {_most:0}) in {seconds:0.0} s, blows {_blows}, hardest {_hardest:0}, trickled {_trickled:0}, from {_first:0} to lowest {_lowest:0}, hops {_hops}, near {_nearSeconds / seconds:0.0}, at arm's length {_armSeconds / seconds:0.0}, striking {_strikingSeconds / seconds:0.0}, longest gap {_gap.TotalMilliseconds:0} ms{(_gapIn is null ? "" : F($" (in {_gapIn})"))}, by who struck: {Of([.. _by.Select(b => KeyValuePair.Create(b.Key.ToString(), b.Value)), KeyValuePair.Create("nobody seen striking", Unseen)])}; by kind, seconds near and striking: {string.Join(", ", _byKind.Where(k => k.Value.Near >= 0.05).OrderByDescending(k => k.Value.Near).Select(k => F($"{k.Key} {k.Value.Near:0.0}/{k.Value.Striking:0.0}")))}.");
         }
 
         private static string F(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);

@@ -1104,3 +1104,13 @@ D2Dotnet.Automation.Quests.OwedLoot.OweRune(D2Dotnet.AreaId area, System.Collect
 override D2Dotnet.Automation.Quests.Act3.BlackenedTemple.Readiness(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Activities.Readiness
 D2Dotnet.Automation.Navigation.WarpContext.Fight.get -> bool
 D2Dotnet.Automation.Navigation.WarpContext.Fight.init -> void
+D2Dotnet.Automation.Combat.PackLedger.FoughtKind.get -> System.Action<D2Dotnet.MonsterId, double, double>?
+D2Dotnet.Automation.Combat.PackLedger.FoughtKind.init -> void
+D2Dotnet.Automation.Combat.ThreatAssessment.MeasuredKind.get -> System.Func<D2Dotnet.MonsterId, double?>?
+D2Dotnet.Automation.Combat.ThreatAssessment.MeasuredKind.init -> void
+D2Dotnet.Automation.Persistence.FoughtKinds
+D2Dotnet.Automation.Persistence.FoughtKinds.FoughtKinds(D2Dotnet.Automation.Persistence.DataFolder! folder, System.Func<(string! Character, D2Dotnet.Difficulty Difficulty)?>! who) -> void
+D2Dotnet.Automation.Persistence.FoughtKinds.Measured(D2Dotnet.MonsterId kind) -> double?
+D2Dotnet.Automation.Persistence.FoughtKinds.Note(D2Dotnet.MonsterId kind, double said, double took) -> void
+D2Dotnet.Automation.World.ThreatReport.ByKind.get -> System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.MonsterId, double>!
+D2Dotnet.Automation.World.ThreatReport.ByKind.init -> void

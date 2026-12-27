@@ -146,9 +146,20 @@ public sealed partial class ThreatAssessment : IThreatAssessment
 
     /// <summary>
     /// What the packs of a level took of them beside what was said of them, over their tries there (null, or null for a level: the
-    /// tables alone). It scales what is said of every pack there, a hop's landing as much as a fight.
+    /// tables alone). It raises what is said of a kind not fought yet (<see cref="MeasuredKind"/>), a hop's landing as much as a fight, and never lowers it.
     /// </summary>
     public Func<AreaId, double?>? Measured { get; init; }
+
+    /// <summary>
+    /// What a kind of monster took of them beside what was said of it, over their fights with it (null, or null for a kind: not fought enough to tell). It
+    /// scales what is said of those of the kind.
+    /// </summary>
+    public Func<MonsterId, double?>? MeasuredKind { get; init; }
+
+    // What the tables' number for those near them is scaled by: each kind's own measure, by how much of the harm is its. (A place's easy packs tell nothing of
+    // another kind there: at a quarter of the tables' right number the character stood before the Jail's Bone Mages; run4238 09:12:47, 27 December 2026.)
+    private double MeasureOf(AreaId area, Dictionary<MonsterId, double> shares) =>
+        shares.Count == 0 ? 1 : shares.Sum(s => s.Value * (MeasuredKind?.Invoke(s.Key) ?? Math.Max(1, Measured?.Invoke(area) ?? 1)));
 
     /// <summary>The threat by the tables of <paramref name="data"/>.</summary>
     /// <param name="data">The game's tables.</param>
@@ -220,7 +231,8 @@ public sealed partial class ThreatAssessment : IThreatAssessment
         }
 
         // Held against what their fights here took: worked out from the tables alone it is a guess, and the tries tell how good.
-        var measured = Measured?.Invoke(character.Area) ?? 1;
+        var shares = SharesOf(near, seconds);
+        var measured = MeasureOf(character.Area, shares);
         lost *= measured;
 
         // (No potion eases what bursts: it is all of it there in one moment. 14 December 2026, 23:54:40: two dolls said to cost
@@ -247,11 +259,12 @@ public sealed partial class ThreatAssessment : IThreatAssessment
             + (worst is null ? "" : $", most of it from {worst.Monster.Class}{(worst.Monster.Type is MonsterType.Normal or MonsterType.Minion ? "" : $", a {worst.Monster.Type.ToString().ToLowerInvariant()}")}")
             + (held > 0.2 ? ", their blows holding them there" : "") + (drained ? ", their mana burned" : "")
             + (target.Cursed ? ", cursed" : "")
-            + (measured == 1 ? "" : $", {measured * 100:F0}% of what the tables say, by what packs here took")
+            + (measured == 1 ? "" : $", {measured * 100:F0}% of what the tables say, by what their kind took before")
             + string.Concat(mods.Where(m => m.Factor > 1.2).Select(m => $", {m.Mod}")))
         {
             MetAtOnce = near.Sum(f => (f.PerSecond * seconds * measured) + f.Blast) / life,
             Measured = measured,
+            ByKind = shares,
             OneBlowKills = most >= life,
             Parts = new ThreatParts(near.Count, near.Sum(f => f.Hits), stay == ThreatStay.Fighting ? foes.Sum(f => f.KillSeconds) : 0, held, share, blasts, healed,
                 near.SelectMany(f => f.Made).Concat(shocks > 0 ? [(Of: nameof(Element.Lightning), PerSecond: shocks)] : []).GroupBy(m => m.Of).ToDictionary(g => g.Key, g => g.Sum(m => m.PerSecond))),
@@ -356,6 +369,13 @@ public sealed partial class ThreatAssessment : IThreatAssessment
         // rescue on Mount Arreat waited for levels on it while the character has met none. 15 December 2026.)
         var count = pack.Count == 1 ? Math.Min(one.Length, _options.AreaPack) : _options.AreaPack;
         return [.. Enumerable.Range(0, count).SelectMany(i => Group(character, one[i % one.Length], 1, MonsterType.Normal, i))];
+    }
+
+    // How much of what those near them take is each kind's: together 1, or none where they take nothing.
+    private static Dictionary<MonsterId, double> SharesOf(List<Foe> near, double seconds)
+    {
+        var all = near.Sum(f => f.PerSecond * Math.Max(0, seconds - f.Arrives));
+        return all <= 0 ? [] : near.GroupBy(f => f.Monster.Class).ToDictionary(g => g.Key, g => g.Sum(f => f.PerSecond * Math.Max(0, seconds - f.Arrives)) / all);
     }
 
     private bool FromAfar(MainPlayer character) => _profiles.For(character).Style.FightsFromAfar;
