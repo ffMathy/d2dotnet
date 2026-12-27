@@ -497,6 +497,8 @@ public sealed class Act5QuestsTests
     [InlineData(new[] { MonsterMod.ExtraStrong, MonsterMod.ExtraFast }, new MonsterMod[0], true, true)] // both on one
     [InlineData(new[] { MonsterMod.Cursed }, new MonsterMod[0], true, true)] // upon all three
     [InlineData(new[] { MonsterMod.ManaBurn }, new MonsterMod[0], true, true)]
+    [InlineData(new[] { MonsterMod.Teleport }, new[] { MonsterMod.ExtraStrong }, true, false)] // one that teleports is got away from
+    [InlineData(new[] { MonsterMod.Teleport }, new[] { MonsterMod.Teleport }, false, true)] // two are not
     [InlineData(new[] { MonsterMod.ManaBurn }, new MonsterMod[0], false, false)] // a fighter without mana to lose
     public void One_hard_modifier_over_the_three_is_fought_in_Hell_and_two_are_not(MonsterMod[] first, MonsterMod[] second, bool usesMana, bool refused)
     {

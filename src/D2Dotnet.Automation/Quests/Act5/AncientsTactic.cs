@@ -253,6 +253,10 @@ public sealed class AncientsTactic : IBossTactic
         // modifier of both fights that day once one was let through: 81 % to 20 % and 77 % to 22 % within 2 s; run4264 16:01:09 and 16:09:15.)
         if (awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.Cursed)) is { } curses)
             return (curses, "is Cursed: its blows make all three strike twice as hard");
+        // (Two that teleport are beside the character together wherever a hop lands, and one alone can be got away from: Talic and Korlic so, 95 % to dead within 2 s with full mana;
+        // run4268 18:03:43-18:03:45. Talic alone so, the fight before: killed, for three rejuvenation potions in its first 20 s; run4267 17:37:40, 27 December 2026.)
+        if (awake.Where(m => m.Mods.Contains((int)MonsterMod.Teleport)).ToList() is { Count: > 1 } hoppers)
+            return (hoppers[0], $"teleports, and {(hoppers.Count > 2 ? "both others" : "another")} too: there is no getting away from them together");
         // One of these over the three is fought. (With none allowed one roll in 200 passed, by the modifiers of 145 rolls, and none of those did: 100 gold a scroll, 20,000 a
         // fight. With one, one in 40; run4255-4263, 27 December 2026. Talic Extra Fast was upon them again after each hop of 16 to 20, and yet at 21 %, the best try of
         // that day; run4258 14:17:55-14:18:48.)
