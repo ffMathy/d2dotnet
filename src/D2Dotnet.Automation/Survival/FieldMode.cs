@@ -53,6 +53,9 @@ public sealed class FieldMode
     /// </summary>
     public bool Passing { get; set; }
 
+    /// <summary>True while the character fights what stands about an object or a drop: that alone is wanted, and what none of their skills hurts is left standing.</summary>
+    internal bool AtAnObject { get; set; }
+
     /// <summary>
     /// True while gold is being farmed to a target (the funds requests' Farming, set by them): a repairs trip waits for
     /// the round's end once the smith has not repaired.

@@ -138,7 +138,7 @@ public sealed class BossLoot(QuestServices services)
         while (Falling() && clock.Time.GetUtcNow() - since < DownWithin)
         {
             if (services.Enemies(services.Player().Position, FightWithin).Any())
-                await services.FightNearbyAsync(FightWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await services.FightRoundObjectAsync(FightWithin, cancellationToken).ConfigureAwait(false);
             await clock.DelayAsync(TimeSpan.FromMilliseconds(50), "BossLoot.BodyDown", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
@@ -153,7 +153,7 @@ public sealed class BossLoot(QuestServices services)
         var lay = before.Concat(Lying(drop.At).Where(i => !before.Any(b => Same(b, i)))).ToList();
         for (var round = 0; round < Rounds; round++)
         {
-            await services.FightNearbyAsync(FightWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await services.FightRoundObjectAsync(FightWithin, cancellationToken).ConfigureAwait(false);
             await services.PickUpAsync(PickUpWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
             // (The pick-up leaves off when a monster comes near: that one fought, then the rest.)
             if (!services.Enemies(services.Player().Position, 10).Any())

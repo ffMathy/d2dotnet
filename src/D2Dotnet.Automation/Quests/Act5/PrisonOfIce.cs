@@ -96,6 +96,6 @@ public sealed class PrisonOfIce : QuestActivity
             ?? throw new NavigationStuckException("The Frozen River places no Anya.");
         q.Log($"Prison of Ice: Anya is placed at {anya}.");
         await bot.WalkAsync(anya, arriveWithin: 6, what: "Anya", cancellationToken: cancellationToken).ConfigureAwait(false);
-        await bot.FightNearbyAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.FightRoundObjectAsync(25, cancellationToken).ConfigureAwait(false);
     }
 }

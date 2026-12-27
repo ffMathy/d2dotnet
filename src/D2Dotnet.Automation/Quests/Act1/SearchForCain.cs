@@ -124,7 +124,7 @@ public sealed class SearchForCain : QuestActivity
         if (!used1)
         {
             await bot.WalkToGuardedAsync(tree, arriveWithin: 8, "the Tree of Inifuss", cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.FightNearbyAsync(FightRange, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.FightRoundObjectAsync(FightRange, cancellationToken).ConfigureAwait(false);
             used1 = await bot.UseObjectAsync(ObjectId.InifussTree, until: Given, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
@@ -171,7 +171,7 @@ public sealed class SearchForCain : QuestActivity
         await bot.TravelAsync(AreaId.StonyField, cancellationToken).ConfigureAwait(false);
         var stones = bot.PresetPosition(ObjectId.CairnStoneAlpha) ?? throw new AutomationStoppedException("The Stony Field has no Cairn Stones.");
         await bot.WalkToGuardedAsync(stones, arriveWithin: 8, "the Cairn Stones", cancellationToken: cancellationToken).ConfigureAwait(false);
-        await bot.Bus.InvokeAsync(new Combat.ClearAround(25), cancellationToken).ConfigureAwait(false); // Rakanishu and their pack guard the stones
+        await bot.FightRoundObjectAsync(25, cancellationToken).ConfigureAwait(false); // Rakanishu and their pack guard the stones
 
         // Touch every stone, in rounds, until the red portal stands among them. The stones light one by one in the order on
         // the Scroll of Inifuss, and one touched out of its turn does nothing, with no reset (diablo.fandom.com/wiki/
@@ -270,7 +270,7 @@ public sealed class SearchForCain : QuestActivity
         if (!used2)
         {
             await bot.WalkAsync(cage, arriveWithin: 8, what: "Cain's cage", cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.FightNearbyAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.FightRoundObjectAsync(25, cancellationToken).ConfigureAwait(false);
             used2 = await bot.UseObjectAsync(ObjectId.CainGibbet, until: Done, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 

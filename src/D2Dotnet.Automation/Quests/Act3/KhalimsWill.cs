@@ -179,7 +179,7 @@ public sealed class CompellingOrb : QuestActivity
             {
                 await bot.WalkAsync(bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb."),
                     arriveWithin: 6, what: "the Compelling Orb", cancellationToken: ct).ConfigureAwait(false);
-                await bot.FightNearbyAsync(25, cancellationToken: ct).ConfigureAwait(false);
+                await bot.FightRoundObjectAsync(25, ct).ConfigureAwait(false);
             })
             // (Act3.WearWill: the old weapon remembered, here on disk too.)
             .Wield(ItemId.KhalimsWill)

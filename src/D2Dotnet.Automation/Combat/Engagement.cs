@@ -81,6 +81,9 @@ public sealed class Engagement
     // True while the level is only crossed for something in it (the seals of the Chaos Sanctuary).
     internal bool LevelCrossed => _field.Passing;
 
+    // True while the character is at an object or a drop, which alone is wanted.
+    internal bool AtAnObject => _field.AtAnObject;
+
     /// <summary>
     /// True for a monster the character came for: all of them when they are what the field is for, those that are worth it
     /// (<see cref="FieldMode.OnlyWorth"/>) when only some are, none on their way to something.

@@ -122,7 +122,7 @@ public sealed class AreaClearer : INearbyFight
         var left = Left();
         if (left.Count == 0)
             return false;
-        bool TooMany() => Engagement is { LevelCrossed: true } && left.Count > MostForTheMercenary;
+        bool TooMany() => Engagement is { AtAnObject: true } || Engagement is { LevelCrossed: true } && left.Count > MostForTheMercenary;
         if (TooMany())
             return false;
         // (Those about already were not to be fought: the search before this found no fight among them.)

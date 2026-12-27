@@ -587,10 +587,11 @@ public sealed partial class CombatTests
 
     // (The entrance of the Chaos Sanctuary, three to ten Doom Knights immune to fire waited beside until 24 were about; run4026 21:21:20-21:22:18, 24 December 2026.)
     [GoldenTheory]
-    [InlineData(3, true, false)]
-    [InlineData(2, true, true)] // as many as a mercenary gets
-    [InlineData(3, false, true)] // the monsters are what the character came for
-    public async Task A_crowd_none_of_their_skills_hurts_is_not_waited_beside_where_a_level_is_only_crossed(int count, bool crossed, bool waited)
+    [InlineData(3, true, false, false)]
+    [InlineData(2, true, false, true)] // as many as a mercenary gets
+    [InlineData(3, false, false, true)] // the monsters are what the character came for
+    [InlineData(1, false, true, false)] // an altar is
+    public async Task A_crowd_none_of_their_skills_hurts_is_not_waited_beside_where_a_level_is_only_crossed(int count, bool crossed, bool atAnObject, bool waited)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         for (var i = 0; i < count; i++)
@@ -603,7 +604,7 @@ public sealed partial class CombatTests
         {
             Clock = f.Clock, Movement = f.Movement, Mercenary = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = false },
             Engagement = new Engagement(ThreatAssessmentTests.Threat(Difficulty.Nightmare), f.Monsters,
-                new D2Dotnet.Automation.Survival.FieldMode { Clearing = true, Passing = crossed }, f.Roles),
+                new D2Dotnet.Automation.Survival.FieldMode { Clearing = true, Passing = crossed, AtAnObject = atAnObject }, f.Roles),
         };
         var began = f.Clock.Fake.GetUtcNow();
         var fight = clearer.FightNearbyAsync(20);

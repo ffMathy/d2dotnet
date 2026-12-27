@@ -299,7 +299,7 @@ public sealed partial class QuestSteps
     {
         var (_, placed, spot) = Located();
         await _bot.WalkAsync(spot, arriveWithin, what: $"the {_bot.NameOf(placed)}", cancellationToken: cancellationToken).ConfigureAwait(false);
-        await _bot.FightNearbyAsync(radius, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bot.FightRoundObjectAsync(radius, cancellationToken).ConfigureAwait(false);
         _cleared = true;
     }
 
@@ -415,7 +415,7 @@ public sealed partial class QuestSteps
             await _bot.WalkAsync(next.Spot, o.ArriveWithin, what: $"the {_bot.NameOf(next.Object)}", cancellationToken: cancellationToken).ConfigureAwait(false);
             if (OverTheEdge())
                 continue;
-            await _bot.FightNearbyAsync(o.ClearRadius, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bot.FightRoundObjectAsync(o.ClearRadius, cancellationToken).ConfigureAwait(false);
             if (OverTheEdge())
                 continue;
             // (Not in sight at all is not open: "All" over none said every seal was, and one never clicked held Diablo back, the

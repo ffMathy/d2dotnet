@@ -74,7 +74,7 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
 
         // The stone onto the forge (a click with it carried), then the forge struck with the hammer in hand.
         await bot.WalkAsync(forge, arriveWithin: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.FightRoundObjectAsync(20, cancellationToken).ConfigureAwait(false);
         if (bot.HasItem(ItemId.MephistosSoulstone) && !StoneIsSet())
             await bot.UseObjectAsync(ObjectId.HellForge, until: () => !bot.HasItem(ItemId.MephistosSoulstone), cancellationToken: cancellationToken).ConfigureAwait(false);
         var reward = new OwedDrop("the Hellforge", AreaId.RiverOfFlame, forge);
@@ -116,7 +116,7 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         while (!RewardLies() && Services.Clock.Time.GetUtcNow() - smashed < RewardWait)
         {
             if (Services.Enemies(bot.Player().Position, Clear).Any())
-                await bot.FightNearbyAsync(Clear, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await bot.FightRoundObjectAsync(Clear, cancellationToken).ConfigureAwait(false);
             // (A look between fights, ended the moment the reward lies.)
             await Services.Clock.UntilAsync(RewardLies, TimeSpan.FromMilliseconds(50), "HellForgeQuest.Reward", cancellationToken).ConfigureAwait(false);
         }
@@ -135,7 +135,7 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
     {
         var bot = Services;
         for (var round = 0; round < 4 && bot.Enemies(bot.Player().Position, Clear).Any(); round++)
-            await bot.Bus.InvokeAsync(new Combat.ClearAround(Clear), cancellationToken).ConfigureAwait(false);
+            await bot.FightRoundObjectAsync(Clear, cancellationToken).ConfigureAwait(false);
         if (bot.Player().LifePercent is { } life && life < LifeWanted)
             throw new NeedTownException($"life at {life}% before the Hellforge is smashed: healed first, for its reward");
         await bot.TopUpManaAsync(50, cancellationToken: cancellationToken).ConfigureAwait(false);

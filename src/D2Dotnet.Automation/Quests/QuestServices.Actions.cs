@@ -135,6 +135,31 @@ public sealed partial class QuestServices
     public Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default) =>
         Bus.InvokeAsync(new Combat.ClearAround(range, worth), cancellationToken);
 
+    /// <summary>
+    /// Fights the enemies within <paramref name="range"/> of an object or a drop the character came for: as <see cref="FightNearbyAsync"/>, but those none of
+    /// the character's skills hurts are not waited beside for the mercenary to kill them (<see cref="Survival.FieldMode.AtAnObject"/>).
+    /// </summary>
+    // (Ten Claw Vipers and Salamanders about the Tainted Sun's altar, 30.2 s of getting clear of them again and again, the mercenary killing none, and
+    // then one click opened it; run4203 01:19:54-01:20:24, 27 December 2026. And two Ghoul Lords by Horazon's Journal, over 35 s: 01:22:20.)
+    internal async Task FightRoundObjectAsync(int range, CancellationToken cancellationToken = default)
+    {
+        if (Acts.Field is not { AtAnObject: false } field)
+        {
+            await FightNearbyAsync(range, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        field.AtAnObject = true;
+        try
+        {
+            await FightNearbyAsync(range, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            field.AtAnObject = false;
+        }
+    }
+
     /// <summary>Uses the nearest <paramref name="objectClass"/> (<see cref="Interaction.UseObject"/>); true when <paramref name="until"/> came.</summary>
     /// <param name="objectClass">The object.</param>
     /// <param name="until">What using it brings.</param>

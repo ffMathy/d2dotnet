@@ -56,7 +56,7 @@ public static class ArcaneSanctuary
             await services.KillUnitAsync(summoner, "the Summoner", 120, cancellationToken).ConfigureAwait(false);
         }
 
-        await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.FightRoundObjectAsync(20, cancellationToken).ConfigureAwait(false);
         await bot.UseObjectAsync(ObjectId.YetAnotherTome, until: () => bot.ReadObjects().Any(o => o.IsRedPortal), cancellationToken: cancellationToken).ConfigureAwait(false);
         // (Until the portal has risen, its mode 2; 1.5 s, the fixed wait it was, caps it.)
         await services.Clock.OpenedAsync(bot.ReadObjects, o => o.IsRedPortal, TimeSpan.FromMilliseconds(1500), "Act2.ToCanyon", cancellationToken).ConfigureAwait(false);

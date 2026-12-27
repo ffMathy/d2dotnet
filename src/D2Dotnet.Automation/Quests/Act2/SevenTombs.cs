@@ -137,7 +137,7 @@ public sealed class SevenTombs : QuestActivity
         var bot = Services;
         var orifice = bot.PresetPosition(ObjectId.HoradricOrifice) ?? throw new NavigationStuckException("This tomb has no orifice.");
         await bot.WalkAsync(orifice, arriveWithin: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.FightRoundObjectAsync(20, cancellationToken).ConfigureAwait(false);
         bool used3 = default;
         used3 = await bot.UseObjectAsync(ObjectId.HoradricOrifice, until: Services.ImbuePanelOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!used3)
@@ -169,7 +169,7 @@ public sealed class SevenTombs : QuestActivity
         if (bot.PresetPosition(ObjectId.HoradricOrifice) is { } orifice && bot.Player().Position.DistanceTo(orifice) > 12)
         {
             await bot.WalkAsync(orifice, arriveWithin: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.FightRoundObjectAsync(20, cancellationToken).ConfigureAwait(false);
         }
 
         // (Until the way down is there. The cap is over the orifice's light show, which nothing in the game says the length of: the staff in at
