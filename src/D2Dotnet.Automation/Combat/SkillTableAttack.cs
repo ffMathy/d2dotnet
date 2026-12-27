@@ -457,6 +457,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // Doom Knight of Lord De Seis's guard ran up over the whole of one, run4048 01:10:07, 25 December 2026.)
             bool RunUpTo(MainPlayer at) => _monsters.Enemies(at.Position, 30).Any(m => Kite.RunsUp(_monsters, at, m));
             var noneRunsUp = ForCombatKinds.RangedKinds.Contains(_profiles.For(player).Style.Kind) && !RunUpTo(player);
+            // (Nor over a pack that gathers, nor a unique's hard blow about to land, whether it was on its way as the burst began or not: that cast, then the
+            // fight's step out. A second of casts at one beside them while seven came round, the hop out broken into by their blows, 100 % to 50 %, and dead a second
+            // later; Hephasto the Armorer ran up over 1.5 s of casts, 79 % to 10 %; run4242 10:02:22 and 10:01:22, 27 December 2026.)
+            bool PackAt(MainPlayer at) => _monsters.Enemies(at.Position, OutOfThePack.Close).Count() >= OutOfThePack.PackByBoss;
+            var fromAfar = ForCombatKinds.RangedKinds.Contains(_profiles.For(player).Style.Kind);
+            var noPackYet = fromAfar && !PackAt(player);
             var manaBefore = player.GetStat(StatId.Mana) ?? 0;
             var sign = new CastSign(player, _mana.ManaCostOf(player, chosen), Casts.CooldownOf(chosen) > TimeSpan.Zero);
             var refused = new List<string>(); // (their mode at each click that cast nothing)
@@ -546,7 +552,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     return;
                 if (clearAtStart && _monsters.Enemies(me.Position, 3).Any())
                     return;
-                if (noneRunsUp && !me.IsIdle && sign.Went(me) && RunUpTo(me))
+                if (fromAfar && !me.IsIdle && sign.Went(me)
+                    && (noneRunsUp && RunUpTo(me) || noPackYet && PackAt(me) || _monsters.HardUniqueWithin(me, me.CastingFrames / 25.0)))
                     return;
                 // (Looked at with each click: the shots that kill it are on their way, and the next would be wasted.)
                 Shots?.Look(me);

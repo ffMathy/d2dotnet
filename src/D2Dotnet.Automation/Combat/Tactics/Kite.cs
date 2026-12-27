@@ -183,10 +183,13 @@ public sealed class Kite : IFightTactic
         // under its curse, 94 % to 44 %, and the game was left; run4240 09:27:52-09:27:53, 27 December 2026.)
         var danger = hard || canHop && closing.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique || m.Type == MonsterType.Minion && _monsters.StrikesHard(player, m)) || bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
                      || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player)));
+        // (A unique that strikes hard, there before a hop begun now would be over: no short walk from it, no cast first, and no step that got them nowhere ends the hops. Hephasto
+        // the Armorer ran up, the step back was a walk of 4, the next was given up for it, and one blow took 870 of 986; run4242 10:07:26-10:07:28, 27 December 2026.)
+        var hardUnique = canHop && _monsters.HardUniqueWithin(player, 2 * cast);
         // Rested once the character has cast since the last step back: a step, a cast, a step (as a player kites). The time is only the cap,
         // for when no cast gets off. (A fixed 1.5 s between them let two Doom Knights walk up to them again, cursed four times,
         // 95 % to 44 %, the Chaos Sanctuary, run3586 22:34:38-22:34:41.)
-        var rested = hard || bossNear.Count > 0 || session.Attacks > session.AttacksAtKite
+        var rested = hard || canHop && _monsters.HardUniqueWithin(player, cast) || bossNear.Count > 0 || session.Attacks > session.AttacksAtKite
                      || Now() - session.LastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
         // A step back that got them nowhere (hemmed in, a narrow corridor): no more of them this fight, the character fights.
         // (Less than half of what it was to be, 3 at most: held to 3 whatever its length, a step of 1 to 3 always failed, 260 of 415 such
@@ -194,7 +197,7 @@ public sealed class Kite : IFightTactic
         // 24 December 2026.)
         // (Not among so many that nothing of the character's thins out, with a hop at hand: a walk of 4 steps that got them nowhere among Lord De Seis's Doom Knights
         // ended the hops as well, and the character stood there from 49 % to 5 %; run4055 03:04:07, 25 December 2026. How many there are is kiteLimit's to say.)
-        if (canHop && _monsters.Enemies(player.Position, OutOfThePack.Close).Count(m => _monsters.IsImmune(player, m)) >= OutOfThePack.PackByBoss)
+        if (hardUnique || canHop && _monsters.Enemies(player.Position, OutOfThePack.Close).Count(m => _monsters.IsImmune(player, m)) >= OutOfThePack.PackByBoss)
             session.KiteFrom = null;
         if (session.KiteFrom is { } kitedFrom && session.Kites < kiteLimit && kitedFrom.DistanceTo(player.Position) < Math.Min(3, session.KiteLength / 2) && danger)
         {
@@ -211,7 +214,7 @@ public sealed class Kite : IFightTactic
             // (With a shot at the target from there first; else, from a danger, a spot clear of them all the same: the Bone Mage
             // the character cast at stood behind a unique Dark One's pack, no spot within a hop had a line to it, and the character stood and cast for
             // 4 s while the pack struck them, 97 % to 42 %, Hell's Jail, run3586 22:35:37-22:35:41.)
-            && ((HopClear(context, player, near, atArm.Concat(bossNear).Concat(closing).Select(m => m.Id).Distinct().Count(), canHop, danger, fire) is { } landing ? new List<Point> { player.Position, landing } : (IReadOnlyList<Point>?)null)
+            && ((HopClear(context, player, near, atArm.Concat(bossNear).Concat(closing).Select(m => m.Id).Distinct().Count(), hardUnique, canHop, danger, fire) is { } landing ? new List<Point> { player.Position, landing } : (IReadOnlyList<Point>?)null)
                 ?? (BackAlong(player) is { } back ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, back) : null)
                 ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, true)
                 ?? (danger ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, false) : null)
@@ -237,7 +240,7 @@ public sealed class Kite : IFightTactic
             // (With a hop, straight to the spot clear of them: it is within one hop's reach, see Away.)
             var hopped = await _movement.MoveAsync(new MoveRequest(away[^1])
                 { CastTo = canHop ? away[^1] : away[Math.Min(away.Count - 1, 16)], Cast = hopOnly || away.Count - 1 > 4 && !RunsBack(player, away, near), Only = hopOnly ? MobilityKind.Blink : null, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
-            Log($"Stepped back from {(drainerClose ? "a mana drainer" : string.Join(", ", atArm.Concat(bossNear).Concat(closing).Select(m => m.Class).Distinct()) + (closing.Count > 0 ? $" ({closing.Count} running up)" : ""))} (life {player.LifePercent}%, stamina {player.GetStat(StatId.Stamina) ?? 0}/{player.GetStat(StatId.MaxStamina) ?? 0}): {(hopOnly ? (int)session.KiteLength : away.Count - 1)} steps, {(hopped ? "teleported" : "walked")} in {stepWatch.ElapsedMilliseconds} ms, {(drainerClose ? session.DrainerKites : session.Kites)} this fight.");
+            Log($"Stepped back from {(drainerClose ? "a mana drainer" : string.Join(", ", atArm.Concat(bossNear).Concat(closing).Select(m => m.Class).Distinct()) + (closing.Count > 0 ? $" ({closing.Count} running up)" : ""))} (life {player.LifePercent}%, stamina {player.GetStat(StatId.Stamina) ?? 0}/{player.GetStat(StatId.MaxStamina) ?? 0}): {(hopOnly ? (int)session.KiteLength : away.Count - 1)} steps, {(hopped ? "teleported" : "walked")} to {away[^1]}, {near.Min(m => m.Position.DistanceTo(away[^1])):F0} from the nearest, in {stepWatch.ElapsedMilliseconds} ms, {(drainerClose ? session.DrainerKites : session.Kites)} this fight.");
             return TacticResult.Handled;
         }
 
@@ -253,16 +256,22 @@ public sealed class Kite : IFightTactic
     // character again by the next. (Among the Venom Lords by the Chaos Sanctuary's first seal: stepped back 23 to 8 from one, a Meteor cast,
     // ten of them round the character, the next hop broken off by their blows, 86 % to 37 % in 2 s; run4032 22:29:29-31, 24 December 2026.)
     // (While a hop is dear, only from a pack: from fewer a short step back is run.)
-    private Point? HopClear(FightContext context, MainPlayer player, IReadOnlyList<Monster> near, int from, bool canHop, bool danger, IReadOnlyList<Point> fire)
+    private Point? HopClear(FightContext context, MainPlayer player, IReadOnlyList<Monster> near, int from, bool hardUnique, bool canHop, bool danger, IReadOnlyList<Point> fire)
     {
-        if (!canHop || !danger || from < (HopIsDear?.Invoke(player) == true ? OutOfThePack.Pack : 2))
+        if (!canHop || !danger || !hardUnique && from < (HopIsDear?.Invoke(player) == true ? OutOfThePack.Pack : 2))
             return null;
         Func<Point, int?>? known = Walked is { } walked ? p => walked.Since(player.Area, p) : null;
         bool Lands(Point p) => Casts?.Reaches(player.Position, p) != false && fire.All(f => p.DistanceTo(f) >= 5);
         return OutOfThePack.LandingAhead(context.Grid, player, near, _monsters,
                    p => Lands(p) && context.Grid.IsLineClear(p, context.Target.Position, RangedPositioning.MissileHalfWidth), known, reach: context.Reach)
-               ?? OutOfThePack.LandingAhead(context.Grid, player, near, _monsters, Lands, known, reach: context.Reach);
+               ?? OutOfThePack.LandingAhead(context.Grid, player, near, _monsters, Lands, known, reach: context.Reach)
+               // (None that clear: still the farthest from them all there is, not the first spot a walker's keep off on the way. Ysmira at 53 % among some 40 at the
+               // Hellforge was put down 35 steps on beside three Grotesques, and was dead within the second; run4242 10:02:24, 27 December 2026.)
+               ?? OutOfThePack.LandingAhead(context.Grid, player, near, _monsters, Lands, known, WalkersKeep, context.Reach);
     }
+
+    // How far a step back ends from an ordinary monster, at the least.
+    private const int WalkersKeep = 8;
 
     // The farthest a monster is kept from where a step back ends, before what it runs meanwhile (a mana drainer's 12, with room
     // for that run).
@@ -330,7 +339,7 @@ public sealed class Kite : IFightTactic
     private IReadOnlyList<Point>? Away(MapGrid grid, MainPlayer player, Monster target, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss, double seconds, bool hop, bool shot,
         Func<Point, bool>? known = null)
     {
-        var keep = near.Select(m => (m.Position, Keep: (_monsters.DrainsMana(m) && MonsterQueries.AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? BossKeep : 8)
+        var keep = near.Select(m => (m.Position, Keep: (_monsters.DrainsMana(m) && MonsterQueries.AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? BossKeep : WalkersKeep)
             + (seconds > 0 && MonsterQueries.OnTheMove(m) ? _monsters.Comes(m, seconds) : 0))).ToList();
         return grid.FindPathTo(player.Position, p => keep.All(m => p.DistanceTo(m.Position) >= m.Keep)
             && (!shot || grid.IsLineClear(p, target.Position, RangedPositioning.MissileHalfWidth)) && !HazardService.InFire(p, fire)

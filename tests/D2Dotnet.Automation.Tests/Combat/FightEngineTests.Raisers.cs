@@ -403,6 +403,36 @@ public sealed partial class FightEngineTests
         Assert.False(attack.Casts.WasRefusedFrom(SkillId.Meteor, f.Roles.Character.Position, foe.Position));
     }
 
+    // (A second of casts at one beside them while seven came round, 100 % to 50 % and dead; Hephasto ran up over 1.5 s of casts, 79 % to 10 %: run4242 10:02:22
+    // and 10:01:22, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(0, false, false)]
+    [InlineData(1, false, false)] // two about are no pack
+    [InlineData(2, false, true)] // a pack has gathered
+    [InlineData(0, true, true)] // a unique whose blow lands before the next cast is over
+    public async Task A_run_of_casts_ends_for_a_pack_that_gathers_or_a_hard_blow_about_to_land(int come, bool unique, bool ends)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = Fiery(f, mana: 1000);
+        var (attack, input) = AttackOf(f);
+        var foe = Foe(1, new Point(102, 100));
+        f.World.Monsters.Add(foe);
+        if (unique)
+            f.World.Monsters.Add(Foe(9, new Point(105, 100), kind: MonsterId.Hephasto, type: MonsterType.SuperUnique));
+        var start = f.Clock.Fake.GetUtcNow();
+        input.OnHeld = () =>
+        {
+            f.Roles.Character = Fiery(f, mana: 950) with { Mode = 10 };
+            if (f.World.Monsters.Count == 1)
+                f.World.Monsters.AddRange(Enumerable.Range(0, come).Select(i => Foe((uint)i + 2, new Point(100, 105 + i))));
+        };
+
+        await attack.AttackAsync(f.Roles.Character, foe);
+
+        var took = (f.Clock.Fake.GetUtcNow() - start).TotalMilliseconds;
+        Assert.True(ends == took < 500, $"{took} ms");
+    }
+
     // (Blizzard clicked at a Bone Archer for 7 s, not one click taken; run4233 08:09:48-08:09:54, 27 December 2026.)
     [GoldenFact]
     public async Task A_skill_the_game_takes_no_click_of_is_left_for_another_after_a_few()

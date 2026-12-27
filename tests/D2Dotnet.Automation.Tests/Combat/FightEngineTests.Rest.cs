@@ -893,6 +893,40 @@ public sealed partial class FightEngineTests
         Assert.Equal(blinks, pack.All(m => m.Position.DistanceTo(to) >= OutOfThePack.Clear));
     }
 
+    // (Put down beside three Grotesques, the first spot 8 off them all on the way, and dead within the second: run4242 10:02:24, 27 December 2026.)
+    [GoldenFact]
+    public async Task With_no_landing_clear_of_them_all_a_hop_back_goes_to_the_farthest_there_is()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        var target = Foe(1, new Point(102, 100));
+        var beside = Foe(2, new Point(100, 102));
+        // (One every 17 steps all round: nowhere more than 12 off the nearest.)
+        var round = from x in Enumerable.Range(-5, 11) from y in Enumerable.Range(-5, 11) where (x, y) != (0, 0) select new Point(100 + 17 * x, 100 + 17 * y);
+        f.World.Monsters.AddRange([target, beside, .. round.Select((p, i) => Foe((uint)i + 3, p))]);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        var to = Assert.Single(f.Movement.Blinks).Point;
+        Assert.InRange(f.World.Monsters.Min(m => m.Position.DistanceTo(to)), 11, OutOfThePack.Clear);
+    }
+
+    // (A walk of 4 from Hephasto, the next step given up for it, and one blow of 870: run4242 10:07:26, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterType.SuperUnique, true)]
+    [InlineData(MonsterType.Normal, false)] // an ordinary one: no more steps that get them nowhere
+    public async Task A_unique_that_strikes_hard_is_hopped_from_again_though_the_last_step_got_them_nowhere(MonsterType type, bool hops)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Life && s.Id != StatId.MaxLife), new(StatId.Life, 100), new(StatId.MaxLife, 200)]) };
+        var smith = Foe(1, new Point(104, 100), kind: MonsterId.Hephasto) with { Type = type, Mode = 2 };
+        f.World.Monsters.Add(smith);
+        var context = f.Context(smith);
+        (context.Session.KiteFrom, context.Session.KiteLength, context.Session.Kites) = (new Point(100, 100), 4, 1);
+        Assert.Equal(hops ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
+        if (hops)
+            Assert.True(Assert.Single(f.Movement.Blinks).Point.DistanceTo(smith.Position) >= OutOfThePack.Clear);
+    }
+
     // (A quarter of a small pool went into hops of 5 to 7 steps: run3994 11:12:19-11:19, 24 December 2026.)
     [GoldenTheory]
     [InlineData(300, true)]
@@ -976,10 +1010,9 @@ public sealed partial class FightEngineTests
         f.World.Monsters.AddRange([target, Foe(2, new Point(100, 102)), .. Ring(10)]);
         var context = f.Context(target);
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
-        var move = Assert.Single(f.Movement.Moves);
-        Assert.True(move.To.DistanceTo(Here) > 14, $"{move.To} is within a short run");
-        Assert.True(move.To.DistanceTo(Here) <= 40, $"{move.To} is beyond a hop");
-        Assert.Equal(move.To, move.CastTo);
+        var hop = Assert.Single(f.Movement.Blinks).Point;
+        Assert.True(hop.DistanceTo(Here) > 14, $"{hop} is within a short run");
+        Assert.True(hop.DistanceTo(Here) <= 40, $"{hop} is beyond a hop");
 
         // On foot (another class, no blink): no spot within the run clear of them all; the character does not walk into the ring,
         // but off the two at arm's length to where there is more room inside it (run3759 02:25:24: no step at all, and
@@ -2432,9 +2465,10 @@ public sealed partial class FightEngineTests
         {
         }
 
-        public void FollowHeld()
-        {
-        }
+        public void FollowHeld() => OnHeld?.Invoke();
+
+        /// <summary>What happens at each look while the right button is held.</summary>
+        public Action? OnHeld { get; set; }
 
         private sealed class LetGo(Action release) : IDisposable
         {
