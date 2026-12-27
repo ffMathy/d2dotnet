@@ -53,11 +53,12 @@ public static class RestockServiceHandler
     /// <summary>Makes them.</summary>
     /// <param name="command">The command.</param>
     /// <param name="service">The service that does it.</param>
+    /// <param name="ui">The panels' clicks.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    public static Task Handle(CubeRejuvenations command, RestockService service, CancellationToken cancellationToken)
+    public static Task Handle(CubeRejuvenations command, RestockService service, Steps.Panels.GameUi ui, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(service);
-        return service.CubeRejuvenationsAsync(cancellationToken);
+        return service.CubeRejuvenationsAsync(ui, cancellationToken);
     }
 }

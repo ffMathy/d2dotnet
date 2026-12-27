@@ -627,17 +627,96 @@ public sealed partial class RestockService
     /// <summary>
     /// Rejuvenation potions made in the Horadric Cube (cubemain.txt: 3 healing potions, any, and 3 mana potions, any,
     /// with a chipped gem: a rejuvenation; with a standard gem: a full one), the cheapest potions carried going in, while
-    /// fewer than <see cref="IRestockPlan.Rejuvenations"/> are carried and the inputs are there. What was made goes into the belt.
+    /// fewer than <see cref="IRestockPlan.Rejuvenations"/> are carried and the inputs are there. With no room in the bag for the potions, what lies in
+    /// it is parked in the stash and they are bought for it. What was made goes into the belt.
     /// </summary>
-    internal async Task CubeRejuvenationsAsync(CancellationToken cancellationToken = default)
+    internal async Task CubeRejuvenationsAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var before = _plan.RejuvenationsCarried();
         await MakeRejuvenationsAsync(cancellationToken).ConfigureAwait(false);
+        await BuyForTheCubeAsync(ui, cancellationToken).ConfigureAwait(false);
         // (The belt was filled earlier in the visit, before there was one: a healing potion held the rejuvenations' column, and the character
         // went back to Duriel with the full rejuvenation just made in the bag and lost the round, run3912 11:38:28, 23 December 2026.)
         if (_plan.RejuvenationsCarried() > before)
             await _bus.InvokeAsync<int>(new Survival.RefillBelt(), cancellationToken).ConfigureAwait(false);
     }
+
+    // The cells one rejuvenation's potions and gem take.
+    private const int CellsARejuvenation = CubeRecipes.RejuvenationHealingPotions + CubeRecipes.RejuvenationManaPotions + 1;
+
+    // While rejuvenations are short and there are gems: room made for the potions, the cheapest bought, one brewed (or as many as there is room for), and
+    // what was parked carried again. For a third of the gold at most, as the potions' kind is chosen (StrongestFor).
+    // (Charms on 24 of the bag's 40 cells, and 133 visits of one day told "0 healing and 0 mana potions", with 16 standard gems in the stash: the Ancients
+    // of Hell were met without a single one, where a full one gives at once what three Super Healing Potions give in half a minute; run4258, 27 December 2026.)
+    private async Task BuyForTheCubeAsync(GameUi ui, CancellationToken cancellationToken)
+    {
+        var vendor = ShopService.PotionVendor(_roles.Town);
+        var parked = false;
+        try
+        {
+            for (var round = 0; round < ProfileRestockPlan.Rejuvenations && !_roles.Field.NoPotions && _roles.Player.Player().Area == _roles.Town
+                                && _plan.WantsCubeRejuvenation(toBuy: false); round++)
+            {
+                // (Priced before anything is moved: by what the seller sold last, else by the strongest kinds.)
+                var before = _plan.RejuvenationsCarried();
+                if (_shops.Purse() / 3 < (_cubePrice ?? CubePriceAtMost))
+                    return;
+                var missing = Math.Min(_plan.Rejuvenations - before, ProfileRestockPlan.RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Count);
+                var fits = Math.Min(missing, InventoryRoom.FreeCellsOf(Carried()) / CellsARejuvenation);
+                if (fits < 1)
+                {
+                    parked = true;
+                    var cell = new Item { Class = ItemId.MinorHealingPotion, Info = _reader.Database.Items.Find(ItemId.MinorHealingPotion) };
+                    if (!await _bus.InvokeAsync<bool>(new ParkInStash([.. Enumerable.Repeat(cell, CellsARejuvenation)], new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false))
+                        return;
+                    fits = 1;
+                }
+
+                if (!await _shops.OpenPotionShopAsync(ui, vendor, cancellationToken).ConfigureAwait(false))
+                    return;
+                try
+                {
+                    var goods = await _shops.AllGoodsAsync(ui, cancellationToken).ConfigureAwait(false);
+                    if (Cheapest(goods, PotionType.Healing) is not { } healing || Cheapest(goods, PotionType.Mana) is not { } mana)
+                        return;
+                    var (quests, reduced) = (_reader.ReadQuests(), _reader.ReadMainPlayer()?.GetStat(StatId.ReducePrices) ?? 0);
+                    int? Price(Item potion) => _reader.Database.ShopPrices.Price(potion, vendor, quests, reduced);
+                    if (CubeRecipes.RejuvenationHealingPotions * Price(healing) + CubeRecipes.RejuvenationManaPotions * Price(mana) is not { } price)
+                        return;
+                    _cubePrice = price;
+                    fits = Math.Min(fits, _shops.Purse() / 3 / Math.Max(1, price));
+                    if (fits < 1)
+                        return;
+                    // (All the bag has now are the trip's: what is bought here is the cube's.)
+                    _sparesForTheCube = _plan.SpareHealing - Carried().Count(i => i.IsHealingPotion);
+                    _manaSparesForTheCube = _plan.SpareMana - Carried().Count(i => i.IsManaPotion);
+                    Log(_logger, $"For {fits} from the cube: {3 * fits} {healing.Class} and {3 * fits} {mana.Class}, {fits * price:N0} gold.");
+                    await _shops.BuyAsync(ui, healing.Class, CubeRecipes.RejuvenationHealingPotions * fits, cancellationToken).ConfigureAwait(false);
+                    await _shops.BuyAsync(ui, mana.Class, CubeRecipes.RejuvenationManaPotions * fits, cancellationToken).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+
+                await MakeRejuvenationsAsync(cancellationToken).ConfigureAwait(false);
+                if (_plan.RejuvenationsCarried() <= before)
+                    return;
+            }
+        }
+        finally
+        {
+            (_sparesForTheCube, _manaSparesForTheCube) = (0, 0);
+            if (parked && !cancellationToken.IsCancellationRequested)
+                await _bus.InvokeAsync(new ReturnParked(), cancellationToken).ConfigureAwait(false);
+        }
+
+        static Item? Cheapest(IEnumerable<Item> goods, PotionType kind) => goods.Where(g => g.IsPotionOf(kind)).MinBy(g => g.Class);
+    }
+
+    // What the potions for one rejuvenation cost at the last look, and at most: three of the strongest healing and mana potions sold.
+    private int? _cubePrice;
+    private const int CubePriceAtMost = 4500;
 
     private async Task MakeRejuvenationsAsync(CancellationToken cancellationToken)
     {
