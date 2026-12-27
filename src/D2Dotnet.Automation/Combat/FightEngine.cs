@@ -348,6 +348,10 @@ public sealed class FightEngine : IMonsterFight
                 var ticked = Now();
                 var (by, result) = await TickAsync(new FightContext(session, player, monster, _grid.GridHere) { Reach = Reach?.For(player, monster) ?? RangedPositioning.CastRange }, cancellationToken).ConfigureAwait(false);
                 session.Spend(by is null ? "no tactic" : NameOf(by), Now() - ticked);
+                // (A trip to town for potions says nothing of this monster: a Hell Witch at 11 % of its life was "no shot" on the way back, half a minute after the
+                // last cast, and left alone for 13 s from 16 off, the first wave of Baal waiting for it to die; run4280 22:13:06-22:13:19, 27 December 2026.)
+                if (by is PotionsWhileClear && result.Verdict == TacticVerdict.Handled)
+                    session.LeaveOut(Now() - ticked);
                 // Another in range while this one is not: that one fought here and now, and back to this one in the time left.
                 // A fight asked for one monster ended at once on it before, the caller asked for the same one again, and
                 // the one in range was never fought: Lord De Seis left alive behind a Doom Knight 15 off, the fight

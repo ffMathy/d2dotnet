@@ -161,6 +161,12 @@ public sealed partial class TownSeller
     /// <summary>Whether their gold, carried and stashed, is less than a town visit needs for repairs and a belt of potions.</summary>
     public bool ShortOfGold() => Upkeep is { } upkeep && _shops.Purse() < upkeep();
 
+    // Whether there is gear or a charm to sell as it is, not only keys or loose scrolls. (Larzuk walked to for 22 gold, the price of one key, between two rounds with a
+    // Hell Witch, 5 s with the belt empty; run4280 22:12:46-22:12:52, 27 December 2026.)
+    internal bool HasLootToSell() => _selling.WorthSelling(
+        Carried().Where(i => i.IsIdentified || i.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted)),
+        _roles.Player.Player(), [.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped)]) > 0;
+
     /// <summary>
     /// True when items are still unidentified (the tome was empty until the scrolls just bought): identified and sold
     /// now, not carried until the inventory is full.

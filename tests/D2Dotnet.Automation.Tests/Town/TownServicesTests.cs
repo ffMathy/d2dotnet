@@ -170,6 +170,14 @@ public sealed class TownServicesTests
     public void A_whole_tome_of_scrolls_takes_a_third_of_the_gold_at_most(int gold, int scrolls, int price, bool filled) =>
         Assert.Equal(filled, ShopService.FillsTome(gold, scrolls, price));
 
+    // (One potion in eight trips from Baal's throne room, all the gold kept for a repair just made: run4280 22:09:00, 27 December 2026.)
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(0.75, 2265)]
+    [InlineData(0, 9060)]
+    public void Potions_leave_as_much_of_a_repair_s_price_as_what_is_worn_is_worn_down(double lowestDurability, int kept) =>
+        Assert.Equal(kept, ShopService.KeptFor(9060, lowestDurability));
+
     [Theory]
     // Room for all: every spare kept.
     [InlineData(8, 0, 0, 16, 0)]

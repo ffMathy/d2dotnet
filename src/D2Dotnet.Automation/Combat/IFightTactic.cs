@@ -141,6 +141,9 @@ public sealed class FightSession
     /// <summary>When the fight started (moved on while the character waits out a curse before the first attack).</summary>
     public DateTime Started { get; set; }
 
+    // Time spent away from the fight, in town, not counted as fought: all its clocks go on as from where they stood.
+    internal void LeaveOut(TimeSpan away) => (Started, Deadline, LastAttackAt) = (Started + away, Deadline + away, LastAttackAt + away);
+
     /// <summary>When it is given up (put off while the character hurts it).</summary>
     public DateTime Deadline { get; set; }
 

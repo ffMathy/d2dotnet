@@ -78,7 +78,7 @@ public sealed class ShopService : INpcMenu
     /// Buys up to <paramref name="count"/> of an item from the open shop (a right click on it), while there is gold for it
     /// beyond <see cref="RepairReserve"/> (the scrolls whatever the gold); returns how many were bought.
     /// </summary>
-    public Task<int> BuyAsync(GameUi ui, ItemId item, int count, CancellationToken cancellationToken = default) => _vendorOn(ui).BuyAsync(item, count, keepGold: IsEssential(item) ? 0 : RepairReserve, cancellationToken: cancellationToken);
+    public Task<int> BuyAsync(GameUi ui, ItemId item, int count, CancellationToken cancellationToken = default) => _vendorOn(ui).BuyAsync(item, count, keepGold: Kept(item), cancellationToken: cancellationToken);
 
     /// <summary>
     /// Buys a belt's worth of potions, or a tome's of scrolls, with one click where there is gold for it beyond
@@ -95,7 +95,7 @@ public sealed class ShopService : INpcMenu
         var shop = _vendorOn(ui);
         if (IsScroll(item) && count < fills && !FillsTome(shop.Purse() - RepairReserve, fills, shop.AsksFor(item) ?? 100))
             fills = 0;
-        return await shop.BuyFillAsync(item, fills, count, keepGold: IsEssential(item) ? 0 : RepairReserve, cancellationToken).ConfigureAwait(false);
+        return await shop.BuyFillAsync(item, fills, count, keepGold: Kept(item), cancellationToken).ConfigureAwait(false);
     }
 
     // A whole tome of scrolls (100 gold each in most towns, misc.txt) for a third of the gold at most, as the potions' kind is chosen (RestockService.StrongestFor).
@@ -141,5 +141,15 @@ public sealed class ShopService : INpcMenu
 
     // What the character cannot play without, bought before the gold kept for repairs: the scrolls, and their bow's arrows or bolts
     // (Sereth's first bow, 113 gold kept for repairs and no arrows bought: the character swung the bow at Fallen, run3732 20:23).
+    // (Potions: as much of the repairs' gold as what is worn is worn down, for the smith charges by that. Eight trips from Baal's throne room to Malah with 9,039
+    // gold and 9,060 kept for a repair just made bought one Super Healing Potion of 500, and the character went back with none; run4280 22:09:00-22:13:35, 27 December 2026.)
+    private int Kept(ItemId item) => IsEssential(item) ? 0
+        : (_potions ??= new Survival.PotionEffects(_reader.Database)).KindOf(item) is PotionType.Healing or PotionType.Mana ? KeptFor(RepairReserve, _reader.ReadInventory().LowestDurability()) : RepairReserve;
+
+    private Survival.PotionEffects? _potions;
+
+    // What is kept of the gold a whole repair costs, by how much is left of the most worn item (0 to 1).
+    internal static int KeptFor(int reserve, double lowestDurability) => (int)Math.Ceiling(reserve * (1 - Math.Clamp(lowestDurability, 0, 1)));
+
     private static bool IsEssential(ItemId item) => IsScroll(item) || item is ItemId.Arrows or ItemId.Bolts;
 }

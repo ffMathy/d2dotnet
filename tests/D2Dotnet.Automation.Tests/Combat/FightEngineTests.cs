@@ -87,6 +87,34 @@ public sealed partial class FightEngineTests
         Assert.Equal(["gave up on Zombie"], f.Fight.Screenshots);
     }
 
+    // (A Hell Witch at 11 %, "no shot" on the way back from town: run4280 22:13:06, 27 December 2026.)
+    [Fact]
+    public async Task A_trip_to_town_for_potions_is_not_time_without_a_shot()
+    {
+        var f = new Fixture();
+        var foe = Foe(1, new Point(116, 100));
+        f.World.Monsters.Add(foe);
+        var trips = 0;
+        var trip = new PotionsWhileClear(f.Monsters, () => trips == 0, _ =>
+        {
+            trips++;
+            f.Clock.Fake.Advance(TimeSpan.FromSeconds(30));
+            return Task.FromResult(true);
+        });
+        var kill = new Stub("kill", 500, [], TacticResult.Handled)
+        {
+            OnTry = _ =>
+            {
+                f.World.Monsters.Clear();
+                f.World.Corpses.Add(foe with { Stats = new StatList([new Stat(StatId.Life, 0)]) });
+            },
+        };
+        await f.Engine([trip, kill]).FightAsync(new UnitId(1));
+        Assert.Equal(1, trips);
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith("Zombie 1: killed after", StringComparison.Ordinal));
+        Assert.False(f.Blacklist.GivenUp(new UnitId(1)));
+    }
+
     // (Baal Subject 5, left alone for a minute at 46 % and striking the character all the while: run3936 17:47:55.)
     [Theory]
     [InlineData(20, false)]

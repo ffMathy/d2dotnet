@@ -341,6 +341,19 @@ public sealed class CraftingTests
         Assert.False(bank.Get<TownSeller>().ShortOfGold());
     }
 
+    [GoldenFact]
+    public void A_key_and_what_is_not_identified_are_no_loot_to_walk_to_a_vendor_for_in_a_fight()
+    {
+        var bank = new Bank(Cube);
+        var ring = Magic("rin", 20) with { Location = ItemLocation.Inventory, IsIdentified = false };
+        bank.Game.Inventory = new Inventory { Items = [ring, ring with { Id = new UnitId(21), Class = ItemId.Key, Quality = ItemQuality.Normal, IsIdentified = true }] };
+        Assert.False(bank.Get<TownSeller>().HasLootToSell());
+        // (Another class's: worn by none of them.)
+        var theirs = bank.Game.Player!.Class == CharacterClass.Necromancer ? "am1" : "ne1";
+        bank.Game.Inventory = new Inventory { Items = [Magic(theirs, 22) with { Location = ItemLocation.Inventory }] };
+        Assert.True(bank.Get<TownSeller>().HasLootToSell());
+    }
+
     // (The mercenary bought in Nightmare with Nightmare's potions kept back, and the gold 1,005 short on the way back to Hell; run4254 12:58:04, 27 December 2026.)
     [GoldenFact]
     public void Gold_farmed_in_an_easier_difficulty_is_counted_at_the_prices_of_the_hardest_played()
