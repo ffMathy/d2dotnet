@@ -23,7 +23,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   Inifuss comes first, as only its key opens the Cairn Stones the first time; there each dark stone is touched once a round, as
   they light only in the order on the scroll. At Travincal what stands before the temple is fought first, so that the ground behind is free to fall back to; then every member of the High Council is killed (monsters that never leave their spot, the Water Watchers in the ditch among them, a character who teleports hops past, there as everywhere), the
   plain Council Members as well as the three named ones, as the Blackened Temple asks; those that wandered out of sight
-  are looked for where they were last seen, and with none known to live Cain is told.
+  are looked for where they were last seen. The fight goes on for as long as its rounds hurt or kill one, and Cain is told only when none is known to live.
 - **Levelling** where a minute gives them the most experience of the places safe for them: each area ranked by what its
   kills give by the game's tables, the trip there and the new game included. Where an area's ordinary monsters give them
   nothing the character passes them by for its champions, uniques and bosses. Once they can be reached, **Baal's waves** are them
@@ -281,7 +281,8 @@ when the monsters are no danger to the character.
 - **Where the character flees to**: every hop away from monsters lands as far as the character can from all those near any spot the character could hop
   to, not only those round them, so the character does not draw in a pack just beyond; never in fire, a hydra or a trap when there is
   clear ground; and back over ground the character has already been over before new ground. Once landed clear, only what is lost from
-  there on sends the character home, not what the pack struck before the hop; so too after a hop out of a pack, or clear of them to open a town portal.
+  there on sends the character home, not what the pack struck before the hop; so too after a hop out of a pack, or clear of them to open a town portal
+  (of whatever stands at arm's length, also what shoots farther than the hop).
 - **A portal standing for the long fights**: at each act boss, at the High Council and in the Plains of Despair, where Izual is, the
   character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
   Low means that the hardest blow the boss dealt in the last seconds could not be taken once more on the way out.

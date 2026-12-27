@@ -99,6 +99,10 @@ public sealed class CouncilTactic : IBossTactic
         return _services.Sightings.Of(m => IsCouncil(m) && m.Position.DistanceTo(orb) <= Travincal).MinBy(m => here.DistanceTo(m.Position));
     }
 
+    // Whether one of them is known to live: in sight, or seen alive in this game and not found dead since.
+    internal bool OneLives() =>
+        _services.ReadMonsters().Any(IsCouncil) || _services.PresetPosition(ObjectId.CompellingOrb) is { } orb && LastSeen(orb) is not null;
+
     // With them dead and every member still known alive one that no skill of the character's hurts (Toorc Icefist), the mercenary's gold goes before the next try.
     private void AskForMercenary(Point orb)
     {
@@ -157,8 +161,8 @@ public sealed class CouncilTactic : IBossTactic
         if (CouncilNear() && await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             QuestSteps.Log(_services.Logger, "The High Council near: a town portal left standing for the fight.");
         var pickedUp = false;
-        // Six rounds in a row with no member falling end it (one wandered where the character does not reach); a round in which one
-        // falls does not count, so the whole council is fought in one go. (Six rounds in all ended the fight with members
+        // Six rounds in a row with no member falling or hurt end it (one wandered where the character does not reach); a round in which one
+        // falls or loses life does not count, so the whole council is fought in one go. (Six rounds in all ended the fight with members
         // still standing, and each try of the Blackened Temple went to Cain and back for a few more, 18 December 2026.)
         var fallen = new HashSet<UnitId>();
         int Fallen()
@@ -170,9 +174,26 @@ public sealed class CouncilTactic : IBossTactic
             return fallen.Count;
         }
 
+        // (A round that hurt one is no idle one: six rounds of blasts, hops and steps back, 28,000 life a member, ended the fight in the middle of it;
+        // run4229 07:06:49, 27 December 2026.)
+        var lives = new Dictionary<UnitId, int>();
+        bool Hurt()
+        {
+            var hurt = false;
+            foreach (var m in bot.ReadMonsters().Where(IsCouncil))
+            {
+                if (m.LifePercent is not { } life)
+                    continue;
+                hurt |= lives.TryGetValue(m.Id, out var had) && life < had;
+                lives[m.Id] = life;
+            }
+
+            return hurt;
+        }
+
         var before = Fallen();
         // (The cap over all rounds: the whole council is nine, and a member read as fallen that was not keeps it finite.)
-        for (int idle = 0, round = 0; idle < 6 && round < 30 && !until(); idle = Fallen() > before ? 0 : idle + 1, round++)
+        for (int idle = 0, round = 0; idle < 6 && round < 30 && !until(); idle = Hurt() | Fallen() > before ? 0 : idle + 1, round++)
         {
             before = Fallen();
             var from = bot.Player().Position;
@@ -273,7 +294,13 @@ public sealed class BlackenedTemple : QuestActivity
         q.Log("The Blackened Temple: the High Council at Travincal.");
         await bot.TravelAsync(AreaId.Travincal, cancellationToken).ConfigureAwait(false);
         await _council.FightUntilAsync(() => IsDone(q.Context), allDeadIsEnough: !_oneLives, cancellationToken).ConfigureAwait(false);
-        if (!IsDone(q.Context))
+        // (Cain counts only the whole council: with members alive beside them the character opened a portal to Cain among six of them, and died;
+        // run4229 07:06:50, 27 December 2026.)
+        if (!IsDone(q.Context) && _council.OneLives())
+        {
+            q.Log("Some of the High Council live still: Cain is told once they are all dead.");
+        }
+        else if (!IsDone(q.Context))
         {
             await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
             await bot.TalkToAsync(MonsterId.DeckardCain3, 6, cancellationToken: cancellationToken).ConfigureAwait(false);

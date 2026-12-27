@@ -241,6 +241,28 @@ public sealed class Act3QuestsTests
         Assert.Contains(bot.Calls, c => c.StartsWith("Explore", StringComparison.Ordinal));
     }
 
+    // (Cain gone to with six of them round the character: run4229 07:06:50, 27 December 2026.)
+    [Fact]
+    public async Task With_one_of_the_council_alive_Cain_is_not_gone_to_and_rounds_that_hurt_it_go_on()
+    {
+        var (bot, services, _) = World(AreaId.KurastDocks);
+        CouncilWorld(bot);
+        var (fights, life) = (0, 100);
+        bot.OnFight = range =>
+        {
+            if (range < 40)
+                return;
+            fights++;
+            life = Math.Max(20, life - 10);
+            bot.Put("Monsters", new List<Monster> { Unit(MonsterId.CouncilMember, new Point(1310, 1310), MonsterType.SuperUnique, id: 21) with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * life / 100)]) } });
+        };
+
+        await new BlackenedTemple(services, new CouncilTactic(services)).RunAsync(Context);
+
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("TalkTo", StringComparison.Ordinal));
+        Assert.InRange(fights, 13, 16); // (eight that hurt it, then six that did not)
+    }
+
     [Fact]
     public async Task The_Blackened_Temple_done_at_the_council_needs_no_Cain()
     {

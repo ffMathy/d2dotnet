@@ -416,6 +416,30 @@ public sealed class TownPortalTests
         Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
     }
 
+    // (Six of the High Council, whose hydras reach far, at arm's length: the portal cast among them, 71 % of their life in 0.7 s; run4229 07:06:50, 27 December 2026.)
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(14, false)] // (one that only shoots is not outrun by a hop)
+    public async Task The_way_home_hops_clear_of_those_at_arms_length_however_far_they_shoot(int off, bool hops)
+    {
+        var movement = new Hopping();
+        var (service, legacy, game) = Make(hops: movement, reach: 30);
+        legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.BlackMarsh, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+        game.Player = FakeGame.Alive(AreaId.BlackMarsh);
+        var at = game.Player.Position;
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        game.Monsters = [.. Enumerable.Range(0, 6).Select(i => Monster(i, MonsterId.CouncilMember, MonsterType.Minion) with { Position = new Point(at.X + off, at.Y) })];
+
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("To Cain."), service, default));
+
+        Assert.Equal(hops ? 1 : 0, movement.Hops.Count);
+        Assert.All(movement.Hops, to => Assert.True(to.DistanceTo(new Point(at.X + off, at.Y)) > 15));
+    }
+
     // (At their own portal, the step out of the beam took the time of the click home: run3969 00:46:37, 24 December 2026.)
     [Fact]
     public async Task The_way_home_through_a_portal_that_stands_already_is_the_way_out_of_the_lightning()
@@ -470,7 +494,7 @@ public sealed class TownPortalTests
         new() { Id = new UnitId(id), Class = ObjectId.TownPortal, Position = at, Owner = owner, Mode = 2 };
 
     private static (TownPortalService Service, Legacy Legacy, Game Game) Make(IThreatAssessment? threats = null, IMovement? movement = null, RetreatOptions? lairs = null,
-        AreaId? fledTwice = null)
+        AreaId? fledTwice = null, IMovement? hops = null, int reach = 0)
     {
         var game = new Game { Player = FakeGame.Alive(AreaId.RogueEncampment) };
         var legacy = new Legacy(game);
@@ -497,9 +521,9 @@ public sealed class TownPortalTests
         var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
             new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), legacy,
             new HazardService(reader, heart, legacy, movement ?? new NoMovement(), reporter, clock),
-            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, LeftByWaypoint = _ => game.LeftByWaypoint, FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats };
+            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, LeftByWaypoint = _ => game.LeftByWaypoint, FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
-            new ArrivalOptions(), retreat, new NoMovement(), roles);
+            new ArrivalOptions(), retreat, hops ?? new NoMovement(), roles);
         return (service, legacy, game);
     }
 
@@ -728,6 +752,30 @@ public sealed class TownPortalTests
         }
 
         public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default) => Task.FromResult<MobilityKind?>(null);
+    }
+
+    // (A character who teleports: the hops, noted.)
+    private sealed class Hopping : IMovement
+    {
+        public List<Point> Hops { get; } = [];
+
+        public bool Can(MobilityKind kind) => true;
+
+        public bool Can(MobilityKind kind, MoveContext context) => true;
+
+        public bool Has(MobilityKind kind) => true;
+
+        public IReadOnlyList<SkillId> RequiredSkills => [];
+
+        public Task<bool> MoveToAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(true);
+
+        public Task<bool> EscapeAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(true);
+
+        public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default)
+        {
+            Hops.Add(request.CastTo ?? request.To);
+            return Task.FromResult<MobilityKind?>(MobilityKind.Blink);
+        }
     }
 
     private sealed class NoMovement : IMovement
