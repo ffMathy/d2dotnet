@@ -72,6 +72,21 @@ public sealed class TheGuardian : QuestActivity
         q.Log(IsDone(q.Context) ? "Act3TheGuardian: the goal is met." : "Act3TheGuardian: the quest log has not moved on.");
     }
 
+    // Down the stairs in Travincal without a fight, for a character who can hop, until the Durance's own waypoint is there to take: with the orb broken in an earlier game
+    // they stand open, and a hop and a click go down.
+    // (One hop from them at 100 % life the character stopped to fight the High Council, twice, and was driven home at 59 %: run4238 09:03:22 and 09:03:58,
+    // 27 December 2026.)
+    private async Task PastTheCouncilAsync(CancellationToken cancellationToken)
+    {
+        var bot = Services;
+        if (bot.Player() is var me && (me.Area is AreaId.DuranceOfHateLevel1 or AreaId.DuranceOfHateLevel2 or AreaId.DuranceOfHateLevel3
+            || bot.HasWaypoint(me, AreaId.DuranceOfHateLevel2)) || bot.Acts.LeadOff is not { } hops)
+            return;
+        await bot.TravelAsync(AreaId.Travincal, cancellationToken).ConfigureAwait(false);
+        if (hops.Can())
+            await bot.Bus.InvokeAsync(new Navigation.TravelTo(AreaId.DuranceOfHateLevel1, Fight: false), cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Mephisto killed: by the moat trick where the character can, else (or when they will not be lured) the plain fight;
     /// true when the moat trick fought them. Also the Hell Gate's, in a game where they live again.
@@ -82,6 +97,7 @@ public sealed class TheGuardian : QuestActivity
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
+        await PastTheCouncilAsync(cancellationToken).ConfigureAwait(false);
         var mephisto = Mephisto(bot.Player());
         if (!_moat.CanUse(mephisto))
         {

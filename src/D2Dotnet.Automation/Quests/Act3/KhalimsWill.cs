@@ -204,7 +204,7 @@ public sealed class CompellingOrb : QuestActivity
         await chain.RunAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    // A character who can hop: the will in hand far from the temple, those about the orb led off it, two blows, and down the stairs before they are back. The orb
+    // A character who can hop: the will in hand far from the temple, those about the orb led off it, two blows, and out of the game before they are back. The orb
     // breaks for whoever has the will, with the High Council alive as well.
     // (Hell's Council, Toorc Icefist immune to a Sorceress's cold and fire, drove Ysmira out of game after game, and Mephisto and two acts waited behind it;
     // the last of them run4236 08:42:56-08:43:59, 27 December 2026.)
@@ -221,9 +221,10 @@ public sealed class CompellingOrb : QuestActivity
                     throw new NavigationStuckException("The Compelling Orb is not smashed: no blow took it with the High Council about.");
                 q.Log("The Compelling Orb is smashed.");
                 bot.Proof("the Compelling Orb smashed");
-                // (Their own weapon is put back where nobody stands about them.)
+                // (Out of the game at once from among them, where their own weapon is put back in town: the stairs take 8 s to open in the game the orb breaks in, and stand
+                // open in every later one. 100 % life was 45 % two seconds after the blows, run4238 09:01:06, 27 December 2026.)
                 if (bot.ReadMonsters().Any(m => m.IsEnemy && m.Position.DistanceTo(orb) <= CouncilTactic.Near))
-                    await bot.Bus.InvokeAsync(new Navigation.TravelTo(AreaId.DuranceOfHateLevel1, Fight: false), ct).ConfigureAwait(false);
+                    await bot.NewGameAsync(ct).ConfigureAwait(false);
             })
             .PutBackWeapon()
             .RunAsync(cancellationToken).ConfigureAwait(false);

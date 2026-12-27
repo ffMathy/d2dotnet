@@ -405,7 +405,7 @@ public sealed class Act3QuestsTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task A_character_who_can_hop_smashes_the_orb_with_the_council_led_off_or_not_and_changes_weapons_past_the_stairs(bool follow)
+    public async Task A_character_who_can_hop_smashes_the_orb_with_the_council_led_off_or_not_and_changes_weapons_in_a_new_game(bool follow)
     {
         var (bot, services, log) = World(AreaId.KurastDocks);
         CouncilWorld(bot);
@@ -434,10 +434,35 @@ public sealed class Act3QuestsTests
         await new CompellingOrb(bot.Services(log)).RunAsync(Context);
 
         Assert.DoesNotContain(bot.Calls, c => c.StartsWith("FightNearby", StringComparison.Ordinal));
-        var order = new[] { "WearInHand KhalimsWill", "StrikeObject CompellingOrb", "TravelTo DuranceOfHateLevel1", "WearOldWeapon KhalimsWill 7" }.Select(c => bot.Calls.ToList().IndexOf(c)).ToList();
+        var order = new[] { "WearInHand KhalimsWill", "StrikeObject CompellingOrb", "NewGame", "WearOldWeapon KhalimsWill 7" }.Select(c => bot.Calls.ToList().IndexOf(c)).ToList();
         Assert.DoesNotContain(-1, order);
         Assert.Equal(order.Order(), order);
         Assert.Equal(ItemId.ShortSword, bot.Worn());
+    }
+
+    // (One hop from the open stairs at 100 % life, and a fight with the Council instead: run4238 09:03:58, 27 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_character_who_can_hop_goes_down_to_Mephisto_past_the_council_until_the_waypoint_below_is_there(bool waypoint)
+    {
+        var (bot, services, _) = World(AreaId.KurastDocks);
+        CouncilWorld(bot);
+        if (waypoint)
+            bot.Have.Add(AreaId.DuranceOfHateLevel2);
+        bot.Lead = new D2Dotnet.Automation.Combat.LeadOff(new D2Dotnet.Automation.World.MonsterQueries(bot.Reader, bot.Database, bot, new Lazy<D2Dotnet.Automation.World.IHurtCheck>(() => bot)), bot.Heart, bot,
+            new Mover(bot) { Hops = true }, new Diagnostics.TellingReporter(), bot.Clock);
+
+        try
+        {
+            await new TheGuardian(bot.Services(new ListLogger()), Moat(services, bot)).RunAsync(Context);
+        }
+        catch (NavigationStuckException)
+        {
+            // (No Mephisto in this world: the way down is what is looked at.)
+        }
+
+        Assert.Equal(waypoint ? [] : ["TravelTo Travincal", "TravelTo DuranceOfHateLevel1"], bot.Calls.Take(2).Where(c => c is "TravelTo Travincal" or "TravelTo DuranceOfHateLevel1"));
     }
 
     [Fact]

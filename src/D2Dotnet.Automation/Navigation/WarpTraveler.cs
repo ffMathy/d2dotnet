@@ -152,7 +152,7 @@ public sealed class WarpTraveler
                 // Durance of Hate's first level back to Travincal are where the character arrives, but the map placed them 180 away
                 // behind walls, and three new games in a row went on it.
                 Log($"No way to {step.To.Id}'s warp at {warp}: taking the one beside them at {beside.Value.Position}.");
-                await EnterWarpAsync(beside.Value.Position, step.To.Id, entry, cancellationToken).ConfigureAwait(false);
+                await EnterAsync(beside.Value.Position, step.To.Id, entry, fight, cancellationToken).ConfigureAwait(false);
                 // (One that led elsewhere is not taken again: the Durance's stairs down, five times in a row.)
                 if (Player().Area != step.To.Id)
                     _failedWarps.Add((step.From.Id, beside.Value.Position));
@@ -165,7 +165,7 @@ public sealed class WarpTraveler
         await Steps.MarkAsync($"going through the way into {Name(step.To.Id)}", cancellationToken).ConfigureAwait(false);
         try
         {
-            await EnterWarpAsync(warp, step.To.Id, entry, cancellationToken).ConfigureAwait(false);
+            await EnterAsync(warp, step.To.Id, entry, fight, cancellationToken).ConfigureAwait(false);
         }
         catch (NavigationStuckException) when (step.Exits.Count > 1)
         {
@@ -181,15 +181,19 @@ public sealed class WarpTraveler
     /// walked up to and clicked at its selection box (lvlwarp.txt).
     /// </summary>
     // (Each attempt's fight round them, walk up, obstacles and click, a mark before each.)
-    public async Task EnterWarpAsync(Point around, AreaId destination, Point? entry = null, CancellationToken cancellationToken = default) =>
+    public Task EnterWarpAsync(Point around, AreaId destination, Point? entry = null, CancellationToken cancellationToken = default) =>
+        EnterAsync(around, destination, entry, fight: true, cancellationToken);
+
+    // (A journey without a fight has none at its ways in either: a click takes the character out of the pack's reach, a fight there keeps them in it.)
+    private async Task EnterAsync(Point around, AreaId destination, Point? entry, bool fight, CancellationToken cancellationToken) =>
         // (A run of its own: the step shown before it comes back after it.)
-        await Steps.RunAsync(ct => EnterWarpCoreAsync(around, destination, entry, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Steps.RunAsync(ct => EnterWarpCoreAsync(around, destination, entry, fight, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
     // Further from a warp than a click on it is ever taken from: the game's own walk to a clicked warp goes round no
     // corner (WarpStand), and from 4 to 8 off every click took them in.
     private const double FarFromWarp = 12;
 
-    private async Task EnterWarpCoreAsync(Point around, AreaId destination, Point? entry, CancellationToken cancellationToken)
+    private async Task EnterWarpCoreAsync(Point around, AreaId destination, Point? entry, bool fight, CancellationToken cancellationToken)
     {
         var start = Player().Area;
         // Where a click took them nowhere: the next one is from another spot. (Run3756 01:13:04-12: five clicks on the stairs
@@ -198,7 +202,8 @@ public sealed class WarpTraveler
         var nowhereFrom = new List<Point>();
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            await _around.ClearAroundAsync(cancellationToken).ConfigureAwait(false);
+            if (fight)
+                await _around.ClearAroundAsync(cancellationToken).ConfigureAwait(false);
             var grid = _grid.GridHere();
             var warps = _reader.ReadWarps().Where(w => w.Position.DistanceTo(around) <= 40).ToList();
             if (warps.Count == 0)
@@ -208,7 +213,7 @@ public sealed class WarpTraveler
                 // the Canyon of the Magi, its spot 8 deep in the rock: the five tries were gone in 0.1 s, 100 from the tomb with a way
                 // of 73 steps to it, the waypoint back barred as one to a stuck warp, and the bot stopped; run3860 17:32:23,
                 // 22 December 2026, and run3688 and run3697 before it.)
-                await _bus.InvokeAsync(new Navigation.WalkTo(grid, around, ArriveWithin: 4, Fight: true,
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, around, ArriveWithin: 4, fight,
                     Until: () => _reader.ReadWarps().Any(w => w.Position.DistanceTo(around) <= 40), What: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
                 if (Player().Area != start)
                 {
@@ -237,7 +242,7 @@ public sealed class WarpTraveler
                     ?? grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) <= 3 && Untried(p), maxLength: 300)) is { Count: > 1 } way)
             {
                 await WayIn(warp.Position, destination, cancellationToken).ConfigureAwait(false);
-                await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, Fight: true, What: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, fight, What: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
                 if (Player().Area != start)
                 {
                     if (Player().Area != destination)
@@ -252,7 +257,7 @@ public sealed class WarpTraveler
             if (Player().Position.DistanceTo(warp.Position) > FarFromWarp)
             {
                 await WayIn(warp.Position, destination, cancellationToken).ConfigureAwait(false);
-                await _bus.InvokeAsync(new Navigation.WalkTo(grid, warp.Position, ArriveWithin: 6, Fight: true, What: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, warp.Position, ArriveWithin: 6, fight, What: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
                 if (Player().Area != start)
                 {
                     if (Player().Area != destination)
@@ -268,7 +273,7 @@ public sealed class WarpTraveler
 
             // (Stage 31: a lever that opens the way, a trap door or stairs over it, their standing on it and a town portal
             // on it are the obstacle handlers, tried here in that order.)
-            var context = new WarpContext(start, destination, warp, attempt);
+            var context = new WarpContext(start, destination, warp, attempt) { Fight = fight };
             var outcome = WarpObstacleOutcome.Cleared;
             foreach (var obstacle in _obstacles)
             {

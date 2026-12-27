@@ -51,6 +51,9 @@ public sealed class WarpContext
     /// <summary>The attempt, from 0 (a later one follows a click that took them nowhere).</summary>
     public int Attempt { get; }
 
+    /// <summary>Whether what comes at them on the way to it is fought (true unless the journey is one without a fight).</summary>
+    public bool Fight { get; init; } = true;
+
     /// <summary>Where the click aims: the warp's spot, unless something stands on it.</summary>
     public Point AimAt { get; set; }
 }
@@ -246,13 +249,13 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
         if (WalksUpTo(cover, me))
         {
             using (_steps.Task($"walking up to the {Name(cover.Class)}"))
-                await _bus.InvokeAsync(new Navigation.WalkTo(grid, cover.Position, ArriveWithin: BesideDoor, Fight: true), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, cover.Position, ArriveWithin: BesideDoor, context.Fight), cancellationToken).ConfigureAwait(false);
         }
         else if (!cover.IsDoor && StepsOff(grid, me, cover.Position) is { } off)
         {
             Log($"{me.DistanceTo(cover.Position):0.0} from the {cover.Class}: {off.Count - 1} steps off it before the click.");
             using (_steps.Task($"stepping off the {Name(cover.Class)}"))
-                await _bus.InvokeAsync(new Navigation.WalkTo(grid, off[^1], ArriveWithin: 1, Fight: true), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, off[^1], ArriveWithin: 1, context.Fight), cancellationToken).ConfigureAwait(false);
         }
 
         await _steps.MarkAsync($"going down through the {Name(cover.Class)}", cancellationToken).ConfigureAwait(false);
@@ -345,7 +348,7 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
         var (offGrid, off) = found;
         NavigationLog.Line(_logger, $"Standing on the warp to {context.Destination}: stepping {off.Count - 1} off it, to {off[^1]}.");
         using (_steps.Task("stepping off the way in, to click it"))
-            await _bus.InvokeAsync(new Navigation.WalkTo(offGrid, off[^1], ArriveWithin: 1, Fight: true), cancellationToken).ConfigureAwait(false);
+            await _bus.InvokeAsync(new Navigation.WalkTo(offGrid, off[^1], ArriveWithin: 1, context.Fight), cancellationToken).ConfigureAwait(false);
         return WarpObstacleOutcome.Cleared;
     }
 }

@@ -327,6 +327,49 @@ public sealed class TravelerTests
         Assert.Equal(AreaId.DenOfEvil, f.Movement.Area);
     }
 
+    // (The stairs in Travincal, the High Council about them: a journey without a fight had one at the way in all the same.)
+    [Golden.GoldenTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_journey_without_a_fight_has_none_at_its_way_in(bool fight)
+    {
+        var f = new Fixture();
+        var warp = new Point(20, 100);
+        var from = new MapLevel
+        {
+            Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]),
+            Exits = [new LevelExit(AreaId.DenOfEvil, warp, ExitKind.Warp)],
+        };
+        f.Movement.Grid = new MapGrid(from);
+        f.Movement.At = new Point(60, 100);
+        f.World.Warps.Add(new LevelWarp(new UnitId(5), 40, warp));
+        var walks = new List<WalkTo>();
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is WalkTo walk)
+            {
+                walks.Add(walk);
+                f.Movement.At = walk.Target;
+            }
+
+            return null;
+        });
+        f.Navigation.OnClick = _ =>
+        {
+            f.Movement.Area = AreaId.DenOfEvil;
+            return true;
+        };
+        var warps = new WarpTraveler(f.Movement.Heart, f.Movement,
+            new AroundClearer(f.Navigation, f.Movement.Heart, new Lazy<D2Dotnet.Automation.Survival.IFieldUpkeep>(f.Movement), f.Movement.Monsters, bus),
+            f.Navigation, f.Navigation.Proof, bus, f.World.Reader, Golden.GoldenGame.Install!.Data, f.Transitions, new ActivityReporter(f.Clock.Time), []);
+
+        await warps.TakeAsync(new RouteStep(from, new MapLevel { Id = AreaId.DenOfEvil, Bounds = new Rect(100, 100, 40, 40) }, from.Exits), fight);
+
+        Assert.NotEmpty(walks);
+        Assert.All(walks, w => Assert.Equal(fight, w.Fight));
+        Assert.Equal(AreaId.DenOfEvil, f.Movement.Area);
+    }
+
     [Fact]
     public void A_seam_no_walk_crosses_is_noted_and_gone_round()
     {

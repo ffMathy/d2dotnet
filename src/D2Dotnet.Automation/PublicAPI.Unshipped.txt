@@ -1102,3 +1102,5 @@ D2Dotnet.Automation.Survival.Retreat.Leaving.get -> System.Action<D2Dotnet.AreaI
 D2Dotnet.Automation.Survival.Retreat.Leaving.init -> void
 D2Dotnet.Automation.Quests.OwedLoot.OweRune(D2Dotnet.AreaId area, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items) -> D2Dotnet.Game.Item?
 override D2Dotnet.Automation.Quests.Act3.BlackenedTemple.Readiness(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Activities.Readiness
+D2Dotnet.Automation.Navigation.WarpContext.Fight.get -> bool
+D2Dotnet.Automation.Navigation.WarpContext.Fight.init -> void
