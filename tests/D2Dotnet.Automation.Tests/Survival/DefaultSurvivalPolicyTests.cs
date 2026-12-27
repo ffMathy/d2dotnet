@@ -286,6 +286,10 @@ public sealed class DefaultSurvivalPolicyTests
         // landing clear: out.
         Assert.Equal(SurvivalAction.HopAway, Policy.Evaluate(cursed with { SafeLanding = () => safe, Belt = new Belt() }).Action);
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(cursed with { Belt = new Belt() }).Action);
+        // On the way to town too, once: a second hop would take them from the portal that opens (run4228 06:30:13, 27 December 2026).
+        var leaving = cursed with { SafeLanding = () => safe, Retreating = true };
+        Assert.Equal(SurvivalAction.HopAway, Policy.Evaluate(leaving).Action);
+        Assert.NotEqual(SurvivalAction.HopAway, Policy.Evaluate(leaving with { Timers = new SurvivalTimers { LastLandedClear = Now.AddSeconds(-1) } }).Action);
     }
 
     [Theory]

@@ -105,6 +105,22 @@ public sealed class SurvivalGuardTests
         Assert.True(begun.Elapsed < TimeSpan.FromSeconds(1), $"out after {begun.Elapsed}");
     });
 
+    // (Four of the High Council dead and the game left at 64 %, in the middle of a Static Field: run4228 06:30:13, 27 December 2026.)
+    [Fact]
+    public Task With_a_town_portal_to_open_the_hop_not_made_becomes_the_way_home_not_out_of_the_game() => Task.Run(async () =>
+    {
+        await using var f = new Fixture();
+        f.Game.Inventory = new Inventory { Items = [new Item { Id = new UnitId(77), Class = ItemId.ScrollOfTownPortal, Location = ItemLocation.Inventory }] };
+        var clock = f.Services.GetRequiredService<GameClock>();
+        using var scope = clock.BeatOn(f.Services.GetRequiredService<WaitHeartbeat>());
+        var asked = 0;
+        f.Policy.By = _ => Interlocked.Increment(ref asked) % 2 == 1
+            ? new SurvivalDecision(SurvivalAction.HopAway, "hemmed in") { Landing = new Point(1, 1) }
+            : new SurvivalDecision(SurvivalAction.LeaveGame, "hemmed in.");
+        var home = await Assert.ThrowsAsync<NeedTownException>(async () => await clock.DelayAsync(TimeSpan.FromSeconds(3), "Test"));
+        Assert.True(home.ForOwnLife);
+    });
+
     // (27 % as it was decided, 33 % with the menu open and the hunt begun again there, 10 % five seconds later: run4201 01:00:52-01:00:57, 27 December 2026.)
     [Theory]
     [InlineData(27, true)]

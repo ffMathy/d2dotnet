@@ -165,7 +165,7 @@ public sealed partial class SurvivalCheck
             var hopWanted = decision.Action == SurvivalAction.HopAway;
             _hopWantedSince = hopWanted ? _hopWantedSince ?? now : null;
             if (hopWanted)
-                decision = _policy.Evaluate(full with { SafeLanding = static () => null });
+                decision = WithoutTheHop(full);
             if (decision.BeltPotion is { } potion)
                 Drink(decision with { Reason = $"{decision.Reason}; seen in a wait" }, full, potion);
             // (Not again while the character is on their way out already: the waits of the way to town and of leaving the game beat too.)
@@ -177,6 +177,17 @@ public sealed partial class SurvivalCheck
         {
             (_checking, _lastCheck) = (false, Now());
         }
+    }
+
+    // What is done where a hop clear is wanted and none can be made (a wait's beat, the watch's own thread): what the policy says without it, but the way
+    // home by portal instead of out of the game, as that begins with the same hop and brings nothing back to life.
+    // (Four of Hell's High Council dead, 64 % life, their portal standing: the game was left in the middle of a Static Field, and all four were back;
+    // run4228 06:30:13, 27 December 2026. Some forty games left that night, a third of them at 40 to 69 %.)
+    private SurvivalDecision WithoutTheHop(SurvivalContext full)
+    {
+        var instead = _policy.Evaluate(full with { SafeLanding = static () => null });
+        return instead.Action != SurvivalAction.LeaveGame || full.Retreating || full.TownPortals <= 0 ? instead
+            : instead with { Action = SurvivalAction.Retreat, FleeToTown = true, Reason = $"{instead.Reason?.TrimEnd('.')}: a hop clear of them, and home by portal." };
     }
 
     // Since when the beats have seen a hop wanted; null: the last did not.
@@ -351,6 +362,9 @@ public sealed partial class SurvivalCheck
         if (decision.Action != SurvivalAction.Retreat)
         {
             _leavingAtLife = c.Life;
+            _logger.LogInformation("Leaving the game was weighed against: {Landing}, {Portal}, {Scrolls} town portals carried.",
+                c.SafeLanding() is { } clear ? $"a landing clear of them at {clear}" : "no landing clear of them",
+                c.OwnPortalDistance is { } off ? $"their own portal {off:0} off{(c.OwnPortalOneHopOff ? ", one teleport" : "")}" : "no portal of theirs in sight", c.TownPortals);
             throw new LowLifeException(reason);
         }
         if (decision.FleeToTown)

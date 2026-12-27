@@ -344,7 +344,8 @@ when the monsters are no danger to the character.
   life every 50 ms: it drinks for them, and when the character must leave it opens the game's menu, which stops the game at once.
 - **A teleport away first**, to a spot clear of the monsters (out of the range of those that shoot, or behind a wall from them; back over ground already crossed before any other) with their potions drunk there, but only while the character
   outlives the cast with a tenth of their life to spare: lower than that, the character leaves the game at once. Landed clear,
-  only what is lost from there on counts against staying. Out of potions the character
+  only what is lost from there on counts against staying. In the middle of something that cannot be left for a hop of its own (a cast, a click), and with a
+  town portal to open, the character goes home instead, and that hop is the first step of it. Out of potions the character
   teleports clear all the same: leaving would bring the whole level back. When only a poison's seconds still to come
   would bring them down, the character goes to town by portal to be cured instead of leaving: what the character killed stays dead.
 - **Home from a boss, not out of the game**: leaving would give the boss all their life back. So the character sets off for

@@ -48,7 +48,7 @@ public sealed partial class SurvivalCheck
         };
         var decision = _policy.Evaluate(full);
         if (decision.Action == SurvivalAction.HopAway)
-            decision = _policy.Evaluate(full with { SafeLanding = static () => null });
+            decision = WithoutTheHop(full);
         if (decision.BeltPotion is { } potion)
         {
             Drink(decision with { Reason = $"{decision.Reason}; seen while the bot was busy" }, full, potion);

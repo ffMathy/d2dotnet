@@ -137,7 +137,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // (The poison cured first, with a key: a way out weighed with a minute of it still to come is one the antidote saves.)
         if (CureOfALongPoison(c, lost) is { } cure)
             return cure;
-        if (WayOut(c, lost) is { } leaving)
+        if (WayOut(c, lost, landed) is { } leaving)
             return leaving;
         // One potion a second at most (the leaving above is checked every time).
         if (c.Now - c.Timers.LastPotion < TimeSpan.FromSeconds(1))
@@ -151,7 +151,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     // ----------------------------------------------------------------------------------------------- the ways out
 
     // A rejuvenation, the way to town or out of the game, when the potions over time do not keep them alive; null with none needed.
-    private SurvivalDecision? WayOut(SurvivalContext c, VitalDemand v)
+    private SurvivalDecision? WayOut(SurvivalContext c, VitalDemand v, DateTime landed)
     {
         var losing = Math.Max(v.Loss, v.Burst);
         var around = c.EnemiesWithin(AboutCharacter).ToList();
@@ -232,7 +232,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
                 ? Math.Max(leftWithoutPoison, LifeAfter(v with { Burst = 0 }, way, Math.Max(threat.Loss, v.Burst), best)) : leftWithoutPoison;
             if (there >= kept && (leftAtQuit > 0 || there > leftWithoutPoison) || HomeInTime(c, v, losing, best))
                 return null;
+            // (One hop clear on the way, which is judged anew from its landing by what is lost there; a second would only take them from the portal that opens.)
             return Rejuvenate($"{what}, on the way to town")
+                ?? (c.Now - landed > HopOnTheWay ? HopAway($"On the way to town with {what}") : null)
                 ?? new SurvivalDecision(SurvivalAction.LeaveGame, $"On the way to town with {what}: the portal would be too late{Rejuvenations(c)}.");
         }
 
@@ -417,6 +419,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         var bosses = c.EnemiesWithin(BossReach).Where(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)).ToList();
         return bosses.Count == 0 ? null : bosses.Any(m => ActBosses.Contains(m.Class)) ? _options.ActBossLoss : _options.SuperUniqueLoss;
     }
+
+    // How long after a landing clear of them no other is made on the way to town: a portal's opening and the way into it, with room.
+    private static readonly TimeSpan HopOnTheWay = TimeSpan.FromSeconds(5);
 
     // How long a hop away from a boss with nothing to drink stands for the next: the way to town after it.
     private static readonly TimeSpan HopWithoutDrink = TimeSpan.FromSeconds(30);
