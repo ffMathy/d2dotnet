@@ -464,7 +464,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             var fromAfar = ForCombatKinds.RangedKinds.Contains(_profiles.For(player).Style.Kind);
             var noPackYet = fromAfar && !PackAt(player);
             var manaBefore = player.GetStat(StatId.Mana) ?? 0;
-            var sign = new CastSign(player, _mana.ManaCostOf(player, chosen), Casts.CooldownOf(chosen) > TimeSpan.Zero);
+            var sign = new CastSign(player, _mana.ManaCostOf(player, chosen), Casts.CooldownOf(chosen) > TimeSpan.Zero, CastSign.NewMissileOf(Casts.TraitOf(chosen), _reader.ReadMissiles));
             var refused = new List<string>(); // (their mode at each click that cast nothing)
             var asked = false; // (whether another was looked for instead, once)
             var untaken = 0; // (the clicks in a row that began nothing, the character standing and nothing cooling)

@@ -149,4 +149,7 @@ public sealed class SkillCooldowns
 
     /// <summary>The game's wait after a cast of <paramref name="skill"/> before it can be cast again (<see cref="SkillTrait.Cooldown"/>); none without the tables.</summary>
     public TimeSpan CooldownOf(SkillId skill) => _traits?.Invoke().Find(skill)?.Cooldown ?? TimeSpan.Zero;
+
+    /// <summary>What the game's tables say of the skill; null without them.</summary>
+    internal SkillTrait? TraitOf(SkillId skill) => _traits?.Invoke().Find(skill);
 }

@@ -2403,6 +2403,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(rounds, fights);
     }
 
+    // (A Meteor behind a Blizzard, its cost given back at the same look: three missiles of it fell and it was clicked for again; run4275 20:24:48, 27 December 2026.)
+    [Fact]
+    public void A_cast_has_gone_when_a_missile_of_its_own_is_there()
+    {
+        var there = new List<Missile> { new() { Id = new UnitId(1), Name = "meteorcenter" } };
+        var trait = new D2Dotnet.Data.SkillTrait(SkillId.Meteor, Element.Fire, ["meteorcenter"], false, true) { Cooldown = TimeSpan.FromSeconds(1.2) };
+        var them = new MainPlayer { Class = CharacterClass.Sorceress, Stats = new StatList([new Stat(StatId.Mana, 252)]), States = [StateId.Cooldown] };
+        var sign = new CastSign(them, 26.5, cools: true, CastSign.NewMissileOf(trait, () => there));
+        Assert.False(sign.Went(them)); // (the one before still falls)
+        there.Add(new Missile { Id = new UnitId(2), Name = "blizzardcenter" });
+        Assert.False(sign.Went(them));
+        there.Add(new Missile { Id = new UnitId(3), Name = "MeteorCenter" });
+        Assert.True(sign.Went(them));
+        Assert.Null(CastSign.NewMissileOf(trait with { Cooldown = TimeSpan.Zero }, () => there));
+    }
+
     // (A Meteor cast as a mana potion worked: its cost hidden, the wait for the next begun; run4028 21:59:08, 24 December 2026.)
     [Fact]
     public void A_cast_has_gone_when_the_mana_falls_or_the_wait_for_the_next_begins()

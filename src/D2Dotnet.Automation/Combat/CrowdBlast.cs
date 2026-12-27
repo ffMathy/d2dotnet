@@ -432,7 +432,7 @@ public sealed class CrowdBlast : IAttackTactics
         // (Reeling from a blow, no cast begins: nine of the fourteen Static Fields that "did not go" on 24 December 2026 were cast as the reeling
         // ended, and given up on before the mana had fallen. Two in a row, and the spell was let be for 20 s beside Lister's pack; run4011 16:05:12.)
         var (cost, began) = (_mana.ManaCostOf(player, skill), _clock.Time.GetUtcNow());
-        var sign = new CastSign(_player.Player(), cost, _cooldowns.CooldownOf(skill) > TimeSpan.Zero);
+        var sign = new CastSign(_player.Player(), cost, _cooldowns.CooldownOf(skill) > TimeSpan.Zero, CastSign.NewMissileOf(_cooldowns.TraitOf(skill), _reader.ReadMissiles));
         var deadline = began + CastSeen;
         var went = false;
         // (What the character was at while it was clicked, for one that does not go: 30 of 130 did not in run 2705, with the line open in 2706.)
