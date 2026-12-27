@@ -80,7 +80,7 @@ public sealed partial class RunewordPlanner : ISocketBases
     }
 
     // The best runeword for a plain base by Larzuk's sockets (certain, so before the cube's roll), else by the cube's.
-    private RunewordPlan? BestForPlain(Item @base, IReadOnlyDictionary<ItemId, int> owned, Worn worn, bool anyForLarzuk = false)
+    private RunewordPlan? BestForPlain(Item @base, IReadOnlyDictionary<ItemId, int> owned, Worn worn)
     {
         if (!IsPlain(@base) || @base.Info is not { MaxSockets: > 1 } kind)
             return null;
@@ -94,7 +94,7 @@ public sealed partial class RunewordPlanner : ISocketBases
         var caps = rules.Caps(kind, rules.LeastItemLevel(_gear.Difficulty));
         if (larzukWaits && caps is [var most] && BestSocketed(@base, Planned(kind, most), owned, worn) is { } larzuk
             && (routes.Larzuk || larzuk.Gain >= WorthATrip)
-            && (anyForLarzuk || larzuk.Gain >= LarzukShare * (LarzukBest()?.Gain ?? 0)))
+            && larzuk.Gain >= LarzukShare * (LarzukBest()?.Gain ?? 0))
             return larzuk with { Route = SocketRoute.Larzuk };
 
         // (The cube takes a normal one only, no superior; the runes it takes are not the runeword's.)
@@ -170,8 +170,13 @@ public sealed partial class RunewordPlanner : ISocketBases
         if (_larzukBest is { } kept && kept.Key == key && UtcNow - kept.At < WantedFor)
             return kept.Plan;
         var sold = TownNpcs.All.SelectMany(t => t.GearShops).Distinct().SelectMany(v => _data.ShopSupply.SoldBy(v, _gear.Difficulty)).DistinctBy(k => k.Id);
-        var best = sold.Select(k => BestForPlain(Planned(k, 0), owned, worn, anyForLarzuk: true)).OfType<RunewordPlan>()
-            .Where(p => p.Route == SocketRoute.Larzuk).MaxBy(p => p.Gain);
+        // (What the runes make is asked once for them all, a base neither the character nor the mercenary could hold not weighed, nor the cube's way for
+        // any: 2 to 2.6 s of standing at a run's start; run4211 03:05:52 and run4212 03:11:06, 27 December 2026.)
+        var rules = _data.SocketRules;
+        var (least, makeable, here) = (rules.LeastItemLevel(_gear.Difficulty), Makeable(owned), Routes().Larzuk);
+        var best = sold.Where(k => k.MaxSockets > 1)
+            .Select(k => rules.Caps(k, least) is [var most] && Planned(k, most) is var made && IsOfUse(made, worn) ? BestSocketed(Planned(k, 0), made, owned, worn, makeable) : null)
+            .OfType<RunewordPlan>().Where(p => here || p.Gain >= WorthATrip).MaxBy(p => p.Gain) is { } found ? found with { Route = SocketRoute.Larzuk } : null;
         _larzukBest = (key, UtcNow, best);
         return best;
     }

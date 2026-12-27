@@ -115,6 +115,24 @@ public sealed class StashPackingTests
         Assert.Equal(ItemLocation.Inventory, bank.Where(new UnitId(31)));
     }
 
+    // (Insight's Voulge in a full bag waited for four cells at once: run4213, 27 December 2026.)
+    [GoldenFact]
+    public async Task With_one_cell_free_a_runeword_s_runes_come_out_of_the_stash_one_at_a_time()
+    {
+        var staff = Of("sst", 7, new Stat(StatId.NumSockets, 2)) with { IsSocketed = true, Location = ItemLocation.Inventory, Position = new Point(0, 0) };
+        Item Rune(ItemId kind, uint id, int x) => new()
+        {
+            Id = new UnitId(id), Class = kind, Info = Data.Items.Find(kind), Quality = ItemQuality.Normal, IsIdentified = true, Location = ItemLocation.Stash, Position = new Point(x, 0),
+        };
+        var (width, height) = (staff.Info!.InventoryWidth, staff.Info.InventoryHeight);
+        var charms = Enumerable.Range(0, 40).Select(i => new Point(i % 10, i / 10)).Where(p => (p.X >= width || p.Y >= height) && p != new Point(9, 3))
+            .Select((p, i) => Of("cm1", 300 + (uint)i) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = p });
+        var bank = new Bank([staff, .. charms, Rune(ItemId.TirRune, 30, 0), Rune(ItemId.RalRune, 31, 1), .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. Full(ItemLocation.SharedStash, 3)]);
+        // (As above: the first rune's click on the base is the bank's end.)
+        await Assert.ThrowsAsync<InvalidOperationException>(() => bank.Get<RunewordCrafter>().MakeAllAsync());
+        Assert.Equal(ItemLocation.Stash, bank.Where(new UnitId(31)));
+    }
+
     [GoldenFact]
     public async Task The_bag_is_laid_out_once_and_then_left()
     {

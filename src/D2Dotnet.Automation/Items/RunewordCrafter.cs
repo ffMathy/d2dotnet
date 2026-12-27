@@ -89,7 +89,12 @@ public sealed partial class RunewordCrafter
             if (!InventoryRoom.FitsLaidOut(Bag(), incoming))
             {
                 _parked = true;
-                if (!await _bus.InvokeAsync<bool>(new ParkInStash(incoming, Bag().Where(i => i.Id == plan.Base.Id || Needs(plan).Contains(i.Class)).Select(i => i.Id).ToHashSet()), cancellationToken).ConfigureAwait(false))
+                // (With sockets already the runes go in one after another, each out of the stash as its turn comes: room for one is enough. The Voulge for
+                // Insight had its four sockets and lay in a full bag, a Grand Charm parked made three cells, and it waited; run4213 03:18:55,
+                // 27 December 2026.)
+                if (plan.Route == SocketRoute.Socketed)
+                    incoming = OneRuneAtATime(incoming, plan.Base.Id);
+                if (!InventoryRoom.FitsLaidOut(Bag(), incoming) && !await _bus.InvokeAsync<bool>(new ParkInStash(incoming, Bag().Where(i => i.Id == plan.Base.Id || Needs(plan).Contains(i.Class)).Select(i => i.Id).ToHashSet()), cancellationToken).ConfigureAwait(false))
                 {
                     if (_noRoomSaid.Add(plan.Runeword.Name))
                         _roles.Proof.Failure($"Runeword: no room in their bag for the {WantedGuard.NameOf(plan.Base)} and the runes of {plan.Runeword.Name} at once ({InventoryRoom.FreeCellsOf(carried.Where(i => i.Location == ItemLocation.Inventory).ToList())} cells free): it waits.");
@@ -152,6 +157,10 @@ public sealed partial class RunewordCrafter
 
         return taken;
     }
+
+    // Of what comes into the bag for a runeword, the base and one rune.
+    internal static List<Item> OneRuneAtATime(IReadOnlyList<Item> incoming, UnitId @base) =>
+        [.. incoming.Where(i => i.Id == @base), .. incoming.Where(i => i.Id != @base).Take(1)];
 
     // A runeword their runes make once is not put in a poor base when a shop here sells a far better one (see
     // RunewordPlanner.BetterBaseToWaitFor): the runes cannot be had back. Said once a runeword and base.
@@ -229,11 +238,14 @@ public sealed partial class RunewordCrafter
     internal async Task<bool> MakeAsync(RunewordPlan plan, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        if (!await TakeAsync(plan.Runeword.Runes, $"for {plan.Runeword.Name}", cancellationToken).ConfigureAwait(false))
+        var atOnce = InventoryRoom.FitsLaidOut(Bag(), Incoming(plan, _reader.ReadInventory().Items));
+        if (atOnce && !await TakeAsync(plan.Runeword.Runes, $"for {plan.Runeword.Name}", cancellationToken).ConfigureAwait(false))
             return false;
 
         foreach (var rune in plan.Runeword.Runes)
         {
+            if (!atOnce && !await TakeAsync([rune], $"for {plan.Runeword.Name}", cancellationToken).ConfigureAwait(false))
+                return false;
             var inventory = _reader.ReadInventory().Items;
             if (inventory.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == rune) is not { } stone
                 || inventory.FirstOrDefault(i => i.Id == plan.Base.Id && i.Location == ItemLocation.Inventory) is not { } @base)
