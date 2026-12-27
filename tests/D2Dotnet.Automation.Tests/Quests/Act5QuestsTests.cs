@@ -620,7 +620,7 @@ public sealed class Act5QuestsTests
 
         Assert.Equal(
         [
-            "ReturnThroughPortal WorldstoneChamber", "TravelTo ThroneOfDestruction", "WalkTo (1504, 1027) within 10", "FightNearbyWorth 40",
+            "ReturnThroughPortal WorldstoneChamber", "TravelTo ThroneOfDestruction", "WalkTo (1502, 1032) within 3", "FightNearbyWorth 40",
             "Proof the waves beaten", "PickUpNearby 40", "UseObject BaalsPortal", "WaitForArea WorldstoneChamber 20", "ExploreLevel",
             "FightBoss Baal", "Proof Baal killed", "WalkTo (1100, 1000) within 6", "FightNearby 20", "PickUpNearby 30",
         ], bot.Calls);
@@ -747,8 +747,25 @@ public sealed class Act5QuestsTests
         await Assert.ThrowsAsync<NavigationStuckException>(async () => await new BaalWavesTactic(services).FightAsync(EveOfDestruction.Baal(bot.Player())));
 
         // (Every 200 ms loop of twelve minutes walked to it again before.)
-        Assert.Single(bot.Calls, c => c == "WalkTo (1504, 1027) within 10");
+        Assert.Single(bot.Calls, c => c == "WalkTo (1502, 1032) within 3");
         Assert.Single(log.Lines, l => l.StartsWith("Eve of Destruction: the walk to their waiting spot", StringComparison.Ordinal) && l.Contains("not walked again from here", StringComparison.Ordinal));
+    }
+
+    // (Nine off as the second wave's cold mages came out, 10 to 16 south of the throne: run4281 22:36:16, 27 December 2026.)
+    [Theory]
+    [InlineData(true, 16)]
+    [InlineData(false, 11)]
+    public void One_who_fights_from_afar_waits_a_cast_off_from_where_the_waves_come_out(bool fromAfar, int least)
+    {
+        var throne = new Point(15090, 5011);
+        var (spot, within) = BaalWavesTactic.WaitsAt(throne, fromAfar);
+        Assert.True(spot.DistanceTo(BaalWavesTactic.ComeOut(throne)) >= least);
+        if (!fromAfar)
+            return;
+        // Out of reach of the middle by a step, the area skill is laid as near it as it reaches.
+        var stood = new Point(spot.X, spot.Y + within);
+        Assert.InRange(stood.DistanceTo(BaalWavesTactic.LaidAt(throne, stood)), 0, RangedPositioning.CastRange);
+        Assert.InRange(BaalWavesTactic.LaidAt(throne, stood).DistanceTo(BaalWavesTactic.ComeOut(throne)), 0, 5);
     }
 
     [Fact]

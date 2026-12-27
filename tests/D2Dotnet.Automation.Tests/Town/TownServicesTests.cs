@@ -99,14 +99,17 @@ public sealed class TownServicesTests
 
     // (A Heirophant's Blizzards at Travincal in Hell killed Ysmira at -37 %: run4218 04:37:01, 27 December 2026.)
     [Theory]
-    [InlineData(-37, 4)]
-    [InlineData(17, 0)]
-    public void Travincal_ahead_asks_for_thawings_only_where_cold_does_more_than_it_should(int coldResistance, int thawings)
+    // (And Baal's cold mages at -13 %: run4281 22:36:17, the same day.)
+    [InlineData(-37, 4, AreaId.KurastDocks, QuestId.Act3LamEsensTome)]
+    [InlineData(17, 0, AreaId.KurastDocks, QuestId.Act3LamEsensTome)]
+    [InlineData(-13, 4, AreaId.Harrogath, QuestId.Act5RiteOfPassage)]
+    [InlineData(17, 0, AreaId.Harrogath, QuestId.Act5RiteOfPassage)]
+    public void Travincal_or_Baal_ahead_asks_for_thawings_only_where_cold_does_more_than_it_should(int coldResistance, int thawings, AreaId town, QuestId before)
     {
-        var (plan, game, _) = Plan(CharacterClass.Sorceress, AreaId.KurastDocks);
+        var (plan, game, _) = Plan(CharacterClass.Sorceress, town);
         game.Player = game.Player! with { Stats = new StatList([.. game.Player!.Stats.Where(s => s.Id != StatId.ColdResist), new Stat(StatId.ColdResist, coldResistance)]) };
         Assert.Equal(0, plan.Thawings());
-        game.Quests[QuestId.Act3LamEsensTome] = QuestStatus.UpdateQuestLogCompleted;
+        game.Quests[before] = QuestStatus.UpdateQuestLogCompleted;
         Assert.Equal(thawings, plan.Thawings());
     }
 

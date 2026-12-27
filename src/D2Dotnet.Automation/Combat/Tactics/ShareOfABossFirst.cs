@@ -1,12 +1,13 @@
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// A boss that has come within reach of the skill that takes a share of its life (<see cref="LifeShare"/>, the Sorceress's Static Field): the
-/// cast, before the hop away from it. Only while the character is healthy and has not just lost much life, with no pack about them, and not beside the boss under a curse.
+/// cast, before the hop away from it. Only while the character is healthy and has not just lost much life, with no pack about them or shooting at them, and not beside the boss under a curse.
 /// </summary>
 // (Diablo came within 7 of Ysmira five times in 27 s, and each time the character hopped off to throw Fire Balls: 130 of Diablo's 6,427 life each,
 // where a cast of Static Field takes a sixth of what is left, some 1,070 at first, for less mana. 64 % left when the character had to go; the skill's own
@@ -50,6 +51,15 @@ public sealed class ShareOfABossFirst : IFightTactic
     /// <summary>Their life as the character has really lost it of late (null: only the life left counts).</summary>
     public VitalsHistory? Vitals { get; init; }
 
+    /// <summary>Which monsters shoot from afar (null: only those close by make a pack).</summary>
+    public Shooters? Shooters { get; init; }
+
+    // Whether so many that shoot have a clear line to the character that they are a pack from where they stand: the character is out of their line first.
+    // (Eleven of Baal's cold mages 7 to 15 off, two casts at them and their leader, no other within 8: 78 % to dead within 1.5 s; run4281 22:36:16, 27 December 2026.)
+    private bool UnderFire(FightContext context) => Shooters is { } shooters
+        && _monsters.Enemies(context.Player.Position, MonsterStrength.ShotReach)
+            .Count(m => !IsBoss(m) && shooters.Shoots(m, context.Player.Area) && context.Grid.IsLineClear(m.Position, context.Player.Position)) >= Combat.Shooters.Many;
+
     /// <inheritdoc/>
     public int Order => 545;
 
@@ -61,6 +71,7 @@ public sealed class ShareOfABossFirst : IFightTactic
         if (!NearlyDead.Steady(player, Vitals, _time.GetUtcNow().UtcDateTime)
             || !_monsters.Enemies(player.Position, OutOfThePack.Reach).Any(m => IsBoss(m) && _share.ReachFor(player, m) is { } reach && m.Position.DistanceTo(player.Position) <= reach)
             || _monsters.Enemies(player.Position, OutOfThePack.Close).Count(m => !IsBoss(m)) >= Pack
+            || UnderFire(context)
             // (Four casts 3 to 4 steps from a Council member of Hell under Amplify Damage: 96 % to 60 % in two seconds, and out of the game soon after; run4218
             // 04:32:13-04:32:22. And two with four of them running up, 20 off as the first was begun: 75 % to 23 %; run4221 05:05:07, 27 December 2026.)
             || player.States.Any(DefaultSurvivalPolicy.DangerousCurses.Contains) && _monsters.HeavyBlowWithin(player, player.CastingFrames / 25.0 + HopTakes)

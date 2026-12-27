@@ -303,7 +303,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     /// <summary>
     /// Thawing potions carried: 4 while Duriel is next (Act 2), or Mephisto (Act 3) or Anya in the Frozen River (Act 5) and their cold resistance,
-    /// less the difficulty's penalty, is below <see cref="ThawingColumnBelow"/>, or Travincal's High Council with it below nothing; else none.
+    /// less the difficulty's penalty, is below <see cref="ThawingColumnBelow"/>, or Travincal's High Council or Baal with it below nothing; else none.
     /// </summary>
     // Only once Duriel is next (the Summoner done, the way to the tombs open): carried for all of Act 2 they took a belt
     // column and four cells, room was left for two mana potions, and the Summoner's tries ended at 0% mana three times.
@@ -315,6 +315,10 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         // (Travincal's Heirophants, whose Blizzards killed Ysmira at -37 %: run4218 04:37:01, 27 December 2026.)
         || BossAhead(QuestId.Act3TheBlackenedTemple, Town == AreaId.KurastDocks)
         && _reader.ReadQuests().GetValueOrDefault(QuestId.Act3LamEsensTome).IsGoalMet()
+        && Resistance(StatId.ColdResist) < 0
+        // (Baal's second wave, whose cold mages killed Ysmira at -13 %: run4281 22:36:17, 27 December 2026.)
+        || BossAhead(QuestId.Act5EveOfDestruction, Town == AreaId.Harrogath)
+        && _reader.ReadQuests().GetValueOrDefault(QuestId.Act5RiteOfPassage).IsGoalMet()
         && Resistance(StatId.ColdResist) < 0
         // (The Frozen River's Bone Mages, on the way to Anya: run4102 16:56:44, 25 December 2026.)
         || BossAhead(QuestId.Act5PrisonOfIce, Town == AreaId.Harrogath)

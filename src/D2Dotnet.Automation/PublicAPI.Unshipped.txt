@@ -595,6 +595,8 @@ D2Dotnet.Automation.Quests.ActQuestRoles.Mercenary.get -> D2Dotnet.Automation.To
 D2Dotnet.Automation.Quests.ActQuestRoles.Mercenary.init -> void
 D2Dotnet.Automation.Combat.ShareOfABossFirst
 D2Dotnet.Automation.Combat.ShareOfABossFirst.Order.get -> int
+D2Dotnet.Automation.Combat.ShareOfABossFirst.Shooters.get -> D2Dotnet.Automation.Combat.Shooters?
+D2Dotnet.Automation.Combat.ShareOfABossFirst.Shooters.init -> void
 D2Dotnet.Automation.Combat.ShareOfABossFirst.ShareOfABossFirst(D2Dotnet.Automation.Combat.LifeShare! share, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.IGameClock! clock) -> void
 D2Dotnet.Automation.Combat.ShareOfABossFirst.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
 D2Dotnet.Automation.Combat.ShareOfABossFirst.Vitals.get -> D2Dotnet.Automation.Survival.VitalsHistory?

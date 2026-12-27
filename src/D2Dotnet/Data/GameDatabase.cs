@@ -465,6 +465,9 @@ public sealed partial class GameDatabase
         // Succubus witch's Amplify Damage and Weaken.)
         var cursing = CursingSkills();
         var chilling = ColdSkills();
+        // (What a monster's blows fire: a Bone Mage's bolt, a frost archer's arrow, no skill but the blow itself with the element of El1Type. Baal's second
+        // wave in Hell is eleven of them, taken for no cold casters: run4281 22:36:16, 27 December 2026.)
+        var fires = new[] { "MissA1", "MissA2", "MissS1", "MissSQ" }.Select(n => t.GetColumnIndex(n)).Where(c => c >= 0).ToArray();
         var healing = HealingSkills();
         var blowing = CorpseBlasts();
         var aiParameters = Enumerable.Range(1, 8).Select(n => t.GetColumnIndex($"aip{n}")).ToArray();
@@ -489,7 +492,8 @@ public sealed partial class GameDatabase
                 HealsOthers = skills.Any(c => healing.Contains(t.GetString(r, c))),
                 BlowsUpCorpses = skills.Select(c => blowing.GetValueOrDefault(t.GetString(r, c))).DefaultIfEmpty(0).Max(),
                 Poisons = elements.Any(c => t.GetString(r, c) == "pois"),
-                CastsCold = skills.Any(c => chilling.Contains(t.GetString(r, c))),
+                CastsCold = skills.Any(c => chilling.Contains(t.GetString(r, c)))
+                    || fires.Any(c => t.GetString(r, c).Length > 0) && elements.Any(c => t.GetString(r, c) is "cold" or "frze"),
                 PoisonFrames = new PoisonFrames(PoisonIn(""), PoisonIn("(N)"), PoisonIn("(H)")),
                 Resistances = ReadResistances(t, r, ""),
                 ResistancesNightmare = ReadResistances(t, r, "(N)"),

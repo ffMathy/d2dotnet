@@ -132,7 +132,7 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     /// </summary>
     public bool Poisons { get; init; }
 
-    /// <summary>True when one of its skills does cold damage (a Zakarum priest's Blizzard, a Bone Mage's bolt, Mephisto's): not a mere cold blow.</summary>
+    /// <summary>True when one of its skills or its shots does cold damage (a Zakarum priest's Blizzard, a Bone Mage's bolt, Mephisto's): not a mere cold blow.</summary>
     public bool CastsCold { get; init; }
 
     /// <summary>

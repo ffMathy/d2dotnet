@@ -36,9 +36,26 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // walked to it again every 200 ms loop, standing 7 to 10 off, 1.2 s idle each time: runs 2902-2905, 16 December 2026.)
     private const int AsideWithin = 10;
 
-    // Where the waves come out (where a wave's leader was first seen, alive), the leaders seen, and the last area skill
-    // laid there. (One game's: unit ids and the throne's place.)
-    private Point? _comeOut;
+    // The middle of where the waves come out: 10 to 16 south of the throne and up to 3 to either side, anew with each wave (27 leaders seen, December 2026).
+    internal static Point ComeOut(Point throne) => new(throne.X, throne.Y + 13);
+
+    // One who fights from afar waits for them a cast's reach off, at the spot itself: at 9 off, within the other builds' 10 of a spot 11 off, the second
+    // wave's eleven cold mages came out 7 to 15 from Ysmira and killed them within 1.5 s (run4281 22:36:16, 27 December 2026).
+    private const int WaitsOff = RangedPositioning.CastRange - 1, AsideFromAfar = 3;
+
+    /// <summary>Where the character waits for a wave, <paramref name="throne"/> given, and how near that spot is near enough.</summary>
+    internal static (Point Spot, int Within) WaitsAt(Point throne, bool fromAfar) =>
+        fromAfar ? (new Point(throne.X + 2, ComeOut(throne).Y + WaitsOff), AsideFromAfar) : (new Point(throne.X + 4, throne.Y + 27), AsideWithin);
+
+    // The middle of where they come out, or as near it as a cast from where the character stands reaches.
+    internal static Point LaidAt(Point throne, Point character)
+    {
+        var (middle, off) = (ComeOut(throne), character.DistanceTo(ComeOut(throne)));
+        return off <= WaitsOff ? middle
+            : new Point(character.X + (int)Math.Truncate((middle.X - character.X) * WaitsOff / off), character.Y + (int)Math.Truncate((middle.Y - character.Y) * WaitsOff / off));
+    }
+
+    // The leaders seen, and the last area skill laid where they come out. (One game's: unit ids.)
     private readonly HashSet<UnitId> _leaders = [];
     private DateTimeOffset _laid = DateTimeOffset.MinValue;
 
@@ -47,6 +64,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
 
     // How often it is laid while none is about: a Meteor falls in about a second, Blizzard lasts four.
     private static readonly TimeSpan LayEvery = TimeSpan.FromSeconds(1.2);
+
+    // From how near the throne an empty one tells that Baal has gone: from every waiting spot. (Their portal, seen, stands behind the throne: where it is in sight, so is Baal.)
+    private const int SeenFrom = 36;
 
     // How far from the throne its room reaches (kolbot's throne-room box is 50 wide and 75 deep, the throne near its top).
     private const int ThroneRoom = 45;
@@ -154,8 +174,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             // restart with their waves beaten the character cleared the empty room beside it, the portal taken for shut.)
             // (30 from the map's spot too: their waiting spot before the throne is 25 off it, and in a game whose waves were
             // beaten before a restart the character waited there 5 minutes at a time for a first wave that never came, run2902-2905.)
-            return throneSeen is { } seen && bot.Player().Position.DistanceTo(seen) <= 30
-                   || bot.PresetMonster(MonsterId.BaalThrone) is { } preset && bot.Player().Position.DistanceTo(preset) <= 30;
+            return throneSeen is { } seen && bot.Player().Position.DistanceTo(seen) <= SeenFrom
+                   || bot.PresetMonster(MonsterId.BaalThrone) is { } preset && bot.Player().Position.DistanceTo(preset) <= SeenFrom;
         }
 
         // (Baal on their throne is out of sight from the level's entrance: where the map places them, else there was
@@ -211,8 +231,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             // the wave on them, the character never fought.
             // (Not again from where the last walk there ended short of it: that walk would end there again, and every
             // 200 ms loop would start it anew, the stop-and-start the AsideWithin above was for.)
-            if (throne is { } at && _services.NearestWalkable(new Point(at.X + 4, at.Y + 27), 10) is { } aside
-                && bot.Player().Position.DistanceTo(aside) > AsideWithin && !(endedShort is { } end && bot.Player().Position.DistanceTo(end) <= 2)
+            var fromAfar = _services.Acts.Profile().Style.FightsFromAfar;
+            if (throne is { } at && WaitsAt(at, fromAfar) is var (waits, within) && _services.NearestWalkable(waits, 10) is { } aside
+                && bot.Player().Position.DistanceTo(aside) > within && !(endedShort is { } end && bot.Player().Position.DistanceTo(end) <= 2)
                 && !_services.Enemies(bot.Player().Position, 20).Any(InTheRoom)
                 // (Nor while they stand between them and it, or on it: got clear of the Doom Knights 20 off, the character teleported
                 // straight back through them to the spot and left the game at 45 %, run2881 09:18:28.)
@@ -221,9 +242,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             {
                 var from = bot.Player().Position;
                 // (Within 10: closer, at the platform's edge, the last steps went nowhere, 5 to 7 s at a time.)
-                await bot.WalkAsync(aside, arriveWithin: AsideWithin, until: () => PortalOpen() || OtherMonstersWanted(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await bot.WalkAsync(aside, arriveWithin: within, until: () => PortalOpen() || OtherMonstersWanted(), cancellationToken: cancellationToken).ConfigureAwait(false);
                 // (Told when it ends short: where, how far off, and from where, to find what holds them there.)
-                if (bot.Player().Position is var stood && stood.DistanceTo(aside) > AsideWithin && !PortalOpen() && !OtherMonstersWanted())
+                if (bot.Player().Position is var stood && stood.DistanceTo(aside) > within && !PortalOpen() && !OtherMonstersWanted())
                 {
                     endedShort = stood;
                     Log($"Eve of Destruction: the walk to their waiting spot at {aside} ended {stood.DistanceTo(aside):F0} off it, at {stood} (from {from}); "
@@ -241,7 +262,6 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 if (leader.GetStat(StatId.Life) > 0 && !_leaders.Contains(leader.Id) && throne is { } t && leader.Position.DistanceTo(t) <= 25)
                 {
                     _leaders.Add(leader.Id);
-                    _comeOut = leader.Position;
                     Log($"Eve of Destruction: {leader.Class} came out at {Math.Round(leader.Position.X - (double)t.X)} east, {Math.Round(leader.Position.Y - (double)t.Y)} south of the throne.");
                 }
             }
@@ -250,8 +270,10 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             // is taken for open only from within 30 of it: after the fifth wave the character stood 40 off, waiting in silence.)
             // (From beyond those 30 only: from beyond 20 it took them off their waiting spot, 27 from the throne, and back,
             // 4 times a second and 1.2 s idle each, while their mercenary died alone, run2862, 05:37, 16 December 2026.)
+            // (One who waits from afar stands 32 off: from there only once the fifth wave is out, or none has come for a while.)
             var spot = throne ?? throneSeen;
-            if (wavesBegun && spot is { } seat && bot.Player().Position.DistanceTo(seat) > 30
+            if (wavesBegun && spot is { } seat && bot.Player().Position.DistanceTo(seat) is > 30 and var offTheThrone
+                && (offTheThrone > SeenFrom || _leaders.Count - leadersBefore >= 5 || Now() - lastFight > TimeSpan.FromSeconds(15))
                 && !_services.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone)
                 && bot.UnitOf(MonsterId.BaalThrone) is null)
             {
@@ -275,8 +297,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 if (throne is { } th && _services.Acts.Precast is { } precast && Now() - _laid > LayEvery
                     && bot.Player() is var character && character.GetStat(StatId.Mana) >= character.GetStat(StatId.MaxMana) / 2)
                 {
-                    var comeOut = _comeOut ?? new Point(th.X + 4, th.Y + 17);
-                    if (await precast.LayAsync(comeOut, "where Baal's next wave comes out", cancellationToken).ConfigureAwait(false))
+                    if (await precast.LayAsync(LaidAt(th, character.Position), "where Baal's next wave comes out", cancellationToken).ConfigureAwait(false))
                         _laid = Now();
                 }
 

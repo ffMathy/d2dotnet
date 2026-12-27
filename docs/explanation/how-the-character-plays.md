@@ -223,7 +223,7 @@ when the monsters are no danger to the character.
 - **A fight nearly won is finished**: each fight has a time it is given up after, but when the monster's life, at the
   pace it has fallen, would be gone within four seconds more, the character stays on it. One that is well on its way down when
   the time is out is taken up again at the next look round; only one the fight got nowhere with is left alone for a minute.
-- **A share of a boss's life first**: a boss within the reach of a Sorceress's Static Field (some thirteen steps at level 10) loses a
+- **A share of a boss's life first** (never with three or more that shoot in clear sight of the character): a boss within the reach of a Sorceress's Static Field (some thirteen steps at level 10) loses a
   share of its life to it, cast after cast, down to the half (a third in Nightmare) where the game stops it. That goes before the hop away
   from the boss, as long as the character is healthy, has not just lost much life and has no pack about them, and never within the
   boss's blows while a curse such as Amplify Damage multiplies them, nor with anything on its way that would strike before the cast is over,
@@ -426,7 +426,7 @@ when the monsters are no danger to the character.
   that drank eight mana potions or more in the last quarter of an hour, always carries four mana potions beside the belt, with under 60, or a full pool of fewer than twelve casts of their main attack, eight, bought before the spare healing potions and also when
   the bag is short of room for loot. Any such build carries four more for an hour after it ran out of mana, and another four when it
   did twice and the bag has room. A column of antidotes takes the place of mana only once Andariel is the next quest, and one of
-  thawing potions once Duriel is, or Mephisto or Anya's Frozen River while the character's cold resistance is under 50 %, or Travincal while it is
+  thawing potions once Duriel is, or Mephisto or Anya's Frozen River while the character's cold resistance is under 50 %, or Travincal or Baal while it is
   under nothing, for as long as any are carried. Ormus has none, so in Kurast they are fetched from another act's town, when the bag has room for more than two. One is drunk as the boss
   comes near, or as anyone that casts cold does while that resistance is under nothing, and whenever the character is chilled and losing life. Those potions are bought before the spare healing and mana potions, into the bag's last cells
   if need be, and an antidote is drunk again as soon as the character is poisoned anew by enough to matter.

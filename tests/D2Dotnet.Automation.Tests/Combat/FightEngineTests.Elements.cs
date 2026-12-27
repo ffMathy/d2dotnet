@@ -703,6 +703,25 @@ public sealed partial class FightEngineTests
         Assert.Equal(cast ? TacticResult.Handled : TacticResult.Pass, await new ShareOfABossFirst(share, f.Monsters, f.Clock).TryAsync(f.Context(boss)));
     }
 
+    // (Eleven of Baal's cold mages, none within 8: 78 % to dead within 1.5 s of two casts; run4281 22:36:16, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    public async Task No_share_is_taken_with_three_shooting_from_out_of_arm_s_length(int mages, bool cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = f.Roles.Character with { Area = AreaId.ThroneOfDestruction };
+        Assert.True(GoldenGame.Install!.Data.Monsters.Find(MonsterId.BaalColdMage)!.CastsCold);
+        var boss = Resisting(1, new Point(105, 100), fire: 33, lifePercent: 100, type: MonsterType.SuperUnique) with { Class = MonsterId.Diablo };
+        f.World.Monsters.Add(boss);
+        for (var i = 0; i < mages; i++)
+            f.World.Monsters.Add(Foe((uint)(2 + i), new Point(110, 98 + 2 * i), MonsterId.BaalColdMage));
+        var (share, _) = ShareOf(f);
+        var shooters = new Shooters(new MonsterStrength(GoldenGame.Install!.Data), GoldenGame.Install!.Data, new ThreatAssessmentTests.Acts(Difficulty.Hell));
+        Assert.Equal(cast ? TacticResult.Handled : TacticResult.Pass,
+            await new ShareOfABossFirst(share, f.Monsters, f.Clock) { Shooters = shooters }.TryAsync(f.Context(boss)));
+    }
+
     [Fact]
     public void A_kind_that_has_landed_a_hard_blow_strikes_hard_from_then_on()
     {

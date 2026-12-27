@@ -11,7 +11,8 @@ nothing in the game says it.
 ## Where the character stands
 
 In the open aisle straight south of the throne, 27 subtiles from it, or the nearest open ground to that: some ten behind where the
-waves come out, with no pillar between. Right where they come out, a wave would stand on top of the character.
+waves come out, with no pillar between. Right where they come out, a wave would stand on top of the character. One who fights
+from afar stands a cast's reach off instead, 32 south of the throne: the second wave's cold mages shoot the moment they are out.
 
 Between the waves the character does not pick anything up, for the same reason: the loot lies where the next wave comes out. It is
 collected when the portal is open.
