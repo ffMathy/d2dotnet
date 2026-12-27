@@ -42,6 +42,21 @@ public sealed partial class RunewordPlanner
         return (frees, frees);
     }
 
+    /// <summary>What a runeword the mercenary wears must add in a better weapon to be made there again.</summary>
+    internal const double WorthMakingAgain = 40;
+
+    // Whether the mercenary's runeword may be made once more: a weapon's, whose base is most of what it strikes for, when the one they have is in their
+    // hands and its runes are had again without much ado. (An Insight made in a Voulge of 27 to 63 at level 60 was all their mercenary had to strike and
+    // heal with in Hell, 80 of its runes in the stash; the Ancients had them dead in 47 s, run4257 13:55:36, 27 December 2026.)
+    private bool MayBeMadeAgain(RunewordInfo runeword, Item socketed, Worn worn) =>
+        worn.Mercenary is { } mercenary && _gear.MercenarySlotOf(socketed, mercenary.Class) == GearSlot.Weapon && HadAgain(runeword)
+        && worn.Wears.Any(w => w.IsRuneword && _data.RunewordCatalog.MadeIn(w) == runeword)
+        && worn.OfMercenary.Count(m => m.Runeword == runeword && m.Slot == GearSlot.Weapon) == 1;
+
+    // Whether the mercenary has the planned runeword already: made again of runes at hand, never farmed for.
+    private bool HasMade(RunewordPlan plan, Worn worn) =>
+        worn.Mercenary is { } mercenary && worn.OfMercenary.Any(m => m.Runeword == plan.Runeword && m.Slot == _gear.MercenarySlotOf(plan.Base, mercenary.Class));
+
     // Whether the levels and points the outfits count on (OutfitPlanner.LevelsAhead) let the character wear it.
     private bool WornSoon(MainPlayer player, Item item) =>
         _gear.IsForClass(item, player.Class) && _gear.RequiredLevel(item, player.Class) is { } level && level <= player.Level + OutfitPlanner.LevelsAhead

@@ -377,7 +377,8 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
                 && StaysOfUse(socketed);
             // (One each has already is not made again: 2026-12-14, Hearth in a Crown on the mercenary's head, and the Countess
             // run for an Io for another in a Bone Visage, +50.)
-            forMercenary = forMercenary && !worn.OfMercenary.Any(m => m.Runeword == runeword && m.Slot == _gear.MercenarySlotOf(socketed, mercenary!.Class));
+            var again = worn.OfMercenary.Any(m => m.Runeword == runeword && m.Slot == _gear.MercenarySlotOf(socketed, mercenary!.Class));
+            forMercenary = forMercenary && (!again || MayBeMadeAgain(runeword, socketed, worn));
             var (character, frees) = WantedByCharacter(runeword, socketed, worn);
             // (What the character lacks for it costs what the points would be worth to them elsewhere. 2026-12-14: Strength within 40 was all
             // that was asked, and the runes of their Spirit went into a Battle Sword the character had not the Dexterity for.)
@@ -404,7 +405,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
                 var slot = _gear.MercenarySlotOf(made, mercenary.Class);
                 var before = wears.Where(w => _gear.MercenarySlotOf(w, mercenary.Class) == slot).Select(w => _gear.MercenaryScore(w) ?? 0).DefaultIfEmpty(0).Max();
                 var mercenaryGain = (_gear.MercenaryScore(made) ?? 0) - before;
-                if (mercenaryGain > (best?.Gain ?? WorthMaking))
+                if (mercenaryGain > (best?.Gain ?? WorthMaking) && (!again || mercenaryGain >= WorthMakingAgain))
                     best = new RunewordPlan(runeword, @base, mercenaryGain, ForMercenary: true);
             }
         }
@@ -528,7 +529,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
             if (runs > maxRuns)
                 continue;
             var plan = InBestKind(runeword, owned, worn, level);
-            if (plan is null || plan.Gain < minGain || !plan.ForMercenary && WaitsReady(plan, worn, minGain))
+            if (plan is null || plan.Gain < minGain || (plan.ForMercenary ? HasMade(plan, worn) : WaitsReady(plan, worn, minGain)))
                 continue;
             var target = new CountessRunewordPlan(plan, missing, runs);
             if (target.GainPerHour < WorthAnHour)

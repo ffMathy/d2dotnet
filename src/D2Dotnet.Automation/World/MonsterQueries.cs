@@ -107,6 +107,11 @@ public sealed class MonsterQueries
     /// <param name="kind">The kind.</param>
     public void HitHard(MonsterId kind) => _hitHard.TryAdd(kind, true);
 
+    // Under this share of its level's damage, what the tables say of a unique's blow is not what it strikes for: it swings the weapon it carries, which no table
+    // tells. (The three Ancients, 4 to 7 at level 87, alone of all enemies; 247 of 1,037 measured, and Ysmira dead within 5 s casting Static Field between two of
+    // them, their first blow being the one to learn from; run4258 14:14:43-14:14:48, 27 December 2026.)
+    private const double OwnBlow = 0.1;
+
     // The kinds seen to strike hard, as long as the program runs: a kind strikes the same in every game.
     private readonly System.Collections.Concurrent.ConcurrentDictionary<MonsterId, bool> _hitHard = new();
 
@@ -125,7 +130,8 @@ public sealed class MonsterQueries
             var difficulty = _acts.KnownAct?.Difficulty ?? Difficulty.Normal;
             var level = _data.Levels.Find(player.Area)?.MonsterLevelIn(difficulty) ?? 0;
             return _strength.Of(monster.Class, difficulty, level, monster.Type) is { Blows.Length: > 0 } might
-                && might.Blows.Max(b => b.Physical + b.Elemental.Sum(e => e.Damage)) >= life / 10.0;
+                && might.Blows.Max(b => b.Physical + b.Elemental.Sum(e => e.Damage)) is var blow
+                && (blow >= life / 10.0 || monster.Type is MonsterType.Unique or MonsterType.SuperUnique && blow < might.LevelDamage * OwnBlow);
         }
         catch (FileNotFoundException)
         {

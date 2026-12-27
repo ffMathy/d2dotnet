@@ -40,7 +40,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<Retreat>(), sp.Get<FieldMode>(), sp.Get<TownPortalService>(), sp.Get<MonsterQueries>(), sp.Get<IRestockPlan>())
             { Threats = sp.Get<IThreatAssessment>(), HeldUp = sp.Get<HeldUpWatch>(), SafeLanding = SafeLandingOf(sp), SkillMana = sp.Get<SkillMana>(), Weapons = sp.Get<WeaponSkills>(), Hurts = (player, skill, monster) => sp.Get<SkillTableAttack>().SkillHurts(player, skill, monster) });
         services.TryAddSingleton(sp => new SurvivalCheck(sp.Get<ISurvivalPolicy>(), sp.Get<PotionDrinker>(), sp.Get<VitalsHistory>(), sp.Get<SurvivalContextReader>(),
-            sp.ReadCharacter(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()) { Threats = sp.Get<IThreatAssessment>(), Movement = new(() => sp.Get<IMovement>()) });
+            sp.ReadCharacter(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()) { Threats = sp.Get<IThreatAssessment>(), Movement = new(() => sp.Get<IMovement>()), FightLostByLeaving = FightLostByLeavingOf(sp) });
         // Their life looked at on a thread of its own while the bot's flow is busy without a beat (a path searched): started with the
         // other watchers (.claude/rules/flow-and-interrupts.md).
         services.TryAddEnumerable(ServiceDescriptor.Singleton<GameWatcher, SurvivalWatch>(sp => new SurvivalWatch(new Lazy<SurvivalCheck>(sp.Get<SurvivalCheck>),
@@ -166,6 +166,10 @@ public static partial class AutomationServiceCollectionExtensions
         sp.Get<SkillKeyBinder>(),
         new CorpsePickupHandler(sp.Get<CorpseRecovery>(), sp.Get<GameReader>(), sp.Late<ITraveler>(), sp.Log<CorpsePickupHandler>()),
     ];
+
+    // Whether going to town now would undo the fight: the Ancients awake, and none left that the character cannot hurt.
+    private static Func<bool> FightLostByLeavingOf(IServiceProvider sp) => () => sp.Get<HeartbeatPlayer>().Player() is var player
+        && D2Dotnet.Automation.Quests.Act5.AncientsTactic.FightLostByLeaving(player, sp.Get<GameReader>().ReadMonsters(), m => sp.Get<MonsterQueries>().IsImmune(player, m));
 
     // Where a blink (of two at most) takes them clear of them all: for a class with one, their Teleport's cast reaching it, out of
     // the fire on the ground (the hop away of the survival policy).

@@ -127,8 +127,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<GoldService>(), sp.Get<InventoryPanel>(), sp.Get<GearEvaluator>(), sp.Get<MercenaryState>(), sp.Get<TownServiceRoles>(), sp.Late<ITraveler>(),
             sp.Get<IWaypointRegistry>(), sp.Get<IGoldRequests>(), sp.Log<MercenaryService>(), sp.Get<ICharacterProfileProvider>())
             { Deaths = new MercenaryDeathRecord(sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()), GoldKept = () => sp.Get<BaseHunter>().GoldKept(), Upkeep = () => sp.Get<Upkeep>().Gold(),
-                FightLostByLeaving = () => sp.Get<HeartbeatPlayer>().Player() is var player
-                    && D2Dotnet.Automation.Quests.Act5.AncientsTactic.FightLostByLeaving(player, sp.Get<GameReader>().ReadMonsters(), m => sp.Get<MonsterQueries>().IsImmune(player, m)),
+                FightLostByLeaving = FightLostByLeavingOf(sp),
                 Store = sp.Get<D2Dotnet.Automation.Persistence.IPersistentStore>(), Outfits = sp.Get<OutfitPlanner>(), Steps = sp.Get<StepScope>(), Mover = sp.Get<ItemMover>() });
         services.TryAddRole<IMercenaryKindCheck, MercenaryService>();
         services.TryAddSingleton(sp => new BaseHunter(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GameDatabase>(), sp.Get<ShopService>(), sp.Get<GearEvaluator>(),

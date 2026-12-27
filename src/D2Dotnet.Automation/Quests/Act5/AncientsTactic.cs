@@ -88,6 +88,9 @@ public sealed class AncientsTactic : IBossTactic
         var begun = bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent is > 0 and < 100);
         if (!Awake())
         {
+            // (No portal to turn them to stone again with: Madawc, 21 times as long to kill, was refused and fought all the same, dead in 5 s; run4258
+            // 14:14:42-14:14:48, 27 December 2026.)
+            MorePortals();
             // (What else is about the altar first: it would join them. The Ancients on their pedestals are not fought.)
             await _steps.MarkAsync("clearing round the Ancients' altar", cancellationToken).ConfigureAwait(false);
             await bot.ClearBeforeCallingAsync([altar], "altar", m => context.IsBoss(m), cancellationToken).ConfigureAwait(false);
@@ -113,8 +116,7 @@ public sealed class AncientsTactic : IBossTactic
                 || !await clock.UntilAsync(() => !Awake(), TimeSpan.FromSeconds(3), "AncientsTactic.Statues", cancellationToken).ConfigureAwait(false))
                 break;
             // (The three are stone, and the portal stands: the moment for more scrolls, not the last roll fought whatever it is.)
-            if (new Inventory { Items = bot.ReadItems() }.TownPortalCharges() <= 1)
-                throw new NeedTownException("Hardly a town portal left to wake the Ancients anew with: to town for more");
+            MorePortals();
             await bot.WalkAsync(altar, arriveWithin: 6, what: "the Ancients' altar", cancellationToken: cancellationToken).ConfigureAwait(false);
             await WakeAsync(Awake, cancellationToken).ConfigureAwait(false);
         }
@@ -153,6 +155,13 @@ public sealed class AncientsTactic : IBossTactic
         }
 
         return Done();
+    }
+
+    // In Hell, where they are woken anew until they can be fought: one portal for that and one to leave by, or to town for more.
+    private void MorePortals()
+    {
+        if (_services.Difficulty == Difficulty.Hell && new Inventory { Items = _services.ReadItems() }.TownPortalCharges() <= 1)
+            throw new NeedTownException("Hardly a town portal left to wake the Ancients anew with: to town for more");
     }
 
     // The altar touched, and their speech closed until the first of them comes down.
@@ -198,7 +207,7 @@ public sealed class AncientsTactic : IBossTactic
     private const double SlowerAtMost = 1.5;
 
     // Why the three as they woke are not fought: one the character cannot hurt though other modifiers would let them, or, in Hell, where each has two
-    // modifiers, one that is Extra Strong or Cursed. Null: they are.
+    // modifiers, one that is Extra Strong, Extra Fast, Cursed or burns their mana. Null: they are.
     // (PureDiablo's Rite of Passage page, https://www.purediablo.com/diablo-2/rite-of-passage: "if one or more of them have very difficult or impossible mods, respawn
     // them by casting a Town Portal". Hell, 27 December 2026: Korlic Magic Resistant and Talic's axe for 71 % of a cursed character's life, out after 9 s, run4255
     // 13:30:01-13:30:09; Korlic Magic Resistant and Extra Strong, out with Talic at 7 %, 13:31:11-13:31:41.)
@@ -209,7 +218,7 @@ public sealed class AncientsTactic : IBossTactic
         var queries = _services.Acts.Monsters;
         double Slower(Monster m) => _services.Acts.SecondsToKill is { } seconds && seconds(player, m) is > 0 and var rolled
             && seconds(player, queries.AsInEveryGame(m)) is > 0 and < double.PositiveInfinity and var plain ? rolled / plain : 1;
-        return Refused(awake, m => queries.IsImmune(player, m) && !queries.IsImmuneEveryGame(player, m), Slower, _services.Difficulty, rolls) is var (ancient, why)
+        return Refused(awake, m => queries.IsImmune(player, m) && !queries.IsImmuneEveryGame(player, m), Slower, _services.Difficulty, rolls, _services.Profile.UsesMana) is var (ancient, why)
             ? $"{_services.NameOf(ancient.Class)} {why}"
             : null;
     }
@@ -220,8 +229,9 @@ public sealed class AncientsTactic : IBossTactic
     /// <param name="slower">How many times as long as without the modifiers it rolled the character needs to kill one.</param>
     /// <param name="difficulty">The difficulty.</param>
     /// <param name="rolls">How many times they have woken.</param>
+    /// <param name="usesMana">Whether the character fights with mana.</param>
     internal static (Monster Ancient, string Why)? Refused(IReadOnlyList<Monster> awake, Func<Monster, bool> immuneByRoll, Func<Monster, double> slower,
-        Difficulty difficulty, int rolls)
+        Difficulty difficulty, int rolls, bool usesMana = true)
     {
         if (rolls <= RollsForImmune && awake.FirstOrDefault(immuneByRoll) is { } immune)
             return (immune, "resists every skill the character has");
@@ -231,6 +241,12 @@ public sealed class AncientsTactic : IBossTactic
             return null;
         if (awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.ExtraStrong)) is { } strong)
             return (strong, "is Extra Strong");
+        // (Talic Extra Fast was upon them again after each hop of 16 to 20: 52 hops to 33 casts in 53 s; run4258 14:17:55-14:18:48, 27 December 2026.)
+        if (awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.ExtraFast)) is { } fast)
+            return (fast, "is Extra Fast");
+        // (Talic's blows took the mana of a Sorceress from 413 to 16 within 7 s, and none was left to hop with; run4258 14:21:19-14:21:26, the same day.)
+        if (usesMana && awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.ManaBurn)) is { } burns)
+            return (burns, "burns mana away");
         return awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.Cursed)) is { } cursed ? (cursed, "is Cursed") : null;
     }
 }

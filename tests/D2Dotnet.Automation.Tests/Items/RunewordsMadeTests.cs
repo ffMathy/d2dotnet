@@ -38,6 +38,25 @@ public sealed class RunewordsMadeTests
         Assert.False(after.IsWorthyBase(Base("bhm", 3) with { Location = ItemLocation.Ground }));
     }
 
+    // (Run4257 13:55:36, 27 December 2026: a Voulge's Insight in Hell, and 80 of its runes in the stash.)
+    [GoldenTheory]
+    [InlineData(ItemLocation.Mercenary, "7vo", true)]
+    [InlineData(ItemLocation.Mercenary, "vou", false)] // the same base
+    [InlineData(ItemLocation.Mercenary, "scy", false)] // hardly better
+    [InlineData(ItemLocation.Stash, "7vo", false)] // one lies ready for them
+    public void The_mercenarys_Insight_is_made_again_in_a_much_better_polearm_only(ItemLocation where, string code, bool again)
+    {
+        var insight = Data.Runewords.First(r => r.Name == "Insight");
+        var (planner, game) = Planner(Character(CharacterClass.Sorceress, 76, 10), [.. insight.Runes], Made("Insight", "vou", 4, GemSlot.Weapon) with { Location = where });
+        game.Monsters = [Guard with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.Level, 76), new Stat(StatId.Strength, 230), new Stat(StatId.Dexterity, 130)]) }];
+        Assert.Equal(again ? "Insight" : null, planner.BestFor(Base(code, 4)) is { ForMercenary: true, Runeword.Name: "Insight" } plan ? plan.Runeword.Name : null);
+
+        // And never farmed for.
+        (planner, game) = Planner(Character(CharacterClass.Sorceress, 76, 10), [.. insight.Runes.Skip(1)], Made("Insight", "vou", 4, GemSlot.Weapon) with { Location = where });
+        game.Monsters = [Guard];
+        Assert.NotEqual("Insight", planner.CountessTarget(Difficulty.Nightmare, 30)?.Plan.Runeword.Name);
+    }
+
     [GoldenFact]
     public void Their_Hearth_is_not_theirs_each_is_asked_by_itself()
     {

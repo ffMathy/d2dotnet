@@ -430,9 +430,12 @@ public sealed class Act5QuestsTests
     // (Run4255 13:30:01 and 13:31:11, 27 December 2026: Korlic Magic Resistant, no skill hurting them, and Extra Strong the second time.)
     [Theory]
     [InlineData(MonsterMod.ExtraStrong, Difficulty.Hell, false, 1)]
+    [InlineData(MonsterMod.ExtraFast, Difficulty.Hell, false, 1)]
+    [InlineData(MonsterMod.ExtraFast, Difficulty.Nightmare, false, 0)]
     [InlineData(MonsterMod.Cursed, Difficulty.Hell, false, 1)]
     [InlineData(MonsterMod.ExtraStrong, Difficulty.Nightmare, false, 0)] // one modifier each: fought as they are
-    [InlineData(MonsterMod.ManaBurn, Difficulty.Hell, false, 0)]
+    [InlineData(MonsterMod.ManaBurn, Difficulty.Hell, false, 1)]
+    [InlineData(MonsterMod.SpectralHit, Difficulty.Hell, false, 0)]
     [InlineData(MonsterMod.Cursed, Difficulty.Hell, true, 0)] // begun on already
     public async Task The_Ancients_are_woken_anew_by_a_town_portal_when_they_rolled_what_cannot_be_fought(MonsterMod mod, Difficulty on, bool begun, int portals)
     {

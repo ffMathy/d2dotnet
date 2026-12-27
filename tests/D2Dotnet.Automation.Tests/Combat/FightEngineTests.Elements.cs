@@ -595,20 +595,27 @@ public sealed partial class FightEngineTests
 
     // (Toorc Icefist alone, no curse: 95 % to 34 % within two seconds; run4233 08:06:17, 27 December 2026.)
     [GoldenTheory]
-    [InlineData(MonsterId.CouncilMember, 5, false, false)]
-    [InlineData(MonsterId.Diablo, 5, false, true)] // an act's boss: a sixth of its life is worth the blow
-    [InlineData(MonsterId.AncientBarbarian3, 5, false, true)] // no hard blow by the tables
-    [InlineData(MonsterId.AncientBarbarian3, 5, true, false)] // and one it has landed
-    public async Task No_share_is_taken_within_the_blows_of_a_unique_that_strikes_hard(MonsterId kind, int off, bool landed, bool cast)
+    [InlineData(MonsterId.CouncilMember, 5, false)]
+    [InlineData(MonsterId.Diablo, 5, true)] // an act's boss: a sixth of its life is worth the blow
+    [InlineData(MonsterId.AncientBarbarian3, 5, false)] // no blow by the tables: it swings the weapon it carries
+    public async Task No_share_is_taken_within_the_blows_of_a_unique_that_strikes_hard(MonsterId kind, int off, bool cast)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        if (landed)
-            f.Monsters.HitHard(kind);
         f.Roles.Character = f.Roles.Character with { Area = AreaId.Travincal };
         var boss = Resisting(1, new Point(100 + off, 100), fire: 33, lifePercent: 100, type: MonsterType.SuperUnique) with { Class = kind };
         f.World.Monsters.Add(boss);
         var (share, _) = ShareOf(f);
         Assert.Equal(cast ? TacticResult.Handled : TacticResult.Pass, await new ShareOfABossFirst(share, f.Monsters, f.Clock).TryAsync(f.Context(boss)));
+    }
+
+    [Fact]
+    public void A_kind_that_has_landed_a_hard_blow_strikes_hard_from_then_on()
+    {
+        var f = new Fixture();
+        Assert.False(f.Monsters.StrikesHard(f.Roles.Character, Foe(1, new Point(105, 100), MonsterId.Zombie)));
+        f.Monsters.HitHard(MonsterId.Zombie);
+        Assert.True(f.Monsters.StrikesHard(f.Roles.Character, Foe(1, new Point(105, 100), MonsterId.Zombie)));
+        Assert.False(f.Monsters.StrikesHard(f.Roles.Character, Foe(2, new Point(105, 100), MonsterId.Skeleton)));
     }
 
     // (One of the High Council of Hell left at 17 % for a Zealot and healed to 67 % a minute later; run4223 05:50:38, 27 December 2026.)
