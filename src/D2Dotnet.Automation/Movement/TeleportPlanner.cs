@@ -138,9 +138,9 @@ public sealed partial class TeleportPlanner
         return down <= 385 || aside > Math.Min(PanelHalfWidth, halfWidth + 30);
     }
 
-    // A cast nearer than this moves nobody: no landing of a path. (Nine in two hours went at the character's own feet, a first landing a step
+    // A cast a step off moves nobody, and one hardly farther gets nowhere: no landing of a path. (Nine in two hours went at the character's own feet, a first landing a step
     // off from which the next was in reach, 0.5 s each and that landing left out for good; run4200 to run4206, 27 December 2026.)
-    private const int LeastHop = 3;
+    private const int LeastHop = 5;
 
     private static bool Moves(int dx, int dy) => dx * dx + dy * dy >= LeastHop * LeastHop;
 
@@ -175,7 +175,7 @@ public sealed partial class TeleportPlanner
         var (_, _, width, height) = _window.ClientArea();
         var halfWidth = 360.0 * width / Math.Max(1, height);
         for (var i = plan.Count - 1; i >= 0; i--)
-            if (plan[i].DistanceTo(target) < at.DistanceTo(target) && at.DistanceTo(plan[i]) > _options.AtLandingWithin && CanTeleportBySurely(plan[i].X - at.X, plan[i].Y - at.Y, halfWidth)
+            if (plan[i].DistanceTo(target) < at.DistanceTo(target) && at.DistanceTo(plan[i]) >= LeastHop && CanTeleportBySurely(plan[i].X - at.X, plan[i].Y - at.Y, halfWidth)
                 && WayOpen?.Invoke(at, plan[i]) != false)
                 return i;
         return null;
@@ -206,6 +206,9 @@ public sealed partial class TeleportPlanner
                 for (var i = plan.Count - 1; i >= 0 && next < 0; i--)
                     if (at.DistanceTo(plan[i]) <= _options.AtLandingWithin)
                         next = i + 1;
+            // (Near where it was worked out, and at its first landing as well: on to the next. Run4208 02:28:56, 27 December 2026.)
+            if (next >= 0 && next < plan.Count - 1 && at.DistanceTo(plan[next]) < LeastHop)
+                next++;
             // (A few steps on from where the path was worked out, the next landing can lie under the bottom panel or on a
             // button: worked out again. Run 2658, 04:16:56: the character ran on two steps during the search, three clicks on the
             // panel, 1.9 s.)

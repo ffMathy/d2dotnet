@@ -173,7 +173,11 @@ public sealed class MovementTests
                 var first = planner.NextTeleport(Open(), new Point(150, 160), 0, out _)!.Value;
                 legacy.At = new Point(first.X + x, first.Y + y);
                 var next = planner.NextTeleport(Open(), new Point(150, 160), 0, out _)!.Value;
-                Assert.True(next.DistanceTo(legacy.At) >= 3, $"{legacy.At} to {next}");
+                Assert.True(next.DistanceTo(legacy.At) >= 5, $"{legacy.At} to {next}");
+                // (And from where it was worked out.)
+                legacy.At = new Point(60 + x, 60 + y);
+                next = planner.NextTeleport(Open(), new Point(150, 160), 0, out _)!.Value;
+                Assert.True(next.DistanceTo(legacy.At) >= 5, $"{legacy.At} to {next}");
             }
     }
 
