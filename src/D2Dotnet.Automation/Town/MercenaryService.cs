@@ -366,7 +366,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             }
 
             var purse = _reader.ReadInventory();
-            if (withAllGold || purse.Gold >= ResurrectionCostAtMost() || purse.StashGold.Sum() <= 0)
+            // (Nor again with no more than they were asked with: they are paid from the personal tab too.)
+            if (withAllGold || purse.Gold >= ResurrectionCostAtMost() || purse.Gold + purse.StashGold.Sum() <= GoldService.WithinReach(purse))
                 return Revival.Failed;
             Log(_logger, $"{reviver} did not bring the mercenary back with {purse.Gold:N0} gold carried: once more with the stash's.");
             await _roles.Bus.InvokeAsync(new WithdrawGold(), cancellationToken).ConfigureAwait(false);

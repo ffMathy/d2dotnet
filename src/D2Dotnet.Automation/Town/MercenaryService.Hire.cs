@@ -105,6 +105,9 @@ public sealed partial class MercenaryService
             return false;
         _hiresAfter = null;
         var mercenaryWantsGold = false;
+        // (Nobody follows after the wait for them, and what they wore is still theirs: dead, though last seen alive. Fallen in the same seconds as the character
+        // at Travincal, they were asked for at Asheara's with 33,744 gold of 37,800, twice, 45 s; run4218 04:37:43-04:38:28, 27 December 2026.)
+        var dead = State.MercenaryDead == true || inventory.Items.Any(i => i.Location == ItemLocation.Mercenary);
         // One the field showed of another kind: swapped for the next of Greiz's list (one a visit, judged again in the
         // field), up to four tries, with 10,000 gold or more.
         // Never one who wears gear without taking it off first: a new one came bare, and their armour, helm and polearm were bought
@@ -156,7 +159,7 @@ public sealed partial class MercenaryService
         // Known dead (or, before anything was seen of them, their gear is still there), and less than their resurrection can
         // cost: not asked again before the gold is there (a walk to the hireling and their menu, 30 s of each farming
         // round, for "you do not have enough gold").
-        if (WaitsForGold(hired, State.MercenaryDead ?? geared, total, GoldForThem()))
+        if (WaitsForGold(hired, dead, total, GoldForThem()))
         {
             State.MercenaryDead = true;
             if (total >= ResurrectionCostAtMost())
