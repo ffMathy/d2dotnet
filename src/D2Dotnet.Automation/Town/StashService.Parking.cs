@@ -90,7 +90,8 @@ public sealed partial class StashService
     private async Task KeepRoomForFindsAsync(CancellationToken cancellationToken)
     {
         (int, int) Now() => (Bag().Count, _reader.ReadInventory().Items.Count(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash));
-        if (!Fits(Bag(), [Find]) && _noRoomFor != Now())
+        // (What is about to be sold leaves its room then.)
+        if (!Fits([.. Bag().Where(i => !ToSell.Contains(i.Id))], [Find]) && _noRoomFor != Now())
             _noRoomFor = await ParkForAsync([Find], new HashSet<UnitId>(), cancellationToken).ConfigureAwait(false) ? null : Now();
     }
 
@@ -234,8 +235,9 @@ public sealed partial class StashService
     }
 
     // Not their tomes, their cube or a quest item: the character needs them out of town, and they are not theirs to lose in the stash.
-    private static bool MayPark(Item item) =>
-        !item.IsQuestItem && item.Class is not (ItemId.TomeOfTownPortal or ItemId.TomeOfIdentify or ItemId.HoradricCube);
+    // (Nor what was just taken out to be sold: a Light Crossbow went back in, unsold, and was carried out again; run4274 20:06:21-20:06:29, 27 December 2026.)
+    private bool MayPark(Item item) =>
+        !item.IsQuestItem && !ToSell.Contains(item.Id) && item.Class is not (ItemId.TomeOfTownPortal or ItemId.TomeOfIdentify or ItemId.HoradricCube);
 
     // Room for all of them, the bag laid out anew where a mover can (TakeAsync does so).
     private bool Fits(IReadOnlyList<Item> bag, IReadOnlyList<Item> incoming) =>

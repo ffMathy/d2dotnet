@@ -194,6 +194,22 @@ public sealed class StashPackingTests
         Assert.All(charms, c => Assert.Equal(ItemLocation.Inventory, bank.Where(c.Id)));
     }
 
+    // (A Light Crossbow taken out to be sold went back in, unsold: run4274 20:06:21-20:06:29, 27 December 2026.)
+    [GoldenFact]
+    public async Task What_was_taken_out_to_be_sold_is_not_parked_again()
+    {
+        var charms = Enumerable.Range(0, 7).Select(i => Of("cm3", 300 + (uint)i) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(i, 0) }).ToList();
+        var bow = Unique("lxb", 7, 7, 0, ItemLocation.Inventory);
+        var bank = new Bank([.. charms, bow]);
+        var (stash, funds) = (bank.Get<StashService>(), bank.Get<IFundsRequests>());
+        stash.ToSell.Add(bow.Id);
+        funds.Request(5000, "a test");
+        funds.BeginFarming();
+        await stash.ReturnParkedAsync();
+        Assert.Equal(ItemLocation.Inventory, bank.Where(bow.Id));
+        Assert.All(charms, c => Assert.Equal(ItemLocation.Inventory, bank.Where(c.Id))); // (its own room is the find's once it is sold)
+    }
+
     // (24 cells of charms, and eight rares left lying in one hunt for gold: run4273 19:20:49-19:40:35, 27 December 2026.)
     [GoldenFact]
     public async Task While_gold_is_hunted_charms_make_room_for_a_find_and_are_carried_again_after()
