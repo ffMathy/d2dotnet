@@ -316,6 +316,10 @@ public static partial class AutomationServiceCollectionExtensions
                 Dry = p => profiles.For(p).Style.SwingsWithoutSkills(sp.Get<IActMap>().KnownAct?.Difficulty) && sp.Get<SkillMana>().CastsLeft(p) <= 1, Steps = sp.Get<StepScope>(), Walked = sp.Get<WalkedGround>(), NearlyDead = (me, m) => sp.Get<NearlyDead>().Is(me, m) || sp.Get<BlastAboutToLand>().On(me, m),
                 TrapsWork = traps.On, ShutDoor = (from, to) => sp.Get<DoorService>().ClosedDoorOnLine(from, to) is not null,
                 Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null }, profiles, ForCombatKinds.RangedKinds),
+            new ForCombatKinds(new LureUnderTheBlast(monsters, sp.Get<SkillOnTarget>(), sp.Get<SkillCooldowns>(), mana, sp.Get<CrowdBlast>(), movement, sp.Get<VitalsHistory>(), clock, sp.Get<StepScope>())
+            {
+                Line = sp.Get<SpotLine>(), Hops = sp.Get<TeleportPlanner>(), Walked = sp.Get<WalkedGround>(),
+            }, profiles, ForCombatKinds.RangedKinds),
             new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>())
             {
                 Steps = sp.Get<StepScope>(), Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null },

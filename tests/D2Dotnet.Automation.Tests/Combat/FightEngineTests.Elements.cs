@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.World;
@@ -501,6 +502,42 @@ public sealed partial class FightEngineTests
         await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines) { NearlyDead = falling.On }.TryAsync(f.Context(boss));
 
         Assert.Equal(stays ? 0 : 1, f.Movement.Moves.Count);
+    }
+
+    // (37 hops, 23 Fire Balls and 6 Meteors in 66 s at Korlic, immune to cold: 4 % of its life; run4267 17:39:35, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(38, null, false, SkillId.FireBolt, 0, true)] // so far off that it runs up as the Meteor lands
+    [InlineData(5, null, false, SkillId.FireBolt, 1, false)] // beside them: far off first
+    [InlineData(5, 1.0, false, SkillId.FireBolt, 0, false)] // one comes down on it in a moment: the character stays
+    [InlineData(5, null, true, SkillId.FireBolt, 0, false)] // another at them too
+    [InlineData(38, null, false, SkillId.Blizzard, 0, false)] // hurt by another skill of theirs as well
+    public async Task A_boss_alone_that_only_a_Meteor_hurts_is_lured_under_it(int off, double? cast, bool another, SkillId other, int hops, bool meteor)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        (f.Movement.Blink, f.Movement.Kind) = (true, MobilityKind.Blink);
+        var boss = Resisting(1, new Point(100 + off, 100), fire: 70, lifePercent: 46, type: MonsterType.SuperUnique) with { Class = MonsterId.AncientBarbarian3 };
+        f.World.Monsters.Add(boss);
+        if (another)
+            f.World.Monsters.Add(Resisting(2, new Point(108, 100), fire: 0));
+        f.Roles.Character = With(f, (SkillId.Meteor, 20), (other, other == SkillId.Blizzard ? 20 : 1));
+        var input = new Clicks();
+        input.OnCast = () => f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Mana), new Stat(StatId.Mana, f.Roles.Character.GetStat(StatId.Mana)!.Value - 27)]) };
+        var casts = new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits);
+        if (cast is { } since)
+        {
+            casts.Cast(SkillId.Meteor, f.Roles.Character.Position);
+            f.Clock.Fake.Advance(TimeSpan.FromSeconds(since));
+        }
+
+        var blast = new CrowdBlast(f.Reader, f.Monsters, new MonsterMotionTracker(f.Clock.Time), f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock, casts, logger: f.Lines);
+        var lure = new LureUnderTheBlast(f.Monsters, new SkillOnTarget(f.Data, f.Monsters, () => Difficulty.Normal), casts, f.Mana, blast, f.Movement, new D2Dotnet.Automation.Survival.VitalsHistory(), f.Clock, new());
+        var result = await lure.TryAsync(f.Context(boss));
+
+        Assert.Equal(another || other == SkillId.Blizzard ? TacticResult.Pass : TacticResult.Handled, result);
+        Assert.Equal(hops, f.Movement.Moves.Count);
+        Assert.Equal(meteor, cast is null && casts.Landing(TimeSpan.FromSeconds(3)).Count == 1);
+        if (hops > 0)
+            Assert.True(f.Movement.Moves[0].To.DistanceTo(boss.Position) >= 20);
     }
 
     // (Hopped away from the deaths of Venom Lords at 60 % life, 24 times in 25 s: run4045 00:40:21, 25 December 2026.)

@@ -58,7 +58,7 @@ public sealed class BlastAboutToLand
 
     // Where one that runs straight at the character is after so many steps, beside them at the furthest.
     // (A blast is aimed there, not at the character's own feet: 2 to 15 off them, Korlic on its way.)
-    private static Point OnItsWay(Point from, Point to, double steps)
+    internal static Point OnItsWay(Point from, Point to, double steps)
     {
         var way = from.DistanceTo(to);
         var share = way <= 0 ? 1 : Math.Clamp(steps / way, 0, 1);
