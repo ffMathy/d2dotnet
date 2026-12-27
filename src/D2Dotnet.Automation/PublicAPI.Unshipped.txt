@@ -1165,3 +1165,17 @@ D2Dotnet.Automation.Combat.LureUnderTheBlast.Order.get -> int
 D2Dotnet.Automation.Combat.LureUnderTheBlast.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
 D2Dotnet.Automation.Town.StashService.Folder.get -> D2Dotnet.Automation.Persistence.DataFolder?
 D2Dotnet.Automation.Town.StashService.Folder.init -> void
+D2Dotnet.Automation.Items.SellPolicy.CharmsToCarry(D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Town.StashService.CharmsToCarry.get -> System.Func<D2Dotnet.Game.MainPlayer!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!>?
+D2Dotnet.Automation.Town.StashService.CharmsToCarry.init -> void
+D2Dotnet.Automation.Town.CarryBestCharms
+D2Dotnet.Automation.Town.CarryBestCharms.<Clone>$() -> D2Dotnet.Automation.Town.CarryBestCharms!
+D2Dotnet.Automation.Town.CarryBestCharms.Doing.get -> string!
+D2Dotnet.Automation.Town.CarryBestCharms.Equals(D2Dotnet.Automation.Town.CarryBestCharms? other) -> bool
+D2Dotnet.Automation.Town.CarryBestCharms.CarryBestCharms() -> void
+override D2Dotnet.Automation.Town.CarryBestCharms.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.CarryBestCharms.GetHashCode() -> int
+override D2Dotnet.Automation.Town.CarryBestCharms.ToString() -> string!
+static D2Dotnet.Automation.Town.CarryBestCharms.operator !=(D2Dotnet.Automation.Town.CarryBestCharms? left, D2Dotnet.Automation.Town.CarryBestCharms? right) -> bool
+static D2Dotnet.Automation.Town.CarryBestCharms.operator ==(D2Dotnet.Automation.Town.CarryBestCharms? left, D2Dotnet.Automation.Town.CarryBestCharms? right) -> bool
+static D2Dotnet.Automation.Town.StashHandler.Handle(D2Dotnet.Automation.Town.CarryBestCharms! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

@@ -207,6 +207,7 @@ public sealed class TownTasks
             new ChoresTask(this, Names.PackInventory, Do(async (_, cancellationToken) =>
             {
                 await roles.Bus.InvokeAsync(new ReturnParked(), cancellationToken).ConfigureAwait(false);
+                await roles.Bus.InvokeAsync(new CarryBestCharms(), cancellationToken).ConfigureAwait(false);
                 await roles.Bus.InvokeAsync(new Items.PackInventory(), cancellationToken).ConfigureAwait(false);
             })),
             new ChoresTask(this, Names.KeepReserve, Do(async (v, cancellationToken) =>

@@ -280,11 +280,11 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
             // dearest: with the cube, the tomes, Mephisto's Soulstone, their charms and a Set Kite Shield the full stash would not
             // take, no 2x3 place was free of what never went, and the Hellforge Hammer was left by Hephasto, the kill lost,
             // run3542 13:18:38.)
-            : KeepPolicy.IsTreasure(i) ? (dropKept && !i.IsRuneword ? (_selling.IsKeptCharm(i, player, carried) ? 200 : 50) : null)
+            : KeepPolicy.IsTreasure(i) ? (dropKept && !i.IsRuneword ? (_selling.IsKeptCharm(i, player, inventory.Items) ? 200 : 50) : null)
             : i.IsRuneword || (!dropKept && KeepPolicy.IsKept(i)) ? null
             : i.Class is ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal ? 2
             : i.IsChippedGem || i.IsStandardGem || i.Class == ItemId.Key ? 15
-            : _selling.IsKeptCharm(i, player, carried) ? 25
+            : _selling.IsKeptCharm(i, player, inventory.Items) ? 25
             : KeepPolicy.IsKept(i) ? 30
             : _selling.IsToSell(i, player, equipped) ? 1
             : keepPotions && i.IsPotion ? null

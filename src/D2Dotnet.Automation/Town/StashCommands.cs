@@ -81,6 +81,13 @@ public sealed record ReturnParked : ITellsPanel
     public string Doing => "taking back what was parked in the stash";
 }
 
+/// <summary>The best charms of all the character owns carried, the ones they take the place of kept in the stash.</summary>
+public sealed record CarryBestCharms : ITellsPanel
+{
+    /// <inheritdoc/>
+    public string Doing => "choosing which charms to carry";
+}
+
 /// <summary>The stash's commands, each run by <see cref="StashService"/>, whose layout and parked items they use.</summary>
 public static class StashHandler
 {
@@ -159,6 +166,17 @@ public static class StashHandler
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(stash);
         return stash.ParkForAsync(command.Incoming, command.Keep, cancellationToken);
+    }
+
+    /// <summary>Carries the best charms.</summary>
+    /// <param name="command">The command.</param>
+    /// <param name="stash">The stash.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    public static Task Handle(CarryBestCharms command, StashService stash, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(stash);
+        return stash.CarryBestCharmsAsync(cancellationToken);
     }
 
     /// <summary>Carries the parked items again.</summary>

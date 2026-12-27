@@ -169,6 +169,24 @@ public sealed class StashPackingTests
         Assert.All(charms, c => Assert.Equal(ItemLocation.Inventory, bank.Where(c.Id)));
     }
 
+    // (29 fire resistance carried 30 over the cap, and charms for 95 life in the stash: run4268 18:03:45, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress, 200, true)] // over the cap in Hell: life instead
+    [InlineData(CharacterClass.Barbarian, 200, true)]
+    [InlineData(CharacterClass.Sorceress, 100, false)] // needed
+    public async Task A_charm_whose_resistance_is_over_the_cap_gives_way_to_one_of_life_in_the_stash(CharacterClass characterClass, int worn, bool swapped)
+    {
+        Item Charm(uint id, ItemLocation location, int x, Stat stat) => Of("cm3", id, stat) with { Quality = ItemQuality.Magic, Location = location, Position = new Point(x, 0) };
+        var armour = Of("plt", 9, new Stat(StatId.FireResist, worn), new Stat(StatId.Durability, 20), new Stat(StatId.MaxDurability, 20)) with { Location = ItemLocation.Equipped };
+        var carried = Enumerable.Range(0, 6).Select(n => Charm(300 + (uint)n, ItemLocation.Inventory, n, n == 0 ? new Stat(StatId.FireResist, 29) : new Stat(StatId.MaxLife, 30))).ToList();
+        var bank = new Bank(characterClass, [armour, .. carried, Charm(400, ItemLocation.Stash, 0, new Stat(StatId.MaxLife, 25))]);
+        bank.Get<GearEvaluator>().Difficulty = Difficulty.Hell;
+        await bank.Get<StashService>().CarryBestCharmsAsync();
+        Assert.Equal(swapped ? ItemLocation.Inventory : ItemLocation.Stash, bank.Where(new UnitId(400)));
+        Assert.Equal(swapped, bank.Where(new UnitId(300)) is ItemLocation.Stash or ItemLocation.SharedStash);
+        Assert.All(carried.Skip(1), c => Assert.Equal(ItemLocation.Inventory, bank.Where(c.Id)));
+    }
+
     // (Three charms, 49 life, forgotten in the stash by a restart: run4267 17:53:00 to run4268 18:03:45, 27 December 2026.)
     [GoldenFact]
     public async Task What_was_parked_before_a_restart_is_carried_again()

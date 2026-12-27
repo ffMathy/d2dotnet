@@ -567,8 +567,10 @@ when the monsters are no danger to the character.
 - **Room kept to park in**: the stash keeps nine cells free, for what the character parks to make room in their bag (the potions
   and gem of the cube's rejuvenations). A unique or set item of no use to them never takes them; while they are not free,
   the ones of no use worth least on their own page are taken out and sold at that visit.
-- **Charms leave room**: the character carries the best charms for their class, but only as many as still leave a 4 by 4 block of
-  the bag free for loot, keys and tomes; a weaker one is sold at the next visit.
+- **Charms leave room**: the character carries the charms that help most together, but only as many as still leave a 4 by 4 block of
+  the bag free for loot, keys and tomes; a weaker one is sold at the next visit. They are weighed over what the character wears: a
+  resistance past its cap counts for next to nothing, and life takes its place. At the end of each visit better ones come out of the
+  stash, and those they replace go in; not while gold is hunted in an easier difficulty, which asks for less.
 - **Event pieces in the stash**: the Pandemonium keys, organs, essences and token, the Standard of Heroes and the like
   (quest items of no quest, by the game's tables) go to the stash at the next visit, not carried in the bag.
 - **A rune before a potion**: a small find worth taking (a rune, a gem, a ring, a charm) takes the place of healing or mana potions in a full bag,

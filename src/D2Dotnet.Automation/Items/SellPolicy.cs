@@ -127,15 +127,30 @@ public sealed class SellPolicy : IGameLifecycleHandler
     }
 
     /// <summary>
-    /// True for a good charm the character keeps beside the others the character carries: the best of them by score, as many as still leave a
-    /// 4 by 4 block of the bag free (the user's rule); a weaker one is sold, or left lying.
+    /// True for a good charm the character keeps beside the others the character carries: the best of them together, over what the character wears, as many
+    /// as still leave a 4 by 4 block of the bag free (the user's rule); a weaker one is sold, or left lying.
     /// </summary>
     /// <param name="item">The charm, carried or not.</param>
-    /// <param name="player">Them (whose class weighs the charms).</param>
-    /// <param name="carried">What the character carries.</param>
+    /// <param name="player">Them (whose class and gear weigh the charms).</param>
+    /// <param name="carried">What the character wears and carries.</param>
     public bool IsKeptCharm(Item item, MainPlayer player, IEnumerable<Item> carried)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return CharmRules.IsKept(_data, _gear, item, carried, player.Class);
+        return CharmRules.IsKept(_data, _gear, item, carried, player);
+    }
+
+    /// <summary>
+    /// The charms the character carries best of all those they own, the stash's among them, by the same rule as <see cref="IsKeptCharm"/>; those carried now
+    /// while a lower difficulty is played than the hardest since the start (gold hunted there): what helps there is not what the charms are for.
+    /// </summary>
+    /// <param name="player">Them.</param>
+    /// <param name="items">What the character owns.</param>
+    public IReadOnlyList<Item> CharmsToCarry(MainPlayer player, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(items);
+        var charms = items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash && i.IsIdentified && IsGoodCharm(i, player)
+            && (i.Location == ItemLocation.Inventory || _gear.RequiredLevel(i, player.Class) <= player.Level)).ToList();
+        return _gear.Difficulty < _gear.Hardest ? [.. charms.Where(c => c.Location == ItemLocation.Inventory)] : CharmRules.Best(_gear, player, items, charms);
     }
 }

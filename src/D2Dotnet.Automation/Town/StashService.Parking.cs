@@ -120,6 +120,59 @@ public sealed partial class StashService
             Parked.Remove(character, RunewordPlanner.Fingerprint(item));
     }
 
+    /// <summary>The charms best carried of all the character owns (<see cref="Items.SellPolicy.CharmsToCarry"/>); null: those carried stay.</summary>
+    public Func<MainPlayer, IReadOnlyList<Item>, IReadOnlyList<Item>>? CharmsToCarry { get; init; }
+
+    /// <summary>Better charms out of the stash carried, for the ones that give least now, which take their place in it.</summary>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    internal async Task CarryBestCharmsAsync(CancellationToken cancellationToken = default)
+    {
+        // (Not while what this act does to them is still worked out: GearWeighed.)
+        if (CharmsToCarry is not { } choose || GearWeighed?.Invoke() == false)
+            return;
+        var items = _reader.ReadInventory().Items;
+        var best = choose(_roles.Player.Player(), items);
+        var come = best.Where(i => i.Location != ItemLocation.Inventory).ToList();
+        if (come.Count == 0)
+            return;
+        var go = items.Where(i => i.Location == ItemLocation.Inventory && i.IsIdentified && _items.IsCharm(i) && best.All(b => b.Id != i.Id)).ToList();
+        Log(_logger, $"Better charms to carry: {Told(come)}{(go.Count > 0 ? $", for {Told(go)}" : "")}.");
+        // (In turns, for a stash as full as the bag: each that goes in has its place from one that came out.)
+        for (var left = come.Count + go.Count + 1; left > come.Count + go.Count && come.Count > 0;)
+        {
+            left = come.Count + go.Count;
+            if (go.Count > 0 && await OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
+            {
+                var shown = 0;
+                foreach (var item in go.ToList())
+                {
+                    if (RoomFor(item, shared: true) is not { } room)
+                        continue;
+                    shown = await PlaceAsync(item, room, shown, "a better charm carried for it", cancellationToken).ConfigureAwait(false);
+                    if (Bag().TrueForAll(i => i.Id != item.Id))
+                        go.Remove(item);
+                }
+
+                _roles.Panels.ClosePanels();
+                await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+
+            var fit = new List<Item>();
+            foreach (var item in come.Where(item => Fits(Bag(), [.. fit, item])))
+                fit.Add(item);
+            if (fit.Count == 0)
+                continue;
+            await TakeAsync(fit, "a better charm to carry", cancellationToken).ConfigureAwait(false);
+            var bag = Bag();
+            come.RemoveAll(c => bag.Exists(i => i.Id == c.Id));
+        }
+
+        if (come.Count > 0)
+            Log(_logger, $"No room for {Told(come)} yet: tried again at the next visit.");
+
+        string Told(IEnumerable<Item> charms) => string.Join(", ", charms.Select(c => $"the {WantedGuard.NameOf(c)} ({string.Join(", ", c.Stats.Select(s => $"{s.Id} {s.Value}"))})"));
+    }
+
     /// <summary>
     /// What of <paramref name="bag"/> to park, the biggest first, for all of <paramref name="incoming"/> to fit; null when
     /// even all that <paramref name="mayGo"/> allows is not enough.

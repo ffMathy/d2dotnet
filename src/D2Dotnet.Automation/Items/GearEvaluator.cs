@@ -190,7 +190,20 @@ public sealed partial class GearEvaluator : IItemEvaluator
     public Func<MainPlayer, bool>? ResistWorthKnown { get; set; }
 
     /// <summary>The difficulty played (its resistance penalty makes resistances worth more).</summary>
-    public Difficulty Difficulty { get; set; } = Difficulty.Normal;
+    public Difficulty Difficulty
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value > Hardest)
+                Hardest = value;
+        }
+    } = Difficulty.Normal;
+
+    // The hardest one played since the bot started: what is kept or sold for good is weighed for it. (Gold for Hell is hunted in Nightmare, whose penalty of 40 for 100 leaves
+    // resistances over their cap that Hell asks for.)
+    internal Difficulty Hardest { get; private set; }
 
     /// <summary>
     /// The hardest difficulty whose reset of points the character has used, or none: their gear is weighed for the build of after it on
