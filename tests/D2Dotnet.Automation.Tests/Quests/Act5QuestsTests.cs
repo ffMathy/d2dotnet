@@ -535,6 +535,17 @@ public sealed class Act5QuestsTests
         Assert.Equal(refused, AncientsTactic.Refused(awake, _ => false, _ => 1, Difficulty.Hell, 1, usesMana) is not null);
     }
 
+    // (Their states at two rolls refused, run4278 21:01:21 and 21:03:16, 27 December 2026: Blessed Aim, and Holy Freeze with Holy Fire of two of them.)
+    [Theory]
+    [InlineData(1, StateId.BlessedAim, false)]
+    [InlineData(1, StateId.HolyFire, true)]
+    [InlineData(2, StateId.BlessedAim, true)] // the other's is not told
+    public void An_aura_is_refused_but_for_the_one_that_only_makes_their_blows_land(int auras, StateId state, bool refused)
+    {
+        List<Monster> awake = [.. Ancients().Select((m, i) => m with { Mods = i < auras ? [(int)MonsterMod.AuraEnchanted] : [], States = i == 2 ? [state] : [] })];
+        Assert.Equal(refused, AncientsTactic.Refused(awake, _ => false, _ => 1, Difficulty.Hell, 1) is not null);
+    }
+
     // (Korlic, nearest and hardest, for 30 s and 3 % of the life with Talic beside them; run4257 13:54:54, 27 December 2026.)
     [Fact]
     public async Task The_Ancient_killed_soonest_is_fought_first()

@@ -258,8 +258,11 @@ public sealed class AncientsTactic : IBossTactic
         if (awake.Where(m => m.Mods.Contains((int)MonsterMod.Teleport)).ToList() is { Count: > 1 } hoppers)
             return (hoppers[0], $"teleports, and {(hoppers.Count > 2 ? "both others" : "another")} too: there is no getting away from them together");
         // (An aura strengthens all three, not the one alone. Every one of the five fights with one was lost, the character dead or out within 6 to 90 s; of the four with
-        // neither an aura nor a curse, three went on until only Korlic was left: run4258-run4275, 27 December 2026. Which aura it is their states may tell.)
-        if (awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.AuraEnchanted)) is { } aura)
+        // neither an aura nor a curse, three went on until only Korlic was left: run4258-run4275, 27 December 2026. Which aura it is their states tell.)
+        // (Blessed Aim but makes their blows land more often, and they land as often as the game lets any already: an attack rating of 3,484 times 250 % (monlvl.txt's TH(H) at
+        // level 87, monstats.txt's A1TH(H)) against a defence of 491 is over the most, 95 in 100; at 2,000 it would still be 87.)
+        var auras = awake.Where(m => m.Mods.Contains((int)MonsterMod.AuraEnchanted)).ToList();
+        if (auras is [var aura, ..] && !(auras.Count == 1 && awake.Any(m => m.States.Contains(StateId.BlessedAim))))
             return (aura, $"has an aura, which strengthens all three (their states: {string.Join("; ", awake.Select(m => string.Join(" ", m.States)))})");
         // One of these over the three is fought. (With none allowed one roll in 200 passed, by the modifiers of 145 rolls, and none of those did: 100 gold a scroll, 20,000 a
         // fight. With one, one in 40; run4255-4263, 27 December 2026. Talic Extra Fast was upon them again after each hop of 16 to 20, and yet at 21 %, the best try of
