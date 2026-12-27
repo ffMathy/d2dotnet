@@ -77,6 +77,25 @@ public sealed partial class QuestServices
         return true;
     }
 
+    /// <summary>
+    /// Strikes an object that monsters stand about, with the weapon in hand and without a fight for it, as <see cref="SnatchAsync"/> uses one. False when the
+    /// character has no hop now, they were not led off, or the blows brought nothing.
+    /// </summary>
+    /// <param name="objectClass">The object.</param>
+    /// <param name="spot">Where it stands.</param>
+    /// <param name="what">Its name, for the panel, as said after "the".</param>
+    /// <param name="done">What striking it brings.</param>
+    /// <param name="cancellationToken">Stops it.</param>
+    internal async Task<bool> StrikeAmongAsync(ObjectId objectClass, Point spot, string what, Func<bool> done, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(done);
+        if (Acts.LeadOff?.Can() != true || !await GoAmongAsync(spot, what, cancellationToken).ConfigureAwait(false)
+            || !await Bus.InvokeAsync<bool>(new Interaction.StrikeObject(objectClass, done), cancellationToken).ConfigureAwait(false))
+            return false;
+        QuestSteps.Log(Logger, $"Struck the {what} with {Enemies(spot, ThreatTracker.OncomingRange).Count} monsters about it, none fought for it.");
+        return true;
+    }
+
     /// <summary>Makes the room in the bag a quest's item needs, as its pick-up would, before the character stands where it is to be had.</summary>
     /// <param name="item">The item.</param>
     /// <param name="cancellationToken">Stops it.</param>

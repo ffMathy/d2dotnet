@@ -56,6 +56,19 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         Assert.Equal(2, Threat(Difficulty.Hell).CannotKillIn(WithMeteor(1), AreaId.DenOfEvil).Count);
     }
 
+    // (The High Council drove Ysmira out of game after game: run4236 08:43:59, 27 December 2026.)
+    [GoldenFact]
+    public void Hells_Toorc_Icefist_is_beyond_cold_and_fire_and_Nightmares_is_not()
+    {
+        var both = Sorceress65(AreaId.Travincal) with
+        {
+            Skills = Skills((SkillId.Blizzard, 20), (SkillId.GlacialSpike, 20), (SkillId.IceBlast, 7), (SkillId.Meteor, 17), (SkillId.FireBall, 1), (SkillId.StaticField, 5), (SkillId.ColdMastery, 3)),
+        };
+        Assert.True(Threat(Difficulty.Hell).CannotKillBoss(both, AreaId.Travincal, "Toorc Icefist"));
+        Assert.False(Threat(Difficulty.Hell).CannotKillBoss(both, AreaId.Travincal, "Geleb Flamefinger"));
+        Assert.False(Threat(Difficulty.Nightmare).CannotKillBoss(both, AreaId.Travincal, "Toorc Icefist"));
+    }
+
     [GoldenFact]
     public void Hells_countess_is_beyond_a_blizzard_alone_and_no_other_boss_is_for_that()
     {

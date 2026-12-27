@@ -400,6 +400,55 @@ public sealed class Act3QuestsTests
         Assert.True(quest.IsDone(Context));
     }
 
+    // (Hell's High Council stood between Ysmira and Mephisto, game after game; run4236 08:42:56-08:43:59, 27 December 2026.)
+    [Fact]
+    public async Task A_character_who_can_hop_smashes_the_orb_with_the_council_led_off_and_changes_weapons_past_the_stairs()
+    {
+        var (bot, services, log) = World(AreaId.KurastDocks);
+        CouncilWorld(bot);
+        var orb = bot.Presets[ObjectId.CompellingOrb];
+        bot.Put("Monsters", Enumerable.Range(0, 5).Select(i => Unit(MonsterId.CouncilMember, new Point(orb.X + i % 3, orb.Y + 2 + i / 3), id: (uint)(500 + i)) with
+        {
+            Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        }).ToList());
+        bot.Wear(new UnitId(7), ItemId.ShortSword);
+        bot.Carry(ItemId.KhalimsWill);
+        bot.Lead = new D2Dotnet.Automation.Combat.LeadOff(new D2Dotnet.Automation.World.MonsterQueries(bot.Reader, bot.Database, bot, new Lazy<D2Dotnet.Automation.World.IHurtCheck>(() => bot)), bot.Heart, bot,
+            new Mover(bot) { Hops = true }, new Diagnostics.TellingReporter(), bot.Clock);
+        bot.OnWalkWithoutFighting = () => bot.StandAt(bot.Calls[^1].EndsWith("within 4", StringComparison.Ordinal) ? orb : new Point(orb.X + 19, orb.Y + 19));
+        bot.Clock.OnWait = () =>
+        {
+            var me = bot.Player().Position;
+            bot.Put("Monsters", bot.ReadMonsters().Select(m => m.Position.DistanceTo(me) <= 2 ? m
+                : m with { Position = new Point(m.Position.X + Math.Sign(me.X - m.Position.X), m.Position.Y + Math.Sign(me.Y - m.Position.Y)) }).ToList());
+        };
+        bot.OnUse = used =>
+        {
+            if (used == ObjectId.CompellingOrb && bot.Worn() == ItemId.KhalimsWill)
+                bot.SetQuest(QuestId.Act3KhalimsWill, QuestStatus.PrimaryGoalCompleted);
+        };
+
+        await new CompellingOrb(bot.Services(log)).RunAsync(Context);
+
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("FightNearby", StringComparison.Ordinal));
+        var order = new[] { "WearInHand KhalimsWill", "StrikeObject CompellingOrb", "TravelTo DuranceOfHateLevel1", "WearOldWeapon KhalimsWill 7" }.Select(c => bot.Calls.ToList().IndexOf(c)).ToList();
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.Order(), order);
+        Assert.Equal(ItemId.ShortSword, bot.Worn());
+    }
+
+    [Fact]
+    public void The_Blackened_Temple_waits_behind_the_orb_while_one_of_the_named_three_is_beyond_the_character()
+    {
+        var (bot, services, _) = World(AreaId.KurastDocks);
+        var temple = new BlackenedTemple(services, new CouncilTactic(services));
+        Assert.True(temple.Readiness(Context).IsReady);
+
+        bot.BossBeyond = AreaId.Travincal;
+        Assert.Equal(D2Dotnet.Automation.Activities.ReadinessKind.PutOff, temple.Readiness(Context).Kind);
+        Assert.True(new CompellingOrb(services).Readiness(Context).IsReady);
+    }
+
     [Fact]
     public async Task An_orb_not_smashed_is_stuck_with_the_will_still_worn()
     {

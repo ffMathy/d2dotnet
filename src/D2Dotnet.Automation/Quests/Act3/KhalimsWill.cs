@@ -172,9 +172,14 @@ public sealed class CompellingOrb : QuestActivity
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
+        await q.Steps.Say("Khalim's Will: to the Compelling Orb.").Travel(AreaId.Travincal).RunAsync(cancellationToken).ConfigureAwait(false);
+        if (bot.Acts.LeadOff?.Can() == true)
+        {
+            await PastTheCouncilAsync(q, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         var chain = q.Steps
-            .Say("Khalim's Will: to the Compelling Orb.")
-            .Travel(AreaId.Travincal)
             .Do(async ct =>
             {
                 await bot.WalkAsync(bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb."),
@@ -197,5 +202,30 @@ public sealed class CompellingOrb : QuestActivity
             // (Act3.WearOldWeapon.)
             .PutBackWeapon();
         await chain.RunAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    // A character who can hop: the will in hand far from the temple, those about the orb led off it, two blows, and down the stairs before they are back. The orb
+    // breaks for whoever has the will, with the High Council alive as well.
+    // (Hell's Council, Toorc Icefist immune to a Sorceress's cold and fire, drove Ysmira out of game after game, and Mephisto and two acts waited behind it;
+    // the last of them run4236 08:42:56-08:43:59, 27 December 2026.)
+    private async Task PastTheCouncilAsync(QuestContext q, CancellationToken cancellationToken)
+    {
+        var bot = Services;
+        var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb.");
+        bool Smashed() => KhalimsWillProgress.OrbSmashed(bot);
+        await q.Steps
+            .Wield(ItemId.KhalimsWill)
+            .Do(async ct =>
+            {
+                if (!await bot.StrikeAmongAsync(ObjectId.CompellingOrb, orb, "Compelling Orb", Smashed, ct).ConfigureAwait(false) && !Smashed())
+                    throw new NavigationStuckException("The Compelling Orb is not smashed: those about it were not led off.");
+                q.Log("The Compelling Orb is smashed.");
+                bot.Proof("the Compelling Orb smashed");
+                // (Their own weapon is put back where nobody stands about them.)
+                if (bot.ReadMonsters().Any(m => m.IsEnemy && m.Position.DistanceTo(orb) <= CouncilTactic.Near))
+                    await bot.Bus.InvokeAsync(new Navigation.TravelTo(AreaId.DuranceOfHateLevel1, Fight: false), ct).ConfigureAwait(false);
+            })
+            .PutBackWeapon()
+            .RunAsync(cancellationToken).ConfigureAwait(false);
     }
 }

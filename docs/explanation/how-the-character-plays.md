@@ -25,6 +25,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   plain Council Members as well as the three named ones, as the Blackened Temple asks; those that wandered out of sight
   are looked for where they were last seen. A character who fights from afar lets those near come out and shoots as they do, and goes up to one only when none comes. The fight goes on for as long as its rounds hurt or kill one: hurt and clear of them, the character lets a potion heal before walking up to the next,
   what they drop is picked up once none is near, and Cain is told only when none is known to live.
+  The Compelling Orb does not wait for them: a character who can teleport takes Khalim's Will in hand far from the temple, leads those about the orb off it,
+  breaks it before they are back and goes down the stairs, and changes weapons again there.
 - **Levelling** where a minute gives them the most experience of the places safe for them: each area ranked by what its
   kills give by the game's tables, the trip there and the new game included. Where an area's ordinary monsters give them
   nothing the character passes them by for its champions, uniques and bosses. Once they can be reached, **Baal's waves** are them
@@ -50,7 +52,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   monsters of a quest's place are foreseen to do to them is said in the log and never holds it back: only their real tries do.
 - **A level to clear of every monster** (the Den of Evil) is put off behind every other quest while it holds, in every game, monsters the
   character cannot hurt (Hell's den, full of what is immune to cold, for a Sorceress of Blizzard); so is a quest for a boss that always stands
-  in its lair and that nothing of the character's hurts (Hell's Countess, for the same Sorceress). It is gone to once a skill, a level
+  in its lair and that nothing of the character's hurts (Hell's Countess, for the same Sorceress), and the Blackened Temple while one of the three named
+  members of the High Council is such a boss (Hell's Toorc Icefist, immune to cold and to fire). It is gone to once a skill, a level
   or a better weapon can kill them, or when nothing else is left. With every room looked at, the character goes back to each monster seen
   alive and not seen dead, those in plain sight that could not be reached before too, twice at most for each.
 - **Short of gold for a town visit** (their repairs and a belt of potions), the character also picks up plain and magic

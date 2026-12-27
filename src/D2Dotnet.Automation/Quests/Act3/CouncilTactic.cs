@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Steps.Routines;
+using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
@@ -79,7 +80,7 @@ public sealed class CouncilTactic : IBossTactic
     private const int ApproachReach = 35;
 
     // How near one of the council is to be near them.
-    private const int Near = 35;
+    internal const int Near = 35;
 
     // How far round them the council is fought.
     private const int FightReach = 40;
@@ -340,6 +341,17 @@ public sealed class BlackenedTemple : QuestActivity
 
     /// <inheritdoc/>
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.DeckardCain3];
+
+    // The three the quest cannot be done without.
+    private static readonly ImmutableArray<string> Named = ["Ismail Vilehand", "Geleb Flamefinger", "Toorc Icefist"];
+
+    /// <summary>Put off while the character cannot kill one of the three named members as they are now: the orb and the ways behind it do not wait for the Council.</summary>
+    /// <param name="context">The run's.</param>
+    // (As the Countess is, ClearAreaQuest.Readiness: Toorc Icefist is immune to cold and fire in Hell.)
+    public override Readiness Readiness(ActivityContext context) =>
+        Named.FirstOrDefault(name => Services.Acts.CannotKillBoss(AreaId.Travincal, name)) is { } beyond
+            ? Activities.Readiness.PutOff($"the character cannot kill {beyond} yet")
+            : base.Readiness(context);
 
     /// <inheritdoc/>
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
