@@ -200,11 +200,13 @@ public sealed class AncientsTactic : IBossTactic
     // (A roll refused takes 2.5 s and one scroll, and no life: six in 13 s. The seventh was fought, there being no more, and its cursing Talic drove Ysmira
     // out after 13 s; run4256 13:40:58-13:41:26, 27 December 2026.
     // Of 145 rolls in Hell that day one in five had none of the elements refused below.)
-    internal const int RollsForImmune = 30, RollsForHard = 20;
+    // (By 225 rolls one in 64 passes them all: 6,400 gold of scrolls and three minutes, where a fight lost takes 40,000 gold of rejuvenation potions. At 20 most fights would
+    // have been with whatever the 21st rolled.)
+    internal const int RollsForImmune = 150, RollsForHard = 100;
 
     // What makes one of them hard to fight, though it can be killed as soon as without.
     private static readonly IReadOnlyList<(MonsterMod Mod, string Name)> Hard =
-        [(MonsterMod.ExtraStrong, "Extra Strong"), (MonsterMod.ExtraFast, "Extra Fast"), (MonsterMod.Cursed, "Cursed")];
+        [(MonsterMod.ExtraStrong, "Extra Strong"), (MonsterMod.ExtraFast, "Extra Fast")];
 
     // From how many times its plain length on the kill of one is too long.
     // (Korlic and Talic Lightning Enchanted, so that Static Field took nothing from either, which otherwise halves both in 2 s, and Madawc Cold Enchanted: Korlic at 94 %
@@ -247,6 +249,10 @@ public sealed class AncientsTactic : IBossTactic
         // (Talic's blows took the mana of a Sorceress from 413 to 16 within 7 s, and none was left to hop with; run4258 14:21:19-14:21:26, the same day.)
         if (usesMana && awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.ManaBurn)) is { } burns)
             return (burns, "burns mana away");
+        // (Its blows bring Amplify Damage upon the character, which takes 100 off their physical resistance: all three strike for twice as much, not the one alone. The one hard
+        // modifier of both fights that day once one was let through: 81 % to 20 % and 77 % to 22 % within 2 s; run4264 16:01:09 and 16:09:15.)
+        if (awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.Cursed)) is { } curses)
+            return (curses, "is Cursed: its blows make all three strike twice as hard");
         // One of these over the three is fought. (With none allowed one roll in 200 passed, by the modifiers of 145 rolls, and none of those did: 100 gold a scroll, 20,000 a
         // fight. With one, one in 40; run4255-4263, 27 December 2026. Talic Extra Fast was upon them again after each hop of 16 to 20, and yet at 21 %, the best try of
         // that day; run4258 14:17:55-14:18:48.)

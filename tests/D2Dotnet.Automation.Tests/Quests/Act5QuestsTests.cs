@@ -431,7 +431,7 @@ public sealed class Act5QuestsTests
     [Theory]
     [InlineData(MonsterMod.ExtraStrong, MonsterMod.SpectralHit, Difficulty.Hell, false, 0)] // one hard one over the three: fought
     [InlineData(MonsterMod.ExtraFast, MonsterMod.SpectralHit, Difficulty.Hell, false, 0)]
-    [InlineData(MonsterMod.Cursed, MonsterMod.SpectralHit, Difficulty.Hell, false, 0)]
+    [InlineData(MonsterMod.Cursed, MonsterMod.SpectralHit, Difficulty.Hell, false, 1)] // all three strike twice as hard: not
     [InlineData(MonsterMod.ExtraStrong, MonsterMod.ExtraFast, Difficulty.Hell, false, 1)] // two: not
     [InlineData(MonsterMod.ExtraFast, MonsterMod.Cursed, Difficulty.Hell, false, 1)]
     [InlineData(MonsterMod.Cursed, MonsterMod.ExtraStrong, Difficulty.Hell, false, 1)]
@@ -493,8 +493,9 @@ public sealed class Act5QuestsTests
     // (None allowed, one roll in 200 passed and the scrolls took all the gold; run4263 15:17-15:21, 27 December 2026.)
     [Theory]
     [InlineData(new[] { MonsterMod.ExtraFast }, new MonsterMod[0], true, false)]
-    [InlineData(new[] { MonsterMod.ExtraFast }, new[] { MonsterMod.Cursed }, true, true)] // one each on two of them
-    [InlineData(new[] { MonsterMod.ExtraStrong, MonsterMod.Cursed }, new MonsterMod[0], true, true)] // both on one
+    [InlineData(new[] { MonsterMod.ExtraFast }, new[] { MonsterMod.ExtraStrong }, true, true)] // one each on two of them
+    [InlineData(new[] { MonsterMod.ExtraStrong, MonsterMod.ExtraFast }, new MonsterMod[0], true, true)] // both on one
+    [InlineData(new[] { MonsterMod.Cursed }, new MonsterMod[0], true, true)] // upon all three
     [InlineData(new[] { MonsterMod.ManaBurn }, new MonsterMod[0], true, true)]
     [InlineData(new[] { MonsterMod.ManaBurn }, new MonsterMod[0], false, false)] // a fighter without mana to lose
     public void One_hard_modifier_over_the_three_is_fought_in_Hell_and_two_are_not(MonsterMod[] first, MonsterMod[] second, bool usesMana, bool refused)
@@ -522,7 +523,7 @@ public sealed class Act5QuestsTests
     [InlineData(1.4, 1, false)]
     [InlineData(1.5, 1, true)]
     [InlineData(double.PositiveInfinity, 30, true)]
-    [InlineData(double.PositiveInfinity, 31, false)]
+    [InlineData(double.PositiveInfinity, AncientsTactic.RollsForImmune + 1, false)]
     public void An_Ancient_whose_roll_makes_the_kill_much_longer_is_refused(double times, int rolls, bool refused)
     {
         var awake = Ancients().ToList();

@@ -152,8 +152,16 @@ public sealed class BossKite : IFightTactic
             bool Far(Point p) => bosses.All(b => p.DistanceTo(b.Position) >= Math.Clamp(Keep(b) + 5, Math.Min(16, context.Reach), context.Reach))
                 && p.DistanceTo(player.Position) <= 24 && (_casts?.Reaches(player.Position, p) ?? true) && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth);
             var here = Walked?.Since(player.Area, player.Position) ?? int.MaxValue;
-            var far = (Walked is null ? null : grid.FindPathTo(player.Position, p => Far(p) && all.All(m => p.DistanceTo(m.Position) >= 10) && Walked.Since(player.Area, p) <= here, maxLength: 40))
-                ?? grid.FindPathTo(player.Position, Far, maxLength: 40);
+            // First where none of the bosses about, not the one beside them alone, is upon them before a cast and the next hop are over.
+            // (Three Ancients in Hell, 15.6 a second: 16 off the one fled from and nobody asked how near the others were. Of 70 hops that landed 16 to 18 off, 13 % were
+            // struck before the next and 0.39 had a cast; of 38 that landed 19 to 24 off, 8 % and 0.53; run4256-4264, 27 December 2026.)
+            var unhurried = all.Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)
+                .Select(m => (m.Position, Off: Math.Min(context.Reach, Math.Max(16, NearestStand + _monsters.Comes(m, casts))))).ToList();
+            bool Clear(Point p) => Far(p) && unhurried.All(b => p.DistanceTo(b.Position) >= b.Off);
+            IReadOnlyList<Point>? Landing(Func<Point, bool> fits) =>
+                (Walked is null ? null : grid.FindPathTo(player.Position, p => fits(p) && all.All(m => p.DistanceTo(m.Position) >= 10) && Walked.Since(player.Area, p) <= here, maxLength: 40))
+                ?? grid.FindPathTo(player.Position, fits, maxLength: 40);
+            var far = (canHop ? Landing(Clear) : null) ?? Landing(Far);
             var to = far is { Count: > 1 } ? far[^1] : escape[^1];
             // (Stage 29 of the architecture's migration: IMovement.Move, a teleport to the far spot with the fight's mana too
             // (not quick), else a straight run to the near one; the walking line and step said before the walk.)

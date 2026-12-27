@@ -403,6 +403,19 @@ public sealed partial class FightEngineTests
 
     // ---- BossKite ----
 
+    // (Talic fled from to 16 off, and Korlic beside the landing: the Ancients in Hell, 27 December 2026.)
+    [Fact]
+    public async Task The_hop_from_one_boss_lands_clear_of_the_other_too()
+    {
+        var f = new Fixture();
+        f.Movement.Blink = true;
+        var (near, other) = (Foe(1, new Point(105, 100), type: MonsterType.SuperUnique), Foe(2, new Point(88, 100), type: MonsterType.SuperUnique));
+        f.World.Monsters.AddRange([near, other]);
+        Assert.Equal(TacticResult.Handled, await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines).TryAsync(f.Context(near)));
+        var landing = Assert.Single(f.Movement.Moves).CastTo!.Value;
+        Assert.All([near, other], b => Assert.True(landing.DistanceTo(b.Position) >= 16, $"{landing} is {landing.DistanceTo(b.Position):0.#} off {b.Position}"));
+    }
+
     [Fact]
     public async Task A_boss_within_seven_is_moved_away_from_teleporting_far_off()
     {
