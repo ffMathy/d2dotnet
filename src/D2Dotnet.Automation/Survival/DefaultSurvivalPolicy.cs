@@ -690,6 +690,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     {
         if (c.Retreating)
             return SurvivalDecision.Continue;
+        // (Sooner between two fights, where the monsters strike harder: Ysmira hopped on at 65 % with nothing to drink, and eight Bone Archers left 22 % of it
+        // within 2 s; run4228 06:58:54-06:59:03, 27 December 2026.)
+        if (c.Life >= FarmHomeBelow && c.Life < _options.FarmHomeBetweenFights.For(c.Difficulty) && c.TownPortals > 0 && !c.EnemiesWithin(NearAFarmer).Any())
+            return new SurvivalDecision(SurvivalAction.Retreat, $"Life {c.Life}%, nothing near: no potions while gold farming, to town to heal before the next fight.");
         if (c.Life < FarmHomeBelow)
             return c.TownPortals == 0
                 ? new SurvivalDecision(SurvivalAction.LeaveGame, $"Life {c.Life}%, mana {c.Mana}%, no potions while gold farming and no town portal.")
@@ -777,6 +781,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // Gold farming with nothing to drink: to the healer below this.
     private const int FarmHomeBelow = 50;
+
+    // No monster nearer than this: between two fights.
+    private const int NearAFarmer = 20;
 
     // No enemy nearer than this while an antidote is taken from the inventory (an archer's shot reaches that far).
     private const int AntidoteClearOf = 25;

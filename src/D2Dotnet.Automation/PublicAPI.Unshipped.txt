@@ -1087,3 +1087,5 @@ D2Dotnet.Automation.World.MonsterQueries.ShootsAndHops.get -> System.Func<D2Dotn
 D2Dotnet.Automation.World.MonsterQueries.ShootsAndHops.init -> void
 D2Dotnet.Automation.Town.RestockService.GoldFirst.get -> System.Func<bool>?
 D2Dotnet.Automation.Town.RestockService.GoldFirst.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.FarmHomeBetweenFights.get -> D2Dotnet.Automation.Survival.LifeByDifficulty!
+D2Dotnet.Automation.Survival.SurvivalOptions.FarmHomeBetweenFights.init -> void

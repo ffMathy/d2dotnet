@@ -825,6 +825,12 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(farming with { TownPortals = 0 }).Action);
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(farming with { Life = 10, Enemies = [Foe(10)] }).Action);
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(farming with { Life = 80 }));
+        // Between two fights in Hell sooner than in Normal, by a portal only, and not from the middle of one (run4228 06:58:54).
+        var between = farming with { Life = 65, Difficulty = Difficulty.Hell };
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(between).Action);
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(between with { Difficulty = Difficulty.Normal }));
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(between with { TownPortals = 0 }));
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(between with { Enemies = [Foe(12)] }).Action);
         // A healing potion bought for it in the belt: the usual rules.
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(farming with { Belt = BeltOf(Greater) }).Action);
     }

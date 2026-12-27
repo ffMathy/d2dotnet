@@ -92,6 +92,9 @@ public sealed record SurvivalOptions
     /// </summary>
     public LifeByDifficulty ExpectedLoss { get; init; } = new(Normal: 2, Nightmare: 4, Hell: 6);
 
+    /// <summary>The life (percent) below which the character, farming gold with nothing to drink, goes to town to heal while no monster is near.</summary>
+    public LifeByDifficulty FarmHomeBetweenFights { get; init; } = new(Normal: 50, Nightmare: 60, Hell: 70);
+
     /// <summary>
     /// The same beside an act boss in their level, where the character leaves through their portal and they keep their wounds (Mephisto's
     /// lightning: 65% to dead in 4 seconds, short of a portal 9 steps off).
