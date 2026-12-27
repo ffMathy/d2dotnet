@@ -343,6 +343,9 @@ public sealed class AreaClearer : INearbyFight
         // (After champions and chests alone, a fight nobody chose the monsters of is with those.)
         if (worth is null && Engagement is { Purpose: FieldPurpose.Prizes } prizes)
             worth = prizes.Choosing(_player.Player, ThreatTracker.FightRange, TimeProvider.System);
+        // (Nor one that never leaves its spot, for a character who hops past it.)
+        var asked = worth;
+        worth = m => asked?.Invoke(m) != false && !_monsters.HoppedPast(_player.Player(), m);
         while (true)
         {
             await Steps.MarkAsync("looking for a fight", cancellationToken).ConfigureAwait(false);

@@ -217,6 +217,19 @@ public sealed class BossLootTests
     }
 
     [Fact]
+    public void A_quest_broken_off_for_town_is_gone_back_to_before_gold_is_farmed()
+    {
+        var portal = new D2Dotnet.Automation.Town.PortalTracker();
+        portal.Remember(AreaId.FlayerJungle);
+        var worth = new D2Dotnet.Automation.Goals.GameWorthKeeping(portal, new D2Dotnet.Automation.Survival.RetreatOptions(), new Automation.Quests.Act4.ChaosSanctuaryProgress());
+        Assert.False(worth.BossBeforeGold(false));
+        portal.BrokenOff();
+        Assert.Equal((true, false), (worth.BossBeforeGold(false), worth.BossBeforeGold(true)));
+        portal.Forget(); // (the portal taken, or the game left)
+        Assert.False(worth.BossBeforeGold(false));
+    }
+
+    [Fact]
     public async Task The_character_goes_back_twice_at_most()
     {
         var (bot, services, log) = World();

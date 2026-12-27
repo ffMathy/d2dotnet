@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Tests.Diagnostics;
@@ -652,6 +653,34 @@ public sealed partial class CombatTests
 
         await fight;
         Assert.Equal(1, filled);
+    }
+
+    // (Mana for a whole fight spent on two Water Watcher Limbs before the High Council, run4221 05:22:17-05:22:34, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.WaterWatcherLimb, true, 0)]
+    [InlineData(MonsterId.GargoyleTrap, true, 0)]
+    [InlineData(MonsterId.WaterWatcherLimb, false, 1)]
+    [InlineData(MonsterId.Zombie, true, 1)]
+    [InlineData(MonsterId.EvilHut, true, 1)] // (it makes others)
+    public async Task One_that_never_leaves_its_spot_is_passed_by_with_Teleport(MonsterId kind, bool teleports, int fought)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = f.Roles.Character with
+        {
+            Skills = teleports ? new Dictionary<SkillId, SkillPoints> { [SkillId.Teleport] = new(1, 0, 0) }.ToFrozenDictionary() : FrozenDictionary<SkillId, SkillPoints>.Empty,
+        };
+        f.World.Monsters.Add(Foe(1, new Point(108, 100), kind));
+        var fights = 0;
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is not FightMonster)
+                return null;
+            fights++;
+            f.World.Monsters.Clear();
+            return true;
+        });
+        await new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, bus, f.Reporter).FightNearbyAsync(20);
+        Assert.Equal(fought, fights);
     }
 
     // (Called for at each Doom Knight met without them, though these are led off the seals: run4045-4049, 25 December 2026.)

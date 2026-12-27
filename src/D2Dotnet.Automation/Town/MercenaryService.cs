@@ -73,6 +73,14 @@ public class MercenaryState
     public bool NeededAgainstImmunes { get; set; }
 
     /// <summary>
+    /// Whether, with them dead, what is left of a boss fight is only for them to hurt: their gold is farmed before the character goes back to it. Not so for just any
+    /// monster the character had to leave (<see cref="NeededAgainstImmunes"/>). Cleared once they are back.
+    /// </summary>
+    // (A monster in the field that no skill of theirs hurt, and the High Council, every one of whom Ysmira could hurt and the way to them clear, was left for the
+    // Jail's gold and a new game; run4221 05:23:48-05:24:29, 27 December 2026.)
+    public bool BossNeedsThem { get; set; }
+
+    /// <summary>
     /// Whether, with them dead, a boss is next: they are worth bringing back however short their last life was, when their price is
     /// paid for. Cleared once they are back.
     /// </summary>

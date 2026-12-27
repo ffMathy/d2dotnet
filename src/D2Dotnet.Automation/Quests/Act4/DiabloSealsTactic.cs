@@ -246,7 +246,7 @@ public sealed class DiabloSealsTactic : IBossTactic
         // 03:54:18, 25 December 2026.)
         if (_services.Acts.Mercenary is { MercenaryDead: not false } them && !_services.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0) && _services.Profile.Immunity.Mercenary && Progress.MercenaryTrips < MostMercenaryTrips
             && InTurn().FirstOrDefault(s => !Progress.Dead.Contains(s.Boss)) is { } next && ImmuneToCharacter(next.Boss))
-            (them.NeededAgainstImmunes, them.NextPricedToo) = (true, Progress.Open.Count == 0);
+            (them.NeededAgainstImmunes, them.BossNeedsThem, them.NextPricedToo) = (true, true, Progress.Open.Count == 0);
     }
 
     // The three sides one after the other, then back to each boss a fight ended with alive, twice at most.
@@ -351,7 +351,7 @@ public sealed class DiabloSealsTactic : IBossTactic
 
         // (Diablo can be hurt without them: no gold is farmed for them while Diablo waits.)
         if (_services.Acts.Mercenary is { } them)
-            (them.NeededAgainstImmunes, them.KeptForImmune) = (false, false);
+            (them.NeededAgainstImmunes, them.BossNeedsThem, them.KeptForImmune) = (false, false, false);
     }
 
     // Those killed in any fight of theirs (on the way, beside another seal), or lying dead in sight (their mercenary's kill), are dead:
@@ -433,7 +433,7 @@ public sealed class DiabloSealsTactic : IBossTactic
         // stays dead for now: they lived less than 10 minutes" with 5,493 gold and 2,430 of their price, and the Vizier fought without
         // them; run4002 13:30:50-13:31:43, 24 December 2026.)
         if (bot.Acts.Mercenary is { } them)
-            them.NeededAgainstImmunes = true;
+            (them.NeededAgainstImmunes, them.BossNeedsThem) = (true, true);
         throw new NeedTownException($"Only their mercenary can hurt {side.Name}, and they are not with them: to town for them.");
     }
 

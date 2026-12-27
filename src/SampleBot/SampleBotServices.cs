@@ -45,9 +45,9 @@ internal static class SampleBotServices
             sp.GetRequiredService<IWaypointRegistry>(), sp.GetRequiredService<Wolverine.IMessageBus>(), sp.GetRequiredService<FarmingMode>(), sp.GetRequiredService<GameDatabase>(),
             sp.GetRequiredService<IFundsRequests>(),
             new GoldFarmOptions { StartBelow = GoldStartBelow, StopAt = GoldFarmOptions.DefaultStopAt, FromLevel = GoldFromLevel }, sp.GetService<ILogger<GoldFarmRun>>()) { Hunt = sp.GetRequiredService<D2Dotnet.Automation.Survival.GoldHunt>(), Upkeep = sp.GetRequiredService<D2Dotnet.Automation.Town.Upkeep>(),
-                KeepsGame = () => sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().KeepsGame,
+                KeepsGame = () => sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().KeepsGame || sp.GetRequiredService<GameWorthKeeping>().QuestWaits,
                 Hurries = () => sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().HurtBossWaits(sp.GetRequiredService<IGameClock>().Time.GetUtcNow().UtcDateTime),
-                BossWaits = () => sp.GetRequiredService<D2Dotnet.Automation.Town.MercenaryState>() is { NeededAgainstImmunes: true, MercenaryDead: true } is var onlyMercenaryHurts
+                BossWaits = () => sp.GetRequiredService<D2Dotnet.Automation.Town.MercenaryState>() is { BossNeedsThem: true, MercenaryDead: true } is var onlyMercenaryHurts
                     && (sp.GetRequiredService<GameWorthKeeping>().BossBeforeGold(onlyMercenaryHurts)
                         // (Nor with seals open, the portal to them gone: four open and two of their bosses dead, the mercenary back, and the character
                         // farmed on for a Long Sword; run4007 14:48:13, 24 December 2026.)

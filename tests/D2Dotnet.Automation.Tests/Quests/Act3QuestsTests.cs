@@ -1,10 +1,12 @@
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Quests.Act3;
+using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -131,6 +133,25 @@ public sealed class Act3QuestsTests
         // (Into the fight's reach, then right up to it: each round after that found no fight from where the character stood.)
         Assert.Equal([30, 10, 10, 10, 10, 10], bot.Calls.Where(c => c.StartsWith("WalkTo (1400, 1400) within ", StringComparison.Ordinal))
             .Select(c => int.Parse(c["WalkTo (1400, 1400) within ".Length..], System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
+    // (Ismail Vilehand, immune to fire in Hell, for one whose skills are all fire. Any monster left for the mercenary was enough before, and the character farmed gold with the whole council to fight: run4221
+    // 05:24:11, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    public async Task The_mercenary_is_needed_for_the_council_once_only_immune_members_are_left(bool dead, bool another, bool needed)
+    {
+        var (bot, services, _) = World(AreaId.Travincal);
+        (bot.Database, bot.On, bot.FireHurtsUpTo, bot.Profile) = (GoldenGame.Install!.Data, Difficulty.Hell, 99, Profiles.FireSorceress);
+        CouncilWorld(bot);
+        var ismail = Unit(MonsterId.CouncilMember, new Point(1290, 1310), MonsterType.SuperUnique, id: 22);
+        var left = another ? new List<Monster> { ismail, Unit(MonsterId.CouncilMember3, new Point(1300, 1310), id: 23) } : [ismail];
+        bot.OnFight = _ => bot.Put("Monsters", left);
+        bot.Mercenary.MercenaryDead = dead;
+        await new CouncilTactic(services).FightUntilAsync(() => false);
+        Assert.Equal((needed, needed), (bot.Mercenary.BossNeedsThem, bot.Mercenary.NeededAgainstImmunes));
     }
 
     // (All of Travincal was gone through for one last seen 16 steps away: run4026 21:07:12-21:09:30, 24 December 2026.)

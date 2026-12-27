@@ -423,6 +423,27 @@ public sealed class MonsterQueries
     // Prison's bars): it hurts nobody, and matters only where it walls the way.
     internal bool OnlyStands(Monster monster) => _data.Monsters.Find(monster.Class)?.Ai == "Idle";
 
+    // One that never leaves its spot (monstats.txt: no walk and no run; the river's tentacles, Gargoyle Traps, turrets, lightning spires), and makes no others: a character
+    // who teleports is past it with the next hop. (Seven Blizzards and a Meteor at two Water Watcher Limbs in the ditch before Travincal's temple, 32 % off one of them, and
+    // home without mana from the High Council; run4221 05:22:17-05:23:48, 27 December 2026.)
+    internal bool HoppedPast(MainPlayer player, Monster monster) => player.Skills.ContainsKey(SkillId.Teleport) && !OnlyStands(monster) && !IsSummoner(monster)
+        && StaysPut(monster.Class);
+
+    private bool StaysPut(MonsterId kind)
+    {
+        if (_noTables)
+            return false;
+        try
+        {
+            return _strength.Of(kind, Difficulty.Normal, 0, MonsterType.Normal) is { Speed: 0 };
+        }
+        catch (FileNotFoundException)
+        {
+            _noTables = true;
+            return false;
+        }
+    }
+
     /// <summary>True when it blows up as it dies, at what stands beside it: not to be killed, nor let come, at arm's length.</summary>
     /// <param name="monster">The monster.</param>
     public bool ExplodesOnDeath(Monster monster)

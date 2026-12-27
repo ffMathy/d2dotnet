@@ -99,6 +99,18 @@ public sealed class CouncilTactic : IBossTactic
         return _services.Sightings.Of(m => IsCouncil(m) && m.Position.DistanceTo(orb) <= Travincal).MinBy(m => here.DistanceTo(m.Position));
     }
 
+    // With them dead and every member still known alive one that no skill of the character's hurts (Toorc Icefist), the mercenary's gold goes before the next try.
+    private void AskForMercenary(Point orb)
+    {
+        if (_services.Acts.Mercenary is not { MercenaryDead: true } them)
+            return;
+        var me = _services.Player();
+        var left = _services.ReadMonsters().Where(IsCouncil)
+            .Concat(_services.Sightings.Of(m => IsCouncil(m) && m.Position.DistanceTo(orb) <= Travincal)).DistinctBy(m => m.Id).ToList();
+        if (left.Count > 0 && left.All(m => _services.Acts.Monsters.IsImmune(me, m)))
+            (them.NeededAgainstImmunes, them.BossNeedsThem) = (true, true);
+    }
+
     /// <summary>
     /// The High Council round the temple at Travincal fought, the nearest member still standing next, picking up what
     /// they drop, until <paramref name="until"/> holds or none is in sight.
@@ -166,6 +178,7 @@ public sealed class CouncilTactic : IBossTactic
             var from = bot.Player().Position;
             await bot.FightNearbyAsync(FightReach, cancellationToken: cancellationToken).ConfigureAwait(false);
             await bot.PickUpAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+            AskForMercenary(orb);
             // The council members wander off the temple: the nearest one still standing next, the plain members too (the
             // quest wants every one of them dead: with only the three named ones sought, the character left the rest standing and went
             // between Travincal and Cain nineteen times in one game, Hell, 18 December 2026).
