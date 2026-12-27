@@ -85,6 +85,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new TownTripCheck(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<FieldMode>(),
             sp.Late<IRepairBudget>(), sp.Get<GameReader>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<TownTripCheck>())
         { Steps = sp.Get<StepScope>(),
+            FightLostByLeaving = FightLostByLeavingOf(sp),
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
             ThrowsCarried = () => sp.Get<GearWearer>().ThrowsCarried(),
             OutOfThrows = () => sp.Get<GearWearer>() is var gear && gear.ThrowsLeft() <= 0 && gear.SpareThrows() is null,

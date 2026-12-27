@@ -1183,3 +1183,9 @@ D2Dotnet.Automation.Combat.ToTheRaiser.Motion.get -> D2Dotnet.Automation.Combat.
 D2Dotnet.Automation.Combat.ToTheRaiser.Motion.init -> void
 D2Dotnet.Automation.Town.StashService.HuntsGold.get -> System.Func<bool>?
 D2Dotnet.Automation.Town.StashService.HuntsGold.init -> void
+D2Dotnet.Automation.Town.TownTripCheck.FightLostByLeaving.get -> System.Func<bool>?
+D2Dotnet.Automation.Town.TownTripCheck.FightLostByLeaving.init -> void
+D2Dotnet.Automation.Town.IRestockPlan.MinimumSpareHealing.get -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareHealingForTheAncients = 8 -> int
+D2Dotnet.Automation.Combat.LureUnderTheBlast.Motion.get -> D2Dotnet.Automation.Combat.MonsterMotionTracker?
+D2Dotnet.Automation.Combat.LureUnderTheBlast.Motion.init -> void

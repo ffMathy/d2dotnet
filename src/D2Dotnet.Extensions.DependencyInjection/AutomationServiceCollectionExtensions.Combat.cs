@@ -318,7 +318,7 @@ public static partial class AutomationServiceCollectionExtensions
                 Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new LureUnderTheBlast(monsters, sp.Get<SkillOnTarget>(), sp.Get<SkillCooldowns>(), mana, sp.Get<CrowdBlast>(), movement, sp.Get<VitalsHistory>(), clock, sp.Get<StepScope>())
             {
-                Line = sp.Get<SpotLine>(), Hops = sp.Get<TeleportPlanner>(), Walked = sp.Get<WalkedGround>(),
+                Line = sp.Get<SpotLine>(), Hops = sp.Get<TeleportPlanner>(), Walked = sp.Get<WalkedGround>(), Motion = sp.Get<MonsterMotionTracker>(),
             }, profiles, ForCombatKinds.RangedKinds),
             new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>())
             {

@@ -261,9 +261,6 @@ public sealed partial class GoldFarmRun : IFundsActivity
         _onRound = true;
         try
         {
-            // (Room in the bag for the finds: what stands in its way waits in the stash until the hunt is over.)
-            if (_player.Player().Area.IsTown())
-                await _bus.InvokeAsync(new ReturnParked(), cancellationToken).ConfigureAwait(false);
             await (Below() is { } lower ? RoundsBelow(lower, cancellationToken) : Round(cancellationToken)).ConfigureAwait(false);
         }
         finally
@@ -318,6 +315,10 @@ public sealed partial class GoldFarmRun : IFundsActivity
         _mode.Set(true);
         try
         {
+            // (Room in the bag for the finds: what stands in its way waits in the stash until the hunt is over. Each round, once in town: a hunt asked for on
+            // Arreat Summit is in town only after its new game; run4274 20:00:41-20:01:06, 27 December 2026.)
+            if (_player.Player().Area.IsTown())
+                await _bus.InvokeAsync(new ReturnParked(), cancellationToken).ConfigureAwait(false);
             // (A trip home for life or mana begins the round again in the same game: from the first level it went through the emptied ones each
             // time, and what mana the character had was gone before the next. Tal Rasha's first tomb five times in ten minutes, the last two
             // hunts 0 gold and 182; run3997 12:05-12:15, 24 December 2026.)

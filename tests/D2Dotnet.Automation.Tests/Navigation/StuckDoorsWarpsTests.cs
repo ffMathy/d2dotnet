@@ -242,6 +242,8 @@ public sealed class StuckDoorsWarpsTests
         GameObject[] objects = [Door(1, new Point(110, 102)), Door(2, new Point(120, 104)), Door(3, new Point(105, 100)) with { IsSelectable = false }];
         Assert.Equal(1u, DoorService.ClosedDoorOnLine(objects, new Point(100, 100), new Point(130, 100))!.Id.Value);
         Assert.Null(DoorService.ClosedDoorOnLine(objects.Skip(1), new Point(100, 100), new Point(130, 100)));
+        // (The Worldstone Keep's, shut until the Ancients are beaten, is between nobody: run4274 19:59:01, 27 December 2026.)
+        Assert.Null(DoorService.ClosedDoorOnLine(objects.Select(o => o with { Class = ObjectId.ArreatSummitDoorToWorldstone }), new Point(100, 100), new Point(130, 100)));
     }
 
     // ---- What is in the way of a warp ----

@@ -206,7 +206,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
         ArgumentNullException.ThrowIfNull(objects);
         // (The Worldstone Keep's is the way in itself, at the first click too: the warp under it took none of six characters in, 3 s each,
         // the last at run3978 02:05:20, 24 December 2026.)
-        return objects.Where(o => (o.OpensWarp || (attempt > 0 || o.Class == ObjectId.ArreatSummitDoorToWorldstone) && o.IsDoor && o.Position.DistanceTo(warp) <= 3)
+        return objects.Where(o => (o.OpensWarp || (attempt > 0 || DoorService.LeadsOut(o)) && o.IsDoor && o.Position.DistanceTo(warp) <= 3)
                                   && o.Position.DistanceTo(warp) <= 6)
             .MinBy(o => o.Position.DistanceTo(warp));
     }

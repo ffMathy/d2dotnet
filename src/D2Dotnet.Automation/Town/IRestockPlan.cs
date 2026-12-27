@@ -20,6 +20,9 @@ public interface IRestockPlan
     /// <summary>How many healing potions to carry in the inventory besides the belt.</summary>
     int SpareHealing { get; }
 
+    /// <summary>The healing potions carried besides the belt whatever room is left for loot, charms parked in the stash for them; 0: only beside the loot.</summary>
+    int MinimumSpareHealing => 0;
+
     /// <summary>How many mana potions a caster carries in the inventory besides the belt.</summary>
     int SpareMana { get; }
 

@@ -555,6 +555,23 @@ public sealed class TownServicesTests
         }
     }
 
+    // (Met with none beside the belt, and left with Korlic at 17 %: run4274 19:53:50-19:59:23, 27 December 2026.)
+    [Theory]
+    [InlineData(CharacterClass.Sorceress, true, false, ProfileRestockPlan.SpareHealingForTheAncients)]
+    [InlineData(CharacterClass.Barbarian, true, false, ProfileRestockPlan.SpareHealingForTheAncients)]
+    [InlineData(CharacterClass.Sorceress, false, false, 0)] // Nihlathak first
+    [InlineData(CharacterClass.Sorceress, true, true, 0)] // beaten
+    public void Two_columns_of_healing_are_carried_to_the_Ancients_whatever_room_is_left(CharacterClass characterClass, bool next, bool beaten, int spares)
+    {
+        var (plan, game, _) = Plan(characterClass, AreaId.Harrogath);
+        if (next)
+            game.Quests[QuestId.Act5BetrayalOfHarrogath] = QuestStatus.UpdateQuestLogCompleted;
+        if (beaten)
+            game.Quests[QuestId.Act5RiteOfPassage] = QuestStatus.UpdateQuestLogCompleted;
+        Assert.Equal(spares, ((IRestockPlan)plan).MinimumSpareHealing);
+        Assert.True(((IRestockPlan)plan).SpareHealing >= spares);
+    }
+
     [Fact]
     public void The_plan_s_numbers_are_the_shop_s_with_no_potion_beside_the_belt()
     {

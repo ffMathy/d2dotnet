@@ -110,9 +110,20 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     // (Alive only, it sold their share while they lay dead: run2859 (2026-12-16) sold 5 Greater Healing potions in Harrogath at
     // 06:39 while the character farmed the gold to bring them back, and on Baal's waves before it they had died twice with "0 healing
     // and 0 rejuvenations in their belt" to give them.)
-    private int SpareHealingNow() =>
+    private int SpareHealingNow() => Math.Max(
         Profile().Belt.SpareHealing + (HasMercenary() ? MercenarySpareHealing : 0)
-        + (Profile().Style.FightsFromAfar ? 0 : MeleeSpareHealing) + DrySpares(PotionType.Healing);
+        + (Profile().Style.FightsFromAfar ? 0 : MeleeSpareHealing) + DrySpares(PotionType.Healing), AncientsAhead() ? SpareHealingForTheAncients : 0);
+
+    /// <summary>The healing potions carried beside the belt to the Ancients: two of its columns.</summary>
+    // (Nobody leaves their fight for more, they would be whole again. Met with none beside the belt, the bag's last three cells kept free for loot: its eight went in three and a
+    // half minutes, half of them to the mercenary, who died for want of the next, and Korlic was left at 17 %; run4274 19:53:50-19:59:23, 27 December 2026.)
+    public const int SpareHealingForTheAncients = 8;
+
+    // Whether the Ancients are the next quest: the one before theirs is done.
+    private bool AncientsAhead() => BossAhead(QuestId.Act5RiteOfPassage, Town == AreaId.Harrogath)
+        && _reader.ReadQuests().GetValueOrDefault(QuestId.Act5BetrayalOfHarrogath).IsGoalMet();
+
+    int IRestockPlan.MinimumSpareHealing => AncientsAhead() ? SpareHealingForTheAncients : 0;
 
     /// <summary>
     /// The times the character fled lately with a kind of potion all gone (<see cref="PotionDrinker.RanDryLately"/>); null: none counted.
@@ -245,7 +256,8 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         // Spares only while LootRoom cells stay free (loot to sell, to wear, to give the mercenary).
         // (Half the loot room, as for mana, and before it: with the loot room whole, the mana spares took the cells and
         // the character went into Nightmare's Dark Wood with no healing potion left, and died to a pack of Brutes.)
-        var free = InventoryRoom.FreeCellsOf(carried) - LootRoom / 2;
+        // (Loot is nothing to the Ancients.)
+        var free = InventoryRoom.FreeCellsOf(carried) - (AncientsAhead() ? 0 : LootRoom / 2);
         var spare = Math.Max(0, Math.Min(SpareHealingNow() - carried.Count(i => i.IsHealingPotion), free));
         return (Math.Max(0, room), spare);
     }

@@ -340,8 +340,15 @@ public sealed partial class TownTripCheck
     // 26 December 2026.)
     public bool WantsPotionTrip() => !BossLevels.Contains(_player.Player().Area) && WantsPotions();
 
+    /// <summary>Whether to leave the fight now is to begin it anew, whole monsters and all (null: never); no trip for potions is made then.</summary>
+    // (Korlic, the last of the Ancients, at 17 %, the character at 36 % with nothing to drink: to town for potions, and all three whole again. The minute and a half before,
+    // hopping away from him cost no life at all; run4274 19:57:45-19:59:23, 27 December 2026.)
+    public Func<bool>? FightLostByLeaving { get; init; }
+
     private bool WantsPotions()
     {
+        if (FightLostByLeaving?.Invoke() == true)
+            return false;
         if (Profile is null || Now() < _nextPotionTrip || _field.NoPotions || _field.Farming || _portals.ScrollsCarried() == 0)
             return false;
         var inventory = _reader.ReadInventory();

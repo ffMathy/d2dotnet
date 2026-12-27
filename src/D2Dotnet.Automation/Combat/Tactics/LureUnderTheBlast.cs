@@ -10,7 +10,8 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// A boss alone that little but a falling blast (a Meteor) hurts: a hop so far off that it needs about the blast's whole fall to run up, the blast cast
-/// at once on where it will be, and the character stays until it has come down; then the same again. Nothing weaker is cast in between.
+/// at once on where it will be, and the character stays until it has come down; then the same again. Nothing weaker is cast in between. While it fights another
+/// (the mercenary), one after the other falls where it stands.
 /// </summary>
 // (Korlic, immune to cold, at 46 %: 37 hops, 23 Fire Balls of 30 points each and 6 Meteors of 300 in 66 s took 4 %, and the mana was gone. A Meteor falls for 2.4 s
 // and most hops landed 17 off, which it runs in 1.1; five more led back to it, as it was "out of range"; run4267 17:39:35-17:40:42, 27 December 2026.)
@@ -79,6 +80,27 @@ public sealed class LureUnderTheBlast : IFightTactic
     /// <summary>Where the character has been: a landing back there before one on new ground (null: not known).</summary>
     public WalkedGround? Walked { get; init; }
 
+    /// <summary>How each monster moves: one that stands and fights another gets the blast where it stands (null: every one is on its way to the character).</summary>
+    // (Korlic 14 off on one spot for 43 s, striking the mercenary, and thirty Meteors on its way to the character, where it was not going; it was left at 17 %, some
+    // twenty-four of them; run4274 19:57:01-19:57:45, 27 December 2026.)
+    public MonsterMotionTracker? Motion { get; init; }
+
+    // Where the character is and since when: a boss turns after them a moment after each hop, and stands until it does.
+    private (Point At, DateTimeOffset Since) _here;
+    private static readonly TimeSpan TurnsWithin = TimeSpan.FromSeconds(1);
+
+    // Whether it fights another where it stands: hardly moved for half a second, though the character has been on their spot for longer, out of its reach.
+    private bool StaysThere(FightContext context, Monster boss, SkillId skill, double pace)
+    {
+        var (at, now) = (context.Player.Position, _clock.Time.GetUtcNow());
+        if (_here.At != at)
+            _here = (at, now);
+        var off = boss.Position.DistanceTo(at);
+        return now - _here.Since >= TurnsWithin && off > 2 * ArmsLength && off <= context.Reach
+            && Motion?.VelocityOf(boss) is { } speed && Math.Sqrt((speed.X * speed.X) + (speed.Y * speed.Y)) < pace / 4
+            && Line?.Open(skill, at, boss.Position) != false;
+    }
+
     /// <inheritdoc/>
     public int Order => 590;
 
@@ -94,7 +116,10 @@ public sealed class LureUnderTheBlast : IFightTactic
             return TacticResult.Pass;
 
         var fall = SkillCooldowns.FallOf(skill) + TimeSpan.FromSeconds(player.CastingFrames / 2.0 / 25);
-        var arrives = TimeSpan.FromSeconds(Math.Max(0, boss.Position.DistanceTo(player.Position) - ArmsLength) / pace);
+        var stays = StaysThere(context, boss, skill, pace);
+        if (stays)
+            pace = 0;
+        var arrives = stays ? fall : TimeSpan.FromSeconds(Math.Max(0, boss.Position.DistanceTo(player.Position) - ArmsLength) / pace);
         var stands = Stands(player, boss);
         var ready = !_casts.Cooling(skill) && _mana.CanCast(player, skill, false);
         // One of theirs is about to come down on it: the character stays, and casts the next meanwhile.
@@ -104,7 +129,8 @@ public sealed class LureUnderTheBlast : IFightTactic
         if (ready && fall - arrives <= stands && at.DistanceTo(player.Position) <= context.Reach && Line?.Open(skill, player.Position, at) != false)
         {
             await _steps.MarkAsync($"a {skill} on {session.Said}'s way to the character", cancellationToken).ConfigureAwait(false);
-            if (await _blast.CastAsync(player, skill, at, $"on the way of {boss.Class}, {boss.Position.DistanceTo(player.Position):F0} off and beside them in {arrives.TotalSeconds:F1} s", cancellationToken).ConfigureAwait(false))
+            if (await _blast.CastAsync(player, skill, at, stays ? $"on {boss.Class}, {boss.Position.DistanceTo(player.Position):F0} off and busy with another"
+                : $"on the way of {boss.Class}, {boss.Position.DistanceTo(player.Position):F0} off and beside them in {arrives.TotalSeconds:F1} s", cancellationToken).ConfigureAwait(false))
             {
                 session.FirstCast ??= (_clock.Time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
                 session.Attacks++;
@@ -113,7 +139,8 @@ public sealed class LureUnderTheBlast : IFightTactic
             }
         }
 
-        if (awaited)
+        // (One that stays where it is gets the next as soon as it can be cast: no hop, which would draw it off.)
+        if (awaited || (stays && _mana.CanCast(player, skill, false)))
         {
             await _steps.MarkAsync($"staying until the {skill} comes down on {session.Said}", cancellationToken).ConfigureAwait(false);
             await _clock.DelayAsync(GameFrames.One, "LureUnderTheBlast", cancellationToken).ConfigureAwait(false);

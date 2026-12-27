@@ -115,6 +115,7 @@ public sealed partial class RestockService
         }
 
         await FetchThawingsAsync(ui, cancellationToken).ConfigureAwait(false);
+        await MakeRoomForSparesAsync(cancellationToken).ConfigureAwait(false);
         var (room, spare) = _plan.PotionsWanted();
         var tomes = !_roles.Carried.HasItem(ItemId.TomeOfIdentify) || !_roles.Carried.HasItem(ItemId.TomeOfTownPortal);
         // (Antidotes missing count too, with the gold for them.)
@@ -668,6 +669,22 @@ public sealed partial class RestockService
             await _bus.InvokeAsync<int>(new Survival.RefillBelt(), cancellationToken).ConfigureAwait(false);
     }
 
+    // Room for the healing spares that are carried whatever else lies in the bag: charms and the like wait in the stash.
+    private async Task MakeRoomForSparesAsync(CancellationToken cancellationToken)
+    {
+        var carried = Carried();
+        var missing = _roles.Field.NoPotions || _roles.Player.Player().Area != _roles.Town ? 0 : _plan.MinimumSpareHealing - carried.Count(i => i.IsHealingPotion);
+        if (missing > InventoryRoom.FreeCellsOf(carried))
+            await ParkForPotionsAsync(missing, carried.Where(i => i.IsPotion).Select(i => i.Id).ToHashSet(), cancellationToken).ConfigureAwait(false);
+    }
+
+    // Room for so many potions, what lies in the way parked in the stash; false when there is none.
+    private Task<bool> ParkForPotionsAsync(int cells, IReadOnlySet<UnitId> keep, CancellationToken cancellationToken)
+    {
+        var cell = new Item { Class = ItemId.MinorHealingPotion, Info = _reader.Database.Items.Find(ItemId.MinorHealingPotion) };
+        return _bus.InvokeAsync<bool>(new ParkInStash([.. Enumerable.Repeat(cell, cells)], keep), cancellationToken);
+    }
+
     // The cells one rejuvenation's potions and gem take.
     private const int CellsARejuvenation = CubeRecipes.RejuvenationHealingPotions + CubeRecipes.RejuvenationManaPotions + 1;
 
@@ -693,8 +710,7 @@ public sealed partial class RestockService
                 if (fits < 1)
                 {
                     parked = true;
-                    var cell = new Item { Class = ItemId.MinorHealingPotion, Info = _reader.Database.Items.Find(ItemId.MinorHealingPotion) };
-                    if (!await _bus.InvokeAsync<bool>(new ParkInStash([.. Enumerable.Repeat(cell, CellsARejuvenation)], new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false))
+                    if (!await ParkForPotionsAsync(CellsARejuvenation, new HashSet<UnitId>(), cancellationToken).ConfigureAwait(false))
                         return;
                     fits = 1;
                 }

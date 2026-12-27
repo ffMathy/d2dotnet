@@ -631,8 +631,10 @@ public sealed partial class InteractionTests
     {
         var f = new Fixture();
         f.Portals.Back = f.Rules.PotionsOnly = true;
+        var leavingLoses = false;
         var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
         {
+            FightLostByLeaving = () => leavingLoses,
             Profile = () => D2Dotnet.Automation.Characters.Profiles.Hammerdin,
         };
         Item belt = new() { Id = new UnitId(70), Class = ItemId.Belt, Location = ItemLocation.Equipped };
@@ -652,6 +654,11 @@ public sealed partial class InteractionTests
         Assert.False(trips.OutOfPotions());
         f.Scene.Inventory = With(0, 5_000);
         Assert.True(trips.OutOfPotions());
+        // (Not from a fight that begins anew when it is left: run4274 19:59:23, 27 December 2026.)
+        leavingLoses = true;
+        Assert.False(trips.OutOfPotions());
+        Assert.False(await trips.PotionTripAsync());
+        leavingLoses = false;
         f.Scene.Inventory = With(2, 5_000);
         Assert.Equal(TownErrandInterjection.QuietWithin, trips.QuietForPotions());
         f.Scene.Inventory = With(least - 1, 5_000);

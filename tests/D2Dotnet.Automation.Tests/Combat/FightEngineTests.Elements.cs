@@ -504,6 +504,37 @@ public sealed partial class FightEngineTests
         Assert.Equal(stays ? 0 : 1, f.Movement.Moves.Count);
     }
 
+    // (Thirty Meteors on Korlic's way to the character while it stood 14 off and struck the mercenary: run4274 19:57:01-19:57:45, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_boss_busy_with_another_gets_the_Meteor_where_it_stands(bool stands)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        (f.Movement.Blink, f.Movement.Kind) = (true, MobilityKind.Blink);
+        Monster At(int off) => Resisting(1, new Point(100 + off, 100), fire: 70, lifePercent: 46, type: MonsterType.SuperUnique) with { Class = MonsterId.AncientBarbarian3 };
+        f.Roles.Character = With(f, (SkillId.Meteor, 20), (SkillId.FireBolt, 1));
+        var input = new Clicks();
+        input.OnCast = () => f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Mana), new Stat(StatId.Mana, f.Roles.Character.GetStat(StatId.Mana)!.Value - 27)]) };
+        var casts = new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits);
+        var motion = new MonsterMotionTracker(f.Clock.Time);
+        var blast = new CrowdBlast(f.Reader, f.Monsters, motion, f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock, casts, logger: f.Lines);
+        var lure = new LureUnderTheBlast(f.Monsters, new SkillOnTarget(f.Data, f.Monsters, () => Difficulty.Normal), casts, f.Mana, blast, f.Movement, new D2Dotnet.Automation.Survival.VitalsHistory(), f.Clock, new()) { Motion = motion };
+        for (var look = 0; look < 6; look++)
+        {
+            var boss = At(stands ? 14 : 34 - (4 * look));
+            f.World.Monsters.Clear();
+            f.World.Monsters.Add(boss);
+            motion.Read([boss]);
+            await lure.TryAsync(f.Context(boss));
+            f.Clock.Fake.Advance(TimeSpan.FromSeconds(0.45));
+        }
+
+        Assert.Equal(stands, casts.Landing(TimeSpan.FromSeconds(3)).Any(b => b.At.DistanceTo(new Point(114, 100)) <= 1));
+        if (stands)
+            Assert.Empty(f.Movement.Moves);
+    }
+
     // (37 hops, 23 Fire Balls and 6 Meteors in 66 s at Korlic, immune to cold: 4 % of its life; run4267 17:39:35, 27 December 2026.)
     [GoldenTheory]
     [InlineData(38, null, false, SkillId.FireBolt, 0, true)] // so far off that it runs up as the Meteor lands

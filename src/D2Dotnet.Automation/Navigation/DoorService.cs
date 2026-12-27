@@ -63,6 +63,14 @@ public sealed class DoorService
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>
+    /// Whether <paramref name="door"/> is the way out of the level itself, nothing of the level behind it: the Worldstone Keep's, shut until the Ancients are beaten. The
+    /// warp's own click opens it; it is in no one's way here.
+    /// </summary>
+    // (Korlic, the last of the Ancients, at 20 % life and the character unhurt for 75 s: "is between them", 17 s pressed against it, 58 to 36 % of their life and the last
+    // rejuvenation; run4274 19:59:01-19:59:18, 27 December 2026.)
+    internal static bool LeadsOut(GameObject door) => door.Class == ObjectId.ArreatSummitDoorToWorldstone;
+
     /// <summary>True while a door is being opened (the walk up to it must not open it again).</summary>
     public bool Opening => _opening.Count > 0;
 
@@ -116,7 +124,7 @@ public sealed class DoorService
         var me = Player().Position;
         var ahead = path.Take(WalkMobility.StepLength + 6).ToList();
         var area = Player().Area;
-        if (_reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && me.DistanceTo(o.Position) <= 15
+        if (_reader.ReadObjects().Where(o => o.IsDoor && !LeadsOut(o) && o.IsSelectable && me.DistanceTo(o.Position) <= 15
                 // (Opening it walks up to it: that walk must not open it again.)
                 && !_opening.Contains(o.Id) && !_stuckDoors.Contains((area, o.Position))
                 && ahead.Any(p => p.DistanceTo(o.Position) <= 3)).MinBy(o => me.DistanceTo(o.Position)) is not { } door)
@@ -229,7 +237,7 @@ public sealed class DoorService
     {
         ArgumentNullException.ThrowIfNull(objects);
         double dx = b.X - a.X, dy = b.Y - a.Y, length = dx * dx + dy * dy;
-        return objects.Where(o => o.IsDoor && o.IsSelectable).FirstOrDefault(o => Footprint(o, size).Any(p =>
+        return objects.Where(o => o.IsDoor && !LeadsOut(o) && o.IsSelectable).FirstOrDefault(o => Footprint(o, size).Any(p =>
         {
             var t = length == 0 ? 0 : Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / length, 0, 1);
             double px = a.X + t * dx - p.X, py = a.Y + t * dy - p.Y;

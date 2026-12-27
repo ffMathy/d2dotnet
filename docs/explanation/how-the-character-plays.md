@@ -338,7 +338,8 @@ when the monsters are no danger to the character.
   less than half of it and no mana potion left, it fetches more in town first. One that fights from afar also does with mana, in its pool and its
   potions together, for fewer than 25 casts of its main attack: that is what a boss and their pack take. For the Ancients, who are whole again after any
   trip to town, every build that lives on mana brings enough for 60, or as much as the belt and the bag take, and one that fights at arm's length stays and strikes with its weapon when the mana is gone, as long as
-  its life holds. The belt is filled from the bag at the same time, whatever
+  its life holds. Everyone brings eight healing potions beside the belt to them, charms parked in the stash for the room, and nobody leaves that fight for more:
+  out of potions, the character fights on for as long as its life allows. The belt is filled from the bag at the same time, whatever
   the class, so all the potions carried are at hand when the boss comes.
 - **The belt runs dry in a fight**: with the last healing, rejuvenation or (for a build that lives on it) mana potion drunk and more in
   the bag, up to three are moved into the belt there and then, a rejuvenation first; one that fights from afar hops away first from a boss about to strike. A rejuvenation picked up while the belt holds none goes
@@ -511,6 +512,8 @@ when the monsters are no danger to the character.
   immune to cold, for a Sorceress of Blizzard). One on the move gets it where it will be when the Meteor falls. Between two
   Meteors, which cool down, it gets Fire Balls. From one that is at arm's
   length already the character steps back first: the Meteor falls seconds later, and its blows come now.
+- **A boss that only a Meteor hurts**, alone: the character hops far off, casts it where the boss will be as it comes running, and stays until it has come down; then again.
+  While the boss stands and fights the mercenary, one Meteor after another falls where it stands.
 - **A Meteor over those in front**: a monster that curses, heals or raises others, or one behind a monster fire does not hurt, gets a Meteor when
   it stands still, as a ball bursts on the first it meets.
 - **Round the ramparts' towers**: the archers' towers in the ramparts of Act 5 cannot be broken down, so the way never leads through one; the
