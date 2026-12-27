@@ -504,6 +504,11 @@ public sealed partial class FightEngineTests
             vitals.Clear();
         var tactic = new ShareOfABossFirst(share, f.Monsters, f.Clock) { Vitals = vitals };
         Assert.True(tactic.Order < 550, "before the hop out of a pack and the hop away from a boss");
+        // Never within its blows under a curse that multiplies them (run4218 04:32:13-15).
+        var well = f.Roles.Character;
+        f.Roles.Character = well with { States = [.. well.States, StateId.AmplifyDamage] };
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(boss)));
+        f.Roles.Character = well;
         Assert.Equal(cast ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(boss)));
         Assert.Equal(cast ? 1 : 0, input.RightClicks);
     }

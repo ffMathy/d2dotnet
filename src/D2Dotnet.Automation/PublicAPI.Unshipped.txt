@@ -1070,3 +1070,7 @@ const D2Dotnet.Automation.Combat.PotionsWhileClear.Clear = 12 -> int
 D2Dotnet.Automation.Combat.SorceressMeteorTactics.Damage.get -> D2Dotnet.Automation.Combat.SkillOnTarget?
 D2Dotnet.Automation.Combat.SorceressMeteorTactics.Damage.init -> void
 D2Dotnet.Automation.Town.TownTripCheck.OutOfPotions() -> bool
+D2Dotnet.Automation.Survival.SurvivalContext.ColdResist.get -> int
+D2Dotnet.Automation.Survival.SurvivalContext.ColdResist.init -> void
+D2Dotnet.Automation.Town.RestockService.Waypoints.get -> D2Dotnet.Automation.World.IWaypointRegistry?
+D2Dotnet.Automation.Town.RestockService.Waypoints.init -> void

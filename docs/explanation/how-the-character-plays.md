@@ -153,7 +153,8 @@ when the monsters are no danger to the character.
   They go first of those there is reason to fight, and are no reason to fight themselves: on the way through a level, one that lays eggs or raises others
   is left behind once nothing where the character lands is a danger.
   Who casts on foot does not go after one that only curses, heals or lends its aura once it is out of range or behind a wall: whoever can
-  be shot from where the character stands goes first.
+  be shot from where the character stands goes first. Who can teleport hops to where that one can be shot, and with no such spot
+  does the same: nobody who fights from afar walks round a wall, not even to a boss, while another is in their line.
   When the pack stands between them and a raiser, the character hops to a spot with a free shot at it, out of reach of where the
   others will be by the end of their next two casts.
 - **No mana wasted on hops**: none is cast at a spot farther than a teleport reaches, nor at one a step away, nor through a wall in
@@ -201,7 +202,8 @@ when the monsters are no danger to the character.
   the time is out is taken up again at the next look round; only one the fight got nowhere with is left alone for a minute.
 - **A share of a boss's life first**: a boss within the reach of a Sorceress's Static Field (some thirteen steps at level 10) loses a
   share of its life to it, cast after cast, down to the half (a third in Nightmare) where the game stops it. That goes before the hop away
-  from the boss, as long as the character is healthy, has not just lost much life and has no pack about them.
+  from the boss, as long as the character is healthy, has not just lost much life and has no pack about them, and never within the
+  boss's blows while a curse such as Amplify Damage multiplies them.
 - **Eight keys for the skills**: a build that casts more than the game has keys for leaves out its fillers, the attacks of a single point, and
   keeps the skills that decide a fight with a boss.
 - **A guard in the line to its boss** is walked round for a clear shot only while it stands still; one that is running itself is hit instead.
@@ -384,8 +386,9 @@ when the monsters are no danger to the character.
   that drank eight mana potions or more in the last quarter of an hour, always carries four mana potions beside the belt, with under 60, or a full pool of fewer than twelve casts of their main attack, eight, bought before the spare healing potions and also when
   the bag is short of room for loot. Any such build carries four more for an hour after it ran out of mana, and another four when it
   did twice and the bag has room. A column of antidotes takes the place of mana only once Andariel is the next quest, and one of
-  thawing potions once Duriel is, or Mephisto or Anya's Frozen River while the character's cold resistance is under 50 %; one is drunk as the boss
-  comes near, and whenever the character is chilled and losing life. Those potions are bought before the spare healing and mana potions, into the bag's last cells
+  thawing potions once Duriel is, or Mephisto or Anya's Frozen River while the character's cold resistance is under 50 %, or Travincal while it is
+  under nothing. Ormus has none, so in Kurast they are fetched from another act's town. One is drunk as the boss
+  comes near, or as anyone that casts cold does while that resistance is under nothing, and whenever the character is chilled and losing life. Those potions are bought before the spare healing and mana potions, into the bag's last cells
   if need be, and an antidote is drunk again as soon as the character is poisoned anew by enough to matter.
   Before there is gold for a tome of town portals, one scroll is carried for the way home. A quest's item lying among
   monsters is fought for until it is picked up.

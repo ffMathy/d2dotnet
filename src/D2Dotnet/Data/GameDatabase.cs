@@ -457,6 +457,7 @@ public sealed partial class GameDatabase
         // (Its curses: a skill whose auratargetstate is a state states.txt marks a curse: an Oblivion Knight's Decrepify, a
         // Succubus witch's Amplify Damage and Weaken.)
         var cursing = CursingSkills();
+        var chilling = ColdSkills();
         var healing = HealingSkills();
         var aiParameters = Enumerable.Range(1, 8).Select(n => t.GetColumnIndex($"aip{n}")).ToArray();
         var records = GameRows(t, code).Select((r, i) =>
@@ -479,6 +480,7 @@ public sealed partial class GameDatabase
                 Curses = skills.Any(c => cursing.Contains(t.GetString(r, c))),
                 HealsOthers = skills.Any(c => healing.Contains(t.GetString(r, c))),
                 Poisons = elements.Any(c => t.GetString(r, c) == "pois"),
+                CastsCold = skills.Any(c => chilling.Contains(t.GetString(r, c))),
                 PoisonFrames = new PoisonFrames(PoisonIn(""), PoisonIn("(N)"), PoisonIn("(H)")),
                 Resistances = ReadResistances(t, r, ""),
                 ResistancesNightmare = ReadResistances(t, r, "(N)"),
@@ -490,6 +492,35 @@ public sealed partial class GameDatabase
         int Rank(MonsterInfo m, HashSet<string> met) =>
             !m.IsSummoner || !met.Add(m.Code) ? 0 : 1 + (byCode.TryGetValue(m.Spawn, out var made) ? Rank(made, met) : 0);
         return new GameTable<MonsterId, MonsterInfo>(records.Select(m => m with { MakerRank = Rank(m, new HashSet<string>(StringComparer.OrdinalIgnoreCase)) }), m => m.Id);
+    }
+
+    // The skills that do cold damage: their own element, or that of a missile of theirs or of what it breaks into (MonBlizzard's own row and
+    // its monblizcenter name none, the monbliz1 it rains does).
+    private HashSet<string> ColdSkills()
+    {
+        static bool Cold(ExcelTable t, int row) => t.FindColumn("EType") is >= 0 and var e && t.GetString(row, e) == "cold";
+        static int[] Named(ExcelTable t, params string[] columns) => [.. columns.Select(c => t.FindColumn(c)).Where(c => c >= 0)];
+        var (missiles, skills) = (GetTable("missiles"), GetTable("skills"));
+        var cold = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (missiles is not null && missiles.FindColumn("Missile") is >= 0 and var name)
+        {
+            var own = Enumerable.Range(0, missiles.RowCount).Where(r => Cold(missiles, r)).Select(r => missiles.GetString(r, name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var parts = Named(missiles, "SubMissile1", "SubMissile2", "SubMissile3", "HitSubMissile1", "HitSubMissile2");
+            cold.UnionWith(own);
+            cold.UnionWith(Enumerable.Range(0, missiles.RowCount).Where(r => parts.Any(c => own.Contains(missiles.GetString(r, c)))).Select(r => missiles.GetString(r, name)));
+        }
+
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        if (skills is null || skills.FindColumn("skill") is not (>= 0 and var skill))
+            return found;
+        var shots = Named(skills, "srvmissile", "srvmissilea", "srvmissileb", "srvmissilec");
+        for (var row = 0; row < skills.RowCount; row++)
+        {
+            if (Cold(skills, row) || shots.Any(c => cold.Contains(skills.GetString(row, c))))
+                found.Add(skills.GetString(row, skill));
+        }
+
+        return found;
     }
 
     // A row's resistances in one difficulty: the Res* columns with the difficulty's suffix ("", "(N)", "(H)").

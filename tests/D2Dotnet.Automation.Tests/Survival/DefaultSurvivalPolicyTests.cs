@@ -663,6 +663,19 @@ public sealed class DefaultSurvivalPolicyTests
             Policy.Evaluate(duriel with { Enemies = [Foe(15, MonsterType.Unique, MonsterId.Mephisto)] }));
     }
 
+    // (-37 % at Travincal in Hell, two Blizzards for all their life: run4218 04:36:56-04:37:01, 27 December 2026.)
+    [Theory]
+    [InlineData(63, true, true)]
+    [InlineData(130, true, false)]
+    [InlineData(63, false, false)]
+    public void A_thawing_potion_before_the_first_of_one_that_casts_cold_where_that_resistance_is_below_nothing(int coldStat, bool casts, bool drinks)
+    {
+        var policy = new DefaultSurvivalPolicy(new SurvivalOptions(), _ => false) { CastsCold = _ => casts };
+        var context = Context(life: 100, belt: BeltOf(Potion(PotionType.Thawing, 3)), enemies: [Foe(25)]) with { ColdResist = coldStat, Difficulty = Difficulty.Hell };
+        Assert.Equal(drinks, policy.Evaluate(context).Action == SurvivalAction.DrinkThawing);
+        Assert.NotEqual(SurvivalAction.DrinkThawing, policy.Evaluate(context with { States = [StateId.Thawing] }).Action);
+    }
+
     // (Bone Mages at 17 % cold resistance: run4102 16:56:36, 25 December 2026.)
     [Theory]
     [InlineData(StateId.Cold, 95, true)]

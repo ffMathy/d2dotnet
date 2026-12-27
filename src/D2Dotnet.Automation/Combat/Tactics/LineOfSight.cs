@@ -126,7 +126,10 @@ public sealed class LineOfSight : IFightTactic
 
         // Another they can shoot from here: that one first, and round the wall once none is left (as Approach does for one out of range).
         // (Only where the choice of the next target sees the wall too: ground that merely stops their skill would be picked again at once.)
-        if (Profiles?.For(player).Style.FightsFromAfar == true && !_movement.Can(MobilityKind.Blink, new MoveContext(player))
+        // (One who can hop as well: the hop to a shot at it came before this one (ToTheRaiser), and had no landing. Ysmira walked 8 s and then 4 s
+        // round the temple of Travincal after Geleb Flamefinger, who is let go of by none of the rules for the others, with a curser and four
+        // more of the Council in reach and hardly a cast: 9 attacks in 30.7 s; run4218 04:31:46-04:32:17, 27 December 2026.)
+        if (Profiles?.For(player).Style.FightsFromAfar == true
             && !grid.IsLineClear(player.Position, monster.Position, RangedPositioning.MissileHalfWidth)
             && AnotherTarget.Instead(_monsters, Blacklist, player, monster, grid, context.Reach,
                 AnotherTarget.RankOutOfReach(session.KillFirst, player, Profiles, _movement), Selector) is { } inLine)

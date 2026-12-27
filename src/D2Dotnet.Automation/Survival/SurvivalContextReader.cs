@@ -123,6 +123,7 @@ public sealed class SurvivalContextReader
             CastsLeft = SkillMana?.CastsLeft(player, Hurts is { } hurts && near.Count > 0 ? skill => near.Any(m => hurts(player, skill, m)) : null),
             PoisonLengthReduced = player.GetStat(StatId.PoisonLengthReduced) ?? 0,
             PoisonResist = player.GetStat(StatId.PoisonResist) ?? 0,
+            ColdResist = player.GetStat(StatId.ColdResist) ?? 0,
             Retreating = _retreat.Retreating,
             NoPotions = _fieldMode.NoPotions,
             InHitAndRunLevel = hitAndRun,

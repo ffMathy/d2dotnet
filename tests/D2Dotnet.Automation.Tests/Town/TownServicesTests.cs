@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Survival;
@@ -88,6 +89,38 @@ public sealed class TownServicesTests
         Assert.Equal(thawings, plan.Thawings());
         game.Quests[cold] = QuestStatus.UpdateQuestLogCompleted;
         Assert.Equal(0, plan.Thawings());
+    }
+
+    // (A Heirophant's Blizzards at Travincal in Hell killed Ysmira at -37 %: run4218 04:37:01, 27 December 2026.)
+    [Theory]
+    [InlineData(-37, 4)]
+    [InlineData(17, 0)]
+    public void Travincal_ahead_asks_for_thawings_only_where_cold_does_more_than_it_should(int coldResistance, int thawings)
+    {
+        var (plan, game, _) = Plan(CharacterClass.Sorceress, AreaId.KurastDocks);
+        game.Player = game.Player! with { Stats = new StatList([.. game.Player!.Stats.Where(s => s.Id != StatId.ColdResist), new Stat(StatId.ColdResist, coldResistance)]) };
+        Assert.Equal(0, plan.Thawings());
+        game.Quests[QuestId.Act3LamEsensTome] = QuestStatus.UpdateQuestLogCompleted;
+        Assert.Equal(thawings, plan.Thawings());
+    }
+
+    // (Ormus never has any, and none was ever bought for Mephisto.)
+    [GoldenFact]
+    public void Thawings_ormus_never_has_are_fetched_from_the_nearest_town_that_always_does()
+    {
+        var supply = GoldenGame.Install!.Data.ShopSupply;
+        Assert.Equal(AreaId.LutGholein, RestockService.ThawingsFrom(supply, AreaId.KurastDocks, a => a < ActId.Act3)?.Town);
+        Assert.Null(RestockService.ThawingsFrom(supply, AreaId.Harrogath, _ => true)); // (Malah has them)
+        Assert.Null(RestockService.ThawingsFrom(supply, AreaId.KurastDocks, a => a == ActId.Act3));
+    }
+
+    [GoldenFact]
+    public void Who_casts_cold_is_read_from_the_skills_and_what_their_missiles_break_into()
+    {
+        var monsters = GoldenGame.Install!.Data.Monsters;
+        Assert.True(monsters.Find(MonsterId.Mephisto)!.CastsCold);
+        Assert.All(monsters.Where(m => m.Code.StartsWith("cantor", StringComparison.Ordinal)), m => Assert.True(m.CastsCold));
+        Assert.All(monsters.Where(m => m.Code.StartsWith("zealot", StringComparison.Ordinal)), m => Assert.False(m.CastsCold));
     }
 
     // (What the potions of 20 to 150 give a Sorceress, and a Barbarian.)

@@ -635,6 +635,13 @@ public sealed partial class FightEngineTests
             Assert.Equal(2, AnotherTarget.RankOutOfReach(2, f.Roles.Heart.Player(), caster, f.Movement));
             f.Movement.Blink = true;
             Assert.Equal(1, AnotherTarget.RankOutOfReach(1, f.Roles.Heart.Player(), caster, f.Movement));
+            // Nor does one who hops walk round the wall to whoever matters no more than the one in line (Geleb Flamefinger, run4218 04:31:55-04:32:03).
+            if (grid is not null)
+            {
+                var plain = new FightSession(curser.Id, curser, "Geleb Flamefinger", f.Now, f.Now.AddSeconds(12));
+                Assert.Equal(TacticResult.End("another in range"), await tactic.TryAsync(new FightContext(plain, f.Roles.Character, curser, f.Roles.GridHere)));
+                Assert.Empty(f.Movement.Moves);
+            }
         }
     }
 

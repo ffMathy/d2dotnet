@@ -48,11 +48,15 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     public DefaultSurvivalPolicy(SurvivalOptions options, GameDatabase data)
         : this(options, id => data.Monsters.Find(id)?.Poisons == true, new PotionEffects(data))
     {
+        CastsCold = id => data.Monsters.Find(id)?.CastsCold == true;
         PoisonFrames = (id, difficulty) => data.Monsters.Find(id)?.PoisonFrames.On(difficulty) ?? 0;
         var strength = new MonsterStrength(data);
         PoisonPerSecond = (m, difficulty, area) =>
             strength.Of(m.Class, difficulty, data.Levels.Find(area)?.MonsterLevelIn(difficulty) ?? 0, m.Type)?.PoisonPerSecond ?? 0;
     }
+
+    /// <summary>Whether a monster class casts cold (<see cref="MonsterInfo.CastsCold"/>); as built from the tables, theirs.</summary>
+    internal Func<MonsterId, bool> CastsCold { get; init; } = static _ => false;
 
     /// <summary>
     /// What a monster's poison takes from them a second, before their resistance, by the tables (<see cref="MonsterMight.PoisonPerSecond"/>);
@@ -655,6 +659,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         if (!c.States.Contains(StateId.Thawing) && c.Now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
             && c.EnemiesWithin(20).FirstOrDefault(m => m.Class is MonsterId.Duriel or MonsterId.Mephisto) is { } cold && HasPotion(c, PotionType.Thawing))
             return new SurvivalDecision(SurvivalAction.DrinkThawing, $"{cold.Class} near") { BeltPotion = c.Belt.FindPotion(PotionType.Thawing) };
+        // (Before the first of it where cold does more to them than the game means it to: at -37 % one Blizzard of a Heirophant's at Travincal in Hell
+        // took 94 % to 62 % of Ysmira's life and the next the rest, run4218 04:36:56-04:37:01, 27 December 2026. From the belt, as below.)
+        if (!c.States.Contains(StateId.Thawing) && c.Now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
+            && c.ColdResist - GearValue.ResistPenalty(c.Difficulty ?? Difficulty.Normal) < ColdBites
+            && c.Belt.FindPotion(PotionType.Thawing) is { } ahead && c.EnemiesWithin(ColdFrom).FirstOrDefault(m => CastsCold(m.Class)) is { } caster)
+            return new SurvivalDecision(SurvivalAction.DrinkThawing, $"{caster.Class} casts cold") { BeltPotion = ahead };
         // (Chilled and losing, whoever shoots: Bone Mages took 62 % of Kessra's life in 7 s at 17 % cold resistance, run4102 16:56:36-16:56:43,
         // 25 December 2026. From the belt only: a key, not a panel opened under fire.)
         if (c.States.Contains(StateId.Cold) && !c.States.Contains(StateId.Thawing) && c.Now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
@@ -722,6 +732,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // Chilled, and this many points of life lost within that time: the cold is worth a thawing potion.
     private const int ColdLoss = 10;
+
+    // Under this much cold resistance a thawing potion is drunk as soon as one that casts cold is within that many steps.
+    private const int ColdBites = 0, ColdFrom = 30;
     private static readonly TimeSpan ColdOver = TimeSpan.FromSeconds(3);
 
     // How near a boss counts for the hit and run.

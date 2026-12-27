@@ -127,6 +127,9 @@ public sealed record SurvivalContext
     /// <summary>Their poison resistance as their stat has it, before the difficulty's penalty, in percent.</summary>
     public int PoisonResist { get; init; }
 
+    /// <summary>Their cold resistance as their stat has it, before the difficulty's penalty, in percent.</summary>
+    public int ColdResist { get; init; }
+
     /// <summary>True on the way to town (a retreat under way).</summary>
     public bool Retreating { get; init; }
 

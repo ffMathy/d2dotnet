@@ -21,6 +21,7 @@ public sealed class ShopSupply
     }.ToFrozenDictionary();
 
     private readonly Dictionary<(MonsterId Vendor, Difficulty Difficulty), List<(ItemInfo Kind, bool Always)>> _sold = [];
+    private readonly HashSet<(MonsterId Vendor, ItemId Kind)> _alwaysOther = [];
 
     /// <summary>Reads what is sold from <paramref name="data"/>'s tables (nothing where they have no vendor columns).</summary>
     public ShopSupply(GameDatabase data)
@@ -47,7 +48,27 @@ public sealed class ShopSupply
 
             ItemInfo Replaced(int row, int column, ItemInfo kind) => column >= 0 && data.FindItem(t.GetString(row, column)) is { } other ? other : kind;
         }
+
+        if (data.GetTable("misc") is { } misc && misc.FindColumn("code") is >= 0 and var name)
+        {
+            foreach (var (column, vendor) in Columns)
+            {
+                if (misc.FindColumn(column + "Min") is not (>= 0 and var min))
+                    continue;
+                for (var row = 0; row < misc.RowCount; row++)
+                {
+                    if (misc.TryGetInt64(row, min, out var least) && least > 0 && data.FindItem(misc.GetString(row, name)) is { } kind)
+                        _alwaysOther.Add((vendor, kind.Id));
+                }
+            }
+        }
     }
+
+    /// <summary>
+    /// Whether <paramref name="vendor"/> has <paramref name="kind"/>, a potion, a scroll, a key (misc.txt), in every game: Thawing Potions
+    /// with Akara, Lysander, Jamella and Malah, and never with Ormus.
+    /// </summary>
+    public bool AlwaysHas(MonsterId vendor, ItemId kind) => _alwaysOther.Contains((vendor, kind));
 
     /// <summary>The plain kinds <paramref name="vendor"/> can have in the difficulty.</summary>
     public IReadOnlyList<ItemInfo> SoldBy(MonsterId vendor, Difficulty difficulty) =>

@@ -126,6 +126,9 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     /// </summary>
     public bool Poisons { get; init; }
 
+    /// <summary>True when one of its skills does cold damage (a Zakarum priest's Blizzard, a Bone Mage's bolt, Mephisto's): not a mere cold blow.</summary>
+    public bool CastsCold { get; init; }
+
     /// <summary>
     /// The longest poison of its hits, in frames (25 a second), in Normal, Nightmare and Hell: the <c>El1Dur</c> to <c>El3Dur</c>
     /// columns of a <c>pois</c> element, and their <c>(N)</c> and <c>(H)</c>; 0 where it poisons not.

@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// A boss that has come within reach of the skill that takes a share of its life (<see cref="LifeShare"/>, the Sorceress's Static Field): the
-/// cast, before the hop away from it. Only while the character is healthy and has not just lost much life, and with no pack about them.
+/// cast, before the hop away from it. Only while the character is healthy and has not just lost much life, with no pack about them, and not beside the boss under a curse.
 /// </summary>
 // (Diablo came within 7 of Ysmira five times in 27 s, and each time the character hopped off to throw Fire Balls: 130 of Diablo's 6,427 life each,
 // where a cast of Static Field takes a sixth of what is left, some 1,070 at first, for less mana. 64 % left when the character had to go; the skill's own
@@ -25,6 +25,14 @@ public sealed class ShareOfABossFirst : IFightTactic
 
     /// <summary>How long back lost life is looked at: a cast and the blow that came during it.</summary>
     public static readonly TimeSpan Lately = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>
+    /// How near a boss strikes from: not stood beside for the cast while a curse multiplies what its blows take
+    /// (<see cref="DefaultSurvivalPolicy.DangerousCurses"/>).
+    /// </summary>
+    // (Four casts 3 to 4 steps from a Council member of Hell under Amplify Damage: 96 % to 60 % in two seconds, and out of the game soon after;
+    // run4218 04:32:13-04:32:22, 27 December 2026.)
+    internal const int Strikes = 6;
 
     private readonly LifeShare _share;
     private readonly ShareOfLifeCast _cast;
@@ -57,7 +65,8 @@ public sealed class ShareOfABossFirst : IFightTactic
         var player = context.Player;
         if (!NearlyDead.Steady(player, Vitals, _time.GetUtcNow().UtcDateTime)
             || !_monsters.Enemies(player.Position, OutOfThePack.Reach).Any(m => IsBoss(m) && _share.ReachFor(player, m) is { } reach && m.Position.DistanceTo(player.Position) <= reach)
-            || _monsters.Enemies(player.Position, OutOfThePack.Close).Count(m => !IsBoss(m)) >= Pack)
+            || _monsters.Enemies(player.Position, OutOfThePack.Close).Count(m => !IsBoss(m)) >= Pack
+            || player.States.Any(DefaultSurvivalPolicy.DangerousCurses.Contains) && _monsters.Enemies(player.Position, Strikes).Any(IsBoss))
             return TacticResult.Pass;
         return await _cast.TryAsync(context, cancellationToken).ConfigureAwait(false);
     }
