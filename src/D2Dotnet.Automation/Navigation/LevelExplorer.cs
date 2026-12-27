@@ -107,7 +107,10 @@ public sealed class LevelExplorer : ILevelExplorer
         if (_passed is { Count: < 20000 })
             _passed.Add(at);
         if (Hunt is { On: true } hunt && Exploring)
+        {
             hunt.Seen(Enemies(at, 35));
+            hunt.SeenLeaders(Enemies(at, 70));
+        }
     }
 
     /// <summary>True while a whole level is explored, nothing looked for in it: to clear it of its monsters.</summary>

@@ -45,6 +45,8 @@ public sealed class GoldHunt
     private readonly Dictionary<HuntWork, TimeSpan> _spent = [];
     private readonly HashSet<UnitId> _seen = [];
     private readonly HashSet<UnitId> _killed = [];
+    private readonly Dictionary<UnitId, MonsterId> _leaders = []; // the champions and uniques seen, by what they are
+    private readonly List<MonsterId> _leftBefore = []; // those left in the games before this one in the round
     private DateTimeOffset _since;
     private TimeSpan _before;
     private DateTimeOffset _roundAt;
@@ -85,6 +87,8 @@ public sealed class GoldHunt
     public void ForgetGame()
     {
         _passedBefore = Passed;
+        _leftBefore.AddRange(LeftNow());
+        _leaders.Clear();
         _seen.Clear();
         _killed.Clear();
         _emptied.Clear();
@@ -113,6 +117,8 @@ public sealed class GoldHunt
         _passedBefore = 0;
         _works.Clear();
         _spent.Clear();
+        _leaders.Clear();
+        _leftBefore.Clear();
         _seen.Clear();
         _killed.Clear();
         _since = _roundAt = _time.GetUtcNow();
@@ -168,6 +174,19 @@ public sealed class GoldHunt
             _seen.UnionWith(monsters.Where(m => m.Type is MonsterType.Normal or MonsterType.Minion).Select(m => m.Id));
     }
 
+    /// <summary>The champions and uniques in sight, however far off: those not killed by the round's end are told in its <see cref="Summary"/>.</summary>
+    // (A round of 32 rooms in the Jail took none, and nothing told whether it had none or they were left, as those immune to the character's skills are;
+    // run4203 01:25:42-01:28:10, 27 December 2026.)
+    internal void SeenLeaders(IEnumerable<Monster> monsters)
+    {
+        if (!On)
+            return;
+        foreach (var leader in monsters.Where(Combat.Engagement.IsPrize))
+            _leaders[leader.Id] = leader.Class;
+    }
+
+    private IEnumerable<MonsterId> LeftNow() => _leaders.Where(l => !_killed.Contains(l.Key)).Select(l => l.Value);
+
     /// <summary>
     /// Why magic items are left lying now, in a player's words; null while they are still taken: outside a hunt, and in its
     /// first part (<see cref="GoldHuntOptions.MagicFor"/>) while the bag has room for it.
@@ -189,8 +208,9 @@ public sealed class GoldHunt
     {
         var minutes = _spent.Values.Aggregate(TimeSpan.Zero, (a, b) => a + b).TotalMinutes;
         string Spent(HuntWork work) => $"{_spent.GetValueOrDefault(work).TotalSeconds:F0} s";
+        var left = _leftBefore.Concat(LeftNow()).GroupBy(m => m).Select(g => $"{g.Count()} {g.Key}").ToList();
         return $"{earned:N0} gold in {minutes:F1} minutes, {(minutes > 0 ? earned / minutes : 0):N0} a minute: {Champions} champions, {Uniques} uniques and {Chests} chests taken, "
-               + $"{Others} others killed and {Passed} passed by; {Spent(HuntWork.Fighting)} fighting, {Spent(HuntWork.PickingUp)} picking up, {Spent(HuntWork.Chests)} at chests, "
+               + $"{Others} others killed and {Passed} passed by{(left.Count > 0 ? $", champions and uniques seen and left: {string.Join(", ", left)}" : "")}; {Spent(HuntWork.Fighting)} fighting, {Spent(HuntWork.PickingUp)} picking up, {Spent(HuntWork.Chests)} at chests, "
                + $"{Spent(HuntWork.Town)} in town, {Spent(HuntWork.Walking)} on the way.";
     }
 

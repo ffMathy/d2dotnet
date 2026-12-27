@@ -29,11 +29,13 @@ public class GoldHuntTests
         hunt.Opened();
         hunt.Seen([Of(1, MonsterType.Normal), Of(2, MonsterType.Minion), Of(3, MonsterType.Champion)]);
         hunt.Seen([Of(1, MonsterType.Normal), Of(4, MonsterType.Normal)]);
+        var leader = Of(6, MonsterType.Unique);
+        hunt.SeenLeaders([Of(3, MonsterType.Champion), leader, Of(4, MonsterType.Normal)]);
         hunt.Killed(Of(3, MonsterType.Champion));
         hunt.Killed(Of(2, MonsterType.Minion));
         hunt.Killed(Of(5, MonsterType.SuperUnique));
         hunt.EndRound();
-        Assert.Equal($"{6_000:N0} gold in {1.0:F1} minutes, {6_000:N0} a minute: 1 champions, 1 uniques and 1 chests taken, 1 others killed and 2 passed by; "
+        Assert.Equal($"{6_000:N0} gold in {1.0:F1} minutes, {6_000:N0} a minute: 1 champions, 1 uniques and 1 chests taken, 1 others killed and 2 passed by, champions and uniques seen and left: 1 {leader.Class}; "
                      + "20 s fighting, 0 s picking up, 6 s at chests, 24 s in town, 10 s on the way.", hunt.Summary(6_000));
     }
 
