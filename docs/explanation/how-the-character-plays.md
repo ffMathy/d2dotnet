@@ -153,7 +153,8 @@ when the monsters are no danger to the character.
 - Raisers and summoners first, then those that curse them (the Oblivion Knights), those that heal the others (the Zakarum priests, the Council) and aura enchanted bosses (a Conviction aura takes 80 off each of their resistances), from a little further than the rest when the character can shoot them from here or a hop away, and whatever else the character passes by, but not one their shots on their way already kill; with one behind its pack or a wall, the character hops to where the character can shoot it, but not into the line of three or more that shoot; a boss's guards fought until they stop coming, unless some breed more and their fights leave them no fewer: then the boss themselves; one that blows up shot on its way to them.
   They go first of those there is reason to fight, and are no reason to fight themselves: on the way through a level, one that lays eggs or raises others
   is left behind once nothing where the character lands is a danger.
-  A unique one of these healers, or one of its guard (the High Council), down to 45 % of its life is finished before anything else, as the others heal it again.
+  A unique one of these healers, or one of its guard (the High Council), down to 45 % of its life is finished before anything else, as the others heal it again,
+  and followed when it steps out of reach; of the Council, one the character can hurt is gone up to before one that is immune.
   Otherwise a healer that others outrun, as Travincal's Zealots do their priests, is left behind for now by who shoots and teleports: the character hops well away from it,
   kills what comes after them out of its sight, and goes for it once fewer than two are left.
   Who casts on foot does not go after one that only curses, heals or lends its aura once it is out of range or behind a wall: whoever can
@@ -413,6 +414,7 @@ when the monsters are no danger to the character.
   shots at one about to die (their next cast, with the shots on their way, may kill it), the character steps well beyond the nova's reach (some 16 subtiles, from
   the game's missile table, and 6 more for its walk and their landing), to a spot out of reach of every such monster
   about to die and with no more of the others round it than where the character stood, and shoots from there.
+  One that none of the character's skills hurts is not stepped away from.
   With other monsters standing in the way out, the character fights on from where they are.
 - **What the character wants under a pack waits, and is not forgotten**: an item with dangerous monsters over it is left until they are
   gone, then fetched from as far as 40 steps off (`LootCollector`).
@@ -431,6 +433,8 @@ when the monsters are no danger to the character.
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
   One who fights at arm's length and resists the fire (a stream breathed at them too) and the lightning by half or more stays and strikes with monsters beside them: walking off gives those the blows for nothing.
   With four or more monsters round them, one who teleports hops clear of those in the same cast, to the clearest spot there is.
+  Before such a hop a blast is cast at the landing when those that chase the character will be there as it falls, but not while
+  the character stands in fire or under a meteor: then the hop goes first.
   Beside their own town portal on the way home, the character goes in rather than walk off out of a fire: it lets them in within a second.
 - **Up to a boss, but not into its pack**: with Teleport, one who fights from afar goes from out of range to a spot with a clear shot at the boss,
   as far from the others as there is one, not up to the boss itself; its guards are fought from there too. The same when only monsters that the character's attacks do not hurt

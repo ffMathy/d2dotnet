@@ -74,6 +74,9 @@ public sealed class DeathNovaDodge : IFightTactic
     // without a cast, till the mana was gone; run4045 00:40:21-00:40:45, 25 December 2026.)
     public Func<MainPlayer, Monster, bool?>? NextCastKills { get; init; }
 
+    /// <summary>What <see cref="NextCastKills"/> goes by, for the log (null: not said).</summary>
+    public Func<MainPlayer, Monster, string>? Weighed { get; init; }
+
     /// <summary>The subtiles kept beyond the nova's reach (the monster moves; so does the character while it is cast).</summary>
     // (2 left their 15 away of a 15.7 reach: the monster walks after them and a teleport lands a few subtiles off, and the character
     // stepped six times for one Horror in a second, 17 December 2026.)
@@ -128,7 +131,7 @@ public sealed class DeathNovaDodge : IFightTactic
         // (The target by the fight's name for it; another by its kind.)
         var name = danger.Id == context.Session.Id ? context.Session.Name : danger.Class.ToString();
         await Steps.MarkAsync($"stepping out of reach of the frost nova the dying {name} will cast", cancellationToken).ConfigureAwait(false);
-        CombatLog.Line(_logger, $"{name} {danger.Id.Value} is cold enchanted at {danger.LifePercent}% life, {me.DistanceTo(danger.Position):0} away: out of its death nova's reach ({reach:0.0}) to {spot} first.");
+        CombatLog.Line(_logger, $"{name} {danger.Id.Value} is cold enchanted at {danger.LifePercent}% life, {me.DistanceTo(danger.Position):0} away: out of its death nova's reach ({reach:0.0}) to {spot} first{(Weighed is { } weighed ? $" ({weighed(context.Player, danger)})" : "")}.");
         // (A teleport, or a run straight there that ends where something stands in the way; and then no more of it in this fight: the ones in
         // the way are to be killed. A walk along the paths pushed on among nine monsters of the Frozen River for 32, 6 and 23 s, not a spear
         // cast at full mana and five rejuvenation potions drunk; run3933 17:12:05-17:13:13, 23 December 2026.)

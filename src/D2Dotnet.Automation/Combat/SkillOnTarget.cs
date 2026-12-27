@@ -106,6 +106,14 @@ public sealed class SkillOnTarget
         return hits * DamageOfAHit(player, skill, monster);
     }
 
+    /// <summary>Whether what <paramref name="skill"/> takes is known from the game's tables, before any resistance: with it, nothing taken is an answer and not a gap.</summary>
+    internal bool IsKnown(MainPlayer player, SkillId skill)
+    {
+        var level = SkillLevels.Total(_data, player, skill);
+        return level > 0 && _cells.Value.TryGetValue(skill, out var cells)
+            && (cells.ByWeapon || ShareOf(skill) is not null || _damage.Value.At(skill, level, s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0) > 0);
+    }
+
     /// <summary>What one hit of <paramref name="skill"/> takes off <paramref name="monster"/> on average, in points: one bolt of a Frozen Orb, one shard of a Blizzard.</summary>
     /// <param name="player">Them.</param>
     /// <param name="skill">The skill.</param>

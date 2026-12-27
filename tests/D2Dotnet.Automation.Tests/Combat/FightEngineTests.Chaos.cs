@@ -139,9 +139,9 @@ public sealed partial class FightEngineTests
         f.Roles.Character = Character(1000);
         var (input, motion) = (new Clicks(), new MonsterMotionTracker(f.Clock.Time));
         input.OnCast = () => f.Roles.Character = Character((f.Roles.Character.GetStat(StatId.Mana) ?? 0) - 50);
-        var landings = new BlinkLandings(f.Clock.Time);
+        var (landings, under) = (new BlinkLandings(f.Clock.Time), false);
         var blast = new CrowdBlast(f.Reader, f.Monsters, motion, f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock,
-            new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits), logger: f.Lines) { Landings = landings };
+            new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits), logger: f.Lines) { Landings = landings, InHarmsWay = _ => under };
         // Two coming at them from the side the character hops to, the landing 14 off and they beside it.
         var landing = new Point(114, 100);
         for (var step = 0; step < 2; step++)
@@ -153,6 +153,10 @@ public sealed partial class FightEngineTests
                 f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
         }
 
+        // None while a meteor comes down on them: out first.
+        under = true;
+        Assert.False(await blast.BeforeHopAsync(f.Roles.Character, landing));
+        under = false;
         // None for those it does nothing to.
         var there = f.World.Monsters.ToList();
         f.World.Monsters.Clear();

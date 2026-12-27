@@ -184,6 +184,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             Line = sp.Get<SpotLine>(), Aims = sp.Get<AttackAims>(), Shots = sp.Get<ShotsInFlight>(), Landings = sp.Get<BlinkLandings>(), Grid = sp.Get<IPlayerGrid>(),
             Damage = new(() => new SkillDamage(sp.Get<GameDatabase>())), Profiles = sp.Get<ICharacterProfileProvider>(),
+            InHarmsWay = me => HazardService.InFire(me.Position, sp.Get<HazardService>().GroundFire()),
         });
         services.TryAddRole<IPackOpener, SorceressMeteorTactics>();
 
@@ -292,7 +293,8 @@ public static partial class AutomationServiceCollectionExtensions
             new LightningDodge(hazards) { Profiles = profiles },
             new ForCombatKinds(new DeathNovaDodge(monsters, sp.Get<GameDatabase>().Missiles.Values, movement, reporter, sp.Log<DeathNovaDodge>())
             {
-                Steps = sp.Get<StepScope>(), NextCastKills = (me, m) => sp.Get<NearlyDead>().ByTheNextCast(me, m, sp.Get<ShotsInFlight>().Expected(me, m)) }, profiles, ForCombatKinds.RangedKinds),
+                Steps = sp.Get<StepScope>(), NextCastKills = (me, m) => sp.Get<NearlyDead>().ByTheNextCast(me, m, sp.Get<ShotsInFlight>().Expected(me, m)),
+                Weighed = (me, m) => sp.Get<NearlyDead>().Weighed(me, m, sp.Get<ShotsInFlight>().Expected(me, m)) }, profiles, ForCombatKinds.RangedKinds),
             new FireStep(hazards),
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Steps = sp.Get<StepScope>() },
@@ -326,7 +328,7 @@ public static partial class AutomationServiceCollectionExtensions
             new ForCombatKinds(new HealClear(monsters, () => sp.Get<PotionDrinker>().LastHopAway, reporter, clock) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new ToTheRaiser(monsters, raisers, attack, movement, reporter, sp.Log<ToTheRaiser>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
             new DoorOnLine(sp.Get<GameReader>(), sp.Get<DoorService>()) { Steps = sp.Get<StepScope>() },
-            new LetThemRun(sp.Get<Runaways>(), sp.Get<MonsterMotionTracker>(), profiles) { Boss = c => sp.Get<GameDatabase>().Monsters.Find(c)?.IsBoss == true },
+            new LetThemRun(sp.Get<Runaways>(), sp.Get<MonsterMotionTracker>(), profiles) { Boss = c => sp.Get<GameDatabase>().Monsters.Find(c)?.IsBoss == true, Finished = monsters.WoundedHealer },
             // (Out of the lines of a pack that shoots, for every class: ten Burning Dead Archers drove an Amazon out of the
             // Sewers four times, run3736-3737, 20 December 2026.)
             new TakeCover(monsters, sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), acts, movement, clock, reporter, sp.Log<TakeCover>()) { Blinks = (me, to) => movement.Can(MobilityKind.Blink, new MoveContext(me)) && sp.Get<TeleportPlanner>().Reaches(me.Position, to) && !HazardService.InFire(to, hazards.GroundFire()), TrapsWork = traps.On, Profiles = profiles, Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() },

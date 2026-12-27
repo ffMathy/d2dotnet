@@ -128,6 +128,12 @@ public sealed class CrowdBlast : IAttackTactics
     // What a hop takes after the cast.
     private const double HopTakes = 0.3;
 
+    /// <summary>
+    /// Whether the character stands where something burns or comes down (null: never): the hop is the way out of it then, and nothing is cast first.
+    /// </summary>
+    // (Under a Night Lord's meteor at Travincal, 0 off its middle, a Blizzard was cast before the hop out: 61 to 43 % as it landed; run4232 07:48:06, 27 December 2026.)
+    public Func<MainPlayer, bool>? InHarmsWay { get; init; }
+
     /// <summary>Where the game casts a blast at all (null: anywhere).</summary>
     public SpotLine? Line { get; init; }
 
@@ -327,7 +333,7 @@ public sealed class CrowdBlast : IAttackTactics
     public async Task<bool> BeforeHopAsync(MainPlayer player, Point landing, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
-        if (player.Area.IsTown() || Landings is null)
+        if (player.Area.IsTown() || Landings is null || InHarmsWay?.Invoke(player) == true)
             return false;
         // (Nor for those it does nothing to: ten Blizzards, 42 mana each, on Hell Witches immune to cold; run4071 07:49:01-07:49:36, 25 December 2026.)
         var about = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary)

@@ -76,14 +76,29 @@ public sealed class NearlyDead
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
         var played = _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0)
-            .Select(s => (Skill: s, Takes: _damage.DamageTo(player, s, target))).Where(s => s.Takes > 0).ToList();
+            .Select(s => (Skill: s, Takes: _damage.DamageTo(player, s, target))).Where(s => s.Takes > 0 || _damage.IsKnown(player, s.Skill)).ToList();
         if (played.Count == 0 || _damage.LifeLeft(player, target) is not (> 0 and var left))
             return null;
+        // (One that nothing of theirs hurts is not killed by a cast: Toorc Icefist, fire and cold immune and at the 47 % where Static Field ends in Hell, was hopped
+        // away from some thirty times in a minute and a half; run4232 07:48:30-07:50:00, 27 December 2026.)
         // (Not a skill that cools down: what falls from the sky or bursts on the way strikes well after its cast, and counts among what is coming by then, with
         // the time to step out. Six hops in eight seconds from one of Hell's High Council at 43 %, not a cast between, for the whole Blizzard the next cast
         // could have been; run4228 06:27:22-06:27:30, 27 December 2026.)
         var next = played.Where(s => _damage.CooldownOf(s.Skill) == TimeSpan.Zero).Select(s => s.Takes).DefaultIfEmpty(0).Max();
         return left <= AtTheMost * (coming + next);
+    }
+
+    /// <summary>What <see cref="ByTheNextCast"/> goes by, for the log: the life left, what is coming and what the best cast takes.</summary>
+    /// <param name="player">Them, as just read.</param>
+    /// <param name="target">The monster.</param>
+    /// <param name="coming">What is on its way to it, in points.</param>
+    public string Weighed(MainPlayer player, Monster target, double coming)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(target);
+        var best = _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0)
+            .Where(s => _damage.CooldownOf(s) == TimeSpan.Zero).Select(s => (Skill: s, Takes: _damage.DamageTo(player, s, target))).DefaultIfEmpty().MaxBy(s => s.Takes);
+        return $"{_damage.LifeLeft(player, target):0} life left, {coming:0} coming, {best.Takes:0} by the next {best.Skill}";
     }
 
     // What a cast and the shots on their way take at the most, by their middle: a Fire Ball strays a fifth either way, and the life read is a percent.

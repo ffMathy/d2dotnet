@@ -1089,3 +1089,12 @@ D2Dotnet.Automation.Town.RestockService.GoldFirst.get -> System.Func<bool>?
 D2Dotnet.Automation.Town.RestockService.GoldFirst.init -> void
 D2Dotnet.Automation.Survival.SurvivalOptions.FarmHomeBetweenFights.get -> D2Dotnet.Automation.Survival.LifeByDifficulty!
 D2Dotnet.Automation.Survival.SurvivalOptions.FarmHomeBetweenFights.init -> void
+D2Dotnet.Automation.Combat.DeathNovaDodge.Weighed.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, string!>?
+D2Dotnet.Automation.Combat.DeathNovaDodge.Weighed.init -> void
+D2Dotnet.Automation.Combat.NearlyDead.Weighed(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target, double coming) -> string!
+D2Dotnet.Automation.Combat.LetThemRun.Finished.get -> System.Func<D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.LetThemRun.Finished.init -> void
+D2Dotnet.Automation.World.MonsterQueries.WoundedHealer(D2Dotnet.Game.Monster! monster) -> bool
+const D2Dotnet.Automation.World.MonsterQueries.FinishFrom = 45 -> int
+D2Dotnet.Automation.Combat.CrowdBlast.InHarmsWay.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Combat.CrowdBlast.InHarmsWay.init -> void

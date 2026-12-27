@@ -118,6 +118,17 @@ public sealed class CouncilTactic : IBossTactic
             (them.NeededAgainstImmunes, them.BossNeedsThem) = (true, true);
     }
 
+    // The member gone up to next: one the character can hurt before one they cannot, one badly wounded before the others heal it, and the nearest of those.
+    // (The nearest alone: four of them brought to 16 to 44 % and each healed to 65 to 91 % while others were gone up to; run4232 07:46:27-07:47:09, 27 December 2026.)
+    private Monster? Next()
+    {
+        var (me, monsters) = (_services.Player(), _services.Acts.Monsters);
+        return _services.ReadMonsters().Where(IsCouncil).OrderBy(m => monsters.IsImmune(me, m)).ThenByDescending(ToFinish)
+            .ThenBy(m => me.Position.DistanceTo(m.Position)).FirstOrDefault();
+    }
+
+    private static bool ToFinish(Monster member) => member.LifePercent is > 0 and <= MonsterQueries.FinishFrom;
+
     // How long the character lets those near come before going up to one: they run to whoever they see, 35 steps in some two seconds.
     private static readonly TimeSpan ComeWithin = TimeSpan.FromSeconds(2);
 
@@ -132,6 +143,9 @@ public sealed class CouncilTactic : IBossTactic
         bool Within(int steps, bool inLine) => _services.Player().Position is var here && _services.ReadMonsters().Any(m => IsCouncil(m) && m.Position.DistanceTo(here) <= steps
             && (!inLine || _services.Grid.GridHere().IsLineClear(here, m.Position, RangedPositioning.MissileHalfWidth)));
         if (!Within(Near, inLine: false) || Within(RangedPositioning.CastRange, inLine: true))
+            return false;
+        // (One at 16 % waited for 2 s was healed by the others meanwhile; run4232 07:46:28, 27 December 2026.)
+        if (Next() is { } next && ToFinish(next) && !_services.Acts.Monsters.IsImmune(_services.Player(), next))
             return false;
         await _services.Clock.UntilAsync(() => until() || Within(RangedPositioning.CastRange, inLine: true) || _services.Player().LifePercent < life, ComeWithin,
             "CouncilTactic.Come", cancellationToken).ConfigureAwait(false);
@@ -241,10 +255,10 @@ public sealed class CouncilTactic : IBossTactic
                 await bot.PickUpAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             AskForMercenary(orb);
             await HealedAsync(cancellationToken).ConfigureAwait(false);
-            // The council members wander off the temple: the nearest one still standing next, the plain members too (the
+            // The council members wander off the temple: the next one still standing (Next), the plain members too (the
             // quest wants every one of them dead: with only the three named ones sought, the character left the rest standing and went
             // between Travincal and Cain nineteen times in one game, Hell, 18 December 2026).
-            if (bot.ReadMonsters().Where(IsCouncil).MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is not { } member)
+            if (Next() is not { } member)
             {
                 // None in sight: what they dropped picked up first (the flail may be it), and when that is not the end, the
                 // rest are looked for round Travincal, passing by what is not the council.

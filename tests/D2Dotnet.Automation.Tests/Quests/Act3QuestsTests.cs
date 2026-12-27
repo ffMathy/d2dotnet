@@ -136,6 +136,26 @@ public sealed class Act3QuestsTests
             .Select(c => int.Parse(c["WalkTo (1400, 1400) within ".Length..], System.Globalization.CultureInfo.InvariantCulture)));
     }
 
+    // (The nearest alone, and four at 16 to 44 % were healed while others were gone up to: run4232 07:46:27, 27 December 2026.)
+    [GoldenFact]
+    public async Task The_next_member_gone_up_to_is_one_the_character_can_hurt_and_the_wounded_one_of_those()
+    {
+        var (bot, services, _) = World(AreaId.Travincal);
+        (bot.Database, bot.On, bot.FireHurtsUpTo, bot.Profile) = (GoldenGame.Install!.Data, Difficulty.Hell, 99, Profiles.FireSorceress);
+        CouncilWorld(bot);
+        bot.StandAt(new Point(1300, 1300));
+        Monster At(MonsterId kind, int x, uint id, int life) => Unit(kind, new Point(x, 1300), MonsterType.Minion, id) with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * life / 100)]) };
+        var rounds = 0;
+        bot.OnFight = _ => { if (rounds++ == 0) bot.Put("Monsters", new List<Monster> { At(MonsterId.CouncilMember, 1322, 21, 30), At(MonsterId.CouncilMember2, 1325, 22, 90), At(MonsterId.CouncilMember2, 1331, 23, 20) }); };
+
+        await new CouncilTactic(services).FightUntilAsync(() => rounds > 1);
+
+        Assert.Contains(bot.Calls, c => c.StartsWith("WalkTo (1331, 1300)", StringComparison.Ordinal));
+        // (And gone up to at once: the others heal it while it is waited for.)
+        Assert.DoesNotContain(bot.Clock.Waits, w => w.Contains("CouncilTactic.Come", StringComparison.Ordinal));
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("WalkTo (1322, 1300)", StringComparison.Ordinal) || c.StartsWith("WalkTo (1325, 1300)", StringComparison.Ordinal));
+    }
+
     // (Ismail Vilehand, immune to fire in Hell, for one whose skills are all fire. Any monster left for the mercenary was enough before, and the character farmed gold with the whole council to fight: run4221
     // 05:24:11, 27 December 2026.)
     [GoldenTheory]

@@ -130,6 +130,19 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await chase.At(boss with { Position = new Point(130, 100) }));
     }
 
+    // (A Council member at 17 % that walked off was healed to 65 %: run4232 07:46:40, 27 December 2026.)
+    [Theory]
+    [InlineData(17, true)]
+    [InlineData(80, false)]
+    public async Task One_to_be_finished_before_the_others_heal_it_is_run_after(int life, bool after)
+    {
+        var chase = Chasing(CharacterClass.Sorceress);
+        chase = chase with { Rule = new LetThemRun(chase.Away, chase.Motion, CharacterProfileProvider.Default) { Finished = m => m.LifePercent <= MonsterQueries.FinishFrom } };
+        var member = Foe(1, new Point(118, 100)) with { Class = MonsterId.CouncilMember2, Type = MonsterType.Minion, Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * life / 100)]) };
+        await chase.At(member);
+        Assert.Equal(after, await chase.At(member with { Position = new Point(125, 100) }) == TacticResult.Pass);
+    }
+
     // (Blood Raven, a plain unique in memory: given up as "ran off" four times, run3894, 23 December 2026.)
     [Fact]
     public async Task A_boss_by_the_games_table_is_run_after_too()

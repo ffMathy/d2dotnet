@@ -9,7 +9,7 @@ LutGholein, all done: Healing Healing Mana Mana
 LutGholein, Andariel next: Healing Healing Mana Antidote
 LutGholein, Radament next: Healing Healing Mana Antidote
 LutGholein, the Summoner next: Healing Healing Mana Mana
-LutGholein, Duriel next: Healing Healing Mana Thawing
+LutGholein, Duriel next: Healing Healing Mana Mana
 KurastDocks, nothing done: Healing Healing Mana Mana
 KurastDocks, all done: Healing Healing Mana Mana
 KurastDocks, Andariel next: Healing Healing Mana Mana

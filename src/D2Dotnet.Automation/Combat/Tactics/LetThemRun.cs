@@ -39,6 +39,11 @@ public sealed class LetThemRun : IFightTactic
     // four times the character went to town and came back for the rest; run3894 07:42:49 to 07:53:12, 23 December 2026.)
     public Func<MonsterId, bool>? Boss { get; init; }
 
+    /// <summary>Which are gone after all the same, however far they ran within the fight (null: none): see <see cref="MonsterQueries.WoundedHealer"/>.</summary>
+    // (A member of Hell's High Council at 17 % walked off to 21 away and was left alone: 65 % a quarter of a minute later, healed by the others; run4232 07:46:40-07:46:55,
+    // 27 December 2026.)
+    public Func<Monster, bool>? Finished { get; init; }
+
     /// <summary>The rule.</summary>
     /// <param name="runaways">Those that ran.</param>
     /// <param name="motion">Which way each goes.</param>
@@ -60,7 +65,7 @@ public sealed class LetThemRun : IFightTactic
     {
         ArgumentNullException.ThrowIfNull(context);
         var (player, monster) = (context.Player, context.Target);
-        if (monster.Type == MonsterType.SuperUnique || DefaultSurvivalPolicy.ActBosses.Contains(monster.Class) || Boss?.Invoke(monster.Class) == true)
+        if (monster.Type == MonsterType.SuperUnique || DefaultSurvivalPolicy.ActBosses.Contains(monster.Class) || Boss?.Invoke(monster.Class) == true || Finished?.Invoke(monster) == true)
             return new(TacticResult.Pass);
         var reach = !_profiles.For(player).Style.FightsFromAfar ? MeleeReach : context.Reach;
         var off = player.Position.DistanceTo(monster.Position);

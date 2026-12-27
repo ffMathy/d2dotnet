@@ -515,6 +515,21 @@ public sealed partial class FightEngineTests
         Assert.True(nearly.ByTheNextCast(f.Roles.Character, cold, blizzard));
     }
 
+    // (Toorc Icefist, fire and cold immune: thirty hops away from a death nobody was about to cause, run4232 07:48:30, 27 December 2026.)
+    [GoldenFact]
+    public async Task One_that_nothing_of_the_character_s_hurts_is_not_hopped_away_from_for_its_death()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var cold = Resisting(1, new Point(105, 100), fire: 120, lifePercent: 40, type: MonsterType.Unique) with { Class = MonsterId.CouncilMember, Mods = [(int)MonsterMod.ColdEnchanted] };
+        f.World.Monsters.Add(cold);
+        f.Movement.Blink = true;
+        f.Roles.Character = With(f, (SkillId.FireBall, 20));
+        var nearly = new NearlyDead(new SkillOnTarget(f.Data, f.Monsters, () => Difficulty.Normal), f.Mana, CharacterProfileProvider.Default, f.Clock);
+        Assert.False(nearly.ByTheNextCast(f.Roles.Character, cold, 0));
+        await new DeathNovaDodge(f.Monsters, f.Data.Missiles.Values, f.Movement, f.Reporter) { NextCastKills = (me, m) => nearly.ByTheNextCast(me, m, 0) }.TryAsync(f.Context(cold));
+        Assert.Empty(f.Movement.Moves);
+    }
+
     // (Ten seconds of running from one Fallen of Baal's first wave: run4092 13:15:28-13:15:49, 25 December 2026.)
     [GoldenTheory]
     [InlineData(20, true)]
