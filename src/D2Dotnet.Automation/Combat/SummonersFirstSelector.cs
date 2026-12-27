@@ -88,7 +88,7 @@ public sealed class SummonersFirstSelector : ITargetSelector
         ArgumentNullException.ThrowIfNull(monster);
         // (One a Meteor of theirs falls on waits for it, the others go first meanwhile: never one that is at them.)
         // (Nor one that blows up: it runs on while the Meteor falls. Durance of Hate 1, 17:20:35: 78% to 32%.)
-        return !(_monsters.ExplodesOnDeath(monster) && monster.Position.DistanceTo(player.Position) <= BlastComing) && Blasts?.SeenTo(monster.Position) == true
+        return !(_monsters.ExplodesOnDeath(monster) && monster.Position.DistanceTo(player.Position) <= BlastComing) && !_monsters.FoughtToItsEnd(monster) && Blasts?.SeenTo(monster.Position) == true
                && monster.Position.DistanceTo(player.Position) > CloseBy || Shots?.Enough(player, monster) == true;
     }
 

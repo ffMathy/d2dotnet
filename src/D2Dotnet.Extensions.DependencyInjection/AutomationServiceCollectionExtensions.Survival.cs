@@ -105,6 +105,7 @@ public static partial class AutomationServiceCollectionExtensions
                     ReachOf = m => sp.Get<IActMap>().KnownAct?.Difficulty is var known && sp.Get<D2Dotnet.Data.GameDatabase>() is var data
                         && sp.Get<D2Dotnet.Data.MonsterStrength>().Of(m.Class, known ?? Difficulty.Normal, data.Levels.Find(sp.Get<HeartbeatPlayer>().Player().Area)?.MonsterLevelIn(known ?? Difficulty.Normal) ?? 0, m.Type) is { } might ? might.Reach : 0,
                     FightsBesideBosses = () => sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(sp.Get<HeartbeatPlayer>().Player().Class).AsPlayed(sp.Get<HeartbeatPlayer>().Player()).Style.Kind is D2Dotnet.Automation.Characters.CombatKind.Melee or D2Dotnet.Automation.Characters.CombatKind.Stationary,
+                    OutOfSight = OutOfSightOf(sp),
                     LandedClear = () => sp.Get<PotionDrinker>().LandedClear(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime),
                     HoldBoss = (player, boss, cancellationToken) => sp.Get<D2Dotnet.Automation.Combat.SummonAtTheBoss>().HoldAsync(player, boss, sp.Get<IPlayerGrid>().GridHere(), sp.Get<D2Dotnet.Data.GameDatabase>().Localization[boss.Class] ?? "the boss", cancellationToken),
                     LeftByWaypoint = area => sp.Get<D2Dotnet.Automation.Navigation.WaypointTraveler>().WaypointTowards(area)?.Left,
@@ -183,5 +184,15 @@ public static partial class AutomationServiceCollectionExtensions
             p => casts.Reaches(character.Position, p) && !HazardService.InFire(p, fire),
             [.. enemies.Where(m => sp.Get<Shooters>().Shoots(m, character.Area)).Select(m => m.Position)],
             p => sp.Get<WalkedGround>().Since(character.Area, p));
+    };
+
+    // Out of the line of several that shoot, by a hop, for one who fights from afar; one who fights at arm's length goes at them.
+    private static Func<MainPlayer, Point?> OutOfSightOf(IServiceProvider sp) => character =>
+    {
+        if (!ForCombatKinds.RangedKinds.Contains(sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(character).Style.Kind) || !sp.Get<IMovement>().Can(MobilityKind.Blink, new MoveContext(character)))
+            return null;
+        var (fire, casts) = (sp.Get<HazardService>().GroundFire(), sp.Get<TeleportPlanner>());
+        return TakeCover.OutOfSight(character, sp.Get<IPlayerGrid>().GridHere(), sp.Get<MonsterQueries>(), m => sp.Get<Shooters>().Shoots(m, character.Area),
+            p => casts.Reaches(character.Position, p) && !HazardService.InFire(p, fire));
     };
 }

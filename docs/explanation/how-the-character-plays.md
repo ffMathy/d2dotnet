@@ -214,7 +214,8 @@ when the monsters are no danger to the character.
 - **What is in range first**: the character never walks towards a monster out of range while another the character can hurt is in range with a
   clear line: that one is fought first. For a character who swings, "in range" is a step or two away, not only the
   weapon's reach, when it is nearer than the one they were walking to. One who raises the dead, lays curses, heals the others or spreads an
-  aura is never left for one that matters less: Radament is not left for the Burning Dead they raise. What only stands there (a barricade, a
+  aura is never left for one that matters less: Radament is not left for the Burning Dead they raise.
+  Nor is one that raises the dead and heals fast (Baal's mummies) left for the others while a Meteor or a Blizzard falls on it, as most are. What only stands there (a barricade, a
   siege's door) is fought after everything that can hurt them, and before it, after all the others, what the character hardly hurts: an ordinary
   monster that would take over half a minute or more than all their mana (Hell's Huntresses, immune to cold, for a Sorceress of Blizzard). Such ones
   are not cleared away before a boss either.
@@ -353,6 +354,8 @@ when the monsters are no danger to the character.
   which holds what runs at them (a wolf until the character has the Grizzly); each is cast again once it dies, when nothing is near, on floor beside the character.
 - **The golem first at a portal beside a boss**: a character with a summon that shields (the Necromancer's Clay Golem, the Druid's Grizzly) casts it beside the
   boss before anything else on coming out of a portal there, and before opening one, so the boss strikes at it meanwhile.
+- **Out of their sight before the next portal**: back through a portal in a boss's level among several that shoot, a character who fights from afar and can teleport hops
+  out of their lines first and opens the next portal there, so the way back after the next trip home does not come out among them again.
 - **A town portal away from them**: with a pack or a boss round them, or anything at all within 13 for one who can hop, the character hops clear of them before the character opens a town
   portal, the one the character leaves standing as a way out before a boss fight too, so the character is not struck while it opens, and their way back through it does not come out among them again (they stand
   where the character left them while the character is in town). On the way out, a monster whose attacks reach past that distance anyway
@@ -493,7 +496,7 @@ when the monsters are no danger to the character.
   chests only. A kind that drove the character out of two such hunts within the hour is not gone after in the next ones, until one of its leaders falls. Where every spot of the difficulty is too hard, the rounds are played in the
   difficulty below, one after another until the gold is there, and then it is back to the quests: from Hell at once, from Nightmare, as Normal pays little, only once the
   lowest spot threw the character out twice without paying.
-- **Nothing that begins a new game while Diablo's seals stand open, or while a town portal stands by a boss not yet dead or leads back to a quest
+- **Nothing that begins a new game while Diablo's seals stand open or some of Baal's waves are beaten, or while a town portal stands by a boss not yet dead or leads back to a quest
   broken off for town**: the Countess runs and the trips to an easier difficulty's shops (for a plain base, which only shops with goods below item level 25 have) wait
   until Diablo is dead, and gold is farmed in levels not yet emptied in that game while there are any, harder ones too then, up to the character's own level.
   With too little gold for the next potions and less than half a belt of them it is farmed in that same game too, for the potions alone, rather than going back to a

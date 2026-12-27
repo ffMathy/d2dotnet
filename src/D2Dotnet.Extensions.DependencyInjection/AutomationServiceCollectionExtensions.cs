@@ -179,6 +179,9 @@ public static partial class AutomationServiceCollectionExtensions
         {
             MephistoDead = () => sp.Get<TargetBlacklist>().WasKilled(AreaId.DuranceOfHateLevel3, MonsterId.Mephisto),
             HurtBossLeft = () => sp.Get<D2Dotnet.Automation.Quests.OwedLoot>().HurtBossWaits(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime),
+            // (Not without a potion to go back with, nor the gold for a column of healing potions: then gold comes first.)
+            WavesUnderWay = () => sp.Get<D2Dotnet.Automation.Quests.QuestServices>().BaalWaves.BegunAt is not null
+                && sp.Get<GameReader>().ReadInventory() is var held && (held.Belt.Items.Count >= held.Belt.Rows * 2 || held.Gold + held.StashGold.Sum() >= 2_000),
             PandemoniumFortressReached = () => sp.Get<IWaypointRegistry>().HasBeenInAct(ActId.Act4, sp.Get<IActMap>().Act.Act),
         });
 

@@ -127,6 +127,10 @@ public sealed partial class FightEngineTests
         Assert.Equal(walker, selector.Next(f.Roles.Character, Open(), [one, two, walker]));
         Assert.Equal(TacticResult.End("left for the others: a blast is on its way down on it"),
             await new SummonerPriority(f.Monsters, f.Blacklist) { Blasts = cooldowns }.TryAsync(f.Context(one)));
+        // Not one that raises them and heals fast, though a blast falls on it: Baal's mummies (run4286 00:14:28, 28 December 2026).
+        var mummy = Foe(6, one.Position, MonsterId.BaalSubjectMummy);
+        Assert.Equal(mummy, selector.Next(f.Roles.Character, Open(), [mummy, walker]));
+        Assert.Equal(TacticResult.Pass, await new SummonerPriority(f.Monsters, f.Blacklist) { Blasts = cooldowns }.TryAsync(f.Context(mummy)));
         // And one out of range is not left for one it falls on, back and forth between the two: walked to instead.
         // (A World Killer and a Strangler, run3870 19:48:42, 22 December 2026.)
         f.World.Monsters.Remove(walker);

@@ -212,6 +212,26 @@ public sealed class TakeCover : IFightTactic
         return TacticResult.Handled;
     }
 
+    /// <summary>
+    /// Where a hop takes <paramref name="player"/> out of the line of those that shoot at them; null when fewer than two do, or no landing is out of their sight.
+    /// </summary>
+    /// <param name="player">Them.</param>
+    /// <param name="grid">The walls.</param>
+    /// <param name="monsters">The enemies about them.</param>
+    /// <param name="shoots">Which of them shoot.</param>
+    /// <param name="blinks">Whether the hop reaches a spot, clear of fire.</param>
+    public static Point? OutOfSight(MainPlayer player, MapGrid grid, MonsterQueries monsters, Func<Monster, bool> shoots, Func<Point, bool> blinks)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(shoots);
+        ArgumentNullException.ThrowIfNull(blinks);
+        var shooters = monsters.Enemies(player.Position, MonsterStrength.ShotReach).Where(shoots).ToList();
+        return shooters.Count(m => grid.IsLineClear(m.Position, player.Position)) >= 2
+            ? Landing(grid, player.Position, shooters, monsters.Enemies(player.Position, Hop + Off).ToList(), blinks)?.At : null;
+    }
+
     private bool Losing(DateTime now, int life) =>
         life < Low || Vitals is { } vitals && vitals.HighestWithin(now, Over, life) - life >= Fallen;
 

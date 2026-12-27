@@ -164,6 +164,15 @@ public sealed class MonsterQueries
     /// <summary>Whether <paramref name="monster"/> heals faster than most: at 1.8 % of its whole life a second or more (the vampires' 1.8 and 3 %, most others' 1.2 %).</summary>
     internal bool HealsFast(Monster monster) => _data.Monsters.Find(monster.Class)?.HealsPerSecond >= 0.018;
 
+    /// <summary>
+    /// Whether <paramref name="monster"/> raises or makes others and heals fast: fought to its end, as what it is left with it heals back while the others are shot,
+    /// and those come to life again by it.
+    /// </summary>
+    // (Baal's second wave in Hell: his mummies left for a cold mage 0.5 to 3.6 s after each Blizzard was cast at one, 80 to 96 % of their life left, back to 100 % at
+    // the next look; the two fought on for 17 and 21 s died, and of some twenty-five fights with the mages in between none ended with one dead for good; run4286
+    // 00:14:28-00:19:43, 28 December 2026.)
+    internal bool FoughtToItsEnd(Monster monster) => (MakerRank(monster) > 0 || IsSummoner(monster)) && HealsFast(monster);
+
     // A character's own run, in subtiles a second: 11 steps back in some 0.9 s unhindered (run3853). The tables' 9 is the same for every class.
     private const double RunPace = 12;
 

@@ -205,6 +205,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // as the character comes back by it, diablowiki's Portals; a second was spent looking for it among 9 monsters, and in each of
         // the four times on record none stood there.)
         await ClearOfPortalArrivalAsync(cancellationToken).ConfigureAwait(false);
+        await OutOfTheirSightAsync(cancellationToken).ConfigureAwait(false);
         await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
@@ -669,6 +670,21 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _bringNotBefore = Now().AddSeconds(10);
     }
 
+    // Back among several that shoot, whom a level with nobody in it keeps where the character left them: out of their lines before the next way out is
+    // opened, which the character then also comes back by. (Out beside three of Baal's cold mages, half a second spent opening it there, and at each of the next three
+    // returns out among them again: 100 % to 48 % of their life in 7 s, 70 % in 1 s, 46 % in 7 s, home each time; run4286 00:20:37-00:21:29, 28 December 2026.)
+    private async Task OutOfTheirSightAsync(CancellationToken cancellationToken)
+    {
+        var player = Player();
+        if (!_retreat.Options.HitAndRunAreas.Contains(player.Area) || _roles.OutOfSight?.Invoke(player) is not { } to)
+            return;
+        await Steps.MarkAsync("out of the sight of those that shoot, before opening the way out", cancellationToken).ConfigureAwait(false);
+        if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
+            return;
+        _roles.LandedClear?.Invoke();
+        Log(_logger, $"Out of the portal among several that shoot: hopped to {to}, {player.Position.DistanceTo(to):F0} off, out of their sight.");
+    }
+
     // Back in a hit-and-run level, where the portal the character came by closed behind them: another at once, whatever is near. (2026-12-14,
     // 09:10:40: back 320 steps into the Chaos Sanctuary, never again with nothing near to open one; at 50% out of the game.)
     private async Task AnotherWayOutAsync(CancellationToken cancellationToken)
@@ -737,6 +753,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return false;
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await ClearOfPortalArrivalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await OutOfTheirSightAsync(cancellationToken).ConfigureAwait(false);
         await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
         return Player().Area == area;
     }

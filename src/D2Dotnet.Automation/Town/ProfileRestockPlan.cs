@@ -298,8 +298,18 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     /// <summary>Their poison resistance, less the difficulty's penalty, under which a poisoning boss ahead gets a column of antidotes.</summary>
     public const int AntidoteColumnBelow = 50;
 
-    private int Resistance(StatId of) =>
-        (_player.Player().GetStat(of) ?? 0) - GearValue.ResistPenalty(_act.KnownAct?.Difficulty ?? Difficulty.Normal);
+    // (Without what an antidote or a thawing potion gives for the while it works: home from Baal's cold mages with one drunk, the character's cold resistance
+    // read 37 % and not -13, the thawing potions counted as not wanted, and the rest of their column was drunk empty in town; run4286 00:17:18 and 00:20:54,
+    // 28 December 2026.)
+    private int Resistance(StatId of)
+    {
+        var player = _player.Player();
+        var drunk = of == StatId.ColdResist && player.HasState(StateId.Thawing) || of == StatId.PoisonResist && player.HasState(StateId.Antidote) ? FromAPotion : 0;
+        return (player.GetStat(of) ?? 0) - drunk - GearValue.ResistPenalty(_act.KnownAct?.Difficulty ?? Difficulty.Normal);
+    }
+
+    // What an antidote gives of poison resistance and a thawing potion of cold resistance while it works (misc.txt's calc1 of yps and wms).
+    private const int FromAPotion = 50;
 
     /// <summary>
     /// Thawing potions carried: 4 while Duriel is next (Act 2), or Mephisto (Act 3) or Anya in the Frozen River (Act 5) and their cold resistance,

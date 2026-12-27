@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Goals;
 
 /// <summary>
 /// Whether leaving the game would lose something done in it, so that what begins a new one (a trip to an easier difficulty's shops, a round of
-/// the Countess) waits: a boss left hurt with a town portal standing beside it, a quest
+/// the Countess) waits: Baal's waves begun, a boss left hurt with a town portal standing beside it, a quest
 /// broken off for town with the portal back to it open, the way to Diablo begun, or Mephisto dead and the Hell Gate not yet taken.
 /// </summary>
 // (Off to Normal's shops for a Broad Sword with Andariel at 56 % and the portal to it open, which the next game's has whole again: run4076 09:11:11,
@@ -15,8 +15,13 @@ namespace D2Dotnet.Automation.Goals;
 // ten minutes later over the same ground again; run4114 20:58:22; and out of the Flayer Jungle to a shop trip, run4023 20:15:58.)
 public sealed class GameWorthKeeping(PortalTracker portal, RetreatOptions retreat, ChaosSanctuaryProgress chaos)
 {
-    /// <summary>True while a town portal of the character's stands where a boss is fought by coming back to it (<see cref="RetreatOptions.HitAndRunAreas"/>), or while <see cref="HurtBossLeft"/>.</summary>
-    public bool BossWaits => portal.Area is { } there && retreat.HitAndRunAreas.Contains(there) || HurtBossLeft?.Invoke() == true;
+    /// <summary>True while a town portal of the character's stands where a boss is fought by coming back to it (<see cref="RetreatOptions.HitAndRunAreas"/>), or while <see cref="HurtBossLeft"/> or <see cref="WavesUnderWay"/>.</summary>
+    public bool BossWaits => portal.Area is { } there && retreat.HitAndRunAreas.Contains(there) || HurtBossLeft?.Invoke() == true || WavesUnderWay?.Invoke() == true;
+
+    /// <summary>Whether some of Baal's waves were beaten in this game and Baal is still to be, with potions or the gold for them at hand (null: not known, taken for no).</summary>
+    // (Four of the second wave's five that raise the dead killed, the portal given up for the way over the ground as five stood round it, and off to the tombs of
+    // Nightmare for gold with 8,175 left and a full belt: every wave whole again; run4286 00:21:39-00:21:43, 28 December 2026.)
+    public Func<bool>? WavesUnderWay { get; init; }
 
     /// <summary>Whether a quest's boss, wherever they are fought, was left in this game with half of their life or less (null: not known, taken for no).</summary>
     public Func<bool>? HurtBossLeft { get; init; }
@@ -28,7 +33,7 @@ public sealed class GameWorthKeeping(PortalTracker portal, RetreatOptions retrea
     /// <param name="onlyMercenaryHurts">Whether something is left that only the mercenary hurts, and they are dead.</param>
     // (Duriel left at 14 % with the portal beside them, and the character off to the Jail for the mercenary's price: a pack immune to cold in the field had
     // been left for the mercenary; run4205 01:53:35-01:54:08, 27 December 2026.)
-    public bool BossBeforeGold(bool onlyMercenaryHurts) => HurtBossLeft?.Invoke() == true || ((BossWaits || QuestWaits) && !onlyMercenaryHurts);
+    public bool BossBeforeGold(bool onlyMercenaryHurts) => HurtBossLeft?.Invoke() == true || WavesUnderWay?.Invoke() == true || ((BossWaits || QuestWaits) && !onlyMercenaryHurts);
 
     /// <summary>True while the portal stands that leads back to a quest broken off for town.</summary>
     public bool QuestWaits => portal.QuestWaits;

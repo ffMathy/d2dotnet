@@ -87,7 +87,7 @@ public sealed class SummonerPriority : IFightTactic
         // (Nor a fight aside from a boss's: the boss is what the fight was asked for, and it goes back to that one.)
         if (!context.Session.AsideFromABoss && !(blows && monster.Position.DistanceTo(player.Position) <= SummonersFirstSelector.BlastComing) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange + MonsterQueries.SummonerReach).ToList() is var nearSummoners
-            && nearSummoners.Where(m => _monsters.KillFirstRank(m) > rank && !(_passedBy.TryGetValue(m.Id, out var until) && until > Time.GetUtcNow()) && Blasts?.SeenTo(m.Position) != true && Selector?.Waits(player, m) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
+            && nearSummoners.Where(m => _monsters.KillFirstRank(m) > rank && !(_passedBy.TryGetValue(m.Id, out var until) && until > Time.GetUtcNow()) && (Blasts?.SeenTo(m.Position) != true || _monsters.FoughtToItsEnd(m)) && Selector?.Waits(player, m) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
                                       && !_blacklist.Hopeless(player, m)
                                       && (Reach?.Reaches(player, m, context.Grid)
                                           ?? (context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)
@@ -110,7 +110,8 @@ public sealed class SummonerPriority : IFightTactic
         // One a blast of theirs falls on is left for the others until it is down, when one of them has none on its way and can be shot.
         // (Not a boss, as above: their fight ended so five times in a row in 0.0 s each, and Lord De Seis was left at 100 % for the
         // next seal, run2739 06:32:25.)
-        if (!blows && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique) && Blasts?.SeenTo(monster.Position) == true && monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy
+        // (Nor one that raises the others and heals fast: MonsterQueries.FoughtToItsEnd.)
+        if (!blows && !_monsters.FoughtToItsEnd(monster) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique) && Blasts?.SeenTo(monster.Position) == true && monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy
             && AnotherTarget.Find(_monsters, _blacklist, player, monster, context.Grid, ThreatTracker.FightRange, m => !Blasts.SeenTo(m.Position)) is not null)
             return TacticResult.End("left for the others: a blast is on its way down on it");
 

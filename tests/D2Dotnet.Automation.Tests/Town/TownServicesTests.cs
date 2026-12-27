@@ -104,10 +104,12 @@ public sealed class TownServicesTests
     [InlineData(17, 0, AreaId.KurastDocks, QuestId.Act3LamEsensTome)]
     [InlineData(-13, 4, AreaId.Harrogath, QuestId.Act5RiteOfPassage)]
     [InlineData(17, 0, AreaId.Harrogath, QuestId.Act5RiteOfPassage)]
-    public void Travincal_or_Baal_ahead_asks_for_thawings_only_where_cold_does_more_than_it_should(int coldResistance, int thawings, AreaId town, QuestId before)
+    // (One drunk gives 50 for half a minute: the rest of their column was drunk empty in town; run4286 00:20:54, 28 December 2026.)
+    [InlineData(37, 4, AreaId.Harrogath, QuestId.Act5RiteOfPassage, true)]
+    public void Travincal_or_Baal_ahead_asks_for_thawings_only_where_cold_does_more_than_it_should(int coldResistance, int thawings, AreaId town, QuestId before, bool drunk = false)
     {
         var (plan, game, _) = Plan(CharacterClass.Sorceress, town);
-        game.Player = game.Player! with { Stats = new StatList([.. game.Player!.Stats.Where(s => s.Id != StatId.ColdResist), new Stat(StatId.ColdResist, coldResistance)]) };
+        game.Player = game.Player! with { Stats = new StatList([.. game.Player!.Stats.Where(s => s.Id != StatId.ColdResist), new Stat(StatId.ColdResist, coldResistance)]), States = drunk ? [StateId.Thawing] : [] };
         Assert.Equal(0, plan.Thawings());
         game.Quests[before] = QuestStatus.UpdateQuestLogCompleted;
         Assert.Equal(thawings, plan.Thawings());

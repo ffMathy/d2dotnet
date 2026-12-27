@@ -1024,6 +1024,17 @@ public sealed partial class Act4QuestsTests
         Assert.Equal(kept, worth.Now);
     }
 
+    // (Off for gold with the second of Baal's waves half beaten, the portal back given up: run4286 00:21:43, 28 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_game_is_kept_while_Baal_s_waves_are_under_way(bool waves)
+    {
+        var worth = new D2Dotnet.Automation.Goals.GameWorthKeeping(new D2Dotnet.Automation.Town.PortalTracker(),
+            new D2Dotnet.Automation.Survival.RetreatOptions(), new ChaosSanctuaryProgress()) { WavesUnderWay = () => waves };
+        Assert.Equal((waves, waves, waves), (worth.Now, worth.BossWaits, worth.BossBeforeGold(onlyMercenaryHurts: true)));
+    }
+
     // (Off to Normal's shops with Andariel at 56 % and the portal to it open; run4076 09:11:11, 25 December 2026.)
     [Theory]
     [InlineData(AreaId.CatacombsLevel4, true)]
