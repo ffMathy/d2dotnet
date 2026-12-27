@@ -1094,6 +1094,8 @@ D2Dotnet.Automation.Goals.GameWorthKeeping.WavesUnderWay.init -> void
 static D2Dotnet.Automation.Combat.TakeCover.OutOfSight(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Automation.World.MonsterQueries! monsters, System.Func<D2Dotnet.Game.Monster!, bool>! shoots, System.Func<D2Dotnet.Point, bool>! blinks) -> D2Dotnet.Point?
 D2Dotnet.Automation.Town.TownPortalRoles.OutOfSight.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Point?>?
 D2Dotnet.Automation.Town.TownPortalRoles.OutOfSight.init -> void
+D2Dotnet.Automation.Town.RestockService.GoldKept.get -> System.Func<int>?
+D2Dotnet.Automation.Town.RestockService.GoldKept.init -> void
 D2Dotnet.Automation.Combat.ShareOfLifeCast.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
 D2Dotnet.Automation.Combat.ShareOfLifeCast.Monsters.init -> void
 D2Dotnet.Automation.Combat.PlainBossTactic.Restock.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?

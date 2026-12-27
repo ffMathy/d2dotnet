@@ -56,6 +56,14 @@ public sealed class TownServicesTests
         Assert.Equal("Healing Healing Mana Antidote", string.Join(" ", plan.BeltLayout()));
     }
 
+    // (Five full rejuvenations bought and then off for gold: run4288 00:36:50, 28 December 2026.)
+    [Theory]
+    [InlineData(39_000, 17_419, 13_000)]
+    [InlineData(21_000, 17_419, 3_581)]
+    [InlineData(12_568, 17_419, 0)]
+    [InlineData(12_000, 0, 4_000)]
+    public void The_cube_s_potions_leave_the_next_visit_its_gold(int purse, int kept, int spent) => Assert.Equal(spent, RestockService.GoldForTheCube(purse, kept));
+
     [Fact]
     public void Andariel_dead_is_two_antidotes_and_the_class_s_layout()
     {

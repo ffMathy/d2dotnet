@@ -705,7 +705,7 @@ public sealed partial class RestockService
             {
                 // (Priced before anything is moved: by what the seller sold last, else by the strongest kinds.)
                 var before = _plan.RejuvenationsCarried();
-                if (_shops.Purse() / 3 < (_cubePrice ?? CubePriceAtMost))
+                if (GoldForTheCube(_shops.Purse(), GoldKept?.Invoke() ?? 0) < (_cubePrice ?? CubePriceAtMost))
                     return;
                 var missing = Math.Min(_plan.Rejuvenations - before, ProfileRestockPlan.RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Count);
                 var fits = Math.Min(missing, InventoryRoom.FreeCellsOf(Carried()) / CellsARejuvenation);
@@ -729,7 +729,7 @@ public sealed partial class RestockService
                     if (CubeRecipes.RejuvenationHealingPotions * Price(healing) + CubeRecipes.RejuvenationManaPotions * Price(mana) is not { } price)
                         return;
                     _cubePrice = price;
-                    fits = Math.Min(fits, _shops.Purse() / 3 / Math.Max(1, price));
+                    fits = Math.Min(fits, GoldForTheCube(_shops.Purse(), GoldKept?.Invoke() ?? 0) / Math.Max(1, price));
                     if (fits < 1)
                         return;
                     // (All the bag has now are the trip's: what is bought here is the cube's.)
@@ -761,6 +761,17 @@ public sealed partial class RestockService
 
     // What the potions for one rejuvenation cost at the last look, and at most: three of the strongest healing and mana potions sold.
     private int? _cubePrice;
+
+    /// <summary>The gold the next visit needs, under which gold would be farmed first: not spent on potions for the cube (null: nothing is kept back).</summary>
+    // (Five full rejuvenations for 22,500 gold, 12,568 left, under the 17,419 a visit needs, and the character went off to the tombs of Nightmare instead of to Baal;
+    // run4287 00:34:36 to run4288 00:36:50, 28 December 2026.)
+    public Func<int>? GoldKept { get; init; }
+
+    /// <summary>What may go into the cube's potions: a third of the gold at most, and nothing of what is kept for the next visit.</summary>
+    /// <param name="purse">Their gold.</param>
+    /// <param name="kept">What the next visit needs.</param>
+    internal static int GoldForTheCube(int purse, int kept) => Math.Max(0, Math.Min(purse / 3, purse - kept));
+
     private const int CubePriceAtMost = 4500;
 
     private async Task MakeRejuvenationsAsync(CancellationToken cancellationToken)
