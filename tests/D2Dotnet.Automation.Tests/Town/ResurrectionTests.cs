@@ -287,7 +287,8 @@ public sealed class ResurrectionTests : IDisposable
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddSeconds(-20 - ago));
         record.Died("Ayla", Difficulty.Normal, now.AddSeconds(-ago));
         (town.Service.State.MercenaryDead, town.Service.State.DiedIn, town.Service.State.RightMercenaryKind) = (true, ActId.Act2, true);
-        (town.Service.State.NeededForBoss, town.Service.State.NeededAgainstImmunes) = (true, onlyThey);
+        // (A monster in the field that the character cannot hurt is no reason, a boss is.)
+        (town.Service.State.NeededForBoss, town.Service.State.NeededAgainstImmunes, town.Service.State.BossNeedsThem) = (true, true, onlyThey);
         await town.Service.AfterEnteringAsync(null!); // a new game
         await town.HireAsync();
         Assert.Equal(asked, town.Funds.Open is not null);

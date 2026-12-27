@@ -1013,6 +1013,14 @@ public sealed class LevellingFundsFarmingTests
             set => _game.Player = value;
         }
 
+        public int PotionsInBelt
+        {
+            set => _game.Inventory = _game.Inventory with
+            {
+                Belt = new Belt { Items = [.. Enumerable.Range(0, value).Select(i => new Item { Id = new UnitId((uint)(900 + i)), Position = new Point(i % 4, i / 4) })] },
+            };
+        }
+
         // (A hundred of it carried, the rest stashed: both count.)
         public int GoldHeld
         {
@@ -1203,7 +1211,13 @@ public sealed class LevellingFundsFarmingTests
         bot.GoldHeld = 4_000;
         Assert.True(run.IsDone(Context())); // (enough for potions)
         bot.GoldHeld = 900;
+        // (With the belt filled it is back to the boss, and with an empty one for potions alone, not the mercenary's price: run4238 09:06:22, 27 December 2026.)
+        funds.Request(63_240, "the mercenary's resurrection");
+        bot.PotionsInBelt = 2;
+        Assert.True(run.IsDone(Context()));
+        bot.PotionsInBelt = 1;
         Assert.False(run.IsDone(Context()));
+        Assert.Equal("repairs and potions", funds.Goal?.ForWhat);
     }
 
     [Fact]

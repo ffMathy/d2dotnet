@@ -217,9 +217,16 @@ public sealed partial class GoldFarmRun : IFundsActivity
         // character stood before it without mana or healing, 94 % to 31 % of their life in 2 s, two bosses' deaths lost with the game; run4063 05:42:09-05:44:09,
         // 25 December 2026.)
         var upkeep = Upkeep?.Gold() ?? 0;
-        if (!_funds.Farming && BossWaits?.Invoke() == true
-            && !(gold < Math.Max(_options.StartBelow, upkeep * 3 / 4) && KeepsGame?.Invoke() == true && FullSpotLeft()))
-            return true;
+        if (!_funds.Farming && BossWaits?.Invoke() == true)
+        {
+            if (gold >= Math.Max(_options.StartBelow, upkeep * 3 / 4) || KeepsGame?.Invoke() != true || !FullSpotLeft()
+                || _roles.Reader.ReadInventory().Belt is { } belt && belt.Items.Count >= belt.Rows * 2)
+                return true;
+            // (Not with half a belt of them. For the potions alone, whatever else waits for gold. Mephisto left at 70 % with the portal beside them and the belt just filled, 14,150 gold, and
+            // the character off to the Jail for the mercenary's 161,420; run4238 09:06:22, 27 December 2026.)
+            _funds.Withdraw();
+        }
+
         // Broke: what the character pays for then is the repairs and potions.
         // (Under their upkeep the shops sell them no potions: run 3552, 2,752 gold in Hell, farming only under 1,000, and an empty belt.)
         if (!_funds.Farming && _funds.Open is null && gold < Math.Max(_options.StartBelow, upkeep))
