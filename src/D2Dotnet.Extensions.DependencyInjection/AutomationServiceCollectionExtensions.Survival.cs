@@ -171,6 +171,7 @@ public static partial class AutomationServiceCollectionExtensions
         var (fire, casts) = (sp.Get<HazardService>().GroundFire(), sp.Get<TeleportPlanner>());
         return OutOfThePack.SafeLanding(sp.Get<IPlayerGrid>().GridHere(), character.Position, [.. enemies.Select(m => m.Position)],
             p => casts.Reaches(character.Position, p) && !HazardService.InFire(p, fire),
-            [.. enemies.Where(m => sp.Get<Shooters>().Shoots(m, character.Area)).Select(m => m.Position)]);
+            [.. enemies.Where(m => sp.Get<Shooters>().Shoots(m, character.Area)).Select(m => m.Position)],
+            p => sp.Get<WalkedGround>().Since(character.Area, p));
     };
 }

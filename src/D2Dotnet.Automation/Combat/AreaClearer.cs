@@ -387,6 +387,16 @@ public sealed class AreaClearer : INearbyFight
             var enemies = worthIt.Count == 0 ? [] : hurt.Where(m => worthIt.Contains(m.Id) || GoesFirst(m)).ToList();
             Lap($"{enemies.Count} worth it");
             var target = _selector.Next(player, grid, enemies);
+            // (Behind walls and far round, or no way at all: left, and the next of the same look chosen. Each look begun again for the next one, eight to twelve of the
+            // High Council turned down one after another took 1.7 and 1.9 s, no spell cast while they came; run4223 05:46:47-05:46:52, 27 December 2026.)
+            while (target is { } far && !ThreatTracker.InReach(grid, player.Position, far.Position, RangedPositioning.MissileHalfWidth)
+                   && !coming.Contains(far.Id) && !(_monsters.KillFirstRank(far) > 0 && ShotAt(far)))
+            {
+                skipped.Add(far.Id);
+                enemies.RemoveAll(m => m.Id == far.Id);
+                target = enemies.Any(m => worthIt.Contains(m.Id)) ? _selector.Next(player, grid, enemies) : null;
+            }
+
             Lap("the target chosen");
             if (search.ElapsedMilliseconds > SlowSearch)
                 CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Slow: looking for a fight took {search.ElapsedMilliseconds} ms: {string.Join(", ", laps)} (from the start).");
@@ -410,13 +420,6 @@ public sealed class AreaClearer : INearbyFight
                 if (!ledOff && await LeaveImmunesToOwnMercenary(range, worth, skipped, cancellationToken).ConfigureAwait(false))
                     continue;
                 return;
-            }
-
-            if (!ThreatTracker.InReach(grid, player.Position, target.Position, RangedPositioning.MissileHalfWidth)
-                && !coming.Contains(target.Id) && !(_monsters.KillFirstRank(target) > 0 && ShotAt(target)))
-            {
-                skipped.Add(target.Id); // behind walls and far round (or no way at all): leave it
-                continue;
             }
 
             // (Its own task of the tree, "fighting the Flayer", a mark before each round.)

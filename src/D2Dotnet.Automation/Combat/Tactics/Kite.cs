@@ -176,12 +176,15 @@ public sealed class Kite : IFightTactic
         // feet, then the cast at it): stepping back from each, 11 off and by Teleport, the character spent fights moving.
         // (Nor waited for until it is beside them, one of a boss's own guard that strikes hard: one of Lord De Seis's Doom Knights ran up over a Meteor
         // and a Fire Ball, and its blows took 55 % of their life to 11 % in a second; run4048 01:10:06-01:10:08, 25 December 2026.)
-        var danger = canHop && closing.Any(m => m.Type == MonsterType.Minion && _monsters.StrikesHard(player, m)) || bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
+        // (And with one of them at arm's length no spell is begun and no walk goes on, the last step back however lately: a Zealot 2 off and one of the High Council's 6 off
+        // while Static Field was cast, 86 % to 41 % in 2 s; run4223 05:46:55, 27 December 2026.)
+        var hard = canHop && atArm.Any(m => m.Type == MonsterType.Minion && _monsters.StrikesHard(player, m));
+        var danger = hard || canHop && closing.Any(m => m.Type == MonsterType.Minion && _monsters.StrikesHard(player, m)) || bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
                      || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player)));
         // Rested once the character has cast since the last step back: a step, a cast, a step (as a player kites). The time is only the cap,
         // for when no cast gets off. (A fixed 1.5 s between them let two Doom Knights walk up to them again, cursed four times,
         // 95 % to 44 %, the Chaos Sanctuary, run3586 22:34:38-22:34:41.)
-        var rested = bossNear.Count > 0 || session.Attacks > session.AttacksAtKite
+        var rested = hard || bossNear.Count > 0 || session.Attacks > session.AttacksAtKite
                      || Now() - session.LastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
         // A step back that got them nowhere (hemmed in, a narrow corridor): no more of them this fight, the character fights.
         // (Less than half of what it was to be, 3 at most: held to 3 whatever its length, a step of 1 to 3 always failed, 260 of 415 such

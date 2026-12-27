@@ -44,7 +44,10 @@ public sealed class RaiserReach
         // (Once per read of the game for each: the target's choice, SummonerPriority and ToTheRaiser asked it of the same
         // Oblivion Knights every tick, 50 to 190 ms each, "Slow tick: ... SummonerPriority 160 ms", run3593 23:37:01.)
         var generation = Generation?.Current;
-        if (generation is { } now && _known.TryGetValue(raiser.Id, out var known) && known.Generation == now && known.At == player.Position)
+        // (And kept for a few frames while neither has moved: a landing that is not there is looked for among all of them, 25 ms for each of the Council's
+        // members at every look; run4223 05:46:47-05:46:52, 27 December 2026.)
+        if (generation is { } now && _known.TryGetValue(raiser.Id, out var known) && known.At == player.Position
+            && (known.Generation == now || known.Raiser == raiser.Position && Time is { } time && time.GetElapsedTime(known.When) < Kept))
             return known.Reaches;
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var reach = ReachAt(player, raiser);
@@ -58,13 +61,19 @@ public sealed class RaiserReach
         {
             if (_known.Count > 64)
                 _known.Clear();
-            _known[raiser.Id] = (then, player.Position, reaches);
+            _known[raiser.Id] = (then, player.Position, raiser.Position, Time?.GetTimestamp() ?? 0, reaches);
         }
 
         return reaches;
     }
 
-    private readonly Dictionary<UnitId, (long Generation, Point At, bool Reaches)> _known = [];
+    private readonly Dictionary<UnitId, (long Generation, Point At, Point Raiser, long When, bool Reaches)> _known = [];
+
+    // How long an answer holds while neither has moved: about a cast.
+    private static readonly TimeSpan Kept = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>The time an answer is kept by while neither the character nor the one asked about has moved (null: only until the game is read again).</summary>
+    public TimeProvider? Time { get; init; }
 
     /// <summary>Forgets the answers kept by unit id: a new game's units are new.</summary>
     public void ForgetGame() => _known.Clear();

@@ -242,7 +242,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp =>
         {
             var (planner, movement) = (sp.Get<TeleportPlanner>(), sp.Get<IMovement>());
-            return new RaiserReach(sp.Get<MonsterQueries>(), sp.Get<HazardService>(), character => movement.Can(MobilityKind.Blink, new MoveContext(character)), planner.Reaches) { Reach = sp.Get<CastReach>(), Shoots = sp.Get<Shooters>().Shoots, Generation = sp.Get<GameStateGeneration>(), Log = sp.Log<RaiserReach>() is { } log ? line => log.LogInformation("{Line}", line) : null };
+            return new RaiserReach(sp.Get<MonsterQueries>(), sp.Get<HazardService>(), character => movement.Can(MobilityKind.Blink, new MoveContext(character)), planner.Reaches) { Time = sp.Get<IGameClock>().Time, Reach = sp.Get<CastReach>(), Shoots = sp.Get<Shooters>().Shoots, Generation = sp.Get<GameStateGeneration>(), Log = sp.Log<RaiserReach>() is { } log ? line => log.LogInformation("{Line}", line) : null };
         });
         services.TryAddRole<IMonsterFight, FightEngine>();
 

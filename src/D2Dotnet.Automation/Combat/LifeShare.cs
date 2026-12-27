@@ -229,8 +229,9 @@ public sealed class LifeShare
         CombatLog.Line(_logger, $"{why}: let be for {_options.LetBe.TotalSeconds:0} s.");
     }
 
-    // How long a cast is given to show on their life (one cast's animation and more).
-    private static readonly TimeSpan Landing = TimeSpan.FromMilliseconds(500);
+    // How long a cast is given to show on their life: three of the game's frames, as the cast returns once its mana is spent, the frame the share is taken in. (Half a
+    // second stood among the High Council after one that reached nobody: run4223 05:46:55, 27 December 2026.)
+    private static readonly TimeSpan Landing = TimeSpan.FromMilliseconds(120);
 
     internal static bool IsBoss(Monster monster) => monster.Type is MonsterType.Unique or MonsterType.SuperUnique || DefaultSurvivalPolicy.ActBosses.Contains(monster.Class);
 

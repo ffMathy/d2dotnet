@@ -366,17 +366,20 @@ public sealed class OutOfThePack : IFightTactic
     /// <param name="enemies">Where they stand.</param>
     /// <param name="reached">Whether a cast reaches a landing from where the character stands (any, when null).</param>
     /// <param name="shooters">Where those of them stand that shoot from afar (null: none does): a spot <see cref="Clear"/> of them all that none of these has a clear line to is as good as one <see cref="Safe"/> from them, and goes before a way of two hops.</param>
+    /// <param name="known">How early the character came there first, lower the earlier; null: never (not asked, when null): back over that ground before any other.</param>
     // (Hopped clear at 46 % life to 17 off three champion Bone Archers, in the open line of them: two arrows more, 251 the hardest, and dead in Hell's
     // Jail 4 s later; run4191 22:55:19-22:55:23, 26 December 2026.)
-    public static Point? SafeLanding(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null, IReadOnlyCollection<Point>? shooters = null)
+    // (At 49 % life on towards the temple of Travincal, onto ground not seen yet: the Council's hydras rose there, 18 % a second later; run4223 05:45:06, 27 December 2026.)
+    public static Point? SafeLanding(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null, IReadOnlyCollection<Point>? shooters = null,
+        Func<Point, int?>? known = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(enemies);
         if (enemies.Count == 0)
             return null;
-        if (Landing(grid, at, enemies, reached, clear: Safe) is { } one)
+        if (Landing(grid, at, enemies, reached, known, clear: Safe) is { } one)
             return one;
-        if (shooters is { Count: > 0 } && Landing(grid, at, enemies, p => (reached?.Invoke(p) ?? true) && !shooters.Any(s => grid.IsLineClear(s, p))) is { } hidden)
+        if (shooters is { Count: > 0 } && Landing(grid, at, enemies, p => (reached?.Invoke(p) ?? true) && !shooters.Any(s => grid.IsLineClear(s, p)), known) is { } hidden)
             return hidden;
         // (The second hop is asked of the first's landings farthest off, a few of them: the whole search for each costs too much.)
         var firsts = Enumerable.Range(0, 8).Select(i => (Angle: i * Math.PI / 4, Off: (double)Reach))
@@ -385,7 +388,7 @@ public sealed class OutOfThePack : IFightTactic
             .OrderByDescending(p => enemies.Min(e => e.DistanceTo(p))).Select(p => (Point?)p);
         // (So many about that nothing is that clear: the farthest landing there is, off them all by <see cref="Clear"/> at the least, rather than
         // out of the game. 63 % life among 19 at De Seis's seal, run4039 23:20:45, 24 December 2026.)
-        return firsts.FirstOrDefault(p => Landing(grid, p!.Value, enemies, clear: Safe) is not null) ?? Landing(grid, at, enemies, reached);
+        return firsts.FirstOrDefault(p => Landing(grid, p!.Value, enemies, clear: Safe) is not null) ?? Landing(grid, at, enemies, reached, known);
     }
 
     /// <summary>How far, of the farthest landing's distance, one on ground the character has been over may lie and still go first.</summary>
