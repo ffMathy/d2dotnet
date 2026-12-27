@@ -314,7 +314,12 @@ public static partial class AutomationServiceCollectionExtensions
             {
                 Steps = sp.Get<StepScope>(), Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null },
             new ForCombatKinds(new AvoidRetaliation(monsters, walking, reporter, sp.Log<AvoidRetaliation>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
-            new PressingAttacker(monsters, attack, clock) { Profiles = profiles, TrapsWork = traps.On },
+            new PressingAttacker(monsters, attack, clock)
+            {
+                Profiles = profiles, TrapsWork = traps.On,
+                ComesTooLate = (me, m) => ForCombatKinds.RangedKinds.Contains(profiles.For(me).Style.Kind) && attack.Choose(me, m) is { } skill
+                    && (SkillCooldowns.FallOf(skill) > TimeSpan.Zero || sp.Get<SkillCooldowns>().Cooling(skill)),
+            },
             new ForCombatKinds(new HealClear(monsters, () => sp.Get<PotionDrinker>().LastHopAway, reporter, clock) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new ToTheRaiser(monsters, raisers, attack, movement, reporter, sp.Log<ToTheRaiser>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
             new DoorOnLine(sp.Get<GameReader>(), sp.Get<DoorService>()) { Steps = sp.Get<StepScope>() },

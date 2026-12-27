@@ -53,6 +53,14 @@ public sealed class PressingAttacker : IFightTactic
     // 25 December 2026.)
     public Func<MainPlayer, Monster, bool>? TrapsWork { get; init; }
 
+    /// <summary>
+    /// Whether all the character has for a monster comes too late for one at arm's length (it cools down, or falls seconds after the cast): the step
+    /// back from it is <see cref="Kite"/>'s then (null: always cast).
+    /// </summary>
+    // (Ysmira stood four seconds beside a Flayer immune to cold, clicking on a Meteor that cooled down, fire on the ground under them: 75 % to 52 % of
+    // their life and out of the Gidbinn's fight; run4210 02:59:12-16, 27 December 2026.)
+    public Func<MainPlayer, Monster, bool>? ComesTooLate { get; init; }
+
     /// <inheritdoc/>
     public int Order => 900;
 
@@ -108,6 +116,8 @@ public sealed class PressingAttacker : IFightTactic
                 // (Not one that blows up as it dies: its blast takes more than its blows; those still on their way are shot first.)
                 && !_monsters.ExplodesOnDeath(m)) is { } pressing)
         {
+            if (ComesTooLate?.Invoke(player, pressing) == true)
+                return TacticResult.Pass;
             if (player.Position.DistanceTo(monster.Position) <= context.Reach && TrapsWork?.Invoke(player, monster) == true)
                 return TacticResult.Pass;
 

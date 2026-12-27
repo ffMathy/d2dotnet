@@ -74,6 +74,8 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await trapper.TryAsync(f.Context(target)));
         Assert.Equal(TacticResult.Handled, await trapper.TryAsync(f.Context(target, reach: 5)));
         attack.Attacks.Remove("attack 2");
+        // (Nor with nothing for the one beside them but what cools down or falls later: run4210 02:59:12, 27 December 2026.)
+        Assert.Equal(TacticResult.Pass, await new PressingAttacker(f.Monsters, attack, f.Clock) { ComesTooLate = (_, m) => m.Id == new UnitId(2) }.TryAsync(f.Context(target)));
         // An immune one beside them is not; the target itself beside them is the attack's, later.
         f.Roles.Unhurt.Add(new UnitId(2));
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));
