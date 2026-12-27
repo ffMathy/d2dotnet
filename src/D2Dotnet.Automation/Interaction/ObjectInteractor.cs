@@ -374,12 +374,18 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     {
         if (player.Position.DistanceTo(target.Position) <= UpTo)
             return;
+        // (Near enough wherever a fight on the way has left the character: on a gate's other side, two steps from it, the walk went back for the spot it had
+        // set out to, through the closed gate, 12 s of it; run4217 04:21:37-04:21:49, 27 December 2026.)
+        bool Beside() => Player().Position.DistanceTo(target.Position) <= AtIt;
         var grid = _grid.GridHere();
-        if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)
-            await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, Fight: !_walk.Retreating), cancellationToken).ConfigureAwait(false);
+        if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= AtIt, maxLength: 300) is { Count: > 1 } way)
+            await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, Fight: !_walk.Retreating, Until: Beside), cancellationToken).ConfigureAwait(false);
         else if (player.Position.DistanceTo(target.Position) > 10)
-            await _bus.InvokeAsync(new Navigation.WalkTo(grid, target.Position, ArriveWithin: 4, Fight: !_walk.Retreating), cancellationToken).ConfigureAwait(false);
+            await _bus.InvokeAsync(new Navigation.WalkTo(grid, target.Position, ArriveWithin: AtIt, Fight: !_walk.Retreating), cancellationToken).ConfigureAwait(false);
     }
+
+    // How near it a walk up to it ends.
+    private const int AtIt = 4;
 
     private async Task ToAnotherSideAsync(GameObject target, int which, CancellationToken cancellationToken)
     {

@@ -93,7 +93,8 @@ public sealed partial class CorpsePickup : ICorpsePickup
             var here = _player().Position;
             if (here.DistanceTo(corpse.Position) is < 3 or > 5
                 && grid.FindPathTo(here, p => p.DistanceTo(corpse.Position) is >= 3 and <= 5 && (attempt == 0 || p.DistanceTo(here) >= 2), maxLength: 200) is { Count: > 1 } way)
-                await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, Fight: true), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, Fight: true,
+                    Until: () => attempt == 0 && _player().Position.DistanceTo(corpse.Position) is >= 3 and <= 5), cancellationToken).ConfigureAwait(false);
             // Still on it (no path found off it: 1.4 away for seven tries, the bot stopped twice): a plain step off, to a
             // walkable spot 4 to 6 away, another side each try.
             if (_player().Position.DistanceTo(corpse.Position) < 3)

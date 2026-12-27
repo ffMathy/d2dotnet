@@ -878,6 +878,24 @@ public sealed partial class InteractionTests
         Assert.DoesNotContain(f.Navigation.Calls, c => c.Contains("walk", StringComparison.Ordinal));
     }
 
+    // (On a gate's other side after a fight on the way, two steps from it: 12 s back towards the spot set out for, through the gate; run4217 04:21:37, 27 December 2026.)
+    [Fact]
+    public async Task The_walk_up_to_an_object_is_over_wherever_the_character_is_near_enough_to_click_it()
+    {
+        var f = new Fixture();
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.LargeChestRight, Position = new Point(120, 100), IsSelectable = true });
+        List<bool> over = [];
+        var objects = new ObjectInteractor(f.Movement.Heart, f.Movement, f.Movement, f.Navigation, f.Navigation, f.Navigation, f.Navigation.Proof, RecordingBus.Of(command =>
+        {
+            var until = ((WalkTo)command).Until!;
+            over.Add(until());
+            f.Movement.At = new Point(122, 100); // (a fight's hop, past it)
+            over.Add(until());
+        }), f.Scene.Reader, new GameDatabase(new NoFiles()), f.Clock, f.ObjectLines);
+        Assert.True(await objects.UseObjectAsync(ObjectId.LargeChestRight, until: () => over.Count == 2));
+        Assert.Equal([false, true], over);
+    }
+
     [Fact]
     public async Task An_object_out_of_sight_with_no_preset_is_a_failure()
     {
