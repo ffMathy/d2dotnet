@@ -637,6 +637,8 @@ D2Dotnet.Automation.Combat.AreaClearer.Share.init -> void
 override D2Dotnet.Automation.Quests.Act2.RadamentsLair.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
 D2Dotnet.Automation.Farming.BaseTripTarget.Carried.get -> D2Dotnet.ItemId?
 D2Dotnet.Automation.Farming.BaseTripTarget.Carried.init -> void
+D2Dotnet.Automation.Farming.BaseTripTarget.ForMercenary.get -> bool
+D2Dotnet.Automation.Farming.BaseTripTarget.ForMercenary.init -> void
 D2Dotnet.Automation.Farming.BaseTripTarget.Where.get -> D2Dotnet.Difficulty?
 D2Dotnet.Automation.Farming.BaseTripTarget.Where.init -> void
 D2Dotnet.Automation.Farming.LowerDifficultyBases.Rewards.get -> D2Dotnet.Automation.Persistence.WaitingRewards?

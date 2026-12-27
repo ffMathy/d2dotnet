@@ -367,6 +367,29 @@ public sealed class SocketRoutesTests
         Assert.Equal((true, false), (LowerDifficultyBases.AnyPlain(Difficulty.Normal, 65), LowerDifficultyBases.AnyPlain(Difficulty.Nightmare, 65)));
     }
 
+    // (Smoke's two sockets waited in Hell for a base neither its shops nor Nightmare's sell plain: run4246, 27 December 2026.)
+    [Fact]
+    public void A_character_of_Hell_goes_to_the_nearest_difficulty_that_sells_plain_gear()
+    {
+        Assert.Equal(Difficulty.Normal, LowerDifficultyBases.EasierWithPlain(Difficulty.Hell, 76));
+        Assert.Equal(Difficulty.Normal, LowerDifficultyBases.EasierWithPlain(Difficulty.Nightmare, 55));
+        Assert.Null(LowerDifficultyBases.EasierWithPlain(Difficulty.Normal, 40));
+    }
+
+    [GoldenTheory]
+    [InlineData(ItemId.QuiltedArmor, 12, true)] // Act 1's: two at most, so five rolls in six
+    [InlineData(ItemId.StuddedLeather, 20, true)] // Act 2's too
+    [InlineData(ItemId.RingMail, 20, false)] // room for three: two only one roll in six
+    public void An_armour_of_Normals_shops_gets_two_sockets_from_the_cube_there(ItemId kind, int itemLevel, bool made)
+    {
+        var smoke = Data.Runewords.First(r => r.Name == "Smoke");
+        var target = new BaseTripTarget(smoke, new Dictionary<ItemId, double> { [kind] = 66 });
+        Item armour = new() { Id = new UnitId(1), Class = kind, Info = Data.Items.Find(kind), Quality = ItemQuality.Normal, IsIdentified = true, Location = ItemLocation.Inventory };
+        var plan = LowerDifficultyBases.CubePlan(Data, target, armour, itemLevel);
+        Assert.Equal(made, plan is { Route: SocketRoute.Cube, Gain: 66, ForMercenary: false });
+        Assert.Null(LowerDifficultyBases.CubePlan(Data, target, armour with { Quality = ItemQuality.Superior }, itemLevel));
+    }
+
     [GoldenTheory]
     [InlineData(ActId.Act1, 4, false)]
     [InlineData(ActId.Act2, 4, false)]

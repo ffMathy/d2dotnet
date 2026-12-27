@@ -27,6 +27,9 @@ public sealed record BaseTripTarget(RunewordInfo Runeword, IReadOnlyDictionary<I
 
     /// <summary>The difficulty of the trip; null: the one below.</summary>
     public Difficulty? Where { get; init; }
+
+    /// <summary>Whether it is the mercenary's.</summary>
+    public bool ForMercenary { get; init; }
 }
 
 /// <summary>The ways a plain base gets its sockets on a <see cref="LowerDifficultyBases"/> trip.</summary>
@@ -35,9 +38,9 @@ public sealed record BaseTripTarget(RunewordInfo Runeword, IReadOnlyDictionary<I
 public sealed record SocketWays(bool Larzuk, IReadOnlyDictionary<ItemId, int> Gems);
 
 /// <summary>
-/// A base for a runeword of theirs bought in the shops of the difficulty below, when this one's show nothing but magic gear
-/// (Nightmare's at level 65): a short game there for the shops only, no quest and no fight, Larzuk's sockets put in when their reward
-/// waits there, and back. What has the sockets already is taken first; a plain one only while there is a way to give it exactly
+/// A base for a runeword of theirs or the mercenary's bought in the shops of the nearest easier difficulty that sell plain gear, when this one's show
+/// nothing but magic gear (Nightmare's at level 65): a short game there for the shops only, no quest and no fight, Larzuk's sockets put in when their
+/// reward waits there or the cube's, and back. What has the sockets already is taken first; a plain one only while there is a way to give it exactly
 /// the sockets wanted (see <see cref="Choose"/>). With a plain base carried for which Larzuk's reward waits in an easier difficulty,
 /// the trip is to Larzuk alone.
 /// </summary>
@@ -119,7 +122,7 @@ public sealed partial class LowerDifficultyBases : IActivity
     private DateTimeOffset Now => _clock.Time.GetUtcNow();
 
     /// <inheritdoc/>
-    public string Title => _target is { Carried: not null } l ? $"Larzuk's sockets in {l.Where} for {l.Runeword.Name}" : _target is { } t ? $"A base for {t.Runeword.Name} from {Here - 1}'s shops" : "A base from easier shops";
+    public string Title => _target is { Carried: not null } l ? $"Larzuk's sockets in {l.Where} for {l.Runeword.Name}" : _target is { } t ? $"A base for {t.Runeword.Name} from {t.Where ?? Here - 1}'s shops" : "A base from easier shops";
 
     /// <inheritdoc/>
     public string LogName => nameof(LowerDifficultyBases);
@@ -158,23 +161,32 @@ public sealed partial class LowerDifficultyBases : IActivity
             return null;
         // (And whether those shops sell anything plain, before what is wanted is weighed: Hell's character asked it of Nightmare's, whose goods are all
         // magic, for 0.4 to 2.7 s at each choice; run4190-run4192 22:32:46-23:04:56, 26 December 2026.)
-        if (!AnyPlain(Here - 1, _roles.Player.Player().Level))
+        // (Not only the one below: Smoke, +50 to every resistance, waited for an Archon Plate no shop of Hell's or Nightmare's sells plain, while a Quilted Armor
+        // of Normal's Act 1 gets its two sockets from the cube five times in six; run4246, 27 December 2026.)
+        var level = _roles.Player.Player().Level;
+        if (EasierWithPlain(Here, level) is not { } lower)
             return null;
         var inventory = _reader.ReadInventory();
         if (!BaseHunter.WorthTheRound(inventory.Gold + inventory.StashGold.Sum(), savingUp: _roles.Field.Farming)
-            || _runewords.Wanted().FirstOrDefault(p => !p.ForMercenary) is not { Gain: >= WorthTheTrip } best)
+            || _runewords.Wanted().Where(p => p.Gain >= WorthTheTrip).DistinctBy(p => p.ForMercenary).ToList() is not { Count: > 0 } wanted)
             return null;
+        // (The best of theirs and the best of the mercenary's; theirs first.)
+        return wanted.OrderBy(p => p.ForMercenary).Select(best => TargetFor(best, lower, level, inventory, next, hadGem)).FirstOrDefault(t => t is not null);
+    }
+
+    private BaseTripTarget? TargetFor(RunewordPlan best, Difficulty lower, int level, Inventory inventory, DateTimeOffset next, bool hadGem)
+    {
         var sockets = best.Runeword.Runes.Count;
         var vendors = Vendors(anyTown: true);
-        var kinds = vendors.SelectMany(v => _data.ShopSupply.SoldBy(v.Vendor, Here - 1).Where(k => MayHaveSockets(_data, k, Here - 1, v.Act, _roles.Player.Player().Level, sockets))).DistinctBy(k => k.Id)
+        var kinds = vendors.SelectMany(v => _data.ShopSupply.SoldBy(v.Vendor, lower).Where(k => MayHaveSockets(_data, k, lower, v.Act, level, sockets))).DistinctBy(k => k.Id)
             .Select(k => _runewords.BestFor(RunewordPlanner.Planned(k, sockets))).OfType<RunewordPlan>()
-            .Where(p => p.Runeword == best.Runeword && !p.ForMercenary && p.Gain >= WorthTheTrip).ToDictionary(p => p.Base.Class, p => p.Gain);
+            .Where(p => p.Runeword == best.Runeword && p.ForMercenary == best.ForMercenary && p.Gain >= WorthTheTrip).ToDictionary(p => p.Base.Class, p => p.Gain);
         var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && RunewordPlanner.IsPlain(i));
         if (kinds.Count == 0 || _runewords.BestFor(carried).Exists(p => p.Runeword == best.Runeword)
             || vendors.Any(v => _hunter.Goods.SellsPlain(v.Vendor, Here)
                 && _data.ShopSupply.SoldBy(v.Vendor, Here).Any(k => _hunter.Goods.MayHave(v.Vendor, Here, k.Id, sockets) && kinds.ContainsKey(k.Id))))
             return null;
-        return Now >= next || !hadGem && HasGem(kinds.Keys) ? new BaseTripTarget(best.Runeword, kinds) : null;
+        return Now >= next || !hadGem && HasGem(kinds.Keys) ? new BaseTripTarget(best.Runeword, kinds) { Where = lower, ForMercenary = best.ForMercenary } : null;
     }
 
     private bool HasGem(IEnumerable<ItemId> kinds) => kinds.Any(k => _data.Items.Find(k) is { } kind && _data.SocketRules.RecipeFor(kind) is { } recipe && Gems().ContainsKey(recipe.Gem));
@@ -208,6 +220,15 @@ public sealed partial class LowerDifficultyBases : IActivity
 
     /// <summary>Whether any act's shops sell plain weapons and armour in <paramref name="difficulty"/> to a character of <paramref name="level"/>.</summary>
     internal static bool AnyPlain(Difficulty difficulty, int level) => TownNpcs.All.Any(t => ShopItemLevel(difficulty, t.Act, level) < AllMagicFrom);
+
+    /// <summary>The nearest difficulty easier than <paramref name="here"/> whose shops sell plain gear to a character of <paramref name="level"/>; null: none.</summary>
+    internal static Difficulty? EasierWithPlain(Difficulty here, int level)
+    {
+        for (var easier = here - 1; easier >= Difficulty.Normal; easier--)
+            if (AnyPlain(easier, level))
+                return easier;
+        return null;
+    }
 
     /// <summary>The item level from which every weapon and piece of armour in a shop is magic.</summary>
     // (diablo2.diablowiki.net, Socket: "all ilvl>=25 items will spawn with magic quality"; and of the goods counted in shop-sockets.txt, none of some 58,000
@@ -338,6 +359,13 @@ public sealed partial class LowerDifficultyBases : IActivity
                      + $"asking {string.Join(", ", towns.SelectMany(t => t.Select(v => v.Vendor)))}.");
         var budget = BaseHunter.ShopBudget(_shops.Purse());
         var ui = _ui();
+        // (Room for the biggest of them first: with a bag of charms nothing would be bought.)
+        if (target.Kinds.Keys.Select(k => _data.Items.Find(k)).OfType<ItemInfo>().MaxBy(k => k.InventoryWidth * k.InventoryHeight) is { } biggest
+            && !InventoryRoom.Fits(Carried(), biggest.InventoryWidth, biggest.InventoryHeight))
+        {
+            await _roles.Bus.InvokeAsync<bool>(new ParkInStash([RunewordPlanner.Planned(biggest, 0)], new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false);
+        }
+
         foreach (var town in towns)
         {
             await _roles.Bus.InvokeAsync(new Navigation.TravelTo(town.Key.Town), cancellationToken).ConfigureAwait(false);
@@ -382,12 +410,27 @@ public sealed partial class LowerDifficultyBases : IActivity
                     KeepWaiting(difficulty, await SocketsAsync(forThem, target, cancellationToken).ConfigureAwait(false));
                 }
 
+                // The cube's sockets here and now: back home a base counts by the item levels of what is found there, and has more sockets than wanted.
+                foreach (var plain in mine)
+                    if (CubePlan(target, plain, ShopItemLevel(difficulty, act, level)) is { } plan
+                        && (Carried().Find(i => i.Id == plain.Id) is not { IsSocketed: false }
+                            || await _roles.Bus.InvokeAsync<bool>(new SocketInCube(plan), cancellationToken).ConfigureAwait(false)
+                                && Carried().Exists(i => i.Class == plain.Class && i.GetStat(StatId.NumSockets) == sockets)))
+                        break;
                 return;
             }
         }
 
         Log(_logger, $"No base for {target.Runeword.Name} in {difficulty}'s shops that the character could use now.");
     }
+
+    /// <summary>The cube's sockets for a plain <paramref name="base"/> of that item level bought for <paramref name="target"/>; null when it is not at even odds.</summary>
+    internal static RunewordPlan? CubePlan(GameDatabase data, BaseTripTarget target, Item @base, int itemLevel) =>
+        @base is { IsSocketed: false, Quality: ItemQuality.Normal, Info: { } kind } && data.SocketRules.RecipeFor(kind) is not null
+        && SocketRules.CubeChance(data.SocketRules.Cap(kind, itemLevel), target.Runeword.Runes.Count) is >= RunewordPlanner.LeastCubeChance and var chance
+            ? new RunewordPlan(target.Runeword, @base, target.Kinds.GetValueOrDefault(@base.Class), target.ForMercenary) { Route = SocketRoute.Cube, Chance = chance } : null;
+
+    private RunewordPlan? CubePlan(BaseTripTarget target, Item @base, int itemLevel) => CubePlan(_data, target, @base, itemLevel);
 
     private List<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 
