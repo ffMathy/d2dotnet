@@ -132,8 +132,8 @@ public sealed partial class StashService
             back.Add(item);
         if (back.Count == 0)
         {
-            if (parked.Count > 0 && !hunts)
-                Log(_logger, $"No room in the bag yet for the parked {Named(parked)}: they wait in the stash.");
+            if (parked.Count > 0 && !hunts && Named(parked) is var waiting && waiting != _toldWaiting)
+                Log(_logger, $"No room in the bag yet for the parked {_toldWaiting = waiting}: they wait in the stash.");
             return;
         }
 
@@ -245,5 +245,10 @@ public sealed partial class StashService
 
     private List<Item> Bag() => [.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory)];
 
-    private static string Named(IEnumerable<Item> items) => string.Join(", ", items.Select(WantedGuard.NameOf));
+    // (Room asked for potions still to be bought, by an item of no unit: "20 potions", not the name of one twenty times.)
+    private static string Named(IEnumerable<Item> items) => string.Join(", ", items.GroupBy(i => i.Id == default && i.IsPotion ? "potion" : WantedGuard.NameOf(i))
+        .Select(g => g.Count() == 1 ? g.Key : $"{g.Count()} {g.Key}s"));
+
+    // What was told to wait in the stash last, told again only once it is something else.
+    private string? _toldWaiting;
 }
