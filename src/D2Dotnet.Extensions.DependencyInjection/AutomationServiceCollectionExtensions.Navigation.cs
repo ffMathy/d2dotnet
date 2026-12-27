@@ -168,7 +168,7 @@ public static partial class AutomationServiceCollectionExtensions
 
         // Before each attempt at a warp: a potion when needed, and the monsters close by fought.
         services.TryAddSingleton(sp => new AroundClearer(sp.Get<IWalkState>(), sp.Get<HeartbeatPlayer>(), sp.Late<IFieldUpkeep>(), sp.Get<MonsterQueries>(),
-            sp.Get<IMessageBus>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>() });
+            sp.Get<IMessageBus>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>(), LeadOff = sp.Late<LeadOff>() });
         // The level warps (stairs, ladders, cave mouths), past what is in the way of them.
         services.TryAddSingleton(sp => new WarpTraveler(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<AroundClearer>(), sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(),
             sp.Get<IMessageBus>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<IActivityReporter>(), [

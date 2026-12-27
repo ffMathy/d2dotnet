@@ -8,6 +8,7 @@ using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Movement;
 using D2Dotnet.Automation.Tests.Navigation;
 using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
@@ -1752,6 +1753,52 @@ public sealed partial class FightEngineTests
 
         Assert.True(f.Roles.Character.Position.DistanceTo(seal) <= 8, $"{f.Roles.Character.Position}");
         Assert.All(f.World.Monsters, m => Assert.True(m.Position.DistanceTo(seal) > 20, $"{m.Position}"));
+    }
+
+    // (Thresh Socket by the Crystalline Passage in Hell: 24 s for 13 % of its life, and the game left; run4248 11:40:06, 27 December 2026.)
+    [Theory]
+    [InlineData(true, ThreatGrade.Deadly, 0)] // led off, not fought
+    [InlineData(false, ThreatGrade.Deadly, 4)] // no hop: fought
+    [InlineData(true, ThreatGrade.Harmless, 4)] // a fight that costs nothing: fought
+    public async Task What_guards_a_way_in_is_led_off_it_when_the_fight_is_deadly(bool blink, ThreatGrade fight, int fights)
+    {
+        var f = new Fixture();
+        var stairs = f.Roles.Character.Position;
+        f.World.Monsters.Add(Foe(1, new Point(stairs.X - 4, stairs.Y - 6), kind: MonsterId.BloodBringer));
+        f.Movement.Blink = blink;
+        f.Movement.Landed = to => f.Roles.Character = f.Roles.Character with { Position = to };
+        f.Clock.OnWait = () =>
+        {
+            var (m, me) = (f.World.Monsters[0], f.Roles.Character.Position);
+            if (m.Position.DistanceTo(me) > 2)
+                f.World.Monsters[0] = m with { Position = new Point(m.Position.X + Math.Sign(me.X - m.Position.X), m.Position.Y + Math.Sign(me.Y - m.Position.Y)) };
+        };
+        var (errands, fought) = (new WalkErrands(), 0);
+        errands.OnFight = _ => fought++;
+        var around = new AroundClearer(errands, f.Roles.Heart, new Lazy<IFieldUpkeep>(new MoveWorld()), f.Monsters, RecordingBus.Over(errands))
+        {
+            Engagement = new Engagement(new PassingAndFighting(ThreatGrade.Deadly, fight), f.Monsters, new FieldMode(), errands),
+            LeadOff = new Lazy<LeadOff>(() => new LeadOff(f.Monsters, f.Roles.Heart, f.Roles, f.Movement, f.Reporter, f.Clock, f.Lines)),
+        };
+        // (From a hop off, as the character comes to it.)
+        f.Roles.Character = f.Roles.Character with { Position = new Point(stairs.X + 16, stairs.Y) };
+        await around.ClearWayInAsync(stairs);
+        Assert.Equal(fights, fought);
+        if (fights > 0)
+            return;
+        Assert.True(f.Roles.Character.Position.DistanceTo(stairs) <= 8, $"{f.Roles.Character.Position}");
+        // Beside it by then: taken at once, neither led nor fought again.
+        var hops = f.Movement.Blinks.Count;
+        await around.ClearWayInAsync(stairs);
+        Assert.Equal((0, hops), (fought, f.Movement.Blinks.Count));
+    }
+
+    private sealed class PassingAndFighting(ThreatGrade passing, ThreatGrade fighting) : IThreatAssessment
+    {
+        public ThreatReport Assess(MainPlayer character, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) =>
+            new(stay == ThreatStay.Passing ? passing : fighting, 1, 1, 1, "Thresh Socket");
+
+        public AreaThreat AssessArea(MainPlayer character, AreaId area) => new(ThreatReport.None, ThreatReport.None);
     }
 
     // (Ten Doom Knights kept the mercenary off the Grand Vizier of Chaos until they were dead: run4049 01:48:39-01:49:05, 25 December 2026.)

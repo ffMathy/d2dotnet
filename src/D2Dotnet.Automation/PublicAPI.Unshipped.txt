@@ -1121,3 +1121,5 @@ D2Dotnet.Automation.Items.GearEvaluator.ResistWorthKnown.set -> void
 D2Dotnet.Automation.Items.ResistNeeds.IsKnownFor(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Town.StashService.GearWeighed.get -> System.Func<bool>?
 D2Dotnet.Automation.Town.StashService.GearWeighed.init -> void
+D2Dotnet.Automation.Navigation.AroundClearer.LeadOff.get -> System.Lazy<D2Dotnet.Automation.Combat.LeadOff!>?
+D2Dotnet.Automation.Navigation.AroundClearer.LeadOff.init -> void

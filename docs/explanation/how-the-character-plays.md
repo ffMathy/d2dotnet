@@ -287,6 +287,8 @@ when the monsters are no danger to the character.
   among their pack.
 - **One click needs no fight**: a character who can teleport takes the scroll from the Tree of Inifuss, and opens Cain's cage, without
   fighting for it: the monsters about it are shown the character, led some hops away, and the character is back at it, and done, before they are.
+- **Past the guard of a way in**: what stands by a door, stairs or a cave's mouth and would be deadly to fight is led some hops off it by a character who can teleport, who is back and
+  through before it is; it is fought only by one who cannot, or when it dies quickly.
 - **No cage left shut**: a cage of the captured soldiers whose door still stands is gone back to after the others, before the character reports to Qual-Kehk.
 - **A hop for their life lands at their portal**: with their own town portal standing one hop off in a boss's level and clear of the monsters, the character hops to it, so that the way home is one step
   if life goes on falling. Beside it already, they step through.
