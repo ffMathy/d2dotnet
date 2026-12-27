@@ -151,6 +151,7 @@ public sealed class RewardsActivity : QuestActivity
 
     private async Task<bool> TalkAsync(QuestId quest, CancellationToken cancellationToken)
     {
+        var before = PointsToSpend();
         await Services.Rewards.TalkAsync(Givers[quest], cancellationToken: cancellationToken).ConfigureAwait(false);
         // (Radament's is their Book of Skill, had already; the log says that it waits for some while after the book is read, and Atma has nothing to
         // give: the character stood 30 s beside them, run4162 11:24:33, 26 December 2026.)
@@ -160,7 +161,13 @@ public sealed class RewardsActivity : QuestActivity
         // memory does not show: Akara's for the Den of Evil gave the skill point some seconds after the 5 s the talk lets a
         // speech run, and a wait of a second more called it lost, run3654 19:16:02, 19 December 2026. 30 s caps the longest
         // speech; a reward given at once ends the wait at once.)
-        await Services.Clock.UntilAsync(() => !Waiting(quest), TimeSpan.FromSeconds(30), "RewardsQuest.Talk", cancellationToken).ConfigureAwait(false);
-        return !Waiting(quest);
+        // (The points are the reward, whatever the quest log says: the game showed a new skill point the moment Akara was clicked, the log had it waiting for
+        // 30 s more, and it was called not collected; run4210 02:57:14-02:57:44, 27 December 2026.)
+        bool Given() => !Waiting(quest) || PointsToSpend() > before;
+        await Services.Clock.UntilAsync(Given, TimeSpan.FromSeconds(30), "RewardsQuest.Talk", cancellationToken).ConfigureAwait(false);
+        return Given();
     }
+
+    // Their skill and stat points not yet spent.
+    private int PointsToSpend() => Services.ReadPlayer() is { } player ? (player.GetStat(StatId.SkillPoints) ?? 0) + (player.GetStat(StatId.StatPoints) ?? 0) : 0;
 }

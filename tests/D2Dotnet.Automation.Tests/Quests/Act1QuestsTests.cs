@@ -576,6 +576,21 @@ public sealed class Act1QuestsTests
     }
 
     [GoldenFact]
+    public async Task A_point_given_is_the_reward_collected_whatever_the_quest_log_says()
+    {
+        var (bot, services, _) = World(data: Data);
+        bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.RewardPending);
+        bot.OnTalk = _ => bot.Put("MainPlayer", bot.Player() with { Stats = new StatList([new Stat(StatId.SkillPoints, 1)]) });
+        var rewards = new RewardsActivity(services, new Wearable(), ActId.Act1);
+
+        await rewards.RunAsync(Context);
+
+        Assert.Equal(["TravelTo RogueEncampment", "TalkTo Akara 5", "ProofQuestLog Act1DenOfEvil reward"], bot.Calls);
+        Assert.DoesNotContain("RewardsQuest.Talk", bot.Clock.Waits);
+        Assert.True(rewards.IsDone(Context));
+    }
+
+    [GoldenFact]
     public async Task A_reward_not_collected_is_a_failure_not_tried_again_and_the_imbue_waits_for_an_item()
     {
         var (bot, services, _) = World(data: Data);

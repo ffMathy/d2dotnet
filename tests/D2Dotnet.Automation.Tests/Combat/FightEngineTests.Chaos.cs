@@ -153,6 +153,14 @@ public sealed partial class FightEngineTests
                 f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
         }
 
+        // None for those it does nothing to.
+        var there = f.World.Monsters.ToList();
+        f.World.Monsters.Clear();
+        f.World.Monsters.AddRange(there.Select(m => m with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(SkillTableAttack.ResistanceOf(area) ?? StatId.FireResist, 120)]) }));
+        Assert.False(await blast.BeforeHopAsync(f.Roles.Character, landing));
+        Assert.Equal(0, input.RightClicks);
+        f.World.Monsters.Clear();
+        f.World.Monsters.AddRange(there);
         Assert.True(await blast.BeforeHopAsync(f.Roles.Character, landing));
         Assert.Equal(1, input.RightClicks);
         Assert.Contains(f.Lines.Lines, l => l.StartsWith($"{area} at the spot the character hops to, before the hop", StringComparison.Ordinal));

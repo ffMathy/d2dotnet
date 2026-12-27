@@ -256,6 +256,9 @@ public sealed class CrowdBlast : IAttackTactics
             && (off <= _options.AtArmsLength || off <= _options.Near && _motion.ComesCloser(m, player.Position)));
     }
 
+    private bool Hurts(MainPlayer player, SkillId skill, Monster monster) =>
+        SkillTableAttack.ResistanceOf(skill) is not { } by || _monsters.Resistance(player, monster, by) < 95;
+
     // The best blast the character knows well enough, has the mana for, and the game would cast now: of those, the one that does most to
     // those about by skills.txt (their points, synergies, masteries and the hits a cast lands, less what each resists), the order of
     // the options where none is known; one shared choice for every class's blasts.
@@ -263,7 +266,10 @@ public sealed class CrowdBlast : IAttackTactics
     internal SkillId? Blast(MainPlayer player, IReadOnlyCollection<Monster> about)
     {
         var usable = _options.Blasts.Concat(player.Skills.Keys.Where(s => _cooldowns.CoverOf(s) > TimeSpan.Zero).Order()).Distinct().Where(s => player.Skills.TryGetValue(s, out var points) && points.Learned >= _options.MinimumLevel && !_cooldowns.Cooling(s)
-                && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null)).ToList();
+                && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null)
+                // (One the cooldown left alone does nothing to those immune to it: a Blizzard before each hop from the Zombies of Hell's Den of Evil, 42 mana
+                // each, while the Meteor cooled down; run4209 02:48:18-24, 27 December 2026.)
+                && (about.Count == 0 || about.Any(m => Hurts(player, s, m)))).ToList();
         if (usable.Count < 2 || Damage?.Value is not { } damage || about.Count == 0)
             return usable.Count == 0 ? null : usable[0];
         var hits = Profiles?.For(player).Skills.HitsPerCast;
@@ -296,6 +302,7 @@ public sealed class CrowdBlast : IAttackTactics
             // (The hop's mana kept: a blast's worth more left after it, a Meteor's 30-odd against a Teleport's 24.)
             || (player.GetStat(StatId.Mana) ?? 0) < 2 * _mana.ManaCostOf(player, skill))
             return false;
+        about.RemoveAll(m => !Hurts(player, skill, m));
         var arrivals = about.Select(m => _monsters.Comes(m, 1) is > 0 and var pace
             ? Math.Max(0, m.Position.DistanceTo(landing) - _options.Radius) / pace : double.PositiveInfinity);
         if (!BlastBeforeHop(SkillCooldowns.FallOf(skill), _cooldowns.CoverOf(skill), TimeSpan.FromSeconds(player.CastingFrames / 2.0 / 25), arrivals))

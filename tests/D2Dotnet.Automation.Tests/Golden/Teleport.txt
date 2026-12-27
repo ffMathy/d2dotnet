@@ -128,7 +128,7 @@ CanTeleportBy, half width 480 (dy down, dx across, every 2 subtiles from -44 to 
 #12 fight in TowerCellarLevel5 (level 56) at 12609,11059 to 12609,10999: next 12603,11022, path 12603,11022 12609,11006
 #13 loot in TowerCellarLevel5 (level 56) at 12610,11051 to 12681,9596: next none, path none
 #13 loot in TowerCellarLevel5 (level 56) at 12610,11051 to 12635,11061: next 12615,11064, path 12615,11064 12635,11061
-#13 loot in TowerCellarLevel5 (level 56) at 12610,11051 to 12670,11051: next 12609,11052, path 12609,11052 12644,11061
+#13 loot in TowerCellarLevel5 (level 56) at 12610,11051 to 12670,11051: next 12606,11055, path 12606,11055 12644,11061
 #13 loot in TowerCellarLevel5 (level 56) at 12610,11051 to 12610,10991: next 12609,11028, path 12609,11028 12610,11006
 #14 fight in TowerCellarLevel5 (level 56) at 12559,11034 to 12681,9596: next none, path none
 #14 fight in TowerCellarLevel5 (level 56) at 12559,11034 to 12635,11061: next 12564,11043, path 12564,11043 12600,11052 12635,11061
@@ -235,7 +235,7 @@ CanTeleportBy, half width 480 (dy down, dx across, every 2 subtiles from -44 to 
 #47 loot in TowerCellarLevel5 (level 56) at 12579,11029 to 12639,11029: next 12615,11037, path 12615,11037 12624,11024
 #47 loot in TowerCellarLevel5 (level 56) at 12579,11029 to 12579,10969: next none, path none
 #48 field in TowerCellarLevel5 (level 56) at 12560,11027 to 12681,9596: next none, path none
-#48 field in TowerCellarLevel5 (level 56) at 12560,11027 to 12635,11061: next 12561,11031, path 12561,11031 12564,11043 12600,11052 12635,11061
+#48 field in TowerCellarLevel5 (level 56) at 12560,11027 to 12635,11061: next 12561,11034, path 12561,11034 12564,11043 12600,11052 12635,11061
 #48 field in TowerCellarLevel5 (level 56) at 12560,11027 to 12620,11027: next 12570,11064, path 12570,11064 12594,11058 12615,11055 12619,11027
 #48 field in TowerCellarLevel5 (level 56) at 12560,11027 to 12560,10967: next none, path none
 #49 fight in TowerCellarLevel5 (level 56) at 12540,11049 to 12681,9596: next none, path none
