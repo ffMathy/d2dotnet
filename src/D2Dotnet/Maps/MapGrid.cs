@@ -604,9 +604,10 @@ public sealed partial class MapGrid
     /// <param name="canLand">Whether the character may land there (all walkable, when null).</param>
     /// <param name="landingCost">What landing there costs besides the hop, in hops (none, when null).</param>
     /// <param name="spacing">The lattice the landings are on.</param>
+    /// <param name="canCross">Whether a hop gets from the one spot to the other (over everything, when null): where a wall stops it, one with none between.</param>
     public IReadOnlyList<Point>? FindTeleportPath(Point from, Point to, float maxHop, Func<int, int, bool>? canHop,
-        Func<Point, bool>? canLand, Func<Point, float>? landingCost, int spacing = 3) =>
-        FindHopPath(from, to, maxHop, canHop, canLand, landingCost, null, spacing);
+        Func<Point, bool>? canLand, Func<Point, float>? landingCost, int spacing = 3, Func<Point, Point, bool>? canCross = null) =>
+        FindHopPath(from, to, maxHop, canHop, canLand, landingCost, canCross, spacing);
 
     /// <summary>
     /// The fewest leaps from <paramref name="from"/> to <paramref name="to"/>, as <see cref="FindTeleportPath(Point, Point, float, Func{int, int, bool}?, Func{Point, bool}?, int)"/>

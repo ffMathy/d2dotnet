@@ -24,6 +24,9 @@ public sealed record LevelInfo(AreaId Id, string Name, string NameKey, ActId Act
     /// </summary>
     public (double Normal, double Nightmare, double Hell) LeaderPacks { get; init; }
 
+    /// <summary>Whether a wall stops Teleport in the level (the <c>Teleport</c> column is 2): Duriel's Lair alone.</summary>
+    public bool WallsStopTeleport { get; init; }
+
     /// <summary>The packs with a leader in the difficulty (see <see cref="LeaderPacks"/>).</summary>
     public double LeaderPacksIn(Difficulty difficulty) => difficulty switch
     {

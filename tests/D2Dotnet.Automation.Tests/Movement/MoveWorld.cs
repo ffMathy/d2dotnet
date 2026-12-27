@@ -202,8 +202,8 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
     /// <summary>Told of every teleport away from monsters.</summary>
     public Action? Fled { get; init; }
 
-    public TeleportPlanner Planner(IClientArea window, IGameClock clock, ILogger<TeleportPlanner>? logger = null) =>
-        new(Heart, window, clock, new TeleportOptions(), logger);
+    public TeleportPlanner Planner(IClientArea window, IGameClock clock, ILogger<TeleportPlanner>? logger = null, Func<Point, Point, bool>? wayOpen = null) =>
+        new(Heart, window, clock, new TeleportOptions(), logger) { WayOpen = wayOpen };
 
     // ---- IScreenAim ----
 

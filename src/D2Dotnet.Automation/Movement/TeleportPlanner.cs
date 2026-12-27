@@ -138,6 +138,12 @@ public sealed partial class TeleportPlanner
         return down <= 385 || aside > Math.Min(PanelHalfWidth, halfWidth + 30);
     }
 
+    // A cast nearer than this moves nobody: no landing of a path. (Nine in two hours went at the character's own feet, a first landing a step
+    // off from which the next was in reach, 0.5 s each and that landing left out for good; run4200 to run4206, 27 December 2026.)
+    private const int LeastHop = 3;
+
+    private static bool Moves(int dx, int dy) => dx * dx + dy * dy >= LeastHop * LeastHop;
+
     // So too from a step to any side: the character lands a step off, and a hop planned on the panel's very edge was then out of the
     // cast's reach, and the whole path looked for again.
     private bool CanTeleportBySurely(int dx, int dy, double halfWidth) =>
@@ -163,13 +169,14 @@ public sealed partial class TeleportPlanner
     public int Repairs { get; private set; }
 
     // The furthest landing of the path a hop from here surely reaches, nearer the target than the character is (null: none; never one
-    // behind them, which would send them back and forth).
+    // behind them, which would send them back and forth, nor the one they stand at with the next out of reach: a cast at their own feet).
     private int? FurthestReached(Point at, IReadOnlyList<Point> plan, Point target)
     {
         var (_, _, width, height) = _window.ClientArea();
         var halfWidth = 360.0 * width / Math.Max(1, height);
         for (var i = plan.Count - 1; i >= 0; i--)
-            if (plan[i].DistanceTo(target) < at.DistanceTo(target) && CanTeleportBySurely(plan[i].X - at.X, plan[i].Y - at.Y, halfWidth))
+            if (plan[i].DistanceTo(target) < at.DistanceTo(target) && at.DistanceTo(plan[i]) > _options.AtLandingWithin && CanTeleportBySurely(plan[i].X - at.X, plan[i].Y - at.Y, halfWidth)
+                && WayOpen?.Invoke(at, plan[i]) != false)
                 return i;
         return null;
     }
@@ -233,8 +240,8 @@ public sealed partial class TeleportPlanner
             IReadOnlyList<Point>? found;
             var watch = _clock.Time.GetTimestamp();
             // (Bot's Timed block: logged when it took over 100 ms, where the character idles.)
-            found = grid.FindTeleportPath(at, target, _options.Reach, (dx, dy) => CanTeleportBySurely(dx, dy, halfWidth), p => !_badLandings.Contains((area, p)),
-                Enemies is null ? null : MonsterCost);
+            found = grid.FindTeleportPath(at, target, _options.Reach, (dx, dy) => Moves(dx, dy) && CanTeleportBySurely(dx, dy, halfWidth), p => !_badLandings.Contains((area, p)),
+                Enemies is null ? null : MonsterCost, canCross: WayOpen);
             var tookMs = _clock.Time.GetElapsedTime(watch).TotalMilliseconds;
             if (tookMs > 100)
                 Log(_logger, $"Slow: finding the teleport path to {target} took {tookMs:F0} ms.");
@@ -283,7 +290,8 @@ public sealed partial class TeleportPlanner
         var area = _player.Player().Area;
         return Enumerable.Range(-most / 2, most + 1).SelectMany(x => Enumerable.Range(-most / 2, most + 1).Select(y => new Point(target.X + 2 * x, target.Y + 2 * y)))
             .Where(p => p.DistanceTo(target) >= least && p.DistanceTo(target) <= most && p.DistanceTo(at) <= _options.Reach
-                && CanTeleportBy(p.X - at.X, p.Y - at.Y, halfWidth) && !_badLandings.Contains((area, p)) && grid.IsWalkable(p) && grid.IsLineClear(p, target))
+                && CanTeleportBy(p.X - at.X, p.Y - at.Y, halfWidth) && !_badLandings.Contains((area, p)) && grid.IsWalkable(p) && grid.IsLineClear(p, target)
+                && WayOpen?.Invoke(at, p) != false)
             .OrderBy(p => monsters.Count(m => m.DistanceTo(p) <= 10))
             .ThenBy(p => grid.Costs is { } costs ? (int)costs[p] : 0)
             .ThenByDescending(p => monsters.Count == 0 ? -p.DistanceTo(at) : monsters.Min(m => m.DistanceTo(p)))
@@ -312,8 +320,8 @@ public sealed partial class TeleportPlanner
         var (_, _, width, height) = _window.ClientArea();
         var halfWidth = 360.0 * width / Math.Max(1, height);
         var watch = _clock.Time.GetTimestamp();
-        var found = grid.FindTeleportPath(at, target, _options.Reach, (dx, dy) => CanTeleportBy(dx, dy, halfWidth),
-            p => !_badLandings.Contains((me.Area, p)) && monsters.All(m => p.DistanceTo(m) > clearance));
+        var found = grid.FindTeleportPath(at, target, _options.Reach, (dx, dy) => Moves(dx, dy) && CanTeleportBy(dx, dy, halfWidth),
+            p => !_badLandings.Contains((me.Area, p)) && monsters.All(m => p.DistanceTo(m) > clearance), null, canCross: WayOpen);
         // (The next landing the same is no way round: eight times over in half a second before twelve in Upper Kurast, run 2717.)
         if (found is not { Count: > 0 } || found.Count > left + atMostMore || left > 0 && found[0] == plan[^left])
             return false;

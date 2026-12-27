@@ -143,6 +143,40 @@ public sealed class MovementTests
             }
     }
 
+    // (Duriel's Lair: eight casts at the passage behind the chamber's wall moved nobody, 5.2 s; run4206 02:09:12, 27 December 2026.)
+    [Fact]
+    public void Where_a_wall_stops_teleport_the_path_goes_round_it()
+    {
+        var grid = Walled(100, 103, gapFrom: 130);
+        bool Open(Point from, Point to) => grid.IsLineClear(from, to, CollisionMap.BlockPlayer);
+        var (at, to) = (new Point(80, 100), new Point(150, 100));
+        var over = Planner();
+        over.Legacy.At = at;
+        over.Planner.NextTeleport(grid, to, 0, out _);
+        Assert.Contains(over.Planner.Path!.Prepend(at).Zip(over.Planner.Path!), hop => !Open(hop.First, hop.Second));
+        var legacy = new MoveWorld { At = at };
+        var round = legacy.Planner(new Window(), new FakeClock(), wayOpen: Open);
+        round.NextTeleport(grid, to, 0, out _);
+        Assert.Equal(to, round.Path![^1]);
+        Assert.All(round.Path!.Prepend(at).Zip(round.Path!), hop => Assert.True(Open(hop.First, hop.Second), $"{hop}"));
+    }
+
+    // (A first landing a step off, or the one they stood at given again by the repair: nine casts at their own feet in two hours; 27 December 2026.)
+    [Fact]
+    public void No_hop_goes_at_the_spot_the_character_stands_at()
+    {
+        for (var x = -4; x <= 4; x++)
+            for (var y = -4; y <= 4; y++)
+            {
+                var (planner, legacy, _, _) = Planner();
+                legacy.At = new Point(60, 60);
+                var first = planner.NextTeleport(Open(), new Point(150, 160), 0, out _)!.Value;
+                legacy.At = new Point(first.X + x, first.Y + y);
+                var next = planner.NextTeleport(Open(), new Point(150, 160), 0, out _)!.Value;
+                Assert.True(next.DistanceTo(legacy.At) >= 3, $"{legacy.At} to {next}");
+            }
+    }
+
     [Fact]
     public void A_short_last_hop_is_walked()
     {

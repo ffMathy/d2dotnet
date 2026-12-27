@@ -373,6 +373,7 @@ public class GameDatabaseTests
         Assert.Equal((8, 9, 0), db.SuperUniques[0].Mods); // magic resistant, fire enchanted
         Assert.Equal("dru", db.ClassOf("pelt"));
         Assert.Equal((8, 39, 69), db.Levels.Find(AreaId.TamoeHighland)!.MonsterLevels);
+        Assert.Equal([AreaId.DurielsLair], db.Levels.Where(l => l.WallsStopTeleport).Select(l => l.Id));
         Assert.Equal(11, db.Levels.Find(AreaId.Cathedral)!.MonsterLevelIn(Difficulty.Normal));
         Assert.Equal(0, db.Levels.Find(AreaId.RogueEncampment)!.MonsterLevelIn(Difficulty.Hell));
         Assert.Equal("sor", db.ClassOf("orb"));

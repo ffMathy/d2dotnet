@@ -422,6 +422,7 @@ public sealed partial class GameDatabase
             MonsterLevels = (Optional(t, r, mon1), Optional(t, r, mon2), Optional(t, r, mon3)),
             LeaderPacks = (Packs(r, ""), Packs(r, "(N)"), Packs(r, "(H)")),
             MostLeaderPacks = (Most(r, ""), Most(r, "(N)"), Most(r, "(H)")),
+            WallsStopTeleport = Optional(t, r, t.GetColumnIndex("Teleport"), 1) == 2,
         });
         return new GameTable<AreaId, LevelInfo>(records, l => l.Id);
     }

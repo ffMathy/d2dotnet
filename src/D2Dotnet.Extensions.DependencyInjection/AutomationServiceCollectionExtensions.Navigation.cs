@@ -30,6 +30,11 @@ public static partial class AutomationServiceCollectionExtensions
     private static Func<Point, Point, Point> ClearOfFire(IServiceProvider sp) =>
         (from, to) => sp.Get<HazardService>().ClearLanding(to, p => sp.Get<TeleportPlanner>().Reaches(from, p));
 
+    // Whether a wall stops Teleport in the level they are in (Duriel's Lair). (Eight in a row went at the passage behind the chamber's wall
+    // after Duriel's death, 5.2 s for nothing; run4206 02:09:12-02:09:21, 27 December 2026.)
+    private static bool WallsStopTeleport(IServiceProvider sp) =>
+        sp.Get<CachedGameState>().PlayerOrNull is { } character && sp.Get<GameDatabase>().Levels.Find(character.Area)?.WallsStopTeleport == true;
+
     // A hop goes at the ground, whatever is under the cursor (no targeter registered: waited off).
     private static Func<IDisposable?> HoverNone(IServiceProvider sp) => () => sp.GetService<IUnitTargeter>()?.HoldNone();
 
@@ -43,7 +48,7 @@ public static partial class AutomationServiceCollectionExtensions
         // Teleport: the cast, each hop of a trip timed.
         services.TryAddSingleton(sp => new TeleportMobility(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(),
             sp.Get<AreaArrivalGuard>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<CastTiming>(),
-            sp.Log<TeleportMobility>()) { HoverNone = HoverNone(sp), Cooldowns = sp.Get<SkillCooldowns>().CooldownOf, Casts = sp.Get<SkillCooldowns>(), ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp) });
+            sp.Log<TeleportMobility>()) { WayOpen = (from, to) => !WallsStopTeleport(sp) || (sp.Get<IPlayerGrid>().KnownGrid ?? sp.Get<IPlayerGrid>().GridHere()).IsLineClear(from, to), HoverNone = HoverNone(sp), Cooldowns = sp.Get<SkillCooldowns>().CooldownOf, Casts = sp.Get<SkillCooldowns>(), ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp) });
         // On foot: along a path, or straight at a spot.
         services.TryAddSingleton(sp => new WalkMobility(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenAim>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(),
             sp.Late<Walker>(), sp.Late<IFieldUpkeep>(), sp.Get<AreaArrivalGuard>(), sp.Get<IStallWatch>(), sp.Get<PanelCloser>(), sp.Get<IGameInput>(), sp.ReadKeys(),

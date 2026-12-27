@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Movement;
 /// Whether the blink the character has gets from a spot to another, for the many landings one choice weighs: what blink it is, which
 /// takes their skills and the weapon in their hand read, is asked once per read of the game, and the wall between per landing.
 /// </summary>
-/// <param name="stopped">Whether a wall stops the blink the character has (Blade Warp's blade; nothing stops Teleport).</param>
+/// <param name="stopped">Whether a wall stops the blink the character has (Blade Warp's blade; Teleport only where <see cref="Data.LevelInfo.WallsStopTeleport"/>).</param>
 /// <param name="open">Whether nothing stops it from a spot to another.</param>
 /// <param name="generation">The game's read generation, by which the answer is kept.</param>
 // (Asked per landing, a step back in the Barracks stood 3.0 s and one in the Jail 3.5 s with no input sent; run4157 09:26:41 and 09:27:54,
