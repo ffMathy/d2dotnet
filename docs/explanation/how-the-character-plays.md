@@ -414,7 +414,7 @@ when the monsters are no danger to the character.
 - **A quest tried again goes past the plain chests** on its way: only the sparkling ones are opened, as each stop draws monsters that need not be met.
 - **A new game only when still needed**: with the game's menu open (the game stands still), their life is looked at once
   more before Save and Exit; when their potions have brought it back since, the menu closes and the character plays on.
-- Fire, poison and storms on the ground are walked round, never into; so are the hydras a monster raises (the Council's in
+- Fire, poison and storms on the ground are walked round, never into; a teleport that would land in one lands well clear of it instead, not at its edge; so are the hydras a monster raises (the Council's in
   Travincal) and the traps, which are never fought but never stood on either. A stream of fire a monster breathes
   (a Venom Lord's, a shaman's) takes little, and is aimed at them again wherever they go: the character goes on casting in it, and steps out sideways, off the line it comes along,
   once a tenth of their life has gone. A hydra or a trap beside the character is let shoot

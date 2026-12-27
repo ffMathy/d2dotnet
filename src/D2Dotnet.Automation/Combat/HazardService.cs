@@ -388,7 +388,8 @@ public sealed partial class HazardService
 
     /// <summary>
     /// Where a hop aimed at <paramref name="to"/> lands instead when that is dangerous ground: the nearest walkable spot within
-    /// 8 of it that is clear, no nearer a monster; <paramref name="to"/> itself when it is clear, or nothing better is there.
+    /// 14 of it well clear (5 or more from any of it, as <see cref="WayOut"/>), else within 8 just clear, no nearer a monster;
+    /// <paramref name="to"/> itself when it is clear, or nothing better is there.
     /// </summary>
     /// <param name="to">The landing meant.</param>
     /// <param name="reached">Whether a cast from where the character stands reaches a spot (any, when null).</param>
@@ -400,11 +401,15 @@ public sealed partial class HazardService
         var grid = _grid.GridHere();
         var enemies = (Monsters?.Enemies(to, 20) ?? []).Select(m => m.Position).ToList();
         // (6 from every monster first, then no nearer one than the landing meant: as WayOut.)
-        var steps = Enumerable.Range(-8, 17);
-        Point? Clear(double keep) => steps.SelectMany(x => steps.Select(y => new Point(to.X + x, to.Y + y)))
-            .Where(p => p.DistanceTo(to) <= 8 && !InFire(p, fire) && grid.IsWalkable(p) && enemies.All(e => e.DistanceTo(p) >= keep) && (reached?.Invoke(p) ?? true))
-            .OrderBy(p => p.DistanceTo(to)).Select(p => (Point?)p).FirstOrDefault();
-        var clear = Clear(6) ?? Clear(Math.Min(6, enemies.Select(e => e.DistanceTo(to)).DefaultIfEmpty(6).Min()));
+        // (Well clear first: a landing moved by one step to a storm's very edge had the character in it, 94 % to 62 % life; Travincal in Hell,
+        // run4218 04:36:56, 27 December 2026. 14: from a storm's middle, 8 wide, to 5 beyond it.)
+        Point? Clear(double keep, double off, int within) => Enumerable.Range(-within, (2 * within) + 1)
+            .SelectMany(x => Enumerable.Range(-within, (2 * within) + 1).Select(y => new Point(to.X + x, to.Y + y)))
+            .Where(p => p.DistanceTo(to) <= within).OrderBy(p => p.DistanceTo(to))
+            .Where(p => fire.All(f => p.DistanceTo(f) >= off) && grid.IsWalkable(p) && enemies.All(e => e.DistanceTo(p) >= keep) && (reached?.Invoke(p) ?? true))
+            .Select(p => (Point?)p).FirstOrDefault();
+        var beside = Math.Min(6, enemies.Select(e => e.DistanceTo(to)).DefaultIfEmpty(6).Min());
+        var clear = Clear(6, 5, 14) ?? Clear(6, 3, 8) ?? Clear(beside, 5, 14) ?? Clear(beside, 3, 8);
         if (clear is null)
             return to;
         Log($"The landing at {to} burns: {clear} instead.");

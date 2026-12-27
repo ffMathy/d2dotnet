@@ -259,7 +259,7 @@ public sealed partial class CombatTests
         Assert.Equal(to, f.Hazards.ClearLanding(to));
         f.World.Missiles.Add(Fire(1, new Point(121, 100), "flamefront"));
         var clear = f.Hazards.ClearLanding(to);
-        Assert.InRange(clear.DistanceTo(new Point(121, 100)), 3, 8);
+        Assert.InRange(clear.DistanceTo(new Point(121, 100)), 5, 8); // (well clear of it, not one step on at its edge)
         Assert.Equal(to, f.Hazards.ClearLanding(to, _ => false)); // (nowhere else a cast reaches)
     }
 }
