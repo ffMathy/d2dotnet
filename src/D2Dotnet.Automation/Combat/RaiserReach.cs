@@ -143,7 +143,12 @@ public sealed class RaiserReach
                     from y in Enumerable.Range(-most / 2, most + 1)
                     let p = new Point(raiser.Position.X + 2 * x, raiser.Position.Y + 2 * y)
                     where p.DistanceTo(raiser.Position) is >= Nearest && p.DistanceTo(raiser.Position) <= most && p.DistanceTo(player.Position) is >= 6 and <= Hop
-                          && grid.IsWalkable(p) && (p.DistanceTo(raiser.Position) <= range || GapBetween(grid, raiser.Position, p))
+                          && grid.IsWalkable(p)
+                          // (The plain line first, a part of the last test: behind a wall most spots have none, and weighing all of them against every other
+                          // monster was 25 ms for each of the High Council, 1.1 to 2.5 s of looking for a fight among their hydras; run4215 03:43:21-24 and
+                          // 03:45:13-15, 27 December 2026.)
+                          && grid.IsLineClear(p, raiser.Position)
+                          && (p.DistanceTo(raiser.Position) <= range || GapBetween(grid, raiser.Position, p))
                     // (One with such a gap before it comes no nearer in that time.)
                     let off = Off(p)
                     where off >= Clear

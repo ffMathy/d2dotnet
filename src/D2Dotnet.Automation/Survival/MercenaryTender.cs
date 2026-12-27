@@ -29,6 +29,7 @@ public sealed partial class MercenaryTender
     private readonly ILogger _logger;
 
     private DateTime _mercenaryFedAt = DateTime.MinValue;
+    private int? _fedAtLife;
     private (UnitId Id, int Life)? _mercenarySeen;
 
     // Their life as read when a potion was given (to see that it took), the units whose life read 50% or more (a reading
@@ -66,7 +67,7 @@ public sealed partial class MercenaryTender
     public void ForgetGame()
     {
         _mercenarySeen = null;
-        _mercenaryFed = null;
+        (_mercenaryFed, _fedAtLife) = (null, null);
         _mercenaryReadsLife.Clear();
         _lives.Clear();
     }
@@ -178,7 +179,10 @@ public sealed partial class MercenaryTender
         // (Above half their life they can wait: half of what the belt holds of them stays for the character then, but for those the bag refills it with.
         // Six of the eight went to a guard at 71, 67, 60, 46, 46 and 65 % within half a minute; twenty seconds later the character stood at 53 % with
         // none, and was driven out at 28 %; run4214 03:29:25-03:30:36, 27 December 2026.)
-        if (life >= 50)
+        // (Nor more than that half while they lose faster than a potion gives, their life lower than at the last one: seven in 17 seconds at 34, 12, 28, 23 and
+        // 38 % among the High Council, the mercenary dead all the same, and the character killed with none left; run4215 03:45:16-32 and 03:46:39.)
+        var outpaced = _fedAtLife is { } fedAt && life < fedAt && Now() - _mercenaryFedAt < Works;
+        if (life >= 50 || outpaced)
             healingKept = Math.Max(healingKept, _plan.BeltLayout().Count(c => c == PotionType.Healing) * BeltRows / 2 - spare);
         var rejuvenation = (life < 25 || pack >= Pack) && !theCharacterNeedsThem && rejuvenations > kept
             ? belt.FindPotion(PotionType.Rejuvenation, largest: false) : null;
@@ -195,7 +199,7 @@ public sealed partial class MercenaryTender
         }
 
         _input.ShiftPressKey(key);
-        _mercenaryFedAt = Now();
+        (_mercenaryFedAt, _fedAtLife) = (Now(), life);
         _mercenaryFed = (mercenary.Id, life, Now());
         Log(_logger, $"The mercenary's life is {life}%: gave them a {potion.Class} from belt column {potion.Position.X + 1}.");
     }

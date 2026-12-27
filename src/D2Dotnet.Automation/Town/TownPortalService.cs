@@ -699,8 +699,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (book is null)
             return false;
         // (The one that stands closes as the new one opens: taken for the new one, nothing was waited for.)
-        var before = OwnPortalHere(player, int.MaxValue)?.Id;
-        GameObject? New() => OwnPortalHere(Player(), 12) is { } own && own.Id != before ? own : null;
+        // (And wherever it stands: it opens where the character was as the charge went, and a step out of a storm meanwhile leaves it behind. Looked for within 12
+        // only, 25 steps out of a Blizzard, it was waited for 3 s among the High Council; run4215 03:45:07-11, 27 December 2026.)
+        List<GameObject> Own() => [.. _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && o.Owner == player.Name)];
+        var before = Own().Select(o => o.Id).ToHashSet();
+        GameObject? New() => Own().Find(o => !before.Contains(o.Id));
         if (!await CastTownPortalAsync(book, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);

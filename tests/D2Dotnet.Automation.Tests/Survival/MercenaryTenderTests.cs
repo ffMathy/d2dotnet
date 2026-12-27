@@ -80,7 +80,8 @@ public sealed class MercenaryTenderTests
     [Fact]
     public void Hit_for_more_than_the_potion_gave_they_get_the_next_one()
     {
-        var f = new Fixture { Healings = 4 };
+        // (Six: more than the half of the belt that stays for the character.)
+        var f = new Fixture { Healings = 6 };
         f.Mercenary(life: 80);
         f.Tend();
         f.Mercenary(life: 47);
@@ -188,6 +189,24 @@ public sealed class MercenaryTenderTests
         f.Mercenary(life: 80);
         f.Tend();
         f.Mercenary(life: life);
+        f.Tend();
+        Assert.Equal(given, f.Input.Keys.Count);
+    }
+
+    /// <summary>Run4215, 03:45:16: seven potions in 17 seconds, their life falling all the same.</summary>
+    [Theory]
+    [InlineData(30, 1)] // lower than at the last potion: it does not keep up
+    [InlineData(48, 2)] // higher: it does
+    public void A_potion_that_does_not_keep_up_is_followed_by_none_of_the_character_s_half(int then, int given)
+    {
+        var f = new Fixture { Healings = 4, OwnLife = 90 };
+        f.Mercenary(life: 80);
+        f.Tend();
+        f.Mercenary(life: 40);
+        f.Tend();
+        Assert.Single(f.Input.Keys);
+        f.Mercenary(life: then);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(3));
         f.Tend();
         Assert.Equal(given, f.Input.Keys.Count);
     }
