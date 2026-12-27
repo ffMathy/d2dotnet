@@ -1179,3 +1179,5 @@ override D2Dotnet.Automation.Town.CarryBestCharms.ToString() -> string!
 static D2Dotnet.Automation.Town.CarryBestCharms.operator !=(D2Dotnet.Automation.Town.CarryBestCharms? left, D2Dotnet.Automation.Town.CarryBestCharms? right) -> bool
 static D2Dotnet.Automation.Town.CarryBestCharms.operator ==(D2Dotnet.Automation.Town.CarryBestCharms? left, D2Dotnet.Automation.Town.CarryBestCharms? right) -> bool
 static D2Dotnet.Automation.Town.StashHandler.Handle(D2Dotnet.Automation.Town.CarryBestCharms! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Combat.ToTheRaiser.Motion.get -> D2Dotnet.Automation.Combat.MonsterMotionTracker?
+D2Dotnet.Automation.Combat.ToTheRaiser.Motion.init -> void

@@ -4,6 +4,7 @@ using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 
@@ -177,6 +178,55 @@ public sealed partial class FightEngineTests
         Assert.Equal(1, f.Monsters.KillFirstRank(boss));
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(boss)));
         Assert.Contains(f.Lines.Lines, l => l.Contains("whose aura is on them", StringComparison.Ordinal));
+    }
+
+    // (Talic, an Ancient with an aura, was hopped to three times in 18 s while they ran at the character; run4272 18:58:34-18:58:41, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(4, false)] // on its way to them
+    [InlineData(0, true)] // standing off
+    public async Task One_with_an_aura_that_comes_by_itself_is_not_hopped_to(int step, bool hops)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var motion = new MonsterMotionTracker(f.Clock.Time);
+        var boss = Foe(1, new Point(132 + 2 * step, 100), kind: MonsterId.DoomKnight, mods: [(int)MonsterMod.AuraEnchanted]);
+        for (var i = 0; i < 2; i++)
+        {
+            motion.Read([boss]);
+            f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
+            boss = boss with { Position = new Point(boss.Position.X - step, 100) };
+        }
+
+        motion.Read([boss]);
+        f.World.Monsters.Add(boss);
+        f.Movement.Blink = true;
+        var tactic = new ToTheRaiser(f.Monsters, Raisers(f), new KeptAttack { StopsAtFirst = true }, f.Movement, f.Reporter, f.Lines) { Motion = motion };
+        Assert.Equal(hops ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(boss)));
+    }
+
+    // (Three Super Healing Potions and a full rejuvenation left in the bag as the character fled the Ancients with an empty belt; run4272 18:59:00, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(4, 40, true)] // a column left, and every monster far off
+    [InlineData(4, 14, false)] // one is upon them before it is over
+    [InlineData(5, 40, false)] // enough in the belt
+    public async Task The_belt_is_filled_from_the_bag_in_a_quiet_moment_before_it_is_empty(int healing, int away, bool fills)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var foe = Foe(1, new Point(100 + away, 100), kind: MonsterId.DoomKnight);
+        f.World.Monsters.Add(foe);
+        Item Potion(int n, ItemLocation where) => new()
+        {
+            Id = new UnitId(2000 + (uint)n), Class = ItemId.SuperHealingPotion, Location = where, Position = new Point(n, 0),
+            Info = new ItemInfo(ItemId.SuperHealingPotion, ItemKind.Misc, "", "", "", "", "", "", ItemTypeCode.HealingPotion, 1, 1, 0, 0),
+        };
+        f.World.Inventory = new Inventory
+        {
+            Items = [Potion(50, ItemLocation.Inventory)], Belt = new Belt { Equipped = ItemId.PlatedBelt, Items = [.. Enumerable.Range(0, healing).Select(n => Potion(n, ItemLocation.Belt))] },
+        };
+        var filled = 0;
+        var bus = RecordingBus.Of((object command) => command is D2Dotnet.Automation.Survival.RefillBelt ? (object?)++filled : null);
+        var tactic = new BeltRunsDry(f.Reader, bus, f.Clock) { Monsters = f.Monsters };
+        Assert.Equal(fills ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(foe)));
+        Assert.Equal(fills ? 1 : 0, filled);
     }
 
     [GoldenFact]

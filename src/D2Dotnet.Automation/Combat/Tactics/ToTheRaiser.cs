@@ -27,6 +27,11 @@ public sealed class ToTheRaiser : IFightTactic
     private readonly IActivityReporter _reporter;
     private readonly ILogger _logger;
 
+    /// <summary>Which way each monster goes: one out of reach that comes to the character by itself is not hopped to (null: not asked).</summary>
+    // (Talic, an Ancient with an aura, run up to them all the while: three hops towards them of 18 s, one of them to 9 from Korlic, who teleports, and struck there from 92 to
+    // 56 % within 2 s; run4272 18:58:34-18:58:43, 27 December 2026.)
+    public MonsterMotionTracker? Motion { get; init; }
+
     // The hops one fight with it takes at most (it moves on, or another steps between again).
     private const int MostHops = 3;
 
@@ -62,6 +67,8 @@ public sealed class ToTheRaiser : IFightTactic
         if (session.RaiserHops >= MostHops || _monsters.KillFirstRank(raiser) == 0 || _monsters.IsImmune(player, raiser) || _reach.ShotFrom(player, raiser, grid))
             return TacticResult.Pass;
         var inRange = player.Position.DistanceTo(raiser.Position) <= context.Reach && grid.IsLineClear(player.Position, raiser.Position, RangedPositioning.MissileHalfWidth);
+        if (!inRange && Motion?.ComesCloser(raiser, player.Position) == true)
+            return TacticResult.Pass;
         if (inRange && !_attack.StopsAtFirstHit(player, raiser) || _reach.Landing(player, raiser, grid) is not { } to)
             return TacticResult.Pass;
         session.RaiserHops++;

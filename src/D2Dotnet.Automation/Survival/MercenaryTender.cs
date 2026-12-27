@@ -182,8 +182,10 @@ public sealed partial class MercenaryTender
         // (Nor more than that half while they lose faster than a potion gives, their life lower than at the last one: seven in 17 seconds at 34, 12, 28, 23 and
         // 38 % among the High Council, the mercenary dead all the same, and the character killed with none left; run4215 03:45:16-32 and 03:46:39.)
         var outpaced = _fedAtLife is { } fedAt && life < fedAt && Now() - _mercenaryFedAt < Works;
-        if (life >= 50 || outpaced)
-            healingKept = Math.Max(healingKept, _plan.BeltLayout().Count(c => c == PotionType.Healing) * BeltRows / 2 - spare);
+        // (And that half whatever theirs, the bag's not counted, while the character has needed rejuvenations lately: eight of the twelve drunk among the Ancients went to the
+        // mercenary, the last two at 67 and 31 %, and two seconds later the character left the game with none in the belt; run4272 18:58:20-18:59:00, 27 December 2026.)
+        if (life >= 50 || outpaced || theCharacterNeedsThem)
+            healingKept = Math.Max(healingKept, _plan.BeltLayout().Count(c => c == PotionType.Healing) * BeltRows / 2 - (theCharacterNeedsThem ? 0 : spare));
         var rejuvenation = (life < 25 || pack >= Pack) && !theCharacterNeedsThem && rejuvenations > kept
             ? belt.FindPotion(PotionType.Rejuvenation, largest: false) : null;
         var potion = rejuvenation ?? (healing > healingKept ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null);

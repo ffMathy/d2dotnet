@@ -10,7 +10,7 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// The belt's last healing or rejuvenation potion drunk in a fight, or for a build that lives on mana the last mana potion, more in the bag: the belt is filled from the bag there and then, with
-/// the monsters about, rather than leaving for want of a potion.
+/// the monsters about, rather than leaving for want of a potion. And before that, in a moment with every monster far off, once a column of healing potions or less is left.
 /// </summary>
 // (The belt is refilled on the way only with no monster within 12, and a long fight never has such a moment: a Barbarian
 // left Tal Rasha's Tombs at 35% with "no healing potion left" and 8 spare healing potions in their bag, run3694 02:14:35,
@@ -55,6 +55,16 @@ public sealed class BeltRunsDry : IFightTactic
     // 05:19:23, 27 December 2026.)
     public MonsterQueries? Monsters { get; init; }
 
+    // How far every monster still is once a refill is over, for one made before the belt is out of them.
+    // (Out of healing potions among the Ancients, the refill refused as Talic was upon them, and the game left with three Super Healing Potions and a full rejuvenation in the
+    // bag; the ten seconds before, four hops had each landed 32 to 37 clear of all three; run4272 18:58:46-18:59:00, 27 December 2026.)
+    private const int Quiet = 12;
+
+    private bool RunsLow(MainPlayer player, Inventory inventory) => Monsters is { } monsters
+        && inventory.Belt.Items.Count(i => i.IsHealingPotion) <= inventory.Belt.Rows && inventory.Belt.Items.Count < inventory.Belt.Rows * 4
+        && Bag(inventory).Any(i => i.IsHealingPotion)
+        && !monsters.Enemies(player.Position, 45).Any(m => m.Position.DistanceTo(player.Position) - monsters.Comes(m, RefillTakes) <= Quiet);
+
     // How long a refill takes: the bag opened, three potions moved, the bag shut.
     private const double RefillTakes = 0.7;
 
@@ -68,13 +78,14 @@ public sealed class BeltRunsDry : IFightTactic
         if (_time.GetUtcNow() - _last < Every)
             return TacticResult.Pass;
         var inventory = _reader.ReadInventory();
-        if (!NeedsRefill(inventory) && !BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Rejuvenation) && !(Profiles?.For(context.Player).UsesMana == true && BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Mana)))
+        var low = RunsLow(context.Player, inventory);
+        if (!low && !NeedsRefill(inventory) && !BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Rejuvenation) && !(Profiles?.For(context.Player).UsesMana == true && BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Mana)))
             return TacticResult.Pass;
         if (Monsters is { } monsters && Profiles?.For(context.Player).Style.FightsFromAfar == true && monsters.HeavyBlowWithin(context.Player, RefillTakes))
             return TacticResult.Pass;
         _last = _time.GetUtcNow();
-        await _bus.InvokeAsync<int>(new RefillBelt { Most = Most }, cancellationToken).ConfigureAwait(false);
-        return TacticResult.Handled;
+        // (Nothing moved ahead of need, no place for one in the layout's columns: on with the fight.)
+        return await _bus.InvokeAsync<int>(new RefillBelt { Most = Most }, cancellationToken).ConfigureAwait(false) == 0 && low ? TacticResult.Pass : TacticResult.Handled;
     }
 
     private static IEnumerable<Item> Bag(Inventory inventory) => inventory.Items.Where(i => i.Location == ItemLocation.Inventory);

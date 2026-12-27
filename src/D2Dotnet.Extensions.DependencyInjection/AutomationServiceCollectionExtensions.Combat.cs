@@ -331,7 +331,7 @@ public static partial class AutomationServiceCollectionExtensions
                     && (SkillCooldowns.FallOf(skill) > TimeSpan.Zero || sp.Get<SkillCooldowns>().Cooling(skill)),
             },
             new ForCombatKinds(new HealClear(monsters, () => sp.Get<PotionDrinker>().LastHopAway, reporter, clock) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
-            new ForCombatKinds(new ToTheRaiser(monsters, raisers, attack, movement, reporter, sp.Log<ToTheRaiser>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
+            new ForCombatKinds(new ToTheRaiser(monsters, raisers, attack, movement, reporter, sp.Log<ToTheRaiser>()) { Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>() }, profiles, ForCombatKinds.RangedKinds),
             new DoorOnLine(sp.Get<GameReader>(), sp.Get<DoorService>()) { Steps = sp.Get<StepScope>() },
             new LetThemRun(sp.Get<Runaways>(), sp.Get<MonsterMotionTracker>(), profiles) { Boss = c => sp.Get<GameDatabase>().Monsters.Find(c)?.IsBoss == true, Finished = monsters.WoundedHealer },
             // (Out of the lines of a pack that shoots, for every class: ten Burning Dead Archers drove an Amazon out of the

@@ -193,6 +193,22 @@ public sealed class MercenaryTenderTests
         Assert.Equal(given, f.Input.Keys.Count);
     }
 
+    /// <summary>Run4272, 18:58:55: the belt's last two given at 67 and 31%, and the character left the Ancients with none two seconds later.</summary>
+    [Theory]
+    [InlineData(4, 31, 90, 0)]
+    [InlineData(5, 31, 90, 1)] // more than the half
+    [InlineData(4, 20, 90, 1)] // the mercenary about to fall, the character well
+    [InlineData(4, 20, 50, 0)]
+    public void Half_of_the_belt_stays_for_a_character_who_needed_rejuvenations_lately_whatever_the_bag_holds(int belt, int life, int own, int given)
+    {
+        var f = new Fixture { Healings = belt, Bag = 4, OwnLife = own, Reserve = D2Dotnet.Automation.Town.ProfileRestockPlan.Rejuvenations + 1 };
+        f.Mercenary(life: 80);
+        f.Tend();
+        f.Mercenary(life: life);
+        f.Tend();
+        Assert.Equal(given, f.Input.Keys.Count);
+    }
+
     /// <summary>Run4215, 03:45:16: seven potions in 17 seconds, their life falling all the same.</summary>
     [Theory]
     [InlineData(30, 1)] // lower than at the last potion: it does not keep up
@@ -278,13 +294,17 @@ public sealed class MercenaryTenderTests
     {
         private readonly MercenaryTender _tender;
         private readonly List<Monster> _monsters = [];
+        private readonly IRestockPlan _plan = DispatchProxy.Create<IRestockPlan, NoSurplus>();
+
+        /// <summary>The rejuvenations kept for the character, more than their base once they drank some lately.</summary>
+        public int Reserve { init => ((NoSurplus)(object)_plan).Reserve = value; }
 
         public Fixture()
         {
             var reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
             var keys = new KeyBindings { UseBelt = [.. Enumerable.Range(0, KeyBindings.BeltSlots).Select(c => new KeyBinding(new Key((byte)(BeltKey + c), 0), default))] };
             var monsters = FakeGame.NoCombatQueries(reader);
-            _tender = new MercenaryTender(reader, Input, () => keys, Clock, State, monsters, Proofs.Add, DispatchProxy.Create<IRestockPlan, NoSurplus>(), new LineLogger(Lines));
+            _tender = new MercenaryTender(reader, Input, () => keys, Clock, State, monsters, Proofs.Add, _plan, new LineLogger(Lines));
         }
 
         public FakeClock Clock { get; } = new();
@@ -362,10 +382,13 @@ public sealed class MercenaryTenderTests
     /// <summary>A restock plan with no surplus of anything in the belt.</summary>
     public class NoSurplus : DispatchProxy
     {
+        /// <summary>What the plan keeps of rejuvenations.</summary>
+        public int Reserve { get; set; } = D2Dotnet.Automation.Town.ProfileRestockPlan.Rejuvenations;
+
         /// <inheritdoc/>
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
             targetMethod?.Name == "Surplus" ? null
-                : targetMethod?.Name == "BeltLayout" ? new[] { PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana } : targetMethod?.Name == "get_Rejuvenations" ? D2Dotnet.Automation.Town.ProfileRestockPlan.Rejuvenations : throw new InvalidOperationException($"{targetMethod?.Name} was asked of a role these tests do not give.");
+                : targetMethod?.Name == "BeltLayout" ? new[] { PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana } : targetMethod?.Name == "get_Rejuvenations" ? Reserve : throw new InvalidOperationException($"{targetMethod?.Name} was asked of a role these tests do not give.");
     }
 
     private sealed class LineLogger(List<string> lines) : ILogger<MercenaryTender>

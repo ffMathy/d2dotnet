@@ -1244,6 +1244,8 @@ public sealed partial class FightEngineTests
 
         public List<GameObject> Objects { get; } = [];
 
+        public Inventory Inventory { get; set; } = new();
+
         public GameReader Reader(GameDatabase data) =>
             new(new GameProcess(new NoMemory()), data, default(GameOffsets)) { Source = this };
 
@@ -1252,7 +1254,7 @@ public sealed partial class FightEngineTests
             "MainPlayer" => player(),
             "Monsters" => (object)Monsters.ToList(),
             "Corpses" => Corpses.ToList(),
-            "Inventory" => new Inventory(),
+            "Inventory" => Inventory,
             "Objects" => Objects.ToList(),
             // (Nearest first, as the game's read gives them.)
             "Missiles" => Missiles.OrderBy(m => m.Position.DistanceTo(player().Position)).ToList(),
