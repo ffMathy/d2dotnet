@@ -172,6 +172,13 @@ public sealed class RunewordsMadeTests
         // (As the game keeps it: the percent on its defense or damage is in those, and no stat to be read.)
         ? made with { Id = new UnitId(3), Stats = new StatList([.. made.Stats.Where(s => s.Id is not (StatId.EnhancedDefense or StatId.EnhancedDamage or StatId.EnhancedDamageMax))]) } : throw new InvalidOperationException();
 
+    // (Insight kept out of a Voulge with four sockets for a Poleaxe not yet found: run4211, 27 December 2026. The planner here plays Nightmare: up to Io.)
+    [GoldenTheory]
+    [InlineData("Steel", true)]
+    [InlineData("Enigma", false)]
+    public void Runes_the_Countess_drops_often_are_not_kept_for_a_better_base(string runeword, bool again) =>
+        Assert.Equal(again, Planner(Character(CharacterClass.Sorceress, 41, 50), []).Planner.HadAgain(Data.Runewords.First(r => r.Name == runeword)));
+
     private static (RunewordPlanner Planner, ItemsGame Game) Planner(MainPlayer character, IReadOnlyList<ItemId> runes, params Item[] more)
     {
         var game = new ItemsGame

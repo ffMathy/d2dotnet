@@ -49,7 +49,7 @@ public sealed partial class RunewordPlanner
         if (_waitingSince.TryGetValue(key, out var since) && UtcNow - since >= LongestWait)
             return null;
         var copies = Copies(plan.Runeword, OwnedRunes());
-        if (copies >= 2)
+        if (copies >= 2 || HadAgain(plan.Runeword))
             return null;
         var kinds = TownNpcs.All.SelectMany(t => t.GearShops).Distinct().SelectMany(v => _data.ShopSupply.SoldBy(v, _gear.Difficulty));
         var better = WantedAmong(kinds).Where(p => p.Runeword.Name == plan.Runeword.Name && p.ForMercenary == plan.ForMercenary).MaxBy(p => p.Gain);
@@ -58,6 +58,15 @@ public sealed partial class RunewordPlanner
         _waitingSince.TryAdd(key, UtcNow);
         return better;
     }
+
+    // One in so many runs to the Countess drops a rune that is had again soon enough.
+    private const double HadAgainWithinRuns = 30;
+
+    /// <summary>Whether each of the runeword's runes is one the Countess of this difficulty drops often enough to have it again for a better base later.</summary>
+    // (Insight for the mercenary, the mana of a Sorceress of Hell, was kept out of a Voulge with four sockets for a Poleaxe not yet found, its dearest rune
+    // Sol; run4211 03:07:27, 27 December 2026. Up to Ral in Normal, Io in Nightmare and Ist in Hell: treasureclassex.txt, maxroll.gg "Countess Farming
+    // Guide" and diablo2.wiki.fextralife.com "The Countess".)
+    internal bool HadAgain(RunewordInfo runeword) => runeword.Runes.All(r => CountessChance(r, _gear.Difficulty) * HadAgainWithinRuns >= 1);
 
     // True while a wait named by key has lasted less than LongestWait; its first ask starts it. (Runes kept for a better
     // runeword whose base never came kept Malice out of a Barbarian's hands for good: Steel waited for a Bastard Sword with
