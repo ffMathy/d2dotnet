@@ -300,8 +300,8 @@ public sealed partial class TeleportPlanner
 
     /// <summary>
     /// The teleport path the character follows worked out again so that no landing is within <paramref name="clearance"/> of
-    /// <paramref name="monsters"/> (those in sight); false, the path as it was, when there is none or it takes over
-    /// <paramref name="atMostMore"/> hops more.
+    /// <paramref name="monsters"/> (those in sight); false, the path as it was, when there is none, it takes over
+    /// <paramref name="atMostMore"/> hops more, or its next hop is the goal with one of them that near.
     /// </summary>
     /// <param name="grid">The level's grid.</param>
     /// <param name="target">Where the character is going.</param>
@@ -324,6 +324,10 @@ public sealed partial class TeleportPlanner
             p => !_badLandings.Contains((me.Area, p)) && monsters.All(m => p.DistanceTo(m) > clearance), null, canCross: WayOpen);
         // (The next landing the same is no way round: eight times over in half a second before twelve in Upper Kurast, run 2717.)
         if (found is not { Count: > 0 } || found.Count > left + atMostMore || left > 0 && found[0] == plan[^left])
+            return false;
+        // (Nor is one whose next hop is the goal among them, which the search does not ask about: "deadly, round the 7 in sight: 1 hop instead
+        // of 8", onto the way into Lower Kurast beside Stormtree, 100 % of their life to 20 % in 2 s; run4206 02:15:42, 27 December 2026.)
+        if (monsters.Any(m => m.DistanceTo(found[0]) <= clearance))
             return false;
         Log(_logger, $"Round the {monsters.Count} monsters in sight: {found.Count} hops instead of {left}, the next at {found[0]}; found in {(long)_clock.Time.GetElapsedTime(watch).TotalMilliseconds} ms.");
         (_teleportPath, _teleportFrom) = (found, at);

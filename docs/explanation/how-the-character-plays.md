@@ -163,7 +163,8 @@ when the monsters are no danger to the character.
   teleports go round a pack when the way round is a few hops at most, and the way is planned again as soon as more come
   into sight ahead. Each monster is weighed where it can be by the time the character lands, by how fast it is: a fast one, such as
   Travincal's Zealots, keeps their landings further off than a slow one, and the character does not hop on when they would be at the
-  next landing as the character gets there.
+  next landing as the character gets there. Where they stand at the very spot the character is going to, no way leads round them: they are
+  fought from a hop away.
 - **Leaping where it is quicker**: a Barbarian's Leap goes over what only stops walking (water, the void, a crate, a
   barrel), never through a wall or what blocks their sight, so unlike a teleport it never aims into the next room: theirs
   landings come from a search of their own, the teleport's search with that rule on every leap. On their way they leap

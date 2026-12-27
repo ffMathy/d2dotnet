@@ -224,6 +224,19 @@ public sealed class MovementTests
         Assert.Same(path, planner.Path);
     }
 
+    // (Stormtree at the way into Lower Kurast: "round" them was one hop, onto them; run4206 02:15:42, 27 December 2026.)
+    [Fact]
+    public void A_hop_onto_the_goal_among_them_is_no_way_round()
+    {
+        var (planner, legacy, _, _) = Planner();
+        legacy.At = new Point(80, 100);
+        // (Across the screen, one hop off.)
+        Point target = new(95, 85);
+        planner.NextTeleport(Open(), target, 0, out _);
+        Assert.Single(planner.Path!);
+        Assert.False(planner.RouteRound(Open(), target, [new Point(101, 85)]));
+    }
+
     [Fact]
     public void Up_to_a_monster_the_hop_lands_short_of_it_away_from_the_others()
     {
