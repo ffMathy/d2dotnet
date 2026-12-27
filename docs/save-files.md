@@ -46,6 +46,13 @@ Then everything is a property:
 
 [!code-csharp[](samples/HowTo/SaveFiles.cs#Read)]
 
+### Their items
+
+`save.Items` holds what the character wears and carries, and their own stash; `save.MercItems` the mercenary's gear. Where an item
+is stands in its `Position`:
+
+[!code-csharp[](samples/HowTo/SaveFiles.cs#Items)]
+
 An item is named by its code in the game's tables (`lbl` is a Sash). [`GameInstall`](xref:D2Dotnet.Files.GameInstall) opens those
 tables, so a code or a skill's id can be shown by its name: see [Game files](../src/D2Dotnet/Files/README.md).
 
@@ -67,8 +74,16 @@ tables, so a code or a skill's id can be shown by its name: see [Game files](../
 
 4. Start the game and look at the character. If the game refuses them, put the copy back.
 
+### Change an item
+
+[!code-csharp[](samples/HowTo/SaveFiles.cs#EditItems)]
+
 What to keep in mind:
 
+- **Life, mana and stamina are kept in 256ths**, on an item too: 43 life on an amulet is `MaxLife` 11008.
+- **A stat has room for only so many bits**, and an item's stats have to be ones the game knows for it. Read the written file again and
+  look at the value.
+- **Two items cannot share a place.** An item moved into a taken place, or one that reaches over another's cells, is not one the game accepts.
 - **The game's caps hold.** A character carries 10,000 gold a level, and the stash takes 2,500,000.
 - **Derived stats do not follow.** Life, mana and stamina are saved as they are: more vitality in the file is no more life.
   To move stat points, offer Akara's reset again (`ActV.AkaraRespec = QuestFlags.None` of a difficulty's quests) and take it in the

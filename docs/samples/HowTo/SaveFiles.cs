@@ -60,6 +60,24 @@ internal static class SaveFiles
     }
     #endregion
 
+    #region Items
+    /// <summary>What the character and their mercenary wear, with every stat of it.</summary>
+    public static void PrintWorn(D2Save save)
+    {
+        foreach (var item in save.Items.Where(i => i.Position.Mode == ItemMode.Equipped))
+        {
+            Console.WriteLine($"{item.Position.BodyLocation}: {item.ItemCodeString} ({item.Quality}), defence {item.Defense}, durability {item.Durability} of {item.MaxDurability}");
+            foreach (var stat in item.Stats.Concat(item.RunewordStats ?? [])) // (a runeword's own stats are kept apart)
+                Console.WriteLine($"  {stat.Id} {stat.Value}");
+            foreach (var inside in item.Sockets)
+                Console.WriteLine($"  in a socket: {inside?.ItemCodeString}");
+        }
+
+        var bag = save.Items.Where(i => i.Position is { Mode: ItemMode.Stored, StorePage: StorePage.Inventory });
+        Console.WriteLine($"{bag.Count()} items in the bag, {save.MercItems?.Items?.Count ?? 0} on the mercenary");
+    }
+    #endregion
+
     #region Stash
     /// <summary>The tabs of the shared stash in <paramref name="file"/>.</summary>
     public static void PrintStash(string file)
@@ -83,6 +101,29 @@ internal static class SaveFiles
     /// <summary>The Den of Evil of Normal, never started.</summary>
     public static void ResetQuest(D2Save save) =>
         save.Quests.GetQuests(Difficulty.Normal).ActI.DenOfEvil = QuestFlags.None;
+    #endregion
+
+    #region EditItems
+    /// <summary>Everything worn is whole again.</summary>
+    public static void Repair(D2Save save)
+    {
+        foreach (var item in save.Items.Where(i => i.Position.Mode == ItemMode.Equipped && i.Durability is not null))
+            item.Durability = item.MaxDurability;
+    }
+
+    /// <summary>Another value for a stat the item in this place has already.</summary>
+    public static void SetItemStat(D2Save save, BodyLocation place, StatId stat, long value)
+    {
+        var item = save.Items.Single(i => i.Position.Mode == ItemMode.Equipped && i.Position.BodyLocation == place);
+        item.Stats.Single(s => s.Id == stat).Value = value;
+    }
+
+    /// <summary>An item out of one character's stash into the same place of another's, which has to be free.</summary>
+    public static void Move(Item item, D2Save from, D2Save to)
+    {
+        from.Items.Remove(item);
+        to.Items.Add(item);
+    }
     #endregion
 
     #region Write

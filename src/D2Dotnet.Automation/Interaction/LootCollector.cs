@@ -241,6 +241,9 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     // seen", and off to level for the quest.)
     private const int QuestItemReach = 60;
 
+    // A quest's item, or a rune too rare to be left: fetched also with monsters about, and never given up on.
+    private bool IsFetched(Item item) => QuestItems.Contains(item.Class) || item.IsQuestItem || KeepPolicy.IsPrized(item);
+
     // What the character wants and passed over for the monsters standing over it: fetched from this far off once they are gone. (A plain Broad Sword
     // for their Spirit, 7 minutes into looking for one: monsters stood over it, a corpse was opened meanwhile, and from there it lay past the 15 of
     // the pick-up on the way; run4021 19:46:12, 24 December 2026.)
@@ -266,7 +269,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // Inifuss dropped its scroll, the pick-up took nothing, and the quest stopped with the scroll at their feet, run 2933.)
             var beset = !_walk.Retreating && Beset(player, player.Position);
             var inventory = _reader.ReadInventory();
-            if (beset && !inventory.Items.Any(i => i.Location == ItemLocation.Ground && (QuestItems.Contains(i.Class) || i.IsQuestItem) && !inventory.HoldsAnother(i)
+            if (beset && !inventory.Items.Any(i => i.Location == ItemLocation.Ground && IsFetched(i) && !inventory.HoldsAnother(i)
                     && !_unreachableItems.Contains(i.Id) && player.Position.DistanceTo(i.Position) <= Math.Max(range, QuestItemReach)))
                 return;
             // (Asked one after the other, quest items first (loot picked up before Khalim's Flail took its room), then the
@@ -300,16 +303,16 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             }
 
             foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && !inventory.HoldsAnother(i)
-                         && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : _waiting.Contains(i.Id) ? Math.Max(range, WaitingReach) : range)
+                         && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) || KeepPolicy.IsPrized(i) ? Math.Max(range, QuestItemReach) : _waiting.Contains(i.Id) ? Math.Max(range, WaitingReach) : range)
                          && (LevelOf(i.Position) is not { } level || level == player.Area))
-                         .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1).ThenBy(i => player.Position.DistanceTo(i.Position)).ToList())
+                         .OrderBy(i => IsFetched(i) ? 0 : 1).ThenBy(i => player.Position.DistanceTo(i.Position)).ToList())
             {
                 // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (The character gave up the
                 // shot at a pack in the Chaos Sanctuary so as not to walk into it, then went for the potion under it: 50% life
                 // and home by portal.) A quest's item is fetched all the same.
-                if (!QuestItems.Contains(i.Class) && !(beset ? i.IsQuestItem : await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false)))
+                if (!QuestItems.Contains(i.Class) && !KeepPolicy.IsPrized(i) && !(beset ? i.IsQuestItem : await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false)))
                     continue;
-                if (_walk.Retreating || QuestItems.Contains(i.Class) || i.IsQuestItem || !Beset(player, i.Position))
+                if (_walk.Retreating || IsFetched(i) || !Beset(player, i.Position))
                 {
                     item = i;
                     break;
@@ -329,7 +332,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // first. 2026-12-16: picking up gold, monsters took them dangerously low, looked at only before each item.) The
             // pick-up is a run of the step scope (.claude/rules/flow-and-interrupts.md): the peril is asked at each of its marks and by the
             // walk to the item, and the pick-up stops at the next mark once it has said why.
-            var quest = QuestItems.Contains(item.Class) || item.IsQuestItem;
+            var quest = IsFetched(item);
             var breakOff = Peril?.BreakOff(Player, Now, quest ? null : () => !_walk.Retreating && Beset(Player(), Player().Position));
             var run = await Steps.RunForAsync(async ct =>
             {
@@ -363,7 +366,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // (Ended once the character comes no nearer to it for a while: gold behind a ruined wall the map takes for open ground held them
             // 18 s, and the walk's to-and-fro failed the leg to the Arreat Plateau beside it, three times, until the bot
             // stopped; run3784, 14:53-14:58, 21 December 2026. An item not reached is left below, like one not picked.)
-            var wanted = QuestItems.Contains(item.Class) || item.IsQuestItem;
+            var wanted = IsFetched(item);
             // (Nearer by the way there, not as the crow flies: on the way round a wall the character comes no nearer in a straight line, and a
             // Diamond was given up 4 s into the walk to it, run3883 23:48:39, 22 December 2026. Found anew each second from where the character
             // is, not measured along the first one: the walk may go another way, and where a way bends round a wall the point of it nearest to the
@@ -428,14 +431,14 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         await RoundToAsync(item, breakOff, cancellationToken).ConfigureAwait(false);
         await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
 
-        if (QuestItems.Contains(item.Class) || item.IsQuestItem)
+        if (IsFetched(item))
         {
             await _bus.InvokeAsync(new MakeRoom(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, DropKept: item.IsQuestItem), cancellationToken).ConfigureAwait(false);
             await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         }
 
         // (Nothing the character may drop makes room for it: to town to sell and stash, and back for it.)
-        if (item.IsQuestItem && !InventoryRoom.Fits(_reader.ReadInventory().Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1)
+        if ((item.IsQuestItem || KeepPolicy.IsPrized(item)) && !InventoryRoom.Fits(_reader.ReadInventory().Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1)
             && !await _trips.NoRoomForAsync(item, cancellationToken).ConfigureAwait(false))
         {
             return false;
@@ -479,7 +482,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             if (clicked && _pickTries[item.Id] < 3)
                 return true;
             // (A quest item is tried again on the next pick up, never given up on.)
-            if (!QuestItems.Contains(item.Class) && !item.IsQuestItem)
+            if (!IsFetched(item))
                 _unreachableItems.Add(item.Id);
             else
             {

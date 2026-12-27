@@ -343,6 +343,27 @@ public sealed partial class InteractionTests
         Assert.True(await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Unique)));
     }
 
+    // (An Ort Rune left lying with a bag full of charms; a Fal Rune is never: the user, 27 December 2026.)
+    [Fact]
+    public async Task A_rare_rune_is_worth_a_trip_out_of_any_level_at_any_time_once()
+    {
+        var f = new Fixture();
+        f.BossLevels.Add(AreaId.BloodMoor);
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        f.Portals.Back = true;
+        Assert.False(await f.Trips.NoRoomForAsync(Ground(ItemId.KoRune, "rune", 1, 1)));
+        Assert.Empty(f.Portals.Calls);
+        // (No room made at the first: not to town again and again for the one.)
+        Assert.False(await f.Trips.NoRoomForAsync(Ground(ItemId.FalRune, "rune", 1, 1)));
+        var calls = f.Portals.Calls.Count;
+        Assert.True(calls > 0);
+        Assert.False(await f.Trips.NoRoomForAsync(Ground(ItemId.FalRune, "rune", 1, 1)));
+        Assert.Equal(calls, f.Portals.Calls.Count);
+        // Another, a moment later.
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
+        Assert.True(await f.Trips.NoRoomForAsync(Ground(ItemId.LemRune, "rune", 1, 1)));
+    }
+
     [Fact]
     public async Task No_selling_trip_with_nothing_that_sells()
     {
@@ -674,6 +695,30 @@ public sealed partial class InteractionTests
         // (The walk there, which nothing moves them on here.)
         var walk = await Assert.ThrowsAsync<NavigationStuckException>(() => f.Loot.PickUpNearbyAsync());
         Assert.EndsWith($"on the way to {new Point(140, 110)}.", walk.Message);
+    }
+
+    [Fact]
+    public async Task A_rare_rune_is_fetched_from_far_off_a_common_one_is_not()
+    {
+        var f = new Fixture();
+        var (ko, fal) = (Ground(ItemId.KoRune, "rune", 1, 1) with { Id = new UnitId(70), Position = new Point(130, 100) }, Ground(ItemId.FalRune, "rune", 1, 1) with { Id = new UnitId(71), Position = new Point(140, 110) });
+        f.Scene.Inventory = new Inventory { Items = [ko] };
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Empty(f.Navigation.Calls);
+        f.Scene.Inventory = new Inventory { Items = [ko, fal] };
+        // (The walk there, which nothing moves them on here.)
+        var walk = await Assert.ThrowsAsync<NavigationStuckException>(() => f.Loot.PickUpNearbyAsync());
+        Assert.EndsWith($"on the way to {new Point(140, 110)}.", walk.Message);
+    }
+
+    [Fact]
+    public void A_rare_rune_left_on_a_retreat_is_come_back_for_a_common_one_is_not()
+    {
+        var owed = new D2Dotnet.Automation.Quests.OwedLoot();
+        var (ko, fal) = (Ground(ItemId.KoRune, "rune", 1, 1), Ground(ItemId.FalRune, "rune", 1, 1) with { Position = new Point(140, 110) });
+        Assert.Null(owed.OweRune(AreaId.JailLevel1, [ko, fal with { Location = ItemLocation.Inventory }]));
+        Assert.Equal(fal, owed.OweRune(AreaId.JailLevel1, [ko, fal]));
+        Assert.Equal((AreaId.JailLevel1, fal.Position), (owed.Drop!.Area, owed.Drop.At));
     }
 
     // (run3945 19:45:41-19:45:48, 23 December 2026: a scroll across a stone bench, two steps off, clicked nine times and left.)

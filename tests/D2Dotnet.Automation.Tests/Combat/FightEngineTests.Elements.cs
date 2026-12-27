@@ -553,7 +553,7 @@ public sealed partial class FightEngineTests
     public async Task A_boss_beside_them_loses_a_share_of_its_life_before_the_character_hops_away(int life, int off, int about, int before, bool cast)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        var boss = Resisting(1, new Point(100 + off, 100), fire: 33, lifePercent: 100, type: MonsterType.Unique);
+        var boss = Resisting(1, new Point(100 + off, 100), fire: 33, lifePercent: 100, type: MonsterType.Unique) with { Class = MonsterId.Diablo };
         f.World.Monsters.Add(boss);
         for (var i = 1; i < about; i++)
             f.World.Monsters.Add(Resisting((uint)(i + 1), new Point(100, 100 + i + 1), fire: 0, lifePercent: 100, type: MonsterType.Normal));
@@ -585,12 +585,26 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.Character = f.Roles.Character with { Area = AreaId.Travincal };
-        var boss = Resisting(1, new Point(105, 100), fire: 33, lifePercent: 100, type: MonsterType.SuperUnique);
+        var boss = Resisting(1, new Point(105, 100), fire: 33, lifePercent: 100, type: MonsterType.SuperUnique) with { Class = MonsterId.Diablo };
         f.World.Monsters.Add(boss);
         f.World.Monsters.Add(Foe(2, new Point(100, 100 + off), MonsterId.CouncilMember, type: MonsterType.Minion));
         var (share, _) = ShareOf(f);
         var tactic = new ShareOfABossFirst(share, f.Monsters, f.Clock);
         Assert.Equal(cast ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(boss)));
+    }
+
+    // (Toorc Icefist alone, no curse: 95 % to 34 % within two seconds; run4233 08:06:17, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.CouncilMember, 5, false)]
+    [InlineData(MonsterId.Diablo, 5, true)] // an act's boss: a sixth of its life is worth the blow
+    public async Task No_share_is_taken_within_the_blows_of_a_unique_that_strikes_hard(MonsterId kind, int off, bool cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = f.Roles.Character with { Area = AreaId.Travincal };
+        var boss = Resisting(1, new Point(100 + off, 100), fire: 33, lifePercent: 100, type: MonsterType.SuperUnique) with { Class = kind };
+        f.World.Monsters.Add(boss);
+        var (share, _) = ShareOf(f);
+        Assert.Equal(cast ? TacticResult.Handled : TacticResult.Pass, await new ShareOfABossFirst(share, f.Monsters, f.Clock).TryAsync(f.Context(boss)));
     }
 
     // (One of the High Council of Hell left at 17 % for a Zealot and healed to 67 % a minute later; run4223 05:50:38, 27 December 2026.)

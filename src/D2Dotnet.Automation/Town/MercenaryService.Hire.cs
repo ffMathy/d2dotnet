@@ -158,6 +158,14 @@ public sealed partial class MercenaryService
         if (WaitsForGold(hired, dead, total, GoldForThem()))
         {
             State.MercenaryDead = true;
+            // (Nothing is farmed for one whom the boss here kills at once: 42,180 gold and an hour of farming for each life of 20 to 90 seconds among the High
+            // Council of Hell, nine tries long, none of its members dead with their help; run4233 08:06:55, 27 December 2026.)
+            if (FellAtOnceHere())
+            {
+                Log(_logger, $"The mercenary stays dead: they fell within {TooShortALife.TotalMinutes:0} minutes the last time in this act, and {GoldForThem():N0} gold is not farmed for another such life; with it there, they are brought back.");
+                return false;
+            }
+
             if (total >= ResurrectionCostAtMost())
                 Log(_logger, $"The mercenary waits: they cost up to {ResurrectionCostAtMost():N0}, and of the character's {total:N0} gold {UpkeepKept():N0} are kept for repairs and potions"
                     + $"{(KeptForGear() is > 0 and var gear ? $" and {gear:N0} for a weapon or armour of their own" : "")}.");

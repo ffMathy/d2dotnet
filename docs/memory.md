@@ -77,14 +77,73 @@ IReadOnlyList<Monster> monsters = reader.ReadMonsters();
 bool inGame = reader.IsInGame();
 ```
 
-Their own stash and the shared tabs are read with the inventory, also while the stash is closed:
+### A character's items
+
+`ReadInventory` reads every item at once: worn, in the bag, the belt, the cube, the stash and its shared tabs, on the mercenary, in a
+shop, on the cursor and on the ground. `Item.Location` says which. `ItemDescriber` tells an item as the game does, from its name to
+each line of its tooltip, and `GetStat` gives one number:
 
 ```csharp
 Inventory inventory = reader.ReadInventory();
+var describer = new ItemDescriber(game.Data);
+foreach (Item item in inventory.InLocation(ItemLocation.Equipped))
+{
+    ItemDescription told = describer.Describe(item, socketed: [.. inventory.Items.Where(i => i.SocketedIn == item.Id)]);
+    Console.WriteLine($"{told.Name} ({told.Base}, {item.Quality})");
+    foreach (var fact in told.Facts)
+        Console.WriteLine($"  {fact.Text}");
+    foreach (var modifier in told.Modifiers)
+        Console.WriteLine($"  {modifier}");
+}
+
+int fireResistance = inventory.InLocation(ItemLocation.Equipped).Sum(i => i.GetStat(StatId.FireResist) ?? 0);
+var unidentified = inventory.InLocation(ItemLocation.Inventory).Where(i => !i.IsIdentified);
+```
+
+What the mercenary wears is in `ItemLocation.Mercenary`, and an item in a socket names the one it sits in (`SocketedIn`).
+
+Their own stash and the shared tabs are read with the inventory, also while the stash is closed:
+
+```csharp
 foreach (Item item in inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash))
     Console.WriteLine($"{item.Class} ({item.Quality}) at {item.Position}");
 Console.WriteLine($"{inventory.StashGold.Sum()} gold in the stash and its shared tabs.");
 ```
+
+### Skills, quests and drops
+
+```csharp
+foreach (var (skill, points) in reader.ReadMainPlayer()?.Skills ?? new Dictionary<SkillId, SkillPoints>())
+    Console.WriteLine($"{skill}: level {points.Level}");
+
+foreach (var (quest, status) in reader.ReadQuests())
+    Console.WriteLine($"{quest}: {(status.IsCompleted() ? "done" : "open")}");
+
+foreach (Item drop in inventory.InLocation(ItemLocation.Ground))
+    Console.WriteLine($"{drop.Class} ({drop.Quality}) on the ground at {drop.Position}");
+```
+
+### Everything that can be read
+
+| Read | Gives |
+| --- | --- |
+| `ReadSnapshot` | All of a moment at once |
+| `ReadMainPlayer`, `ReadPlayers`, `ReadParty` | The character (stats, skills, states, waypoints), the other players, the party |
+| `ReadInventory` | Every item and all gold |
+| `ReadMonsters`, `ReadCorpses` | Living monsters, townsfolk, mercenaries and summons; the dead |
+| `ReadSentries`, `ReadTraps` | Hydras and traps that harm the character; the Assassin's own traps |
+| `ReadSkillsOf` | The skills of a monster or a mercenary in sight |
+| `ReadMissiles` | Bolts in flight and fire on the ground |
+| `ReadObjects`, `ReadWarps` | Chests, shrines, doors, portals and waypoints; stairs and cave mouths |
+| `ReadMapContext`, `ReadLevelRooms`, `ReadRoomCollisions` | What generates the map; the level's rooms; what is walkable round the character |
+| `ReadQuests`, `ReadTerrorZones`, `ReadKeyBindings` | Quests of the difficulty played, the terror zones, the keys |
+| `ReadMenus`, `ReadWidgets`, `ReadPanelTexts`, `ReadShopTooltip`, `ReadHover` | Which panels are open, their widgets and texts, a shop's price, what the cursor is on |
+| `ReadOnlineGame`, `ReadSelectedCharacterName`, `IsInGame`, `IsOnline` | The game and the menus round it |
+
+This library only reads the game: it never writes to its memory. To change a character, change [their save file](save-files.md) while
+the game is closed.
+
+### The map
 
 The map of the game is not in memory as a whole, but what generates it is: `snapshot.Map` (or `reader.ReadMapContext()`)
 is a `MapContext` with the game's map seed, difficulty and the player's area, and `D2Dotnet.Maps` rebuilds the map

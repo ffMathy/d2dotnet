@@ -100,6 +100,24 @@ public sealed class RetreatTests
     }
 
     [Fact]
+    public async Task The_level_left_is_told_before_the_portal_home()
+    {
+        var legacy = new Legacy();
+        AreaId? told = null;
+        var retreat = new Retreat(new RetreatOptions(), new FakeClock(), legacy.Player, RecordingBus.Over(legacy), new Lazy<ITraveler>(legacy))
+        {
+            Leaving = area =>
+            {
+                Assert.Empty(legacy.Calls);
+                told = area;
+            },
+        };
+        var from = legacy.Player().Area;
+        await retreat.ToTownAsync("Life is at 30%.");
+        Assert.Equal(from, told);
+    }
+
+    [Fact]
     public async Task By_portal_home_then_healed_and_retreating_only_meanwhile()
     {
         var (retreat, legacy, _) = Make();

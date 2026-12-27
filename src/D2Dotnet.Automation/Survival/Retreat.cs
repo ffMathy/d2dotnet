@@ -63,6 +63,9 @@ public sealed partial class Retreat
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>Told the level the character is about to leave, while what lies there can still be seen; null: nobody is.</summary>
+    public Action<AreaId>? Leaving { get; init; }
+
     /// <summary>The retreat's rules.</summary>
     public RetreatOptions Options => _options;
 
@@ -104,6 +107,7 @@ public sealed partial class Retreat
             Log(_logger, $"{leaving}: retreating from it twice in a row; not levelled in nor gone back to by its portal for {Minutes(_options.AvoidFor)} (a quest there is still tried).");
         }
 
+        Leaving?.Invoke(leaving);
         Retreating = true;
         // Out of a hit-and-run fight to heal: a quick town visit, and straight back (a whole round of chores took 40 s).
         QuickReturn = _options.HitAndRunAreas.Contains(leaving);

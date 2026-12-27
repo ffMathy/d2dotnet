@@ -122,6 +122,9 @@ public sealed partial class TownTripCheck
 
     private readonly HashSet<UnitId> _leftFor = [];
 
+    // The rare runes a trip was made for: one each.
+    private readonly HashSet<(ItemId Class, Point Position)> _prizedTrips = [];
+
     // The finds the bag was laid out for.
     private readonly HashSet<UnitId> _laidOutFor = [];
 
@@ -139,7 +142,7 @@ public sealed partial class TownTripCheck
     {
         // (A quest's own item always pays: the quest goes no further without it. The Scroll of Inifuss was left lying for
         // "about 0 gold" of loot, and the Search for Cain stopped the bot twice; run3805-3806, 16:31-16:37, 21 December 2026.)
-        if (Selling is not { } selling || item.IsQuestItem)
+        if (Selling is not { } selling || item.IsQuestItem || KeepPolicy.IsPrized(item))
             return true;
         var items = _reader.ReadInventory().Items;
         var worth = selling.WorthSelling(items.Where(i => i.Location == ItemLocation.Inventory), _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]);
@@ -223,15 +226,20 @@ public sealed partial class TownTripCheck
                 return true;
         }
 
-        if (item.Quality is not (ItemQuality.Unique or ItemQuality.Set) && !item.IsQuestItem && BossLevels.Contains(_player.Player().Area))
+        // (A rare rune at any time and out of any level, once for each: an Ort Rune was left lying with a bag full of charms, and a Fal Rune would have been too.
+        // Its place is known by where it lies: it has another id once the character has been to town.)
+        var prized = KeepPolicy.IsPrized(item) && !_prizedTrips.Contains((item.Class, item.Position));
+        if (item.Quality is not (ItemQuality.Unique or ItemQuality.Set) && !item.IsQuestItem && !prized && BossLevels.Contains(_player.Player().Area))
             return false;
 
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
         // (Not with only what the last trip left: nothing would be sold and no room made. Run 2629, farming gold, when no
         // five minutes are kept between the trips: to town and back again and again for one Magic Crossbow.)
-        if (!_walk.Retreating && (Now() > _nextSellingTrip || _field.NoPotions) && _portals.ScrollsCarried() > 0
-            && CarriedIds().Any(id => !_keptAtLastTrip.Contains(id)) && !WaitsForQuiet(item) && Pays(item))
+        if (!_walk.Retreating && (prized || Now() > _nextSellingTrip || _field.NoPotions) && _portals.ScrollsCarried() > 0
+            && (prized || CarriedIds().Any(id => !_keptAtLastTrip.Contains(id))) && !WaitsForQuiet(item) && Pays(item))
         {
+            if (prized)
+                _prizedTrips.Add((item.Class, item.Position));
             _nextSellingTrip = Now().AddMinutes(5);
             // To town to sell and straight back through the portal, picking up on where the character was (the old way, a town
             // errand, began the quest over: the waypoint, the level explored again from its first room).
@@ -442,6 +450,7 @@ public sealed partial class TownTripCheck
         _keptAtLastTrip.Clear();
         _leftFor.Clear();
         _laidOutFor.Clear();
+        _prizedTrips.Clear();
         _potionsGivenFor.Clear();
         _brokenSentToTown.Clear();
     }

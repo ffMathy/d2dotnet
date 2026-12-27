@@ -39,6 +39,18 @@ public sealed class OwedLoot
             (Drop, Returns) = (drop, 0);
     }
 
+    /// <summary>The rare rune (from Fal up) the character has to leave lying in <paramref name="area"/>, if there is one: they come back for it. Returns it, to be told; a drop owed already stays the one.</summary>
+    /// <param name="area">The level left.</param>
+    /// <param name="items">All that is seen, on the ground too.</param>
+    public Item? OweRune(AreaId area, IEnumerable<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        if (Drop is not null || items.FirstOrDefault(i => i.Location == ItemLocation.Ground && Items.KeepPolicy.IsPrized(i)) is not { } rune)
+            return null;
+        Owe(new OwedDrop("a monster", area, rune.Position));
+        return rune;
+    }
+
     /// <summary>The character sets out for it again.</summary>
     public void GoingBack() => Returns++;
 

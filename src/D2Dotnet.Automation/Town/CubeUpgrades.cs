@@ -130,6 +130,17 @@ public sealed partial class CubeUpgrades
     {
         if (!_roles.Carried.HasItem(ItemId.HoradricCube))
             return;
+        _parked = false;
+        await CombineAllAsync(cancellationToken).ConfigureAwait(false);
+        if (_parked)
+            await _bus.InvokeAsync(new ReturnParked(), cancellationToken).ConfigureAwait(false);
+    }
+
+    // Whether what the bag carries was parked in the stash for a recipe's inputs.
+    private bool _parked;
+
+    private async Task CombineAllAsync(CancellationToken cancellationToken)
+    {
         await MakeLackingRunesAsync(cancellationToken).ConfigureAwait(false);
         var inventory = _reader.ReadInventory();
         var free = FreeCells(inventory);
@@ -202,6 +213,16 @@ public sealed partial class CubeUpgrades
 
         if (missing.Count > 0)
         {
+            // (Room for all of them first: with two cells free two of the three Fal Runes for Delirium's Lem were taken out and put back at every town stop;
+            // run4233 08:05:15 and 08:06:54, 27 December 2026.)
+            var bag = items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+            if (!Items.InventoryRoom.FitsLaidOut(bag, missing))
+            {
+                _parked = true;
+                if (!await _bus.InvokeAsync<bool>(new ParkInStash(missing, bag.Where(i => recipe.Inputs.Contains(i.Class)).Select(i => i.Id).ToHashSet()), cancellationToken).ConfigureAwait(false))
+                    return Combined.NotHad;
+            }
+
             await _bus.InvokeAsync<bool>(new TakeFromStash(missing, "for the cube"), cancellationToken).ConfigureAwait(false);
             _roles.Panels.ClosePanels();
             var now = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();

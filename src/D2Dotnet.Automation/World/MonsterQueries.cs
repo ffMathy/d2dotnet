@@ -64,6 +64,17 @@ public sealed class MonsterQueries
         return hard.Count >= 2 || hard.Any(m => m.Type == MonsterType.Minion && m.Position.DistanceTo(player.Position) <= ArmsLength);
     }
 
+    /// <summary>
+    /// Whether a unique monster that strikes hard (<see cref="StrikesHard"/>), no act's boss, lands its blow on <paramref name="player"/> before
+    /// <paramref name="seconds"/> are over, as fast as it comes.
+    /// </summary>
+    internal bool HardUniqueWithin(MainPlayer player, double seconds)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && !Survival.DefaultSurvivalPolicy.ActBosses.Contains(m.Class)
+            && m.Position.DistanceTo(player.Position) - Comes(m, seconds) <= BossStrikes && StrikesHard(player, m));
+    }
+
     // From how near any monster strikes, in subtiles.
     private const int ArmsLength = 4;
 

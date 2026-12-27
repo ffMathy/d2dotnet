@@ -1,3 +1,4 @@
+using D2Dotnet.Data;
 using D2Dotnet.Files;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -64,9 +65,32 @@ internal static class Library
         bool inGame = reader.IsInGame();
 
         Inventory inventory = reader.ReadInventory();
+        var describer = new ItemDescriber(game.Data);
+        foreach (Item item in inventory.InLocation(ItemLocation.Equipped))
+        {
+            ItemDescription told = describer.Describe(item, socketed: [.. inventory.Items.Where(i => i.SocketedIn == item.Id)]);
+            Console.WriteLine($"{told.Name} ({told.Base}, {item.Quality})");
+            foreach (var fact in told.Facts)
+                Console.WriteLine($"  {fact.Text}");
+            foreach (var modifier in told.Modifiers)
+                Console.WriteLine($"  {modifier}");
+        }
+
+        int fireResistance = inventory.InLocation(ItemLocation.Equipped).Sum(i => i.GetStat(StatId.FireResist) ?? 0);
+        var unidentified = inventory.InLocation(ItemLocation.Inventory).Where(i => !i.IsIdentified);
+
         foreach (Item item in inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash))
             Console.WriteLine($"{item.Class} ({item.Quality}) at {item.Position}");
         Console.WriteLine($"{inventory.StashGold.Sum()} gold in the stash and its shared tabs.");
+
+        foreach (var (skill, points) in reader.ReadMainPlayer()?.Skills ?? new Dictionary<SkillId, SkillPoints>())
+            Console.WriteLine($"{skill}: level {points.Level}");
+
+        foreach (var (quest, status) in reader.ReadQuests())
+            Console.WriteLine($"{quest}: {(status.IsCompleted() ? "done" : "open")}");
+
+        foreach (Item drop in inventory.InLocation(ItemLocation.Ground))
+            Console.WriteLine($"{drop.Class} ({drop.Quality}) on the ground at {drop.Position}");
 
         if (reader.ReadMapContext() is { } context)
         {

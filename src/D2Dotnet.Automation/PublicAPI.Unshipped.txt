@@ -1098,3 +1098,6 @@ D2Dotnet.Automation.World.MonsterQueries.WoundedHealer(D2Dotnet.Game.Monster! mo
 const D2Dotnet.Automation.World.MonsterQueries.FinishFrom = 45 -> int
 D2Dotnet.Automation.Combat.CrowdBlast.InHarmsWay.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
 D2Dotnet.Automation.Combat.CrowdBlast.InHarmsWay.init -> void
+D2Dotnet.Automation.Survival.Retreat.Leaving.get -> System.Action<D2Dotnet.AreaId>?
+D2Dotnet.Automation.Survival.Retreat.Leaving.init -> void
+D2Dotnet.Automation.Quests.OwedLoot.OweRune(D2Dotnet.AreaId area, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items) -> D2Dotnet.Game.Item?

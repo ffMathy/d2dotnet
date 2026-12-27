@@ -67,6 +67,9 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   character's, whichever is more; how briefly they lived without one is not held against bringing them back.
 - **Their mercenary or one of the townsfolk in the way**, in a doorway for example: the character steps back for them to follow or walk on, then
   goes on.
+- **A rare rune is never left on the ground**: a Fal Rune or any above it is fetched from up to 60 steps off, before any other loot and with monsters about too, unless
+  the character's life is in danger. With no room for it spare potions and things to sell give way, and else the character goes to town by portal, puts a
+  charm into the stash and comes back for it. Driven off to town, they come back for it as soon as they are healed.
 - **A barrel or an urn in the way**, such as one behind a narrow door, is broken as soon as the character walks against it, also on
   the way up to a monster.
 - **A shut door between the character and a monster** is opened by the fight, also when the walk was about to open it.
@@ -75,6 +78,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   kill weighs much; Thorns, Vigor and the like weigh little.
 - **A mercenary who dies on the way through a level** is fetched as soon as no monster is near, when the character has their price
   three times over beside what repairs and potions cost: to town by portal, brought back, and back through the same portal, once in ten minutes at most.
+- **A mercenary whom a boss kills within two minutes** of being brought back is not worth farming gold for: the character tries the boss without them,
+  and brings them back when the gold is there anyway. For a boss that only the mercenary can hurt the gold is farmed all the same.
 - **Healing potions running out on the way through a level**, fewer in the belt and the bag than half of what the belt's healing columns hold:
   with no monster near and 500 gold at hand, the character goes to town by portal for more and back through the same one, once in three minutes at most.
 - **Monsters none of their skills hurts**, standing in the way with the mercenary dead: the character goes to town and brings the
@@ -209,7 +214,8 @@ when the monsters are no danger to the character.
   share of its life to it, cast after cast, down to the half (a third in Nightmare) where the game stops it. That goes before the hop away
   from the boss, as long as the character is healthy, has not just lost much life and has no pack about them, and never within the
   boss's blows while a curse such as Amplify Damage multiplies them, nor with anything on its way that would strike before the cast is over,
-  nor with one of the boss's guard that strikes hard beside them.
+  nor with one of the boss's guard that strikes hard beside them, nor when a unique monster that strikes hard (Toorc Icefist) would land its
+  blow first. The bosses of the acts are given the cast all the same.
   A blast that is ready and takes more, such as a Blizzard on several of them, goes first; Static Field fills the wait for the next one.
 - **Eight keys for the skills**: a build that casts more than the game has keys for leaves out its fillers, the attacks of a single point, and
   keeps the skills that decide a fight with a boss.

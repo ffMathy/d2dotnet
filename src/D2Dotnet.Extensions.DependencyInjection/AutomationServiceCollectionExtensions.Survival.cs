@@ -74,7 +74,12 @@ public static partial class AutomationServiceCollectionExtensions
         // The retreat to town, and the areas it avoids (the portal home and the healing are commands, HealInTown's handler
         // taking what it needs).
         services.TryAddSingleton(sp => new Retreat(sp.Get<RetreatOptions>(), sp.Get<IGameClock>(), sp.ReadCharacter(), sp.Get<IMessageBus>(), sp.Late<ITraveler>(),
-            sp.Log<Retreat>()) { Steps = sp.Get<StepScope>() });
+            sp.Log<Retreat>())
+        {
+            Steps = sp.Get<StepScope>(),
+            // (A rare rune still on the ground: they come back for it once healed.)
+            Leaving = area => sp.Get<D2Dotnet.Automation.Quests.OwedLoot>().OweRune(area, sp.Get<GameReader>().ReadInventory().Items),
+        });
 
         // The trips to town a find or their gear starts (to sell, for repairs).
         services.TryAddSingleton(sp => new TownTripCheck(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<FieldMode>(),

@@ -66,7 +66,11 @@ public sealed class ShareOfABossFirst : IFightTactic
             || player.States.Any(DefaultSurvivalPolicy.DangerousCurses.Contains) && _monsters.HeavyBlowWithin(player, player.CastingFrames / 25.0 + HopTakes)
             // (Nor with more than the boss itself striking hard there, the curse on them yet or not: with Ismail 2 off and one of the High Council 3 off, 80 % to 11 % within
             // two seconds, Amplify Damage laid on them while they cast; run4223 05:57:19, 27 December 2026.)
-            || _monsters.HardGuardStrikes(player))
+            || _monsters.HardGuardStrikes(player)
+            // (Nor within the blows of one that strikes hard, on its own and no curse about: Toorc Icefist, extra fast, 17 off as the character landed and 3 off after a
+            // Blizzard and a Static Field: 95 % to 34 %; run4233 08:06:17, and 93 % to 43 % in run4232 07:47:17, 27 December 2026. All nine such blows among the
+            // Council came from a member at arm's length. An act's boss is given the cast still: Diablo loses a sixth to it.)
+            || _monsters.HardUniqueWithin(player, player.CastingFrames / 25.0 + HopTakes))
             return TacticResult.Pass;
         return await _cast.TryAsync(context, cancellationToken).ConfigureAwait(false);
     }

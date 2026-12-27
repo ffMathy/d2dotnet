@@ -70,4 +70,9 @@ public static class KeepPolicy
 
     /// <summary>A rune: always picked up and kept (runewords: Tir and Ral for a Sorceress's Leaf).</summary>
     public static bool IsRune(Item item) => RunewordCatalog.IsRune(item); // (stage 12: the library's)
+
+    /// <summary>A rune too rare to be left on the ground, from Fal up: fetched as a quest's own item is, with a trip to town for its room when there is none.</summary>
+    /// <param name="item">The item.</param>
+    // (The user, 27 December 2026: "never leave it on the ground and make sure it's picked up".)
+    internal static bool IsPrized(Item item) => item.Class is >= ItemId.FalRune and <= ItemId.ZodRune;
 }

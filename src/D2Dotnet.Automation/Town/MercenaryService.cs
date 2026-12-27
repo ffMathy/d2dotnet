@@ -526,6 +526,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     private bool NoHelpHere((DateTime Back, DateTime? Died)? life) =>
         DiedAtOnce(life) && !(life?.Died < _gameSince) && (State.DiedIn is not { } act || act == _roles.Player.Player().Area.GetAct());
 
+    // Whether they fell at once in this act, in this game or the one before, and nothing waits that only they can hurt.
+    // (In no act known: seen by the run before. An hour after it they are tried again, as with the gold there.)
+    private bool FellAtOnceHere() => !State.NeededAgainstImmunes && (State.DiedIn is not { } act || act == _roles.Player.Player().Area.GetAct())
+        && Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is { Died: { } died } life && UtcNow - died < ForgottenAfter && DiedAtOnce(life);
+
     // When the game the character is in began: with the bot's start, until another begins (a run starts in a game of its own, and a death of the run
     // before was in another).
     private DateTime _gameSince;
