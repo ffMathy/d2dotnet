@@ -440,10 +440,12 @@ public sealed class CrowdBlast : IAttackTactics
             // (A frame of the game between clicks: a click during a cast is ignored.)
             await _clock.DelayAsync(GameFrames.One, "CrowdBlast", cancellationToken).ConfigureAwait(false);
             var character = _player.Player();
-            if (character.Mode == Reeling && _clock.Time.GetUtcNow() is var now && now - began < ReelsAtMost)
+            // (Nor while the cast before this one, or this one, is under way: half a second from the first click was over as Static Field had just begun behind a Blizzard;
+            // run4233 08:21:42, 08:26:24, 27 December 2026.)
+            if (character.Mode is Reeling or CastSign.Casting && _clock.Time.GetUtcNow() is var now && now - began < ReelsAtMost)
                 deadline = now + CastSeen;
             went = sign.Went(character);
-            untaken = character.IsIdle && character.Mode != Reeling && !character.States.Contains(StateId.Cooldown) ? untaken + 1 : 0;
+            untaken = character.IsIdle ? untaken + 1 : 0;
             seen.Add($"{character.Mode}/{character.RightSkill}/{character.GetStat(StatId.Mana)}{(character.States.Contains(StateId.Cooldown) ? "/cooling" : "")}");
         }
 

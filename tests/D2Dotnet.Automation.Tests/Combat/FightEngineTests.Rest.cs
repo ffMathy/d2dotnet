@@ -2274,6 +2274,29 @@ public sealed partial class FightEngineTests
         Assert.False(new CastSign(With(371, false), 9, cools: false).Went(With(370, false)));
     }
 
+    // (Static Field's 9 mana hidden by the 20 they regained at the same look; run4233 08:24:16, 27 December 2026.)
+    [Fact]
+    public void A_cast_begun_and_ended_with_the_mana_risen_meanwhile_has_gone()
+    {
+        static MainPlayer With(int mana, uint mode) => new() { Class = CharacterClass.Sorceress, Mode = mode, Stats = new StatList([new Stat(StatId.Mana, mana)]), States = [] };
+        var sign = new CastSign(With(478, 1), 9, cools: false);
+        Assert.False(sign.Went(With(478, 10)));
+        Assert.False(sign.Went(With(498, 10)));
+        Assert.True(sign.Went(With(498, 1)));
+        // The end of the cast before it is not its own.
+        sign = new CastSign(With(478, 10), 9, cools: false);
+        Assert.False(sign.Went(With(498, 10)));
+        Assert.False(sign.Went(With(498, 1)));
+        // Nor is one broken off by a blow, or one with a wait of its own that did not begin.
+        sign = new CastSign(With(478, 1), 9, cools: false);
+        Assert.False(sign.Went(With(498, 10)));
+        Assert.False(sign.Went(With(498, 4)));
+        Assert.False(sign.Went(With(498, 1)));
+        sign = new CastSign(With(478, 1), 24, cools: true);
+        Assert.False(sign.Went(With(498, 10)));
+        Assert.False(sign.Went(With(498, 1)));
+    }
+
     // Their walked a subtile at a time along the row, until what the walk is told to stop at.
     private sealed class StepByStep(Roles roles) : IWalker
     {
