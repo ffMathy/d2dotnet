@@ -205,6 +205,15 @@ public sealed class BossLoot(QuestServices services)
         Log($"Looted {drop.From}: " + (lay.Count == 0 ? "nothing lay there."
             : taken.Count == 0 ? $"nothing worth taking among the {left} lying there ({string.Join(", ", lay.Select(Named))})."
             : $"{things} taken ({string.Join(", ", taken.Select(Named))}), {left} left{(left > 0 ? $" ({string.Join(", ", lay.Except(taken).Select(Named))})" : "")}."));
+        // (Why a potion no vendor sells was left cannot be read from the rest: two Full Rejuvenation Potions lay on at the Hellforge, 4 cells free in the bag and none in the
+        // belt; run4245 10:44:13, 27 December 2026.)
+        if (still.Where(i => i.IsRejuvenationPotion).ToList() is { Count: > 0 } potions)
+        {
+            var (me, belt) = (services.Player().Position, services.ReadItems().Where(i => i.Location == ItemLocation.Belt).ToList());
+            Log($"Rejuvenations left by {drop.From}: " + string.Join("; ", potions.Select(p => $"{p.Class} {p.Position.DistanceTo(me):F0} from them, {services.Enemies(p.Position, 10).Count} monsters within 10 of it"))
+                + $". {services.Enemies(me, 10).Count} within 10 of them, {belt.Count} potions in the belt, {carried.Count(i => i.Location == ItemLocation.Inventory)} things in the bag.");
+        }
+
         Owed.Settle();
     }
 
