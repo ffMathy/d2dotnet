@@ -887,6 +887,8 @@ D2Dotnet.Automation.Navigation.BlastRestInterjection.RunAsync(D2Dotnet.Automatio
 const D2Dotnet.Automation.Navigation.BlastRestInterjection.LifeToGoOn = 90 -> int
 D2Dotnet.Automation.Characters.BuffSpec.InFight.get -> bool
 D2Dotnet.Automation.Characters.BuffSpec.InFight.init -> void
+D2Dotnet.Automation.Characters.BuffSpec.Until.get -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Characters.BuffSpec.Until.init -> void
 D2Dotnet.Automation.Combat.ProfileBuffs.Lasts.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.SkillId, System.TimeSpan?>?
 D2Dotnet.Automation.Combat.ProfileBuffs.Lasts.init -> void
 static readonly D2Dotnet.Automation.Combat.ProfileBuffs.RenewWithin -> System.TimeSpan

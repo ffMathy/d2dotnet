@@ -128,7 +128,7 @@ public sealed class TrapsinProfileTests
     {
         Assert.Equal(
             [SkillId.TomeOfTownPortal, SkillId.FireBlast, SkillId.WakeOfFire, SkillId.LightningSentry, SkillId.ChargedBoltSentry,
-                SkillId.BurstOfSpeed, SkillId.MindBlast, SkillId.DeathSentry, SkillId.LowerResist],
+                SkillId.BurstOfSpeed, SkillId.Fade, SkillId.MindBlast, SkillId.DeathSentry, SkillId.LowerResist],
             SkillTableAttack.SkillsToBind(Assassin, []));
     }
 
@@ -184,6 +184,18 @@ public sealed class TrapsinProfileTests
         Assert.Empty(ProfileBuffs.Due(Assassin, quick with { States = [StateId.Quickness] }, _ => true));
         Assert.Empty(ProfileBuffs.Due(Assassin, quick with { Area = AreaId.RogueEncampment }, _ => true));
         Assert.Empty(ProfileBuffs.Due(Assassin, quick, _ => false));
+    }
+
+    // (The two cannot be active together: Maxroll's Lightning Sentry guide.)
+    [Fact]
+    public void Fade_takes_burst_of_speed_s_place_and_key_once_learned()
+    {
+        var learned = Character(54, skills: [(SkillId.LightningSentry, 20), (SkillId.BurstOfSpeed, 3), (SkillId.Fade, 1)]);
+        Assert.Equal([SkillId.Fade], ProfileBuffs.Due(Assassin, learned, _ => true).Select(b => b.Skill));
+        Assert.Equal(SkillId.Fade, FightBuffs.Due(Assassin, learned, _ => true)?.Skill);
+        Assert.Empty(ProfileBuffs.Due(Assassin, learned with { States = [StateId.Fade] }, _ => true));
+        Assert.DoesNotContain(SkillId.BurstOfSpeed, SkillTableAttack.SkillsToBind(Assassin, [], learned));
+        Assert.Contains(SkillId.Fade, SkillTableAttack.SkillsToBind(Assassin, [], learned));
     }
 
     // ---- The respec ----

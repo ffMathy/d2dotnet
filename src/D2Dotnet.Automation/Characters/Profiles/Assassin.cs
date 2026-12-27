@@ -10,9 +10,9 @@ public static partial class Profiles
     /// 2026-12-11): Fire Blast from 2 with Claw Mastery's point (the Den of Evil's), Burst of Speed at 6 and 7 and from 9 to
     /// 11, Fire Blast at 8, Wake of Fire a point a level from 12 to 31, then Fire Blast; at 38 in Nightmare the Den of
     /// Evil's reset into the sentries (Lightning Sentry, Death Sentry, Charged Bolt Sentry), Burst of Speed, Cloak of Shadows
-    /// and Mind Blast, then Lightning Sentry, Charged Bolt Sentry, Shock Web and Fire Blast maxed. Fire Blast thrown from
+    /// and Mind Blast, then Lightning Sentry and Charged Bolt Sentry maxed, a point in Fade for Hell, Shock Web and Fire Blast maxed. Fire Blast thrown from
     /// afar; from 12 two Wake of Fire traps laid by the target, Fire Blast thrown while they burn; after the respec five
-    /// Lightning Sentries at one spot and the character waits by them. Burst of Speed kept up; a monster their element does not hurt
+    /// Lightning Sentries at one spot and the character waits by them. Burst of Speed kept up, Fade in its place once learned; a monster their element does not hurt
     /// gets a Death Sentry by a corpse beside it, Lower Resist from the wand on their weapon swap, else the mercenary.
     /// Proven live: Kessra played every quest of Normal with it, Baal killed at level 30 (22 December 2026).
     /// </summary>
@@ -51,7 +51,14 @@ public static partial class Profiles
                 new SkillTable([SkillId.LightningSentry, SkillId.ChargedBoltSentry])),
         ],
         // Burst of Speed (the character runs and strikes faster) from their first point in it, at 6, and after the respec.
-        Buffs = [new BuffSpec(SkillId.BurstOfSpeed, StateId.Quickness) { InFight = true }],
+        // Fade once the character has its point, about the start of Hell: 100 is taken off every resistance there, and a level of it gives 20 to all, more with their gear's levels
+        // (skills.txt: 10 to 75). (Maxroll's Lightning Sentry guide, read 27 December 2026: a point in each, "Use Fade instead of Burst of Speed if you want to cap Resistances
+        // and Physical Damage Reduction"; the two cannot be active together.)
+        Buffs =
+        [
+            new BuffSpec(SkillId.BurstOfSpeed, StateId.Quickness) { InFight = true, Until = SkillId.Fade },
+            new BuffSpec(SkillId.Fade, StateId.Fade) { InFight = true },
+        ],
         CrowdStun = new BuffSpec(SkillId.MindBlast, StateId.Stunned),
         Plan = new BuildPlan(
             // Energy to 35 with the points of levels 2 and 3 (Fire Blast's mana); Strength as the gear asks (20 is their start),
@@ -89,13 +96,13 @@ public static partial class Profiles
                 RestOfTheStats: StatId.Vitality,
                 // From the respec: Lightning Sentry 15 (its most at 38; Fire Blast, Shock Web and Charged Bolt Sentry on the way), Death
                 // Sentry 9 (its most), Burst of Speed 3 (Claw Mastery on the way), Cloak of Shadows and Mind Blast 1 (Psychic
-                // Hammer on the way), the rest of the 42 into Charged Bolt Sentry (9); then Lightning Sentry, Charged Bolt
-                // Sentry, Shock Web and Fire Blast maxed.
+                // Hammer on the way), the rest of the 42 into Charged Bolt Sentry (9); then Lightning Sentry and Charged Bolt
+                // Sentry maxed, Fade's point for Hell, Shock Web and Fire Blast maxed.
                 Skills:
                 [
                     new(SkillId.LightningSentry, 15), new(SkillId.DeathSentry, 9), new(SkillId.BurstOfSpeed, 3),
                     new(SkillId.CloakOfShadows, 1), new(SkillId.MindBlast, 1), new(SkillId.ChargedBoltSentry, 10),
-                    new(SkillId.LightningSentry, 20), new(SkillId.ChargedBoltSentry, 20), new(SkillId.ShockWeb, 20), new(SkillId.FireBlast, 20),
+                    new(SkillId.LightningSentry, 20), new(SkillId.ChargedBoltSentry, 20), new(SkillId.Fade, 1), new(SkillId.ShockWeb, 20), new(SkillId.FireBlast, 20),
                 ])
             {
                 // The Strength their gear asks at their stage of the game: the Sorceress's ramps from 50 (a Spirit Monarch's 156

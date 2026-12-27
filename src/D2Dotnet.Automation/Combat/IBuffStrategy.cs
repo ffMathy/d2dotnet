@@ -154,7 +154,7 @@ public sealed class ProfileBuffs : IBuffStrategy
         if (profile.Buffs.Count == 0 || player.Area.IsTown())
             return [];
         return profile.Buffs
-            .Where(b => player.Level >= b.From && player.Skills.TryGetValue(b.Skill, out var points) && points.Learned > 0
+            .Where(b => player.Level >= b.From && !b.IsReplacedFor(player) && player.Skills.TryGetValue(b.Skill, out var points) && points.Learned > 0
                         && (!b.IsUpOn(player, WornBelow) || runsOut(b)) && canCast(b.Skill))
             .ToList();
     }

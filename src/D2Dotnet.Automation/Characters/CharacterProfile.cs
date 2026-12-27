@@ -323,6 +323,12 @@ public sealed record BuffSpec(SkillId Skill, StateId State, int From = 1)
     // (A boss outlives it: Battle Orders lasts one to three minutes, and was put back only once the character walked on.)
     public bool InFight { get; init; }
 
+    /// <summary>The buff that takes this one's place once the character has a point in it, as the two cannot stand together (Fade for Burst of Speed); null: none.</summary>
+    public SkillId? Until { get; init; }
+
+    /// <summary>True when <paramref name="player"/> has a point in the buff that takes this one's place.</summary>
+    internal bool IsReplacedFor(D2Dotnet.Game.MainPlayer player) => Until is { } later && player.Skills.TryGetValue(later, out var points) && points.Learned > 0;
+
     /// <summary>True when the buff is on <paramref name="player"/>, with more than <paramref name="least"/> (0 to 1) of what it soaks left.</summary>
     /// <param name="player">The character.</param>
     /// <param name="least">The part that must be left, of a buff that soaks damage.</param>

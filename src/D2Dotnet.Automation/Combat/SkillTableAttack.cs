@@ -1038,6 +1038,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         var all = SkillsToBind(profile, mobilitySkills);
         if (player is null)
             return all;
+        // (A buff another has taken the place of needs no key: they are eight.)
+        var replaced = profile.Buffs.Where(b => b.IsReplacedFor(player)).Select(b => b.Skill).ToHashSet();
+        all = replaced.Count == 0 ? all : [.. all.Where(s => !replaced.Contains(s))];
         int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Learned : 0;
         var attacks = profile.Skills.Attacks.Concat(profile.Phases.SelectMany(p => p.Skills.Attacks)).ToHashSet();
         if (!attacks.Any(a => Points(a) >= RealAttack))

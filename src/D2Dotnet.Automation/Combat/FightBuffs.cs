@@ -77,7 +77,7 @@ public sealed class FightBuffs : IAttackTactics
         ArgumentNullException.ThrowIfNull(canCast);
         if (player.Area.IsTown())
             return null;
-        return profile.FightBuffs.Concat(profile.Buffs.Where(b => b.Soaks is not null || b.InFight)).FirstOrDefault(b => player.Level >= b.From && player.Skills.TryGetValue(b.Skill, out var points)
+        return profile.FightBuffs.Concat(profile.Buffs.Where(b => b.Soaks is not null || b.InFight)).FirstOrDefault(b => player.Level >= b.From && !b.IsReplacedFor(player) && player.Skills.TryGetValue(b.Skill, out var points)
                                                        && points.Learned > 0 && !b.IsUpOn(player) && canCast(b.Skill));
     }
 
