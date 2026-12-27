@@ -45,15 +45,19 @@ public sealed partial class RunewordPlanner : ISocketBases
     {
         if (!Routes().Larzuk)
             return null;
-        var best = CarriedForLarzuk();
+        // (One in the stash too, taken out for it: a Bill for the mercenary's Insight lay there, put away to leave the bag room, and the reward waited on for one carried;
+        // run4271 18:42:33-18:43:28, 27 December 2026.)
+        var best = CarriedForLarzuk() ?? BestForLarzuk(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash);
         if (best is null && !_larzukLogged)
-            Log(_logger, "Larzuk's sockets wait: the character carries no plain base that gets exactly the sockets of the best runeword their runes make"
+            Log(_logger, "Larzuk's sockets wait: the character has no plain base that gets exactly the sockets of the best runeword their runes make"
                          + (LarzukBest() is { } wanted ? $" ({wanted.Runeword.Name} in a {wanted.Base.Info?.Name ?? wanted.Base.Class.ToString()} would)." : "."));
         _larzukLogged = best is null;
         return best?.Base;
     }
 
-    private RunewordPlan? CarriedForLarzuk() => BestFor(_reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory && IsPlain(i)))
+    private RunewordPlan? CarriedForLarzuk() => BestForLarzuk(i => i.Location == ItemLocation.Inventory);
+
+    private RunewordPlan? BestForLarzuk(Func<Item, bool> lies) => BestFor(_reader.ReadInventory().Items.Where(i => lies(i) && IsPlain(i)))
         .Where(p => p.Route == SocketRoute.Larzuk).MaxBy(p => p.Gain);
 
     /// <summary>The base carried that Larzuk's sockets of an easier difficulty are for, and which one; null when they wait here, nowhere, or for a base.</summary>

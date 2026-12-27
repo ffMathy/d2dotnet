@@ -91,6 +91,7 @@ public sealed class RewardsActivity : QuestActivity
                 QuestId.Act1ToolsOfTheTrade => await Services.AnvilAsync(quest, Givers[quest], "Charsi's imbue",
                     Services.Acts.ImbueBases is not null ? i => i.Id == forCharsi : Imbuable, cancellationToken: cancellationToken).ConfigureAwait(false),
                 QuestId.Act5SiegeOnHarrogath => Services.Acts.SocketBases?.ForLarzuk() is { } forThem
+                    && await CarriedAsync(forThem, cancellationToken).ConfigureAwait(false)
                     && await Services.AnvilAsync(quest, Givers[quest], "Larzuk's sockets", i => i.Id == forThem.Id, cancellationToken: cancellationToken).ConfigureAwait(false),
                 QuestId.Act5BetrayalOfHarrogath => await Services.AnvilAsync(quest, Givers[quest], "Anya's personalizing",
                     // (Not jewelry: the character takes no ring or amulet, as the Lurker Lounge's players found of personalizing, "every piece
@@ -113,6 +114,12 @@ public sealed class RewardsActivity : QuestActivity
             await Services.ProofQuestLogAsync($"{quest} reward", cancellationToken).ConfigureAwait(false);
         }
     }
+
+    // The base in the bag, out of the stash if it lies there, with what else is carried parked for its room.
+    private async Task<bool> CarriedAsync(Item forThem, CancellationToken cancellationToken) =>
+        forThem.Location is not (ItemLocation.Stash or ItemLocation.SharedStash)
+        || await Services.Bus.InvokeAsync<bool>(new Town.ParkInStash([forThem], new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false)
+        && await Services.Bus.InvokeAsync<bool>(new Town.TakeFromStash([forThem], "for Larzuk's sockets"), cancellationToken).ConfigureAwait(false);
 
     /// <summary>A normal or superior item without sockets: one Charsi's imbue takes.</summary>
     public static bool Imbuable(Item i)

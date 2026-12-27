@@ -85,6 +85,11 @@ public sealed class SocketRoutesTests
         Carry(game, mask, Plain("crs", 41), Plain("bsd", 42));
         Assert.Equal(new UnitId(42), planner.ForLarzuk()?.Id);
         Assert.True(planner.IsWorthyBase(Plain("bsd", 43))); // (kept, picked up and bought)
+        // One put away is taken out for it, a carried one before it.
+        Carry(game, mask, Plain("bsd", 44) with { Location = ItemLocation.Stash });
+        Assert.Equal(new UnitId(44), planner.ForLarzuk()?.Id);
+        Carry(game, mask, Plain("bsd", 44) with { Location = ItemLocation.Stash }, Plain("bsd", 42));
+        Assert.Equal(new UnitId(42), planner.ForLarzuk()?.Id);
 
         // Not once the reward is given.
         var (after, done) = Planner(Spirit);

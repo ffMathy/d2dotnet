@@ -5,6 +5,7 @@ using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Quests.Act5;
 using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 // (The SampleBot's forwarder of the same name was global until stage 69; the alias is what the tests still say.)
@@ -60,6 +61,31 @@ public sealed class Act5QuestsTests
         Assert.True(rewards.IsDone(Context));
         Assert.True(bot.AnvilFits!(sword));
         Assert.False(bot.AnvilFits(sword with { Id = new UnitId(72) }));
+    }
+
+    // (A Bill for the mercenary's Insight lay in the stash while the reward waited for one carried: run4271 18:42:33, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Larzuk_s_base_comes_out_of_the_stash_first_and_the_reward_waits_where_the_bag_has_no_room(bool room)
+    {
+        var bill = new Item { Id = new UnitId(71), Class = ItemId.Bill, Quality = ItemQuality.Normal, Location = ItemLocation.Stash };
+        var asked = new List<string>();
+        var bot = new FakeQuestBot(AreaId.Harrogath)
+        {
+            Database = GoldenGame.Install!.Data, SocketBases = new OneBase { Base = bill }, AnvilWorks = true,
+            Bus = RecordingBus.Of(command =>
+            {
+                asked.Add(command.GetType().Name);
+                return (object?)(command is not ParkInStash || room);
+            }),
+        };
+        bot.SetQuest(QuestId.Act5SiegeOnHarrogath, QuestStatus.RewardPending);
+        var rewards = new RewardsActivity(bot.Services(), new Wearable(), ActId.Act5);
+        await rewards.RunAsync(Context);
+        Assert.Equal(room ? ["ParkInStash", "TakeFromStash"] : ["ParkInStash"], asked.Where(a => a.EndsWith("Stash", StringComparison.Ordinal)));
+        Assert.Equal(room, bot.Calls.Contains("Anvil Act5SiegeOnHarrogath Larzuk Larzuk's sockets"));
+        Assert.True(rewards.IsDone(Context));
     }
 
     // (The gloves named in Normal were handed to Anya twice in Nightmare: run4116 22:21:40, run4117 22:33:32.)

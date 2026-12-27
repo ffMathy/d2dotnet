@@ -24,7 +24,7 @@ public enum SocketRoute
 /// <example><code source="../../../docs/samples/Roles/ItemRoles.cs" region="ISocketBases"/></example>
 public interface ISocketBases
 {
-    /// <summary>The carried item to hand to Larzuk; null to leave the reward waiting.</summary>
+    /// <summary>The item to hand to Larzuk, carried or in the stash, which it is taken out of first; null to leave the reward waiting.</summary>
     Item? ForLarzuk();
 
     /// <summary>

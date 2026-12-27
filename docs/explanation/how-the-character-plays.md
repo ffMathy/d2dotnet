@@ -585,6 +585,8 @@ when the monsters are no danger to the character.
   Lair counts as done once their Book of Skill is read; with the book lost with an old game, Radament is killed once more for it.
 - **Room for a gift**: before the character asks for a quest's reward in town (Qual-Kehk's runes, Malah's scroll, Anya's rare item), the bag is
   laid out to take it, and sold and stashed empty first when that is not enough.
+- **Larzuk's sockets**: they wait until the character has a plain base that gets exactly the sockets of the best runeword their runes make. One put
+  away in the stash is taken out for it, and it goes to Larzuk before the Ancients are fought.
 - **Anya's name on an item**: the character hands Anya a rare, set or unique item they wear, never jewelry or one that bears a name already; with none
   worn, the reward waits until there is. A worn belt is never taken off for it: its potions would fill the bag.
 - **Nothing wanted is left in town**: an item the character wants but had no room for and put down there is fetched at the end of their next town visit, once the
