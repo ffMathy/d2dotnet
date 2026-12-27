@@ -57,7 +57,8 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     /// <summary>Where the character stands at first.</summary>
     public static readonly Point Start = new(1000, 1000);
 
-    private readonly MapGrid _grid =
+    // The ground about them (a test that looks along it sets one that reaches that far).
+    public MapGrid Ground { get; set; } =
         new(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
 
     private double _seconds;
@@ -397,7 +398,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     }
 
     // (One open level: the walk's fake ignores the grid; the real QuestServices only hands it on.)
-    MapGrid IPlayerGrid.GridHere() => _grid;
+    MapGrid IPlayerGrid.GridHere() => Ground;
 
     string IPlayerGrid.StallFlags(Point from, Point to) => "";
 

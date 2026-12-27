@@ -9,6 +9,7 @@ using D2Dotnet.Automation.Quests.Act3;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Tests.Quests;
 
@@ -284,6 +285,36 @@ public sealed class Act3QuestsTests
 
         Assert.Equal(waits, bot.Clock.Waits.Contains("CouncilTactic.Healed"));
         Assert.DoesNotContain(bot.Calls, c => c.StartsWith("PickUp", StringComparison.Ordinal));
+    }
+
+    // (Hop by hop in among five who were on their way out: run4231 07:35:08, 27 December 2026.)
+    [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)] // it stays where it is: gone up to
+    [InlineData(false, true, true)] // at arm's length: gone up to at once
+    public async Task Who_fights_from_afar_lets_the_council_come_before_going_up_to_one(bool fromAfar, bool comes, bool walks)
+    {
+        var (bot, services, _) = World(AreaId.Travincal);
+        CouncilWorld(bot);
+        bot.Profile = fromAfar ? Profiles.FireSorceress : Profiles.WarCryBarb;
+        bot.StandAt(new Point(1300, 1300));
+        bot.Ground = new MapGrid(new MapLevel { Id = AreaId.Travincal, Bounds = new Rect(250, 250, 20, 20), Collision = new CollisionMap(100, 100, new ushort[100 * 100]) });
+        void At(int x) => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.CouncilMember, new Point(x, 1300), MonsterType.SuperUnique, id: 21) });
+        var rounds = 0;
+        bot.OnFight = _ =>
+        {
+            if (rounds++ == 0)
+                At(1330);
+        };
+        bot.Clock.OnWait = () =>
+        {
+            if (comes)
+                At(1315);
+        };
+
+        await new CouncilTactic(services).FightUntilAsync(() => rounds > 1);
+
+        Assert.Equal(walks, bot.Calls.Any(c => c.StartsWith("WalkTo (1330, 1300)", StringComparison.Ordinal)));
     }
 
     [Fact]

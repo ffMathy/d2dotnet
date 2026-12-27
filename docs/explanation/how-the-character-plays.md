@@ -23,7 +23,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   Inifuss comes first, as only its key opens the Cairn Stones the first time; there each dark stone is touched once a round, as
   they light only in the order on the scroll. At Travincal what stands before the temple is fought first, so that the ground behind is free to fall back to; then every member of the High Council is killed (monsters that never leave their spot, the Water Watchers in the ditch among them, a character who teleports hops past, there as everywhere), the
   plain Council Members as well as the three named ones, as the Blackened Temple asks; those that wandered out of sight
-  are looked for where they were last seen. The fight goes on for as long as its rounds hurt or kill one: hurt and clear of them, the character lets a potion heal before walking up to the next,
+  are looked for where they were last seen. A character who fights from afar lets those near come out and shoots as they do, and goes up to one only when none comes. The fight goes on for as long as its rounds hurt or kill one: hurt and clear of them, the character lets a potion heal before walking up to the next,
   what they drop is picked up once none is near, and Cain is told only when none is known to live.
 - **Levelling** where a minute gives them the most experience of the places safe for them: each area ranked by what its
   kills give by the game's tables, the trip there and the new game included. Where an area's ordinary monsters give them

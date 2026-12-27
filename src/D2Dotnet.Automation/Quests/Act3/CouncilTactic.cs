@@ -78,6 +78,9 @@ public sealed class CouncilTactic : IBossTactic
     private static readonly IReadOnlyList<int> ApproachStops = [110, 75];
     private const int ApproachReach = 35;
 
+    // How near one of the council is to be near them.
+    private const int Near = 35;
+
     // How far round them the council is fought.
     private const int FightReach = 40;
 
@@ -115,6 +118,26 @@ public sealed class CouncilTactic : IBossTactic
             (them.NeededAgainstImmunes, them.BossNeedsThem) = (true, true);
     }
 
+    // How long the character lets those near come before going up to one: they run to whoever they see, 35 steps in some two seconds.
+    private static readonly TimeSpan ComeWithin = TimeSpan.FromSeconds(2);
+
+    // Whether one of those near came into a shot, for a character who fights from afar: let come, shot at as they do. (Each round without a shot went five steps nearer, three of
+    // them in two seconds, and the last hop landed among five on their way out: 100 to 47 % life within 2 s, and out of the game; run4231 07:35:08-07:35:11,
+    // 27 December 2026. The guides fight them where they come out, not in their midst: Maxroll's "Travincal Farming".)
+    private async Task<bool> ComeAsync(Func<bool> until, CancellationToken cancellationToken)
+    {
+        if (!_services.Acts.Profile().Style.FightsFromAfar)
+            return false;
+        var life = _services.Player().LifePercent;
+        bool Within(int steps, bool inLine) => _services.Player().Position is var here && _services.ReadMonsters().Any(m => IsCouncil(m) && m.Position.DistanceTo(here) <= steps
+            && (!inLine || _services.Grid.GridHere().IsLineClear(here, m.Position, RangedPositioning.MissileHalfWidth)));
+        if (!Within(Near, inLine: false) || Within(RangedPositioning.CastRange, inLine: true))
+            return false;
+        await _services.Clock.UntilAsync(() => until() || Within(RangedPositioning.CastRange, inLine: true) || _services.Player().LifePercent < life, ComeWithin,
+            "CouncilTactic.Come", cancellationToken).ConfigureAwait(false);
+        return Within(RangedPositioning.CastRange, inLine: true);
+    }
+
     // The life with which the character walks up to the next member, how near a monster ends the wait for it, and a cap, for a potion that heals no faster than what still falls.
     private const int Healed = 70, Beside = 12;
     private static readonly TimeSpan HealsAtMost = TimeSpan.FromSeconds(4);
@@ -148,7 +171,7 @@ public sealed class CouncilTactic : IBossTactic
         ArgumentNullException.ThrowIfNull(until);
         var bot = _services;
         var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb.");
-        bool CouncilNear() => bot.ReadMonsters().Any(m => IsCouncil(m) && bot.Player().Position.DistanceTo(m.Position) <= 35);
+        bool CouncilNear() => bot.ReadMonsters().Any(m => IsCouncil(m) && bot.Player().Position.DistanceTo(m.Position) <= Near);
         bool CouncilInSight() => bot.ReadMonsters().Any(IsCouncil);
         // A way out first, opened before the council is met (as for Duriel): a flight is a walk into it, and the way
         // back keeps what they lost.
@@ -254,6 +277,9 @@ public sealed class CouncilTactic : IBossTactic
                     break;
                 continue;
             }
+            if (await ComeAsync(until, cancellationToken).ConfigureAwait(false))
+                continue;
+
             // (Into the fight's reach, not up to it: the fight goes the rest of the way as its tactics choose. Nearer by 5 for each
             // round that felled none: one within reach but behind the temple's walls was neither shot nor walked to, the six rounds
             // were gone in a second, Ismail Vilehand at 10% of their life, and the character went to Cain and back, 25 s each time,
