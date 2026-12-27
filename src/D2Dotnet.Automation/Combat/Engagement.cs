@@ -162,7 +162,7 @@ public sealed class Engagement
     {
         ArgumentNullException.ThrowIfNull(landings);
         ArgumentNullException.ThrowIfNull(monsters);
-        return Of(character, landings[^1], [.. monsters.Where(m => landings.Any(p => p.DistanceTo(m.Position) <= LandingWithin))], ends ? ThreatStay.Working : ThreatStay.Passing);
+        return Of(character, landings[^1], [.. monsters.Where(m => landings.Any(p => p.DistanceTo(m.Position) <= LandingWithin))], ends ? ThreatStay.Working : ThreatStay.Hopping);
     }
 
     // Whether a hop lands them among what is a danger to them, but costs less than standing here to fight it: on their way to something, where the fight with all within

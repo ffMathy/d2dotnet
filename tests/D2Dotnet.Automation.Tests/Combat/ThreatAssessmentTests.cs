@@ -360,6 +360,25 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         public bool CanHurt(MainPlayer player, Monster monster) => monster.Class != kind;
     }
 
+    // (Thresh Socket in Hell's Arreat Plateau, 14 steps off: 487 of 1,036 life in one blow, 27 December 2026.)
+    [GoldenFact]
+    public void A_siege_beasts_stomp_counts_from_as_far_as_it_shakes_the_ground()
+    {
+        var strength = new MonsterStrength(Golden.GoldenGame.Install!.Data);
+        var beast = strength.Of(MonsterId.BloodBringer, Difficulty.Hell, 81, MonsterType.SuperUnique)!;
+        Assert.Equal((25, MonsterStrength.SwingReach), (beast.StrikesAround, beast.Reach));
+        Assert.Equal(0, strength.Of(MonsterId.Zombie, Difficulty.Hell, 81, MonsterType.Normal)!.StrikesAround);
+        var threat = Threat(Difficulty.Hell);
+        foreach (var character in new[] { Sorceress65(AreaId.ArreatPlateau), Barbarian65(AreaId.ArreatPlateau) })
+        {
+            ThreatReport From(int off) => threat.Assess(character, Here, [One(1, MonsterId.BloodBringer, new Point(Here.X + off, Here.Y))], ThreatStay.Hopping);
+            Say(From(14));
+            Assert.True(From(14).LifeShare > 0);
+            Assert.True(From(4).LifeShare > From(14).LifeShare);
+            Assert.Equal(0, From(30).LifeShare);
+        }
+    }
+
     internal static Monster One(uint id, MonsterId kind, Point at) => new() { Id = new UnitId(id), Class = kind, Position = at };
 
     internal static Monster[] Pack(int count, int within, params MonsterId[] kinds) =>

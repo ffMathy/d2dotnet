@@ -61,6 +61,13 @@ public sealed record MonsterMight(int Level, double Life, double Speed, int Reac
             : Speed * SubtilesPerVelocity * (UsualPercent + Hurries) / UsualPercent * fast;
     }
 
+    /// <summary>
+    /// From how far a blow of its that shakes the ground strikes everyone about it, in subtiles (a siege beast's stomp, skills.txt's radius of a
+    /// skill it swings with); 0 for one without. Its other blows reach as far as <see cref="Reach"/>.
+    /// </summary>
+    // (Thresh Socket in Hell's Arreat Plateau, 14 off: 487 of 1,036 life in one blow, twice; run4247 11:40:30 and run4248 11:45:18, 27 December 2026.)
+    public int StrikesAround { get; init; }
+
     /// <summary>What its Amplify Damage or Decrepify takes off their physical resistance, in points; 0 when it casts neither.</summary>
     public int LowersPhysical { get; init; }
 
@@ -339,6 +346,7 @@ public sealed class MonsterStrength
                 Ai = Text("AI"),
                 PoisonPerSecond = poison,
                 PauseFrames = Math.Max(0, Cell("aidel")),
+                StrikesAround = Enumerable.Range(1, 8).Where(n => Text($"Sk{n}mode") is "A1" or "A2").Select(n => ShakesWithin(Text($"Skill{n}"))).DefaultIfEmpty(0).Max(),
                 Moves = MovesOf(row, d, blows.Count > 0 ? blows.ToImmutable() : [], element),
                 LowersPhysical = curses.Select(c => c.Name is "Amplify Damage" or "Decrepify" && _skillRows.TryGetValue(c.Name, out var curse)
                     ? Math.Abs(_skills.GetInt32(curse, "Param5")) : 0).DefaultIfEmpty(0).Max(),
@@ -424,6 +432,12 @@ public sealed class MonsterStrength
             : new(monster, 1, monster, 0);
 
         public MonsterId? Find(string code) => _codes.TryGetValue(code, out var id) ? id : null;
+
+        // How far about it a skill strikes with the monster's own swing: one with damage of its own, no missile and a radius of a
+        // parameter ("par5"); 0 for any other.
+        private int ShakesWithin(string name) =>
+            _skillRows.TryGetValue(name, out var skill) && _skills.GetInt32(skill, "MaxDam") > 0 && _skills.GetString(skill, "srvmissile").Length == 0
+            && _skills.GetString(skill, "aurarangecalc") is ['p', 'a', 'r', >= '1' and <= '9' and var number] ? _skills.GetInt32(skill, $"Param{number}") : 0;
 
         // A spell's elemental damage: the skill's own, else its missile's. Null for one without (a curse, a leap, a raise).
         private MonsterBlow? Spell(string name, int level)

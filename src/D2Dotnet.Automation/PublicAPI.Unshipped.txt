@@ -1121,5 +1121,12 @@ D2Dotnet.Automation.Items.GearEvaluator.ResistWorthKnown.set -> void
 D2Dotnet.Automation.Items.ResistNeeds.IsKnownFor(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Town.StashService.GearWeighed.get -> System.Func<bool>?
 D2Dotnet.Automation.Town.StashService.GearWeighed.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.HoppingSeconds.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.HoppingSeconds.init -> void
+D2Dotnet.Automation.World.ThreatStay.Hopping = 4 -> D2Dotnet.Automation.World.ThreatStay
+D2Dotnet.Automation.Combat.Approach.HopIsDear.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Combat.Approach.HopIsDear.init -> void
+D2Dotnet.Automation.Combat.LineOfSight.HopIsDear.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Combat.LineOfSight.HopIsDear.init -> void
 D2Dotnet.Automation.Navigation.AroundClearer.LeadOff.get -> System.Lazy<D2Dotnet.Automation.Combat.LeadOff!>?
 D2Dotnet.Automation.Navigation.AroundClearer.LeadOff.init -> void

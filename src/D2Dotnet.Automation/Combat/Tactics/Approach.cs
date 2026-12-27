@@ -86,6 +86,9 @@ public sealed class Approach : IFightTactic
     /// <summary>Which of them shoot: a few that only shoot are walked up to, not kept out of as a crowd (null: not known).</summary>
     public Shooters? Shooters { get; init; }
 
+    /// <summary>Whether a hop is dear for the character (<see cref="SkillMana.IsDearHop"/>): the way into range is walked then. Null: never.</summary>
+    public Func<MainPlayer, bool>? HopIsDear { get; init; }
+
     /// <summary>What picks the next monster: one it passes over for now is not left for (null: not asked).</summary>
     public SummonersFirstSelector? Selector { get; init; }
 
@@ -187,6 +190,15 @@ public sealed class Approach : IFightTactic
             await Steps.MarkAsync($"closer to {session.Said}, still out of range", cancellationToken).ConfigureAwait(false);
             var before = player.Position;
             var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
+            // (Further than one run: in one hop by who can and fights from afar, as LineOfSight round a wall.)
+            if (stop > LineOfSight.OneRun && Profiles?.For(player).Style.FightsFromAfar != false && !CastReach.FromCloseBy(castRange) && _movement.Can(MobilityKind.Blink, new MoveContext(player)) && HopIsDear?.Invoke(player) != true
+                && nearer[Math.Min(stop, _teleportHop)] is var landing && _monsters.Crowding(landing, id).Count == 0
+                && await _movement.MoveAsync(new MoveRequest(landing) { Only = MobilityKind.Blink, Quick = true }, cancellationToken).ConfigureAwait(false) is not null)
+            {
+                Log($"Teleported closer to {name}, to {landing}, {landing.DistanceTo(monster.Position):F0} from it.");
+                return TacticResult.Handled;
+            }
+
             // Never closer into a crowd either (MonsterQueries.Crowding): the target is given up for the fight to come to them.
             // (Not for one who fights at arm's length: a crowd is where their blows land. A War Cry Barbarian gave up twenty
             // Devilkins and Bone Mages in the Barracks in a quarter of a minute, "not walking into them", while they stood

@@ -465,6 +465,21 @@ public sealed partial class FightEngineTests
         Assert.Contains(crowded, new[] { TacticResult.End("no shot"), TacticResult.Handled });
     }
 
+    // (30 runs round rocks for one cast; run4247, 27 December 2026.)
+    [Theory]
+    [InlineData(20, false, false)]
+    [InlineData(20, true, true)]
+    [InlineData(2, false, true)]
+    public async Task A_long_way_to_a_clear_shot_is_hopped_unless_a_hop_is_dear(int wall, bool dear, bool onFootFirst)
+    {
+        var f = new Fixture(grid: Walled(Enumerable.Range(100 - wall, (2 * wall) + 1).Select(y => new Point(105, y))));
+        var target = Foe(1, new Point(110, 100));
+        f.World.Monsters.Add(target);
+        var tactic = new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18) { HopIsDear = _ => dear };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(onFootFirst, Assert.Single(f.Movement.Moves).OnFootFirst);
+    }
+
     // (4 s stood for an Oblivion Knight that walked away; run3873, 22 December 2026.)
     [Theory]
     [InlineData(false, 5)]
@@ -536,10 +551,25 @@ public sealed partial class FightEngineTests
     // ---- Approach ----
 
     [Fact]
-    public async Task Too_far_the_character_walks_closer_then_teleports_then_gives_it_up()
+    public async Task A_target_far_out_of_range_is_hopped_to_and_a_near_one_walked_to()
     {
         var f = new Fixture();
         var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18);
+        var reach = f.Context(Foe(1, new Point(130, 100))).Reach;
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(Foe(1, new Point(100 + reach + 14, 100)))));
+        var hop = Assert.Single(f.Movement.Blinks);
+        Assert.InRange(hop.Point.DistanceTo(Here), 9, 18);
+        Assert.Empty(f.Fight.Walks);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(Foe(2, new Point(100 + reach + 3, 100)))));
+        Assert.Single(f.Fight.Walks);
+        Assert.Single(f.Movement.Blinks);
+    }
+
+    [Fact]
+    public async Task Too_far_and_a_hop_dear_the_character_walks_closer_then_teleports_then_gives_it_up()
+    {
+        var f = new Fixture();
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { HopIsDear = _ => true };
         var target = Foe(1, new Point(130, 100));
         var context = f.Context(target);
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
@@ -604,7 +634,7 @@ public sealed partial class FightEngineTests
     public async Task One_out_of_range_is_not_left_for_another_in_range_the_fight_has_given_up()
     {
         var f = new Fixture();
-        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Blacklist = f.Blacklist };
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { HopIsDear = _ => true, Blacklist = f.Blacklist };
         var (target, near) = (Foe(1, new Point(130, 100)), Foe(2, new Point(92, 92)));
         f.World.Monsters.AddRange([target, near]);
         Assert.Equal(TacticResult.End("another in range"), await tactic.TryAsync(f.Context(target)));
@@ -787,7 +817,7 @@ public sealed partial class FightEngineTests
         var f = new Fixture();
         var motion = new MonsterMotionTracker(f.Clock.Time);
         var caster = new CharacterProfileProvider([CharacterProfileProvider.Default.For(f.Roles.Heart.Player())]);
-        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Motion = motion, Clock = f.Clock, Profiles = caster };
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { HopIsDear = _ => true, Motion = motion, Clock = f.Clock, Profiles = caster };
         var target = Foe(1, new Point(136, 100));
         Monster[] At(int x) => [target, Foe(2, new Point(x, 98)), Foe(3, new Point(x, 102))];
         motion.Read(At(running ? 134 : 130));

@@ -32,6 +32,9 @@ public enum ThreatStay
 
     /// <summary>Until they are dead.</summary>
     Fighting,
+
+    /// <summary>A teleport's landing among them, and on with the next one.</summary>
+    Hopping,
 }
 
 /// <summary>What monsters are to them.</summary>

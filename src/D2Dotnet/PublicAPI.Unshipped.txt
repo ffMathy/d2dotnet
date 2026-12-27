@@ -1,3 +1,5 @@
+D2Dotnet.Data.MonsterMight.StrikesAround.get -> int
+D2Dotnet.Data.MonsterMight.StrikesAround.init -> void
 D2Dotnet.Data.SkillTrait.WeaponShare.get -> double
 D2Dotnet.Data.SkillTrait.WeaponShare.init -> void
 D2Dotnet.Game.GearNeeds.AttackDamage.get -> double

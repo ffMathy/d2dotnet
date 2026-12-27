@@ -1,3 +1,4 @@
+using D2Dotnet.Game;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Characters;
@@ -69,6 +70,16 @@ public sealed class LineOfSight : IFightTactic
 
     /// <summary>What picks the next monster: one it passes over for now is not turned to (null: not asked).</summary>
     public SummonersFirstSelector? Selector { get; init; }
+
+    /// <summary>Whether a hop is dear for the character (<see cref="SkillMana.IsDearHop"/>): the way to a shot is walked then. Null: never.</summary>
+    public Func<MainPlayer, bool>? HopIsDear { get; init; }
+
+    // A way longer than one run at a time is hopped by one who can: a cast takes 0.3 s, the run eight steps a second, and each run ends in
+    // another look. (Ysmira, with Teleport and full mana, went round rocks 30 runs in 5 of 10.5 s for one cast at a Siege Beast, and gave up a
+    // cage's door after 17 of them without a shot; 424 of 6,115 s of the fights of runs 4200 to 4249, 27 December 2026.)
+    internal const int OneRun = 8;
+
+    private bool OnFootFirst(MainPlayer player, int steps) => steps <= OneRun || HopIsDear?.Invoke(player) == true;
 
     /// <summary>Which of them shoot, and so never come round the wall (null: not known, all are waited for).</summary>
     public Shooters? Shooters { get; init; }
@@ -146,9 +157,9 @@ public sealed class LineOfSight : IFightTactic
             // Walked, else (held behind a tomb pillar: moves that never moved them, 11 s standing) teleported
             // straight to the spot with the shot.
             // (Stage 29 of the architecture's migration: IMovement.Move, the straight run first, then a quick teleport.)
-            if ((await _movement.MoveAsync(new MoveRequest(shot[Math.Min(8, shot.Count - 1)]) { CastTo = shot[^1], OnFootFirst = true, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false))
+            if ((await _movement.MoveAsync(new MoveRequest(shot[Math.Min(8, shot.Count - 1)]) { CastTo = shot[^1], OnFootFirst = OnFootFirst(player, shot.Count), Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false))
                 == MobilityKind.Blink)
-                Log($"Could not walk to a clear shot at {name}: teleported to {shot[^1]}.");
+                Log($"Teleported to a clear shot at {name}, to {shot[^1]} ({shot.Count} steps).");
             return TacticResult.Handled;
         }
 
@@ -212,8 +223,8 @@ public sealed class LineOfSight : IFightTactic
         // path when it has a landing past the walk's spot.)
         var hop = path.Take(Math.Min(_teleportHop, path.Count)).Skip(4).Where(grid.IsWalkable).LastOrDefault();
         if ((await _movement.MoveAsync(new MoveRequest(path[Math.Min(4, path.Count - 1)])
-                { CastTo = hop, Cast = hop != default, OnFootFirst = true, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false)) == MobilityKind.Blink)
-            Log($"Could not walk round the wall to {name}: teleported to {hop}.");
+                { CastTo = hop, Cast = hop != default, OnFootFirst = OnFootFirst(player, path.Count), Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false)) == MobilityKind.Blink)
+            Log($"Teleported round the wall to {name}, to {hop}.");
         return TacticResult.Handled;
     }
 }

@@ -23,10 +23,18 @@ public sealed record ThreatOptions
     public double Deadly { get; init; } = 0.6;
 
     /// <summary>
-    /// How long a landing on the way has them, in seconds: a cast (0.3 s), the next one begun and one more for a click that
+    /// How long a few steps through them take, in seconds: a cast (0.3 s), the next one begun and one more for a click that
     /// was refused. (The hops of run 2697: 0.27 to 0.34 s a cast, 0.11 to 0.13 between two.)
     /// </summary>
     public double PassingSeconds { get; init; } = 1.5;
+
+    /// <summary>
+    /// How long a landing on the way has them, in seconds: a cast (0.3 s), the looks before the next one, and that one begun.
+    /// (1,886 packs hopped past in runs 4100 to 4249: 0.6 s a hop in the middle, 1.03 for nine of ten; a pack cost none of their life in 95 of 100.)
+    /// </summary>
+    // (1.5 made of three Claw Vipers by a landing in Hell's Crystalline Passage 67 % of the character's life, and they stood to fight all that came
+    // instead: 100 % to 36 %, then 46 % and out; run4248 11:46:44-11:47:11, 27 December 2026.)
+    public double HoppingSeconds { get; init; } = 1;
 
     /// <summary>How long an item, a chest or a portal has them. (Run 2697: an item 1 to 1.5 s, a chest 2 to 3, a portal 2.5.)</summary>
     public double WorkingSeconds { get; init; } = 2.5;
@@ -204,6 +212,7 @@ public sealed partial class ThreatAssessment : IThreatAssessment
         var seconds = stay switch
         {
             ThreatStay.Passing => _options.PassingSeconds,
+            ThreatStay.Hopping => _options.HoppingSeconds,
             ThreatStay.Working => _options.WorkingSeconds,
             ThreatStay.Resting => _options.RestingSeconds,
             _ => Math.Min(_options.LongestFight, foes.Sum(f => f.KillSeconds)),
@@ -249,7 +258,7 @@ public sealed partial class ThreatAssessment : IThreatAssessment
         // Burned out of their mana the character can neither hop on nor fight: worse than the life it costs, for who lives on it.
         // (The mana burned goes with the life taken: what barely scratches their burns next to nothing.)
         var drained = taken >= _options.Nuisance / 2 && _profiles.For(character).UsesMana && near.Any(f => f.DrainsMana && f.Arrives < seconds);
-        if (drained && grade is ThreatGrade.Harmless or ThreatGrade.Nuisance && stay != ThreatStay.Passing)
+        if (drained && grade is ThreatGrade.Harmless or ThreatGrade.Nuisance && stay is not (ThreatStay.Passing or ThreatStay.Hopping))
             grade++;
 
         var worst = near.MaxBy(f => f.PerSecond);
@@ -427,6 +436,9 @@ public sealed partial class ThreatAssessment : IThreatAssessment
         var arrives = Math.Max(0, distance - powers.Reach) / speed + (shoots ? Math.Min(distance, powers.Reach) / ShotSpeed : 0);
         if (powers.Speed <= 0 && distance > powers.Reach)
             arrives = double.PositiveInfinity;
+        // (It swings and it shakes the ground: till it is at them the second, half its blows, comes from afar.)
+        if (powers.StrikesAround > powers.Reach && distance <= powers.StrikesAround && powers.Speed > 0)
+            arrives /= 2;
         var kill = fighter is null ? 0 : KillSeconds(fighter, monster, powers);
         // (Its bolts come each time it is hit, and by nothing else.)
         var shock = fighter is not null && _monsters.IsDeadly(monster) ? _options.ShockBolts * target.Takes(new MonsterBlow(0, 0, [(Element.Lightning, powers.LevelDamage)])) : 0;
