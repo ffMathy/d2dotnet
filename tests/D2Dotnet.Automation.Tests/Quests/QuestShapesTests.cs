@@ -200,8 +200,9 @@ public sealed class QuestShapesTests
         await Assert.ThrowsAsync<NavigationStuckException>(() => new QuestSteps(services, "Act3BladeOfTheOldReligion")
             .FetchFrom(ObjectId.GidbinnAltar, ItemId.TheGidbinn, new FetchOptions { FightWhatItCalls = true }).RunAsync());
 
-        // 75 rounds of 800 ms: the 76th would start past the minute.
-        Assert.Equal(75, bot.Calls.Count(c => c == "PickUpNearby 30"));
+        // With one 30 off to fight, a round every 100 ms, not every 800: the next would start past the minute.
+        Assert.Equal(600, bot.Calls.Count(c => c == "PickUpNearby 30"));
+        Assert.Equal(TimeSpan.FromMinutes(1), bot.Clock.Fake.GetUtcNow() - Noon);
     }
 
     [Fact]

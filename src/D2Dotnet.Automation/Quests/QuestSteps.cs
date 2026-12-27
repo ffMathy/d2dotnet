@@ -72,6 +72,9 @@ public sealed record VisitOptions
 public sealed partial class QuestSteps
 {
     private static readonly TimeSpan CalledWait = TimeSpan.FromMilliseconds(800);
+    // With one within CalledNear the next round of the fight comes after this at the latest (a round that finds nothing to shoot at takes no time).
+    private static readonly TimeSpan AmongThem = TimeSpan.FromMilliseconds(100);
+    private const int CalledNear = 30;
     // How long what a container calls may take to come up: the Gidbinn's altar's Flayers are there some 8 s after it opens (nothing in the game's
     // memory tells of them before), and "nothing near" says nothing until then. Left 2.4 s after it opened, three times and out of the game,
     // each time just before they came: run3960 22:59:40-22:59:48, 23 December 2026.
@@ -359,7 +362,12 @@ public sealed partial class QuestSteps
             {
                 // (The pace of the rounds, ended the moment the item is about, lying or carried: it is carried only once the
                 // pick-up below took it, so a wait for it carried always ran out, 805 ms at Lam Esen's tome, 17 December 2026.)
-                await _clock.UntilAsync(() => _bot.HasItem(item) || Dropped(), CalledWait, "QuestSteps.FetchFrom", cancellationToken).ConfigureAwait(false);
+                // (And the moment something is near enough to fight: stood out between two hops from 31 Soul Killers and Flayers, 0.8 s and more at a
+                // time, from 78 % of their life to 39 %; run4208 02:29:44-02:29:48, 27 December 2026.)
+                var round = _clock.Time.GetUtcNow();
+                await _clock.UntilAsync(() => _bot.HasItem(item) || Dropped()
+                    || (_clock.Time.GetUtcNow() - round >= AmongThem && _bot.Player().Position is var stands && _bot.ReadMonsters().Any(m => m.IsEnemy && m.Position.DistanceTo(stands) <= CalledNear)),
+                    CalledWait, "QuestSteps.FetchFrom", cancellationToken).ConfigureAwait(false);
                 var here = _bot.Player().Position;
                 var enemies = _bot.ReadMonsters().Where(m => m.IsEnemy).ToList();
                 // (They come up away from it, and may stand there: Ysmira waited out the 20 s at the altar with nothing within 30 steps, went to
