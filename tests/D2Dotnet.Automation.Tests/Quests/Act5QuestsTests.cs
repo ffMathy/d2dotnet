@@ -429,15 +429,16 @@ public sealed class Act5QuestsTests
 
     // (Run4255 13:30:01 and 13:31:11, 27 December 2026: Korlic Magic Resistant, no skill hurting them, and Extra Strong the second time.)
     [Theory]
-    [InlineData(MonsterMod.ExtraStrong, Difficulty.Hell, false, 1)]
-    [InlineData(MonsterMod.ExtraFast, Difficulty.Hell, false, 1)]
-    [InlineData(MonsterMod.ExtraFast, Difficulty.Nightmare, false, 0)]
-    [InlineData(MonsterMod.Cursed, Difficulty.Hell, false, 1)]
-    [InlineData(MonsterMod.ExtraStrong, Difficulty.Nightmare, false, 0)] // one modifier each: fought as they are
-    [InlineData(MonsterMod.ManaBurn, Difficulty.Hell, false, 1)]
-    [InlineData(MonsterMod.SpectralHit, Difficulty.Hell, false, 0)]
-    [InlineData(MonsterMod.Cursed, Difficulty.Hell, true, 0)] // begun on already
-    public async Task The_Ancients_are_woken_anew_by_a_town_portal_when_they_rolled_what_cannot_be_fought(MonsterMod mod, Difficulty on, bool begun, int portals)
+    [InlineData(MonsterMod.ExtraStrong, MonsterMod.SpectralHit, Difficulty.Hell, false, 0)] // one hard one over the three: fought
+    [InlineData(MonsterMod.ExtraFast, MonsterMod.SpectralHit, Difficulty.Hell, false, 0)]
+    [InlineData(MonsterMod.Cursed, MonsterMod.SpectralHit, Difficulty.Hell, false, 0)]
+    [InlineData(MonsterMod.ExtraStrong, MonsterMod.ExtraFast, Difficulty.Hell, false, 1)] // two: not
+    [InlineData(MonsterMod.ExtraFast, MonsterMod.Cursed, Difficulty.Hell, false, 1)]
+    [InlineData(MonsterMod.Cursed, MonsterMod.ExtraStrong, Difficulty.Hell, false, 1)]
+    [InlineData(MonsterMod.ExtraFast, MonsterMod.Cursed, Difficulty.Nightmare, false, 0)] // Hell alone gives them two each: elsewhere fought as they are
+    [InlineData(MonsterMod.ManaBurn, MonsterMod.SpectralHit, Difficulty.Hell, false, 1)]
+    [InlineData(MonsterMod.ExtraStrong, MonsterMod.Cursed, Difficulty.Hell, true, 0)] // begun on already
+    public async Task The_Ancients_are_woken_anew_by_a_town_portal_when_they_rolled_what_cannot_be_fought(MonsterMod mod, MonsterMod other, Difficulty on, bool begun, int portals)
     {
         var (bot, services, _) = World(AreaId.ArreatSummit);
         AncientsWorld(bot);
@@ -445,7 +446,7 @@ public sealed class Act5QuestsTests
         for (var scroll = 0; scroll < 3; scroll++)
             bot.Carry(ItemId.ScrollOfTownPortal);
         var rolls = 0;
-        List<Monster> Roll() => [.. Ancients().Select(m => rolls == 0 && m.Class == MonsterId.AncientBarbarian3 ? m with { Id = new UnitId(93), Mods = [22, (int)mod, 22] } : m)];
+        List<Monster> Roll() => [.. Ancients().Select(m => rolls == 0 && m.Class == MonsterId.AncientBarbarian3 ? m with { Id = new UnitId(93), Mods = [22, (int)mod, (int)other, 22] } : m)];
         if (begun)
             bot.Put("Monsters", (List<Monster>)[.. Roll().Select(m => m with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife / 2)]) })]);
         bot.OnUse = _ => bot.Put("Monsters", Roll());
@@ -487,6 +488,20 @@ public sealed class Act5QuestsTests
     {
         List<Monster> awake = [.. Ancients().Select(m => m with { Mods = [22, (int)MonsterMod.ExtraStrong, 22] })];
         Assert.Equal(refused, AncientsTactic.Refused(awake, _ => immune, _ => 1, difficulty, rolls) is not null);
+    }
+
+    // (None allowed, one roll in 200 passed and the scrolls took all the gold; run4263 15:17-15:21, 27 December 2026.)
+    [Theory]
+    [InlineData(new[] { MonsterMod.ExtraFast }, new MonsterMod[0], true, false)]
+    [InlineData(new[] { MonsterMod.ExtraFast }, new[] { MonsterMod.Cursed }, true, true)] // one each on two of them
+    [InlineData(new[] { MonsterMod.ExtraStrong, MonsterMod.Cursed }, new MonsterMod[0], true, true)] // both on one
+    [InlineData(new[] { MonsterMod.ManaBurn }, new MonsterMod[0], true, true)]
+    [InlineData(new[] { MonsterMod.ManaBurn }, new MonsterMod[0], false, false)] // a fighter without mana to lose
+    public void One_hard_modifier_over_the_three_is_fought_in_Hell_and_two_are_not(MonsterMod[] first, MonsterMod[] second, bool usesMana, bool refused)
+    {
+        var three = Ancients().ToList();
+        List<Monster> awake = [three[0] with { Mods = [.. first.Select(m => (int)m)] }, three[1] with { Mods = [.. second.Select(m => (int)m)] }, three[2] with { Mods = [] }];
+        Assert.Equal(refused, AncientsTactic.Refused(awake, _ => false, _ => 1, Difficulty.Hell, 1, usesMana) is not null);
     }
 
     // (Korlic, nearest and hardest, for 30 s and 3 % of the life with Talic beside them; run4257 13:54:54, 27 December 2026.)

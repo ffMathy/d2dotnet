@@ -198,8 +198,13 @@ public sealed class AncientsTactic : IBossTactic
 
     /// <summary>The most rolls refused for one the character cannot hurt, and for ones only hard to fight.</summary>
     // (A roll refused takes 2.5 s and one scroll, and no life: six in 13 s. The seventh was fought, there being no more, and its cursing Talic drove Ysmira
-    // out after 13 s; run4256 13:40:58-13:41:26, 27 December 2026. About one roll in five has nothing refused in Hell.)
+    // out after 13 s; run4256 13:40:58-13:41:26, 27 December 2026.
+    // Of 145 rolls in Hell that day one in five had none of the elements refused below.)
     internal const int RollsForImmune = 30, RollsForHard = 20;
+
+    // What makes one of them hard to fight, though it can be killed as soon as without.
+    private static readonly IReadOnlyList<(MonsterMod Mod, string Name)> Hard =
+        [(MonsterMod.ExtraStrong, "Extra Strong"), (MonsterMod.ExtraFast, "Extra Fast"), (MonsterMod.Cursed, "Cursed")];
 
     // From how many times its plain length on the kill of one is too long.
     // (Korlic and Talic Lightning Enchanted, so that Static Field took nothing from either, which otherwise halves both in 2 s, and Madawc Cold Enchanted: Korlic at 94 %
@@ -207,7 +212,7 @@ public sealed class AncientsTactic : IBossTactic
     private const double SlowerAtMost = 1.5;
 
     // Why the three as they woke are not fought: one the character cannot hurt though other modifiers would let them, or, in Hell, where each has two
-    // modifiers, one that is Extra Strong, Extra Fast, Cursed or burns their mana. Null: they are.
+    // modifiers, one that burns their mana, or more than one among Extra Strong, Extra Fast and Cursed over the three. Null: they are.
     // (PureDiablo's Rite of Passage page, https://www.purediablo.com/diablo-2/rite-of-passage: "if one or more of them have very difficult or impossible mods, respawn
     // them by casting a Town Portal". Hell, 27 December 2026: Korlic Magic Resistant and Talic's axe for 71 % of a cursed character's life, out after 9 s, run4255
     // 13:30:01-13:30:09; Korlic Magic Resistant and Extra Strong, out with Talic at 7 %, 13:31:11-13:31:41.)
@@ -239,14 +244,13 @@ public sealed class AncientsTactic : IBossTactic
             return (tough, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"would take {found.Times:0.0} times as long to kill as without what it rolled"));
         if (rolls > RollsForHard || difficulty != Difficulty.Hell)
             return null;
-        if (awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.ExtraStrong)) is { } strong)
-            return (strong, "is Extra Strong");
-        // (Talic Extra Fast was upon them again after each hop of 16 to 20: 52 hops to 33 casts in 53 s; run4258 14:17:55-14:18:48, 27 December 2026.)
-        if (awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.ExtraFast)) is { } fast)
-            return (fast, "is Extra Fast");
         // (Talic's blows took the mana of a Sorceress from 413 to 16 within 7 s, and none was left to hop with; run4258 14:21:19-14:21:26, the same day.)
         if (usesMana && awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.ManaBurn)) is { } burns)
             return (burns, "burns mana away");
-        return awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.Cursed)) is { } cursed ? (cursed, "is Cursed") : null;
+        // One of these over the three is fought. (With none allowed one roll in 200 passed, by the modifiers of 145 rolls, and none of those did: 100 gold a scroll, 20,000 a
+        // fight. With one, one in 40; run4255-4263, 27 December 2026. Talic Extra Fast was upon them again after each hop of 16 to 20, and yet at 21 %, the best try of
+        // that day; run4258 14:17:55-14:18:48.)
+        var hard = awake.SelectMany(m => Hard.Where(h => m.Mods.Contains((int)h.Mod)).Select(h => (Ancient: m, h.Name))).ToList();
+        return hard.Count > 1 ? (hard[0].Ancient, $"is {hard[0].Name}, and {(hard[1].Ancient.Id == hard[0].Ancient.Id ? $"{hard[1].Name} too" : $"another {hard[1].Name}")}") : null;
     }
 }
