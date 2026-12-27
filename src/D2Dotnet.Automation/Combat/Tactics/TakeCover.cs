@@ -58,6 +58,7 @@ public sealed class TakeCover : IFightTactic
     private readonly IActivityReporter _reporter;
     private readonly ILogger _logger;
     private Point _spot;
+    private bool _healing;
     private DateTime _until = DateTime.MinValue, _last = DateTime.MinValue;
 
     /// <summary>Takes cover through <paramref name="movement"/>.</summary>
@@ -94,6 +95,11 @@ public sealed class TakeCover : IFightTactic
     /// <summary>Their style: one who fights at arm's length stays with those that strike beside them (null: always behind the wall).</summary>
     public ICharacterProfileProvider? Profiles { get; init; }
 
+    /// <summary>Whether the character can blink to a spot now, clear of fire: out of their lines where no wall is near enough on foot (null: on foot only).</summary>
+    // (Ten Bone Archers in the open of the Jail in Hell, "No cover within 10": the mercenary dead in 3 s and the character from 74 % to 15 % in 1.5 s, and out
+    // of the game; run4222 05:40:53-05:41:01, 27 December 2026.)
+    public Func<MainPlayer, Point, bool>? Blinks { get; init; }
+
     /// <inheritdoc/>
     public int Order => 1060;
 
@@ -122,6 +128,19 @@ public sealed class TakeCover : IFightTactic
             return TacticResult.Pass;
         if (Spot(grid, player.Position, shooters, near) is not { } cover)
         {
+            if (Blinks is { } blinks && Landing(grid, player.Position, shooters, _monsters.Enemies(player.Position, Hop + Off).ToList(), to => blinks(player, to)) is { } landing)
+            {
+                await Steps.MarkAsync($"a hop out of the line of {seeing.Count} shooting at them", cancellationToken).ConfigureAwait(false);
+                if (await _movement.MoveAsync(new MoveRequest(landing.At) { CastTo = landing.At, Fleeing = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) == MobilityKind.Blink)
+                {
+                    CombatLog.Line(_logger, $"Hopped out of the line of {seeing.Count} shooting at them ({life}% life), {player.Position.DistanceTo(landing.At):F1} off "
+                        + $"to where {landing.Seen} of them see; staying there until healed, {Holds.TotalSeconds:F0} s at most.");
+                    (_spot, _last) = (landing.At, now);
+                    (_until, _healing) = (_clock.Time.GetUtcNow().UtcDateTime + Holds, true);
+                    return TacticResult.Handled;
+                }
+            }
+
             if (trapsWork && Back(grid, player.Position, seeing, near) is { } back)
             {
                 await Steps.MarkAsync($"back from {seeing.Count} shooting at them while the traps work", cancellationToken).ConfigureAwait(false);
@@ -136,7 +155,7 @@ public sealed class TakeCover : IFightTactic
             return TacticResult.Pass;
         }
 
-        (_spot, _until, _last) = (cover.At, now + Holds, now);
+        (_spot, _until, _last, _healing) = (cover.At, now + Holds, now, false);
         await Steps.MarkAsync($"behind a wall, out of the line of {seeing.Count} shooting at them", cancellationToken).ConfigureAwait(false);
         await _movement.MoveAsync(new MoveRequest(cover.At) { Quick = true, Straight = true, OnFootFirst = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
         CombatLog.Line(_logger, $"Took cover: {seeing.Count} shooting at them ({life}% life), to a spot {player.Position.DistanceTo(cover.At):F1} off "
@@ -161,6 +180,13 @@ public sealed class TakeCover : IFightTactic
     private async ValueTask<TacticResult> InCoverAsync(FightContext context, MapGrid grid, CancellationToken cancellationToken)
     {
         var player = context.Player;
+        // (Hopped out only to heal: they do not come after the character, who goes back to them once healed.)
+        if (_healing && player.LifePercent >= Healed)
+        {
+            _until = DateTime.MinValue;
+            return TacticResult.Pass;
+        }
+
         if (grid.IsLineClear(player.Position, context.Target.Position) && player.Position.DistanceTo(context.Target.Position) <= context.Reach)
             return TacticResult.Pass;
         // (One close is the fight's own: a melee one round the corner is met by the tactics after this one.)
@@ -201,6 +227,30 @@ public sealed class TakeCover : IFightTactic
     }
 
     private const int Gain = 3;
+
+    // A hop's reach, how far from every enemy it lands at the least, and the life the character goes back to them with.
+    private const int Hop = 24, Off = 9, Healed = 80;
+
+    /// <summary>
+    /// The landing within a hop that the fewest of <paramref name="shooters"/> reach (a clear line within their shots' reach), at most a third of those
+    /// who see the character now and at most one, with no enemy of <paramref name="near"/> within 9; the farthest from them of two alike. Null when none.
+    /// </summary>
+    internal static (Point At, int Seen)? Landing(MapGrid grid, Point character, IReadOnlyCollection<Monster> shooters, IReadOnlyCollection<Monster> near, Func<Point, bool> blinks)
+    {
+        bool Sees(Monster m, Point at) => m.Position.DistanceTo(at) <= MonsterStrength.ShotReach && grid.IsLineClear(m.Position, at);
+        var most = Math.Min(1, shooters.Count(m => Sees(m, character)) / 3);
+        var landings = from x in Enumerable.Range(-Hop / 2, Hop + 1)
+                       from y in Enumerable.Range(-Hop / 2, Hop + 1)
+                       let at = new Point(character.X + 2 * x, character.Y + 2 * y)
+                       where character.DistanceTo(at) is > Within / 2 and <= Hop && grid.IsWalkable(at)
+                       let nearest = near.Count == 0 ? Hop : near.Min(m => m.Position.DistanceTo(at))
+                       where nearest >= Off
+                       let seen = shooters.Count(m => Sees(m, at))
+                       where seen <= most
+                       orderby seen, nearest descending
+                       select (At: at, Seen: seen);
+        return landings.Where(l => blinks(l.At)).Select(l => ((Point, int)?)l).FirstOrDefault();
+    }
 
     /// <summary>
     /// The spot within <see cref="Within"/> that the fewest of <paramref name="shooters"/> have a clear line to, at most a third of

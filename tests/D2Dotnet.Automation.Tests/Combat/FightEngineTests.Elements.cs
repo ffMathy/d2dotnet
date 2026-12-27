@@ -193,6 +193,10 @@ public sealed partial class FightEngineTests
         // Not beside one behind the character.
         var behind = Foe(4, new Point(91, 100));
         Assert.True(TakeCover.Back(grid, here, mages, [.. mages, behind]) is not { } other || other.DistanceTo(behind.Position) >= 4);
+        // With Teleport out of the range of all of them, never beside another, and nowhere the hop does not reach.
+        Assert.True(TakeCover.Landing(grid, here, mages, [.. mages, behind], _ => true) is { Seen: 0 } hop && mages.All(m => m.Position.DistanceTo(hop.At) > MonsterStrength.ShotReach)
+            && hop.At.DistanceTo(behind.Position) >= 9);
+        Assert.Null(TakeCover.Landing(grid, here, mages, mages, _ => false));
     }
 
     // (Three Infidels ran up while five traps were laid in one go: run4102 16:54:14, 25 December 2026.)

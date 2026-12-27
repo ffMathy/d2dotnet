@@ -251,7 +251,7 @@ when the monsters are no danger to the character.
   is going (15 points in three seconds, or below 60 %), the character takes a few steps to a spot behind a wall that at most one of
   them can see, waits there up to five seconds, and shoots those that come round it one by one. This is for every class, but one who
   fights at arm's length stays with two or more that strike beside them, as those would come along. With no such
-  wall near, a trapper whose traps are all at work walks back from them, out of their shots, while the traps shoot on.
+  wall near, one who has Teleport hops out of their sight or range, drinks there until at 80 % life and goes back to them; a trapper whose traps are all at work walks back from them, out of their shots, while the traps shoot on.
 - **Round a bend from a pack**: when the one the character fights stands round a wall and the way round leads into a pack, the character does
   not walk into them: the character holds where the character is up to four seconds for them to come round into their line, as long as they come
   nearer, and then looks for another. Archers and casters never come
