@@ -25,14 +25,15 @@ internal sealed class CastSign
     public int MostMana { get; private set; }
 
     /// <summary>True when the cast has gone by <paramref name="now"/>.</summary>
-    // (A quarter of the cost: a potion and the mercenary's Meditation gave back 18 of 26 between two looks.)
+    // (An eighth of the cost: a potion and the mercenary's Meditation gave back 18 of 26 between two looks, and Meditation alone 7 of Static Field's 9. Four of
+    // the last five Static Fields "not cast" of run4228 had gone, mana 371 to 369, and two such in a row put the spell aside for 20 s; 27 December 2026.)
     public bool Went(MainPlayer now)
     {
         var mana = now.GetStat(StatId.Mana) ?? 0;
         MostMana = Math.Max(MostMana, mana);
         var began = _cools && !_cooling && Cooling(now);
         _cooling = Cooling(now);
-        return began || MostMana - mana >= _cost / 4;
+        return began || MostMana - mana >= _cost / 8;
     }
 
     private static bool Cooling(MainPlayer player) => player.States.Contains(StateId.Cooldown);

@@ -513,7 +513,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                             continue;
                         // (Never cast: no blast is on its way and nothing cools. Noted as cast, it was left for a fire that never came:
                         // 10 of the 15 that "lived through what was to kill it" had all their life, a Crush Biest at run3884 00:05:14.)
-                        Log($"{chosen} at {target.Class} {target.Id.Value} was not cast in {refused.Count} clicks: modes {string.Join(",", refused)}, right skill {me.RightSkill}, "
+                        Log($"{chosen} at {target.Class} {target.Id.Value} was not cast in {refused.Count} clicks: modes {string.Join(",", refused)}, right skill {me.RightSkill}, states [{string.Join(", ", me.States)}], "
                             + $"mana {sign.MostMana}, {target.Position.DistanceTo(me.Position):F0} away, life {me.LifePercent}%, moved {me.Position.DistanceTo(player.Position):F0}, from {me.Position} to {target.Position}"
                             + $"{(Grid?.GridHere() is { } here ? $", the ground between {(here.IsLineClear(me.Position, target.Position) ? "walkable" : "not walkable")}, there {(here.IsWalkable(target.Position) ? "walkable" : "not")}" : "")}, {FreeGround(target.Position)}.");
                         // (Clicks never taken say nothing of the spot, and are tried again.)

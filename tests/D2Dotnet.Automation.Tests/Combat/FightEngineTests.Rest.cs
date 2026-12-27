@@ -2268,6 +2268,10 @@ public sealed partial class FightEngineTests
         Assert.True(sign.Went(With(181, true)));
         // Nor is it for a skill without one.
         Assert.False(new CastSign(With(180, false), 9, cools: false).Went(With(180, true)));
+
+        // A Static Field for 9, 7 of them given back by the mercenary's Meditation at the same look (run4228 06:50:54); a point lost is none.
+        Assert.True(new CastSign(With(371, false), 9, cools: false).Went(With(369, false)));
+        Assert.False(new CastSign(With(371, false), 9, cools: false).Went(With(370, false)));
     }
 
     // Their walked a subtile at a time along the row, until what the walk is told to stop at.
