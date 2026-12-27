@@ -116,7 +116,7 @@ teleport on, the character hops past them instead, and more than two of them are
 for something in it. At a chest, an altar or a drop the character came for, none is waited beside. A boss immune to all their skills whom their mercenary
 cannot kill (the mercenary takes nothing off it, or dies and cannot be brought back) is left with the game: a new game rolls the boss's modifiers anew. One the mercenary hurt before they died is kept: the mercenary is brought back in town, and the two finish it. One of Diablo's seal bosses that nothing hurts, with a crowd of guards that nothing hurts either, is not fought at all but left for that new game. Whatever the character waits for, the mercenary included, the character keeps giving
 the mercenary potions from the belt when the mercenary's life falls: the mercenary is looked after at every wait, not only while the character fights or walks.
-The last healing potions of the belt are kept for the character, unless the bag holds more to refill it with, or a rejuvenation
+While the mercenary has more than half their life, half of the belt's healing potions stay for the character. The last healing potions of the belt are kept for the character, unless the bag holds more to refill it with, or a rejuvenation
 potion is there for them. A mercenary below half their
 life with two or more monsters on them is helped first: the character fights those monsters before opening a chest, picking anything up or walking on, also
 when the monsters are no danger to the character.

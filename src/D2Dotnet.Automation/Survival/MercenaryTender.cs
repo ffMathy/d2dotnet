@@ -175,6 +175,11 @@ public sealed partial class MercenaryTender
         // 47% life, the mercenary was given a rejuvenation at 18% four seconds later, the dearer potion; run3986 09:41:54, 24 December 2026.)
         var ownSafe = (player.LifePercent ?? 0) >= OwnLifeSafe;
         var healingKept = Math.Min(kept, Math.Max(ownSafe ? 0 : 1, kept - spare - (ownSafe && rejuvenations > 0 ? 1 : 0)));
+        // (Above half their life they can wait: half of what the belt holds of them stays for the character then, but for those the bag refills it with.
+        // Six of the eight went to a guard at 71, 67, 60, 46, 46 and 65 % within half a minute; twenty seconds later the character stood at 53 % with
+        // none, and was driven out at 28 %; run4214 03:29:25-03:30:36, 27 December 2026.)
+        if (life >= 50)
+            healingKept = Math.Max(healingKept, _plan.BeltLayout().Count(c => c == PotionType.Healing) * BeltRows / 2 - spare);
         var rejuvenation = (life < 25 || pack >= Pack) && !theCharacterNeedsThem && rejuvenations > kept
             ? belt.FindPotion(PotionType.Rejuvenation, largest: false) : null;
         var potion = rejuvenation ?? (healing > healingKept ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null);
@@ -199,7 +204,7 @@ public sealed partial class MercenaryTender
     // once. Among 11 to 15 Doom Knights they lost 7 to 20% a second: in runs 2691 to 2695 (2026-12-14) they died three times
     // with healing potions given at 26%, 25%, 18%, 19%, 45% and 18%, none of which they lived to drink up. So they are given
     // early, when they can still tell, and from half their life down, in a pack, only what heals at once.
-    private const int HealBelow = 75, Pack = 4, PackWithin = 8, KeptForCharacter = 2, OwnLifeSafe = 60;
+    private const int HealBelow = 75, Pack = 4, PackWithin = 8, KeptForCharacter = 2, OwnLifeSafe = 60, BeltRows = 4;
     private static readonly TimeSpan StillAfter = TimeSpan.FromSeconds(4);
     private DateTime _toldNoneAt = DateTime.MinValue;
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(2.5), Works = TimeSpan.FromSeconds(7);

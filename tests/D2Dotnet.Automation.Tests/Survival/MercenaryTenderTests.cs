@@ -176,6 +176,22 @@ public sealed class MercenaryTenderTests
         Assert.Equal(given, f.Input.Keys.Count);
     }
 
+    /// <summary>Run4214, 03:29:25: six of the belt's eight given within half a minute, the first at 71%, and none left for the character.</summary>
+    [Theory]
+    [InlineData(8, 0, 71, 1)]
+    [InlineData(4, 0, 71, 0)] // half of the belt's stay while the mercenary can wait
+    [InlineData(4, 4, 71, 1)] // the bag refills them
+    [InlineData(4, 0, 46, 1)] // and not once their life is in question
+    public void Above_half_their_life_half_of_the_belt_s_potions_stay_for_the_character(int belt, int bag, int life, int given)
+    {
+        var f = new Fixture { Healings = belt, Bag = bag, OwnLife = 90 };
+        f.Mercenary(life: 80);
+        f.Tend();
+        f.Mercenary(life: life);
+        f.Tend();
+        Assert.Equal(given, f.Input.Keys.Count);
+    }
+
     /// <summary>Run2777, 09:11: 72% still read 1.5 s after a potion among Doom Knights paused their potions; dead 55 s later.</summary>
     [Fact]
     public void A_reading_held_by_a_potion_among_monsters_does_not_pause_their_potions()
@@ -210,7 +226,7 @@ public sealed class MercenaryTenderTests
     [Fact]
     public void Hurt_they_get_a_healing_potion_while_it_can_still_tell_and_the_next_when_it_has_worked()
     {
-        var f = new Fixture { Healings = 4 };
+        var f = new Fixture { Healings = 6 };
         f.Mercenary(life: 70);
         f.Tend();
         Assert.Single(f.Input.Keys);
@@ -329,7 +345,8 @@ public sealed class MercenaryTenderTests
     {
         /// <inheritdoc/>
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
-            targetMethod?.Name == "Surplus" ? null : targetMethod?.Name == "get_Rejuvenations" ? D2Dotnet.Automation.Town.ProfileRestockPlan.Rejuvenations : throw new InvalidOperationException($"{targetMethod?.Name} was asked of a role these tests do not give.");
+            targetMethod?.Name == "Surplus" ? null
+                : targetMethod?.Name == "BeltLayout" ? new[] { PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana } : targetMethod?.Name == "get_Rejuvenations" ? D2Dotnet.Automation.Town.ProfileRestockPlan.Rejuvenations : throw new InvalidOperationException($"{targetMethod?.Name} was asked of a role these tests do not give.");
     }
 
     private sealed class LineLogger(List<string> lines) : ILogger<MercenaryTender>
