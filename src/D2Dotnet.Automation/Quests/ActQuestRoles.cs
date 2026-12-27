@@ -169,6 +169,9 @@ public sealed class ActQuestRoles
     /// <summary>What still stands about an object that calls a boss led off it before it is opened (null: opened among them).</summary>
     public Combat.LeadOff? LeadOff { get; init; }
 
+    /// <summary>What a moment beside an object with monsters about it would cost (null: not known, they are led off it or fought).</summary>
+    public Combat.Engagement? Engagement { get; init; }
+
     /// <summary>The boss's drop still to be picked up in this game.</summary>
     public OwedLoot Owed { get; init; } = new();
 

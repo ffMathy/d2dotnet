@@ -69,10 +69,12 @@ public sealed class PrisonOfIce : QuestActivity
             }
 
             q.Log("Prison of Ice: Anya thawed with Malah's potion.");
-            await UseAnya(q, () => !bot.HasItem(ItemId.MalahsPotion), cancellationToken).ConfigureAwait(false);
+            // (Still frozen: tried again from here, not in town, where neither of them has anything to give yet; 25 s there, run4255 13:20:08-13:20:30, 27 December 2026.)
+            if (!await UseAnya(q, () => !bot.HasItem(ItemId.MalahsPotion), cancellationToken).ConfigureAwait(false) && bot.HasItem(ItemId.MalahsPotion))
+                throw new NavigationStuckException("Anya is still frozen.");
             // (Until the goal is met, Anya thawed; 3 s, the fixed wait it was, caps it.)
             await clock.UntilAsync(GoalMet, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
-            bot.Proof(bot.HasItem(ItemId.MalahsPotion) ? "Anya still frozen" : "Anya thawed");
+            bot.Proof("Anya thawed");
             await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
         }
 
@@ -99,6 +101,8 @@ public sealed class PrisonOfIce : QuestActivity
             return true;
         await bot.WalkAsync(anya, arriveWithin: 6, what: "Anya", cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.FightRoundObjectAsync(25, cancellationToken).ConfigureAwait(false);
+        // (The fight led the character away, 150 steps from Anya; clicked from where it ended, "No FrozenAnya in sight", the potion was carried home: run4255 13:19:56, 27 December 2026.)
+        await bot.WalkAsync(anya, arriveWithin: 6, what: "Anya", cancellationToken: cancellationToken).ConfigureAwait(false);
         return await bot.UseObjectAsync(ObjectId.FrozenAnya, until, cancellationToken).ConfigureAwait(false);
     }
 }

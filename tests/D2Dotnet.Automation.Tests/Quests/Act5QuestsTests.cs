@@ -184,8 +184,8 @@ public sealed class Act5QuestsTests
         Assert.Equal(
         [
             "KeepQuestItem MalahsPotion", "KeepQuestItem ScrollOfResistance", "TravelTo FrozenRiver", "WalkTo (1200, 1000) within 6",
-            "FightNearby 25", "UseObject FrozenAnya", "TravelTo Harrogath", "TalkTo Malah 5", "TravelTo FrozenRiver",
-            "WalkTo (1200, 1000) within 6", "FightNearby 25", "UseObject FrozenAnya", "Proof Anya thawed", "TravelTo Harrogath",
+            "FightNearby 25", "WalkTo (1200, 1000) within 6", "UseObject FrozenAnya", "TravelTo Harrogath", "TalkTo Malah 5", "TravelTo FrozenRiver",
+            "WalkTo (1200, 1000) within 6", "FightNearby 25", "WalkTo (1200, 1000) within 6", "UseObject FrozenAnya", "Proof Anya thawed", "TravelTo Harrogath",
             "TalkTo Malah 5", "TalkTo Drehya 5", "ProofQuestLog Act5PrisonOfIce (RewardPending)",
         ], bot.Calls);
         Assert.Equal(
@@ -229,6 +229,29 @@ public sealed class Act5QuestsTests
         Assert.DoesNotContain(bot.Calls, c => c.StartsWith("FightNearby", StringComparison.Ordinal));
     }
 
+    // (Out of the portal beside them with Malah's potion, 13 about them and no landing to lead them to: 73 s of fighting; run4255 13:18:43, 27 December 2026.)
+    [Theory]
+    [InlineData(ThreatGrade.Danger, false)] // a moment beside them is borne: clicked at once
+    [InlineData(ThreatGrade.Deadly, true)] // it is not: fought for
+    public async Task Anya_close_by_is_clicked_among_guards_who_cannot_be_led_off_unless_the_moment_is_deadly(ThreatGrade moment, bool fought)
+    {
+        var (bot, _, _) = World();
+        PrisonWorld(bot);
+        var anya = new Point(60, 60);
+        bot.Presets[ObjectId.FrozenAnya] = anya;
+        bot.Carry(ItemId.MalahsPotion);
+        bot.StandAt(new Point(68, 60));
+        bot.Put("Monsters", (List<Monster>)[.. Enumerable.Range(0, 7).Select(i => Unit(MonsterId.Brute, new Point(anya.X + i % 3, anya.Y + 2 + i / 3), MonsterType.Normal, id: (uint)(500 + i)))]);
+        var monsters = new MonsterQueries(bot.Reader, bot.Database, bot, new Lazy<IHurtCheck>(() => bot));
+        bot.Lead = new LeadOff(monsters, bot.Heart, bot, new Act3QuestsTests.Mover(bot), new Diagnostics.TellingReporter(), bot.Clock); // (hopped away from by nobody)
+        bot.Danger = new Engagement(new Combat.EngagementTests.Says(() => moment), monsters, bot.Field, new Navigation.FakeNavigation());
+
+        await new PrisonOfIce(bot.Services()).RunAsync(Context);
+
+        Assert.Equal(fought, bot.Calls.Contains("FightNearby 25"));
+        Assert.Contains("Proof Anya thawed", bot.Calls);
+    }
+
     [Fact]
     public async Task The_Prison_of_Ice_with_the_potion_carried_goes_by_Drehya_s_start_where_the_map_places_Anya()
     {
@@ -243,7 +266,7 @@ public sealed class Act5QuestsTests
         Assert.Equal(
         [
             "KeepQuestItem MalahsPotion", "KeepQuestItem ScrollOfResistance", "TravelTo FrozenRiver", "WalkTo (1250, 1000) within 6",
-            "FightNearby 25", "UseObject FrozenAnya", "Proof Anya thawed", "TravelTo Harrogath", "TalkTo Malah 5",
+            "FightNearby 25", "WalkTo (1250, 1000) within 6", "UseObject FrozenAnya", "Proof Anya thawed", "TravelTo Harrogath", "TalkTo Malah 5",
             "TalkTo Drehya 5", "ProofQuestLog Act5PrisonOfIce (RewardPending)",
         ], bot.Calls);
     }

@@ -697,6 +697,8 @@ D2Dotnet.Automation.Combat.LeadOff.Steps.get -> D2Dotnet.Automation.Steps.Routin
 D2Dotnet.Automation.Combat.LeadOff.Steps.init -> void
 D2Dotnet.Automation.Combat.LeadOff.Walked.get -> D2Dotnet.Automation.World.WalkedGround?
 D2Dotnet.Automation.Combat.LeadOff.Walked.init -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.Engagement.get -> D2Dotnet.Automation.Combat.Engagement?
+D2Dotnet.Automation.Quests.ActQuestRoles.Engagement.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.LeadOff.get -> D2Dotnet.Automation.Combat.LeadOff?
 D2Dotnet.Automation.Quests.ActQuestRoles.LeadOff.init -> void
 D2Dotnet.Automation.Navigation.Walker.LeadOff.get -> System.Lazy<D2Dotnet.Automation.Combat.LeadOff!>?

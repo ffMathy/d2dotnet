@@ -554,6 +554,10 @@ public sealed partial class Walker : IWalker
                         if (await leading.Value.OffAsync(wayIn, Combat.LeadOff.Place(session.What), atLeast: 1, cancellationToken).ConfigureAwait(false))
                         {
                             hopper?.NotePart("a guard led off", stop: true);
+                            // (Beside it now, with the head start they came back with: the trip is over, and the way in is taken. Walked on, the character turned to fight the three
+                            // who had stayed, 100 % to 46 % of their life in 14 s; run4255 13:18:01-13:18:15, 27 December 2026.)
+                            if (Player().Position.DistanceTo(wayIn) <= AroundClearer.BesideIt)
+                                return;
                             continue;
                         }
                     }

@@ -68,7 +68,7 @@ public static partial class AutomationServiceCollectionExtensions
                         SizeOf = item => sp.Get<GameDatabase>().Items.Find(item) is { InventoryWidth: > 0 and var width, InventoryHeight: > 0 and var height } ? (width, height) : null,
                         CannotKillIn = area => sp.Get<GameReader>().ReadMainPlayer() is { } character ? sp.Get<IThreatAssessment>().CannotKillIn(character, area) : [],
                         CannotKillBoss = (area, name) => sp.Get<GameReader>().ReadMainPlayer() is { } character && sp.Get<IThreatAssessment>().CannotKillBoss(character, area, name),
-                        LeadOff = sp.Get<LeadOff>(), Owed = sp.Get<OwedLoot>(), Bus = sp.Get<IMessageBus>(), Precast = sp.Get<AreaPrecast>(), Belt = sp.Get<IBeltRefill>(), Held = sp.Get<HeldGround>(), CorpsesReady = sp.Get<CorpseExplosionFollowUp>().Ready, Reporter = sp.GetService<IActivityReporter>(),
+                        LeadOff = sp.Get<LeadOff>(), Engagement = sp.Get<Engagement>(), Owed = sp.Get<OwedLoot>(), Bus = sp.Get<IMessageBus>(), Precast = sp.Get<AreaPrecast>(), Belt = sp.Get<IBeltRefill>(), Held = sp.Get<HeldGround>(), CorpsesReady = sp.Get<CorpseExplosionFollowUp>().Ready, Reporter = sp.GetService<IActivityReporter>(),
                         Folder = sp.Get<DataFolder>(), Store = sp.Get<IPersistentStore>(),
                     },
                 sp.Get<EquipmentService>(), sp.Log<QuestActivity>()) { Steps = sp.Get<StepScope>(), Names = sp.Get<GameDatabase>().Localization, Sightings = sp.Get<MonsterSightings>() };

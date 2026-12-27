@@ -123,11 +123,20 @@ public sealed partial class QuestServices
             await WalkAsync(spot, TripUntil, what: $"the {what}", cancellationToken: cancellationToken).ConfigureAwait(false);
         await Bus.InvokeAsync(new WalkTo(Grid.GridHere(), spot, SeenFrom, Fight: false, What: $"the {what}"), cancellationToken).ConfigureAwait(false);
         if (Enemies(spot, ThreatTracker.OncomingRange).Count > 0 && !await Acts.LeadOff!.OffAsync(spot, what, atLeast: 1, cancellationToken).ConfigureAwait(false)
-            && Enemies(spot, BesideIt).Count > 0 && !besideThem)
+            && Enemies(spot, BesideIt).Count > 0 && !besideThem && !OnlyAMoment(spot))
             return false;
         await Bus.InvokeAsync(new WalkTo(Grid.GridHere(), spot, ArriveWithin: 4, Fight: false, What: $"the {what}"), cancellationToken).ConfigureAwait(false);
         return true;
     }
+
+    // Whether the character stands so near the spot that a click there is a moment's work, and that moment would not be deadly: nobody has to be out of the way for it.
+    // (Out of the portal 8 steps from the frozen Anya at full life, Malah's potion in the bag and 13 about them who left no landing to lead them to: 73 s of fighting,
+    // one more trip to town, and the potion not used; run4255 13:18:43-13:19:59, 27 December 2026.)
+    private bool OnlyAMoment(Point spot) => Player() is var me && me.Position.DistanceTo(spot) <= SeenFrom
+        && Acts.Engagement?.At(me, spot, RoundTheClick, D2Dotnet.Automation.World.ThreatStay.Passing).Grade < D2Dotnet.Automation.World.ThreatGrade.Deadly;
+
+    // What is at the character within the moment the last steps and a click take (as at a way in, Navigation.AroundClearer).
+    private const int RoundTheClick = 12;
 
     // From where those about the spot are seen, and see the character: near enough for the game to tell of them, and out of their blows.
     private const int SeenFrom = 28;
