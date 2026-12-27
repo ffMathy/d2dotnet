@@ -323,8 +323,9 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
 }
 
 /// <summary>
-/// Their own mercenary in the way (in a doorway: they do not step aside): back the way the character came (every third failed step),
-/// so they follow them out of it into the open, where the character goes round them; 800 ms for them to follow, on purpose.
+/// Their own mercenary in the way (in a doorway: they do not step aside), or one of the townsfolk: back the way the character came (every third
+/// failed step), so the mercenary follows them out of it into the open, where the character goes round them, and one of the townsfolk
+/// walks on; 800 ms for the mercenary, 3 s for one of the townsfolk. Neither is marked on the map: they walk about.
 /// </summary>
 public sealed class MercenaryInWayStuckHandler : IStuckHandler
 {
@@ -364,18 +365,24 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
         var ahead = path[Math.Min(3, path.Count - 1)];
         // Their own mercenary in the way (in a doorway: they do not step aside): back the way the character came, so they
         // follows them out of it into the open, where the character goes round them. Anything else: blocked on the map.
-        bool MercenaryInWay(Point at) => _reader.ReadMonsters().Any(m => m.IsMercenary && m.Position.DistanceTo(at) <= 4
+        // (One of the townsfolk the same: Alkor in the doorway of their hut, the character in its corner: the doorway was marked as blocked, then no way
+        // led out of the hut, three times over 36 s, and the game was left; run4215 03:40:34-03:41:06, 27 December 2026, and run4114.)
+        Monster? InWay(Point at) => _reader.ReadMonsters().FirstOrDefault(m => (m.IsMercenary || m.IsFriendlyNpc) && m.Position.DistanceTo(at) <= 4
             && m.Position.DistanceTo(ahead) < at.DistanceTo(ahead));
-        if (!MercenaryInWay(here))
+        if (InWay(here) is not { } inWay)
             return StuckResolution.NotMine;
         var back = BackOff(grid, here, ahead);
         if (back != default)
         {
-            await _steps.MarkAsync("backing off for their mercenary to follow", cancellationToken).ConfigureAwait(false);
+            await _steps.MarkAsync(inWay.IsMercenary ? "backing off for their mercenary to follow" : $"stepping back for {inWay.Class} to walk on", cancellationToken).ConfigureAwait(false);
             await _walk.MoveToAsync(back, cancellationToken).ConfigureAwait(false);
-            NavigationLog.Line(_logger, "Their mercenary is in the way: backing off for them to follow.");
-            // (Until they are out of their way; 800 ms, the fixed wait it was, caps a mercenary who stays.)
-            await _clock.UntilAsync(() => !MercenaryInWay(_player.Player().Position), TimeSpan.FromMilliseconds(800), "WalkToCore", cancellationToken).ConfigureAwait(false);
+            NavigationLog.Line(_logger, inWay.IsMercenary ? "Their mercenary is in the way: backing off for them to follow." : $"{inWay.Class} is in the way: stepping back for them to walk on.");
+            // (Until they are out of their way; 800 ms, the fixed wait it was, caps a mercenary who stays. One of the townsfolk stands a while
+            // between two walks, and the game does not tell when the next begins: 3 s cap one who stays, then the walk is tried again.)
+            var stood = inWay.Position;
+            await (inWay.IsMercenary
+                ? _clock.UntilAsync(() => InWay(_player.Player().Position) is null, TimeSpan.FromMilliseconds(800), "WalkToCore", cancellationToken)
+                : _clock.UntilAsync(() => _reader.ReadMonsters().FirstOrDefault(m => m.Id == inWay.Id)?.Position.DistanceTo(stood) is not <= 3, TimeSpan.FromSeconds(3), "TownsfolkInWay", cancellationToken)).ConfigureAwait(false);
         }
 
         NavigationLog.Line(_logger, $"Blocked at {here}: going round.");

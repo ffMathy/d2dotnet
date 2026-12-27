@@ -64,6 +64,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   character keeps the mercenary, whose gear is taken off only once the list has one, and the gold, and looks again after half an hour, a new game or not. One brought back in town is given what waited for them in the stash.
   One with no weapon is bought the best the town's smith sells that they can use, for 1,000 gold or a third of the
   character's, whichever is more; how briefly they lived without one is not held against bringing them back.
+- **Their mercenary or one of the townsfolk in the way**, in a doorway for example: the character steps back for them to follow or walk on, then
+  goes on.
 - **A barrel or an urn in the way**, such as one behind a narrow door, is broken as soon as the character walks against it, also on
   the way up to a monster.
 - **A shut door between the character and a monster** is opened by the fight, also when the walk was about to open it.

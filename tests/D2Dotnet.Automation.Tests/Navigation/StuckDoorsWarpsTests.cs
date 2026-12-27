@@ -127,12 +127,15 @@ public sealed class StuckDoorsWarpsTests
         Assert.Empty(session.OverWalls);
     }
 
-    [Fact]
-    public async Task Their_mercenary_in_the_way_is_not_blocked_on_the_map()
+    // (Alkor in the doorway of their hut: the doorway blocked on the map, and no way led out of it; run4215 03:40:34, 27 December 2026.)
+    [Theory]
+    [InlineData(MonsterId.Act5Hireling1Hand)]
+    [InlineData(MonsterId.Alkor)]
+    public async Task Their_mercenary_or_one_of_the_townsfolk_in_the_way_is_not_blocked_on_the_map(MonsterId inTheWay)
     {
         var f = new Fixture();
         f.Movement.Mana = false;
-        f.World.Monsters.Add(new Monster { Id = new UnitId(40), Class = MonsterId.Act5Hireling1Hand, Position = new Point(102, 100) });
+        f.World.Monsters.Add(new Monster { Id = new UnitId(40), Class = inTheWay, Position = new Point(102, 100) });
         var grid = Corridor();
         var session = new WalkSession(new Point(140, 100), "Akara") { Failures = 3 };
         Assert.Equal(StuckResolution.Handled, await f.Chain.ResolveAsync(new StuckContext(grid, session, PathAhead())));
