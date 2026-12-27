@@ -146,6 +146,12 @@
       related: maps.md
       types: GameInstall, GameDatabase, IGameFileProvider
       keywords: casc excel txt strings data extract
+    - name: Save files
+      href: save-files.md
+      description: Read a character or the shared stash, and change them.
+      related: memory.md, game-files/README.md
+      types: SavedCharacters
+      keywords: save d2s d2i read write modify edit character stash gold quest reset respec skill points checksum format
     - name: Draw an overlay
       href: overlay.md
       description: Your own marks and panels over the game.

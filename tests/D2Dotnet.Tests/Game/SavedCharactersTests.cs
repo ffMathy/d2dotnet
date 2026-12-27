@@ -26,6 +26,34 @@ public class SavedCharactersTests
         }
     }
 
+    // (The byte at 37 is 0xFF in a save of version 105.)
+    [Theory]
+    [InlineData(105, 21, 4, Difficulty.Normal)]
+    [InlineData(105, 21, 8, Difficulty.Nightmare)]
+    [InlineData(105, 21, 12, Difficulty.Hell)]
+    [InlineData(99, 37, 5, Difficulty.Nightmare)]
+    [InlineData(96, 37, 10, Difficulty.Hell)]
+    public void TheHighestDifficultyIsReadWhereTheVersionKeepsIt(int version, int offset, byte progression, Difficulty highest)
+    {
+        var folder = Directory.CreateTempSubdirectory("saves").FullName;
+        try
+        {
+            var save = new byte[64];
+            BitConverter.TryWriteBytes(save, 0xAA55AA55);
+            BitConverter.TryWriteBytes(save.AsSpan(4), version);
+            save.AsSpan(36).Fill((byte)(version >= 104 ? 0xFF : 0));
+            save[offset] = progression;
+            File.WriteAllBytes(Path.Combine(folder, "Testing.d2s"), save);
+
+            Assert.Equal(highest, SavedCharacters.HighestDifficulty("Testing", folder));
+            Assert.Equal(Difficulty.Normal, SavedCharacters.HighestDifficulty("Nobody", folder));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     [Fact]
     public void TheLastPlayedIsTheOfflineSaveWrittenLast()
     {

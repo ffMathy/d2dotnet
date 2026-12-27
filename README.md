@@ -223,6 +223,7 @@ pages here:
 [State](docs/explanation/scopes-and-state.md) ·
 [Maps](docs/maps.md) ·
 [Memory](docs/memory.md) ·
+[Save files](docs/save-files.md) ·
 [Game files](src/D2Dotnet/Files/README.md) ·
 [Design](docs/design.md)
 

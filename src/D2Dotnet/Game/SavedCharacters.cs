@@ -40,20 +40,25 @@ public static class SavedCharacters
     }
 
     /// <summary>
-    /// The highest difficulty the character may play, by its save's progression byte (offset 37 of the .d2s; in the
-    /// expansion 5 once Normal is beaten, 10 once Nightmare is, 15 once Hell is). Normal when unknown.
+    /// The highest difficulty the character may play, by its save's progression byte (in the expansion 5 once Normal is
+    /// beaten, 10 once Nightmare is, 15 once Hell is). Normal when unknown.
     /// </summary>
-    public static Difficulty HighestDifficulty(string? name)
+    public static Difficulty HighestDifficulty(string? name) => HighestDifficulty(name, Folder);
+
+    /// <summary>The highest difficulty the character saved in <paramref name="folder"/> may play. Normal when unknown.</summary>
+    // (Offset 37 up to version 103; the header of version 104 on starts 16 bytes earlier, without the name. Read at 37 there, every character was taken for one who
+    // may play Hell: the byte is 0xFF; compared over the eight saves of 27 December 2026.)
+    public static Difficulty HighestDifficulty(string? name, string folder)
     {
-        if (!IsOffline(name))
+        if (!IsOffline(name, folder))
             return Difficulty.Normal;
         try
         {
-            using var file = File.Open(Path.Combine(Folder, name + ".d2s"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var file = File.Open(Path.Combine(folder, name + ".d2s"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             var header = new byte[38];
             if (file.Read(header, 0, header.Length) < header.Length || BitConverter.ToUInt32(header, 0) != 0xAA55AA55)
                 return Difficulty.Normal;
-            return header[37] switch
+            return header[BitConverter.ToUInt32(header, 4) >= 104 ? 21 : 37] switch
             {
                 >= 10 => Difficulty.Hell,
                 >= 5 => Difficulty.Nightmare,

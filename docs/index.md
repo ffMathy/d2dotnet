@@ -21,6 +21,7 @@ background, while you keep your mouse and keyboard.
 - <span>[Change how the character fights](how-to/attack-strategy.md) Inject an attack strategy</span>
 - <span>[Play another class](how-to/class-profile.md) Add a class profile</span>
 - <span>[Read the running game](memory.md) Player, monsters, items, stash</span>
+- <span>[Read or change a save file](save-files.md) Characters and the shared stash, offline</span>
 - <span>[Generate a map](maps.md) From its seed alone</span>
 - <span>[Draw on the game](overlay.md) Your own overlay</span>
 
