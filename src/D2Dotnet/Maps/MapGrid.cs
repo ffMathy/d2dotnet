@@ -300,11 +300,18 @@ public sealed partial class MapGrid
         var length = Math.Sqrt(dx * dx + dy * dy);
         if (length < 1)
             return true;
+        // (Row by row along the longer of its two sides, only the cells of the strip in each: the whole rectangle round the line was looked through, four hundred cells
+        // and more for one, and each of the High Council took 25 ms to be told out of reach; run4217 04:13:01-04, 27 December 2026.)
         var reach = (int)Math.Ceiling(halfWidth);
-        for (var y = Math.Min(from.Y, to.Y) - reach; y <= Math.Max(from.Y, to.Y) + reach; y++)
+        var steep = Math.Abs(dy) > Math.Abs(dx);
+        var (first, last, start, along1, across1) = steep ? (from.Y, to.Y, from.X, dy, dx) : (from.X, to.X, from.Y, dx, dy);
+        var band = halfWidth * length / Math.Abs(along1) + 1;
+        for (var major = Math.Min(first, last) - reach; major <= Math.Max(first, last) + reach; major++)
         {
-            for (var x = Math.Min(from.X, to.X) - reach; x <= Math.Max(from.X, to.X) + reach; x++)
+            var middle = start + (major - first) * across1 / along1;
+            for (var minor = (int)Math.Floor(middle - band); minor <= middle + band; minor++)
             {
+                var (x, y) = steep ? (minor, major) : (major, minor);
                 var cell = new Point(x, y);
                 if (cell == from || cell == to)
                     continue;

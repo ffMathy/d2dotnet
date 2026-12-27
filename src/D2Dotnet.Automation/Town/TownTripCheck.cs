@@ -325,13 +325,19 @@ public sealed partial class TownTripCheck
     // (Aldren on through the Durance of Hate's second level with a potion or two left, 228,000 gold in the stash: the next pack of Undead Stygian
     // Dolls took 62 % of their life in 2 s, nothing was left to drink, and the game was left with the level almost crossed; run4132 01:45:03,
     // 26 December 2026.)
-    public bool WantsPotionTrip()
+    public bool WantsPotionTrip() => !BossLevels.Contains(_player.Player().Area) && WantsPotions();
+
+    private bool WantsPotions()
     {
-        if (Profile is null || Now() < _nextPotionTrip || _field.NoPotions || _field.Farming || BossLevels.Contains(_player.Player().Area) || _portals.ScrollsCarried() == 0)
+        if (Profile is null || Now() < _nextPotionTrip || _field.NoPotions || _field.Farming || _portals.ScrollsCarried() == 0)
             return false;
         var inventory = _reader.ReadInventory();
         return HealingCarried(inventory) < Profile().Belt.HealingColumns * inventory.Belt.Rows / 2 && inventory.Gold + inventory.StashGold.Sum() >= GoldForPotions;
     }
+
+    /// <summary>Whether nothing is left to drink, belt and bag, and a trip for more may be made (<see cref="WantsPotionTrip"/>); in the <see cref="BossLevels"/> too.</summary>
+    // (There the character goes home through the portal left standing, at a life that calls for it; it may stand far behind by then: 80 steps, in Travincal, run4217 04:15:20.)
+    public bool OutOfPotions() => WantsPotions() && HealingCarried(_reader.ReadInventory()) == 0;
 
     /// <summary>
     /// How far off every monster has to be for a trip for healing potions: <see cref="Navigation.TownErrandInterjection.QuietWithin"/>, and half of it with one
@@ -381,7 +387,7 @@ public sealed partial class TownTripCheck
     public async Task<bool> PotionTripAsync(CancellationToken cancellationToken = default)
     {
         var area = _player.Player().Area;
-        if (area == Town || !WantsPotionTrip())
+        if (area == Town || !(WantsPotionTrip() || OutOfPotions()))
             return false;
         _nextPotionTrip = Now() + PotionTripEvery;
         return await ErrandAsync(area, $"{HealingCarried(_reader.ReadInventory())} healing potions left", "healing potions", "with their potions", cancellationToken).ConfigureAwait(false);

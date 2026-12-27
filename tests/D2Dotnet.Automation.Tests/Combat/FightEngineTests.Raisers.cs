@@ -287,6 +287,38 @@ public sealed partial class FightEngineTests
         Assert.Equal(cast, attack.Choose(f.Roles.Character, foe));
     }
 
+    // (Four Fire Balls took 8 % off a Heirophant of Hell that stood for 8 s: run4217 04:15:13, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(100, SkillId.Meteor)]
+    [InlineData(1, SkillId.FireBall)]
+    public void One_alone_that_stood_for_two_seconds_and_outlives_a_Meteor_gets_one(int life, SkillId cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = Fiery(f, mana: 1000);
+        var (attack, _) = AttackOf(f, damage: new SkillOnTarget(GoldenGame.Install.Data, f.Monsters, () => Difficulty.Hell));
+        var foe = Foe(1, new Point(112, 100), type: MonsterType.Champion, life: life) with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * life / 100), new Stat(StatId.Level, 85)]) };
+        attack.Motion.Read([foe]);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(2.1));
+        attack.Motion.Read([foe]);
+        Assert.Equal(cast, attack.Choose(f.Roles.Character, foe));
+    }
+
+    [Theory]
+    [InlineData(20, true, true)]
+    [InlineData(8, true, false)] // one beside the character: no time for a portal
+    [InlineData(20, false, false)] // something left to drink
+    public async Task With_nothing_left_to_drink_potions_are_fetched_in_a_fight_once_no_monster_is_near(int off, bool none, bool fetched)
+    {
+        var f = new Fixture();
+        var foe = Foe(1, new Point(100 + off, 100));
+        f.World.Monsters.Add(foe);
+        var trips = 0;
+        var tactic = new PotionsWhileClear(f.Monsters, () => none, _ => Task.FromResult(++trips > 0));
+        var session = f.Context(foe);
+        Assert.Equal(fetched ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(new FightContext(session.Session, f.Roles.Character, foe, f.Roles.GridHere)));
+        Assert.Equal(fetched ? 1 : 0, trips);
+    }
+
     [GoldenFact]
     public void One_that_stood_still_for_more_than_two_seconds_among_two_others_gets_a_Meteor_before_a_ball_or_bolt()
     {

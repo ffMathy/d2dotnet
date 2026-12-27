@@ -356,7 +356,8 @@ when the monsters are no danger to the character.
   A melee build, who takes the blows a caster keeps away from, carries a belt column's worth of healing potions in the bag
   besides, and a mercenary's share comes on top of it: the belt is topped up from them in the field, on the way when no
   monster is near, and in the middle of a fight as soon as the belt's last healing potion is drunk, or the last mana potion of a
-  build that lives on mana. In a fight three at a time, as the character stands still meanwhile.
+  build that lives on mana. In a fight three at a time, as the character stands still meanwhile. With none left in the bag either, the character goes to town
+  for more by a portal as soon as no monster is near, also in the middle of a fight, and comes back to it: what was killed stays dead.
 - **Standing where the hammers pass**: a Blessed Hammer flies the same spiral every time, whatever it is cast at: close by on the west
   side, then north, and wide of what stands east or south. So the character steps to the side of a monster from which the hammers go
   through it, with no wall in their way, and casts there. One that keeps moving is not danced round: after two walks they cast all the same.
@@ -457,7 +458,7 @@ when the monsters are no danger to the character.
   No second storm is cast at it there while something can be shot at it. A shot at one a storm is coming down on is the one that does best if the storm misses, not the cheapest bolt.
 - **A skill of a few points is no attack**: one that does less than a tenth of the build's best does not make an ordinary monster worth fighting. What is immune to
   the rest is passed by, led off or left to the mercenary. A named boss is fought with it: they stand in the fire a Meteor leaves.
-- **A Meteor at one alone**: it is kept for packs and bosses, except at a monster that nothing else of theirs hurts (a Zombie of Hell,
+- **A Meteor at one alone**: it is kept for packs and bosses, except at one that has stood still for two seconds with more life than a Meteor takes, and at a monster that nothing else of theirs hurts (a Zombie of Hell,
   immune to cold, for a Sorceress of Blizzard). One on the move gets it where it will be when the Meteor falls. Between two
   Meteors, which cool down, it gets Fire Balls. From one that is at arm's
   length already the character steps back first: the Meteor falls seconds later, and its blows come now.

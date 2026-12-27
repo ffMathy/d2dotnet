@@ -165,7 +165,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The Sorceress's Meteor, beside their attacks and at a pack where a teleport lands (the walk's IPackOpener).
         services.TryAddSingleton(sp => new SorceressMeteorTactics(sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<IScreenAim>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<MonsterMotionTracker>(),
-            sp.Log<SorceressMeteorTactics>()) { Cooldowns = sp.Get<SkillCooldowns>(), Line = sp.Get<SpotLine>(), Aims = sp.Get<AttackAims>() });
+            sp.Log<SorceressMeteorTactics>()) { Damage = sp.Get<SkillOnTarget>(), Cooldowns = sp.Get<SkillCooldowns>(), Line = sp.Get<SpotLine>(), Aims = sp.Get<AttackAims>() });
         services.TryAddSingleton(sp => new SpotLine(() => sp.Get<GameDatabase>().SkillTraits, sp.Get<IPlayerGrid>()));
         services.TryAddSingleton(sp => new SkillCooldowns(sp.Get<IGameClock>().Time, () => sp.Get<GameDatabase>().SkillTraits)
         {
@@ -295,6 +295,7 @@ public static partial class AutomationServiceCollectionExtensions
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Steps = sp.Get<StepScope>() },
             new BeltRunsDry(sp.Get<GameReader>(), sp.Get<Wolverine.IMessageBus>(), clock) { Profiles = profiles },
+            new PotionsWhileClear(monsters, () => sp.Get<TownTripCheck>().OutOfPotions(), ct => sp.Get<TownTripCheck>().PotionTripAsync(ct)),
             new StunTheCrowd(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<StunTheCrowd>()),
             new WallThePack(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<WallThePack>()) { Shooters = shooters },
             new CurseTheBoss(sp.Get<GameReader>(), mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<CurseTheBoss>()),

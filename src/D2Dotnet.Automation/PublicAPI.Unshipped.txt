@@ -1062,3 +1062,11 @@ const D2Dotnet.Automation.Navigation.TownErrandInterjection.QuietWithin = 25 -> 
 D2Dotnet.Automation.Town.TownTripCheck.QuietForPotions() -> int
 D2Dotnet.Automation.Combat.SkillKeyBinder.Player.get -> System.Func<D2Dotnet.Game.MainPlayer?>?
 D2Dotnet.Automation.Combat.SkillKeyBinder.Player.init -> void
+D2Dotnet.Automation.Combat.PotionsWhileClear
+D2Dotnet.Automation.Combat.PotionsWhileClear.PotionsWhileClear(D2Dotnet.Automation.World.MonsterQueries! monsters, System.Func<bool>! outOfThem, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>! trip) -> void
+D2Dotnet.Automation.Combat.PotionsWhileClear.Order.get -> int
+D2Dotnet.Automation.Combat.PotionsWhileClear.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+const D2Dotnet.Automation.Combat.PotionsWhileClear.Clear = 12 -> int
+D2Dotnet.Automation.Combat.SorceressMeteorTactics.Damage.get -> D2Dotnet.Automation.Combat.SkillOnTarget?
+D2Dotnet.Automation.Combat.SorceressMeteorTactics.Damage.init -> void
+D2Dotnet.Automation.Town.TownTripCheck.OutOfPotions() -> bool

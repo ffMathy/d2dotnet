@@ -75,7 +75,7 @@ public sealed class CouncilTactic : IBossTactic
     private const int SeenFrom = 40;
 
     // How far from the orb the walk stops before that to fight what stands on the way, and how far round them: from one stop on to the next.
-    private static readonly int[] ApproachStops = [110, 75];
+    private static readonly IReadOnlyList<int> ApproachStops = [110, 75];
     private const int ApproachReach = 35;
 
     // How far round them the council is fought.
@@ -127,11 +127,12 @@ public sealed class CouncilTactic : IBossTactic
         // 61% in four seconds, and the character left the game; six tries so, Travincal, Hell, 17 December 2026.)
         // (What stands before the temple first, in two stops: hopped past, eighteen Zealots, Heirophants and Night Lords closed in from behind on a character among
         // the council, who had no ground to fall back to; driven out in 14 s, then dead after 95; run4215 03:43:17-31 and 03:45:06-03:46:39, 27 December 2026.)
+        // (The stop is asked of the walk itself: a character who teleports hopped on past both of them; run4217 04:12:57-04:13:00.)
         foreach (var stop in ApproachStops)
         {
             if (CouncilNear() || bot.Player().Position.DistanceTo(orb) <= stop)
                 continue;
-            await bot.WalkAsync(orb, arriveWithin: stop, until: CouncilNear, what: "the temple", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.WalkAsync(orb, arriveWithin: stop, until: () => CouncilNear() || bot.Player().Position.DistanceTo(orb) <= stop, what: "the temple", cancellationToken: cancellationToken).ConfigureAwait(false);
             // (Asked here too: one of the council who comes out and falls at the stop has been seen.)
             if (until())
                 return;
@@ -162,6 +163,7 @@ public sealed class CouncilTactic : IBossTactic
         for (int idle = 0, round = 0; idle < 6 && round < 30 && !until(); idle = Fallen() > before ? 0 : idle + 1, round++)
         {
             before = Fallen();
+            var from = bot.Player().Position;
             await bot.FightNearbyAsync(FightReach, cancellationToken: cancellationToken).ConfigureAwait(false);
             await bot.PickUpAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             // The council members wander off the temple: the nearest one still standing next, the plain members too (the
@@ -204,7 +206,15 @@ public sealed class CouncilTactic : IBossTactic
             // round that felled none: one within reach but behind the temple's walls was neither shot nor walked to, the six rounds
             // were gone in a second, Ismail Vilehand at 10% of their life, and the character went to Cain and back, 25 s each time,
             // run3868 19:12:10-19:13:09, 22 December 2026.)
-            await bot.WalkAsync(member.Position, arriveWithin: Within(idle), what: $"the {bot.NameOf(member.Class)}", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (And nearer at once where the round was none, the character on the spot where it began: with the council behind the temple's wall six rounds looked for a
+            // fight from the same place, 2.5 s among their hydras; run4215 03:43:21-24 and run4217 04:13:01-04, 27 December 2026.)
+            int Nearer(int within, Point began)
+            {
+                var here = bot.Player().Position;
+                return here.DistanceTo(began) > 2 ? within : Math.Max(NearestWalk, Math.Min(within, (int)here.DistanceTo(member.Position) - 5));
+            }
+
+            await bot.WalkAsync(member.Position, arriveWithin: Nearer(Within(idle), from), what: $"the {bot.NameOf(member.Class)}", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (!pickedUp)

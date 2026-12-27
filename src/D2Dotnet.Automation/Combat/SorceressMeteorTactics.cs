@@ -92,8 +92,8 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
 
     /// <inheritdoc/>
     /// <remarks>
-    /// Meteor at one that has stood still for more than two seconds (it stands there when the Meteor comes down too) with at least two others it can burn within its blast (for fewer it is not worth its mana: the cheaper Fire
-    /// Ball or Fire Bolt), and at one standing with another in the line to it, when it is one to kill first (it raises, heals or curses) or
+    /// Meteor at one that has stood still for more than two seconds (it stands there when the Meteor comes down too) that has more life left than a Meteor takes, or at least two others it can burn within its blast (else it is not worth
+    /// its mana: the cheaper Fire Ball or Fire Bolt), and at one standing with another in the line to it, when it is one to kill first (it raises, heals or curses) or
     /// the one between takes no harm from fire: a Meteor falls on it over their heads, a bolt or a ball bursts on the first of them.
     /// </remarks>
     public SkillId? Prefers(MainPlayer player, Monster target)
@@ -102,7 +102,9 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
         ArgumentNullException.ThrowIfNull(target);
         if (Cooldowns?.FallingOn(SkillId.Meteor, target.Position, Blast) == true)
             return null; // (one is on its way down on it)
-        if (_motion.StillFor(target) > LongStill && OthersInBlast(target) >= 2)
+        // (And at one alone that outlives a Meteor: for the weak a Fire Ball or two is cheaper, but four Fire Balls took 8 % off a Heirophant of Hell that stood for 8 s, which
+        // killed the character meanwhile; run4217 04:15:13-04:15:20, 27 December 2026.)
+        if (_motion.StillFor(target) > LongStill && (OthersInBlast(target) >= 2 || Outlives(player, target)))
             return SkillId.Meteor;
         // (Oblivion Knights behind Doom Knights, immune to fire: 15 fights given up for "one the character cannot hurt in the way" against 4 of them
         // killed, and their curses and bone spirits ended the tries at De Seis's seal; run4028, 24 December 2026.)
@@ -112,6 +114,12 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
             ? SkillId.Meteor
             : null;
     }
+
+    /// <summary>What a cast takes off a monster, and what is left of it (null: one alone gets no Meteor for its life).</summary>
+    public SkillOnTarget? Damage { get; init; }
+
+    private bool Outlives(MainPlayer player, Monster target) =>
+        Damage?.LifeLeft(player, target) is { } left && Damage.DamageTo(player, SkillId.Meteor, target) is > 0 and var hit && left > hit;
 
     // How many others a Meteor on this one burns too.
     private int OthersInBlast(Monster target) =>

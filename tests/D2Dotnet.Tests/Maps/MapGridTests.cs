@@ -234,6 +234,40 @@ public sealed class MapGridTests
         Assert.Null(island.NearestWalkable(new Point(100, 100), radius: 3));
     }
 
+    /// <summary>Looked for in the strip along the line only, a blocked cell is found exactly where a look through the whole rectangle round it finds one.</summary>
+    [Theory]
+    [InlineData(0.5f)]
+    [InlineData(1f)]
+    [InlineData(1.5f)]
+    [InlineData(2.7f)]
+    public void A_wide_line_is_clear_exactly_when_no_blocked_cell_lies_within_its_width(float halfWidth)
+    {
+        const int Side = 60;
+        var random = new Random(27);
+        var flags = new ushort[Side * Side];
+        for (var i = 0; i < 90; i++)
+            flags[random.Next(flags.Length)] = CollisionMap.MissileFlight;
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, Side / 5, Side / 5), Collision = new CollisionMap(Side, Side, flags) });
+        var clear = 0;
+        for (var i = 0; i < 5000; i++)
+        {
+            Point from = new(random.Next(5, Side - 5), random.Next(5, Side - 5)), to = new(random.Next(5, Side - 5), random.Next(5, Side - 5));
+            double dx = to.X - from.X, dy = to.Y - from.Y, length = Math.Sqrt(dx * dx + dy * dy);
+            var blocked = !grid.IsLineClear(from, to);
+            for (var cell = 0; cell < flags.Length && !blocked && length >= 1; cell++)
+            {
+                var at = new Point(cell % Side, cell / Side);
+                double ox = at.X - from.X, oy = at.Y - from.Y, along = (ox * dx + oy * dy) / length;
+                blocked = flags[cell] != 0 && at != from && at != to && along > 0 && along < length && Math.Abs(ox * dy - oy * dx) / length <= halfWidth;
+            }
+
+            Assert.Equal(!blocked, grid.IsLineClear(from, to, halfWidth));
+            clear += blocked ? 0 : 1;
+        }
+
+        Assert.InRange(clear, 100, 4900);
+    }
+
     [Fact]
     public void IsLineClear_StopsAtWallsAndBarriers_NotAtTheEnds()
     {

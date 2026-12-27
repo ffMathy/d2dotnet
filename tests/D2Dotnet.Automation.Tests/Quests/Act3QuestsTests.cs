@@ -128,8 +128,8 @@ public sealed class Act3QuestsTests
         // (Not near at first: no portal; six rounds, each after the nearest member.)
         Assert.DoesNotContain("OpenPortalHere", bot.Calls);
         Assert.Equal(6, bot.Calls.Count(c => c == "FightNearby 40"));
-        // (Into the fight's reach, then nearer after each round that felled none.)
-        Assert.Equal([30, 25, 20, 15, 10, 10], bot.Calls.Where(c => c.StartsWith("WalkTo (1400, 1400) within ", StringComparison.Ordinal))
+        // (Into the fight's reach, then right up to it: each round after that found no fight from where the character stood.)
+        Assert.Equal([30, 10, 10, 10, 10, 10], bot.Calls.Where(c => c.StartsWith("WalkTo (1400, 1400) within ", StringComparison.Ordinal))
             .Select(c => int.Parse(c["WalkTo (1400, 1400) within ".Length..], System.Globalization.CultureInfo.InvariantCulture)));
     }
 

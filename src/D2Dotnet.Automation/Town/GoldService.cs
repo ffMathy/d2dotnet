@@ -159,6 +159,14 @@ public sealed partial class GoldService
             return;
         }
 
+        // (Counted before the game had taken what the mercenary's return cost, there may be none left to stash: 2 s waited for it to go down from 0; run4216
+        // 03:58:36, 27 December 2026.)
+        if (movement > 0 && _reader.ReadInventory().Gold == 0)
+        {
+            await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         // (The stash's flag is seen up; its tabs take a click once drawn.)
         await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.StashGold", cancellationToken: cancellationToken).ConfigureAwait(false);
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
