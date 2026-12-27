@@ -432,7 +432,8 @@ public sealed class CrowdBlast : IAttackTactics
         var went = false;
         // (What the character was at while it was clicked, for one that does not go: 30 of 130 did not in run 2705, with the line open in 2706.)
         var seen = new List<string>();
-        while (!went && _clock.Time.GetUtcNow() < deadline)
+        var untaken = 0;
+        while (!went && untaken < SkillCooldowns.UntakenClicks && _clock.Time.GetUtcNow() < deadline)
         {
             _aim.Aim(_player.Player().Position, at, 0);
             _input.RightClickStandingStill();
@@ -442,6 +443,7 @@ public sealed class CrowdBlast : IAttackTactics
             if (character.Mode == Reeling && _clock.Time.GetUtcNow() is var now && now - began < ReelsAtMost)
                 deadline = now + CastSeen;
             went = sign.Went(character);
+            untaken = character.IsIdle && character.Mode != Reeling && !character.States.Contains(StateId.Cooldown) ? untaken + 1 : 0;
             seen.Add($"{character.Mode}/{character.RightSkill}/{character.GetStat(StatId.Mana)}{(character.States.Contains(StateId.Cooldown) ? "/cooling" : "")}");
         }
 

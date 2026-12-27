@@ -104,6 +104,11 @@ public sealed class SkillCooldowns
 
     private const int SameSpot = 2;
 
+    /// <summary>So many clicks in a row the game took none of, the character standing and nothing cooling: it will take none from here at this spot.</summary>
+    // (Of 2,282 casts that went, 26 and 27 December 2026, none had more than two. Blizzard at a Bone Archer in the Jail was clicked on 64 times in 7 s, the character shot
+    // at from 88 to 77 % life with all of their mana; run4233 08:09:48-08:09:54. Why the game takes none is not known: no wall nor door lay between.)
+    internal const int UntakenClicks = 4;
+
     /// <summary>The game cast nothing in a whole burst of clicks from <paramref name="from"/> at <paramref name="at"/>: another skill there, until one of the two is elsewhere.</summary>
     // (Abyss at a Ghoul Lord across the void of the Arcane Sanctuary: the arms went up, no mana went, ten times over in 11 s, with Miasma Chains at
     // hand, which flew there; run4160 10:11:06-10:11:17, 26 December 2026. Its start function validates the target's spot, by the D2R Data Guide,

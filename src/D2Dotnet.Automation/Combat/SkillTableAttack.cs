@@ -461,6 +461,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             var sign = new CastSign(player, _mana.ManaCostOf(player, chosen), Casts.CooldownOf(chosen) > TimeSpan.Zero);
             var refused = new List<string>(); // (their mode at each click that cast nothing)
             var asked = false; // (whether another was looked for instead, once)
+            var untaken = 0; // (the clicks in a row that began nothing, the character standing and nothing cooling)
             var (stood, began) = (false, false); // (whether the character stood, and a cast of this burst's own began after it)
             Shots?.Aimed(_player.Player(), chosen, aim, lead?.At ?? aim.Position, starts: true);
             // What a burst at a boss came to: the casts the mana says went, and what the character was doing at each look.
@@ -497,6 +498,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                         began |= stood && !me.IsIdle;
                         stood |= me.IsIdle;
                         refused.Add($"{me.Mode}{(me.States.Contains(StateId.Cooldown) ? "/cooling" : "")}");
+                        untaken = !began && me.Mode == Standing && !me.States.Contains(StateId.Cooldown) ? untaken + 1 : 0;
+                        var never = untaken >= SkillCooldowns.UntakenClicks;
                         // (Standing, two clicks not taken, and the game showing them waiting: another of theirs meanwhile, when one is ready.)
                         if (!asked && refused.Count >= 2 && me.Mode == Standing && me.States.Contains(StateId.Cooldown))
                         {
@@ -509,15 +512,15 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                         // (A cast that has begun is seen to its end: the mana goes in its middle. The burst's first half passes in the cast before, and all 64
                         // Abysses "not cast" that had begun were left with 4 to 6 looks at theirs, some 0.4 s; the game showed one cooling right after,
                         // run4164 11:55:28, 26 December 2026.)
-                        if (Now() < deadline || (began && !me.IsIdle && Now() < deadline.AddSeconds(me.CastingFrames / 25.0)))
+                        if (!never && (Now() < deadline || (began && !me.IsIdle && Now() < deadline.AddSeconds(me.CastingFrames / 25.0))))
                             continue;
                         // (Never cast: no blast is on its way and nothing cools. Noted as cast, it was left for a fire that never came:
                         // 10 of the 15 that "lived through what was to kill it" had all their life, a Crush Biest at run3884 00:05:14.)
                         Log($"{chosen} at {target.Class} {target.Id.Value} was not cast in {refused.Count} clicks: modes {string.Join(",", refused)}, right skill {me.RightSkill}, states [{string.Join(", ", me.States)}], "
                             + $"mana {sign.MostMana}, {target.Position.DistanceTo(me.Position):F0} away, life {me.LifePercent}%, moved {me.Position.DistanceTo(player.Position):F0}, from {me.Position} to {target.Position}"
                             + $"{(Grid?.GridHere() is { } here ? $", the ground between {(here.IsLineClear(me.Position, target.Position) ? "walkable" : "not walkable")}, there {(here.IsWalkable(target.Position) ? "walkable" : "not")}" : "")}, {FreeGround(target.Position)}.");
-                        // (Clicks never taken say nothing of the spot, and are tried again.)
-                        if (began)
+                        // (Another skill at this spot, or this one from elsewhere.)
+                        if (began || never)
                             Casts.RefusedFrom(chosen, me.Position, target.Position);
                         return;
                     }

@@ -403,6 +403,29 @@ public sealed partial class FightEngineTests
         Assert.False(attack.Casts.WasRefusedFrom(SkillId.Meteor, f.Roles.Character.Position, foe.Position));
     }
 
+    // (Blizzard clicked at a Bone Archer for 7 s, not one click taken; run4233 08:09:48-08:09:54, 27 December 2026.)
+    [GoldenFact]
+    public async Task A_skill_the_game_takes_no_click_of_is_left_for_another_after_a_few()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = Fiery(f, mana: 1000) with { Mode = 1 };
+        var (attack, input) = AttackOf(f);
+        var foe = Foe(1, new Point(112, 100), type: MonsterType.Champion);
+        f.World.Monsters.AddRange([foe, Foe(2, new Point(114, 101)), Foe(3, new Point(114, 98))]);
+        attack.Motion.Read([foe]);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(2.5));
+        attack.Motion.Read([foe]);
+        var clicks = 0;
+        input.OnCast = () => clicks++;
+
+        await attack.AttackAsync(f.Roles.Character, foe);
+
+        Assert.Equal(SkillCooldowns.UntakenClicks, clicks);
+        Assert.False(attack.Casts.Cooling(SkillId.Meteor));
+        Assert.True(attack.Casts.WasRefusedFrom(SkillId.Meteor, f.Roles.Character.Position, foe.Position));
+        Assert.Equal(SkillId.FireBall, attack.Choose(f.Roles.Character, foe));
+    }
+
     private static (CrowdBlast Blast, Clicks Input, MonsterMotionTracker Motion) BlastOf(Fixture f, SkillCooldowns? cooldowns = null)
     {
         var (input, motion) = (new Clicks(), new MonsterMotionTracker(f.Clock.Time));
