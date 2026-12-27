@@ -25,6 +25,10 @@ public sealed class LightningDodge : IFightTactic
     // From so near, in subtiles, one who fights at arm's length goes in to a boss rather than out of its lightning.
     private const double InRatherThanOut = 12;
 
+    // Whose lightning is a beam along the line to them, not the sparks a lightning enchanted one throws when hit: between those a shot is cast first.
+    // (Four dodges and one spell in 5 s before Geleb Flamefinger: run4223 05:55:07-05:55:12, 27 December 2026.)
+    private static bool Beams(Monster monster) => monster.Type is MonsterType.Unique or MonsterType.SuperUnique && !MonsterQueries.ShocksWhenHit(monster);
+
     /// <inheritdoc/>
     public int Order => 100;
 
@@ -56,7 +60,7 @@ public sealed class LightningDodge : IFightTactic
 
         // Standing in fire (a fire wall, burning ground): out of it before anything else, a few times a fight.
         // Lightning coming at them: out of its way first (it hits very hard: Diablo's beam, Storm Casters).
-        if (session.LightningDodges < 40 && (await _hazards.DodgeLightningAsync(context.Player, monster.Type is MonsterType.Unique or MonsterType.SuperUnique ? monster : null, cancellationToken: cancellationToken).ConfigureAwait(false)))
+        if (session.LightningDodges < 40 && (await _hazards.DodgeLightningAsync(context.Player, Beams(monster) ? monster : null, cancellationToken: cancellationToken).ConfigureAwait(false)))
         {
             session.LightningDodges++;
             return TacticResult.Handled;

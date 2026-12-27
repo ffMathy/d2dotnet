@@ -416,6 +416,9 @@ public sealed partial class HazardService
         return clear.Value;
     }
 
+    // How soon a heavy blow would land for a dodge to be a hop well clear, in seconds: the hop and a cast after it.
+    private const double HeavyWithin = 1;
+
     /// <summary>
     /// Enemy lightning within 6 of them (Diablo's red lightning, a Storm Caster's bolts, a lightning enchanted
     /// monster's charged bolts): out of its way at once, to a spot 7 or more from every bolt and, with a boss
@@ -448,7 +451,14 @@ public sealed partial class HazardService
         // Not into the others: a bolt costs less than their blows. With no such spot, only where no pack stands. (Out of the bolts of Lord De Seis's
         // guards and in among five of them, Doom Knights: 100 % to 36 % life and out of the game; run4042 00:11:34, 25 December 2026.)
         var others = Monsters?.Enemies(player.Position, 45).Where(m => m.Id != from?.Id).Select(m => m.Position).ToList() ?? [];
-        var way = Way(0) ?? Way(OutOfThePack.PackByBoss - 1);
+        // Nor to where one whose blow the character should not take is as soon as they are: with one of those coming, a hop has the landing of every hop out, clear of where
+        // each will be. (Past Geleb Flamefinger, 18 off, 30 steps out of their sparks, and Geleb at arm's length: 75 % to 21 % under Amplify Damage; run4223 05:55:11,
+        // 27 December 2026.)
+        var clear = Monsters is { } monsters && monsters.HeavyBlowWithin(player, HeavyWithin) && _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true))
+            ? OutOfThePack.LandingAhead(grid, player, [.. monsters.Enemies(player.Position, OutOfThePack.Reach + 45)], monsters,
+                p => bolts.All(b => p.DistanceTo(b.Position) >= 7) && !InFire(p, fire) && (from is null || FromRay(from.Position, player.Position, p) >= 6), reach: RangedPositioning.CastRange)
+            : null;
+        var way = clear is { } landing ? [player.Position, landing] : Way(0) ?? Way(OutOfThePack.PackByBoss - 1);
         IReadOnlyList<Point>? Way(int beside) => grid.FindPathTo(player.Position, p => bolts.All(b => p.DistanceTo(b.Position) >= 7) && p.DistanceTo(player.Position) >= 5
                 && (others.Count == 0 || others.Count(o => p.DistanceTo(o) <= OutOfThePack.Close) <= beside)
                 && !InFire(p, fire) && (from is null || FromRay(from.Position, player.Position, p) >= 6 && p.DistanceTo(from.Position) >= 12),

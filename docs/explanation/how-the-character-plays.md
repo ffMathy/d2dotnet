@@ -152,7 +152,8 @@ when the monsters are no danger to the character.
 - Raisers and summoners first, then those that curse them (the Oblivion Knights), those that heal the others (the Zakarum priests, the Council) and aura enchanted bosses (a Conviction aura takes 80 off each of their resistances), from a little further than the rest when the character can shoot them from here or a hop away, and whatever else the character passes by, but not one their shots on their way already kill; with one behind its pack or a wall, the character hops to where the character can shoot it, but not into the line of three or more that shoot; a boss's guards fought until they stop coming, unless some breed more and their fights leave them no fewer: then the boss themselves; one that blows up shot on its way to them.
   They go first of those there is reason to fight, and are no reason to fight themselves: on the way through a level, one that lays eggs or raises others
   is left behind once nothing where the character lands is a danger.
-  A healer that others outrun, as Travincal's Zealots do their priests, is left behind for now by who shoots and teleports: the character hops well away from it,
+  A unique one of these healers, or one of its guard (the High Council), down to 45 % of its life is finished before anything else, as the others heal it again.
+  Otherwise a healer that others outrun, as Travincal's Zealots do their priests, is left behind for now by who shoots and teleports: the character hops well away from it,
   kills what comes after them out of its sight, and goes for it once fewer than two are left.
   Who casts on foot does not go after one that only curses, heals or lends its aura once it is out of range or behind a wall: whoever can
   be shot from where the character stands goes first. Who can teleport hops to where that one can be shot, and with no such spot

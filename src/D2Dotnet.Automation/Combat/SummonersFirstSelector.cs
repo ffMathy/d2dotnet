@@ -118,7 +118,8 @@ public sealed class SummonersFirstSelector : ITargetSelector
                 + $"those that blow up {Ms(bursts):0} ms, those to kill first and whether the character reaches them {Ms(ranks):0} ms, the rest {Ms(rest):0} ms.");
         }
 
-        return keyed.OrderBy(k => k.Last).ThenBy(k => k.Wait).ThenBy(k => k.Burst).ThenByDescending(k => k.Rank).ThenBy(k => k.Drain).ThenBy(k => k.Line).ThenBy(k => k.Distance)
+        return keyed.OrderBy(k => k.Last).ThenBy(k => k.Wait).ThenBy(k => k.Burst).ThenByDescending(k => k.Rank)
+            .ThenBy(k => k.Rank > 0 && _monsters.WoundedHealer(k.M) ? k.M.LifePercent : 100).ThenBy(k => k.Drain).ThenBy(k => k.Line).ThenBy(k => k.Distance)
             .Select(k => k.M).FirstOrDefault();
     }
 }

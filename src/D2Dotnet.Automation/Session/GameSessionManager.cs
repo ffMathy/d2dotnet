@@ -259,6 +259,9 @@ public sealed partial class GameSessionManager : INewGames
                 // (One Esc and an 8-second wait left them dead three times over, and the bot stopped.)
                 Log(_logger, "Dead while leaving the game: back in town first.");
                 await _death.ComeBackAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (And out all the same: alive in town again is no life come back, their gear lies where they fell and only a new game brings it. Called off, the character
+                // went to the Jail for gold with nothing on; run4223 05:57:20-05:58:30, 27 December 2026.)
+                stillLeaving = null;
                 // (Until the character stands alive in town; 1.5 s, the fixed wait it was, caps it: the loading is waited out next.)
                 await _clock.UntilAsync(() => _reader.ReadMainPlayer() is { } back && (back.GetStat(StatId.Life) ?? 0) > 0,
                     TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit", cancellationToken).ConfigureAwait(false);

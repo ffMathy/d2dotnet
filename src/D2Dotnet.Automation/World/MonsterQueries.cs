@@ -549,10 +549,22 @@ public sealed class MonsterQueries
     internal bool LeftBehind(Monster monster)
     {
         ArgumentNullException.ThrowIfNull(monster);
-        return ShootsAndHops is not null && HealsOthers(monster) && MakerRank(monster) == 0 && !LaysCurses(monster) && !SpreadsAura(monster)
+        return ShootsAndHops is not null && HealsOthers(monster) && !WoundedHealer(monster) && MakerRank(monster) == 0 && !LaysCurses(monster) && !SpreadsAura(monster)
             && ShootsAndHops() is { } player && Comes(monster, 1) is > 0 and var pace
             && Enemies(player.Position, FollowFrom).Count(m => !HealsOthers(m) && Comes(m, 1) >= pace * Faster && !IsImmune(player, m)) >= Followers;
     }
+
+    /// <summary>Whether <paramref name="monster"/>, a unique or one of its guard, heals others and is down to <see cref="FinishFrom"/> % of its life: killed now, before the others of its kind heal it again.</summary>
+    // (A member of the High Council of Hell at 17 % left for a Zealot, and at 67 % a minute later; six of them between 17 % and 70 % and none killed in two minutes; run4223
+    // 05:50:38-05:51:37, 27 December 2026.)
+    internal bool WoundedHealer(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return monster.LifePercent is > 0 and <= FinishFrom && monster.Type is MonsterType.Minion or MonsterType.Unique or MonsterType.SuperUnique && HealsOthers(monster);
+    }
+
+    /// <summary>The life, in percent, from which one that heals others is finished before anything else.</summary>
+    internal const int FinishFrom = 45;
 
     /// <summary>True when it heals the monsters about it (<see cref="Data.MonsterInfo.HealsOthers"/>: a Zakarum priest, a Council member).</summary>
     /// <param name="monster">The monster.</param>
