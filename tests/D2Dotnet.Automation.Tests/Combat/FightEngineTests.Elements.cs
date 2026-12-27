@@ -314,7 +314,7 @@ public sealed partial class FightEngineTests
         Assert.Equal([0, 33, 50], new[] { Difficulty.Normal, Difficulty.Nightmare, Difficulty.Hell }.Select(d => ShareOfLife.Floor(data, d)));
     }
 
-    private static (LifeShare Share, Clicks Input) ShareOf(Fixture f, Difficulty difficulty = Difficulty.Nightmare)
+    private static (LifeShare Share, Clicks Input) ShareOf(Fixture f, Difficulty difficulty = Difficulty.Nightmare, MonsterMotionTracker? motion = null)
     {
         f.Roles.KnownAct = new() { Levels = f.Roles.KnownAct!.Levels, Difficulty = difficulty };
         f.Roles.Character = With(f, (SkillId.StaticField, 6), (SkillId.FireBall, 20));
@@ -325,8 +325,8 @@ public sealed partial class FightEngineTests
         };
         var (attack, _) = AttackOf(f);
         var monsters = new MonsterQueries(f.Reader, f.Data, f.Roles, new Lazy<IHurtCheck>(() => attack));
-        var blast = new CrowdBlast(f.Reader, monsters, new MonsterMotionTracker(f.Clock.Time), f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock,
-            new SkillCooldowns(f.Clock.Time), logger: f.Lines);
+        var blast = new CrowdBlast(f.Reader, monsters, motion ?? new MonsterMotionTracker(f.Clock.Time), f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock,
+            new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits), logger: f.Lines);
         var cast = new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock);
         return (new LifeShare(f.Data, monsters, f.Roles, f.Mana, new SkillOnTarget(f.Data, monsters, () => difficulty), cast, blast, CharacterProfileProvider.Default, f.Reporter, f.Clock, logger: f.Lines), input);
     }
@@ -399,6 +399,35 @@ public sealed partial class FightEngineTests
         Assert.Equal(new UnitId(2), Assert.Single(share.Worth(f.Roles.Character)).Id);
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(21));
         Assert.NotNull(share.ReachFor(f.Roles.Character, behind));
+    }
+
+    // (Seventeen Static Fields and six Blizzards in 27 s among the High Council of Hell, none killed: run4221 05:04:41, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(0, 1)]
+    [InlineData(120, 0)] // (immune to it: the share alone)
+    public async Task A_Blizzard_that_is_ready_goes_before_the_share_which_fills_the_wait_for_the_next(int cold, int blizzards)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        for (var i = 0; i < 3; i++)
+            f.World.Monsters.Add(Resisting((uint)(i + 1), new Point(108, 100 + i), fire: 120, cold: cold, lifePercent: 100, type: MonsterType.Unique));
+        var motion = new MonsterMotionTracker(f.Clock.Time);
+        var (share, input) = ShareOf(f, Difficulty.Nightmare, motion);
+        f.Roles.Character = With(f, (SkillId.StaticField, 6), (SkillId.Blizzard, 20));
+        input.OnCast = () => f.Roles.Character = f.Roles.Character with
+        {
+            Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Mana), new Stat(StatId.Mana, f.Roles.Character.GetStat(StatId.Mana)!.Value - 60)]),
+        };
+        for (var i = 0; i < 3; i++)
+        {
+            motion.Read(f.World.Monsters);
+            f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(200));
+        }
+
+        Assert.True(await share.CastAsync(f.Roles.Character));
+        Assert.Equal(blizzards, f.Lines.Lines.Count(l => l.Contains("Cast as Blizzard", StringComparison.Ordinal)));
+        Assert.True(await share.CastAsync(f.Roles.Character));
+        Assert.Equal(blizzards, f.Lines.Lines.Count(l => l.Contains("Cast as Blizzard", StringComparison.Ordinal)));
+        Assert.Contains(f.Lines.Lines, l => l.Contains("Cast as StaticField", StringComparison.Ordinal));
     }
 
     // (Beside Lister's pack, two casts given up on as they began, and the spell let be: run4011 16:05:12, 24 December 2026.)

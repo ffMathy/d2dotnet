@@ -26,13 +26,8 @@ public sealed class ShareOfABossFirst : IFightTactic
     /// <summary>How long back lost life is looked at: a cast and the blow that came during it.</summary>
     public static readonly TimeSpan Lately = TimeSpan.FromSeconds(1.5);
 
-    /// <summary>
-    /// How near a boss strikes from: not stood beside for the cast while a curse multiplies what its blows take
-    /// (<see cref="DefaultSurvivalPolicy.DangerousCurses"/>).
-    /// </summary>
-    // (Four casts 3 to 4 steps from a Council member of Hell under Amplify Damage: 96 % to 60 % in two seconds, and out of the game soon after;
-    // run4218 04:32:13-04:32:22, 27 December 2026.)
-    internal const int Strikes = 6;
+    // What a hop away takes after the cast.
+    private const double HopTakes = 0.3;
 
     private readonly LifeShare _share;
     private readonly ShareOfLifeCast _cast;
@@ -66,7 +61,9 @@ public sealed class ShareOfABossFirst : IFightTactic
         if (!NearlyDead.Steady(player, Vitals, _time.GetUtcNow().UtcDateTime)
             || !_monsters.Enemies(player.Position, OutOfThePack.Reach).Any(m => IsBoss(m) && _share.ReachFor(player, m) is { } reach && m.Position.DistanceTo(player.Position) <= reach)
             || _monsters.Enemies(player.Position, OutOfThePack.Close).Count(m => !IsBoss(m)) >= Pack
-            || player.States.Any(DefaultSurvivalPolicy.DangerousCurses.Contains) && _monsters.Enemies(player.Position, Strikes).Any(IsBoss))
+            // (Four casts 3 to 4 steps from a Council member of Hell under Amplify Damage: 96 % to 60 % in two seconds, and out of the game soon after; run4218
+            // 04:32:13-04:32:22. And two with four of them running up, 20 off as the first was begun: 75 % to 23 %; run4221 05:05:07, 27 December 2026.)
+            || player.States.Any(DefaultSurvivalPolicy.DangerousCurses.Contains) && _monsters.HeavyBlowWithin(player, player.CastingFrames / 25.0 + HopTakes))
             return TacticResult.Pass;
         return await _cast.TryAsync(context, cancellationToken).ConfigureAwait(false);
     }

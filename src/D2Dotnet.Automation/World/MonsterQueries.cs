@@ -40,6 +40,23 @@ public sealed class MonsterQueries
     }
 
     /// <summary>
+    /// Whether one whose blow the character should not take strikes at them before <paramref name="seconds"/> are over, as fast as each comes: a unique monster or
+    /// a boss from <see cref="BossStrikes"/>, and under a curse that multiplies the blows any other from arm's length.
+    /// </summary>
+    /// <param name="player">Them.</param>
+    /// <param name="seconds">How long the character is held where they stand (a cast).</param>
+    internal bool HeavyBlowWithin(MainPlayer player, double seconds)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var cursed = player.States.Any(Survival.DefaultSurvivalPolicy.DangerousCurses.Contains);
+        return Enemies(player.Position, 30).Any(m => (m.Type is MonsterType.Unique or MonsterType.SuperUnique || Survival.DefaultSurvivalPolicy.ActBosses.Contains(m.Class) ? BossStrikes : cursed ? 3 : -1) is var from
+            && from > 0 && m.Position.DistanceTo(player.Position) - Comes(m, seconds) <= from);
+    }
+
+    /// <summary>How near a unique monster or a boss strikes from, in subtiles.</summary>
+    internal const int BossStrikes = 6;
+
+    /// <summary>
     /// How far <paramref name="monster"/> comes in <paramref name="seconds"/>, in subtiles: its pace as the game has it now
     /// (<see cref="MonsterMight.PaceOf"/>, what its kind hurries at before it has set out); 0 for a kind the tables lack.
     /// The one answer to "where can it be by then" for every rule that weighs a monster on its way.

@@ -160,7 +160,11 @@ public sealed partial class FightEngineTests
         Assert.False(await blast.BeforeHopAsync(f.Roles.Character, landing));
         Assert.Equal(0, input.RightClicks);
         f.World.Monsters.Clear();
-        f.World.Monsters.AddRange(there);
+        // Nor with a unique one on its way whose blow lands before the cast and the hop are over (Geleb Flamefinger, run4221 05:19:32).
+        var boss = Foe(3, new Point(108, 100), type: MonsterType.SuperUnique);
+        f.World.Monsters.AddRange([.. there, boss]);
+        Assert.False(await blast.BeforeHopAsync(f.Roles.Character, landing));
+        f.World.Monsters.Remove(boss);
         Assert.True(await blast.BeforeHopAsync(f.Roles.Character, landing));
         Assert.Equal(1, input.RightClicks);
         Assert.Contains(f.Lines.Lines, l => l.StartsWith($"{area} at the spot the character hops to, before the hop", StringComparison.Ordinal));

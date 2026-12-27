@@ -154,8 +154,9 @@ public sealed class LifeShare
             return [];
         var target = reached.OrderByDescending(IsBoss).ThenByDescending(m => m.LifePercent).First();
         var share = _damage.PerSecond(player, skill, target, reached);
-        var other = _profiles.For(player).Skills.Attacks.Where(a => a != skill)
-            .Select(a => (Skill: a, PerSecond: _damage.PerSecond(player, a, target, reached))).MaxBy(a => a.PerSecond);
+        // (Of those the game would cast now: one that waits for its next cast is no choice meanwhile.)
+        var other = _profiles.For(player).Skills.Attacks.Where(a => a != skill && !_blast.Waits(a))
+            .Select(a => (Skill: a, PerSecond: _damage.PerSecond(player, a, target, reached))).DefaultIfEmpty((Skill: skill, PerSecond: 0.0)).MaxBy(a => a.PerSecond);
         _weighed = (share, other.Skill, other.PerSecond);
         return share > other.PerSecond ? reached : [];
     }
@@ -172,6 +173,9 @@ public sealed class LifeShare
         Learn(player);
         if (Worth(player) is not { Count: > 0 } reached)
             return false;
+        // (A blast that is ready first, when it takes more: the share fills the game's wait between two of them.)
+        if (await _blast.CastFirstAsync(player, (s, m) => _damage.DamageTo(player, s, m), reached.Sum(m => _damage.DamageTo(player, skill, m)), cancellationToken).ConfigureAwait(false))
+            return true;
         var first = reached.OrderByDescending(IsBoss).ThenByDescending(m => m.LifePercent).First();
         var doing = $"{SkillWords.Of(skill)}: taking a share of the life of {(reached.Count == 1 ? "the one beside them" : $"the {reached.Count} round them")}";
         // (Every monster within twice the reach, to learn where the cast truly stops hurting: its reach in skills.txt may not

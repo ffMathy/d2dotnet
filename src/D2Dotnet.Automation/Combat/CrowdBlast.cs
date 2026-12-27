@@ -265,11 +265,7 @@ public sealed class CrowdBlast : IAttackTactics
     // (Those named first, then any other of theirs that comes down on a spot: a Druid's Fissure, a Warlock's Abyss.)
     internal SkillId? Blast(MainPlayer player, IReadOnlyCollection<Monster> about)
     {
-        var usable = _options.Blasts.Concat(player.Skills.Keys.Where(s => _cooldowns.CoverOf(s) > TimeSpan.Zero).Order()).Distinct().Where(s => player.Skills.TryGetValue(s, out var points) && points.Learned >= _options.MinimumLevel && !_cooldowns.Cooling(s)
-                && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null)
-                // (One the cooldown left alone does nothing to those immune to it: a Blizzard before each hop from the Zombies of Hell's Den of Evil, 42 mana
-                // each, while the Meteor cooled down; run4209 02:48:18-24, 27 December 2026.)
-                && (about.Count == 0 || about.Any(m => Hurts(player, s, m)))).ToList();
+        var usable = Usable(player, about);
         if (usable.Count < 2 || Damage?.Value is not { } damage || about.Count == 0)
             return usable.Count == 0 ? null : usable[0];
         var hits = Profiles?.For(player).Skills.HitsPerCast;
@@ -277,6 +273,46 @@ public sealed class CrowdBlast : IAttackTactics
                 SkillTableAttack.ResistanceOf(s) is { } by ? _monsters.Resistance(player, m, by) : 0))))
             .OrderByDescending(s => s.Worth).ThenBy(s => s.Order).First().Skill;
     }
+
+    /// <summary>
+    /// The blast that hits as soon as it is cast (a Blizzard, not a Meteor), when the game would cast it now and one cast where the most of them will be
+    /// takes more than <paramref name="points"/>, what another cast in the same time would take: true when it was cast.
+    /// </summary>
+    /// <param name="player">Them.</param>
+    /// <param name="damage">What one cast of a skill takes off one of them.</param>
+    /// <param name="points">What the other cast would take.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    // (Static Field was weighed against a Blizzard by the second, the Blizzard's wait counted, and won at each turn though the Blizzard was ready: seventeen
+    // casts of it among the High Council of Hell and six Blizzards in 27 s, the game's wait being 1.8 s, and none of the eleven killed;
+    // run4221 05:04:41-05:05:08, 27 December 2026.)
+    internal async Task<bool> CastFirstAsync(MainPlayer player, Func<SkillId, Monster, double> damage, double points, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(damage);
+        var about = _monsters.Enemies(player.Position, _options.Reach + _options.Radius).ToList();
+        var release = TimeSpan.FromSeconds(player.CastingFrames / 2.0 / 25);
+        var best = Usable(player, about).Where(s => SkillCooldowns.FallOf(s) == TimeSpan.Zero).Select(skill =>
+        {
+            bool Lands(Point at) => at.DistanceTo(player.Position) <= _options.Reach && Line?.Open(skill, player.Position, at) != false
+                && !_cooldowns.FallingOn(skill, at, _options.Radius);
+            var spot = _forecast.Best(about.Where(m => Hurts(player, skill, m)), release, _options.Radius, [player.Position], Lands);
+            return (Skill: skill, Spot: spot, Points: spot?.Hit.Sum(m => damage(skill, m)) ?? 0);
+        }).OrderByDescending(b => b.Points).FirstOrDefault();
+        if (best.Spot is not { } to || best.Points <= points
+            || to.At.DistanceTo(player.Position) <= _options.Near && to.Hit.Any(_monsters.ExplodesOnDeath))
+            return false;
+        return await CastAsync(player, best.Skill, to.At, $"at {Kinds(to.Hit)}, {best.Points:0} off them against {points:0} by the other cast", cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Whether the game would not cast <paramref name="skill"/> just now: its own wait since the last cast is not over.</summary>
+    internal bool Waits(SkillId skill) => _cooldowns.Cooling(skill);
+
+    private List<SkillId> Usable(MainPlayer player, IReadOnlyCollection<Monster> about) =>
+        _options.Blasts.Concat(player.Skills.Keys.Where(s => _cooldowns.CoverOf(s) > TimeSpan.Zero).Order()).Distinct().Where(s => player.Skills.TryGetValue(s, out var points) && points.Learned >= _options.MinimumLevel && !_cooldowns.Cooling(s)
+                && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null)
+                // (One the cooldown left alone does nothing to those immune to it: a Blizzard before each hop from the Zombies of Hell's Den of Evil, 42 mana
+                // each, while the Meteor cooled down; run4209 02:48:18-24, 27 December 2026.)
+                && (about.Count == 0 || about.Any(m => Hurts(player, s, m)))).ToList();
 
     /// <summary>
     /// Before a blink to <paramref name="landing"/>: with those chasing them fast enough to be at the landing by the time a blast
@@ -298,6 +334,9 @@ public sealed class CrowdBlast : IAttackTactics
             .Where(m => _motion.ComesCloser(m, player.Position) && !_monsters.ExplodesOnDeath(m) && !_monsters.IsImmune(player, m)).ToList();
         // (Not with one at them already: the cast holds them among them, the hop out waiting on it.)
         if (about.Count == 0 || landing.DistanceTo(player.Position) > _options.Reach || _monsters.Enemies(player.Position, _options.AtArmsLength).Any()
+            // (Nor with one on its way whose blow lands before the cast and the hop are over: a Blizzard first with Geleb Flamefinger ten steps off, extra strong, the
+            // character cursed, and one blow took 771 of their 979 life; run4221 05:19:32, 27 December 2026.)
+            || _monsters.HeavyBlowWithin(player, player.CastingFrames / 25.0 + HopTakes)
             || Blast(player, about) is not { } skill || Line?.Open(skill, player.Position, landing) == false
             // (The hop's mana kept: a blast's worth more left after it, a Meteor's 30-odd against a Teleport's 24.)
             || (player.GetStat(StatId.Mana) ?? 0) < 2 * _mana.ManaCostOf(player, skill))
