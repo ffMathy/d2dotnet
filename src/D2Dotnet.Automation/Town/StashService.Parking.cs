@@ -34,7 +34,16 @@ public sealed partial class StashService
         // (What the character or the mercenary puts on next only when the rest is not enough: Malice in a Pike, just made for the mercenary, was the biggest and went into
         // the stash for the next runeword's base, a charm took its room again, and the mercenary fought on without it; run4074 08:22:26, 25 December 2026.)
         var toWear = ToWear();
-        if ((ToPark(bag, incoming, i => !keep.Contains(i.Id) && MayPark(i) && !toWear(i), Fits) ?? ToPark(bag, incoming, i => !keep.Contains(i.Id) && MayPark(i), Fits)) is not { } park)
+        // (The stash too full for a big one: smaller ones, not none. A Grand Charm parked, no room for the second, and a Blood Amulet's four parts were taken out for three
+        // cells and put back at every visit, 6 s each; run4255 13:21:50-13:32:31, 27 December 2026.)
+        var noPlace = new HashSet<UnitId>();
+        IReadOnlyList<Item>? Next(IReadOnlyList<Item> carried)
+        {
+            bool May(Item i) => !keep.Contains(i.Id) && !noPlace.Contains(i.Id) && MayPark(i);
+            return ToPark(carried, incoming, i => May(i) && !toWear(i), Fits) ?? ToPark(carried, incoming, May, Fits);
+        }
+
+        if (Next(bag) is not { } park)
         {
             Log(_logger, $"No room in the bag for the {Named(incoming)}, even with all that may go out of it parked in the stash.");
             return false;
@@ -44,17 +53,20 @@ public sealed partial class StashService
             return false;
         Log(_logger, $"The {Named(park)} parked in the stash for a while: room in the bag for the {Named(incoming)}.");
         var shown = 0;
-        foreach (var item in park)
+        while (Next(Bag()) is [var item, ..])
         {
             if (RoomFor(item, shared: true) is not { } room)
             {
-                _roles.Proof.Failure($"No room in the stash to park the {WantedGuard.NameOf(item)}.");
-                break;
+                noPlace.Add(item.Id);
+                Log(_logger, $"No room in the stash to park the {WantedGuard.NameOf(item)}{(Next(Bag()) is null ? ", nor for enough of the smaller things" : ": smaller things instead")}.");
+                continue;
             }
 
             shown = await PlaceAsync(item, room, shown, "parked for a while", cancellationToken).ConfigureAwait(false);
             if (_reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location is ItemLocation.Stash or ItemLocation.SharedStash))
                 _parked.Add(item);
+            else
+                noPlace.Add(item.Id);
         }
 
         _roles.Panels.ClosePanels();

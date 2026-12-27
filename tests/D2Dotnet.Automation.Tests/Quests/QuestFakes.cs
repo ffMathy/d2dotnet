@@ -710,9 +710,13 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
 
     public Task<bool> OpenPortalHereAsync(CancellationToken cancellationToken = default) => Task.FromResult(OpenPortalHere());
 
+    /// <summary>What the game does as a portal opens.</summary>
+    public Action? OnOpenPortal { get; set; }
+
     public bool OpenPortalHere()
     {
         Calls.Add("OpenPortalHere");
+        OnOpenPortal?.Invoke();
         return true;
     }
 

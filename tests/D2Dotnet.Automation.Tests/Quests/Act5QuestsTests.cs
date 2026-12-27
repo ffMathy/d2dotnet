@@ -427,6 +427,48 @@ public sealed class Act5QuestsTests
         Assert.Equal(3, bot.Calls.Count(c => c.StartsWith("FightBoss", StringComparison.Ordinal)));
     }
 
+    // (Run4255 13:30:01 and 13:31:11, 27 December 2026: Korlic Magic Resistant, no skill hurting them, and Extra Strong the second time.)
+    [Theory]
+    [InlineData(MonsterMod.ExtraStrong, Difficulty.Hell, false, 1)]
+    [InlineData(MonsterMod.Cursed, Difficulty.Hell, false, 1)]
+    [InlineData(MonsterMod.ExtraStrong, Difficulty.Nightmare, false, 0)] // one modifier each: fought as they are
+    [InlineData(MonsterMod.ManaBurn, Difficulty.Hell, false, 0)]
+    [InlineData(MonsterMod.Cursed, Difficulty.Hell, true, 0)] // begun on already
+    public async Task The_Ancients_are_woken_anew_by_a_town_portal_when_they_rolled_what_cannot_be_fought(MonsterMod mod, Difficulty on, bool begun, int portals)
+    {
+        var (bot, services, _) = World(AreaId.ArreatSummit);
+        AncientsWorld(bot);
+        bot.On = on;
+        var rolls = 0;
+        List<Monster> Roll() => [.. Ancients().Select(m => rolls == 0 && m.Class == MonsterId.AncientBarbarian3 ? m with { Id = new UnitId(93), Mods = [22, (int)mod, 22] } : m)];
+        if (begun)
+            bot.Put("Monsters", (List<Monster>)[.. Roll().Select(m => m with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife / 2)]) })]);
+        bot.OnUse = _ => bot.Put("Monsters", Roll());
+        bot.OnOpenPortal = () =>
+        {
+            rolls++;
+            bot.Put("Monsters", new List<Monster>());
+        };
+
+        await new AncientsTactic(services).FightAsync(RiteOfPassage.TheAncients(bot.Player()));
+
+        Assert.Equal(portals, bot.Calls.Count(c => c == "OpenPortalHere"));
+        Assert.Equal(begun ? 0 : portals + 1, bot.Calls.Count(c => c == "UseObject AncientsAltar"));
+        Assert.Equal(3, bot.Calls.Count(c => c.StartsWith("FightBoss", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData(true, Difficulty.Nightmare, 1, true)] // immune by its roll: refused in any difficulty
+    [InlineData(true, Difficulty.Hell, AncientsTactic.RollsForImmune + 1, false)]
+    [InlineData(false, Difficulty.Hell, AncientsTactic.RollsForHard, true)] // Extra Strong
+    [InlineData(false, Difficulty.Hell, AncientsTactic.RollsForHard + 1, false)]
+    [InlineData(false, Difficulty.Normal, 1, false)]
+    public void An_Ancient_no_skill_hurts_by_its_roll_is_refused_and_a_hard_one_in_Hell_only_so_often(bool immune, Difficulty difficulty, int rolls, bool refused)
+    {
+        List<Monster> awake = [.. Ancients().Select(m => m with { Mods = [22, (int)MonsterMod.ExtraStrong, 22] })];
+        Assert.Equal(refused, AncientsTactic.Refused(awake, _ => immune, difficulty, rolls) is not null);
+    }
+
     [Fact]
     public async Task The_Ancients_not_waking_are_given_up_on_after_twenty_seconds_with_none_to_fight()
     {

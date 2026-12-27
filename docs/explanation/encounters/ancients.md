@@ -12,8 +12,11 @@ them hurt. All three must fall in one go.
 1. **The altar.** The character walks to it and touches it, unless an Ancient is already awake. *Awake* means alive, not just there:
    on their pedestals they are in memory too, and a try that took that for a fight ended at once.
 2. **The speech** is closed each second until the first of them comes down, 20 seconds at most.
-3. **One at a time, the nearest first.** Each is a fight of the [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter)'s; then the nearest of the rest.
-4. **Until the quest log says so.** The fight ends when the goal is met, not when none is in sight. For a moment after the
+3. **Easier ones, when they woke too hard.** Each time they wake they have other modifiers, and a town portal opened on the summit turns them back to stone, whole.
+   So when one of them has rolled a modifier that makes it immune to everything the character has, or in Hell, where each has two of them, one is Extra Strong
+   or Cursed, the character opens a portal, stays, and touches the altar again: up to ten times for an immune one, six for a hard one.
+4. **One at a time, the nearest first.** Each is a fight of the [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter)'s; then the nearest of the rest.
+5. **Until the quest log says so.** The fight ends when the goal is met, not when none is in sight. For a moment after the
    altar none can be fought, so the character keeps looking for 20 seconds before the character gives up the try.
 
 ## What is different here

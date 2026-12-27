@@ -84,6 +84,8 @@ public sealed class AncientsTactic : IBossTactic
         // (Alive, not only there: on their pedestals they were taken as awake, and the try ended at once, the fight
         // loop finding none to fight.)
         bool Awake() => bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0);
+        // (Come back to awake and hurt: not thrown away for another roll.)
+        var begun = bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent is > 0 and < 100);
         if (!Awake())
         {
             // (What else is about the altar first: it would join them. The Ancients on their pedestals are not fought.)
@@ -99,27 +101,19 @@ public sealed class AncientsTactic : IBossTactic
             // (A trapper's traps first: they shoot as the three come down.)
             if (bot.Acts.Precast is { } precast)
                 await precast.LayTrapsAsync(altar, "by the altar before the Ancients wake", cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.UseObjectAsync(ObjectId.AncientsAltar, cancellationToken: cancellationToken).ConfigureAwait(false);
-            // Their speech, then they come down from their pedestals. The speech is the altar's, not an NPC's dialog, and no
-            // flag of the game's shows it: closed as a player closes it, Space first, then Escape (the game's menu it opens
-            // when nothing else is up closed again). (Let run, it held them 32 s at the altar with none awake, and they left,
-            // run3645 17:19:30 to 17:20:02, 19 December 2026.)
-            var until = clock.Time.GetUtcNow().AddSeconds(20);
-            var keys = new[] { (int)' ', VirtualKeys.Escape };
-            for (var press = 0; !Awake() && clock.Time.GetUtcNow() < until; press++)
-            {
-                await _services.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                if (press < keys.Length)
-                {
-                    _services.PressKey(keys[press]);
-                    if (bot.ReadMenus().QuitMenu)
-                        _services.PressKey(VirtualKeys.Escape);
-                }
+            await WakeAsync(Awake, cancellationToken).ConfigureAwait(false);
+        }
 
-                // (A second between the speech's closings, ended the moment they are awake.)
-                if (await clock.UntilAsync(Awake, TimeSpan.FromSeconds(1), "RiteOfPassageQuest.Run", cancellationToken).ConfigureAwait(false) && press < keys.Length)
-                    QuestSteps.Log(_services.Logger, $"The Ancients awake after {(keys[press] == ' ' ? "Space" : "Escape")} on their speech.");
-            }
+        for (var rolls = 1; !begun && Awake() && NotThese(context, rolls) is { } bad; rolls++)
+        {
+            QuestSteps.Log(_services.Logger, $"The Ancients' roll {rolls} is refused, {bad}: a town portal turns them to stone, and the altar wakes them with other modifiers.");
+            await _steps.MarkAsync("sending the Ancients back to their pedestals, for easier ones", cancellationToken).ConfigureAwait(false);
+            // (3 s caps the look for the statues: the game sets the three back as the portal opens.)
+            if (!await bot.OpenPortalHereAsync(cancellationToken).ConfigureAwait(false)
+                || !await clock.UntilAsync(() => !Awake(), TimeSpan.FromSeconds(3), "AncientsTactic.Statues", cancellationToken).ConfigureAwait(false))
+                break;
+            await bot.WalkAsync(altar, arriveWithin: 6, what: "the Ancients' altar", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await WakeAsync(Awake, cancellationToken).ConfigureAwait(false);
         }
 
         bot.Proof("the Ancients");
@@ -146,5 +140,71 @@ public sealed class AncientsTactic : IBossTactic
         }
 
         return Done();
+    }
+
+    // The altar touched, and their speech closed until the first of them comes down.
+    private async Task WakeAsync(Func<bool> awake, CancellationToken cancellationToken)
+    {
+        var (bot, clock) = (_services, _services.Clock);
+        await bot.UseObjectAsync(ObjectId.AncientsAltar, cancellationToken: cancellationToken).ConfigureAwait(false);
+        // Their speech, then they come down from their pedestals. The speech is the altar's, not an NPC's dialog, and no
+        // flag of the game's shows it: closed as a player closes it, Space first, then Escape (the game's menu it opens
+        // when nothing else is up closed again). (Let run, it held them 32 s at the altar with none awake, and they left,
+        // run3645 17:19:30 to 17:20:02, 19 December 2026.)
+        var until = clock.Time.GetUtcNow().AddSeconds(20);
+        var keys = new[] { (int)' ', VirtualKeys.Escape };
+        for (var press = 0; !awake() && clock.Time.GetUtcNow() < until; press++)
+        {
+            await _services.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (press < keys.Length)
+            {
+                _services.PressKey(keys[press]);
+                if (bot.ReadMenus().QuitMenu)
+                    _services.PressKey(VirtualKeys.Escape);
+            }
+
+            // (A second between the speech's closings, ended the moment they are awake.)
+            if (await clock.UntilAsync(awake, TimeSpan.FromSeconds(1), "RiteOfPassageQuest.Run", cancellationToken).ConfigureAwait(false) && press < keys.Length)
+                QuestSteps.Log(_services.Logger, $"The Ancients awake after {(keys[press] == ' ' ? "Space" : "Escape")} on their speech.");
+        }
+
+        // (All three, so that each one's modifiers are read; 1 s caps the look.)
+        if (awake())
+            await clock.UntilAsync(() => bot.ReadMonsters().Count(m => m.IsEnemy && RiteOfPassage.Ancients.Contains(m.Class) && m.LifePercent > 0) >= 3,
+                TimeSpan.FromSeconds(1), "AncientsTactic.AllAwake", cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The most rolls refused for one the character cannot hurt, and for ones only hard to fight.</summary>
+    internal const int RollsForImmune = 10, RollsForHard = 6;
+
+    // Why the three as they woke are not fought: one the character cannot hurt though other modifiers would let them, or, in Hell, where each has two
+    // modifiers, one that is Extra Strong or Cursed. Null: they are.
+    // (PureDiablo's Rite of Passage page, https://www.purediablo.com/diablo-2/rite-of-passage: "if one or more of them have very difficult or impossible mods, respawn
+    // them by casting a Town Portal". Hell, 27 December 2026: Korlic Magic Resistant and Talic's axe for 71 % of a cursed character's life, out after 9 s, run4255
+    // 13:30:01-13:30:09; Korlic Magic Resistant and Extra Strong, out with Talic at 7 %, 13:31:11-13:31:41.)
+    private string? NotThese(BossContext context, int rolls)
+    {
+        var player = _services.Player();
+        var awake = _services.ReadMonsters().Where(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0).ToList();
+        var queries = _services.Acts.Monsters;
+        return Refused(awake, m => queries.IsImmune(player, m) && !queries.IsImmuneEveryGame(player, m), _services.Difficulty, rolls) is var (ancient, why)
+            ? $"{_services.NameOf(ancient.Class)} {why}"
+            : null;
+    }
+
+    /// <summary>Which of the three as they woke is not fought, and why; null: they are fought as they are.</summary>
+    /// <param name="awake">The three.</param>
+    /// <param name="immuneByRoll">Whether the character cannot hurt one, by a modifier another roll may not have.</param>
+    /// <param name="difficulty">The difficulty.</param>
+    /// <param name="rolls">How many times they have woken.</param>
+    internal static (Monster Ancient, string Why)? Refused(IReadOnlyList<Monster> awake, Func<Monster, bool> immuneByRoll, Difficulty difficulty, int rolls)
+    {
+        if (rolls <= RollsForImmune && awake.FirstOrDefault(immuneByRoll) is { } immune)
+            return (immune, "resists every skill the character has");
+        if (rolls > RollsForHard || difficulty != Difficulty.Hell)
+            return null;
+        if (awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.ExtraStrong)) is { } strong)
+            return (strong, "is Extra Strong");
+        return awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.Cursed)) is { } cursed ? (cursed, "is Cursed") : null;
     }
 }

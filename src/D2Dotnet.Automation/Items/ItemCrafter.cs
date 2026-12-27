@@ -114,8 +114,9 @@ public sealed partial class ItemCrafter
         var stashed = set.Inputs.Where(i => i.Location != ItemLocation.Inventory).ToList();
         // Room for them first: what the bag carries parked in the stash for the while, as for gear to put on (a Double Axe had
         // no room, and the Blood Weapon was not made, run3687 01:06:17). The craft's own parts carried stay.
-        if (stashed.Count > 0)
-            await _bus.InvokeAsync<bool>(new ParkInStash(stashed, set.Inputs.Select(i => i.Id).ToHashSet()), cancellationToken).ConfigureAwait(false);
+        // (With no room for them all none is taken out, to be put back again.)
+        if (stashed.Count > 0 && !await _bus.InvokeAsync<bool>(new ParkInStash(stashed, set.Inputs.Select(i => i.Id).ToHashSet()), cancellationToken).ConfigureAwait(false))
+            return null;
         if (stashed.Count > 0 && !await _bus.InvokeAsync<bool>(new TakeFromStash(stashed, $"for {set.Plan.Words}"), cancellationToken).ConfigureAwait(false))
             return null;
         var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
