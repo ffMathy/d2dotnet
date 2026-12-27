@@ -834,8 +834,8 @@ public sealed class Act5QuestsTests
 
         Assert.Equal(
         [
-            typeof(SiegeOnHarrogath), typeof(RescueOnMountArreat), typeof(PrisonOfIce), typeof(BetrayalOfHarrogath), typeof(RiteOfPassage),
-            typeof(RewardsActivity), typeof(CollectWaypointsActivity), typeof(EveOfDestruction),
+            typeof(SiegeOnHarrogath), typeof(RescueOnMountArreat), typeof(PrisonOfIce), typeof(BetrayalOfHarrogath), typeof(RewardsActivity),
+            typeof(RiteOfPassage), typeof(CollectWaypointsActivity), typeof(EveOfDestruction),
         ], all.Select(q => q.GetType()));
         Assert.Equal(QuestId.Act5EveOfDestruction, all[^1].Quest);
         Assert.All(all.Where(q => !q.IsErrand), q => Assert.Equal(q.Quest.ToString(), q.LogName));

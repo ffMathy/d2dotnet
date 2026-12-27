@@ -21,8 +21,11 @@ public static class Act5Quests
         new RescueOnMountArreat(services),
         new PrisonOfIce(services),
         new BetrayalOfHarrogath(services),
-        new RiteOfPassage(services, new AncientsTactic(services)),
+        // (Before the Ancients: Larzuk's sockets and Anya's name are what the character and the mercenary fight them with, and neither the Rite nor Baal gives a reward that waits.
+        // A Bill for the mercenary's Insight, 8 of the bag's 40 cells, waited for the Ancients' death through a hunt for the gold to fight them with, in which nothing was picked
+        // up for want of room; run4269 18:14:29-18:22:38, 27 December 2026.)
         new RewardsActivity(services, items, ActId.Act5),
+        new RiteOfPassage(services, new AncientsTactic(services)),
         new CollectWaypointsActivity(services, ActId.Act5),
         new EveOfDestruction(services, new BaalWavesTactic(services)),
     ];

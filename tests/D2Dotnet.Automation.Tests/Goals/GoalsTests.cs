@@ -147,7 +147,8 @@ public sealed class GoalsTests
         Assert.DoesNotContain(required, a => a is IQuestActivity q && !QuestCatalog.IsRequired(q.Quest)
                                              && a is not (RewardsActivity or CollectWaypointsActivity or TravelEast or HellGate));
         Assert.DoesNotContain(required, a => a is RespecActivity);
-        var quests = required.OfType<IQuestActivity>().Select(q => q.Quest).Distinct().ToList();
+        // (The quests themselves: an act's errands carry its last quest, and stand where they are of use, Act 5's rewards before the Ancients.)
+        var quests = required.OfType<IQuestActivity>().Where(q => !q.IsErrand).Select(q => q.Quest).Distinct().ToList();
         Assert.Equal(
         [
             QuestId.Act1SistersToTheSlaughter, QuestId.Act2TheHoradricStaff, QuestId.Act2TaintedSun, QuestId.Act2TheSummoner,
@@ -291,8 +292,8 @@ public sealed class GoalsTests
         ("RescueOnMountArreatQuest", QuestId.Act5RescueOnMountArreat, "Act5RescueOnMountArreat"),
         ("PrisonOfIceQuest", QuestId.Act5PrisonOfIce, "Act5PrisonOfIce"),
         ("BetrayalOfHarrogathQuest", QuestId.Act5BetrayalOfHarrogath, "Act5BetrayalOfHarrogath"),
-        ("RiteOfPassageQuest", QuestId.Act5RiteOfPassage, "Act5RiteOfPassage"),
         ("RewardsQuest", QuestId.Act5EveOfDestruction, "Act 5: every reward"),
+        ("RiteOfPassageQuest", QuestId.Act5RiteOfPassage, "Act5RiteOfPassage"),
         ("WaypointsQuest", QuestId.Act5EveOfDestruction, "Act 5: every waypoint"),
         ("EveOfDestructionQuest", QuestId.Act5EveOfDestruction, "Act5EveOfDestruction"),
     ];
