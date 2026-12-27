@@ -97,6 +97,31 @@ public sealed partial class InteractionTests
         Assert.True(await f.Objects.UseObjectAsync(ObjectId.Act2Waypoint, until: () => opened));
         Assert.Single(f.Navigation.Calls);
     }
+
+    // (Rat's nests run at for four seconds from 5 off, twice in a row: run4274 20:12:32-20:12:40, 27 December 2026.)
+    [Fact]
+    public async Task A_use_the_character_runs_for_and_comes_no_nearer_is_soon_over()
+    {
+        var f = new Fixture();
+        f.Movement.Mode = 1;
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.FrozenAnya, Position = new Point(105, 100), IsSelectable = true });
+        DateTimeOffset? clicked = null;
+        TimeSpan? over = null;
+        f.Navigation.OnClick = _ =>
+        {
+            if (clicked is { } first)
+                over ??= f.Clock.Time.GetUtcNow() - first;
+            clicked ??= f.Clock.Time.GetUtcNow();
+            f.Movement.Mode = over is null ? 3u : 1u;
+            return true;
+        };
+        f.Clock.OnWait = () => f.Movement.Mode = over is not null || clicked is null || f.Clock.Time.GetUtcNow() - clicked > TimeSpan.FromSeconds(1) ? 1u : 3u;
+
+        await f.Objects.UseObjectAsync(ObjectId.FrozenAnya);
+        Assert.Contains(f.ObjectLines.Lines, l => l.Contains("runs and comes no nearer", StringComparison.Ordinal));
+        Assert.True(over < TimeSpan.FromSeconds(1.5));
+    }
+
     // Frozen Anya: clicked from 8 away, and the town portal opened at once in place of the walk up to them (run4010 15:41:05).
     [Fact]
     public async Task A_use_with_nothing_to_look_for_lasts_until_the_character_has_come_up_to_the_object()

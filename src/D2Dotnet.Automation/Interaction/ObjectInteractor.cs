@@ -185,7 +185,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
                     break;
                 }
 
-                if (await (until is null ? CameAsync(target, before, began, cancellationToken) : UsedAsync(until, began, cancellationToken)).ConfigureAwait(false) is not { } nothing)
+                if (await (until is null ? CameAsync(target, before, began, cancellationToken) : UsedAsync(until, target, before, began, cancellationToken)).ConfigureAwait(false) is not { } nothing)
                 {
                     // (From where, beside where the clicks that do nothing are made from: a Casket's did nothing eight times from 4 away
                     // and opened from the next side, run3907 10:09:24-10:18:40, 23 December 2026.)
@@ -258,6 +258,26 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     // this long without what it should bring brings nothing more; and the longest one lasts.
     private static readonly TimeSpan UseBegins = TimeSpan.FromMilliseconds(400), UseOver = TimeSpan.FromMilliseconds(700), UseLasts = TimeSpan.FromSeconds(4);
 
+    // The modes of a character on their way: walking, running, walking in town.
+    private static readonly IReadOnlyList<uint> OnTheirWay = [2, 3, 6];
+
+    private const string RunsInVain = "the character runs and comes no nearer";
+
+    // Whether a character near an object already runs for it and comes no nearer: something stands between, and another side is tried.
+    // (Rat's nests, clicked from 5 off and run at for the whole four seconds, twice in a row; run4274 20:12:32-20:12:40, 27 December 2026.)
+    private sealed class Nearing(GameObject target, double away, DateTime began)
+    {
+        private (double Away, DateTime At) _nearest = (away, began);
+
+        public bool InVain(MainPlayer player, DateTime now)
+        {
+            var off = player.Position.DistanceTo(target.Position);
+            if (!OnTheirWay.Contains(player.Mode) || off <= AtHand || off < _nearest.Away - 0.5)
+                _nearest = (Math.Min(off, _nearest.Away), now);
+            return away <= UpTo + 1 && now - _nearest.At >= UseOver;
+        }
+    }
+
     // As near as the game uses an object from without a step, and as near as the walk up to one ends (UpToAsync).
     private const int AtHand = 3, UpTo = 5;
 
@@ -269,10 +289,13 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
         var away = before.Position.DistanceTo(target.Position);
         if (away <= AtHand)
             return null;
+        var nearing = new Nearing(target, away, began);
         for (var moved = false; ;)
         {
-            var now = Now();
-            if (!Player().IsIdle)
+            var (now, player) = (Now(), Player());
+            if (nearing.InVain(player, now))
+                return RunsInVain;
+            if (!player.IsIdle)
                 moved = true;
             else if (moved)
                 return null;
@@ -286,14 +309,17 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
 
     // Until what the use should bring is there (null), or it is clear that it will not be (why). (Four seconds were waited
     // whatever the character did: at Lut Gholein's waypoint, 09:31:31 of 2026-12-14, the character stood idle for all of them, the click lost.)
-    private async Task<string?> UsedAsync(Func<bool> until, DateTime began, CancellationToken cancellationToken)
+    private async Task<string?> UsedAsync(Func<bool> until, GameObject target, MainPlayer before, DateTime began, CancellationToken cancellationToken)
     {
+        var nearing = new Nearing(target, before.Position.DistanceTo(target.Position), began);
         DateTime? over = null;
         var acted = false;
         while (!until())
         {
-            var now = Now();
-            if (!Player().IsIdle)
+            var (now, player) = (Now(), Player());
+            if (nearing.InVain(player, now))
+                return RunsInVain;
+            if (!player.IsIdle)
                 (acted, over) = (true, null);
             else if (acted)
                 over ??= now;
