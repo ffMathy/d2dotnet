@@ -257,16 +257,21 @@ public sealed partial class GoldFarmRun : IFundsActivity
         return Below() is { } lower ? RoundsBelow(lower, cancellationToken) : Round(cancellationToken);
     }
 
-    // The difficulty below, when no spot of this one is easy for the character, the lowest was cut short round after round, and one down there is easy.
+    // The difficulty below, when no spot of this one is easy for the character (outside Hell: and the lowest was cut short round after round), and one down there is easy.
     // (Hell's lowest spot, the Jail at monster level 71, seven rounds in a row for a Sorceress of level 62, five of them out within half a minute with less gold
     // than before, and none of Hell is easy before level 83. Nightmare's Pit, Mausoleum
     // and Jail paid 4,400 to 5,000 a minute; run4194 23:26:57-23:36:22, 26 December 2026.)
     private Difficulty? Below()
     {
         var here = _roles.Act.Act.Difficulty;
-        if (here == Difficulty.Normal || KeepsGame?.Invoke() == true || _poorRounds.GetValueOrDefault((here, SpotsBestFirst()[0][0])) < _options.PoorRounds)
+        if (here == Difficulty.Normal || KeepsGame?.Invoke() == true)
             return null;
         var level = _player.Player().Level;
+        // (From Hell at once, without the rounds cut short first: 69 of the Jail by a Sorceress of level 62 to 76 paid 2,811 gold a minute, 21 of them nothing, with
+        // three deaths; runs 4190 to 4239, 27 December 2026. From Nightmare not: Normal pays some 700.)
+        if (here == Difficulty.Hell ? _options.Spots[here].Any(s => _options.IsEasy(here, MonsterLevel(s[0]), level) && _poorRounds.GetValueOrDefault((here, s[0])) < _options.PoorRounds)
+            : _poorRounds.GetValueOrDefault((here, SpotsBestFirst()[0][0])) < _options.PoorRounds)
+            return null;
         return _options.Spots[here - 1].Any(s => _options.IsEasy(here - 1, _data.Levels.Find(s[0])?.MonsterLevelIn(here - 1) ?? 0, level)) ? here - 1 : null;
     }
 

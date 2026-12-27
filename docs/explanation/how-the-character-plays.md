@@ -464,8 +464,9 @@ when the monsters are no danger to the character.
 - **A boss the game did not count**: with a quest's boss killed, or nowhere to be found in the level, and the quest log still where it was after the talk in town,
   a new game is begun, where the boss stands again: an emptied level is not searched twice.
 - **Gold where it is easy**: gold is farmed in the spot that pays the most among those whose monsters are well below the character's level, champions, uniques and
-  chests only. A kind that drove the character out of two such hunts within the hour is not gone after in the next ones, until one of its leaders falls. Where every spot of the difficulty is too hard and the lowest one threw the character out twice without paying, the rounds are played in the
-  difficulty below, one after another until the gold is there, and then it is back to the quests.
+  chests only. A kind that drove the character out of two such hunts within the hour is not gone after in the next ones, until one of its leaders falls. Where every spot of the difficulty is too hard, the rounds are played in the
+  difficulty below, one after another until the gold is there, and then it is back to the quests: from Hell at once, from Nightmare, as Normal pays little, only once the
+  lowest spot threw the character out twice without paying.
 - **Nothing that begins a new game while Diablo's seals stand open, or while a town portal stands by a boss not yet dead or leads back to a quest
   broken off for town**: the Countess runs and the trips to an easier difficulty's shops (for a plain base, which only shops with goods below item level 25 have) wait
   until Diablo is dead, and gold is farmed in levels not yet emptied in that game while there are any, harder ones too then, up to the character's own level.
