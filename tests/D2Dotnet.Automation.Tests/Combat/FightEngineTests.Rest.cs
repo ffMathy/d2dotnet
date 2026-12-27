@@ -861,7 +861,12 @@ public sealed partial class FightEngineTests
     [InlineData(MonsterType.Minion, 2u, 9, false, false)] // on foot
     [InlineData(MonsterType.Normal, 2u, 9, true, false)] // an ordinary one
     [InlineData(MonsterType.Minion, 2u, 9, true, false, 5000)] // one whose blows are little to them
-    public async Task One_of_a_boss_s_guards_running_up_is_hopped_from_before_it_is_there(MonsterType type, uint mode, int off, bool blinks, bool steps, int life = 200)
+    [InlineData(MonsterType.SuperUnique, 2u, 9, true, true)] // the boss itself
+    [InlineData(MonsterType.Unique, 2u, 9, true, true, 5000)] // whatever its kind's own blows are
+    [InlineData(MonsterType.SuperUnique, 1u, 9, true, false)] // standing there
+    [InlineData(MonsterType.SuperUnique, 2u, 25, true, false)] // far off still
+    [InlineData(MonsterType.SuperUnique, 2u, 9, false, false)] // on foot
+    public async Task A_boss_or_one_of_its_guards_running_up_is_hopped_from_before_it_is_there(MonsterType type, uint mode, int off, bool blinks, bool steps, int life = 200)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Movement.Blink = blinks;

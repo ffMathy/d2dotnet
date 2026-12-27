@@ -179,7 +179,9 @@ public sealed class Kite : IFightTactic
         // (And with one of them at arm's length no spell is begun and no walk goes on, the last step back however lately: a Zealot 2 off and one of the High Council's 6 off
         // while Static Field was cast, 86 % to 41 % in 2 s; run4223 05:46:55, 27 December 2026.)
         var hard = canHop && atArm.Any(m => m.Type == MonsterType.Minion && _monsters.StrikesHard(player, m));
-        var danger = hard || canHop && closing.Any(m => m.Type == MonsterType.Minion && _monsters.StrikesHard(player, m)) || bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
+        // (Nor a unique itself: Maffer Dragonhand, extra fast, some 18 a second, was counted from 7 off only, and crossed that and more over one Meteor: two blows
+        // under its curse, 94 % to 44 %, and the game was left; run4240 09:27:52-09:27:53, 27 December 2026.)
+        var danger = hard || canHop && closing.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique || m.Type == MonsterType.Minion && _monsters.StrikesHard(player, m)) || bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
                      || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player)));
         // Rested once the character has cast since the last step back: a step, a cast, a step (as a player kites). The time is only the cap,
         // for when no cast gets off. (A fixed 1.5 s between them let two Doom Knights walk up to them again, cursed four times,

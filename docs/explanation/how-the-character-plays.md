@@ -237,8 +237,8 @@ when the monsters are no danger to the character.
 - **Out of a boss's reach while the traps shoot**: with all their traps standing round a boss that runs slower than they do, a trapper keeps
   walking out of its reach, and comes back to a stand only to lay the next trap. A trap with a wall between it and the monster
   does not count: another is laid in its place.
-- **A step back before they are on them**: two or more monsters beside them, a boss or a champion, or, with a hop, one of a
-  boss's guards running up whose blow takes a tenth of their life, and the character steps back to a
+- **A step back before they are on them**: two or more monsters beside them, a boss or a champion, or, with a hop, a boss running up
+  or one of its guards whose blow takes a tenth of their life, and the character steps back to a
   spot with a clear shot. Monsters still running up count as beside them once they would be by the end of their next two
   casts, by how fast each kind runs (a run of casts ends for it, with the one under way), and the character steps back clear of where they will be by their next cast, not only of where
   they stand. The character does not wait for a whole pack to arrive. With Teleport, or another hop, and two or more
