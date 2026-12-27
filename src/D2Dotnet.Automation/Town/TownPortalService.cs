@@ -767,9 +767,14 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // 2 s, the portal then too late and the game left, their life at 32 %; run3778 12:22:42-12:22:43, 21 December 2026.)
         bool Escaped(Monster m) => !leaving || _roles.ReachOf(m) < _options.BossKeep;
         var bosses = _roles.Monsters.Enemies(player.Position, _options.BossRange).Where(m => (m.Type is MonsterType.Unique or MonsterType.SuperUnique || _options.AmbushBosses.Contains(m.Class)) && Escaped(m)).ToList();
-        var pack = _roles.Monsters.Enemies(player.Position, _options.PackRange).Where(Escaped).ToList();
+        // (On the way out with a hop to make, all that a hop gets them clear of: it costs one cast, and the portal takes a second and more to open. Six of Pitspawn
+        // Fouldog's guard throwing lightning from 6 to 18 off, one of them within the eight looked at: no hop clear, seven steps out of a bolt instead, and dead from
+        // 46 % before the portal; run4227 06:17:25-06:17:27, 27 December 2026.)
+        var hops = leaving && _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true));
+        var pack = _roles.Monsters.Enemies(player.Position, hops ? Combat.OutOfThePack.Clear : _options.PackRange).Where(Escaped).ToList();
         // (A pack is what it can do to them while the character looks round, where that is known, not its number.)
-        var beset = _roles.Threats is { } assess
+        var beset = hops ? pack.Count > 0 ? Math.Max(pack.Count, _options.PackSize) : 0
+            : _roles.Threats is { } assess
             ? pack.Count > 0 && assess.Assess(player, player.Position, pack, ThreatStay.Working).IsDanger ? Math.Max(pack.Count, _options.PackSize) : 0
             : pack.Count;
         if (!_options.NeedsClearing(bosses.Count, beset))
@@ -800,7 +805,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // (On the way out with a hop to make: the farthest landing from where each of them will be by then, as the fight's hop out picks it, not the
         // nearest spot far enough from where they stand. Six steps off among Zealots, "teleported clear", and dead from 56 % before the portal
         // stood; run4215 03:46:38, 27 December 2026.)
-        var hop = leaving && _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true))
+        var hop = hops
             ? Combat.OutOfThePack.LandingAhead(grid, player, threats, _roles.Monsters, p => _roles.Reaches(player.Position, p) && !HazardService.InFire(p, fire)) : null;
         var to = hop is { } landing ? [player.Position, landing]
                  : grid.FindPathTo(player.Position, p => Safe(p) && p.DistanceTo(player.Position) <= _options.MaxHop

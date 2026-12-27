@@ -419,6 +419,9 @@ public sealed partial class HazardService
     // How soon a heavy blow would land for a dodge to be a hop well clear, in seconds: the hop and a cast after it.
     private const double HeavyWithin = 1;
 
+    // From how many others within a shot's reach a dodge is a hop well clear too.
+    private const int Thrown = 3;
+
     /// <summary>
     /// Enemy lightning within 6 of them (Diablo's red lightning, a Storm Caster's bolts, a lightning enchanted
     /// monster's charged bolts): out of its way at once, to a spot 7 or more from every bolt and, with a boss
@@ -454,7 +457,8 @@ public sealed partial class HazardService
         // Nor to where one whose blow the character should not take is as soon as they are: with one of those coming, a hop has the landing of every hop out, clear of where
         // each will be. (Past Geleb Flamefinger, 18 off, 30 steps out of their sparks, and Geleb at arm's length: 75 % to 21 % under Amplify Damage; run4223 05:55:11,
         // 27 December 2026.)
-        var clear = Monsters is { } monsters && monsters.HeavyBlowWithin(player, HeavyWithin) && _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true))
+        // (Nor among several that are there to throw the next: seven steps on, six of Pitspawn Fouldog's guard still about, and dead; run4227 06:17:26.)
+        var clear = Monsters is { } monsters && (others.Count(o => o.DistanceTo(player.Position) <= D2Dotnet.Data.MonsterStrength.ShotReach) >= Thrown || monsters.HeavyBlowWithin(player, HeavyWithin)) && _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true))
             ? OutOfThePack.LandingAhead(grid, player, [.. monsters.Enemies(player.Position, OutOfThePack.Reach + 45)], monsters,
                 p => bolts.All(b => p.DistanceTo(b.Position) >= 7) && !InFire(p, fire) && (from is null || FromRay(from.Position, player.Position, p) >= 6), reach: RangedPositioning.CastRange)
             : null;

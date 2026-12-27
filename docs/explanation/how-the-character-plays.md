@@ -266,7 +266,8 @@ when the monsters are no danger to the character.
   teleports out of monsters (a pack, a curse, their mercenary's rescue at half their life, or three quarters in a big pack, those the character cannot hurt), the character lands clear of where
   each of them will be once the character has landed and cast, by how fast each one runs, not of where it stands now; only when no
   spot is clear of that does the character take the clearest of where they stand. Nor does the character dodge a bolt of lightning into a pack: the step or hop aside ends
-  more than 8 from the other monsters, or where fewer than three stand, else the character stays.
+  more than 8 from the other monsters, or where fewer than three stand, else the character stays. With three or more about to throw the next, or one near whose blow is heavy,
+  the hop out of it goes as far as any hop out of a pack.
 - **A guarded spot from as far as the character sees its guard**: on the way to a place a boss guards (the Hellforge, the Tree of
   Inifuss, the Cairn Stones) the character stops as soon as the boss is in sight, and the fight starts from there, not on the spot
   among their pack.
@@ -318,7 +319,7 @@ when the monsters are no danger to the character.
   which holds what runs at them (a wolf until the character has the Grizzly); each is cast again once it dies, when nothing is near, on floor beside the character.
 - **The golem first at a portal beside a boss**: a character with a summon that shields (the Necromancer's Clay Golem, the Druid's Grizzly) casts it beside the
   boss before anything else on coming out of a portal there, and before opening one, so the boss strikes at it meanwhile.
-- **A town portal away from them**: with a pack or a boss round them, the character hops clear of them before the character opens a town
+- **A town portal away from them**: with a pack or a boss round them, or anything at all within 13 for one who can hop, the character hops clear of them before the character opens a town
   portal, the one the character leaves standing as a way out before a boss fight too, so the character is not struck while it opens, and their way back through it does not come out among them again (they stand
   where the character left them while the character is in town). On the way out, a monster whose attacks reach past that distance anyway
   (Diablo's red lightning) is no reason to walk out of their reach: the character opens the portal where the character stands, but for a few steps aside when lightning strikes them there, before

@@ -295,6 +295,20 @@ public sealed partial class CombatTests
         Assert.False(await f.Hazards.DodgeLightningAsync(f.Player));
     }
 
+    // (Seven steps out of a bolt with six of Pitspawn Fouldog's guard 6 to 18 off, all throwing lightning, and dead a second later: run4227 06:17:26, 27 December 2026.)
+    [Theory]
+    [InlineData(1, false)] // one alone: a few steps out of the bolt
+    [InlineData(4, true)]
+    public async Task Lightning_from_several_is_left_by_a_whole_hop(int throwers, bool far)
+    {
+        var f = new Fixture();
+        f.World.Missiles.Add(Bolt(1, new Point(102, 100)));
+        f.World.Monsters.AddRange(Enumerable.Range(0, throwers).Select(i => Foe((uint)(i + 1), new Point(114, 97 + 2 * i))));
+        Assert.True(await f.Hazards.DodgeLightningAsync(f.Player));
+        var to = Assert.Single(f.Movement.Escapes);
+        Assert.Equal(far, f.World.Monsters.Min(m => m.Position.DistanceTo(to)) >= 20);
+    }
+
     [Fact]
     public void A_ray_is_the_line_ahead_of_its_caster_and_fire_reaches_three()
     {
