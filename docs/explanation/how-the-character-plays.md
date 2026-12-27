@@ -297,7 +297,7 @@ when the monsters are no danger to the character.
   clear ground; and back over ground the character has already been over before new ground. Once landed clear, only what is lost from
   there on sends the character home, not what the pack struck before the hop; so too after a hop out of a pack, or clear of them to open a town portal
   (of whatever stands at arm's length, also what shoots farther than the hop).
-- **A portal standing for the long fights**: at each act boss, at the High Council and in the Plains of Despair, where Izual is, the
+- **A portal standing for the long fights**: at each act boss, at the High Council, in the Plains of Despair, where Izual is, and at the Hellforge, where Hephasto is, the
   character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
   Low means that the hardest blow the boss dealt in the last seconds could not be taken once more on the way out.
 - **The button held for a spell**: a skill that is cast and need not cool down is held down on the right button, so each cast follows the last at
@@ -446,7 +446,7 @@ when the monsters are no danger to the character.
   One who fights at arm's length and resists the fire (a stream breathed at them too) and the lightning by half or more stays and strikes with monsters beside them: walking off gives those the blows for nothing.
   With four or more monsters round them, one who teleports hops clear of those in the same cast, to the clearest spot there is.
   Before such a hop a blast is cast at the landing when those that chase the character will be there as it falls, but not while
-  the character stands in fire or under a meteor: then the hop goes first.
+  the character stands in fire or under a meteor, nor with two of them about to be upon the character: then the hop goes first, and the blast follows it.
   Beside their own town portal on the way home, the character goes in rather than walk off out of a fire: it lets them in within a second.
 - **Up to a boss, but not into its pack**: with Teleport, one who fights from afar goes from out of range to a spot with a clear shot at the boss,
   as far from the others as there is one, not up to the boss itself; its guards are fought from there too. The same when only monsters that the character's attacks do not hurt

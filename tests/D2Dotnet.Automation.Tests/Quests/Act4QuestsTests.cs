@@ -1056,12 +1056,12 @@ public sealed partial class Act4QuestsTests
         var preparation = new GameAgentFakes.FakePreparation();
         var handler = new D2Dotnet.Automation.Goals.NeedTownInterruptHandler(preparation, preparation) { Portal = portal };
         D2Dotnet.Automation.Activities.IActivity activity = quest ? new Goals.GoalFakes.StepActivity("Terror's End", QuestId.Act4TerrorsEnd) : new Errand();
-        portal.Remember(AreaId.RiverOfFlame);
+        portal.Remember(AreaId.CityOfTheDamned); // (a level no boss is fought in by coming back)
         await handler.HandleAsync(new D2Dotnet.Automation.World.NeedTownException("Mana is at 4%"),
             new D2Dotnet.Automation.Goals.InterruptContext(activity, null!, null!));
         Assert.Equal(kept, worth.Now);
         // Home by another portal, the quest done, or back through this one: free to leave.
-        portal.Remember(AreaId.RiverOfFlame);
+        portal.Remember(AreaId.CityOfTheDamned);
         Assert.False(worth.Now);
     }
 

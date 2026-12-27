@@ -83,6 +83,7 @@ public sealed partial class FightEngineTests
         var landings = new BlinkLandings(f.Clock.Time);
         var blast = new CrowdBlast(f.Reader, f.Monsters, motion, f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock,
             new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits), logger: f.Lines) { Landings = landings };
+        var type = MonsterType.Normal;
         async Task<bool> Coming(params int[] off)
         {
             motion.ForgetGame();
@@ -90,7 +91,7 @@ public sealed partial class FightEngineTests
             {
                 f.World.Monsters.Clear();
                 for (var i = 0; i < off.Length; i++)
-                    f.World.Monsters.Add(Foe((uint)(i + 1), new Point(100 + off[i] - 2 * step, 100 + i)));
+                    f.World.Monsters.Add(Foe((uint)(i + 1), new Point(100 + off[i] - 2 * step, 100 + i), type: type));
                 motion.Read(f.World.Monsters);
                 if (step == 0)
                     f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
@@ -111,6 +112,12 @@ public sealed partial class FightEngineTests
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(5));
         landings.Landed(f.Roles.Character.Position);
         Assert.False(await Coming(4, 14));
+        Assert.Equal(1, input.RightClicks);
+        // Nor with a unique one so near that its blow lands before the cast and the next hop are over (Hephasto, run4244 10:16:00).
+        type = MonsterType.SuperUnique;
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(5));
+        landings.Landed(f.Roles.Character.Position);
+        Assert.False(await Coming(9, 14));
         Assert.Equal(1, input.RightClicks);
     }
 
@@ -169,6 +176,12 @@ public sealed partial class FightEngineTests
         f.World.Monsters.AddRange([.. there, boss]);
         Assert.False(await blast.BeforeHopAsync(f.Roles.Character, landing));
         f.World.Monsters.Remove(boss);
+        // Nor with two beside them by the time the hop would begin: their blows break it off (two Urdars, run4243 10:09:55).
+        f.World.Monsters.Clear();
+        f.World.Monsters.AddRange(there.Select((m, i) => m with { Position = new Point(104, 100 + i) }));
+        Assert.False(await blast.BeforeHopAsync(f.Roles.Character, landing));
+        f.World.Monsters.Clear();
+        f.World.Monsters.AddRange(there);
         Assert.True(await blast.BeforeHopAsync(f.Roles.Character, landing));
         Assert.Equal(1, input.RightClicks);
         Assert.Contains(f.Lines.Lines, l => l.StartsWith($"{area} at the spot the character hops to, before the hop", StringComparison.Ordinal));

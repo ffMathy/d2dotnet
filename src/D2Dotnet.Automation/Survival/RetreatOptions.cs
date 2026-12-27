@@ -11,14 +11,17 @@ public sealed class RetreatOptions
     /// <summary>
     /// The levels fought hit and run from their own standing portal (out through it when life runs low, back with the foes
     /// still hurt, since a level with no player in it stands still): the act bosses' lairs, Travincal, where the High
-    /// Council's fire killed them three times in a row at level 28, and the Plains of Despair, where Izual has more life than
-    /// any act boss and got it all back with each new game. A retreat from one never avoids it, and the town visit
+    /// Council's fire killed them three times in a row at level 28, the Plains of Despair, where Izual has more life than
+    /// any act boss and got it all back with each new game, and the River of Flame, where Hephasto stands among some forty. A retreat from one never avoids it, and the town visit
     /// after it is a quick one.
     /// </summary>
+    // (Six tries at Hephasto in Hell, each ended by a new game with all of them back: the last with them alone and at 53 %, the character at 45 % and no portal
+    // to go home by; run4244 10:13:41, 27 December 2026.)
     public ISet<AreaId> HitAndRunAreas { get; init; } = new HashSet<AreaId>
     {
         AreaId.CatacombsLevel4, AreaId.DurielsLair, AreaId.DuranceOfHateLevel3, AreaId.ChaosSanctuary,
         AreaId.ThroneOfDestruction, AreaId.WorldstoneChamber, AreaId.Travincal, AreaId.PlainsOfDespair,
+        AreaId.RiverOfFlame,
     };
 
     /// <summary>A second retreat from the same area within this long avoids the area (3 minutes).</summary>

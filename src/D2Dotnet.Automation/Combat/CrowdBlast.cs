@@ -343,6 +343,9 @@ public sealed class CrowdBlast : IAttackTactics
             // (Nor with one on its way whose blow lands before the cast and the hop are over: a Blizzard first with Geleb Flamefinger ten steps off, extra strong, the
             // character cursed, and one blow took 771 of their 979 life; run4221 05:19:32, 27 December 2026.)
             || _monsters.HeavyBlowWithin(player, player.CastingFrames / 25.0 + HopTakes)
+            // (Nor with two or more at arm's length by the time the hop begins: their blows break it off. A Meteor first with two Urdars running up, the hop out took 1.3 s, 88 %
+            // to 47 %; run4243 10:09:55-57, 27 December 2026. Of 1,249 steps back by a hop, those with a blast first took 731 ms, the others 359. The blast follows the landing.)
+            || about.Count(m => m.Position.DistanceTo(player.Position) - _monsters.Comes(m, player.CastingFrames / 25.0) <= _options.AtArmsLength) >= 2
             || Blast(player, about) is not { } skill || Line?.Open(skill, player.Position, landing) == false
             // (The hop's mana kept: a blast's worth more left after it, a Meteor's 30-odd against a Teleport's 24.)
             || (player.GetStat(StatId.Mana) ?? 0) < 2 * _mana.ManaCostOf(player, skill))
@@ -382,7 +385,9 @@ public sealed class CrowdBlast : IAttackTactics
     {
         if (Landings?.Fresh(_options.AfterHop) is null)
             return null;
-        if (_monsters.Enemies(player.Position, _options.AtArmsLength).Any())
+        // (Nor with one on its way whose blow lands before the cast and the next hop are over, as before a hop: a Meteor first with Hephasto, extra fast and strong, running up
+        // from 20 off, 94 % to 34 % in one blow; run4244 10:15:59-10:16:00, 27 December 2026.)
+        if (_monsters.Enemies(player.Position, _options.AtArmsLength).Any() || _monsters.HeavyBlowWithin(player, player.CastingFrames / 25.0 + HopTakes))
         {
             Landings.FollowedUp();
             return null;
@@ -433,7 +438,10 @@ public sealed class CrowdBlast : IAttackTactics
         // (What the character was at while it was clicked, for one that does not go: 30 of 130 did not in run 2705, with the line open in 2706.)
         var seen = new List<string>();
         var untaken = 0;
-        while (!went && untaken < SkillCooldowns.UntakenClicks && _clock.Time.GetUtcNow() < deadline)
+        // (A cast of its own, begun from standing and over with nothing gone: the game refused it, and the next is refused as well. Three whole Meteors refused in 1.5 s with
+        // Hephasto running up, 95 % to 45 %; run4244 10:13:39-41, 27 December 2026. In the logs of these days 27 such were clicked on for nothing, 8 went at a later one.)
+        var (stood, begun, refused) = (false, false, false);
+        while (!went && !refused && untaken < SkillCooldowns.UntakenClicks && _clock.Time.GetUtcNow() < deadline)
         {
             _aim.Aim(_player.Player().Position, at, 0);
             _input.RightClickStandingStill();
@@ -446,9 +454,14 @@ public sealed class CrowdBlast : IAttackTactics
                 deadline = now + CastSeen;
             went = sign.Went(character);
             untaken = character.IsIdle ? untaken + 1 : 0;
+            refused = !went && begun && character.IsIdle;
+            begun |= stood && character.Mode == CastSign.Casting;
+            stood |= character.IsIdle;
             seen.Add($"{character.Mode}/{character.RightSkill}/{character.GetStat(StatId.Mana)}{(character.States.Contains(StateId.Cooldown) ? "/cooling" : "")}");
         }
 
+        if (refused)
+            _cooldowns.RefusedFrom(skill, _player.Player().Position, at);
         if (went)
         {
             _cooldowns.Cast(skill, at);

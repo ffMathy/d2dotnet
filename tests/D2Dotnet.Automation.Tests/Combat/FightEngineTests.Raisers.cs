@@ -456,6 +456,28 @@ public sealed partial class FightEngineTests
         Assert.Equal(SkillId.FireBall, attack.Choose(f.Roles.Character, foe));
     }
 
+    // (Three whole Meteors the game refused, 1.5 s with Hephasto running up: run4244 10:13:39, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_blast_the_game_refuses_is_given_up_with_the_first_cast_that_came_to_nothing(bool goes)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = Fiery(f, mana: 1000) with { Mode = 1 };
+        var cooldowns = new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits);
+        var (blast, input, _) = BlastOf(f, cooldowns);
+        var clicks = 0;
+        // (Standing, five looks of a cast, standing again, and so on; the mana falls in the middle of one that goes.)
+        input.OnCast = () => f.Roles.Character = Fiery(f, goes && clicks >= 3 ? 950 : 1000) with { Mode = clicks++ % 6 == 0 ? 1u : 10u };
+        var at = new Point(112, 100);
+
+        Assert.Equal(goes, await blast.CastAsync(f.Roles.Character, SkillId.Meteor, at, "at one"));
+
+        Assert.Equal(goes ? 4 : 7, clicks);
+        Assert.Equal(goes, cooldowns.Cooling(SkillId.Meteor));
+        Assert.Equal(!goes, cooldowns.WasRefusedFrom(SkillId.Meteor, f.Roles.Character.Position, at));
+    }
+
     private static (CrowdBlast Blast, Clicks Input, MonsterMotionTracker Motion) BlastOf(Fixture f, SkillCooldowns? cooldowns = null)
     {
         var (input, motion) = (new Clicks(), new MonsterMotionTracker(f.Clock.Time));

@@ -210,10 +210,10 @@ public sealed class RetreatTests
     public void The_default_hit_and_run_levels_are_the_bots()
     {
         // Bot.HitAndRun as it was (Bot.Tables.cs, deleted at stage 69's step 5, the bot's tables now these defaults):
-        // BossLairs and Travincal; and Izual's level (22 December 2026: 103 s of fight lost with the game left).
+        // BossLairs and Travincal; and Izual's level (22 December 2026: 103 s of fight lost with the game left), and Hephasto's (27 December 2026: six tries).
         AreaId[] bossLairs = [AreaId.CatacombsLevel4, AreaId.DurielsLair, AreaId.DuranceOfHateLevel3, AreaId.ChaosSanctuary,
             AreaId.ThroneOfDestruction, AreaId.WorldstoneChamber];
-        Assert.True(new RetreatOptions().HitAndRunAreas.SetEquals([.. bossLairs, AreaId.Travincal, AreaId.PlainsOfDespair]));
+        Assert.True(new RetreatOptions().HitAndRunAreas.SetEquals([.. bossLairs, AreaId.Travincal, AreaId.PlainsOfDespair, AreaId.RiverOfFlame]));
         Assert.Equal(TimeSpan.FromMinutes(3), new RetreatOptions().RepeatWithin);
         Assert.Equal(TimeSpan.FromMinutes(10), new RetreatOptions().AvoidFor);
     }
