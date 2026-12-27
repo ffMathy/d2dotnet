@@ -722,9 +722,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         && TableAt(player, target) is { } table && table.Any(s => player.Skills.TryGetValue(s, out var points) && points.Learned > 0
             && _reader.Database.SkillTraits.Find(s) is { AlongTheGround: true } && SkillHurts(player, s, target));
 
-    // How far in front of the character a storm falls for one that runs up to them, and how far off it is by then out of a storm cast at it.
+    // How far in front of the character a storm falls for one that runs up to them, and how much farther off it is by then out of a storm cast at it.
     private const int StormInFront = 4;
-    private const int OutOfTheStorm = 8;
+    private const int OutOfTheStorm = 4;
+
+    // How far from its middle a storm still kills.
+    private const int StormReach = 5;
 
     /// <summary>
     /// Where a storm that rains on for a while goes for one on its way to the character: in front of them, where it will stand; null for one
@@ -735,11 +738,14 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     internal Point? StormBefore(MainPlayer player, Monster target, TimeSpan rains)
     {
         var off = target.Position.DistanceTo(player.Position);
-        if (off <= OutOfTheStorm || !MonsterQueries.OnTheMove(target) || off - _monsters.Comes(target, rains.TotalSeconds / 2) > StormInFront
-            || _reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(target.Position) < off - StormInFront))
+        // (One that blows up as it dies has to die out of its burst's reach, wherever in the storm: two Undead Soul Killers died 2 and 4 off in a storm 4 in
+        // front of the character, 411 and 277 of 882 life in half a second, and the character with them; run4207 02:25:29, 27 December 2026.)
+        var inFront = _monsters.ExplodesOnDeath(target) ? (int)Math.Ceiling(MonsterStrength.BlastReach) + 1 + StormReach : StormInFront;
+        if (off <= inFront + OutOfTheStorm || !MonsterQueries.OnTheMove(target) || off - _monsters.Comes(target, rains.TotalSeconds / 2) > inFront
+            || _reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(target.Position) < off - inFront))
             return null;
-        var spot = new Point(player.Position.X + (int)Math.Round((target.Position.X - player.Position.X) * StormInFront / off),
-            player.Position.Y + (int)Math.Round((target.Position.Y - player.Position.Y) * StormInFront / off));
+        var spot = new Point(player.Position.X + (int)Math.Round((target.Position.X - player.Position.X) * inFront / off),
+            player.Position.Y + (int)Math.Round((target.Position.Y - player.Position.Y) * inFront / off));
         return Grid?.GridHere() is { } grid && !(grid.IsWalkable(spot) && grid.IsLineClear(player.Position, spot)) ? player.Position : spot;
     }
 

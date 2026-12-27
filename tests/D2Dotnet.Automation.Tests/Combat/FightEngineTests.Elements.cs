@@ -819,6 +819,8 @@ public sealed partial class FightEngineTests
     [InlineData(MonsterId.Duriel, 16, 1, null)] // standing there: at them
     [InlineData(MonsterId.Duriel, 7, 2, null)] // under it either way
     [InlineData(MonsterId.Zombie, 16, 2, null)] // not here before most of it has rained
+    [InlineData(MonsterId.UndeadSoulKiller, 20, 2, 111)] // blows up as it dies: where its burst does not reach the character
+    [InlineData(MonsterId.UndeadSoulKiller, 14, 2, null)]
     public void A_storm_for_one_that_runs_up_to_them_falls_in_front_of_them(MonsterId kind, int off, uint mode, int? at)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
