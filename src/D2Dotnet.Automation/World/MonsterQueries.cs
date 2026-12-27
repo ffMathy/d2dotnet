@@ -103,12 +103,21 @@ public sealed class MonsterQueries
         }
     }
 
+    /// <summary>Told of a kind that has landed a hard blow on the character: it strikes hard from now on, whatever the tables say of it.</summary>
+    /// <param name="kind">The kind.</param>
+    public void HitHard(MonsterId kind) => _hitHard.TryAdd(kind, true);
+
+    // The kinds seen to strike hard, as long as the program runs: a kind strikes the same in every game.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<MonsterId, bool> _hitHard = new();
+
     /// <summary>
     /// Whether one blow of <paramref name="monster"/> takes a tenth of the life of <paramref name="player"/> or more, before their armour and resistances, by the
-    /// game's tables for its kind, the level and the difficulty; false for a kind the tables lack.
+    /// game's tables for its kind, the level and the difficulty, or by a blow it has landed (<see cref="HitHard"/>); false for a kind the tables lack.
     /// </summary>
     internal bool StrikesHard(MainPlayer player, Monster monster)
     {
+        if (_hitHard.ContainsKey(monster.Class))
+            return true;
         if (_noTables || (player.GetStat(StatId.MaxLife) ?? 0) is not (> 0 and var life))
             return false;
         try

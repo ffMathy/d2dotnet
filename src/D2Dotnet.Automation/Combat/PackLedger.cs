@@ -79,6 +79,13 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
     /// <summary>Told after each fight, for each kind in it: its seconds near them and striking, and whether the character died or fled (null: nobody is told).</summary>
     public Action<MonsterId, double, double, bool>? Struck { get; init; }
 
+    /// <summary>Told of a kind that alone struck as a tenth of their whole life or more fell at once (null: nobody is told).</summary>
+    // (By monstats.txt an Ancient's blow is 4 to 7: what they hit with is in the weapon they carry. Measured, 247 of 1,037; run4257 14:00:28, 27 December 2026.)
+    public Action<MonsterId>? HitHard { get; init; }
+
+    // The share of their life in one fall that is a hard blow (as MonsterQueries.StrikesHard has it of the tables).
+    private const double Hard = 0.1;
+
     /// <summary>
     /// What the character is doing, told with the longest gap between two beats of a pack (null: not told): which step held their life
     /// unlooked at (the gaps of 0.4 to 1.1 s in the Chaos Sanctuary and the River of Flame, December 2026).
@@ -141,7 +148,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
                 if (_pack is { } last && near.Count > 0 && !last.Has(near))
                 {
                     last.Fallen(character, all, SuperUniqueFell);
-                    last.Seen(now, character, [], fell, null);
+                    last.Seen(now, character, [], fell, null, HitHard);
                     End("others came");
                     fell = 0;
                 }
@@ -149,7 +156,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
                 if (_pack is null && near.Count > 0)
                     _pack = new Pack(now, character);
                 _pack?.Fallen(character, all, SuperUniqueFell);
-                _pack?.Seen(now, character, near, fell, dead ? null : threats);
+                _pack?.Seen(now, character, near, fell, dead ? null : threats, HitHard);
             }
 
             if (dead)
@@ -274,7 +281,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             return fell;
         }
 
-        public void Seen(DateTimeOffset now, MainPlayer character, List<Monster> near, double fell, Lazy<IThreatAssessment>? threats)
+        public void Seen(DateTimeOffset now, MainPlayer character, List<Monster> near, double fell, Lazy<IThreatAssessment>? threats, Action<MonsterId>? hitHard)
         {
             // (What was there at the last look held until this one.)
             var since = (now - _sampled).TotalSeconds;
@@ -300,6 +307,8 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
                     _by[one.Class] = _by.GetValueOrDefault(one.Class) + fell / struck.Count;
                 if (struck.Count == 0)
                     Unseen += fell;
+                else if (fell >= _most * Hard && struck.TrueForAll(m => m.Class == struck[0].Class))
+                    hitHard?.Invoke(struck[0].Class);
             }
 
             _near = near.DistinctBy(m => m.Id).ToDictionary(m => m.Id, m => (m.Position, m.SuperUniqueId));

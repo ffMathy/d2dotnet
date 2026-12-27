@@ -595,11 +595,15 @@ public sealed partial class FightEngineTests
 
     // (Toorc Icefist alone, no curse: 95 % to 34 % within two seconds; run4233 08:06:17, 27 December 2026.)
     [GoldenTheory]
-    [InlineData(MonsterId.CouncilMember, 5, false)]
-    [InlineData(MonsterId.Diablo, 5, true)] // an act's boss: a sixth of its life is worth the blow
-    public async Task No_share_is_taken_within_the_blows_of_a_unique_that_strikes_hard(MonsterId kind, int off, bool cast)
+    [InlineData(MonsterId.CouncilMember, 5, false, false)]
+    [InlineData(MonsterId.Diablo, 5, false, true)] // an act's boss: a sixth of its life is worth the blow
+    [InlineData(MonsterId.AncientBarbarian3, 5, false, true)] // no hard blow by the tables
+    [InlineData(MonsterId.AncientBarbarian3, 5, true, false)] // and one it has landed
+    public async Task No_share_is_taken_within_the_blows_of_a_unique_that_strikes_hard(MonsterId kind, int off, bool landed, bool cast)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
+        if (landed)
+            f.Monsters.HitHard(kind);
         f.Roles.Character = f.Roles.Character with { Area = AreaId.Travincal };
         var boss = Resisting(1, new Point(100 + off, 100), fire: 33, lifePercent: 100, type: MonsterType.SuperUnique) with { Class = kind };
         f.World.Monsters.Add(boss);

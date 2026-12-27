@@ -699,6 +699,9 @@ D2Dotnet.Automation.Combat.LeadOff.Walked.get -> D2Dotnet.Automation.World.Walke
 D2Dotnet.Automation.Combat.LeadOff.Walked.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.Engagement.get -> D2Dotnet.Automation.Combat.Engagement?
 D2Dotnet.Automation.Quests.ActQuestRoles.Engagement.init -> void
+D2Dotnet.Automation.Combat.PackLedger.HitHard.get -> System.Action<D2Dotnet.MonsterId>?
+D2Dotnet.Automation.Combat.PackLedger.HitHard.init -> void
+D2Dotnet.Automation.World.MonsterQueries.HitHard(D2Dotnet.MonsterId kind) -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.SecondsToKill.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, double>?
 D2Dotnet.Automation.Quests.ActQuestRoles.SecondsToKill.init -> void
 D2Dotnet.Automation.Combat.ThreatAssessment.SecondsToKill(D2Dotnet.Game.MainPlayer! character, D2Dotnet.Game.Monster! monster) -> double

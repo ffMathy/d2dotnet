@@ -15,7 +15,8 @@ them hurt. All three must fall in one go.
 3. **Easier ones, when they woke too hard.** Each time they wake they have other modifiers, and a town portal opened on the summit turns them back to stone, whole.
    So when one of them has rolled modifiers that make it immune to everything the character has, or the kill at least half as long again (a Lightning Enchanted one
    loses nothing to Static Field), or in Hell, where each has two of them, one is Extra Strong or Cursed, the character opens a portal, stays, and touches the altar again. With one portal left the character goes to town through it for more.
-4. **One at a time, the nearest first.** Each is a fight of the [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter)'s; then the nearest of the rest.
+4. **One at a time, the one killed soonest first.** What the character's skills do to each at its resistances decides it, so that fewer strike at the character early, and
+   the mercenary has the hardest one meanwhile. Each is a fight of the [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter)'s; then the soonest of the rest.
 5. **Until the quest log says so.** The fight ends when the goal is met, not when none is in sight. For a moment after the
    altar none can be fought, so the character keeps looking for 20 seconds before the character gives up the try.
 

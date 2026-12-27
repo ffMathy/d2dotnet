@@ -19,7 +19,7 @@ namespace D2Dotnet.Automation.Quests.Act5;
 
 /// <summary>
 /// The Ancients on Arreat Summit: the Altar of the Heavens touched, and the three it wakes (Talic, Madawc, Korlic) fought,
-/// the nearest first, until all are dead.
+/// the one killed soonest first, until all are dead.
 /// </summary>
 public sealed class AncientsTactic : IBossTactic
 {
@@ -66,7 +66,7 @@ public sealed class AncientsTactic : IBossTactic
 
     /// <summary>
     /// On Arreat Summit: the altar touched (when the Ancients the context tells are not awake), then each fought, the
-    /// nearest next, until the Rite of Passage's goal is met (or 20 s pass with none to fight); true when it is.
+    /// one killed soonest next, until the Rite of Passage's goal is met (or 20 s pass with none to fight); true when it is.
     /// </summary>
     public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
@@ -120,22 +120,32 @@ public sealed class AncientsTactic : IBossTactic
         }
 
         bot.Proof("the Ancients");
+        if (bot.Acts.SecondsToKill is { } takes && bot.Player() is var fighter
+            && bot.ReadMonsters().Where(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0).Select(m => (m.Class, Seconds: takes(fighter, m))).Where(m => m.Seconds > 0).ToList() is { Count: > 0 } each)
+            QuestSteps.Log(_services.Logger, $"The Ancients are fought as they woke, by what the character's skills do to each: {string.Join(", ", each.OrderBy(m => m.Seconds).Select(m => $"{bot.NameOf(m.Class)} in {Math.Min(999, m.Seconds):0} s"))}.");
+        // The one killed soonest first, by what their skills do to it: with each that falls fewer strike at them, and the mercenary has the hardest one meanwhile.
+        // (The nearest first was Korlic, 30 s of the fight for 3 % of the life of the one their skills do least to, Talic beside them; run4257 13:54:54-13:55:41,
+        // 27 December 2026.)
         // Rounds until none is left: right after the altar they are not fightable for a moment (each first try ended
         // in 2 s, the next one fought), so up to 20 s with none to fight before giving up.
         var idleSince = clock.Time.GetUtcNow();
-        for (var round = 0; round < 30 && !Done() && clock.Time.GetUtcNow() - idleSince < TimeSpan.FromSeconds(20); round++)
+        // (A round fought is none of the thirty: they change from one to another many times.)
+        for (var idle = 0; idle < 30 && !Done() && clock.Time.GetUtcNow() - idleSince < TimeSpan.FromSeconds(20);)
         {
-            var here = bot.Player().Position;
+            var player = bot.Player();
+            var here = player.Position;
             var started = clock.Time.GetUtcNow();
             if (bot.ReadMonsters().Where(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0)
-                    .MinBy(m => here.DistanceTo(m.Position)) is { } ancient)
+                    .OrderBy(m => bot.Acts.SecondsToKill?.Invoke(player, m) ?? 0).ThenBy(m => here.DistanceTo(m.Position)).FirstOrDefault() is { } ancient)
             {
                 await bot.Bus.InvokeAsync<bool>(new Combat.FightBoss(m => m.Id == ancient.Id, bot.NameOf(ancient.Class)), cancellationToken).ConfigureAwait(false);
             }
-            if (clock.Time.GetUtcNow() - started > TimeSpan.FromSeconds(3))
+            // (One fought for a second: on to the next at once, no pause in the midst of them.)
+            if (clock.Time.GetUtcNow() - started > TimeSpan.FromSeconds(1))
                 idleSince = clock.Time.GetUtcNow();
             else
             {
+                idle++;
                 await _services.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 // (Kept: the pace between tries while they cannot be fought yet; nothing the reader has says when they can.)
                 await clock.DelayAsync(TimeSpan.FromMilliseconds(500), "RiteOfPassageQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -197,8 +207,8 @@ public sealed class AncientsTactic : IBossTactic
         var player = _services.Player();
         var awake = _services.ReadMonsters().Where(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0).ToList();
         var queries = _services.Acts.Monsters;
-        double Slower(Monster m) => _services.Acts.SecondsToKill is { } seconds && seconds(player, queries.AsInEveryGame(m)) is > 0 and < double.PositiveInfinity and var plain
-            ? seconds(player, m) / plain : 1;
+        double Slower(Monster m) => _services.Acts.SecondsToKill is { } seconds && seconds(player, m) is > 0 and var rolled
+            && seconds(player, queries.AsInEveryGame(m)) is > 0 and < double.PositiveInfinity and var plain ? rolled / plain : 1;
         return Refused(awake, m => queries.IsImmune(player, m) && !queries.IsImmuneEveryGame(player, m), Slower, _services.Difficulty, rolls) is var (ancient, why)
             ? $"{_services.NameOf(ancient.Class)} {why}"
             : null;

@@ -486,6 +486,20 @@ public sealed class Act5QuestsTests
         Assert.Equal(refused, AncientsTactic.Refused(awake, _ => immune, _ => 1, difficulty, rolls) is not null);
     }
 
+    // (Korlic, nearest and hardest, for 30 s and 3 % of the life with Talic beside them; run4257 13:54:54, 27 December 2026.)
+    [Fact]
+    public async Task The_Ancient_killed_soonest_is_fought_first()
+    {
+        var (bot, services, _) = World(AreaId.ArreatSummit);
+        AncientsWorld(bot);
+        bot.Put("Monsters", Ancients());
+        bot.KillTakes = m => m.Class switch { MonsterId.AncientBarbarian => 80, MonsterId.AncientBarbarian2 => 200, _ => 30 };
+
+        Assert.True(await new AncientsTactic(services).FightAsync(RiteOfPassage.TheAncients(bot.Player())));
+
+        Assert.Equal(["FightBoss AncientBarbarian3", "FightBoss AncientBarbarian", "FightBoss AncientBarbarian2"], bot.Calls.Where(c => c.StartsWith("FightBoss", StringComparison.Ordinal)));
+    }
+
     [Theory]
     [InlineData(1.4, 1, false)]
     [InlineData(1.5, 1, true)]

@@ -132,6 +132,22 @@ public class PackLedgerTests
         static List<Monster> Both(uint mage) => [Monsters(1, striking: 0)[0], Monsters(1, striking: 0)[0] with { Id = new UnitId(9), Class = MonsterId.BoneMage4, Mode = mage }];
     }
 
+    // (The Ancients' blows are 4 to 7 by the tables, and took 247 of 1,037; run4257 14:00:28, 27 December 2026.)
+    [Theory]
+    [InlineData(4, 1, 100, true)]
+    [InlineData(4, 1, 90, false)] // no hard blow
+    [InlineData(4, 4, 300, false)] // whose of the two it was is not told
+    [InlineData(1, 1, 300, false)] // nobody seen striking
+    public void A_kind_that_alone_struck_as_much_life_fell_at_once_hits_hard(uint mage, uint zombie, int fell, bool hard)
+    {
+        var told = new List<MonsterId>();
+        _ledger = new PackLedger(new Lazy<IThreatAssessment>(new Says()), _lines) { HitHard = told.Add };
+        List<Monster> near = [Monsters(1, striking: 0)[0] with { Mode = zombie }, Monsters(1, striking: 0)[0] with { Id = new UnitId(9), Class = MonsterId.BoneMage4, Mode = mage }];
+        Beat(1000, near);
+        Beat(1000 - fell, near);
+        Assert.Equal(hard ? [MonsterId.BoneMage4] : [], told);
+    }
+
     [Fact]
     public void A_fight_broken_off_holds_the_assessment_to_it_only_when_it_took_more_than_was_said()
     {
