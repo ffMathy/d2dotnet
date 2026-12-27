@@ -310,7 +310,10 @@ public static class GearValue
         ArgumentNullException.ThrowIfNull(needs);
         if (item.Info is not { } info)
             return 0;
-        var damage = oneHand ? (info.MinDamage + info.MaxDamage) / 2.0 : (info.TwoHandedMinDamage + info.TwoHandedMaxDamage) / 2.0;
+        // (The damage it does, not its kind's: the game folds what enhances it into the item's own damage. By the kind's alone a Bill at 51 to 161 counted as any Bill at 14 to 53.)
+        double Of(StatId id, int plain) => plain > 0 ? Math.Max(item.GetStat(id) ?? 0, plain) : plain;
+        var damage = oneHand ? (Of(StatId.MinDamage, info.MinDamage) + Of(StatId.MaxDamage, info.MaxDamage)) / 2
+            : (Of(StatId.TwoHandedMinDamage, info.TwoHandedMinDamage) + Of(StatId.TwoHandedMaxDamage, info.TwoHandedMaxDamage)) / 2;
         damage *= 1 + (item.GetStat(StatId.EnhancedDamage) ?? 0) / 100.0;
         // (Two points a point of damage made 50 points of resistances worth more than a Barbarian's Flail, and they swung a
         // dagger, The Diggler, at 4 to 13 damage; monsters of the Arcane Sanctuary and the Tombs lost nothing in 12 swings,

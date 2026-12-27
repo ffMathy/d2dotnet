@@ -84,7 +84,33 @@ public sealed class RunewordCatalog(GameDatabase data)
         // Enhanced defense on the base's defense (ac%: Stealth has none, Ancients' Pledge 50).
         if (stats.FirstOrDefault(s => s.Id == StatId.EnhancedDefense) is { Value: > 0 } more && stats.FirstOrDefault(s => s.Id == StatId.Defense) is { } defense)
             stats[stats.IndexOf(defense)] = defense with { Value = defense.Value * (100 + more.Value) / 100 };
+        if (slot == GemSlot.Weapon)
+            FoldDamage(stats, added, @base);
         return @base with { IsRuneword = true, IsIdentified = true, Stats = new StatList(stats) };
+    }
+
+    // Enhanced damage raises the weapon's own damage and is no stat of its own in the game's memory: made up the same way, what is foreseen and what is made are weighed alike.
+    // (Counted as a stat beside the damage, an Insight in a Bill was foreseen 139 points better than the one the mercenary held, and once made and read from the game it was not: sold for
+    // 7,016 gold with its runes; run4279 21:16:52, 27 December 2026.)
+    private static void FoldDamage(List<Stat> stats, IReadOnlyList<Stat> added, Item @base)
+    {
+        if (@base.Info is not { } info)
+            return;
+        var percent = added.Where(s => s.Id == StatId.EnhancedDamage).Sum(s => s.Value);
+        Raise(StatId.MinDamage, info.MinDamage, StatId.MinDamage);
+        Raise(StatId.MaxDamage, info.MaxDamage, StatId.MaxDamage);
+        Raise(StatId.TwoHandedMinDamage, info.TwoHandedMinDamage, StatId.MinDamage);
+        Raise(StatId.TwoHandedMaxDamage, info.TwoHandedMaxDamage, StatId.MaxDamage);
+        stats.RemoveAll(s => s.Id is StatId.EnhancedDamage or StatId.EnhancedDamageMax);
+
+        void Raise(StatId damage, int plain, StatId flat)
+        {
+            if (plain <= 0)
+                return;
+            var own = @base.Stats.GetValue(damage) ?? plain;
+            stats.RemoveAll(s => s.Id == damage);
+            stats.Add(new Stat(damage, own * (100 + percent) / 100 + added.Where(s => s.Id == flat).Sum(s => s.Value)));
+        }
     }
 
     private readonly ConcurrentDictionary<(RunewordInfo, GemSlot), IReadOnlyList<Stat>> _added = new(OfRunewords.Same);

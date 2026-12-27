@@ -170,6 +170,13 @@ public sealed partial class GameDatabase
                     continue;
                 }
 
+                if (function is 5 or 6)
+                {
+                    // A Sol's minimum damage, an Amn's or a jewel's maximum: named by no stat of the table either.
+                    stats.Add(new Game.Stat(function == 5 ? StatId.MinDamage : StatId.MaxDamage, value));
+                    continue;
+                }
+
                 if (statName.Length == 0 || !StatIds.TryGetValue(statName, out var stat))
                     continue;
                 switch (function)

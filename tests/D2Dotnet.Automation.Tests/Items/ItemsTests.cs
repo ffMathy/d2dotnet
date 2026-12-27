@@ -344,6 +344,22 @@ public sealed class ItemsTests
         Assert.True(Gear().MercenaryScore(With(SkillId.Meditation, 12)) > Gear().MercenaryScore(With(little, level)) + 100);
     }
 
+    // (An Insight foreseen 139 better than the mercenary's was sold once made: run4279 21:16:52, 27 December 2026.)
+    [GoldenFact]
+    public void A_runeword_is_foreseen_as_it_is_read_once_made_its_damage_in_the_weapon_s_own()
+    {
+        var @base = Of("9vo") with { Stats = new StatList([new Stat(StatId.NumSockets, 4), new Stat(StatId.TwoHandedMinDamage, 14), new Stat(StatId.TwoHandedMaxDamage, 53)]) };
+        var made = Data.RunewordCatalog.Simulate(Data.Runewords.First(r => r.Name == "Insight"), @base, GemSlot.Weapon);
+        Assert.Null(made.GetStat(StatId.EnhancedDamage));
+        // (What a real one read: 51 to 161, Insight's 200 to 260 %, a Sol's 9 to the least.)
+        Assert.InRange(made.GetStat(StatId.TwoHandedMinDamage)!.Value, 14 * 3 + 9, 14 * 36 / 10 + 9);
+        Assert.InRange(made.GetStat(StatId.TwoHandedMaxDamage)!.Value, 53 * 3, 53 * 36 / 10);
+        // The score sees it: a better roll is a better weapon, and any beats the bare Bill by its damage.
+        Item At(int most) => @base with { Stats = new StatList([new Stat(StatId.TwoHandedMinDamage, 51), new Stat(StatId.TwoHandedMaxDamage, most)]) };
+        Assert.True(Gear().MercenaryScore(At(190)) > Gear().MercenaryScore(At(161)));
+        Assert.True(Gear().MercenaryScore(At(161)) > Gear().MercenaryScore(@base) + 50);
+    }
+
     // ---- RunewordPlanner ----
 
     [GoldenFact]

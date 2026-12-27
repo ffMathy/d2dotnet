@@ -125,7 +125,10 @@ public sealed class ImbueBasesTests
         bot.CarryItem(worn with { Quality = ItemQuality.Set });
         var rewards = new RewardsActivity(bot.Services(), gear, ActId.Act5);
         Assert.True(rewards.IsDone(new ActivityContext(new ActivityReporter())));
-        bot.CarryItem(worn with { Id = new UnitId(3), Quality = ItemQuality.Set, Location = ItemLocation.Inventory });
+        // (One in the bag may be about to be sold: a Bardiche was given the one name of Hell; run4270 18:35:00, 27 December 2026.)
+        bot.CarryItem(Plain("cap", 3) with { Quality = ItemQuality.Set, Location = ItemLocation.Inventory, IsIdentified = true });
+        Assert.True(rewards.IsDone(new ActivityContext(new ActivityReporter())));
+        bot.CarryItem(Plain("cap", 4) with { Quality = ItemQuality.Set, Location = ItemLocation.Equipped, IsIdentified = true });
         Assert.False(rewards.IsDone(new ActivityContext(new ActivityReporter())));
     }
 
