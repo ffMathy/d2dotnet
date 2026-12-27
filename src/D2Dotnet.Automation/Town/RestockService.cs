@@ -79,11 +79,11 @@ public sealed partial class RestockService
         // and keys for locked chests.)
         if (_roles.Field.NoPotions)
         {
-            if ((_roles.Carried.TownPortals() < 4 || _roles.Carried.KeysCarried() < _plan.MinKeys || IdentifyScrolls() < 5) && await _shops.OpenPotionShopAsync(ui, ShopService.PotionVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false))
+            if ((_roles.Carried.TownPortals() < TownPortalsFew || _roles.Carried.KeysCarried() < _plan.MinKeys || IdentifyScrolls() < 5) && await _shops.OpenPotionShopAsync(ui, ShopService.PotionVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 try
                 {
-                    if (_roles.Carried.TownPortals() < 4)
+                    if (_roles.Carried.TownPortals() < TownPortalsFew)
                         await _shops.BuyAsync(ui, ItemId.ScrollOfTownPortal, TownPortalsLow - _roles.Carried.TownPortals(), cancellationToken: cancellationToken).ConfigureAwait(false);
                     // Identify scrolls too: without them the tome ran empty, nothing found was identified, and nothing
                     // was sold (129 "Could not identify Amulet" in a night of farming).
@@ -142,19 +142,22 @@ public sealed partial class RestockService
         var cubeShort = _plan.WantsCubeRejuvenation() && CubePotionsWanted() is var each
                         && (ForTheCube(PotionType.Healing).Count < each || ForTheCube(PotionType.Mana).Count < each);
         var keysShort = _roles.Carried.KeysCarried() < _plan.MinKeys;
+        // (A tome nearly empty is a reason to go by itself: in town for scrolls alone, to wake the Ancients anew with, the belt full, nothing was asked
+        // of Malah and they were back at the altar with one; run4258 14:14:07, 27 December 2026.)
+        var scrollsShort = !tomes && _roles.Carried.TownPortals() < TownPortalsFew && ShopService.ScrollVendor(_roles.Town) == seller;
         // Farming gold fills the belt and buys nothing beside it (below), so nothing beside it is a reason to go. (Osmund was sent to
         // Lysander and Akara twice at each town stop for "2 spare, potions for the cube's rejuvenation" and bought none, up to 5 s each time;
         // run3907 10:05:53-10:05:57, 10:16:01-10:16:06, 23 December 2026.)
         if (_roles.Field.NoPotions)
-            (spare, tomes, antidotesMissing, thawingMissing, cubeShort, keysShort) = (0, false, false, false, false, false);
-        if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !cubeShort && !keysShort)
+            (spare, tomes, antidotesMissing, thawingMissing, cubeShort, keysShort, scrollsShort) = (0, false, false, false, false, false, false);
+        if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !cubeShort && !keysShort && !scrollsShort)
             || _shops.Purse() < 50 || _roles.Player.Player().Area != _roles.Town)
             return;
         Phase("deciding");
         var vendor = seller;
         // (What the character goes for: opened at the end of a visit for nothing the character then bought, 10 s, 2026-12-14, 22:40:06.)
         Log(_logger, $"To {vendor} for: {room} potions for the belt, {spare} spare{(manaMissing ? ", mana" : "")}{(tomes ? ", a tome" : "")}{(antidotesMissing ? ", antidotes" : "")}{(thawingMissing ? ", thawing potions" : "")}"
-                     + $"{(cubeShort ? ", potions for the cube's rejuvenation" : "")}{(keysShort ? ", keys" : "")}.");
+                     + $"{(cubeShort ? ", potions for the cube's rejuvenation" : "")}{(keysShort ? ", keys" : "")}{(scrollsShort ? ", town portal scrolls" : "")}.");
         // (Who opened the shop closes it: the one the character has just sold in stays open for the look over its goods that comes next.
         // Closed here, it was opened again at once, 3 s, 2026-12-14, 22:25:07.)
         var foundOpen = _shops.IsOpen();
@@ -563,6 +566,9 @@ public sealed partial class RestockService
 
     // Fewer than this, and the tome is filled again: a few trips back and forth at a boss.
     private const int TownPortalsLow = 8;
+
+    // Fewer than this, and the character goes to the seller for them alone.
+    private const int TownPortalsFew = 4;
 
     // The tomes and their scrolls from the town's scroll seller when the potion seller has none (Drognan).
     private async Task BuyScrollsAsync(GameUi ui, MonsterId vendor, CancellationToken cancellationToken = default)
