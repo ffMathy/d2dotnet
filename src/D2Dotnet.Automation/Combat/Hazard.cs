@@ -42,6 +42,9 @@ internal sealed record Hazard(string Name, Point At, int Reach, HazardWords Word
     /// <summary>True for a stream a monster breathes: over in a second, and aimed anew at the next one.</summary>
     public bool Sweeps { get; init; }
 
+    /// <summary>True for a corpse that an enemy may blow up: one who fights at arm's length stays by those they make.</summary>
+    public bool IsCorpse { get; init; }
+
     // What InFire counts as in it.
     private const int Flame = 3;
 
@@ -95,7 +98,7 @@ internal sealed class HazardReader
     private readonly HazardPrice _price;
 
     public HazardReader(GameReader reader, ICharacterProfileProvider profiles, Func<MonsterQueries?> monsters, HazardPrice price) =>
-        (_reader, _profiles, _monsters, _price) = (reader, profiles, monsters, price);
+        (_reader, _profiles, _monsters, _price, _powers) = (reader, profiles, monsters, price, new(() => new MonsterPowers(reader.Database)));
 
     private MissileHazards Table => _reader.Database.MissileHazards;
 
@@ -175,6 +178,29 @@ internal sealed class HazardReader
         var shot = _reader.Database.Missiles.Values.FirstOrDefault(m => m.Name.Equals(missile, StringComparison.OrdinalIgnoreCase));
         var sight = shot is { Velocity: > 0, Frames: > 0 } ? (int)Math.Round(CastReach.FlightOf(shot.Velocity, shot.Frames)) : 0;
         return new Hazard(sentry.Class.ToString(), sentry.Position, SentryReach, words) { PerStep = Math.Max(Unknown, priced), Sight = sight };
+    }
+
+    // Nihlathak's blast: skills.txt's min(30, 16 + level) in half steps, at the 8 or so its level is in Hell.
+    // (In half steps as Corpse Explosion's own 8, which is 2 2/3 yards, four steps: CorpseExplosionFollowUp.Radius.)
+    private const int CorpseReach = 12;
+
+    private readonly Lazy<MonsterPowers> _powers;
+
+    /// <summary>The ground about a corpse that an enemy in sight may blow up, <paramref name="percent"/> of its full life at the most; null when that is nothing to the character.</summary>
+    // (Maxroll's Nihlathak farming guide and Almar's Guides: its Corpse Explosion is what kills there, so no corpse is stood beside.)
+    public Hazard? Corpse(Monster corpse, int percent, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(corpse);
+        ArgumentNullException.ThrowIfNull(player);
+        var level = _reader.Database.Levels.Find(player.Area)?.MonsterLevelIn(_price.Difficulty) ?? 0;
+        if (_powers.Value.Of(corpse.Class, corpse.Type, _price.Difficulty, level) is not { } power)
+            return null;
+        var blast = power.Life * percent / 100;
+        return blast < WorthAStep * (player.GetStat(StatId.MaxLife) ?? 0) ? null
+            : new Hazard("a corpse to blow up", corpse.Position, CorpseReach, new HazardWords("reach of a corpse that may be blown up", "A corpse that may be blown up"))
+            {
+                PerStep = _price.OfCorpse(blast, CorpseReach, player), IsCorpse = true,
+            };
     }
 
     /// <summary>

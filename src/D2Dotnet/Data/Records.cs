@@ -121,6 +121,12 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     public bool HealsOthers { get; init; }
 
     /// <summary>
+    /// The share of a corpse's full life, in percent, that a blast of it does at the most when one of its skills blows corpses up
+    /// (skills.txt's <c>srvdofunc</c> 55, its second parameter): Nihlathak's Corpse Explosion, 20. 0: it blows none up.
+    /// </summary>
+    public int BlowsUpCorpses { get; init; }
+
+    /// <summary>
     /// True when the monster's hits poison (an <c>El1Type</c>, <c>El2Type</c> or <c>El3Type</c> of <c>pois</c>):
     /// Andariel, the spiders, the zombies.
     /// </summary>

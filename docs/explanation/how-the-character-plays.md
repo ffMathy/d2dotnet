@@ -454,6 +454,8 @@ when the monsters are no danger to the character.
   One who fights at arm's length and resists the fire (a stream breathed at them too) and the lightning by half or more stays and strikes with monsters beside them: walking off gives those the blows for nothing.
   What is about to come down is left before it does: a Meteor, a Blizzard, and the balls the siege's catapults throw, which lie for a second before they burst into spikes, bolts, fire or a cloud.
   With four or more monsters round them, one who teleports hops clear of those in the same cast, to the clearest spot there is.
+- **No corpse is stood beside in Nihlathak's sight**: they blow corpses up, each blast up to a fifth of the life the dead monster had. While they are about, the ground
+  round every corpse is kept off like fire, and left when the character stands in it; one who fights at arm's length stays with the monsters beside them.
   Before such a hop a blast is cast at the landing when those that chase the character will be there as it falls, but not while
   the character stands in fire or under a meteor, nor with two of them about to be upon the character: then the hop goes first, and the blast follows it.
   Beside their own town portal on the way home, the character goes in rather than walk off out of a fire: it lets them in within a second.

@@ -488,6 +488,22 @@ public sealed class MonsterQueries
     // (Ismail Vilehand, fire enchanted, dead beside the character: 95 % to 23 % at run4081 11:05:31, 99 % to 45 % at run4083 11:18:55, 25 December 2026.)
     internal bool CorpseBlowsUp(Monster monster) => FireEnchantedUnique(monster) || ExplodesOnDeath(monster);
 
+    /// <summary>The most a blast of a corpse takes, in percent of its full life, where an enemy within <paramref name="range"/> blows them up (Nihlathak); 0: none does.</summary>
+    internal int CorpsesBlownUp(Point at, int range)
+    {
+        if (_noTables)
+            return 0;
+        try
+        {
+            return Enemies(at, range).Select(m => _data.Monsters.Find(m.Class)?.BlowsUpCorpses ?? 0).DefaultIfEmpty(0).Max();
+        }
+        catch (FileNotFoundException)
+        {
+            _noTables = true;
+            return 0;
+        }
+    }
+
     // How far what a monster does as it dies reaches, in subtiles, with what it runs on between two looks (0: it does nothing): a blast 5, a cold
     // enchanted one's frost nova 15.7 (Combat.DeathNovaDodge).
     // (A cold enchanted Imp killed beside the character: 76 % to 30 % in the one ring, "losing 212 a second with 1 monsters about", and the

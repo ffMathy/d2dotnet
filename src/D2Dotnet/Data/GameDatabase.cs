@@ -459,6 +459,7 @@ public sealed partial class GameDatabase
         var cursing = CursingSkills();
         var chilling = ColdSkills();
         var healing = HealingSkills();
+        var blowing = CorpseBlasts();
         var aiParameters = Enumerable.Range(1, 8).Select(n => t.GetColumnIndex($"aip{n}")).ToArray();
         var records = GameRows(t, code).Select((r, i) =>
         {
@@ -479,6 +480,7 @@ public sealed partial class GameDatabase
                 DrainsMana = elements.Any(c => t.GetString(r, c) == "mana"),
                 Curses = skills.Any(c => cursing.Contains(t.GetString(r, c))),
                 HealsOthers = skills.Any(c => healing.Contains(t.GetString(r, c))),
+                BlowsUpCorpses = skills.Select(c => blowing.GetValueOrDefault(t.GetString(r, c))).DefaultIfEmpty(0).Max(),
                 Poisons = elements.Any(c => t.GetString(r, c) == "pois"),
                 CastsCold = skills.Any(c => chilling.Contains(t.GetString(r, c))),
                 PoisonFrames = new PoisonFrames(PoisonIn(""), PoisonIn("(N)"), PoisonIn("(H)")),
@@ -548,6 +550,24 @@ public sealed partial class GameDatabase
         }
 
         return healing;
+    }
+
+    // The skills that blow a corpse up, and the most a blast does in percent of its life: skills.txt's srvdofunc 55 and Param2.
+    private const int BlowUpCorpseFunction = 55;
+
+    private Dictionary<string, int> CorpseBlasts()
+    {
+        var blasts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (GetTable("skills") is not { } skills || skills.FindColumn("skill") is var name && name < 0 || skills.FindColumn("srvdofunc") is var func && func < 0
+            || skills.FindColumn("Param2") is var most && most < 0)
+            return blasts;
+        for (var row = 0; row < skills.RowCount; row++)
+        {
+            if (skills.GetInt32(row, func) == BlowUpCorpseFunction)
+                blasts[skills.GetString(row, name)] = skills.GetInt32(row, most);
+        }
+
+        return blasts;
     }
 
     private HashSet<string> CursingSkills()

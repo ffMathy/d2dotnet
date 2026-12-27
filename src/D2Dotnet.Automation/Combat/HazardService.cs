@@ -150,6 +150,21 @@ public sealed partial class HazardService
             hazards.Add(hazard);
         }
 
+        if (Monsters?.CorpsesBlownUp(player.Position, SeenWithin) is > 0 and var percent)
+        {
+            // (Lying still: one still falling, mode 0, is no corpse yet.)
+            foreach (var corpse in _reader.ReadCorpses().Where(c => c.Mode == CorpseExplosionFollowUp.DeadMode && !c.IsPet && !c.IsMercenary))
+            {
+                if (corpse.Position.DistanceTo(player.Position) > SeenWithin)
+                    break; // (nearest first)
+                if (_hazards.Corpse(corpse, percent, player) is not { } hazard)
+                    continue;
+                if (_fireSeen.Add(hazard.Name))
+                    Log($"{hazard.Words.Sentence}: {corpse.Class} at {corpse.Position} ({corpse.Position.DistanceTo(player.Position):F0} from them), {hazard.PerStep:F1} a step, kept off.");
+                hazards.Add(hazard);
+            }
+        }
+
         return hazards;
     }
 
@@ -194,7 +209,7 @@ public sealed partial class HazardService
         if (under is null || Now() < _through || !WorthLeaving(under, _standing?.Life, player.LifePercent)
             // (A stream breathed at them too: two steps out of a Venom Lord's fire at 75 % resistance, 1.2 s and no life lost by it, with four
             // striking within 5 and not a hammer thrown, 74 % to 47 %; run4141 03:23:52-54, 26 December 2026.)
-            || ((under.Sight > 0 || under.Sweeps) && _price.ResistsFire(player) && FightsHere(player)))
+            || ((under.IsCorpse || ((under.Sight > 0 || under.Sweeps) && _price.ResistsFire(player))) && FightsHere(player)))
             return false;
         // Back in the same patch the third time in a few seconds: what the character is after lies through it (the only way on, an item in
         // the flames). On through it then: in and out of it burns longer.

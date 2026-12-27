@@ -148,6 +148,26 @@ public sealed partial class CombatTests(ITestOutputHelper output)
         Assert.Null(f.Hazards.Costs(f.Player));
     }
 
+    // (Nihlathak's Corpse Explosion: 10 to 20 % of the corpse's full life, and no corpse is stood beside in their sight.)
+    [GoldenTheory]
+    [InlineData(MonsterId.Nihlathak, 12u, true)]
+    [InlineData(MonsterId.Nihlathak, 0u, false)] // still falling
+    [InlineData(MonsterId.Brute, 12u, false)] // blows none up
+    public async Task A_corpse_is_kept_off_while_one_who_blows_them_up_is_about(MonsterId about, uint mode, bool leaves)
+    {
+        foreach (var characterClass in new[] { CharacterClass.Sorceress, CharacterClass.Barbarian })
+        {
+            var f = new Fixture(GoldenGame.Install!.Data);
+            f.Roles.Character = Character(characterClass, 1000, 75) with { Area = AreaId.HallsOfVaught };
+            Monster One(uint id, MonsterId kind, Point at) => new() { Id = new UnitId(id), Class = kind, Position = at, Stats = new StatList([new(StatId.Life, 100)]) };
+            f.World.Monsters.Add(One(8, about, new Point(125, 100)));
+            f.World.Corpses.Add(One(9, MonsterId.Brute, new Point(103, 100)) with { Mode = mode });
+            Assert.Equal(leaves, await f.Hazards.StepOutOfFireAsync(f.Player));
+            if (leaves)
+                Assert.True(Assert.Single(f.Movement.Escapes).DistanceTo(new Point(103, 100)) >= 12);
+        }
+    }
+
     // The largest levels, across: what weighing the ground costs the search, and a path mended.
     [GoldenTheory]
     [InlineData(ActId.Act4, AreaId.PlainsOfDespair)]

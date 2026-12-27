@@ -14,6 +14,9 @@ namespace D2Dotnet.Automation.Combat;
 /// </remarks>
 internal sealed class HazardPrice(Func<Difficulty> difficulty)
 {
+    /// <summary>The game's difficulty.</summary>
+    public Difficulty Difficulty => difficulty();
+
     /// <summary>
     /// The steps all of their life is worth: 1.7 for each percent. Life lost is potions drunk: a belt heals them some three times
     /// over and filling it again is a minute in town, 540 steps at a run. By the life the character has now, not their full one: at half
@@ -55,6 +58,12 @@ internal sealed class HazardPrice(Func<Difficulty> difficulty)
     /// of Hate); the Arreat Summit has 11 to 19% of a monster's life for a Fire Enchanted one.
     /// </remarks>
     public float OfBlast(int reach, MainPlayer character) => Steps(0.15 * (character.GetStat(StatId.MaxLife) ?? 0) / (2 * reach + 1), character);
+
+    /// <summary>What each step near a corpse that an enemy may blow up is worth: a blast half fire, half physical.</summary>
+    /// <param name="blast">What it does, before the character's resistance.</param>
+    /// <param name="reach">How far it reaches.</param>
+    /// <param name="character">The character.</param>
+    public float OfCorpse(double blast, int reach, MainPlayer character) => Steps(blast * (1 + Through(StatId.FireResist, character)) / 2 / (2 * reach + 1), character);
 
     private static float Steps(double life, MainPlayer character)
     {
