@@ -341,6 +341,21 @@ public sealed class CraftingTests
         Assert.False(bank.Get<TownSeller>().ShortOfGold());
     }
 
+    // (The mercenary bought in Nightmare with Nightmare's potions kept back, and the gold 1,005 short on the way back to Hell; run4254 12:58:04, 27 December 2026.)
+    [GoldenFact]
+    public void Gold_farmed_in_an_easier_difficulty_is_counted_at_the_prices_of_the_hardest_played()
+    {
+        var bank = new Bank(Cube) { Difficulty = Difficulty.Nightmare };
+        // (Over the game's own tables, which price the potions; the bank's reader has none.)
+        var upkeep = new D2Dotnet.Automation.Town.Upkeep(bank.Get<IRestockPlan>(), bank.Game.ReaderOver(Data), bank);
+        var nightmare = upkeep.Gold();
+        bank.Difficulty = Difficulty.Hell;
+        var hell = upkeep.Gold();
+        Assert.True(hell > nightmare);
+        bank.Difficulty = Difficulty.Nightmare;
+        Assert.Equal(hell, upkeep.Gold());
+    }
+
     // ---- Fixture ----
 
     // Everything weighed, for Hell's item levels (a slow machine takes more than one look for it).

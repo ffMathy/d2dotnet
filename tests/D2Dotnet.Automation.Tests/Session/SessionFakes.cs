@@ -19,6 +19,9 @@ namespace D2Dotnet.Automation.Tests.Session;
 /// <summary>A game whose reads are the parts set here (no process behind it).</summary>
 internal sealed class FakeGame : IGameReadSource
 {
+    /// <summary>This game, read with the tables of <paramref name="data"/>.</summary>
+    public GameReader ReaderOver(GameDatabase data) => new(new GameProcess(new NoMemory()), data, default(GameOffsets)) { Source = this };
+
     public MainPlayer? Player { get; set; }
 
     public List<PlayerUnit> Players { get; } = [];

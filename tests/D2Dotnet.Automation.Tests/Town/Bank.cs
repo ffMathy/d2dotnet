@@ -146,7 +146,10 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
     {
     }
 
-    public GeneratedAct Act => new() { Levels = [new MapLevel { Id = AreaId.RogueEncampment }] };
+    /// <summary>The difficulty the character is in.</summary>
+    public Difficulty Difficulty { get; set; }
+
+    public GeneratedAct Act => new() { Difficulty = Difficulty, Levels = [new MapLevel { Id = AreaId.RogueEncampment }] };
 
     public GeneratedAct? KnownAct => Act;
 

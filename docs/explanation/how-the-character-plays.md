@@ -84,6 +84,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   three times over beside what repairs and potions cost: to town by portal, brought back, and back through the same portal, once in ten minutes at most.
 - **A mercenary whom a boss kills within two minutes** of being brought back is not worth farming gold for: the character tries the boss without them,
   and brings them back when the gold is there anyway. For a boss that only the mercenary can hurt the gold is farmed all the same.
+- **What repairs and a belt of potions cost** is reckoned at the prices of the hardest difficulty the character plays, also while they farm gold in an easier
+  one: the mercenary is brought back only with that much left over.
 - **Healing potions running out on the way through a level**, fewer in the belt and the bag than half of what the belt's healing columns hold:
   with no monster near and 500 gold at hand, the character goes to town by portal for more and back through the same one, once in three minutes at most.
 - **Monsters none of their skills hurts**, standing in the way with the mercenary dead: the character goes to town and brings the

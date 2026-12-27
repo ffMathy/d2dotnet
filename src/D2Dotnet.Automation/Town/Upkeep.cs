@@ -12,19 +12,29 @@ namespace D2Dotnet.Automation.Town;
 /// </summary>
 /// <param name="plan">Their belt's layout.</param>
 /// <param name="reader">The item table's costs and their belt's rows.</param>
-/// <param name="act">Which difficulty the character plays.</param>
+/// <param name="act">Which difficulty the character is in.</param>
 /// <param name="costs">What their repairs cost, kept back for the next (none: nothing kept back).</param>
 // (Run 3552, Hell: the mercenary brought back for 35,677 of their 44,649 gold; with 2,752 left, under the 3,000 the shops keep
 // for repairs, no potion was bought, gold was farmed only under 1,000, and the character went to the Hellforge with no healing potion.)
 public sealed class Upkeep(IRestockPlan plan, GameReader reader, IActMap act, RepairCosts? costs = null)
 {
-    /// <summary>Their gold, carried and stashed, that a town visit needs: the repair reserve and a belt of potions.</summary>
+    // The hardest difficulty the character has been in since the bot started: an easier one is only visited (gold, a base), and the belt is filled where they go back to.
+    // (The mercenary bought in Nightmare for 41,140 with 14,060 kept, the price of Nightmare's potions; back in Hell 17,060 were asked for, 16,055 were there, and the character
+    // went off for 70,250 instead of to Anya: run4253 12:56:54 and run4254 12:58:04, 27 December 2026.)
+    private Difficulty _hardest;
+
+    /// <summary>
+    /// Their gold, carried and stashed, that a town visit needs: the repair reserve and a belt of potions, at the prices of the hardest
+    /// difficulty the character has been in since the bot started, also while they farm in an easier one.
+    /// </summary>
     public int Gold()
     {
+        var here = act.Act.Difficulty;
+        var hardest = _hardest = here > _hardest ? here : _hardest;
         var rows = reader.ReadInventory().Belt.Rows;
         // (Without the item tables, a recorded or made-up game, the potions are not priced: the repair reserve alone.)
         var priced = reader.Database.GetTable("misc") is not null && reader.Database.GetTable("weapons") is not null;
-        return (costs?.Reserve() ?? 0) + (priced ? plan.BeltLayout().Sum(type => rows * PotionCost(type, act.Act.Difficulty, id => reader.Database.Items.Find(id)?.Cost ?? 0, SoldHere)) : 0);
+        return (costs?.Reserve() ?? 0) + (priced ? plan.BeltLayout().Sum(type => rows * PotionCost(type, hardest, id => reader.Database.Items.Find(id)?.Cost ?? 0, SoldHere)) : 0);
     }
 
     // Whether the act's potion seller has it, by their column of misc.txt (AkaraMin, LysanderMin, ...): none known, yes.
