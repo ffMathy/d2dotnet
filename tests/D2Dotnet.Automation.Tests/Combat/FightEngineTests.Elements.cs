@@ -336,8 +336,10 @@ public sealed partial class FightEngineTests
     [InlineData(1, 8, 0, 100, MonsterType.SuperUnique, Difficulty.Nightmare, true)] // a boss at full life their Fire Ball burns: a share of their life is more
     [InlineData(1, 10, 50, 100, MonsterType.Unique, Difficulty.Nightmare, true)] // a boss the character can hurt too
     [InlineData(1, 11, 100, 100, MonsterType.SuperUnique, Difficulty.Nightmare, false)] // out of it: never walked up to
-    [InlineData(1, 8, 100, 43, MonsterType.SuperUnique, Difficulty.Nightmare, false)] // near the floor
-    [InlineData(1, 8, 100, 55, MonsterType.SuperUnique, Difficulty.Hell, false)] // Hell's is higher
+    [InlineData(1, 8, 100, 43, MonsterType.SuperUnique, Difficulty.Nightmare, true)] // down to the floor
+    [InlineData(1, 8, 100, 34, MonsterType.SuperUnique, Difficulty.Nightmare, false)] // at the floor
+    [InlineData(1, 8, 100, 55, MonsterType.SuperUnique, Difficulty.Hell, true)]
+    [InlineData(1, 8, 100, 51, MonsterType.SuperUnique, Difficulty.Hell, false)] // Hell's is higher
     [InlineData(1, 8, 100, 55, MonsterType.SuperUnique, Difficulty.Nightmare, true)]
     [InlineData(3, 8, 100, 100, MonsterType.Normal, Difficulty.Nightmare, true)] // three Doom Knights
     [InlineData(2, 8, 100, 100, MonsterType.Normal, Difficulty.Nightmare, true)] // two their fire cannot hurt: anything beats nothing

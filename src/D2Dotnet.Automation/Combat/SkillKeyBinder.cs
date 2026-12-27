@@ -29,6 +29,9 @@ public sealed partial class SkillKeyBinder : IGameLifecycleHandler
 
     private DateTime _keysCheckedAt = DateTime.MinValue;
 
+    /// <summary>The character, whose points tell which skills go first where the keys do not go round (null: as the build lists them).</summary>
+    public Func<MainPlayer?>? Player { get; init; }
+
     /// <summary>Binds <paramref name="profile"/>'s skills and their movement's through <paramref name="hotkeys"/>.</summary>
     /// <param name="hotkeys">Binds the skills to the hotkeys (through the game's memory).</param>
     /// <param name="keys">The game's key bindings, read again around a binding.</param>
@@ -58,7 +61,7 @@ public sealed partial class SkillKeyBinder : IGameLifecycleHandler
     public async Task<int> BindAsync(CancellationToken cancellationToken = default)
     {
         _keys.Refresh();
-        var bound = await _hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_profile(), _movement().RequiredSkills), cancellationToken: cancellationToken).ConfigureAwait(false);
+        var bound = await _hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_profile(), _movement().RequiredSkills, Player?.Invoke()), cancellationToken: cancellationToken).ConfigureAwait(false);
         _keys.Refresh();
         return bound;
     }

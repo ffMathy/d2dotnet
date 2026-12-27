@@ -82,6 +82,37 @@ public sealed class SorceressProfileTests
         Assert.Equal(OldAttackSkills.Append(SkillId.FrozenArmor).Append(SkillId.LowerResist).Append(SkillId.StaticField), Sorceress.SkillsToBind());
     }
 
+    [Theory]
+    [InlineData(20, true)] // the build's attack has its points: Static Field before a filler of one point
+    [InlineData(3, false)] // a young one, all of them small: as the build lists them
+    public void A_filler_of_one_point_goes_behind_what_a_boss_is_fought_with(int points, bool behind)
+    {
+        var (real, filler) = (Sorceress.Skills.Attacks[0], Sorceress.Skills.Attacks[^1]);
+        static SkillPoints Of(int learned) => new((ushort)learned, 0, 0);
+        var player = new MainPlayer { Skills = new Dictionary<SkillId, SkillPoints> { [real] = Of(points), [filler] = Of(1), [SkillId.StaticField] = Of(1) } };
+
+        var list = SkillTableAttack.SkillsToBind(Sorceress, [SkillId.Teleport], player).ToList();
+
+        Assert.Equal(behind, list.IndexOf(filler) > list.IndexOf(SkillId.StaticField));
+        Assert.True(list.IndexOf(real) < list.IndexOf(SkillId.StaticField));
+        Assert.Equal(SkillTableAttack.SkillsToBind(Sorceress, [SkillId.Teleport]).Order(), list.Order());
+    }
+
+    [Theory]
+    [InlineData(CharacterClass.Necromancer)]
+    [InlineData(CharacterClass.Paladin)]
+    [InlineData(CharacterClass.Assassin)]
+    public void And_so_for_every_class(CharacterClass characterClass)
+    {
+        var profile = CharacterProfileProvider.Default.For(characterClass);
+        var attacks = profile.Skills.Attacks;
+        var player = new MainPlayer { Skills = attacks.ToDictionary(a => a, a => new SkillPoints((ushort)(a == attacks[0] ? 20 : 1), 0, 0)) };
+
+        var list = SkillTableAttack.SkillsToBind(profile, [], player);
+
+        Assert.Equal(attacks.Skip(1).Distinct().Order(), list.TakeLast(attacks.Skip(1).Distinct().Count()).Order());
+    }
+
     [Fact]
     public void The_plan_is_the_old_build()
     {

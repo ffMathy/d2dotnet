@@ -195,8 +195,11 @@ when the monsters are no danger to the character.
 - **A fight nearly won is finished**: each fight has a time it is given up after, but when the monster's life, at the
   pace it has fallen, would be gone within four seconds more, the character stays on it. One that is well on its way down when
   the time is out is taken up again at the next look round; only one the fight got nowhere with is left alone for a minute.
-- **A share of a boss's life first**: a boss that has come close loses a share of its life to a Sorceress's Static Field, cast after cast,
-  before the character hops away from it, as long as the character is healthy, has not just lost much life and has no pack about them.
+- **A share of a boss's life first**: a boss within the reach of a Sorceress's Static Field (some thirteen steps at level 10) loses a
+  share of its life to it, cast after cast, down to the half (a third in Nightmare) where the game stops it. That goes before the hop away
+  from the boss, as long as the character is healthy, has not just lost much life and has no pack about them.
+- **Eight keys for the skills**: a build that casts more than the game has keys for leaves out its fillers, the attacks of a single point, and
+  keeps the skills that decide a fight with a boss.
 - **A guard in the line to its boss** is walked round for a clear shot only while it stands still; one that is running itself is hit instead.
   One that nothing hurts, close to a character who teleports, is hopped past to a clear shot.
 - **A boss nearly dead is finished**: when the next two seconds of casts kill a boss and the mana is there for them, a healthy character stands and casts

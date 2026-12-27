@@ -968,6 +968,28 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         return SkillHotkeys.BindList(profile.SkillsToBind(), mobilitySkills);
     }
 
+    // The points another attack has when one of a single point is only their filler.
+    private const int RealAttack = 10;
+
+    /// <summary>
+    /// The same for the character as they are: an attack of a single point, in a build with a real one, goes behind everything else the build casts,
+    /// as the keys are eight and what is last goes without.
+    /// </summary>
+    // (Meteor got its first point, the ninth skill, and Static Field, last of the list, lost its key to Ice Bolt: 26 attacks took 29 % of Duriel in 30 s, 1 % each,
+    // where a cast of Static Field takes 6 % of what is left; none was cast in fourteen runs, run4191 22:52:38 to run4204 01:34:55, 27 December 2026.)
+    internal static IReadOnlyList<SkillId> SkillsToBind(CharacterProfile profile, IEnumerable<SkillId> mobilitySkills, MainPlayer? player)
+    {
+        var all = SkillsToBind(profile, mobilitySkills);
+        if (player is null)
+            return all;
+        int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Learned : 0;
+        var attacks = profile.Skills.Attacks.Concat(profile.Phases.SelectMany(p => p.Skills.Attacks)).ToHashSet();
+        if (!attacks.Any(a => Points(a) >= RealAttack))
+            return all;
+        bool Filler(SkillId skill) => attacks.Contains(skill) && !mobilitySkills.Contains(skill) && Points(skill) == 1;
+        return [.. all.Where(s => !Filler(s)), .. all.Where(Filler)];
+    }
+
     /// <inheritdoc/>
     public SkillId? Selected => _selected;
 }

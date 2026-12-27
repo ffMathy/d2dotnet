@@ -372,7 +372,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
             await _roles.Bus.InvokeAsync(new HealInTown(), cancellationToken).ConfigureAwait(false);
         }
         await _roles.Points.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        await _roles.Hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_roles.Profile(), _roles.Movement.RequiredSkills), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_roles.Profile(), _roles.Movement.RequiredSkills, Player()), cancellationToken: cancellationToken).ConfigureAwait(false);
         await CollectRewards(cancellationToken).ConfigureAwait(false);
         await ReadBooksAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _roles.Events.Publish(new RewardsWaiting([.. _roles.Rewards.Waiting().Select(QuestRewards.NameOf)]));

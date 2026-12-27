@@ -13,8 +13,8 @@ namespace D2Dotnet.Automation.Combat;
 /// <summary>When a skill that takes a share of the life of everything round them is cast.</summary>
 public sealed record LifeShareOptions
 {
-    /// <summary>How far over the difficulty's floor (33% in Nightmare, 50% in Hell) its life has to be.</summary>
-    public int OverFloor { get; init; } = 10;
+    /// <summary>How far over the difficulty's floor (33% in Nightmare, 50% in Hell) its life has to be: whether a cast is worth it there is weighed.</summary>
+    public int OverFloor { get; init; } = 1;
 
     /// <summary>Casts in a row that took nothing off anyone, after which it is let be for <see cref="LetBe"/>.</summary>
     public int Fruitless { get; init; } = 2;
@@ -68,6 +68,10 @@ public sealed class LifeShare
 
     /// <summary>A new game: its unit ids are other monsters.</summary>
     public void ForgetGame() => _missed.Clear();
+
+    // At the level it works at, their items' counted. (Of 250 casts with five points and five from items, nine of ten took their share up to 11 off and half
+    // of them 13 off, where the points alone say 9: runs 4170 to 4191, 26 December 2026.)
+    private int ReachOf(MainPlayer player, SkillId skill, ShareOfLife kind) => kind.ReachAt(SkillLevels.Total(_data, player, skill));
 
     private bool LetBe(Monster monster) => _missed.TryGetValue(monster.Id, out var missed) && _time.GetUtcNow() < missed.Until;
 
@@ -131,7 +135,7 @@ public sealed class LifeShare
             || _time.GetUtcNow() < _letBeUntil || !_cast.CanSelect(player, skill) || !_mana.CanCast(player, skill, false) || KindOf(skill) is not { } kind)
             return null;
         var least = FloorOf(_acts.KnownAct?.Difficulty ?? Difficulty.Normal) + _options.OverFloor;
-        return target.LifePercent > least && !LetBe(target) && _monsters.Resistance(player, target, ResistanceTo(kind.Element)) < 95 ? kind.ReachAt(points.Level) : null;
+        return target.LifePercent > least && !LetBe(target) && _monsters.Resistance(player, target, ResistanceTo(kind.Element)) < 95 ? ReachOf(player, skill, kind) : null;
     }
 
     /// <summary>Those about them a cast now is worth it for; empty when none is, or the character cannot cast it.</summary>
@@ -144,7 +148,7 @@ public sealed class LifeShare
         // (The user's rule: only when what it takes off those it reaches is more than their best other attack would take off
         // them in the same time, both by the one damage estimate that chooses their attacks, SkillOnTarget.)
         var least = FloorOf(_acts.KnownAct?.Difficulty ?? Difficulty.Normal) + _options.OverFloor;
-        var reached = _monsters.Enemies(player.Position, kind.ReachAt(points.Level))
+        var reached = _monsters.Enemies(player.Position, ReachOf(player, skill, kind))
             .Where(m => m.LifePercent > least && !LetBe(m) && _monsters.Resistance(player, m, ResistanceTo(kind.Element)) < 95).ToList();
         if (reached.Count == 0)
             return [];
@@ -174,7 +178,7 @@ public sealed class LifeShare
         // be in the game's subtiles. 15 December 2026: 6 of 41 casts took nothing off the one aimed at.) Their lives are read
         // before the cast: the cast returns once their mana is spent, and the game has taken its share by then (run2782: Doom
         // Knights read 74% -> 59% before the cast's own "before" was read, and 20 of 53 casts were logged as taking nothing).
-        var near = _monsters.Enemies(player.Position, (KindOf(skill)?.ReachAt(player.Skills.TryGetValue(skill, out var points) ? points.Learned : 0) ?? 0) * 2).Where(m => m.LifePercent > 0).ToList();
+        var near = _monsters.Enemies(player.Position, (KindOf(skill) is { } of ? ReachOf(player, skill, of) : 0) * 2).Where(m => m.LifePercent > 0).ToList();
         var went = false;
         await Steps.StepAsync(doing, async ct => went = await _blast.CastAsync(player, skill, player.Position,
             $"at the {reached.Count} round them, {first.Class} at {first.LifePercent}% life, {_weighed.Share:0} a second against {_weighed.OtherPerSecond:0} by {_weighed.Other}", ct).ConfigureAwait(false),

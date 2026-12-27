@@ -1057,3 +1057,5 @@ D2Dotnet.Automation.Navigation.TownErrandInterjection.QuietNow.get -> System.Fun
 D2Dotnet.Automation.Navigation.TownErrandInterjection.QuietNow.init -> void
 const D2Dotnet.Automation.Navigation.TownErrandInterjection.QuietWithin = 25 -> int
 D2Dotnet.Automation.Town.TownTripCheck.QuietForPotions() -> int
+D2Dotnet.Automation.Combat.SkillKeyBinder.Player.get -> System.Func<D2Dotnet.Game.MainPlayer?>?
+D2Dotnet.Automation.Combat.SkillKeyBinder.Player.init -> void

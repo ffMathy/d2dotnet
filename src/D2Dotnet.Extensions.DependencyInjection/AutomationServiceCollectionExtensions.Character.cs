@@ -84,7 +84,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             var game = sp.Get<CurrentGame>();
             return new SkillKeyBinder(sp.Get<ISkillHotkeys>(), sp.Get<KeyBindingsCache>(), () => game.Profile, sp.Get<IMovement>, sp.Get<TimeProvider>(),
-                sp.Log<SkillKeyBinder>());
+                sp.Log<SkillKeyBinder>()) { Player = sp.ReadCharacter() };
         });
 
         // The panels (stages 21 and 22), all clicked through the one GameUi; whoever needs clicks of its own (a town visit)
