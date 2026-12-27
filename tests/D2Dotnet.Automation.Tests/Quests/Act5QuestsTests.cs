@@ -439,6 +439,8 @@ public sealed class Act5QuestsTests
         var (bot, services, _) = World(AreaId.ArreatSummit);
         AncientsWorld(bot);
         bot.On = on;
+        for (var scroll = 0; scroll < 3; scroll++)
+            bot.Carry(ItemId.ScrollOfTownPortal);
         var rolls = 0;
         List<Monster> Roll() => [.. Ancients().Select(m => rolls == 0 && m.Class == MonsterId.AncientBarbarian3 ? m with { Id = new UnitId(93), Mods = [22, (int)mod, 22] } : m)];
         if (begun)
@@ -455,6 +457,21 @@ public sealed class Act5QuestsTests
         Assert.Equal(portals, bot.Calls.Count(c => c == "OpenPortalHere"));
         Assert.Equal(begun ? 0 : portals + 1, bot.Calls.Count(c => c == "UseObject AncientsAltar"));
         Assert.Equal(3, bot.Calls.Count(c => c.StartsWith("FightBoss", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task With_one_town_portal_left_after_a_refused_roll_more_are_fetched_first()
+    {
+        var (bot, services, _) = World(AreaId.ArreatSummit);
+        AncientsWorld(bot);
+        bot.On = Difficulty.Hell;
+        bot.Carry(ItemId.ScrollOfTownPortal);
+        bot.OnUse = _ => bot.Put("Monsters", (List<Monster>)[.. Ancients().Select(m => m with { Mods = [22, (int)MonsterMod.Cursed, 22] })]);
+        bot.OnOpenPortal = () => bot.Put("Monsters", new List<Monster>());
+
+        await Assert.ThrowsAsync<NeedTownException>(async () => await new AncientsTactic(services).FightAsync(RiteOfPassage.TheAncients(bot.Player())));
+
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("FightBoss", StringComparison.Ordinal));
     }
 
     [Theory]

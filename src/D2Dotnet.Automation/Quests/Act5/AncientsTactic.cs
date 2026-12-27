@@ -112,6 +112,9 @@ public sealed class AncientsTactic : IBossTactic
             if (!await bot.OpenPortalHereAsync(cancellationToken).ConfigureAwait(false)
                 || !await clock.UntilAsync(() => !Awake(), TimeSpan.FromSeconds(3), "AncientsTactic.Statues", cancellationToken).ConfigureAwait(false))
                 break;
+            // (The three are stone, and the portal stands: the moment for more scrolls, not the last roll fought whatever it is.)
+            if (new Inventory { Items = bot.ReadItems() }.TownPortalCharges() <= 1)
+                throw new NeedTownException("Hardly a town portal left to wake the Ancients anew with: to town for more");
             await bot.WalkAsync(altar, arriveWithin: 6, what: "the Ancients' altar", cancellationToken: cancellationToken).ConfigureAwait(false);
             await WakeAsync(Awake, cancellationToken).ConfigureAwait(false);
         }
@@ -175,7 +178,9 @@ public sealed class AncientsTactic : IBossTactic
     }
 
     /// <summary>The most rolls refused for one the character cannot hurt, and for ones only hard to fight.</summary>
-    internal const int RollsForImmune = 10, RollsForHard = 6;
+    // (A roll refused takes 2.5 s and one scroll, and no life: six in 13 s. The seventh was fought, there being no more, and its cursing Talic drove Ysmira
+    // out after 13 s; run4256 13:40:58-13:41:26, 27 December 2026. About one roll in five has nothing refused in Hell.)
+    internal const int RollsForImmune = 30, RollsForHard = 20;
 
     // Why the three as they woke are not fought: one the character cannot hurt though other modifiers would let them, or, in Hell, where each has two
     // modifiers, one that is Extra Strong or Cursed. Null: they are.
