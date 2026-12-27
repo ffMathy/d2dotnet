@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Persistence;
@@ -189,6 +190,27 @@ public sealed class StashPackingTests
 
         // The armour put back (worn, in the game): the charms are carried again.
         bank.Game.Inventory = bank.Game.Inventory with { Items = [.. bank.Game.Inventory.Items.Where(i => i.Id != Find)] };
+        await stash.ReturnParkedAsync();
+        Assert.All(charms, c => Assert.Equal(ItemLocation.Inventory, bank.Where(c.Id)));
+    }
+
+    // (24 cells of charms, and eight rares left lying in one hunt for gold: run4273 19:20:49-19:40:35, 27 December 2026.)
+    [GoldenFact]
+    public async Task While_gold_is_hunted_charms_make_room_for_a_find_and_are_carried_again_after()
+    {
+        var charms = Enumerable.Range(0, 10).Select(i => Of("cm3", 300 + (uint)i) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(i, 0) }).ToList();
+        var bank = new Bank([.. charms]);
+        var (stash, funds) = (bank.Get<StashService>(), bank.Get<IFundsRequests>());
+        funds.Request(5000, "a test");
+        funds.BeginFarming();
+        await stash.ReturnParkedAsync();
+        Assert.True(InventoryRoom.FitsLaidOut([.. bank.Game.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory)], [Unique("bar", 7, 0, 0, ItemLocation.Stash)]));
+        var parked = charms.Count(c => bank.Where(c.Id) == ItemLocation.Stash);
+        Assert.InRange(parked, 1, 3);
+        await stash.ReturnParkedAsync(); // (another visit of the hunt: they stay)
+        Assert.Equal(parked, charms.Count(c => bank.Where(c.Id) == ItemLocation.Stash));
+
+        funds.Satisfied();
         await stash.ReturnParkedAsync();
         Assert.All(charms, c => Assert.Equal(ItemLocation.Inventory, bank.Where(c.Id)));
     }

@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Items;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Town;
@@ -76,13 +77,34 @@ public sealed partial class StashService
         return Fits(Bag(), incoming);
     }
 
+    /// <summary>Whether gold is hunted now: room for a weapon as big as they come is kept in the bag for its finds, charms parked for it (null: never).</summary>
+    // (24 cells of charms beside the cube, the tomes, the key and the potions: eight rares left lying in twenty minutes and 21,000 gold made; with 19 cells none in the two
+    // hunts before, 48,000 and 39,000 between two looks at the bag; run4268 18:04:32, run4269 18:14:29 and run4273 19:20:49-19:40:35, 27 December 2026.)
+    public Func<bool>? HuntsGold { get; init; }
+
+    private static readonly Item Find = new() { Info = new ItemInfo(default, ItemKind.Weapon, "find", "", "", "", "", "", "", 2, 4, 0, 0) };
+
+    // What lay in the bag and the stash when no more could be parked for a find: the stash is not opened again for the same.
+    private (int Bag, int Stash)? _noRoomFor;
+
+    private async Task KeepRoomForFindsAsync(CancellationToken cancellationToken)
+    {
+        (int, int) Now() => (Bag().Count, _reader.ReadInventory().Items.Count(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash));
+        if (!Fits(Bag(), [Find]) && _noRoomFor != Now())
+            _noRoomFor = await ParkForAsync([Find], new HashSet<UnitId>(), cancellationToken).ConfigureAwait(false) ? null : Now();
+    }
+
     /// <summary>
     /// What is parked (<see cref="ParkForAsync"/>) carried again, the biggest first, as far as the bag has room; what has
-    /// none waits parked for the next call.
+    /// none waits parked for the next call. While <see cref="HuntsGold"/>, room for a find is kept, and made.
     /// </summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
     internal async Task ReturnParkedAsync(CancellationToken cancellationToken = default)
     {
+        var hunts = HuntsGold?.Invoke() == true;
+        if (hunts)
+            await KeepRoomForFindsAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<Item> spare = hunts ? [Find] : [];
         var character = _roles.Player.Player().Name;
         if (Parked.Of(character).Count == 0)
             return;
@@ -105,11 +127,11 @@ public sealed partial class StashService
             && await ParkForAsync([worn], new HashSet<UnitId>(), cancellationToken).ConfigureAwait(false))
             bag = Bag();
         var back = new List<Item>();
-        foreach (var item in parked.Where(item => Fits(bag, [.. back, item])))
+        foreach (var item in parked.Where(item => Fits(bag, [.. spare, .. back, item])))
             back.Add(item);
         if (back.Count == 0)
         {
-            if (parked.Count > 0)
+            if (parked.Count > 0 && !hunts)
                 Log(_logger, $"No room in the bag yet for the parked {Named(parked)}: they wait in the stash.");
             return;
         }
@@ -128,7 +150,7 @@ public sealed partial class StashService
     internal async Task CarryBestCharmsAsync(CancellationToken cancellationToken = default)
     {
         // (Not while what this act does to them is still worked out: GearWeighed.)
-        if (CharmsToCarry is not { } choose || GearWeighed?.Invoke() == false)
+        if (CharmsToCarry is not { } choose || GearWeighed?.Invoke() == false || HuntsGold?.Invoke() == true)
             return;
         var items = _reader.ReadInventory().Items;
         var best = choose(_roles.Player.Player(), items);

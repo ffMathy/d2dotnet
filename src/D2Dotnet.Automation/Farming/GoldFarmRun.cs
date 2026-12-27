@@ -1,3 +1,4 @@
+using D2Dotnet.Game;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Session;
@@ -260,6 +261,9 @@ public sealed partial class GoldFarmRun : IFundsActivity
         _onRound = true;
         try
         {
+            // (Room in the bag for the finds: what stands in its way waits in the stash until the hunt is over.)
+            if (_player.Player().Area.IsTown())
+                await _bus.InvokeAsync(new ReturnParked(), cancellationToken).ConfigureAwait(false);
             await (Below() is { } lower ? RoundsBelow(lower, cancellationToken) : Round(cancellationToken)).ConfigureAwait(false);
         }
         finally

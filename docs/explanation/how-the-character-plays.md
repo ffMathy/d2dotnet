@@ -572,7 +572,8 @@ when the monsters are no danger to the character.
 - **Charms leave room**: the character carries the charms that help most together, but only as many as still leave a 4 by 4 block of
   the bag free for loot, keys and tomes; a weaker one is sold at the next visit. They are weighed over what the character wears: a
   resistance past its cap counts for next to nothing, and life takes its place. At the end of each visit better ones come out of the
-  stash, and those they replace go in; not while gold is hunted in an easier difficulty, which asks for less.
+  stash, and those they replace go in; not while gold is hunted. For the hunt some charms wait in the stash instead, as many as it takes
+  for the biggest weapon to fit in the bag, and are carried again once the gold is there.
 - **Event pieces in the stash**: the Pandemonium keys, organs, essences and token, the Standard of Heroes and the like
   (quest items of no quest, by the game's tables) go to the stash at the next visit, not carried in the bag.
 - **A rune before a potion**: a small find worth taking (a rune, a gem, a ring, a charm) takes the place of healing or mana potions in a full bag,
