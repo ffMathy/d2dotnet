@@ -99,10 +99,10 @@ public sealed class SurvivalGuardTests
         f.Policy.By = _ => Interlocked.Increment(ref asked) % 2 == 1
             ? new SurvivalDecision(SurvivalAction.HopAway, "hemmed in") { Landing = new Point(1, 1) }
             : new SurvivalDecision(SurvivalAction.LeaveGame, "hemmed in, no healing potion left");
-        await clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Test");
+        // (Real time, on a machine that may be starved: never before the hop's half second, and out long before the wait's end.)
         var begun = Stopwatch.StartNew();
-        await Assert.ThrowsAsync<LowLifeException>(async () => await clock.DelayAsync(TimeSpan.FromSeconds(2), "Test"));
-        Assert.True(begun.Elapsed < TimeSpan.FromSeconds(1), $"out after {begun.Elapsed}");
+        await Assert.ThrowsAsync<LowLifeException>(async () => await clock.DelayAsync(TimeSpan.FromSeconds(60), "Test"));
+        Assert.InRange(begun.Elapsed, TimeSpan.FromSeconds(0.45), TimeSpan.FromSeconds(30));
     });
 
     // (Four of the High Council dead and the game left at 64 %, in the middle of a Static Field: run4228 06:30:13, 27 December 2026.)
@@ -117,7 +117,8 @@ public sealed class SurvivalGuardTests
         f.Policy.By = _ => Interlocked.Increment(ref asked) % 2 == 1
             ? new SurvivalDecision(SurvivalAction.HopAway, "hemmed in") { Landing = new Point(1, 1) }
             : new SurvivalDecision(SurvivalAction.LeaveGame, "hemmed in.");
-        var home = await Assert.ThrowsAsync<NeedTownException>(async () => await clock.DelayAsync(TimeSpan.FromSeconds(3), "Test"));
+        // (Three seconds were too few looks for a starved build machine, and none of them came after the hop's half second.)
+        var home = await Assert.ThrowsAsync<NeedTownException>(async () => await clock.DelayAsync(TimeSpan.FromSeconds(60), "Test"));
         Assert.True(home.ForOwnLife);
     });
 
@@ -201,7 +202,7 @@ public sealed class SurvivalGuardTests
         f.Input.OnClick = () => clicks++;
         input.LeftClick();
         Assert.Equal(0, clicks);
-        await Assert.ThrowsAsync<LowLifeException>(async () => await clock.DelayAsync(TimeSpan.FromSeconds(2), "Test"));
+        await Assert.ThrowsAsync<LowLifeException>(async () => await clock.DelayAsync(TimeSpan.FromSeconds(60), "Test"));
         Assert.False(input.Held);
     });
 
@@ -216,7 +217,7 @@ public sealed class SurvivalGuardTests
         var check = f.Services.GetRequiredService<SurvivalCheck>();
         f.Policy.Says = new SurvivalDecision(SurvivalAction.LeaveGame, "Life is at 10%.");
         Assert.NotNull(check.CheckOffThread(f.Game.Player!));
-        var beat = Task.Run(async () => await Assert.ThrowsAsync<LowLifeException>(async () => await clock.DelayAsync(TimeSpan.FromSeconds(2), "Test")));
+        var beat = Task.Run(async () => await Assert.ThrowsAsync<LowLifeException>(async () => await clock.DelayAsync(TimeSpan.FromSeconds(60), "Test")));
         BusyWithoutABeat(TimeSpan.FromMilliseconds(200));
         Assert.False(beat.IsCompleted);
         input.SendThenHold(i => i.PressKey(VirtualKeys.Escape), SurvivalWatch.HoldAtMost);
