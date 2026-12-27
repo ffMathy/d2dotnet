@@ -1208,3 +1208,8 @@ D2Dotnet.Automation.World.NeedTownException.Errand.init -> void
 D2Dotnet.Automation.Goals.IActivityPreparation.GoOnErrandAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Goals.ActivityPreparation.GoOnErrandAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Survival.Retreat.GoOnErrandAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.Act5.BaalWavesProgress
+D2Dotnet.Automation.Quests.Act5.BaalWavesProgress.BaalWavesProgress() -> void
+D2Dotnet.Automation.Quests.Act5.BaalWavesProgress.BegunAt.get -> System.DateTimeOffset?
+D2Dotnet.Automation.Quests.Act5.BaalWavesProgress.ForgetGame() -> void
+D2Dotnet.Automation.Quests.QuestServices.BaalWaves.get -> D2Dotnet.Automation.Quests.Act5.BaalWavesProgress!

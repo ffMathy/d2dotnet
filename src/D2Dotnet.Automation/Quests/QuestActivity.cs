@@ -260,8 +260,14 @@ public sealed partial class QuestServices
         await PickUpAsync(10, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>How far Baal's waves have come in this game.</summary>
+    public Act5.BaalWavesProgress BaalWaves { get; } = new();
+
     /// <summary>The objects about them (no safe point).</summary>
     public IReadOnlyList<GameObject> ReadObjects() => _reader.ReadObjects();
+
+    /// <summary>What flies or lies burning about the character.</summary>
+    internal IReadOnlyList<Missile> ReadMissiles() => _reader.ReadMissiles();
 
     /// <summary>The monsters about them (no safe point).</summary>
     public IReadOnlyList<Monster> ReadMonsters()

@@ -212,6 +212,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         "IsInGame" => InGame,
         "Widgets" => AtCharacterSelection
             ? new Dictionary<string, Widget> { ["CharacterSelectPanel"] = new("CharacterSelectPanel", IsActive: true, IsVisible: true) } : new Dictionary<string, Widget>(),
+        "Missiles" => Game.Last.GetValueOrDefault("Missiles") ?? Array.Empty<Missile>(),
         _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
     })!;
 

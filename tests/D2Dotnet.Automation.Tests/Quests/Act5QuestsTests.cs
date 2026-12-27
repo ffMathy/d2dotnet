@@ -696,6 +696,11 @@ public sealed class Act5QuestsTests
         Assert.DoesNotContain("Eve of Destruction: no wave yet; clearing the throne room.", log.Lines);
         Assert.Contains("Baal killed.", log.Lines);
 
+        // A new game: forgotten.
+        Assert.NotNull(services.BaalWaves.BegunAt);
+        services.BaalWaves.ForgetGame();
+        Assert.Null(services.BaalWaves.BegunAt);
+
         // A new tactic: not begun, so never up to the throne; Baal gone from it in sight of their spot beside it is a game
         // whose waves are beaten, their portal open. (From 26 east of it, out of 30, the throne room was cleared first.)
         var (fresh, freshServices, freshLog) = World(AreaId.ThroneOfDestruction);
@@ -735,6 +740,21 @@ public sealed class Act5QuestsTests
         Assert.Equal("Baal's portal did not open.",
             (await Assert.ThrowsAsync<NavigationStuckException>(async () => await new BaalWavesTactic(services).FightAsync(EveOfDestruction.Baal(bot.Player())))).Message);
         Assert.DoesNotContain("UseObject BaalsPortal", bot.Calls);
+    }
+
+    // (The first wave died in a Blizzard laid ahead, its leader never seen, and the throne room was walked into as before any: run4285 23:46:31-23:46:43.)
+    [Theory]
+    [InlineData("baal spawn monsters", true)]
+    [InlineData("blizzard4", false)]
+    public async Task What_Baal_throws_for_a_wave_tells_that_the_waves_have_begun(string thrown, bool begun)
+    {
+        var (bot, services, _) = World(AreaId.ThroneOfDestruction);
+        ThroneWorld(bot, leader: false, baalLeaves: false);
+        bot.Put("Missiles", new List<Missile> { new() { Id = new UnitId(77), Class = 550, Name = thrown, Position = Throne } });
+
+        await Assert.ThrowsAsync<NavigationStuckException>(async () => await new BaalWavesTactic(services).FightAsync(EveOfDestruction.Baal(bot.Player())));
+
+        Assert.Equal(begun, services.BaalWaves.BegunAt is not null);
     }
 
     [Fact]

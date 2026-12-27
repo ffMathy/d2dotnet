@@ -12,8 +12,8 @@ namespace D2Dotnet.Automation.Quests.Act5;
 // found in the Worldstone Chamber and fought. The bot's calls became the seams' (Boss.Fight the FightBoss of
 // ILegacyQuestSteps; a fight passing Baal on their throne over, the enemies about them, the nearest open ground and the
 // inputs sent ILegacyActQuests'), Bot.Log the quests' logger, Stuck a NavigationStuckException, Clock.Sleep and
-// DateTime.UtcNow the services' clock (with the same names). The quest's static _wavesBegunAt is the tactic's state
-// (section 7's table): whoever runs Eve of Destruction keeps one tactic, so it is kept over a trip to town and back.
+// DateTime.UtcNow the services' clock (with the same names). The quest's static time of the first wave is QuestServices.BaalWaves
+// (section 7's table), so it is kept over a trip to town and back and forgotten with the game.
 // Departures, and why: the quest holds it and asks it, as for the tactics of stages 56 and 57 (Baal is placed nowhere
 // the BossFighter's walk could reach until the waves are beaten); the kill line and picture are named by the context
 // ("Baal killed.", as before).
@@ -28,9 +28,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
 
     private readonly QuestServices _services;
 
-    // When a wave's leader was last seen: the waves are begun. (Kept over a trip to town and back, within a quarter of an
-    // hour: the same game's waves.)
-    private DateTimeOffset _wavesBegunAt = DateTimeOffset.MinValue;
+    // When a wave was last seen, and its leaders: kept over a trip to town and back, forgotten with the game. (Kept for a quarter of an hour whatever the
+    // game, the next game's throne room was taken for one whose waves had begun, and not left for its monsters: run4285, 27 December 2026.)
+    private BaalWavesProgress Progress => _services.BaalWaves;
 
     // Near enough to their waiting spot, both for going there and for being there. (Gone to beyond 6 but arrived within 10, the character
     // walked to it again every 200 ms loop, standing 7 to 10 off, 1.2 s idle each time: runs 2902-2905, 16 December 2026.)
@@ -55,15 +55,18 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             : new Point(character.X + (int)Math.Truncate((middle.X - character.X) * WaitsOff / off), character.Y + (int)Math.Truncate((middle.Y - character.Y) * WaitsOff / off));
     }
 
-    // The leaders seen, and the last area skill laid where they come out. (One game's: unit ids.)
-    private readonly HashSet<UnitId> _leaders = [];
-    private DateTimeOffset _laid = DateTimeOffset.MinValue;
+    private const string WhereItComesOut = "where Baal's next wave comes out";
 
-    // The waves' leaders seen when the character last looked whether they are ready for the next (none yet: -1).
-    private int _readyAfter = -1;
+    // The last area skill laid where they come out.
+    private DateTimeOffset _laid = DateTimeOffset.MinValue;
 
     // How often it is laid while none is about: a Meteor falls in about a second, Blizzard lasts four.
     private static readonly TimeSpan LayEvery = TimeSpan.FromSeconds(1.2);
+
+    // What Baal throws at the spot as a wave is about to come out: seen a second before its leader, each time (run4280-run4285, 27 December 2026).
+    // (Laid all the while they were waited for, four Blizzards took half the mana before the first wave, which died in the last of them, its leader never
+    // seen; the character then went up to the throne as before any wave, and met the second's cold mages with 256 of 532 mana: run4285 23:46:21-23:47:00.)
+    private const string WaveIsThrown = "baal spawn monsters";
 
     // From how near the throne an empty one tells that Baal has gone: from every waiting spot. (Their portal, seen, stands behind the throne: where it is in sight, so is Baal.)
     private const int SeenFrom = 36;
@@ -138,9 +141,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // December 2026.)
     private void ReadyForTheNextWave()
     {
-        if (_readyAfter == _leaders.Count)
+        if (Progress.ReadyAfter == Progress.Leaders.Count)
             return;
-        _readyAfter = _leaders.Count;
+        Progress.ReadyAfter = Progress.Leaders.Count;
         if (_services.Acts.BringBackMercenary?.Invoke() is { } why)
             throw new NeedTownException($"{why}; Baal's next wave is to come") { Errand = true };
         _services.StockUpFor("Baal's next wave", TimeSpan.Zero);
@@ -160,8 +163,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         // (The portal object is there from the start, before the waves: open once Baal has left their throne, seen
         // from close by. Taken for open at once, the character went for the portal with the first wave not yet out.)
         Point? throneSeen = null;
-        // (Kept over a trip to town and back, within a quarter of an hour: the same game's waves.)
-        var wavesBegun = Now() - _wavesBegunAt < TimeSpan.FromMinutes(15);
+        var wavesBegun = Progress.BegunAt is not null;
         bool PortalOpen()
         {
             if (!bot.ReadObjects().Any(o => o.Class == ObjectId.BaalsPortal))
@@ -212,14 +214,26 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         // (Levelling: over once the fifth wave's leader has come out and none is left about. Baal on their throne is not in
         // sight from their spot, so they were taken for gone through their portal the moment the first wave came out: the character left
         // before it reached them, 22:54, 15 December 2026.)
-        var leadersBefore = _leaders.Count;
+        var leadersBefore = Progress.Leaders.Count;
         // Where the last walk to their waiting spot ended short of it.
         Point? endedShort = null;
         // (Levelling too, their portal open: the waves were beaten before the character came, in the same game kept over a restart.)
         bool Over() => PortalOpen() || levelling is not null
-            && _leaders.Count - leadersBefore >= 5 && !_services.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone);
+            && Progress.Leaders.Count - leadersBefore >= 5 && !_services.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone);
+        // (Told once a wave: what is thrown is in sight for a while, and ends one wait only.)
+        bool Told() => Now() - Progress.BegunAt <= LayEvery;
+        bool WaveComing() => bot.ReadMissiles().Any(m => m.Name is { } name && name.StartsWith(WaveIsThrown, StringComparison.OrdinalIgnoreCase));
         while (!Over() && Now() < until && levelling?.Invoke() != true)
         {
+            if (WaveComing())
+            {
+                if (!Told())
+                    Log("Eve of Destruction: a wave is about to come out.");
+                wavesBegun = true;
+                _newRooms = 0;
+                Progress.BegunAt = lastFight = Now();
+            }
+
             throne ??= bot.UnitOf(MonsterId.BaalThrone);
             if (OtherMonstersWanted())
                 AskForOtherMonsters();
@@ -261,11 +275,11 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             {
                 wavesBegun = true;
                 _newRooms = 0;
-                _wavesBegunAt = Now();
+                Progress.BegunAt = Now();
                 // Where a wave's leader is first seen, alive and before the throne, is where the waves come out.
-                if (leader.GetStat(StatId.Life) > 0 && !_leaders.Contains(leader.Id) && throne is { } t && leader.Position.DistanceTo(t) <= 25)
+                if (leader.GetStat(StatId.Life) > 0 && !Progress.Leaders.Contains(leader.Id) && throne is { } t && leader.Position.DistanceTo(t) <= 25)
                 {
-                    _leaders.Add(leader.Id);
+                    Progress.Leaders.Add(leader.Id);
                     Log($"Eve of Destruction: {leader.Class} came out at {Math.Round(leader.Position.X - (double)t.X)} east, {Math.Round(leader.Position.Y - (double)t.Y)} south of the throne.");
                 }
             }
@@ -277,7 +291,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             // (One who waits from afar stands 32 off: from there only once the fifth wave is out, or none has come for a while.)
             var spot = throne ?? throneSeen;
             if (wavesBegun && spot is { } seat && bot.Player().Position.DistanceTo(seat) is > 30 and var offTheThrone
-                && (offTheThrone > SeenFrom || _leaders.Count - leadersBefore >= 5 || Now() - lastFight > TimeSpan.FromSeconds(15))
+                && (offTheThrone > SeenFrom || Progress.Leaders.Count - leadersBefore >= 5 || Now() - lastFight > TimeSpan.FromSeconds(15))
                 && !_services.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone)
                 && bot.UnitOf(MonsterId.BaalThrone) is null)
             {
@@ -297,12 +311,14 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                     await belt.RefillBeltWhenQuietAsync(cancellationToken).ConfigureAwait(false);
                 if (!_services.Enemies(bot.Player().Position, 80).Any(InTheRoom))
                     ReadyForTheNextWave();
-                // The next wave comes out into their area skill: laid where they come out while none is about.
-                if (throne is { } th && _services.Acts.Precast is { } precast && Now() - _laid > LayEvery
-                    && bot.Player() is var character && character.GetStat(StatId.Mana) >= character.GetStat(StatId.MaxMana) / 2)
+                // The next wave comes out into their area skill, laid as it is about to; traps, which last, while none is about.
+                if (throne is { } th && _services.Acts.Precast is { } precast && Now() - _laid > LayEvery && bot.Player() is var character
+                    && (WaveComing()
+                        ? await precast.LayAsync(LaidAt(th, character.Position), WhereItComesOut, cancellationToken).ConfigureAwait(false)
+                        : character.GetStat(StatId.Mana) >= character.GetStat(StatId.MaxMana) / 2
+                          && await precast.LayTrapsAsync(LaidAt(th, character.Position), WhereItComesOut, WaveComing, cancellationToken).ConfigureAwait(false)))
                 {
-                    if (await precast.LayAsync(LaidAt(th, character.Position), "where Baal's next wave comes out", cancellationToken).ConfigureAwait(false))
-                        _laid = Now();
+                    _laid = Now();
                 }
 
                 // (Before the waves only: between them the loot lies before the throne, where the next comes
@@ -361,8 +377,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 AskForOtherMonsters();
             }
 
-            // (A look between rounds, ended the moment the waves are over.)
-            await clock.UntilAsync(Over, TimeSpan.FromMilliseconds(200), "EveOfDestructionQuest.Run", cancellationToken).ConfigureAwait(false);
+            // (A look between rounds, ended the moment the waves are over, or one is about to come out.)
+            await clock.UntilAsync(() => Over() || !Told() && WaveComing(), TimeSpan.FromMilliseconds(200), "EveOfDestructionQuest.Run", cancellationToken).ConfigureAwait(false);
         }
 
         // Levelling: the waves beaten (or the level reached), the loot picked up; their portal is not for them. A new game brings

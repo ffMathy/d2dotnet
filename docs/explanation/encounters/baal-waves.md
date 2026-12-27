@@ -20,7 +20,7 @@ collected when the portal is open.
 ## Ready for the next wave
 
 The fifth wave, Lister and their Minions of Destruction, is the hardest: their blows stun, and a stunned character casts nothing. So the
-quiet after each wave is used. The belt is refilled from the bag, the area skill is laid where the next wave comes out, and the
+quiet after each wave is used. The belt is refilled from the bag, the area skill is laid where the next wave comes out the moment Baal calls it (traps, which last, before that), and the
 character looks once whether they are ready for it. If their mercenary is dead and can be paid for, or too few healing potions
 or too little mana are left, they go to town through a portal and come back by it. The waves wait meanwhile.
 
