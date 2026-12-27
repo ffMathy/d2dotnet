@@ -78,6 +78,28 @@ public sealed class BossLootTests
         Assert.Equal(["FightBoss Izual", "Proof Izual killed", $"WalkTo ({Fell.X}, {Fell.Y}) within 6", "FightNearby 20", "PickUpNearby 30"], bot.Calls);
     }
 
+    // (Mephisto at 71 %, not read yet as the character came back through the portal, was "killed": run4240 09:31:41, 27 December 2026.)
+    [Fact]
+    public async Task A_boss_out_of_sight_with_no_body_is_looked_for_and_fought_on()
+    {
+        var (bot, services, log) = World();
+        var fights = 0;
+        bot.OnWalk = () => bot.Put("Monsters", new List<Monster> { Izual(0x32, 71) });
+        Assert.True(await services.BossLoot.KillAsync(IsIzual, "Izual", alive =>
+        {
+            Assert.Contains(services.ReadMonsters(), m => alive(m));
+            bot.Put("Monsters", new List<Monster>());
+            if (++fights == 2)
+                bot.Put("Corpses", new List<Monster> { Izual(12, 0) });
+            return Task.FromResult(true);
+        }));
+
+        Assert.Equal(2, fights);
+        Assert.Contains("Izual still stands: the fight goes on.", log.Lines);
+        Assert.Single(log.Lines, l => l == "Izual killed.");
+        Assert.Contains(bot.Calls, c => c.StartsWith($"WalkTo ({Fell.X}, {Fell.Y}) within 25", StringComparison.Ordinal));
+    }
+
     // (The Countess, with a minion of theirs 5 off, and a new game in the second they fell; run4179 15:50:20, 26 December 2026.)
     [Fact]
     public async Task Without_life_and_not_yet_among_the_bodies_they_are_still_waited_for()

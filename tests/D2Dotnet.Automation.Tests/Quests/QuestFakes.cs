@@ -701,6 +701,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     public void Fight(UnitId monster, int seconds)
     {
         Calls.Add($"Fight {monster} {seconds}");
+        Put("Corpses", Game.Snapshot.Corpses.Concat(ReadMonsters().Where(m => m.Id == monster && !Vanishing.Contains(m.Id)).Select(m => m with { Mode = 12 })).ToList()); // (12: lying dead)
         Put("Monsters", ReadMonsters().Where(m => m.Id != monster).ToList());
     }
 

@@ -77,7 +77,7 @@ public sealed class BossLoot(QuestServices services)
 {
     private readonly StepScope _steps = new();
 
-    private const int FightWithin = 20, PickUpWithin = 30, MaxReturns = 2, Rounds = 3;
+    private const int FightWithin = 20, PickUpWithin = 30, MaxReturns = 2, Rounds = 3, InSight = 25, Bouts = 5;
 
     // The modes of a monster dying and dead (monmode.txt: DT 0, DD 12).
     internal const uint Dying = 0, Dead = 12;
@@ -107,10 +107,13 @@ public sealed class BossLoot(QuestServices services)
         }
 
         var ended = false;
+        var met = GoalsMet();
         Owed.LeftAlive = null;
         try
         {
             var dead = await fight(Watched).ConfigureAwait(false);
+            for (var bout = 1; dead && bout < Bouts && last is { } seen && services.Player().Area == area && await StillStandsAsync(isBoss, seen, name, met, cancellationToken).ConfigureAwait(false); bout++)
+                dead = await fight(Watched).ConfigureAwait(false);
             ended = true;
             if (!dead)
                 return false;
@@ -131,6 +134,23 @@ public sealed class BossLoot(QuestServices services)
         services.Proof($"{name} killed");
         if (last is { } fell && services.Player().Area == area)
             await TakeAsync(new OwedDrop(name, area, Body(fell.Id)?.Position ?? fell.Position), fell.Id, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    // Out of sight is not dead: with no body and no goal met, where the boss was last seen is looked at first, from as far off as it is in sight.
+    // (Back through the portal with potions, Mephisto, at 71 % and 35 off, was not read yet and "killed": the character hopped beside them for the drop, and lost 40 % of
+    // their life there; run4240 09:31:41-09:31:46, 27 December 2026.)
+    private async Task<bool> StillStandsAsync(Func<Monster, bool> isBoss, Monster seen, string name, HashSet<QuestId> met, CancellationToken cancellationToken)
+    {
+        bool Stands() => services.ReadMonsters().Any(m => isBoss(m) && m.LifePercent != 0);
+        bool Fell() => Body(seen.Id) is not null || !GoalsMet().IsSubsetOf(met);
+        if (Fell())
+            return false;
+        if (!Stands() && services.Player().Position.DistanceTo(seen.Position) > InSight)
+            await services.WalkAsync(seen.Position, InSight, () => Stands() || Fell(), $"where {name} was last seen", cancellationToken).ConfigureAwait(false);
+        if (!Stands() || Fell())
+            return false;
+        Log($"{char.ToUpperInvariant(name[0])}{name[1..]} still stands: the fight goes on.");
         return true;
     }
 
