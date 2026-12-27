@@ -20,7 +20,7 @@ public enum TryOutcome
 
     /// <summary>
     /// To town to heal and back through the portal: what the character killed stays dead. The default counts it as
-    /// <see cref="DrivenOut"/>.
+    /// <see cref="DrivenOut"/> only when nothing was killed since the last such trip.
     /// </summary>
     HealedInTown,
 }

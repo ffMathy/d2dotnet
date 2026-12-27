@@ -499,30 +499,32 @@ public sealed class LevellingFundsFarmingTests
     }
 
     // (Brakka's trips for mana out of the River of Flame, monsters dead behind them, counted towards levelling; run4150 07:08:28, 26 December 2026.)
-    [Fact]
-    public void A_trip_for_mana_counts_as_a_hard_try_only_when_nothing_was_gained_since_the_last()
+    [Theory]
+    [InlineData(TryOutcome.OutOfMana)]
+    [InlineData(TryOutcome.HealedInTown)]
+    public void A_trip_to_town_and_back_counts_as_a_hard_try_only_when_nothing_was_gained_since_the_last(TryOutcome outcome)
     {
         var rig = new PolicyRig(new ExperienceFile());
         var den = new QuestStep(QuestId.Act1DenOfEvil);
-        void OutOfMana(int experience)
+        void Trip(int experience)
         {
             rig.Bot.Me = Character(8) with
             {
                 Stats = new StatList([new Stat(StatId.Level, 8), new Stat(StatId.Experience, experience)]),
             };
-            rig.Policy.Record(den, TryOutcome.OutOfMana);
+            rig.Policy.Record(den, outcome);
             rig.Time.Advance(TimeSpan.FromSeconds(61));
         }
 
         // A little gained each time, far under a twentieth of a level: never too hard.
         for (var trip = 0; trip < 10; trip++)
-            OutOfMana(1000 + trip);
+            Trip(1000 + trip);
         Assert.Equal(1, rig.Policy.RequiredLevel(den, Context()));
         Assert.All(rig.Logger.Lines, l => Assert.EndsWith("not counted as too hard.", l));
 
         // The mana spent on nothing, trip after trip: counted.
         for (var trip = 0; trip <= EscalatingLevelPolicy.TriesFirst; trip++)
-            OutOfMana(1009);
+            Trip(1009);
         Assert.Equal(9, rig.Policy.RequiredLevel(den, Context()));
     }
 

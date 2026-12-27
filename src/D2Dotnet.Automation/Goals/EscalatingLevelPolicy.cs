@@ -170,29 +170,31 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         // since the one before says that the mana goes nowhere.
         // (Brakka, whose War Cries cost 30 mana each, cleared the River of Flame's first rooms, went for mana and was "driven out 1 times": five such
         // trips sent them levelling, away from a quest that went well; run4150 07:08:28, 26 December 2026.)
-        if (outcome == TryOutcome.OutOfMana && KilledSinceTheLastTrip(activity))
+        // (Nor a trip to heal and back through the portal, for the same reason: Hell's High Council, four of its members killed over three such trips, was
+        // "driven out" of at each; run4228 06:28-06:30, 27 December 2026.)
+        if ((outcome is TryOutcome.OutOfMana or TryOutcome.HealedInTown) && KilledSinceTheLastTrip(activity))
         {
             MercenaryMissed();
-            Log(_logger, $"{NameOf(activity)}: to town for mana, and what was killed stays dead: not counted as too hard.");
+            Log(_logger, $"{NameOf(activity)}: to town {(outcome == TryOutcome.OutOfMana ? "for mana" : "to heal")}, and what was killed stays dead: not counted as too hard.");
             return;
         }
 
         CountBossBeating(activity, outcome == TryOutcome.Died, worthIt);
     }
 
-    // Them as the character was at the last trip for mana out of each activity.
-    private readonly Dictionary<string, MainPlayer> _lastTripForMana = [];
+    // Them as the character was at the last trip for mana or to heal out of each activity.
+    private readonly Dictionary<string, MainPlayer> _lastTrip = [];
 
-    // Whether the character gained any experience since the last trip for mana out of it (the first trip: taken as true). Not with an act boss
+    // Whether the character gained any experience since the last such trip out of it (the first trip: taken as true). Not with an act boss
     // about: their life says it better, and is kept for the next flight (CountBossBeating).
     private bool KilledSinceTheLastTrip(IActivity activity)
     {
         var key = KeyOf(activity);
         if (_reader.ReadMainPlayer() is not { } now)
             return false;
-        var killed = !_lastTripForMana.TryGetValue(key, out var from)
+        var killed = !_lastTrip.TryGetValue(key, out var from)
             || Activities.LevellingActivity.GainOf(from, now, _data.ExperienceOfLevel).Experience > 0;
-        _lastTripForMana[key] = now;
+        _lastTrip[key] = now;
         return killed && (BossLevel(activity) == 0 || ActBossNear(now) is null);
     }
 
