@@ -111,7 +111,7 @@ public sealed class BossFighter : IBossFight
         await Steps.MarkAsync($"ready for {name}", cancellationToken).ConfigureAwait(false);
         // Not without their mercenary, when they can be brought back: to town first, and back to the boss after.
         if (!_player.Player().Area.IsTown() && Mercenary?.BringBackBeforeBoss() is { } why)
-            throw new NeedTownException($"{why}; {name} is next");
+            throw new NeedTownException($"{why}; {name} is next") { Errand = true };
         // (Back through the portal to a boss who waited there, or struck already: the fight's own rules at once, which step out of what strikes
         // first and put on the armour and the golem as they go. Readied before Diablo, half a second into the lightning, Osmund died twice;
         // run3927 15:56:51 and run3928 16:09:49, 23 December 2026.)
@@ -476,7 +476,7 @@ internal sealed class BossRounds
                     // portal standing, and the character fought Mephisto alone, 383 life and three rejuvenations for a quarter of
                     // theirs; with the mercenary back it was 98 life for the rest, run3869 19:28:27-19:29:54, 22 December 2026.)
                     if (BringBack?.Invoke() is { } why)
-                        throw new NeedTownException($"{why}; {name} is next");
+                        throw new NeedTownException($"{why}; {name} is next") { Errand = true };
                 }
 
                 if (_player.Player().Position.DistanceTo(found.Position) > 25)

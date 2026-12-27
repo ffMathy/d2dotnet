@@ -55,6 +55,9 @@ public interface IActivityPreparation
     /// <summary>To town by portal for <paramref name="reason"/>, and back.</summary>
     Task RetreatAsync(string reason, CancellationToken cancellationToken = default);
 
+    /// <summary>To town by portal for <paramref name="reason"/>, an errand (<see cref="NeedTownException.Errand"/>): as <see cref="RetreatAsync"/>, unless told apart.</summary>
+    Task GoOnErrandAsync(string reason, CancellationToken cancellationToken = default) => RetreatAsync(reason, cancellationToken);
+
     /// <summary>Back to life after <paramref name="death"/>, in town, and the corpse picked up.</summary>
     Task RespawnAsync(CharacterDiedException death, CancellationToken cancellationToken = default);
 

@@ -1189,3 +1189,8 @@ D2Dotnet.Automation.Town.IRestockPlan.MinimumSpareHealing.get -> int
 const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareHealingForTheAncients = 8 -> int
 D2Dotnet.Automation.Combat.LureUnderTheBlast.Motion.get -> D2Dotnet.Automation.Combat.MonsterMotionTracker?
 D2Dotnet.Automation.Combat.LureUnderTheBlast.Motion.init -> void
+D2Dotnet.Automation.World.NeedTownException.Errand.get -> bool
+D2Dotnet.Automation.World.NeedTownException.Errand.init -> void
+D2Dotnet.Automation.Goals.IActivityPreparation.GoOnErrandAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.ActivityPreparation.GoOnErrandAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Survival.Retreat.GoOnErrandAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

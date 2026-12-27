@@ -120,7 +120,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             return;
         _readyAfter = _leaders.Count;
         if (_services.Acts.BringBackMercenary?.Invoke() is { } why)
-            throw new NeedTownException($"{why}; Baal's next wave is to come");
+            throw new NeedTownException($"{why}; Baal's next wave is to come") { Errand = true };
         _services.StockUpFor("Baal's next wave", TimeSpan.Zero);
     }
 

@@ -84,22 +84,29 @@ public sealed partial class Retreat
     /// </summary>
     public async Task ToTownAsync(string reason, CancellationToken cancellationToken = default) =>
         // (A run of its own: the step shown before it comes back after it.)
-        await Steps.RunAsync(ct => ToTownCoreAsync(reason, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Steps.RunAsync(ct => ToTownCoreAsync(reason, false, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    private async Task ToTownCoreAsync(string reason, CancellationToken cancellationToken)
+    /// <summary>To town for <paramref name="reason"/> as <see cref="ToTownAsync"/>, driven off by nothing: the area is not avoided for it, and its portal taken back.</summary>
+    // (For scrolls to wake the Ancients anew with, and each time by waypoint and on foot back to them, 20 s, their own portal standing in town; run4275
+    // 20:22:37-20:23:10, 27 December 2026.)
+    public async Task GoOnErrandAsync(string reason, CancellationToken cancellationToken = default) =>
+        await Steps.RunAsync(ct => ToTownCoreAsync(reason, true, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+    private async Task ToTownCoreAsync(string reason, bool errand, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(reason);
-        await ToTownCore(reason, cancellationToken).ConfigureAwait(false);
+        await ToTownCore(reason, errand, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task ToTownCore(string reason, CancellationToken cancellationToken)
+    private async Task ToTownCore(string reason, bool errand, CancellationToken cancellationToken)
     {
         // A second retreat from the same area within three minutes: what is there is too much for now; the area is
         // avoided for a while, and its portal not taken back.
         var leaving = _player().Area;
         var now = Now();
-        var twice = _lastRetreat is { } last && last.Area == leaving && now - last.At < _options.RepeatWithin;
-        _lastRetreat = (leaving, now);
+        var twice = !errand && _lastRetreat is { } last && last.Area == leaving && now - last.At < _options.RepeatWithin;
+        if (!errand)
+            _lastRetreat = (leaving, now);
         // (Not an act boss's level: going back and forth through a portal there is the way to wear the boss down.)
         if (twice && !leaving.IsTown() && !_options.HitAndRunAreas.Contains(leaving))
         {

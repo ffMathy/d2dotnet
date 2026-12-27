@@ -251,7 +251,7 @@ public sealed partial class TownTripCheck
             // (Stage 64: awaited; the pick-up's choice of item, which asks this, is a loop now, not a LINQ filter.)
             if (await SellingTripAsync($"No room for the {item.Quality} {item.Class}", item, cancellationToken).ConfigureAwait(false))
                 return InventoryRoom.FitsFind(_reader.ReadInventory().Items, item, valuable: true);
-            throw new NeedTownException($"No room for the {item.Quality} {item.Class}: to town to sell.");
+            throw new NeedTownException($"No room for the {item.Quality} {item.Class}: to town to sell.") { Errand = true };
         }
 
         return false;
@@ -479,7 +479,7 @@ public sealed partial class TownTripCheck
             && _reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() >= 200 && _repairs.Value.RepairsAffordable())
         {
             _nextRepairTrip = Now().AddMinutes(10);
-            throw new NeedTownException($"Equipment is nearly broken ({_reader.ReadInventory().LowestDurability():P0} durability left): to town for repairs.");
+            throw new NeedTownException($"Equipment is nearly broken ({_reader.ReadInventory().LowestDurability():P0} durability left): to town for repairs.") { Errand = true };
         }
     }
 
@@ -509,7 +509,7 @@ public sealed partial class TownTripCheck
         if (none && !told && _repairs.Value.RepairsAffordable())
         {
             _outOfThrowsTold = true;
-            throw new NeedTownException("Nothing left to throw: to town, where the smith fills the stack.");
+            throw new NeedTownException("Nothing left to throw: to town, where the smith fills the stack.") { Errand = true };
         }
 
         // (Not an ethereal one: no smith repairs it, as LowestDurability and the repair know; Sereth's ethereal Heavy Boots sent
@@ -522,7 +522,7 @@ public sealed partial class TownTripCheck
         if (!_brokenSentToTown.Add(broken.Id))
             return;
         _nextBrokenCheck = Now().AddMinutes(2);
-        throw new NeedTownException($"Their {broken.Class} is broken: to town to repair it.");
+        throw new NeedTownException($"Their {broken.Class} is broken: to town to repair it.") { Errand = true };
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

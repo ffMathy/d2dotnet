@@ -439,6 +439,9 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
     public Task RetreatAsync(string reason, CancellationToken cancellationToken = default) => _roles.Retreat.ToTownAsync(reason, cancellationToken: cancellationToken);
 
     /// <inheritdoc />
+    public Task GoOnErrandAsync(string reason, CancellationToken cancellationToken = default) => _roles.Retreat.GoOnErrandAsync(reason, cancellationToken);
+
+    /// <inheritdoc />
     public Task RespawnAsync(CharacterDiedException death, CancellationToken cancellationToken = default) => _roles.Death.RespawnAsync(death, cancellationToken: cancellationToken);
 
     /// <inheritdoc />

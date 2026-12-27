@@ -524,6 +524,7 @@ public sealed class Act5QuestsTests
     [InlineData(new[] { MonsterMod.ExtraStrong, MonsterMod.ExtraFast }, new MonsterMod[0], true, true)] // both on one
     [InlineData(new[] { MonsterMod.Cursed }, new MonsterMod[0], true, true)] // upon all three
     [InlineData(new[] { MonsterMod.ManaBurn }, new MonsterMod[0], true, true)]
+    [InlineData(new[] { MonsterMod.AuraEnchanted }, new MonsterMod[0], false, true)] // upon all three as well
     [InlineData(new[] { MonsterMod.Teleport }, new[] { MonsterMod.ExtraStrong }, true, false)] // one that teleports is got away from
     [InlineData(new[] { MonsterMod.Teleport }, new[] { MonsterMod.Teleport }, false, true)] // two are not
     [InlineData(new[] { MonsterMod.ManaBurn }, new MonsterMod[0], false, false)] // a fighter without mana to lose

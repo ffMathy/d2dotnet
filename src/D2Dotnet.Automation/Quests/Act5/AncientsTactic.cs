@@ -100,7 +100,7 @@ public sealed class AncientsTactic : IBossTactic
             await bot.ManaUpForAsync("the Ancients", QuestServices.CastsForTheAncients, cancellationToken).ConfigureAwait(false);
             // (And their mercenary: once the three are awake no trip is made for them, see FightLostByLeaving.)
             if (bot.Acts.BringBackMercenary?.Invoke() is { } why)
-                throw new NeedTownException($"{why}; the Ancients are next");
+                throw new NeedTownException($"{why}; the Ancients are next") { Errand = true };
             // (A trapper's traps first: they shoot as the three come down.)
             if (bot.Acts.Precast is { } precast)
                 await precast.LayTrapsAsync(altar, "by the altar before the Ancients wake", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -161,7 +161,7 @@ public sealed class AncientsTactic : IBossTactic
     private void MorePortals()
     {
         if (_services.Difficulty == Difficulty.Hell && new Inventory { Items = _services.ReadItems() }.TownPortalCharges() <= 1)
-            throw new NeedTownException("Hardly a town portal left to wake the Ancients anew with: to town for more");
+            throw new NeedTownException("Hardly a town portal left to wake the Ancients anew with: to town for more") { Errand = true };
     }
 
     // The altar touched, and their speech closed until the first of them comes down.
@@ -257,6 +257,10 @@ public sealed class AncientsTactic : IBossTactic
         // run4268 18:03:43-18:03:45. Talic alone so, the fight before: killed, for three rejuvenation potions in its first 20 s; run4267 17:37:40, 27 December 2026.)
         if (awake.Where(m => m.Mods.Contains((int)MonsterMod.Teleport)).ToList() is { Count: > 1 } hoppers)
             return (hoppers[0], $"teleports, and {(hoppers.Count > 2 ? "both others" : "another")} too: there is no getting away from them together");
+        // (An aura strengthens all three, not the one alone. Every one of the five fights with one was lost, the character dead or out within 6 to 90 s; of the four with
+        // neither an aura nor a curse, three went on until only Korlic was left: run4258-run4275, 27 December 2026. Which aura it is their states may tell.)
+        if (awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.AuraEnchanted)) is { } aura)
+            return (aura, $"has an aura, which strengthens all three (their states: {string.Join("; ", awake.Select(m => string.Join(" ", m.States)))})");
         // One of these over the three is fought. (With none allowed one roll in 200 passed, by the modifiers of 145 rolls, and none of those did: 100 gold a scroll, 20,000 a
         // fight. With one, one in 40; run4255-4263, 27 December 2026. Talic Extra Fast was upon them again after each hop of 16 to 20, and yet at 21 %, the best try of
         // that day; run4258 14:17:55-14:18:48.)

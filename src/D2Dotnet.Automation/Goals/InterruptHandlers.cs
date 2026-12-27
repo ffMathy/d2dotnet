@@ -99,7 +99,8 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
             _levels.Record(context.Activity, TryOutcome.OutOfMana);
         try
         {
-            await _preparation.RetreatAsync(errand.Message, cancellationToken).ConfigureAwait(false);
+            await (errand is NeedTownException { Errand: true } ? _preparation.GoOnErrandAsync(errand.Message, cancellationToken)
+                : _preparation.RetreatAsync(errand.Message, cancellationToken)).ConfigureAwait(false);
             if (context.Activity is Activities.IQuestActivity { IsErrand: false })
                 Portal?.BrokenOff();
         }

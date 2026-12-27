@@ -166,6 +166,21 @@ public sealed class RetreatTests
     }
 
     [Fact]
+    public async Task Errands_from_an_area_avoid_nothing_however_often()
+    {
+        var (retreat, legacy, _) = Make();
+        for (var trip = 0; trip < 3; trip++)
+        {
+            legacy.Here = AreaId.BlackMarsh;
+            await retreat.GoOnErrandAsync("Hardly a scroll left.");
+        }
+
+        legacy.Here = AreaId.BlackMarsh;
+        await retreat.ToTownAsync("Hurt."); // (the first of its kind)
+        Assert.False(retreat.IsAvoided(AreaId.BlackMarsh));
+    }
+
+    [Fact]
     public async Task Retreats_three_minutes_apart_or_from_other_areas_avoid_nothing()
     {
         var (retreat, legacy, clock) = Make();
