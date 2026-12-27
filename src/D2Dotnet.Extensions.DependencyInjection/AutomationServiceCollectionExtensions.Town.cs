@@ -100,7 +100,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Log<ItemMover>()));
         services.TryAddSingleton(sp => new StashService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(), sp.Get<GameUi>(),
             sp.Get<TownServiceRoles>(), sp.Get<IStashPolicy>(), sp.Log<StashService>()) { SocketBases = sp.Get<ISocketBases>(), Former = sp.Get<FormerGear>(), Wishes = sp.Get<IWishList>(),
-                Outfits = sp.Get<IOutfits>(), Mover = sp.Get<ItemMover>(),
+                Outfits = sp.Get<IOutfits>(), Mover = sp.Get<ItemMover>(), GearWeighed = () => sp.Get<GearEvaluator>().ResistWorthKnown?.Invoke(sp.ReadCharacter()()) != false,
                 StaysCarried = i => sp.Get<RunewordPlanner>().BestFor(i)?.Route == SocketRoute.Larzuk });
         services.TryAddSingleton(sp => new GoldService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GoldDialog>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(),
             sp.Get<IRestockPlan>(), sp.Get<TownServiceRoles>(), sp.Log<GoldService>()) { Costs = sp.Get<RepairCosts>() });

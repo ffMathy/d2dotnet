@@ -18,7 +18,8 @@ public sealed partial class GearWearer
         var worn = outfits.Best(player, [.. items.Where(i => i.Location == ItemLocation.Equipped || Charm(i))]);
         var carried = outfits.Best(player, [.. items.Where(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory)]);
         var best = outfits.Best(player, items);
-        if (best.Worth < carried.Worth + WorthTheStash)
+        // (Nothing out of the stash while what this act does to them is still worked out: StashService.GearWeighed.)
+        if (_rules.ResistWorthKnown?.Invoke(player) == false || best.Worth < carried.Worth + WorthTheStash)
             best = carried;
         var on = best.Pieces.Where(p => p.Location != ItemLocation.Equipped).ToList();
         if (on.Count == 0)

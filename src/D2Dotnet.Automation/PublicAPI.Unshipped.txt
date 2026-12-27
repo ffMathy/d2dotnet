@@ -1114,3 +1114,8 @@ D2Dotnet.Automation.Persistence.FoughtKinds.Measured(D2Dotnet.MonsterId kind) ->
 D2Dotnet.Automation.Persistence.FoughtKinds.Note(D2Dotnet.MonsterId kind, double said, double took) -> void
 D2Dotnet.Automation.World.ThreatReport.ByKind.get -> System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.MonsterId, double>!
 D2Dotnet.Automation.World.ThreatReport.ByKind.init -> void
+D2Dotnet.Automation.Items.GearEvaluator.ResistWorthKnown.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Items.GearEvaluator.ResistWorthKnown.set -> void
+D2Dotnet.Automation.Items.ResistNeeds.IsKnownFor(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Town.StashService.GearWeighed.get -> System.Func<bool>?
+D2Dotnet.Automation.Town.StashService.GearWeighed.init -> void

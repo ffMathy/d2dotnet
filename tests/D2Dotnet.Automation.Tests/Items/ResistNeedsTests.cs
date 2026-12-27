@@ -50,12 +50,17 @@ public sealed class ResistNeedsTests(ITestOutputHelper output)
         Assert.Equal(ResistWorth.Usual, needs.For(character));
         Assert.Equal(ResistWorth.Usual, needs.For(character));
         Assert.Equal(1, beside.Waiting);
+        // (Nothing is changed into meanwhile.)
+        Assert.False(needs.IsKnownFor(character));
+        Assert.Equal(1, beside.Waiting);
         beside.Run();
+        Assert.True(needs.IsKnownFor(character));
         var worth = needs.For(character);
         Assert.Equal(Needs().For(character), worth);
         Assert.NotEqual(ResistWorth.Usual, worth);
         // (The next act: the last one's until its own is known.)
         Assert.Equal(worth, needs.For(character with { Area = AreaId.Harrogath }));
+        Assert.False(needs.IsKnownFor(character with { Area = AreaId.Harrogath }));
     }
 
     [GoldenFact]

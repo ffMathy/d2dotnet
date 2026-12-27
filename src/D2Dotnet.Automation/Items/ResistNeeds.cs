@@ -72,6 +72,19 @@ public sealed class ResistNeeds
         return Volatile.Read(ref _known) is { } now && now.For.Class == player.Class ? now.Worth : ResistWorth.Usual;
     }
 
+    /// <summary>
+    /// False while what the act does to them is still worked out (begun by this, if by nothing before): what gear is best may be another once it is
+    /// known.
+    /// </summary>
+    /// <param name="player">Them.</param>
+    public bool IsKnownFor(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        _ = For(player);
+        return _acts.KnownAct?.Difficulty is not { } difficulty || _data.Levels.Find(player.Area) is not { } here
+            || (Volatile.Read(ref _known) is { } known && known.For == new Act(here.Act, difficulty, player.Class, player.Level / LevelsAlike));
+    }
+
     private void Find(Act key, MainPlayer player)
     {
         var worth = ResistWorth.Usual;

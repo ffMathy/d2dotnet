@@ -38,6 +38,7 @@ public static partial class AutomationServiceCollectionExtensions
             var needs = sp.Late<ResistNeeds>();
             var gear = GearEvaluator.FromProfiles(sp.Get<GameDatabase>(), sp.Get<ICharacterProfileProvider>(), new GearStrengthGoal(sp.Log<GearStrengthGoal>()));
             gear.ResistWorthOf = character => needs.Value.For(character);
+            gear.ResistWorthKnown = character => needs.Value.IsKnownFor(character);
             return gear;
         });
         services.TryAddRole<IItemEvaluator, GearEvaluator>();

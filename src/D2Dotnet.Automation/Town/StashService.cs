@@ -106,7 +106,10 @@ public sealed partial class StashService
         }
         // (With the whole outfits weighed, what the best one has of it: a shield with its sword, a helm of a set.)
         var best = Outfits?.Best();
-        var forCharacter = stashed.Where(i => best?.Holds(i.Id) ?? _items.IsUpgrade(i, player, equipped))
+        // (Not while the act's resistances are still worked out, some seconds after a start or in a new act: the War Boots of Nightmare were the best by what was known at 10:12:11, taken
+        // out at 10:12:19 and put back at 10:12:22, the act known since 10:12:14; run4244, and run4243 10:03:31, 27 December 2026. The next visit takes what is better then.)
+        var weighed = GearWeighed?.Invoke() != false;
+        var forCharacter = !weighed ? [] : stashed.Where(i => best?.Holds(i.Id) ?? _items.IsUpgrade(i, player, equipped))
             .GroupBy(_items.SlotOf).Select(g => g.MaxBy(i => _items.Score(i, player.Class) ?? 0)!).ToList();
         // (An outfit's pieces are better together: taken all at once or none. 2026-12-16: the Stealth armour, the Magefist
         // and Tearhaunch were the best outfit; the bag had no room for the armour, the gauntlets came alone, were worth
@@ -138,6 +141,9 @@ public sealed partial class StashService
             Former!.Forget(over);
         }
     }
+
+    /// <summary>False while what gear is best where the character is may still change (<see cref="ResistNeeds.IsKnownFor"/>): none is taken out for them; null: never.</summary>
+    public Func<bool>? GearWeighed { get; init; }
 
     /// <summary>The best outfit of all the character has, now and a few levels on: what is part of it is kept; null: not asked.</summary>
     public IOutfits? Outfits { get; init; }

@@ -186,6 +186,9 @@ public sealed partial class GearEvaluator : IItemEvaluator
     /// <summary>What each resistance is worth to them where the character is going (see <see cref="ResistNeeds"/>); null: the same for all.</summary>
     public Func<MainPlayer, ResistWorth>? ResistWorthOf { get; set; }
 
+    /// <summary>Whether <see cref="ResistWorthOf"/> has its answer for where the character is (<see cref="ResistNeeds.IsKnownFor"/>); null: always.</summary>
+    public Func<MainPlayer, bool>? ResistWorthKnown { get; set; }
+
     /// <summary>The difficulty played (its resistance penalty makes resistances worth more).</summary>
     public Difficulty Difficulty { get; set; } = Difficulty.Normal;
 

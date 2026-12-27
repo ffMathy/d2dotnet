@@ -540,6 +540,8 @@ when the monsters are no danger to the character.
 - **The stash as a buffer**: an outfit's pieces come out of the stash all at once or not at all; when the bag lacks room,
   what the character carries (charms too) is parked in the stash for the swap, or for a find worth a trip to town, and carried again once what came off is stored,
   the bag laid out anew for them; what still has no room waits there for the next visit, even in a new game.
+- **Gear is fetched by what the act does**: which resistance counts for how much is worked out from the act's own monsters, for some seconds
+  after a start or on coming to another act; until it is known nothing is taken out of the stash to be worn.
 - **A full stash trades places**: with every page full, a better unique or set item takes the place of the worst one nobody
   wants, which is sold; when the bag has no room to take that one out first, the character lays the better one on it, the game
   hands it up, and it goes into the bag where the better one lay.
