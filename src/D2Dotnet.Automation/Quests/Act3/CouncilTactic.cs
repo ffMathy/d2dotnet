@@ -74,6 +74,10 @@ public sealed class CouncilTactic : IBossTactic
     // How far from the orb the walk first stops: the edge of the temple, where the council comes into sight.
     private const int SeenFrom = 40;
 
+    // How far from the orb the walk stops before that to fight what stands on the way, and how far round them: from one stop on to the next.
+    private static readonly int[] ApproachStops = [110, 75];
+    private const int ApproachReach = 35;
+
     // How far round them the council is fought.
     private const int FightReach = 40;
 
@@ -121,6 +125,19 @@ public sealed class CouncilTactic : IBossTactic
         // Up to them, never in among them: first to the temple's edge, where they come into sight, then closer only while none
         // is. (The walk went on to the orb in their midst, after the portal too: a teleport landed them among sixteen, 100% to
         // 61% in four seconds, and the character left the game; six tries so, Travincal, Hell, 17 December 2026.)
+        // (What stands before the temple first, in two stops: hopped past, eighteen Zealots, Heirophants and Night Lords closed in from behind on a character among
+        // the council, who had no ground to fall back to; driven out in 14 s, then dead after 95; run4215 03:43:17-31 and 03:45:06-03:46:39, 27 December 2026.)
+        foreach (var stop in ApproachStops)
+        {
+            if (CouncilNear() || bot.Player().Position.DistanceTo(orb) <= stop)
+                continue;
+            await bot.WalkAsync(orb, arriveWithin: stop, until: CouncilNear, what: "the temple", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Asked here too: one of the council who comes out and falls at the stop has been seen.)
+            if (until())
+                return;
+            await bot.FightNearbyAsync(ApproachReach, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
         await bot.WalkAsync(orb, arriveWithin: SeenFrom, until: CouncilNear, what: "the edge of the temple", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!CouncilNear())
             await bot.WalkAsync(orb, arriveWithin: 10, until: CouncilNear, what: "the Compelling Orb", cancellationToken: cancellationToken).ConfigureAwait(false);

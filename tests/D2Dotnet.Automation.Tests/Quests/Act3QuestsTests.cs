@@ -99,7 +99,10 @@ public sealed class Act3QuestsTests
         Assert.Equal(
         [
             // (Stopped at the temple's edge once they are in sight, never walked on in among them: 17 December 2026.)
-            "KeepQuestItem KhalimsFlail", "TravelTo Travincal", "WalkTo (1300, 1300) within 40", "OpenPortalHere",
+            "KeepQuestItem KhalimsFlail", "TravelTo Travincal",
+            // (What stands before the temple first: 27 December 2026. The walk of this world ends at the orb, past the second stop.)
+            "WalkTo (1300, 1300) within 110", "FightNearby 35",
+            "WalkTo (1300, 1300) within 40", "OpenPortalHere",
             "FightNearby 40", "PickUpNearby 30", "PickUpNearby 40", "Proof got Khalim's Flail",
         ], bot.Calls);
         Assert.Equal(
@@ -703,8 +706,11 @@ public sealed class Act3QuestsTests
             Unit(MonsterId.CouncilMember, new Point(1310, 1310), MonsterType.SuperUnique, id: 21),
             Unit(MonsterId.CouncilMember2, new Point(1290, 1310), MonsterType.SuperUnique, id: 22),
         });
-        bot.OnFight = _ =>
+        bot.OnFight = range =>
         {
+            // (The council falls in its own fight, not in the one with what stands before the temple.)
+            if (range < 40)
+                return;
             bot.Put("Monsters", new List<Monster>());
             bot.DropOnGround(ItemId.KhalimsFlail, bot.Player().Position);
         };

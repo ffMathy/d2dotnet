@@ -21,7 +21,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   the way through the palace.
 - **The quests**, every one of the five acts, side quests included, in each difficulty in turn. For Cain the Scroll of
   Inifuss comes first, as only its key opens the Cairn Stones the first time; there each dark stone is touched once a round, as
-  they light only in the order on the scroll. At Travincal every member of the High Council is killed, the
+  they light only in the order on the scroll. At Travincal what stands before the temple is fought first, so that the ground behind is free to fall back to; then every member of the High Council is killed, the
   plain Council Members as well as the three named ones, as the Blackened Temple asks; those that wandered out of sight
   are looked for where they were last seen, and with none known to live Cain is told.
 - **Levelling** where a minute gives them the most experience of the places safe for them: each area ranked by what its
