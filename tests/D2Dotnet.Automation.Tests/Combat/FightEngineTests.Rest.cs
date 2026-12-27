@@ -877,6 +877,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(steps ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(guard)));
     }
 
+    // (A Doom Knight of Lord De Seis's ran up on their platform with lava round it, no spot to walk to, and no hop was looked for: 100 % to 22 % in 2 s; run4246 11:04:30,
+    // 27 December 2026.)
+    [GoldenFact]
+    public async Task From_one_guard_that_strikes_hard_the_hop_goes_across_what_cannot_be_walked()
+    {
+        // (Eight by five of ground with them both on it, a gap of six round it, and ground again.)
+        var gap = from x in Enumerable.Range(93, 20) from y in Enumerable.Range(92, 17) where x is < 99 or > 106 || y is < 98 or > 102 select new Point(x, y);
+        var f = new Fixture(GoldenGame.Install!.Data, Walled(gap));
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Life && s.Id != StatId.MaxLife), new(StatId.Life, 200), new(StatId.MaxLife, 200)]) };
+        var guard = Foe(1, new Point(106, 100), kind: MonsterId.DoomKnight) with { Type = MonsterType.Minion, Mode = 2 };
+        f.World.Monsters.Add(guard);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(guard)));
+        Assert.True(Assert.Single(f.Movement.Blinks).Point.DistanceTo(guard.Position) >= OutOfThePack.Clear);
+    }
+
     // (Stepped back to 8 from the nearest, the pack beside the character again by the next cast: run4032 22:29:29, 24 December 2026.)
     [GoldenTheory]
     [InlineData(2, true)] // from two, with the mana for it: as far as every hop out goes

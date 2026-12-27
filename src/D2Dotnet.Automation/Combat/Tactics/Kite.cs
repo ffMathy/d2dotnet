@@ -181,7 +181,11 @@ public sealed class Kite : IFightTactic
         var hard = canHop && atArm.Any(m => m.Type == MonsterType.Minion && _monsters.StrikesHard(player, m));
         // (Nor a unique itself: Maffer Dragonhand, extra fast, some 18 a second, was counted from 7 off only, and crossed that and more over one Meteor: two blows
         // under its curse, 94 % to 44 %, and the game was left; run4240 09:27:52-09:27:53, 27 December 2026.)
-        var danger = hard || canHop && closing.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique || m.Type == MonsterType.Minion && _monsters.StrikesHard(player, m)) || bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
+        // (And from one such guard alone the hop's own landing is looked for, not only a spot a walk leads to: a Doom Knight of Lord De Seis's ran up on their platform,
+        // no spot to walk to was clear, and the character stood and cast, 100 % to 22 % in 2 s, with a landing clear of them all 23 steps off across the lava;
+        // run4246 11:04:30-32, 27 December 2026.)
+        var hardGuard = hard || canHop && closing.Any(m => m.Type == MonsterType.Minion && _monsters.StrikesHard(player, m));
+        var danger = hardGuard || canHop && closing.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique) || bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
                      || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player)));
         // (A unique that strikes hard, there before a hop begun now would be over: no short walk from it, no cast first, and no step that got them nowhere ends the hops. Hephasto
         // the Armorer ran up, the step back was a walk of 4, the next was given up for it, and one blow took 870 of 986; run4242 10:07:26-10:07:28, 27 December 2026.)
@@ -214,7 +218,7 @@ public sealed class Kite : IFightTactic
             // (With a shot at the target from there first; else, from a danger, a spot clear of them all the same: the Bone Mage
             // the character cast at stood behind a unique Dark One's pack, no spot within a hop had a line to it, and the character stood and cast for
             // 4 s while the pack struck them, 97 % to 42 %, Hell's Jail, run3586 22:35:37-22:35:41.)
-            && ((HopClear(context, player, near, atArm.Concat(bossNear).Concat(closing).Select(m => m.Id).Distinct().Count(), hardUnique, canHop, danger, fire) is { } landing ? new List<Point> { player.Position, landing } : (IReadOnlyList<Point>?)null)
+            && ((HopClear(context, player, near, atArm.Concat(bossNear).Concat(closing).Select(m => m.Id).Distinct().Count(), hardUnique || hardGuard, canHop, danger, fire) is { } landing ? new List<Point> { player.Position, landing } : (IReadOnlyList<Point>?)null)
                 ?? (BackAlong(player) is { } back ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, back) : null)
                 ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, true)
                 ?? (danger ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, false) : null)
@@ -256,9 +260,9 @@ public sealed class Kite : IFightTactic
     // character again by the next. (Among the Venom Lords by the Chaos Sanctuary's first seal: stepped back 23 to 8 from one, a Meteor cast,
     // ten of them round the character, the next hop broken off by their blows, 86 % to 37 % in 2 s; run4032 22:29:29-31, 24 December 2026.)
     // (While a hop is dear, only from a pack: from fewer a short step back is run.)
-    private Point? HopClear(FightContext context, MainPlayer player, IReadOnlyList<Monster> near, int from, bool hardUnique, bool canHop, bool danger, IReadOnlyList<Point> fire)
+    private Point? HopClear(FightContext context, MainPlayer player, IReadOnlyList<Monster> near, int from, bool strikesHard, bool canHop, bool danger, IReadOnlyList<Point> fire)
     {
-        if (!canHop || !danger || !hardUnique && from < (HopIsDear?.Invoke(player) == true ? OutOfThePack.Pack : 2))
+        if (!canHop || !danger || !strikesHard && from < (HopIsDear?.Invoke(player) == true ? OutOfThePack.Pack : 2))
             return null;
         Func<Point, int?>? known = Walked is { } walked ? p => walked.Since(player.Area, p) : null;
         bool Lands(Point p) => Casts?.Reaches(player.Position, p) != false && fire.All(f => p.DistanceTo(f) >= 5);

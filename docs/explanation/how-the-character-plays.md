@@ -246,7 +246,8 @@ when the monsters are no danger to the character.
   of them upon the character, that spot is the farthest from every monster within a hop that a shot still reaches from: a short hop costs the
   same cast, and has the pack back beside the character by the next. On foot, it is within a short run. While one hop costs a tenth of all their mana or more, a step back of up to eight steps is run instead. The step goes back over ground
   the character has crossed when there is a clear spot there, not on into what is still unseen. Between two steps back the character casts once:
-  a step, a cast, a step. From a boss that strikes hard (Hephasto the Armorer) the step is always a hop, when they have one, as far as from a pack. On foot, a boss that would be back beside the
+  a step, a cast, a step. From a boss that strikes hard (Hephasto the Armorer), and from a single one of its guards that does, the step is always a hop,
+  when they have one, as far as from a pack and across lava or walls too. On foot, a boss that would be back beside the
   character before one cast is over (Duriel, Andariel) is not stepped back from: the character stands and casts, as every step would only
   cost a cast. One that a golem or the mercenary holds does not follow, and is stepped back from; one that comes along
   all the same, twice with no two casts between, is stood up to. Nor is a boss stepped back from on foot by a build whose skill reaches less
