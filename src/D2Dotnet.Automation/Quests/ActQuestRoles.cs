@@ -176,6 +176,9 @@ public sealed class ActQuestRoles
     /// <summary>How long the character needs to kill a monster at the resistances it has here (<see cref="ThreatAssessment.SecondsToKill"/>); null: not told.</summary>
     public Func<MainPlayer, Monster, double>? SecondsToKill { get; init; }
 
+    /// <summary>Whether a trip to town would bring more mana potions than are carried (<see cref="Town.RestockService.HasRoomForMana"/>); null: it would.</summary>
+    public Func<bool>? TownHasMana { get; init; }
+
     /// <summary>The boss's drop still to be picked up in this game.</summary>
     public OwedLoot Owed { get; init; } = new();
 

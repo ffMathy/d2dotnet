@@ -228,6 +228,21 @@ public sealed class BossLootTests
         Assert.False(worth.Now);
     }
 
+    // (Korlic left at 37 %, whole again a moment later, and no gold hunt with nothing to buy potions with; run4266 16:31:58, 27 December 2026.)
+    [Theory]
+    [InlineData(AreaId.ArreatSummit, false)]
+    [InlineData(AreaId.CatacombsLevel4, true)]
+    public void An_Ancient_left_hurt_is_whole_again_and_nothing_is_kept_for_it(AreaId area, bool waits)
+    {
+        var at = new DateTime(2026, 12, 27, 16, 32, 0, DateTimeKind.Utc);
+        var owed = new OwedLoot { LeftAlive = (new OwedDrop("a boss", area, new Point(100, 100)), new HashSet<QuestId>(), 37, at) };
+        var portal = new D2Dotnet.Automation.Town.PortalTracker();
+        portal.Remember(area);
+        portal.BrokenOff();
+
+        Assert.Equal((waits, waits), (owed.HurtBossWaits(at.AddSeconds(20)), portal.QuestWaits));
+    }
+
     // (The Grand Vizier of Chaos, immune to the character: the gold for the mercenary first; run4004, 24 December 2026.)
     [Fact]
     public void A_boss_only_the_mercenary_hurts_waits_for_their_gold()

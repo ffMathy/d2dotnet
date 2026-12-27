@@ -546,7 +546,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // (Not a build that fights at arm's length on Arreat Summit: the Ancients stand whole again once it is left, so a trip there only loses what was
         // done, and between two casts the character bashes; their life is watched as ever. Brakka left with one Ancient dead, one at 7 % and 75 % life;
         // run4151 08:08:54, 26 December 2026.)
-        if (c.OutOfMana && !c.Retreating && !(c.Area == AreaId.ArreatSummit && c.Fights == CombatKind.Melee) && (!c.SwingsWithoutMana || c.Fights is not CombatKind.Melee
+        if (c.OutOfMana && !c.Retreating && !(c.Area.BeginsAnew() && c.Fights == CombatKind.Melee) && (!c.SwingsWithoutMana || c.Fights is not CombatKind.Melee
                 && (c.EnemiesWithin(DryAmong).Count() >= DryAmongPack || c.EnemiesWithin(DryAmong).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)))
             && c.EnemiesWithin(DryAmong).Any()
             && (PortalClose(c) || c.TownPortals > 0 && c.Now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1)))

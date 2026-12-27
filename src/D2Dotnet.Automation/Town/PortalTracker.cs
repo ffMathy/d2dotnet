@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 
@@ -32,7 +33,8 @@ public sealed class PortalTracker : IGameLifecycleHandler
     public bool QuestWaits { get; private set; }
 
     /// <summary>Notes that a quest was broken off for the trip through the portal that stands, if one does.</summary>
-    public void BrokenOff() => QuestWaits = Area is not null;
+    // (Not one whose fight begins anew: nothing waits at the Ancients' altar.)
+    public void BrokenOff() => QuestWaits = Area is { } there && !there.BeginsAnew();
 
     /// <summary>
     /// Where in the field their last portal was opened (a new one closes it): known after the game drops it from its objects,

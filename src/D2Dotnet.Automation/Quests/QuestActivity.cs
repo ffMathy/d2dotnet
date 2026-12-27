@@ -643,10 +643,10 @@ public sealed partial class QuestServices
 
         if (Profile.UsesMana && (Profile.Style.FightsFromAfar || casts > CastsForABoss) && Acts.Costs?.MainAttackCost(player) is > 0 and var cost
             && (player.GetStat(StatId.Gold) ?? 0) + (player.GetStat(StatId.StashGold) ?? 0) >= GoldForPotions && TripDue(boss, _manaTripFor, began - _manaTrip, every)
-            && _reader.ReadInventory() is var has && ManaInHand(player, has, new Survival.PotionEffects(Data)) is var inHand && inHand < casts * cost
-            // (Not with the belt's mana columns full: the town has no place for more. Back from the summit for 59 casts of the 60 asked, 16 potions in the belt; run4264
-            // 16:03:42, 27 December 2026.)
-            && has.Belt.Items.Concat(has.Items.Where(i => i.Location == ItemLocation.Inventory)).Count(i => i.IsManaPotion) < Profile.Belt.ManaColumns * has.Belt.Rows)
+            && ManaInHand(player, _reader.ReadInventory(), new Survival.PotionEffects(Data)) is var inHand && inHand < casts * cost
+            // (Not with no place for more: back from the summit for 59 casts of the 60 asked, 16 potions in the belt; run4264 16:03:42, 27 December 2026. By the belt as it
+            // is laid out now, not the profile's: a column of rejuvenations had taken one of the two of mana, and the trip was made again, run4266 16:22:07.)
+            && Acts.TownHasMana?.Invoke() != false)
         {
             (_manaTrip, _manaTripFor) = (began, boss);
             throw new NeedTownException($"Mana for {inHand / cost:0} casts in the pool and the potions, too little for {boss} and their pack: to town for more first.");

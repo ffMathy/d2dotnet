@@ -68,7 +68,7 @@ public sealed class BossKite : IFightTactic
     // from, and then came back to swing; run3894 07:55:44, 07:56:10 and 07:56:22, 23 December 2026.)
     public Func<MainPlayer, bool>? Dry { get; init; }
 
-    /// <summary>Whether a boss is finished off from where the character stands (<see cref="Combat.NearlyDead"/>): not moved away from (null: never).</summary>
+    /// <summary>Whether a boss is fought from where the character stands (<see cref="Combat.NearlyDead"/>, <see cref="BlastAboutToLand"/>): not moved away from (null: never).</summary>
     public Func<MainPlayer, Monster, bool>? NearlyDead { get; init; }
 
     /// <summary>Where their own town portal stands here (null: none known): on foot, a spot beside it goes before any other.</summary>

@@ -51,10 +51,18 @@ public sealed class SkillCooldowns
     public TimeSpan CoverOf(SkillId skill) => _traits?.Invoke().Find(skill)?.AtItsSpot is { Ticks: > 0 } cover ? cover : FallOf(skill);
 
     // How far from its spot one is hit, in subtiles.
-    private const int Blast = 5;
+    internal const int Blast = 5;
 
     /// <summary>True while one cast before, whichever skill, is still to come down (or rains) on the spot.</summary>
     public bool SeenTo(Point at) => _falling.Any(f => f.Lands > _time.GetUtcNow() && f.At.DistanceTo(at) <= Blast);
+
+    /// <summary>The next that falls (a Meteor, not what rains already) within its blast of <paramref name="at"/> and lands within <paramref name="within"/>; null when none does.</summary>
+    internal (SkillId Skill, Point At, TimeSpan In)? LandsNear(Point at, TimeSpan within)
+    {
+        var now = _time.GetUtcNow();
+        return _falling.Where(f => FallOf(f.Skill) > TimeSpan.Zero && f.Lands > now && f.Lands - now <= within && f.At.DistanceTo(at) <= Blast)
+            .OrderBy(f => f.Lands).Select(f => ((SkillId, Point, TimeSpan)?)(f.Skill, f.At, f.Lands - now)).FirstOrDefault();
+    }
 
     /// <summary>True while one cast before is still to come down within <paramref name="within"/> of the spot.</summary>
     public bool FallingOn(SkillId skill, Point at, int within) =>

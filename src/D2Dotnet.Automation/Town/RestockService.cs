@@ -275,7 +275,7 @@ public sealed partial class RestockService
 
             // Scrolls for the tomes (bought scrolls go into the tome): town portals to get home, identifying.
             if (_roles.Carried.HasItem(ItemId.TomeOfTownPortal) && TownPortalsShort())
-                await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), TownPortalsLow - _roles.Carried.TownPortals(), cancellationToken).ConfigureAwait(false);
+                await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), TownPortalsWanted(), cancellationToken).ConfigureAwait(false);
             if (Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) is { } idTome && (idTome.GetStat(StatId.Quantity) ?? 0) < 5)
                 await _shops.BuyFillAsync(ui, ItemId.ScrollOfIdentify, TomeSize - (idTome.GetStat(StatId.Quantity) ?? 0), 5 - (idTome.GetStat(StatId.Quantity) ?? 0), cancellationToken).ConfigureAwait(false);
 
@@ -389,6 +389,11 @@ public sealed partial class RestockService
 
         return 0;
     }
+
+    /// <summary>Whether a visit to a seller would bring mana potions: some are missing, and the belt's mana columns or the bag have a place for them.</summary>
+    public bool HasRoomForMana() => _plan.ManaMissing()
+        && (BeltNeeds.Of(_reader.ReadInventory().Belt, _plan.BeltLayout()).GetValueOrDefault(PotionType.Mana) > Carried().Count(i => InventoryRoom.FitsColumn(i, PotionType.Mana))
+            || SpareManaToBuy() > 0);
 
     // Spares of mana beside the belt only for a build that asks for them (the built-in ones while their mana is small:
     // ProfileRestockPlan.SmallPoolSpareMana); half the loot room at most.
@@ -567,6 +572,22 @@ public sealed partial class RestockService
     // Fewer than this, and the tome is filled again: a few trips back and forth at a boss.
     private const int TownPortalsLow = 8;
 
+    // A tome short again so soon after it was filled is used up where the character is: all of it is wanted then, whatever the rest of the gold is for.
+    // (The Ancients of Hell woken anew at a portal each, some sixty times before a fight: with 8,965 gold seven scrolls a visit, and 25 s to town and
+    // back after every fourth to seventh; run4266 16:33:30-16:36:03, 27 December 2026.)
+    private static readonly TimeSpan UsedUpWithin = TimeSpan.FromMinutes(5);
+
+    private DateTimeOffset? _portalsBought;
+
+    // How many town portals to buy now: up to a few trips' worth, or the whole tome (above).
+    private int TownPortalsWanted()
+    {
+        var now = _clock.Time.GetUtcNow();
+        var usedUp = _portalsBought is { } last && now - last < UsedUpWithin;
+        _portalsBought = now;
+        return (usedUp ? TomeSize : TownPortalsLow) - _roles.Carried.TownPortals();
+    }
+
     // Fewer than this, and the character goes to the seller for them alone.
     private const int TownPortalsFew = 4;
 
@@ -587,7 +608,7 @@ public sealed partial class RestockService
             }
 
             if (_roles.Carried.HasItem(ItemId.TomeOfTownPortal) && TownPortalsShort())
-                await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), TownPortalsLow - _roles.Carried.TownPortals(), cancellationToken).ConfigureAwait(false);
+                await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), TownPortalsWanted(), cancellationToken).ConfigureAwait(false);
             if (Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) is { } tomeNow && (tomeNow.GetStat(StatId.Quantity) ?? 0) < 5)
                 await _shops.BuyFillAsync(ui, ItemId.ScrollOfIdentify, TomeSize - (tomeNow.GetStat(StatId.Quantity) ?? 0), 5 - (tomeNow.GetStat(StatId.Quantity) ?? 0), cancellationToken).ConfigureAwait(false);
         }

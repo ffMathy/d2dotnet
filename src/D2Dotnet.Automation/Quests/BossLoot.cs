@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests;
@@ -29,7 +30,9 @@ public sealed class OwedLoot
     /// <param name="now">The time now (UTC).</param>
     // (Radament left at 25 % for a potion, 11,632 gold after the shopping, and the character off to the Jail for gold and into a new game, where they stood with
     // all of their life again; run4199 00:30:58-00:36:48, 27 December 2026.)
-    public bool HurtBossWaits(DateTime now) => LeftAlive is { Life: <= 50 } left && now - left.At < Act4.ChaosSanctuaryProgress.LifeKeptFor;
+    // (Not an Ancient, whole again as the character leaves: Korlic left at 37 %, and with 8,965 gold, no mana potion and the mercenary dead the character went
+    // back up at once, a gold hunt put off for a boss who was not hurt any more; run4266 16:31:58-16:36:21, the same day.)
+    public bool HurtBossWaits(DateTime now) => LeftAlive is { Life: <= 50 } left && !left.Where.Area.BeginsAnew() && now - left.At < Act4.ChaosSanctuaryProgress.LifeKeptFor;
 
     /// <summary><paramref name="drop"/> lies there, or is about to.</summary>
     public void Owe(OwedDrop drop)

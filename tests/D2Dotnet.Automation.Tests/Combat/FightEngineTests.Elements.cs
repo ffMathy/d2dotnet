@@ -476,6 +476,32 @@ public sealed partial class FightEngineTests
         Assert.Equal(finished ? 0 : 1, f.Movement.Moves.Count);
     }
 
+    // (Korlic alone: 54 hops in 96 s and the Meteors down where it no longer was; run4266 16:30:22, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(100, 1.5, false, true)]
+    [InlineData(100, 0.2, false, false)] // it has only just left their hands: away first
+    [InlineData(100, 1.5, true, false)] // another at them too
+    [InlineData(40, 1.5, false, false)] // hurt
+    public async Task A_boss_alone_is_waited_for_under_a_Meteor_that_is_about_to_land(int life, double since, bool another, bool stays)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var boss = Resisting(1, new Point(105, 100), fire: 70, lifePercent: 46, type: MonsterType.Unique) with { Class = MonsterId.AncientBarbarian3 };
+        f.World.Monsters.Add(boss);
+        if (another)
+            f.World.Monsters.Add(Resisting(2, new Point(108, 100), fire: 0));
+        f.Roles.Character = With(f, (SkillId.Meteor, 20));
+        var most = f.Roles.Character.GetStat(StatId.MaxLife)!.Value;
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Life), new Stat(StatId.Life, most * life / 100)]) };
+        var casts = new SkillCooldowns(f.Clock.Time);
+        casts.Cast(SkillId.Meteor, f.Roles.Character.Position);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(since));
+
+        var falling = new BlastAboutToLand(f.Monsters, casts, new D2Dotnet.Automation.Survival.VitalsHistory(), f.Clock);
+        await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines) { NearlyDead = falling.On }.TryAsync(f.Context(boss));
+
+        Assert.Equal(stays ? 0 : 1, f.Movement.Moves.Count);
+    }
+
     // (Hopped away from the deaths of Venom Lords at 60 % life, 24 times in 25 s: run4045 00:40:21, 25 December 2026.)
     [GoldenTheory]
     [InlineData(1, true)]

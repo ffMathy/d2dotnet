@@ -94,7 +94,7 @@ public sealed class Kite : IFightTactic
     /// </summary>
     public Func<MainPlayer, Monster, bool>? TrapsWork { get; init; }
 
-    /// <summary>Whether a monster is finished off from where the character stands (<see cref="Combat.NearlyDead"/>): not stepped back from (null: never).</summary>
+    /// <summary>Whether a monster is fought from where the character stands (<see cref="Combat.NearlyDead"/>, <see cref="BlastAboutToLand"/>): not stepped back from (null: never).</summary>
     public Func<MainPlayer, Monster, bool>? NearlyDead { get; init; }
 
     /// <inheritdoc/>

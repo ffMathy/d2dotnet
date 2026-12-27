@@ -91,9 +91,9 @@ public sealed class ShopService : INpcMenu
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task<int> BuyFillAsync(GameUi ui, ItemId item, int fills, int count, CancellationToken cancellationToken = default)
     {
-        // (The scrolls wanted are bought whatever the gold, a whole tome of them only with the reserve left.)
+        // (The scrolls wanted are bought whatever the gold, a whole tome of them only with the reserve left, or where all of it is wanted.)
         var shop = _vendorOn(ui);
-        if (IsScroll(item) && !FillsTome(shop.Purse() - RepairReserve, fills, shop.AsksFor(item) ?? 100))
+        if (IsScroll(item) && count < fills && !FillsTome(shop.Purse() - RepairReserve, fills, shop.AsksFor(item) ?? 100))
             fills = 0;
         return await shop.BuyFillAsync(item, fills, count, keepGold: IsEssential(item) ? 0 : RepairReserve, cancellationToken).ConfigureAwait(false);
     }
