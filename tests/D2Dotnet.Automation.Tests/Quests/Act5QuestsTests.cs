@@ -202,6 +202,33 @@ public sealed class Act5QuestsTests
         Assert.True(quest.IsDone(Context));
     }
 
+    // (Frozenstein and seven yetis by them, 356 % of a level 76 Sorceress's life foreseen for the fight, and two clicks are all of it: 27 December 2026.)
+    [Fact]
+    public async Task Anya_is_clicked_with_the_guards_led_off_by_a_character_who_can_teleport()
+    {
+        var (bot, _, _) = World();
+        PrisonWorld(bot);
+        var anya = new Point(60, 60); // (on the fake's ground)
+        bot.Presets[ObjectId.FrozenAnya] = anya;
+        bot.StandAt(new Point(180, 180));
+        List<Monster> guards = [.. Enumerable.Range(0, 7).Select(i => Unit(MonsterId.Brute, new Point(anya.X + i % 3, anya.Y + 2 + i / 3), MonsterType.Normal, id: (uint)(500 + i)))];
+        bot.Put("Monsters", guards);
+        bot.Lead = new LeadOff(new MonsterQueries(bot.Reader, bot.Database, bot, new Lazy<IHurtCheck>(() => bot)), bot.Heart, bot, new Act3QuestsTests.Mover(bot) { Hops = true }, new Diagnostics.TellingReporter(), bot.Clock);
+        bot.OnWalkWithoutFighting = () => bot.StandAt(bot.Calls[^1].EndsWith("within 4", StringComparison.Ordinal) ? anya : new Point(anya.X + 19, anya.Y + 19));
+        bot.Clock.OnWait = () =>
+        {
+            var me = bot.Player().Position;
+            bot.Put("Monsters", bot.ReadMonsters().Select(m => m.Position.DistanceTo(me) <= 2 ? m
+                : m with { Position = new Point(m.Position.X + Math.Sign(me.X - m.Position.X), m.Position.Y + Math.Sign(me.Y - m.Position.Y)) }).ToList());
+        };
+        await new PrisonOfIce(bot.Services()).RunAsync(Context);
+
+        Assert.Equal(2, bot.Calls.Count(c => c == "UseObject FrozenAnya"));
+        Assert.True(bot.Calls.Contains("Proof Anya thawed") && bot.Calls.Contains("Hop"), string.Join("; ", bot.Calls));
+        Assert.Contains($"WalkTo ({anya.X}, {anya.Y}) within 60", bot.Calls); // (across the level a trip, past its packs)
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("FightNearby", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task The_Prison_of_Ice_with_the_potion_carried_goes_by_Drehya_s_start_where_the_map_places_Anya()
     {

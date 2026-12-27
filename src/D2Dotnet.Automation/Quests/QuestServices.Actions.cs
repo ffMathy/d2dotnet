@@ -61,14 +61,13 @@ public sealed partial class QuestServices
     /// <param name="objectClass">The object.</param>
     /// <param name="spot">Where it stands.</param>
     /// <param name="what">Its name, for the panel, as said after "the".</param>
-    /// <param name="until">What using it brings.</param>
+    /// <param name="until">What using it brings; null: a click it answers is all of it.</param>
     /// <param name="gives">The quest's item it gives, whose room in the bag is made before the character goes there; null: none.</param>
     /// <param name="cancellationToken">Stops it.</param>
     // (Hell's Dark Wood: Treehead Woodfist's Brutes are immune to cold, and six tries at the Tree of Inifuss were fights a blizzard cannot win, driven out at 36 to 50 %
     // of life within 10 to 25 s; the pack had come 50 steps from the tree after the character each time. run4189 22:20-22:27, 26 December 2026.)
-    public async Task<bool> SnatchAsync(ObjectId objectClass, Point spot, string what, Func<bool> until, ItemId? gives = null, CancellationToken cancellationToken = default)
+    public async Task<bool> SnatchAsync(ObjectId objectClass, Point spot, string what, Func<bool>? until, ItemId? gives = null, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(until);
         if (Acts.LeadOff?.Can() != true)
             return false;
         if (gives is { } item)
@@ -119,6 +118,9 @@ public sealed partial class QuestServices
     // minute, the mercenary dead, before a click that took 0.2 s; run4191 22:45:39-22:46:09, 26 December 2026.)
     private async Task<bool> GoAmongAsync(Point spot, string what, CancellationToken cancellationToken, bool besideThem = false)
     {
+        // (As far as the last hop or two a trip like any other, past the level's packs or round them.)
+        if (Player().Position.DistanceTo(spot) > TripUntil)
+            await WalkAsync(spot, TripUntil, what: $"the {what}", cancellationToken: cancellationToken).ConfigureAwait(false);
         await Bus.InvokeAsync(new WalkTo(Grid.GridHere(), spot, SeenFrom, Fight: false, What: $"the {what}"), cancellationToken).ConfigureAwait(false);
         if (Enemies(spot, ThreatTracker.OncomingRange).Count > 0 && !await Acts.LeadOff!.OffAsync(spot, what, atLeast: 1, cancellationToken).ConfigureAwait(false)
             && Enemies(spot, BesideIt).Count > 0 && !besideThem)
@@ -129,6 +131,9 @@ public sealed partial class QuestServices
 
     // From where those about the spot are seen, and see the character: near enough for the game to tell of them, and out of their blows.
     private const int SeenFrom = 28;
+
+    // From where on nobody is fought on the way to it: a hop and a half further off than that.
+    private const int TripUntil = 60;
 
     // How near a spot one that stays there is in the way of a click on it: it strikes before the character is off again.
     private const int BesideIt = 8;

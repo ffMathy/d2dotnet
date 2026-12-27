@@ -57,11 +57,10 @@ public sealed class PrisonOfIce : QuestActivity
             {
                 // Anya seen first: until then Malah has no potion to give.
                 q.Log("Prison of Ice: to Anya in the Frozen River.");
-                await GoToAnya(q, cancellationToken: cancellationToken).ConfigureAwait(false);
                 var seen = bot.QuestState(Quest);
                 // (A click Anya answered, the character come up to them, is all of it: the quest log does not move there, and seven characters of seven stood the whole 3 s
                 // beside them, the last at run3975 01:46:18, 24 December 2026. Unanswered: until the log moves on, 3 s at most.)
-                if (!await bot.UseObjectAsync(ObjectId.FrozenAnya, cancellationToken: cancellationToken).ConfigureAwait(false))
+                if (!await UseAnya(q, null, cancellationToken).ConfigureAwait(false))
                     await clock.UntilAsync(() => bot.QuestState(Quest) != seen, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
                 await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
                 await bot.Rewards.TakeFromAsync(MonsterId.Malah, ItemId.MalahsPotion, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -70,8 +69,7 @@ public sealed class PrisonOfIce : QuestActivity
             }
 
             q.Log("Prison of Ice: Anya thawed with Malah's potion.");
-            await GoToAnya(q, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.UseObjectAsync(ObjectId.FrozenAnya, until: () => !bot.HasItem(ItemId.MalahsPotion), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await UseAnya(q, () => !bot.HasItem(ItemId.MalahsPotion), cancellationToken).ConfigureAwait(false);
             // (Until the goal is met, Anya thawed; 3 s, the fixed wait it was, caps it.)
             await clock.UntilAsync(GoalMet, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
             bot.Proof(bot.HasItem(ItemId.MalahsPotion) ? "Anya still frozen" : "Anya thawed");
@@ -86,7 +84,9 @@ public sealed class PrisonOfIce : QuestActivity
         await Services.ProofQuestLogAsync($"{Quest} ({q.Status})", cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task GoToAnya(QuestContext q, CancellationToken cancellationToken)
+    // Goes to the frozen Anya and clicks them: those about them led off by a character who can teleport, nobody fought for a click; else fought for.
+    // (In Hell Frozenstein and seven yetis stand there, 356 % of a level 76 Sorceress's life foreseen, cold enchanted and immune to it: 27 December 2026.)
+    private async Task<bool> UseAnya(QuestContext q, Func<bool>? until, CancellationToken cancellationToken)
     {
         var bot = Services;
         await bot.TravelAsync(AreaId.FrozenRiver, cancellationToken).ConfigureAwait(false);
@@ -95,7 +95,10 @@ public sealed class PrisonOfIce : QuestActivity
             ?? bot.PresetMonster(MonsterId.Drehya2) ?? bot.PresetMonster(MonsterId.Drehya)
             ?? throw new NavigationStuckException("The Frozen River places no Anya.");
         q.Log($"Prison of Ice: Anya is placed at {anya}.");
+        if (await bot.SnatchAsync(ObjectId.FrozenAnya, anya, "ice that holds Anya", until, cancellationToken: cancellationToken).ConfigureAwait(false))
+            return true;
         await bot.WalkAsync(anya, arriveWithin: 6, what: "Anya", cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.FightRoundObjectAsync(25, cancellationToken).ConfigureAwait(false);
+        return await bot.UseObjectAsync(ObjectId.FrozenAnya, until, cancellationToken).ConfigureAwait(false);
     }
 }

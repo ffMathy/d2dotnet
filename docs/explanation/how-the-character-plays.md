@@ -288,7 +288,7 @@ when the monsters are no danger to the character.
 - **A guarded spot from as far as the character sees its guard**: on the way to a place a boss guards (the Hellforge, the Tree of
   Inifuss, the Cairn Stones) the character stops as soon as the boss is in sight, and the fight starts from there, not on the spot
   among their pack.
-- **One click needs no fight**: a character who can teleport takes the scroll from the Tree of Inifuss, and opens Cain's cage, without
+- **One click needs no fight**: a character who can teleport takes the scroll from the Tree of Inifuss, opens Cain's cage, and finds and thaws the frozen Anya, without
   fighting for it: the monsters about it are shown the character, led some hops away, and the character is back at it, and done, before they are.
 - **Past the guard of a way in**: what stands by a door, stairs or a cave's mouth and would be deadly to fight is led some hops off it by a character who can teleport, who is back and
   through before it is; it is fought only by one who cannot, or when it dies quickly.
