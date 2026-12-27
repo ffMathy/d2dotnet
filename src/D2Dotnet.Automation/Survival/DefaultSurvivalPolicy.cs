@@ -281,7 +281,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             // hop. Forty of them in 50 s from Diablo at 48 %, no attack between, 53 % to 15 % of the character's life by its lightning, and then the
             // portal was too late: the game left, five seals open; run4052 02:35:07-02:35:56, 25 December 2026.)
             var drinks = InBelt(c, PotionType.Healing).Any() || InBelt(c, PotionType.Rejuvenation).Any() || v.Working.Rate > 0;
-            if ((drinks || c.Now - c.Timers.LastHopAway > HopWithoutDrink) && HopAway($"A boss near, {what}") is { } away)
+            // (Not away from their own portal, with the character beside it and time to step through: the next look finds it too far.)
+            var beside = c.InHitAndRunLevel && c.OwnPortalDistance <= StepsInTheClick && LifeAfter(v, WayToTown(c), 0, best) > 0;
+            if (!beside && (drinks || c.Now - c.Timers.LastHopAway > HopWithoutDrink) && HopAway($"A boss near, {what}") is { } away)
                 return away;
             // (Losing so fast that the way home would be too long at that rate, but alive in the time leaving takes: on the way all the same,
             // which is out of what strikes them first, and whose own look leaves the game the moment it must. At 52 %, 94 a second

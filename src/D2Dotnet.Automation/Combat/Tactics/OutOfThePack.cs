@@ -391,6 +391,18 @@ public sealed class OutOfThePack : IFightTactic
         return firsts.FirstOrDefault(p => Landing(grid, p!.Value, enemies, clear: Safe) is not null) ?? Landing(grid, at, enemies, reached, known);
     }
 
+    /// <summary>Their own standing portal as the landing of a hop for their life, when it is <see cref="Clear"/> of every one of <paramref name="enemies"/>; null otherwise, and beside it already.</summary>
+    /// <param name="portal">Where it stands, one hop off; null: none does.</param>
+    /// <param name="at">Where the character stands.</param>
+    /// <param name="enemies">Those about.</param>
+    // (Hopped clear of Mephisto at 51 % life to 36 off their portal, which had stood 13 off: at 28 % two seconds later the way back to it was too long, and the game was left
+    // with Mephisto at 49 %; run4242 09:52:55-09:52:57, 27 December 2026.)
+    internal static Point? BesidePortal(Point? portal, Point at, IReadOnlyList<Monster> enemies) =>
+        portal is { } home && home.DistanceTo(at) >= LeastHop && enemies.All(m => m.Position.DistanceTo(home) >= Clear) ? home : null;
+
+    // A step, not a hop, is nearer.
+    private const int LeastHop = 7;
+
     /// <summary>How far, of the farthest landing's distance, one on ground the character has been over may lie and still go first.</summary>
     public const double NearlyAsFar = 0.7;
 }

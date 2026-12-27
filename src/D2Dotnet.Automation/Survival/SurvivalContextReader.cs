@@ -105,6 +105,7 @@ public sealed class SurvivalContextReader
         var hitAndRun = _retreatOptions.HitAndRunAreas.Contains(player.Area);
         IReadOnlyList<Monster> enemies = [.. _monsters.Enemies(player.Position, DefaultSurvivalPolicy.ShotFrom)];
         var shutIn = hitAndRun && _portals.ShutIn(player);
+        var oneHopOff = hitAndRun ? _portals.OwnPortalOneHopOff(player) : null;
         var near = enemies.Where(m => m.Position.DistanceTo(player.Position) <= DefaultSurvivalPolicy.DryAmong).ToList();
         return new SurvivalContext
         {
@@ -129,10 +130,10 @@ public sealed class SurvivalContextReader
             InHitAndRunLevel = hitAndRun,
             OwnPortalDistance = hitAndRun && (shutIn ? _portals.OwnPortalWithinBars(player) : _portals.OwnPortalHere(player, 400)) is { } portal ? player.Position.DistanceTo(portal.Position) : null,
             ShutIn = shutIn,
-            OwnPortalOneHopOff = hitAndRun && _portals.OwnPortalOneHopOff(player) is not null,
+            OwnPortalOneHopOff = oneHopOff is not null,
             TownPortals = inventory.TownPortalCharges(),
             Enemies = enemies,
-            SafeLanding = () => SafeLanding?.Invoke(player, enemies),
+            SafeLanding = () => Combat.OutOfThePack.BesidePortal(oneHopOff?.Position, player.Position, enemies) ?? SafeLanding?.Invoke(player, enemies),
             BurstKills = BurstKills(player, enemies),
             BurstersAbout = enemies.Any(m => m.Position.DistanceTo(player.Position) <= BurstsFrom && _monsters.CorpseBlowsUp(m)),
             LastBlast = BlastSeen(_blasts.Look(now, (player.GetStat(StatId.Life) ?? 0) / (double)Math.Max(1, player.GetStat(StatId.MaxLife) ?? 1), player.Position, enemies, _monsters.DeathReaches)),

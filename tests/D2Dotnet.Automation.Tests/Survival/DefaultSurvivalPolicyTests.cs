@@ -531,6 +531,32 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(lair with { Life = 45, Belt = BeltOf(Rejuvenation) }).Action);
     }
 
+    // (Mephisto of Hell, run4242 09:52:55, 27 December 2026: a hop to 36 off the portal, and two seconds later it was too far.)
+    [Theory]
+    [InlineData(3, 32, SurvivalAction.Retreat)]
+    [InlineData(20, 40, SurvivalAction.HopAway)]
+    public void Beside_their_own_portal_the_character_goes_through_it_and_does_not_hop_away_from_it(int off, int life, SurvivalAction expected)
+    {
+        var lair = InNightmare(Context(life: life, belt: BeltOf(Greater), enemies: [Foe(20, MonsterType.Unique, MonsterId.Mephisto)], area: AreaId.DuranceOfHateLevel3)) with
+        {
+            InHitAndRunLevel = true,
+            OwnPortalDistance = off,
+            TownPortals = 5,
+            SafeLanding = () => new Point(Here.X - 30, Here.Y),
+        };
+        Assert.Equal(expected, Policy.Evaluate(lair).Action);
+    }
+
+    [Fact]
+    public void A_hop_for_their_life_lands_at_their_standing_portal_when_it_is_clear_of_them()
+    {
+        var portal = new Point(Here.X - 20, Here.Y);
+        Assert.Equal(portal, OutOfThePack.BesidePortal(portal, Here, [Foe(10, MonsterType.Unique)]));
+        Assert.Null(OutOfThePack.BesidePortal(null, Here, [Foe(10)]));
+        Assert.Null(OutOfThePack.BesidePortal(new Point(Here.X - 3, Here.Y), Here, [Foe(20)]));
+        Assert.Null(OutOfThePack.BesidePortal(new Point(Here.X + 15, Here.Y), Here, [Foe(10)]));
+    }
+
     // (Run3876, 22 December 2026: the game left at 52 % life, Diablo at 55 % and the seals open.)
     [Fact]
     public void Beside_a_boss_the_way_home_is_taken_while_the_game_can_still_be_left_on_it()
