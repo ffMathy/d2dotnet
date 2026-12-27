@@ -22,12 +22,12 @@
   Normal DarkArcher 235 at 11.4, life 100%, mods []: AttackTarget Handled; attack DarkArcher 235 with FireBolt; step "attacking the Dark Archer"
   Normal Ghost 230 at 17.09, life 100%, mods []: AttackTarget Handled; attack Ghost 230 with FireBolt; step "attacking the Ghost"
   Normal DarkArcher 234 at 21.59, life 100%, mods []: Approach End (another in range)
-  Normal DarkArcher 233 at 27.17, life 100%, mods []: LineOfSight Handled; move to Point { X = 12576, Y = 11065 } (cast to Point { X = 12579, Y = 11052 }); step "round the wall to the Dark Archer"
+  Normal DarkArcher 233 at 27.17, life 100%, mods []: LineOfSight Handled; move to Point { X = 12576, Y = 11065 } (cast to Point { X = 0, Y = 0 }); step "round the wall to the Dark Archer"
 #7 fight in TowerCellarLevel5 (level 56), cursed: life 86%, mana 103
   Normal DarkArcher 235 at 11.4, life 100%, mods []: AttackTarget Handled; attack DarkArcher 235 with FireBolt; step "attacking the Dark Archer"
   Normal Ghost 230 at 17.09, life 100%, mods []: AttackTarget Handled; attack Ghost 230 with FireBolt; step "attacking the Ghost"
   Normal DarkArcher 234 at 21.59, life 100%, mods []: Approach End (another in range)
-  Normal DarkArcher 233 at 27.17, life 100%, mods []: LineOfSight Handled; move to Point { X = 12576, Y = 11065 } (cast to Point { X = 12579, Y = 11052 }); step "round the wall to the Dark Archer"
+  Normal DarkArcher 233 at 27.17, life 100%, mods []: LineOfSight Handled; move to Point { X = 12576, Y = 11065 } (cast to Point { X = 0, Y = 0 }); step "round the wall to the Dark Archer"
 #10 fight in TowerCellarLevel1 (level 56), as recorded: life 100%, mana 154
   Normal DarkArcher 13 at 18.97, life 100%, mods []: LineOfSight Handled; move to Point { X = 12544, Y = 5060 } (cast to Point { X = 12544, Y = 5060 }); step "to a clear shot at the Dark Archer"
   Normal DarkArcher 14 at 21.93, life 100%, mods []: LineOfSight Handled; move to Point { X = 12546, Y = 5059 } (cast to Point { X = 12546, Y = 5059 }); step "to a clear shot at the Dark Archer"
@@ -91,10 +91,10 @@
   Minion DarkArcher 163 at 14.32, life 100%, mods [29]: AttackTarget Handled; attack DarkArcher 163 with FireBall; step "attacking the Dark Archer"
   Minion DarkArcher 160 at 14.87, life 100%, mods [29]: AttackTarget Handled; attack DarkArcher 160 with FireBall; step "attacking the Dark Archer"
 #24 fight in TowerCellarLevel5 (level 56), as recorded: life 85%, mana 127
-  SuperUnique DarkStalker 176 at 1.41, life 100%, mods [9,17,22]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "away from the boss, fighting Dark Stalker"
-  Minion DarkStalker 182 at 2, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "away from the boss, fighting the Dark Stalker"
-  Minion DarkStalker 177 at 2.24, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "away from the boss, fighting the Dark Stalker"
-  Minion DarkStalker 179 at 2.24, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "away from the boss, fighting the Dark Stalker"
+  SuperUnique DarkStalker 176 at 1.41, life 100%, mods [9,17,22]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12524, Y = 11077 }) fleeing; step "away from the boss, fighting Dark Stalker"
+  Minion DarkStalker 182 at 2, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12524, Y = 11077 }) fleeing; step "away from the boss, fighting the Dark Stalker"
+  Minion DarkStalker 177 at 2.24, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12524, Y = 11077 }) fleeing; step "away from the boss, fighting the Dark Stalker"
+  Minion DarkStalker 179 at 2.24, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12524, Y = 11077 }) fleeing; step "away from the boss, fighting the Dark Stalker"
 #24 fight in TowerCellarLevel5 (level 56), cursed: life 85%, mana 127
   SuperUnique DarkStalker 176 at 1.41, life 100%, mods [9,17,22]: CurseEvasion Handled; teleport to Point { X = 12516, Y = 11056 } quick fleeing; step "teleporting out of 14 monsters round them while cursed"
   Minion DarkStalker 182 at 2, life 100%, mods [9,17]: CurseEvasion Handled; teleport to Point { X = 12516, Y = 11056 } quick fleeing; step "teleporting out of 14 monsters round them while cursed"
@@ -107,13 +107,13 @@
 #33 fight in TowerCellarLevel1 (level 56), as recorded: life 100%, mana 158
   Normal Ghost 84 at 13, life 100%, mods []: AttackTarget Handled; attack Ghost 84 with FireBolt; step "attacking the Ghost"
   Normal BloodClan 83 at 18.11, life 100%, mods []: LineOfSight Handled; move to Point { X = 12541, Y = 5060 } (cast to Point { X = 12541, Y = 5060 }); step "to a clear shot at the Blood Clan"
-  Normal BloodClan 81 at 21.1, life 100%, mods []: LineOfSight Handled; move to Point { X = 12545, Y = 5058 } (cast to Point { X = 12558, Y = 5059 }); step "round the wall to the Blood Clan"
-  Normal BloodClan 82 at 23.54, life 100%, mods []: LineOfSight Handled; move to Point { X = 12545, Y = 5058 } (cast to Point { X = 12558, Y = 5061 }); step "round the wall to the Blood Clan"
+  Normal BloodClan 81 at 21.1, life 100%, mods []: LineOfSight Handled; move to Point { X = 12545, Y = 5058 } (cast to Point { X = 0, Y = 0 }); step "round the wall to the Blood Clan"
+  Normal BloodClan 82 at 23.54, life 100%, mods []: LineOfSight Handled; move to Point { X = 12545, Y = 5058 } (cast to Point { X = 0, Y = 0 }); step "round the wall to the Blood Clan"
 #33 fight in TowerCellarLevel1 (level 56), cursed: life 100%, mana 158
   Normal Ghost 84 at 13, life 100%, mods []: AttackTarget Handled; attack Ghost 84 with FireBolt; step "attacking the Ghost"
   Normal BloodClan 83 at 18.11, life 100%, mods []: LineOfSight Handled; move to Point { X = 12541, Y = 5060 } (cast to Point { X = 12541, Y = 5060 }); step "to a clear shot at the Blood Clan"
-  Normal BloodClan 81 at 21.1, life 100%, mods []: LineOfSight Handled; move to Point { X = 12545, Y = 5058 } (cast to Point { X = 12558, Y = 5059 }); step "round the wall to the Blood Clan"
-  Normal BloodClan 82 at 23.54, life 100%, mods []: LineOfSight Handled; move to Point { X = 12545, Y = 5058 } (cast to Point { X = 12558, Y = 5061 }); step "round the wall to the Blood Clan"
+  Normal BloodClan 81 at 21.1, life 100%, mods []: LineOfSight Handled; move to Point { X = 12545, Y = 5058 } (cast to Point { X = 0, Y = 0 }); step "round the wall to the Blood Clan"
+  Normal BloodClan 82 at 23.54, life 100%, mods []: LineOfSight Handled; move to Point { X = 12545, Y = 5058 } (cast to Point { X = 0, Y = 0 }); step "round the wall to the Blood Clan"
 #34 fight in TowerCellarLevel3 (level 56), as recorded: life 100%, mana 178
   Normal Devilkin 125 at 19.42, life 100%, mods []: AttackTarget Handled; attack Devilkin 125 with FireBall; step "attacking the Devilkin"
   Normal Devilkin 127 at 21.21, life 100%, mods []: Approach End (another in range)
@@ -235,10 +235,10 @@
   Normal Devilkin 132 at 9, life 100%, mods []: LineOfSight Handled; move to Point { X = 12580, Y = 11086 } (cast to Point { X = 12580, Y = 11086 }); step "to a clear shot at the Devilkin"
   Normal Devilkin 129 at 15.03, life 100%, mods []: LineOfSight Handled; move to Point { X = 12577, Y = 11092 } (cast to Point { X = 12577, Y = 11092 }); step "to a clear shot at the Devilkin"
 #59 fight in TowerCellarLevel5 (level 56), as recorded: life 87%, mana 191
-  Minion DarkStalker 148 at 3, life 100%, mods [9,6]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "away from the boss, fighting the Dark Stalker"
-  Minion DarkStalker 152 at 5.1, life 77%, mods [9,6]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "away from the boss, fighting the Dark Stalker"
-  SuperUnique DarkStalker 145 at 6.71, life 22%, mods [9,6,22]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "away from the boss, fighting Dark Stalker"
-  Normal Devilkin 140 at 21.26, life 100%, mods []: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "away from the boss, fighting the Devilkin"
+  Minion DarkStalker 148 at 3, life 100%, mods [9,6]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12539, Y = 11048 }) fleeing; step "away from the boss, fighting the Dark Stalker"
+  Minion DarkStalker 152 at 5.1, life 77%, mods [9,6]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12539, Y = 11048 }) fleeing; step "away from the boss, fighting the Dark Stalker"
+  SuperUnique DarkStalker 145 at 6.71, life 22%, mods [9,6,22]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12539, Y = 11048 }) fleeing; step "away from the boss, fighting Dark Stalker"
+  Normal Devilkin 140 at 21.26, life 100%, mods []: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12539, Y = 11048 }) fleeing; step "away from the boss, fighting the Devilkin"
 #59 fight in TowerCellarLevel5 (level 56), cursed: life 87%, mana 191
   Minion DarkStalker 148 at 3, life 100%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12522, Y = 11059 } quick fleeing; step "teleporting out of 3 monsters round them while cursed"
   Minion DarkStalker 152 at 5.1, life 77%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12522, Y = 11059 } quick fleeing; step "teleporting out of 3 monsters round them while cursed"

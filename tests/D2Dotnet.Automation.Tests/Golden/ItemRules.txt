@@ -1,7 +1,7 @@
 Set Amulet Stash 3,9 (seen at 0): score 18, gain -69, upgrade False, to sell False, carried to sell False
 Set TowerShield Stash 7,5 (seen at 0): score 123.98, gain none, upgrade False, to sell False, carried to sell False
 Set PlatedBelt Stash 3,8 (seen at 0): score 194.46, gain -10.51, upgrade False, to sell False, carried to sell False
-Set WarSword Stash 6,5 (seen at 0): score 2.2, gain -141.34, upgrade False, to sell False, carried to sell False
+Set WarSword Stash 6,5 (seen at 0): score 2.55, gain -140.99, upgrade False, to sell False, carried to sell False
 Normal RalRune Inventory 8,3 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal TomeOfTownPortal Inventory 9,2 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Set HeavyBelt Stash 6,4 (seen at 0): score 165.52, gain -58.81, upgrade False, to sell False, carried to sell False
@@ -15,14 +15,14 @@ Normal HoradricCube Inventory 7,1 (seen at 0): score 0, gain none, upgrade False
 Normal TirRune Inventory 8,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Magic Belt Equipped 8,0 (seen at 0): score 201.54, gain 0, upgrade False, to sell False, carried to sell False
 Set Ring Stash 0,7 (seen at 0): score 4.2, gain -7.2, upgrade False, to sell False, carried to sell False
-Set GrimWand Stash 1,6 (seen at 0): score 0.8, gain -142.74, upgrade False, to sell False, carried to sell False
+Set GrimWand Stash 1,6 (seen at 0): score 1.2, gain -142.34, upgrade False, to sell False, carried to sell False
 Normal GreaterHealingPotion Inventory 4,3 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Magic Ring Equipped 7,0 (seen at 0): score 40.3, gain 7.42, upgrade True, to sell False, carried to sell False
 Normal GreaterHealingPotion Inventory 7,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Unique Ring Stash 0,6 (seen at 0): score 12.3, gain 0.9, upgrade False, to sell False, carried to sell False
 Set ChainBoots Stash 2,4 (seen at 0): score 52.67, gain -17, upgrade False, to sell False, carried to sell False
 Normal AntidotePotion Inventory 3,3 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
-Set ShortWarBow Stash 4,2 (seen at 0): score 1, gain -142.54, upgrade False, to sell False, carried to sell False
+Set ShortWarBow Stash 4,2 (seen at 0): score 1.5, gain -142.04, upgrade False, to sell False, carried to sell False
 Normal GreaterManaPotion Inventory 4,2 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Unique KhalimsWill Inventory 5,1 (seen at 0): score 3.2, gain -140.34, upgrade False, to sell False, carried to sell False
 Magic Ring Equipped 6,0 (seen at 0): score 28.8, gain 17.4, upgrade True, to sell False, carried to sell False
@@ -37,7 +37,7 @@ Normal GreaterManaPotion Inventory 2,2 (seen at 0): score 0, gain none, upgrade 
 Normal GreaterManaPotion Inventory 3,1 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GreaterHealingPotion Inventory 4,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GnarledStaff (runeword) [2] Equipped 4,0 (seen at 0): score 186.59, gain 0, upgrade False, to sell False, carried to sell False
-Normal Bardiche (runeword) [2] Mercenary 4,0 (seen at 0): score 53.8, gain -89.74, upgrade False, to sell False, carried to sell False
+Normal Bardiche (runeword) [2] Mercenary 4,0 (seen at 0): score 54.25, gain -89.29, upgrade False, to sell False, carried to sell False
 Set Buckler Stash 0,3 (seen at 0): score 13.74, gain none, upgrade False, to sell False, carried to sell False
 Normal AntidotePotion Inventory 2,1 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Set Gauntlets Stash 3,0 (seen at 0): score 20.99, gain -24.31, upgrade False, to sell False, carried to sell False
@@ -80,7 +80,7 @@ Normal ChippedDiamond StackedStash 0,0 (seen at 0): score 0, gain none, upgrade 
 Normal Ruby StackedStash 0,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal Topaz StackedStash 0,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal ChippedSapphire StackedStash 0,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
-Set ShortWarBow Stash 0,0 (seen at 0): score 1, gain -142.54, upgrade False, to sell False, carried to sell False
+Set ShortWarBow Stash 0,0 (seen at 0): score 1.5, gain -142.04, upgrade False, to sell False, carried to sell False
 Normal OrtRune Socket 0,0 (seen at 0): score 36, gain none, upgrade False, to sell False, carried to sell False
 Normal TalRune Socket 0,0 (seen at 0): score 18, gain none, upgrade False, to sell False, carried to sell False
 Normal TirRune Socket 0,0 (seen at 0): score 3, gain none, upgrade False, to sell False, carried to sell False
@@ -162,7 +162,7 @@ Normal Gold Ground 12576,11061 (seen at 8): score 0, gain none, upgrade False, t
 Normal GreaterHealingPotion Inventory 4,3 (seen at 9): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GreaterManaPotion Inventory 4,2 (seen at 9): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GnarledStaff (runeword) [2] Equipped 4,0 (seen at 9): score 186.59, gain 0, upgrade False, to sell False, carried to sell False
-Normal Bardiche (runeword) [2] Mercenary 4,0 (seen at 9): score 53.8, gain -89.74, upgrade False, to sell False, carried to sell False
+Normal Bardiche (runeword) [2] Mercenary 4,0 (seen at 9): score 54.25, gain -89.29, upgrade False, to sell False, carried to sell False
 Normal GreaterManaPotion Inventory 3,2 (seen at 9): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GreaterManaPotion Inventory 2,3 (seen at 9): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal RalRune Socket 1,0 (seen at 9): score 0, gain none, upgrade False, to sell False, carried to sell False
@@ -275,7 +275,7 @@ Normal RalRune Inventory 2,3 (seen at 18): score 0, gain none, upgrade False, to
 Magic SharkskinBelt Inventory 3,2 (seen at 18): score none, gain none, upgrade False, to sell False, carried to sell False
 Normal OrtRune Inventory 4,1 (seen at 18): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GnarledStaff (runeword) [2] Equipped 4,0 (seen at 18): score 186.59, gain 0, upgrade False, to sell False, carried to sell False
-Normal Bardiche (runeword) [2] Mercenary 4,0 (seen at 18): score 53.8, gain -89.74, upgrade False, to sell False, carried to sell False
+Normal Bardiche (runeword) [2] Mercenary 4,0 (seen at 18): score 54.25, gain -89.29, upgrade False, to sell False, carried to sell False
 Magic AncientArmor Mercenary 3,0 (seen at 18): score 163.85, gain 17.36, upgrade False, to sell False, carried to sell True
 Rare Mask [1] Mercenary 1,0 (seen at 18): score 97.54, gain -258.53, upgrade False, to sell False, carried to sell True
 Normal TirRune Socket 1,0 (seen at 18): score 3, gain none, upgrade False, to sell False, carried to sell False
@@ -336,7 +336,7 @@ Normal TomeOfTownPortal Inventory 9,2 (seen at 27): score 0, gain none, upgrade 
 Normal GreaterManaPotion Inventory 2,3 (seen at 27): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GreaterManaPotion Inventory 3,2 (seen at 27): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GnarledStaff (runeword) [2] Equipped 4,0 (seen at 27): score 186.59, gain 0, upgrade False, to sell False, carried to sell False
-Normal Bardiche (runeword) [2] Mercenary 4,0 (seen at 27): score 53.8, gain -89.74, upgrade False, to sell False, carried to sell False
+Normal Bardiche (runeword) [2] Mercenary 4,0 (seen at 27): score 54.25, gain -89.29, upgrade False, to sell False, carried to sell False
 Magic AncientArmor Mercenary 3,0 (seen at 27): score 163.85, gain 17.36, upgrade False, to sell False, carried to sell True
 Normal DolRune Inventory 0,1 (seen at 27): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal TirRune Socket 1,0 (seen at 27): score 3, gain none, upgrade False, to sell False, carried to sell False
@@ -351,7 +351,7 @@ Normal TirRune Inventory 8,0 (seen at 30): score 0, gain none, upgrade False, to
 Normal HoradricCube Inventory 7,1 (seen at 30): score 0, gain none, upgrade False, to sell False, carried to sell False
 Set Helm Stash 2,6 (seen at 30): score 73.14, gain -228.6, upgrade False, to sell False, carried to sell False
 Magic Ring Equipped 7,0 (seen at 30): score 40.3, gain 8.18, upgrade True, to sell False, carried to sell False
-Set GrimWand Stash 1,6 (seen at 30): score 0.8, gain -128.83, upgrade False, to sell False, carried to sell False
+Set GrimWand Stash 1,6 (seen at 30): score 1.2, gain -128.43, upgrade False, to sell False, carried to sell False
 Magic Ring Equipped 6,0 (seen at 30): score 28.8, gain 16.64, upgrade True, to sell False, carried to sell False
 Normal GreaterHealingPotion Inventory 5,0 (seen at 30): score 0, gain none, upgrade False, to sell False, carried to sell False
 Set LightBelt Stash 0,5 (seen at 30): score 111.42, gain -80.82, upgrade False, to sell False, carried to sell False
