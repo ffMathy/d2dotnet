@@ -86,8 +86,8 @@ public sealed class FightSession
     /// </summary>
     public string Said => First is { } it && (it.Type is MonsterType.Unique or MonsterType.SuperUnique || Survival.DefaultSurvivalPolicy.ActBosses.Contains(it.Class)) ? Spaced(Name) : $"the {Spaced(Name)}";
 
-    // "BloodClan" as "Blood Clan"; a digit (BoneMage3) dropped.
-    private static string Spaced(string name) =>
+    // "BloodClan" as "Blood Clan"; a digit (BoneMage3) dropped, but not one of the game's own name ("Baal Subject 1").
+    private static string Spaced(string name) => name.Contains(' ', StringComparison.Ordinal) ? name :
         System.Text.RegularExpressions.Regex.Replace(name.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9'), "(?<=[a-z])(?=[A-Z])", " ");
 
     /// <summary>True for a boss, unique, champion or summoner: pictured at the start, every 5 seconds and the end.</summary>

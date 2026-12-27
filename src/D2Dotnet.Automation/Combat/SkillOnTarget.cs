@@ -196,21 +196,28 @@ public sealed class SkillOnTarget
     }
 
     /// <summary>
-    /// Whether <paramref name="monster"/> heals back half or more of what the best of <paramref name="attacks"/> takes off it a second, those left out that come down
+    /// Whether <paramref name="monster"/>, of a kind that heals faster than most, heals back a third or more of what the best of <paramref name="attacks"/> takes off it a second, those left out that come down
     /// where it stood a while ago (a Meteor): it is worn down only by a long fight with it alone. False where what they take is not known.
     /// </summary>
     /// <param name="player">Them.</param>
     /// <param name="monster">The monster.</param>
     /// <param name="attacks">The attacks the character fights with.</param>
     // (Four Dark Lords, immune to cold, for a Sorceress of cold with Fire Ball at 490 a second to the 300 they heal: none dead in five minutes and two trips to town;
-    // run4282 22:58:55-23:03:44, 27 December 2026.)
+    // run4282 22:58:55-23:03:44, 27 December 2026. A third, as between dodges and potions the character casts about half as often as they could: at 238 a second to
+    // 490, just under the half first asked for, four more of them took eight minutes and 35,000 gold, one left alive; run4283 23:14:47-23:23:13.)
     public bool HealsItBack(MainPlayer player, Monster monster, IEnumerable<SkillId> attacks)
     {
         ArgumentNullException.ThrowIfNull(monster);
         ArgumentNullException.ThrowIfNull(attacks);
+        // (Only such a kind: every other game's monsters heal as the ordinary ones do.)
+        if (!_monsters.HealsFast(monster))
+            return false;
         var best = attacks.Where(a => SkillCooldowns.FallOf(a) == TimeSpan.Zero).Select(a => PerSecond(player, a, monster, [monster])).DefaultIfEmpty(0).Max();
-        return best > 0 && PowerOf(player, monster) is { } power && _data.Monsters.Find(monster.Class) is { } kind && 2 * kind.HealsPerSecond * power.Life >= best;
+        return best > 0 && PowerOf(player, monster) is { } power && _data.Monsters.Find(monster.Class) is { } kind && HealsMuch * kind.HealsPerSecond * power.Life >= best;
     }
+
+    // One part in so many of what is taken off it a second, healed back.
+    private const int HealsMuch = 3;
 
     /// <summary>How far one hit of <paramref name="skill"/> strays from its middle damage either way, as a share of it.</summary>
     /// <param name="player">Them.</param>

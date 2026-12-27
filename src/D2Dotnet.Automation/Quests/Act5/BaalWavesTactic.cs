@@ -75,7 +75,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // anew with a game. (Seven Hell Witches, immune to cold: 1 killed by the mercenary in 24 s, two of five tries ended by them and the second wave
     // on top of each other, one death; run4071 07:47:17-07:51:52, 25 December 2026. In the game after, Dark Lords stood where Blood Lords had.)
     // (And those whose blast as they die takes half the character's life: Undead Soul Killers, two dozen in the room, six rejuvenations drunk in ten seconds and
-    // none of them killed; run4282 22:54:26-22:54:44, 27 December 2026. And those that heal back half of what the character takes off them: SkillOnTarget.HealsItBack.)
+    // none of them killed; run4282 22:54:26-22:54:44, 27 December 2026. And those that heal back a third of what the character takes off them: SkillOnTarget.HealsItBack.)
     private const int MostImmune = 3;
 
     // After so many games in a row whose room was no better, it is fought as it is.

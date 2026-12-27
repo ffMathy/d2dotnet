@@ -741,7 +741,7 @@ public sealed partial class FightEngineTests
     [InlineData(MonsterId.DarkLord2, 6, true)]
     [InlineData(MonsterId.DarkLord2, 60, false)]
     [InlineData(MonsterId.BaalColdMage, 20, false)]
-    public void One_that_heals_back_half_of_what_the_best_attack_takes_is_told(MonsterId kind, int fireBall, bool heals)
+    public void One_that_heals_back_a_third_of_what_the_best_attack_takes_is_told(MonsterId kind, int fireBall, bool heals)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.KnownAct = new() { Levels = f.Roles.KnownAct!.Levels, Difficulty = Difficulty.Hell };
