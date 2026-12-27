@@ -401,8 +401,11 @@ public sealed class Act3QuestsTests
     }
 
     // (Hell's High Council stood between Ysmira and Mephisto, game after game; run4236 08:42:56-08:43:59, 27 December 2026.)
-    [Fact]
-    public async Task A_character_who_can_hop_smashes_the_orb_with_the_council_led_off_and_changes_weapons_past_the_stairs()
+    // (And with those that would not be led off beside it, not a blow was struck: run4237 08:54:25.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_character_who_can_hop_smashes_the_orb_with_the_council_led_off_or_not_and_changes_weapons_past_the_stairs(bool follow)
     {
         var (bot, services, log) = World(AreaId.KurastDocks);
         CouncilWorld(bot);
@@ -419,7 +422,7 @@ public sealed class Act3QuestsTests
         bot.Clock.OnWait = () =>
         {
             var me = bot.Player().Position;
-            bot.Put("Monsters", bot.ReadMonsters().Select(m => m.Position.DistanceTo(me) <= 2 ? m
+            bot.Put("Monsters", bot.ReadMonsters().Select(m => !follow || m.Position.DistanceTo(me) <= 2 ? m
                 : m with { Position = new Point(m.Position.X + Math.Sign(me.X - m.Position.X), m.Position.Y + Math.Sign(me.Y - m.Position.Y)) }).ToList());
         };
         bot.OnUse = used =>

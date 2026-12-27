@@ -218,7 +218,7 @@ public sealed class CompellingOrb : QuestActivity
             .Do(async ct =>
             {
                 if (!await bot.StrikeAmongAsync(ObjectId.CompellingOrb, orb, "Compelling Orb", Smashed, ct).ConfigureAwait(false) && !Smashed())
-                    throw new NavigationStuckException("The Compelling Orb is not smashed: those about it were not led off.");
+                    throw new NavigationStuckException("The Compelling Orb is not smashed: no blow took it with the High Council about.");
                 q.Log("The Compelling Orb is smashed.");
                 bot.Proof("the Compelling Orb smashed");
                 // (Their own weapon is put back where nobody stands about them.)

@@ -26,7 +26,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   are looked for where they were last seen. A character who fights from afar lets those near come out and shoots as they do, and goes up to one only when none comes. The fight goes on for as long as its rounds hurt or kill one: hurt and clear of them, the character lets a potion heal before walking up to the next,
   what they drop is picked up once none is near, and Cain is told only when none is known to live.
   The Compelling Orb does not wait for them: a character who can teleport takes Khalim's Will in hand far from the temple, leads those about the orb off it,
-  breaks it before they are back and goes down the stairs, and changes weapons again there.
+  breaks it before they are back (or beside those that would not follow) and goes down the stairs, and changes weapons again there.
 - **Levelling** where a minute gives them the most experience of the places safe for them: each area ranked by what its
   kills give by the game's tables, the trip there and the new game included. Where an area's ordinary monsters give them
   nothing the character passes them by for its champions, uniques and bosses. Once they can be reached, **Baal's waves** are them

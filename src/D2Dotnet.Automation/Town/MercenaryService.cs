@@ -359,7 +359,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                     State.RightMercenaryKind = null;
                     (State.MercenaryDead, State.MercenaryDiedAt) = (false, null);
                     Deaths?.BroughtBack(_roles.Player.Player().Name, _roles.Act.Act.Difficulty, UtcNow);
-                    Log(_logger, $"Resurrected the mercenary at {reviver}, with its gear, for {paid} gold (the menu's row {row + 1}).");
+                    Log(_logger, $"Resurrected the mercenary at {reviver}, with its gear, for {ResurrectionCostAtMost()} gold at most, {paid} of it gone from what the character carries and the stash so far (the menu's row {row + 1}).");
                     _lastTripForBoss = UtcNow;
                     _roles.Proof.Proof("resurrected the mercenary");
                     MercenaryBought();

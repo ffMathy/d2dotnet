@@ -78,8 +78,8 @@ public sealed partial class QuestServices
     }
 
     /// <summary>
-    /// Strikes an object that monsters stand about, with the weapon in hand and without a fight for it, as <see cref="SnatchAsync"/> uses one. False when the
-    /// character has no hop now, they were not led off, or the blows brought nothing.
+    /// Strikes an object that monsters stand about, with the weapon in hand and without a fight for it, as <see cref="SnatchAsync"/> uses one, but beside those that
+    /// would not be led off too: its blows take a second. False when the character has no hop now, or the blows brought nothing.
     /// </summary>
     /// <param name="objectClass">The object.</param>
     /// <param name="spot">Where it stands.</param>
@@ -89,7 +89,10 @@ public sealed partial class QuestServices
     internal async Task<bool> StrikeAmongAsync(ObjectId objectClass, Point spot, string what, Func<bool> done, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(done);
-        if (Acts.LeadOff?.Can() != true || !await GoAmongAsync(spot, what, cancellationToken).ConfigureAwait(false)
+        if (Acts.LeadOff?.Can() != true)
+            return false;
+        // (Back 3 steps from the orb after 2.4 s, seven of the Council about it, and off again with not a blow struck: run4237 08:54:25, 27 December 2026.)
+        if (!await GoAmongAsync(spot, what, cancellationToken, besideThem: true).ConfigureAwait(false)
             || !await Bus.InvokeAsync<bool>(new Interaction.StrikeObject(objectClass, done), cancellationToken).ConfigureAwait(false))
             return false;
         QuestSteps.Log(Logger, $"Struck the {what} with {Enemies(spot, ThreatTracker.OncomingRange).Count} monsters about it, none fought for it.");
@@ -106,14 +109,14 @@ public sealed partial class QuestServices
             await Bus.InvokeAsync(new Items.MakeRoom(width, height, DropKept: true), cancellationToken).ConfigureAwait(false);
     }
 
-    // To a spot with monsters about it, fought by nobody: those about it led off first. False when some stay beside it.
+    // To a spot with monsters about it, fought by nobody: those about it led off first. False when some stay beside it, unless it is gone to beside them too.
     // (Those that shoot do not come after the character: five archers stayed about Cain's cage, 9 steps from the character at 74 % of life, and were fought for half a
     // minute, the mercenary dead, before a click that took 0.2 s; run4191 22:45:39-22:46:09, 26 December 2026.)
-    private async Task<bool> GoAmongAsync(Point spot, string what, CancellationToken cancellationToken)
+    private async Task<bool> GoAmongAsync(Point spot, string what, CancellationToken cancellationToken, bool besideThem = false)
     {
         await Bus.InvokeAsync(new WalkTo(Grid.GridHere(), spot, SeenFrom, Fight: false, What: $"the {what}"), cancellationToken).ConfigureAwait(false);
         if (Enemies(spot, ThreatTracker.OncomingRange).Count > 0 && !await Acts.LeadOff!.OffAsync(spot, what, atLeast: 1, cancellationToken).ConfigureAwait(false)
-            && Enemies(spot, BesideIt).Count > 0)
+            && Enemies(spot, BesideIt).Count > 0 && !besideThem)
             return false;
         await Bus.InvokeAsync(new WalkTo(Grid.GridHere(), spot, ArriveWithin: 4, Fight: false, What: $"the {what}"), cancellationToken).ConfigureAwait(false);
         return true;
