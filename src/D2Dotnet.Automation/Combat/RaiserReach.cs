@@ -33,7 +33,8 @@ public sealed class RaiserReach
 
     // How far a hop may be, how close to it the character lands at the nearest, and how far from every other at the least (from where
     // it will be by the end of their next two casts).
-    private const int Hop = 24, Nearest = 9, Clear = 7;
+    // Farther off than FarOff is no better.
+    private const int Hop = 24, Nearest = 9, Clear = 7, FarOff = 14;
 
     /// <summary>True when the character can shoot it: a free line from where the character stands, or a landing with one.</summary>
     public bool Reaches(MainPlayer player, Monster raiser, MapGrid grid)
@@ -119,15 +120,34 @@ public sealed class RaiserReach
         // (And outside what the character moves away from a boss for (BossKite), when there is such a landing: 14 from Nihlathak for a shot, moved away from them
         // to 21, back to 13 and away again, 4.6 s without an attack; run4169 13:14:39-13:14:43, 26 December 2026. Aimed at 15.2, landed at 13.9.)
         var fled = boss ? BossKite.FledWithin(_monsters.Comes(raiser, 2 * player.CastingFrames / 25.0), reach) + LandsOff : 0;
+        // How far off the nearest other will be, no farther than FarOff; less than Clear as soon as one is that near. (A gap is looked for only where it decides:
+        // looked for between every spot and every other it was 15 to 30 ms for each of a room's Sand Maggots and eggs, 130 to 230 ms a look for a fight in the
+        // Maggot Lair; run4203 01:14:19-01:14:27, 27 December 2026.)
+        double Off(Point p)
+        {
+            double nearest = FarOff;
+            foreach (var other in others)
+            {
+                var now = other.Position.DistanceTo(p);
+                var then = now - comes[other.Id];
+                if (then < nearest)
+                    nearest = Math.Min(nearest, now >= Clear && GapBetween(grid, other.Position, p) ? now : then);
+                if (nearest < Clear)
+                    break;
+            }
+
+            return nearest;
+        }
+
         var spots = from x in Enumerable.Range(-most / 2, most + 1)
                     from y in Enumerable.Range(-most / 2, most + 1)
                     let p = new Point(raiser.Position.X + 2 * x, raiser.Position.Y + 2 * y)
                     where p.DistanceTo(raiser.Position) is >= Nearest && p.DistanceTo(raiser.Position) <= most && p.DistanceTo(player.Position) is >= 6 and <= Hop
                           && grid.IsWalkable(p) && (p.DistanceTo(raiser.Position) <= range || GapBetween(grid, raiser.Position, p))
                     // (One with such a gap before it comes no nearer in that time.)
-                    let off = others.Select(o => o.Position.DistanceTo(p) - (GapBetween(grid, o.Position, p) ? 0 : comes[o.Id])).DefaultIfEmpty(Hop).Min()
+                    let off = Off(p)
                     where off >= Clear
-                    orderby p.DistanceTo(raiser.Position) <= fled, Math.Min(boss ? Math.Min(off, p.DistanceTo(raiser.Position)) : off, 14) descending, p.DistanceTo(player.Position)
+                    orderby p.DistanceTo(raiser.Position) <= fled, Math.Min(boss ? Math.Min(off, p.DistanceTo(raiser.Position)) : off, FarOff) descending, p.DistanceTo(player.Position)
                     select p;
         // Not into the line of a pack that shoots, where fewer of them see the character now: one shot at their leader for a volley of all of theirs. (Before
         // five Bone Mages with their unique, 78 % to 36 % of the life in one volley and out of the game, run4198 00:23:30-32, 27 December 2026; before
@@ -157,8 +177,8 @@ public sealed class RaiserReach
         for (var (i, run) = (1, 0); i < steps; i++)
         {
             run = grid.IsWalkable(new Point(from.X + (to.X - from.X) * i / steps, from.Y + (to.Y - from.Y) * i / steps)) ? 0 : run + 1;
-            if (run >= Gap && grid.IsLineClear(from, to))
-                return true;
+            if (run >= Gap)
+                return grid.IsLineClear(from, to);
         }
 
         return false;
