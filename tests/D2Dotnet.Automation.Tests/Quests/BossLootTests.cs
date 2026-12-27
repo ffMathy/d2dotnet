@@ -200,9 +200,20 @@ public sealed class BossLootTests
             new Automation.Quests.Act4.ChaosSanctuaryProgress()) { HurtBossLeft = () => services.Acts.Owed.HurtBossWaits(services.Clock.Time.GetUtcNow().UtcDateTime) };
         await Assert.ThrowsAsync<LowLifeException>(() => services.BossLoot.KillAsync(IsIzual, "Izual", _ => throw new LowLifeException("Life is at 20%.")));
         Assert.Equal((waits, waits), (worth.BossWaits, worth.Now));
+        Assert.Equal((waits, waits), (worth.BossBeforeGold(false), worth.BossBeforeGold(true))); // (whatever else was left for the mercenary)
         Assert.False(services.Acts.Owed.HurtBossWaits(services.Clock.Time.GetUtcNow().UtcDateTime + TimeSpan.FromMinutes(5)));
         services.BossLoot.ForgetGame();
         Assert.False(worth.Now);
+    }
+
+    // (The Grand Vizier of Chaos, immune to the character: the gold for the mercenary first; run4004, 24 December 2026.)
+    [Fact]
+    public void A_boss_only_the_mercenary_hurts_waits_for_their_gold()
+    {
+        var portal = new D2Dotnet.Automation.Town.PortalTracker();
+        portal.Remember(AreaId.ChaosSanctuary);
+        var worth = new D2Dotnet.Automation.Goals.GameWorthKeeping(portal, new D2Dotnet.Automation.Survival.RetreatOptions(), new Automation.Quests.Act4.ChaosSanctuaryProgress());
+        Assert.Equal((true, false), (worth.BossBeforeGold(false), worth.BossBeforeGold(true)));
     }
 
     [Fact]

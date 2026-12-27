@@ -813,6 +813,21 @@ public sealed partial class FightEngineTests
         Assert.Equal((held, startMana), (trait.Held, trait.StartMana));
     }
 
+    // (Duriel, 16 off after every hop and beside the character a second later: eight Blizzards took 1 % of their life; run4204, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.Duriel, 16, 2, 104)] // charging: in front of the character
+    [InlineData(MonsterId.Duriel, 16, 1, null)] // standing there: at them
+    [InlineData(MonsterId.Duriel, 7, 2, null)] // under it either way
+    [InlineData(MonsterId.Zombie, 16, 2, null)] // not here before most of it has rained
+    public void A_storm_for_one_that_runs_up_to_them_falls_in_front_of_them(MonsterId kind, int off, uint mode, int? at)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var attack = TwoElements(f);
+        var target = Resisting(1, new Point(100 + off, 100), 0, 0) with { Class = kind, Mode = mode };
+        f.World.Monsters.Add(target);
+        Assert.Equal(at is { } x ? new Point(x, 100) : (Point?)null, attack.StormBefore(f.Roles.Character, target, GoldenGame.Install!.Data.SkillTraits.Find(SkillId.Blizzard)!.AtItsSpot));
+    }
+
     // ---- Along the ground ----
 
     // A ledge (not to be walked on, though every arrow flies over it) between the character at (100, 100) and what stands at (110, 100).

@@ -151,10 +151,11 @@ public sealed class RaiserReach
                     select p;
         // Not into the line of a pack that shoots, where fewer of them see the character now: one shot at their leader for a volley of all of theirs. (Before
         // five Bone Mages with their unique, 78 % to 36 % of the life in one volley and out of the game, run4198 00:23:30-32, 27 December 2026; before
-        // five Bone Archers, 92 % of a life in 10 s, run4194 23:35:03-13, 26 December.)
+        // five Bone Archers, 92 % of a life in 10 s, run4194 23:35:03-13, 26 December. From before a dozen Bone Archers to another spot before them, for their
+        // leader: 81 % to 4 % in two seconds, run4204 01:38:28-31.)
         var shooters = Shoots is { } shoots ? others.Append(raiser).Where(m => shoots(m, player.Area)).ToList() : [];
         int Seen(Point at) => shooters.Count(m => m.Position.DistanceTo(at) <= MonsterStrength.ShotReach && grid.IsLineClear(m.Position, at));
-        var exposed = shooters.Count >= Shooters.Many ? Math.Max(Shooters.Many - 1, Seen(player.Position)) : int.MaxValue;
+        var exposed = shooters.Count >= Shooters.Many ? Math.Max(Shooters.Many - 1, Seen(player.Position) - 1) : int.MaxValue;
         // The costly tests (whether a cast lands there, the fire, the line) asked in that order until one passes, not of
         // every spot before the sort: 190 ms of the target's choice among 3 in Hell's Jail (run3589 23:04:00, "those to
         // kill first and whether the character reaches them").

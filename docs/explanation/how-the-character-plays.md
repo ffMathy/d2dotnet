@@ -445,6 +445,8 @@ when the monsters are no danger to the character.
 - **No hop back in while cursed**: with Decrepify, Amplify Damage or Lower Resist on them, the character hops to where one can be shot only when nothing
   reaches the landing before the shot and the hop away are over. Out of a crowd that cursed them the character hops once, and up to twice more while the curse lasts
   when two or more monsters have caught up with them.
+- **A storm where the monster will be**: a Blizzard, or another storm that rains on for a while, for a monster running up to the character falls just in
+  front of the character, where the monster will stand, not where it was when it set out.
 - **No more shots than it takes**: with enough on its way to kill a monster the character turns to another or waits for it to land. One that lived through a storm
   where it stands (beside a wall much of a Blizzard never comes down) is not counted on to die of the next one there: it is shot at in full meanwhile.
   No second storm is cast at it there while something can be shot at it. A shot at one a storm is coming down on is the one that does best if the storm misses, not the cheapest bolt.

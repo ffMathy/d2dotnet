@@ -421,7 +421,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // that drops the hover.
             // (Unless it walks across their view: then the cast goes at the ground where it and the missile meet, and the
             // target is not held, or the game would turn the cast back to where it stands.)
-            var lead = Lead?.For(player, target, chosen);
+            // (A storm for one running up to them falls in front of the character, where it will be.)
+            var inFront = SkillCooldowns.FallOf(chosen) <= TimeSpan.Zero && _reader.Database.SkillTraits.Find(chosen)?.AtItsSpot is { Ticks: > 0 } rains ? StormBefore(player, target, rains) : null;
+            var lead = inFront is { } spot ? new ShotLead.Aim(spot, 0, TimeSpan.Zero, TimeSpan.Zero) : Lead?.For(player, target, chosen);
             IDisposable? held = null;
             void AimAt(MainPlayer from)
             {
@@ -477,7 +479,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     _input.ShiftLeftClick();
                 else
                     _input.RightClickStandingStill();
-                if (lead is not null)
+                if (lead is not null && inFront is null)
                     Lead?.Shot(aim, chosen, lead);
                 await _clock.DelayAsync(CastClick, "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
                 Lead?.Look();
@@ -518,10 +520,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                         return;
                     }
 
-                    Casts.Cast(chosen, aim.Position);
+                    Casts.Cast(chosen, lead?.At ?? aim.Position);
                     // (What the game refuses such a spell for is not known: every refused spot had blocked ground within three steps, 17 of 17 at
                     // run4161 and run4162, 26 December 2026. The spots it takes tell whether that is the reason.)
-                    Log($"{chosen} went at {target.Class} {target.Id.Value}, {target.Position.DistanceTo(me.Position):F0} away, at {aim.Position}, {FreeGround(aim.Position)}.");
+                    Log($"{chosen} went at {target.Class} {target.Id.Value}, {target.Position.DistanceTo(me.Position):F0} away, at {lead?.At ?? aim.Position}{(inFront is null ? "" : ", in front of the character: it runs up to them")}, {FreeGround(lead?.At ?? aim.Position)}.");
                     return;
                 }
 
@@ -719,6 +721,27 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         Grid is { } level && !level.GridHere().IsLineClear(from, target.Position, CastReach.GroundBlocks)
         && TableAt(player, target) is { } table && table.Any(s => player.Skills.TryGetValue(s, out var points) && points.Learned > 0
             && _reader.Database.SkillTraits.Find(s) is { AlongTheGround: true } && SkillHurts(player, s, target));
+
+    // How far in front of the character a storm falls for one that runs up to them, and how far off it is by then out of a storm cast at it.
+    private const int StormInFront = 4;
+    private const int OutOfTheStorm = 8;
+
+    /// <summary>
+    /// Where a storm that rains on for a while goes for one on its way to the character: in front of them, where it will stand; null for one
+    /// that stays, that is not there by the time half of it has rained, that is so near that it is under it either way, or that has the mercenary before it.
+    /// </summary>
+    // (Each hop from Duriel was followed by a Blizzard at them, 16 off; they were beside the character a second later. Eight Blizzards took 1 % of their life in
+    // 30 s; run4204 01:34:25-01:34:55, 27 December 2026.)
+    internal Point? StormBefore(MainPlayer player, Monster target, TimeSpan rains)
+    {
+        var off = target.Position.DistanceTo(player.Position);
+        if (off <= OutOfTheStorm || !MonsterQueries.OnTheMove(target) || off - _monsters.Comes(target, rains.TotalSeconds / 2) > StormInFront
+            || _reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(target.Position) < off - StormInFront))
+            return null;
+        var spot = new Point(player.Position.X + (int)Math.Round((target.Position.X - player.Position.X) * StormInFront / off),
+            player.Position.Y + (int)Math.Round((target.Position.Y - player.Position.Y) * StormInFront / off));
+        return Grid?.GridHere() is { } grid && !(grid.IsWalkable(spot) && grid.IsLineClear(player.Position, spot)) ? player.Position : spot;
+    }
 
     // How much free ground lies round a spot, for the log.
     private string FreeGround(Point at)

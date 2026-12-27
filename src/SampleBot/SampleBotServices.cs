@@ -47,13 +47,13 @@ internal static class SampleBotServices
             new GoldFarmOptions { StartBelow = GoldStartBelow, StopAt = GoldFarmOptions.DefaultStopAt, FromLevel = GoldFromLevel }, sp.GetService<ILogger<GoldFarmRun>>()) { Hunt = sp.GetRequiredService<D2Dotnet.Automation.Survival.GoldHunt>(), Upkeep = sp.GetRequiredService<D2Dotnet.Automation.Town.Upkeep>(),
                 KeepsGame = () => sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().KeepsGame,
                 Hurries = () => sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().HurtBossWaits(sp.GetRequiredService<IGameClock>().Time.GetUtcNow().UtcDateTime),
-                BossWaits = () => (sp.GetRequiredService<GameWorthKeeping>().BossWaits
+                BossWaits = () => sp.GetRequiredService<D2Dotnet.Automation.Town.MercenaryState>() is { NeededAgainstImmunes: true, MercenaryDead: true } is var onlyMercenaryHurts
+                    && (sp.GetRequiredService<GameWorthKeeping>().BossBeforeGold(onlyMercenaryHurts)
                         // (Nor with seals open, the portal to them gone: four open and two of their bosses dead, the mercenary back, and the character
                         // farmed on for a Long Sword; run4007 14:48:13, 24 December 2026.)
-                        || sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().UnderWay)
+                        || (sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().UnderWay && !onlyMercenaryHurts)) }))
                     // (Not a boss only their dead mercenary can hurt: the gold for them comes first, or the character stands before the Grand Vizier of
                     // Chaos without them, again and again; run4004 13:58:42-14:00:23, 24 December 2026.)
-                    && sp.GetRequiredService<D2Dotnet.Automation.Town.MercenaryState>() is not { NeededAgainstImmunes: true, MercenaryDead: true } }))
         .AddSingleton(sp => PlacedActivity.AfterActivity(sp.GetRequiredService<LowerDifficultyWeapons>(), a => a is RespecActivity))
         .AddSingleton(sp => PlacedActivity.AfterActivity(sp.GetRequiredService<LowerDifficultyBases>(), a => a is RespecActivity)).AddSingleton(new BossRunState())
         .AddSingleton(sp => PlacedActivity.AfterActivity(new BossRun(sp.GetRequiredService<FarmRoles>(), sp.GetRequiredService<ICarriedItems>(),
