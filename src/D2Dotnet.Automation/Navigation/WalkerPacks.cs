@@ -59,6 +59,10 @@ public sealed partial class Walker
     private double Comes(MainPlayer me, Monster monster) =>
         _monsters.Comes(monster, 2 * me.CastingFrames / 25.0);
 
+    // The way in a trip to that spot is to (null: none is there).
+    internal static Point? WayInAt(Point target, IEnumerable<Point> warps) =>
+        warps.Where(w => w.DistanceTo(target) <= AroundClearer.BesideIt).OrderBy(w => w.DistanceTo(target)).Select(w => (Point?)w).FirstOrDefault();
+
     // On their way to something, or after champions and chests: what is no danger is passed by.
     private bool PassingBy => Engagement is { Purpose: not FieldPurpose.Monsters };
 

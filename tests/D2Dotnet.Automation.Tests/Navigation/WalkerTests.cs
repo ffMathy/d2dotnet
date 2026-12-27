@@ -680,6 +680,15 @@ public sealed class WalkerTests
     public void What_fills_the_way_is_looked_for_on_foot_and_by_one_who_hops_once_a_step_failed(bool fight, bool hops, int failures, int fought, bool looks) =>
         Assert.Equal(looks, Walker.LooksForWalled(fight, hops, failures, fought));
 
+    // (With no warp by the trip's end the walk threw, and every gold hunt ended there: run4251 12:20:01, 27 December 2026.)
+    [Fact]
+    public void A_trip_is_to_a_way_in_only_where_a_warp_is_by_its_end()
+    {
+        Assert.Null(Walker.WayInAt(new Point(100, 100), []));
+        Assert.Null(Walker.WayInAt(new Point(100, 100), [new Point(140, 100)]));
+        Assert.Equal(new Point(103, 100), Walker.WayInAt(new Point(100, 100), [new Point(106, 100), new Point(103, 100), new Point(140, 100)]));
+    }
+
     // ---- The danger cost and the monsters on the way ----
 
     [Fact]

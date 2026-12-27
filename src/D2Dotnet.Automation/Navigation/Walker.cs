@@ -547,11 +547,11 @@ public sealed partial class Walker : IWalker
                     // At a way into a level nobody has to be killed: led off it, once a trip, when the fight from here would be deadly (as AroundClearer does for one
                     // already there). (Two hops from the way into the Frozen River, a champion Claw Viper on it: fought from there with all that came, 100 % to
                     // 46 % of the character's life in 8 s and out of the game; run4248 11:47:03-11:47:11, 27 December 2026.)
-                    if (ends && !ledOff && PassingBy && arriveWithin < 15 && LeadOff is { } leading && _reader.ReadWarps().Where(w => w.Position.DistanceTo(target) <= AroundClearer.BesideIt).MinBy(w => w.Position.DistanceTo(target)) is { } wayIn
+                    if (ends && !ledOff && PassingBy && arriveWithin < 15 && LeadOff is { } leading && WayInAt(target, _reader.ReadWarps().Select(w => w.Position)) is { } wayIn
                         && Player() is var before && Engagement!.At(before, before.Position, sight, ThreatStay.Fighting).Grade >= ThreatGrade.Deadly)
                     {
                         ledOff = true;
-                        if (await leading.Value.OffAsync(wayIn.Position, Combat.LeadOff.Place(session.What), atLeast: 1, cancellationToken).ConfigureAwait(false))
+                        if (await leading.Value.OffAsync(wayIn, Combat.LeadOff.Place(session.What), atLeast: 1, cancellationToken).ConfigureAwait(false))
                         {
                             hopper?.NotePart("a guard led off", stop: true);
                             continue;
