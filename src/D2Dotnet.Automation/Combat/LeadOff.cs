@@ -186,7 +186,8 @@ public sealed class LeadOff
             // (No wait at all for those too far off to have seen the character: nearer first. Nor for those near enough to have: 4 to 8 s at the first stop for a third of
             // 14 and of 22 at the Grand Vizier of Chaos, who fought the mercenary meanwhile, their last potions drunk; run4057 03:39:31-03:39:42 and 03:40:02-03:40:10,
             // 25 December 2026.)
-            var first = Those().Select(m => m.Position.DistanceTo(_player.Player().Position)).DefaultIfEmpty(100).Min();
+            var from = _player.Player().Position;
+            var first = Those().Select(m => m.Position.DistanceTo(from)).DefaultIfEmpty(100).Min();
             if (hops > 0 && meanwhile is not null && first > Comes && !_monsters.Enemies(_player.Player().Position, Comes).Any())
                 await meanwhile(cancellationToken).ConfigureAwait(false);
             if (hops > 0 || first is > Seen and <= Away)

@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Tests.Diagnostics;
+using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
@@ -388,6 +389,26 @@ public sealed partial class InteractionTests
         Assert.False(await trips.NoRoomForAsync(ring));
         f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
         Assert.True(await trips.NoRoomForAsync(unique));
+    }
+
+    // (Four rare helms, shields and swords left in five minutes of farming gold, the bag's last cells holding gems and a rune; run4245 10:48:59-10:51:27, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(true, ItemQuality.Rare, true)]
+    [InlineData(false, ItemQuality.Rare, false)]
+    [InlineData(true, ItemQuality.Magic, false)]
+    public async Task After_gold_a_rare_find_pays_for_the_trip_itself(bool hunting, ItemQuality quality, bool goes)
+    {
+        var f = new Fixture();
+        f.Rules.NoPotions = hunting;
+        f.Portals.Back = true;
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
+        var data = GoldenGame.Install!.Data;
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
+        {
+            Selling = new SellPolicy(data, new GearEvaluator(data, _ => null)),
+        };
+        Assert.Equal(goes, await trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, quality)));
     }
 
     // (39 cells of potions, charms, tomes and the cube, and a ring to sell, 23 s to town and back for a Double Axe there was no room for

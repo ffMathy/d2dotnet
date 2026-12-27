@@ -44,6 +44,18 @@ public class EngagementTests
         Assert.Equal([false, false, false, false], Wanted());
     }
 
+    // (Ten seconds of shooting at Abyss Knights from 19 off, 61 % of the character's life gone in 2 s, for three at the next landing; run4246 11:01:02, 27 December 2026.)
+    [Theory]
+    [InlineData(ThreatGrade.Danger, ThreatGrade.Deadly, true, true)]
+    [InlineData(ThreatGrade.Danger, ThreatGrade.Danger, true, false)]
+    [InlineData(ThreatGrade.Deadly, ThreatGrade.Deadly, true, false)]
+    [InlineData(ThreatGrade.Danger, ThreatGrade.Deadly, false, false)]
+    public void On_a_trip_a_landing_that_is_less_than_deadly_is_hopped_to_sooner_than_a_deadly_fight_is_fought(ThreatGrade landing, ThreatGrade fight, bool travelling, bool hops)
+    {
+        _walk.Travelling = travelling;
+        Assert.Equal(hops, Over(fight).HopsOnSooner(_world.Player(), ThreatReport.None with { Grade = landing }, 40));
+    }
+
     [GoldenFact]
     public void Levelling_where_the_rest_is_too_low_stops_for_champions_uniques_and_bosses_by_the_same_choice()
     {

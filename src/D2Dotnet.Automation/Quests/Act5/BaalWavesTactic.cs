@@ -170,7 +170,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         static bool Between(Point from, Point to, Point m) =>
             m.DistanceTo(from) + m.DistanceTo(to) <= from.DistanceTo(to) + 10;
         bool InTheRoom(Monster m) => m.Class != MonsterId.BaalThrone && (throne is not { } room || m.Position.DistanceTo(room) <= ThroneRoom);
-        List<Monster> Immune() => [.. _services.Enemies(bot.Player().Position, 80).Where(m => InTheRoom(m) && _services.Acts.Monsters.IsImmune(bot.Player(), m))];
+        List<Monster> Immune() => bot.Player() is var me ? [.. _services.Enemies(me.Position, 80).Where(m => InTheRoom(m) && _services.Acts.Monsters.IsImmune(me, m))] : [];
         bool OtherMonstersWanted() => !wavesBegun && WantsOtherMonsters(Immune().Count, _newRooms);
         void AskForOtherMonsters()
         {
@@ -298,8 +298,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 // their portal by the entrance and stayed there, and the character waited beside the throne with the wave never
                 // over): the nearest of them sought out.
                 else if (wavesBegun && Now() - lastFight > TimeSpan.FromSeconds(20)
-                         && _services.Enemies(bot.Player().Position, 200).Where(InTheRoom)
-                             .MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is { } straggler)
+                         && bot.Player().Position is var from && _services.Enemies(from, 200).Where(InTheRoom)
+                             .MinBy(m => from.DistanceTo(m.Position)) is { } straggler)
                 {
                     Log($"Eve of Destruction: no wave for 20 s; after a straggler, {straggler.Class} at {straggler.Position}.");
                     await bot.WalkAsync(straggler.Position, arriveWithin: 15, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -317,9 +317,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             }
             else if (Now() - lastFight > TimeSpan.FromSeconds(8)
                      // (Not one the character cannot hurt: walking up to it put them among Doom Knights, run2879 08:58; the clearer gets them clear of those.)
-                     && _services.Enemies(bot.Player().Position, 30).Where(m => m.Class != MonsterId.BaalThrone && !_services.Acts.Monsters.IsImmune(bot.Player(), m))
+                     && bot.Player() is var now && _services.Enemies(now.Position, 30).Where(m => m.Class != MonsterId.BaalThrone && !_services.Acts.Monsters.IsImmune(now, m))
                          .OrderBy(m => m.Type == MonsterType.SuperUnique ? 0 : 1)
-                         .ThenBy(m => bot.Player().Position.DistanceTo(m.Position)).FirstOrDefault() is { } untouched)
+                         .ThenBy(m => now.Position.DistanceTo(m.Position)).FirstOrDefault() is { } untouched)
             {
                 // (Why the fight passed it by, told: a Doom Knight stood on them for 8 s, never fought, run2875, 07:13:36.)
                 var me = bot.Player();

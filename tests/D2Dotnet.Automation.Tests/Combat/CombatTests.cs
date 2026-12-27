@@ -724,6 +724,29 @@ public sealed partial class CombatTests
         Assert.Equal(fought, fights);
     }
 
+    // (A reading runs a whole beat, 7 to 13 ms: with one for each monster a pack of 35 took 0.3 to 0.4 s to choose from; run4245 10:44-10:52, 27 December 2026.)
+    [GoldenFact]
+    public async Task The_character_is_read_no_oftener_for_a_big_pack_than_for_a_small_one()
+    {
+        async Task<int> ReadsWith(int monsters)
+        {
+            var f = new Fixture(GoldenGame.Install!.Data);
+            for (var i = 0; i < monsters; i++)
+                f.World.Monsters.Add(Foe((uint)i + 1, new Point(103 + i % 8, 98 + i / 8)));
+            var bus = RecordingBus.Of(command =>
+            {
+                if (command is not FightMonster)
+                    return null;
+                f.World.Monsters.Clear();
+                return true;
+            });
+            await new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, bus, f.Reporter).FightNearbyAsync(20, _ => true);
+            return f.Roles.Reads;
+        }
+
+        Assert.Equal(await ReadsWith(2), await ReadsWith(30));
+    }
+
     // (Called for at each Doom Knight met without them, though these are led off the seals: run4045-4049, 25 December 2026.)
     [GoldenTheory]
     [InlineData(false)]
@@ -913,8 +936,15 @@ public sealed partial class CombatTests
         public Roles(MapGrid grid)
         {
             _grid = grid;
-            Heart = FakeGame.Heart(() => Character);
+            Heart = FakeGame.Heart(() =>
+            {
+                Reads++;
+                return Character;
+            });
         }
+
+        /// <summary>How often the character was read afresh.</summary>
+        public int Reads { get; private set; }
 
         /// <summary>Them, read afresh as the library reads them (each read is <see cref="Character"/> now).</summary>
         public HeartbeatPlayer Heart { get; }

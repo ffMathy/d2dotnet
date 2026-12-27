@@ -669,8 +669,9 @@ public sealed class DiabloSealsTactic : IBossTactic
             // only: not fought, a new game gives them other modifiers. The coordinator's condition for the try of 15 December 2026.)
             var monsters = _services.Acts.Monsters;
             // (Not when it is so in every game: a new game would bring it back the same, and their mercenary is all there is.)
-            if (monsters.IsImmune(bot.Player(), boss) && NotToFight(true, monsters.Resistance(bot.Player(), boss, StatId.LightningResist),
-                    monsters.Enemies(boss.Position, 25).Count(m => m.Id != boss.Id && monsters.IsImmune(bot.Player(), m)))
+            var me = bot.Player();
+            if (monsters.IsImmune(me, boss) && NotToFight(true, monsters.Resistance(me, boss, StatId.LightningResist),
+                    monsters.Enemies(boss.Position, 25).Count(m => m.Id != boss.Id && monsters.IsImmune(me, m)))
                 // (Nor with another seal boss dead in this game: a new one brings those back too. The Infector of Souls, resistant to magic, was met with the
                 // two others dead; run4059 04:23:37, 25 December 2026.)
                 && !monsters.IsImmuneEveryGame(bot.Player(), boss) && Progress.Dead.Count == 0)

@@ -353,10 +353,13 @@ public sealed class LevelExplorer : ILevelExplorer
 
     // (After gold, not those that drove the character out of the last hunts: GoldHunt.LetsBe.)
     // The nearest the character came for in sight that the character has not gone to twice already (one that cannot be fought from there either).
-    private Monster? Wanted(Point here, Dictionary<UnitId, int> goneTo) =>
-        Enemies(here, 70).Where(m => Engagement!.IsWanted(m) && goneTo.GetValueOrDefault(m.Id) < 2 && LeftAlone?.Invoke(m.Id) != true && !_monsters.IsImmune(Player(), m)
+    private Monster? Wanted(Point here, Dictionary<UnitId, int> goneTo)
+    {
+        var me = Player();
+        return Enemies(here, 70).Where(m => Engagement!.IsWanted(m) && goneTo.GetValueOrDefault(m.Id) < 2 && LeftAlone?.Invoke(m.Id) != true && !_monsters.IsImmune(me, m)
                 && !(Hunt is { On: true } hunt && hunt.LetsBe(m.Class)))
             .MinBy(m => here.DistanceTo(m.Position));
+    }
 
     /// <summary>
     /// The nearest spot on foot from <paramref name="from"/> that has <paramref name="monster"/> in a clear line within 15:

@@ -334,7 +334,10 @@ public sealed partial class TeleportPlanner
             return false;
         Log(_logger, $"Round the {monsters.Count} monsters in sight: {found.Count} hops instead of {left}, the next at {found[0]}; found in {(long)_clock.Time.GetElapsedTime(watch).TotalMilliseconds} ms.");
         (_teleportPath, _teleportFrom) = (found, at);
-        _weighed = Burning(grid, found);
+        // (And with the monsters at its own landings: held against the old path's, the way round was taken for one monsters had come to since, and searched anew, eight times
+        // over in a second beside three Abyss Knights; run4246 11:01:02, 27 December 2026.)
+        (_known, _plannedFrom) = (Enemies?.Invoke() ?? [], at);
+        (_weighed, _monstersWeighed) = (Burning(grid, found), MonsterCost(found));
         return true;
     }
 

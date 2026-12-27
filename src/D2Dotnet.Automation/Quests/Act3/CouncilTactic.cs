@@ -186,7 +186,7 @@ public sealed class CouncilTactic : IBossTactic
         ArgumentNullException.ThrowIfNull(until);
         var bot = _services;
         var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb.");
-        bool CouncilNear() => bot.ReadMonsters().Any(m => IsCouncil(m) && bot.Player().Position.DistanceTo(m.Position) <= Near);
+        bool CouncilNear() => bot.Player().Position is var from && bot.ReadMonsters().Any(m => IsCouncil(m) && from.DistanceTo(m.Position) <= Near);
         bool CouncilInSight() => bot.ReadMonsters().Any(IsCouncil);
         // A way out first, opened before the council is met (as for Duriel): a flight is a walk into it, and the way
         // back keeps what they lost.

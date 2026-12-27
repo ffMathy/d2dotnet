@@ -118,7 +118,17 @@ public sealed class Engagement
     public Func<Monster, bool> WorthExperience(Func<MainPlayer> character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return monster => IsPrize(monster) || _monsters.GivesExperience(character(), monster);
+        // (Read once for the moment, not for each monster: a reading is a whole beat with its guards.)
+        MainPlayer? read = null;
+        var at = 0L;
+        return monster =>
+        {
+            if (IsPrize(monster))
+                return true;
+            if (read is null || TimeProvider.System.GetElapsedTime(at) >= ReadFor)
+                (read, at) = (character(), TimeProvider.System.GetTimestamp());
+            return _monsters.GivesExperience(read, monster);
+        };
     }
 
     /// <summary>What the enemies within <paramref name="range"/> of <paramref name="spot"/> that the character could fight are to them there.</summary>
@@ -154,6 +164,13 @@ public sealed class Engagement
         ArgumentNullException.ThrowIfNull(monsters);
         return Of(character, landings[^1], [.. monsters.Where(m => landings.Any(p => p.DistanceTo(m.Position) <= LandingWithin))], ends ? ThreatStay.Working : ThreatStay.Passing);
     }
+
+    // Whether a hop lands them among what is a danger to them, but costs less than standing here to fight it: on their way to something, where the fight with all within
+    // range would be deadly and the landing is not. (Three Abyss Knights at the next landing, 36 % of the character's life foreseen; the character stood 19 off for 10 s to
+    // shoot at them with 25 about, 4,300 % foreseen, and their bolts took 61 % in 2 s; run4246 11:01:02-11:01:11, 27 December 2026.)
+    internal bool HopsOnSooner(MainPlayer character, ThreatReport landing, int range) =>
+        Purpose == FieldPurpose.OnOwnWay && landing is { Grade: < ThreatGrade.Deadly, OneBlowKills: false }
+        && At(character, character.Position, range, ThreatStay.Fighting).Grade >= ThreatGrade.Deadly;
 
     /// <summary>
     /// The monsters to fight where the character is now: the wanted ones, a pack of the character's own level met on foot
@@ -191,6 +208,9 @@ public sealed class Engagement
             return choice(monster);
         };
     }
+
+    // How long a reading of the character counts for the monsters asked about one after another: one frame of the game (25 a second), before which nothing about them changes.
+    private static readonly TimeSpan ReadFor = TimeSpan.FromMilliseconds(40);
 
     private static readonly TimeSpan LooksAgain = TimeSpan.FromMilliseconds(250);
 }

@@ -36,11 +36,11 @@ public sealed partial class Walker
     // them: 91% of their life to 19% in 2 s among Doom Knights): is the teleport path laid round those in sight?
     private bool LaidRoundPack(MapGrid grid, WalkSession session) =>
         Passing && TeleportTravel(Player()) && Hopper().CanCrossHiddenWalls && NextTeleport(grid, session) is { } landing && PackToPass(Player(), landing, session.Target)
-        && Enemies(Player().Position, 60).ToList() is var pack
+        && Player() is var me && Enemies(me.Position, 60).ToList() is var pack
         // (As far round them as PackToPass looks: where they will be as the character lands, not where they stand. Laid only 12 round
         // where they stood, the next landing was still among them, and the character hopped in beside a pack of Doom Knights.)
         && _planner.RouteRound(grid, session.Target, pack.Select(m => m.Position).ToList(),
-            clearance: Math.Max(12, PackWithin(tripEnds: false) + (int)Math.Ceiling(pack.Max(m => Comes(Player(), m)))));
+            clearance: Math.Max(12, PackWithin(tripEnds: false) + (int)Math.Ceiling(pack.Max(m => Comes(me, m)))));
 
     // (Not where the trip ends: there the character stands among them all the same, and what the character can fight is fought from here.)
     private bool PackToPass(MainPlayer me, Point landing, Point target) =>
@@ -92,8 +92,13 @@ public sealed partial class Walker
         if (!PassingBy)
             return there.Count >= most ? there.Count : 0;
         // (Those that cannot be hurt hurt them all the same.)
-        return there.Count > 0 && Engagement!.Landing(me, reach, Enemies(me.Position, sight), ends) is { IsDanger: true } threat
-            ? Said(threat, there.Count) : 0;
+        if (there.Count == 0 || Engagement!.Landing(me, reach, Enemies(me.Position, sight), ends) is not { IsDanger: true } threat)
+            return 0;
+        if (ends || !Engagement.HopsOnSooner(me, threat, sight))
+            return Said(threat, there.Count);
+        Said(threat, there.Count);
+        Log("Hopping on through them: the fight from here would cost more.");
+        return 0;
     }
 
     // How often a trip looks in on the pack at its end from another spot before the last hop is made all the same.

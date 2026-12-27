@@ -228,6 +228,24 @@ public sealed class MovementTests
         Assert.Same(path, planner.Path);
     }
 
+    // (Laid eight times in a second beside three Abyss Knights, each time thrown away for the monsters it was laid round; run4246 11:01:02, 27 December 2026.)
+    [Fact]
+    public void The_way_round_is_kept_with_the_monsters_it_was_laid_round_still_there()
+    {
+        var legacy = new MoveWorld { At = new Point(10, 100) };
+        var log = new ListLogger<TeleportPlanner>();
+        IReadOnlyList<(Point At, double Comes)> known = [];
+        var planner = new TeleportPlanner(legacy.Heart, new Window(), new FakeClock(), new TeleportOptions(), log) { Enemies = () => known };
+        Point target = new(150, 100);
+        var first = planner.NextTeleport(Open(), target, 0, out _)!.Value;
+        // (Fast ones: they can be at the landings round them too.)
+        known = [(first, 10), (new Point(first.X, first.Y + 1), 10), (new Point(first.X, first.Y - 1), 10)];
+        Assert.True(planner.RouteRound(Open(), target, [.. known.Select(k => k.At)]));
+        var round = planner.Path;
+        planner.NextTeleport(Open(), target, 0, out _);
+        Assert.Same(round, planner.Path);
+    }
+
     // (Stormtree at the way into Lower Kurast: "round" them was one hop, onto them; run4206 02:15:42, 27 December 2026.)
     [Fact]
     public void A_hop_onto_the_goal_among_them_is_no_way_round()

@@ -146,6 +146,11 @@ public sealed partial class TownTripCheck
             return true;
         var items = _reader.ReadInventory().Items;
         var worth = selling.WorthSelling(items.Where(i => i.Location == ItemLocation.Inventory), _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]);
+        // (After gold, a rare find is itself what the trip is made for: 256 of them sold for 10,700 gold each on the average, a trip takes 34 s, and the levels give some 1,200 a
+        // minute. With the bag's last cells holding gems and a rune, worth nothing at a shop, four rare helms, shields and swords were left in five minutes; run4245
+        // 10:48:59-10:51:27, 27 December 2026.)
+        if (_field.NoPotions && item.Quality is ItemQuality.Rare or ItemQuality.Crafted)
+            worth += selling.WorthSelling([item with { Location = ItemLocation.Inventory }], _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]);
         if (ComesOnce(item) || Wishes?.For(item) is not null
                 ? worth > 0 || items.Any(i => i.Location == ItemLocation.Inventory && KeepPolicy.IsTreasure(i) && !selling.IsCharm(i))
                 : worth >= WorthATrip)

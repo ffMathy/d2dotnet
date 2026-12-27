@@ -116,11 +116,16 @@ public sealed class AreaClearer : INearbyFight
         // (Only those within reach as their own fights judge it (ThreatTracker.InReach): their mercenary keeps by them and goes no
         // further round a wall than the character would. Run2943 21:17:48-21:17:57, the Tower Cellar: the Countess, immune to both
         // their elements in Hell, 38 off but round a wall; 8 s of "keeping clear" while they never came near them.)
-        List<Monster> Left() => _monsters.Enemies(_player.Player().Position, range + ImmuneClose)
+        List<Monster> Left()
+        {
+            var (me, grid) = (_player.Player(), _grid.GridHere());
+            return _monsters.Enemies(me.Position, range + ImmuneClose)
             // (Not the trapped souls in the walls, which no mercenary hurts either: 8 s of waiting for three of them beside Izual,
             // run3870 19:37:50-19:37:58, 22 December 2026.)
-            .Where(m => _monsters.IsImmune(_player.Player(), m) && !MonsterQueries.InTheWall(m) && !_blacklist.GivenUp(m.Id) && worth?.Invoke(m) != false
-                && ThreatTracker.InReach(_grid.GridHere(), _player.Player().Position, m.Position, RangedPositioning.MissileHalfWidth)).ToList();
+            .Where(m => _monsters.IsImmune(me, m) && !MonsterQueries.InTheWall(m) && !_blacklist.GivenUp(m.Id) && worth?.Invoke(m) != false
+                && ThreatTracker.InReach(grid, me.Position, m.Position, RangedPositioning.MissileHalfWidth)).ToList();
+        }
+
         var left = Left();
         if (left.Count == 0)
             return false;
@@ -128,11 +133,17 @@ public sealed class AreaClearer : INearbyFight
         if (TooMany())
             return false;
         // (Those about already were not to be fought: the search before this found no fight among them.)
-        List<Monster> Hurt() => _monsters.Enemies(_player.Player().Position, range).Where(m => !_monsters.IsImmune(_player.Player(), m) && !skipped.Contains(m.Id) && !_blacklist.GivenUp(m.Id)
-            && !_blacklist.Hopeless(_player.Player(), m) && worth?.Invoke(m) != false && ThreatTracker.InReach(_grid.GridHere(), _player.Player().Position, m.Position, RangedPositioning.MissileHalfWidth)).ToList();
+        List<Monster> Hurt(MainPlayer me)
+        {
+            var grid = _grid.GridHere();
+            return _monsters.Enemies(me.Position, range).Where(m => !_monsters.IsImmune(me, m) && !skipped.Contains(m.Id) && !_blacklist.GivenUp(m.Id)
+                && !_blacklist.Hopeless(me, m) && worth?.Invoke(m) != false && ThreatTracker.InReach(grid, me.Position, m.Position, RangedPositioning.MissileHalfWidth)).ToList();
+        }
+
         // (By how far off each stood: one that has come nearer since is another matter, and one the character is struck beside too.)
-        var about = Hurt().ToDictionary(m => m.Id, m => _player.Player().Position.DistanceTo(m.Position));
-        var livesAtFirst = _player.Player().LifePercent;
+        var atFirst = _player.Player();
+        var about = Hurt(atFirst).ToDictionary(m => m.Id, m => atFirst.Position.DistanceTo(m.Position));
+        var livesAtFirst = atFirst.LifePercent;
         var started = clock.Time.GetUtcNow();
         var progress = started;
         var life = left.ToDictionary(m => m.Id, m => m.LifePercent);
@@ -146,8 +157,9 @@ public sealed class AreaClearer : INearbyFight
             // character's own Blizzard, 573 of 761 life; run4071 07:49:38, 25 December 2026.)
             // (And one that was behind a wall as the wait began and has walked up: five of Hell's High Council beside one immune to everything, 66 % to 28 % of the
             // character's life in 8 s without a cast; run4228 06:39:59-06:40:08, 27 December 2026.)
-            if (Hurt().FirstOrDefault(m => !about.TryGetValue(m.Id, out var off) || _player.Player().Position.DistanceTo(m.Position) <= off - ComeNearer
-                    || OutOfThePack.BlowsUpOnCharacter(_monsters, m, m.Position.DistanceTo(_player.Player().Position), BlastAhead)) is { } came)
+            var now = _player.Player();
+            if (Hurt(now).FirstOrDefault(m => !about.TryGetValue(m.Id, out var off) || now.Position.DistanceTo(m.Position) <= off - ComeNearer
+                    || OutOfThePack.BlowsUpOnCharacter(_monsters, m, m.Position.DistanceTo(now.Position), BlastAhead)) is { } came)
             {
                 CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"{came.Class} came, which their skills hurt: fighting it; {left.Count} immune to them left to their mercenary meanwhile.");
                 return true;
@@ -159,7 +171,7 @@ public sealed class AreaClearer : INearbyFight
                 foreach (var one in left)
                     _blacklist.GiveUp(one.Id, MercenaryLongest);
                 CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Standing by for their mercenary cost them life, {livesAtFirst}% to {_player.Player().LifePercent}%: {left.Count} immune to their skills left alone for now.");
-                return Hurt().Count > 0;
+                return Hurt(_player.Player()).Count > 0;
             }
 
             // The belt out of healing potions with more in the bag: filled now, for the mercenary to be given them. (12 s of standing by with four in the
@@ -185,7 +197,7 @@ public sealed class AreaClearer : INearbyFight
             // (Not one that only lays curses: a Hell Witch does, and the character stood 5 from one after another of them, their fire and stars at arm's length,
             // 98 life a second gone; run4071 08:05:14-08:06:14, 25 December 2026.)
             if (left.Where(m => _monsters.MakerRank(m) > 0 || _monsters.HealsOthers(m)).OrderByDescending(_monsters.KillFirstRank)
-                    .ThenBy(m => _player.Player().Position.DistanceTo(m.Position)).FirstOrDefault() is { } raiser
+                    .ThenBy(m => now.Position.DistanceTo(m.Position)).FirstOrDefault() is { } raiser
                 && Movement is { } movement && _player.Player().Position.DistanceTo(raiser.Position) > RaiserBeside
                 && _grid.GridHere().NearestWalkable(raiser.Position, RaiserBeside) is { } by && _monsters.Crowding(by, raiser.Id).Count == 0)
             {
@@ -359,8 +371,11 @@ public sealed class AreaClearer : INearbyFight
         if (worth is null && Engagement is { Purpose: FieldPurpose.Prizes } prizes)
             worth = prizes.Choosing(_player.Player, ThreatTracker.FightRange, TimeProvider.System);
         // (Nor one that never leaves its spot, for a character who hops past it.)
+        // (The character read once for each look, not for each monster: a reading runs a whole beat with its guards, 7 to 13 ms, 0.3 to 0.4 s of looking for a fight in a pack of 35;
+        // run4245 10:44-10:52, 27 December 2026.)
         var asked = worth;
-        worth = m => asked?.Invoke(m) != false && !_monsters.HoppedPast(_player.Player(), m);
+        MainPlayer? looking = null;
+        worth = m => asked?.Invoke(m) != false && !_monsters.HoppedPast(looking ??= _player.Player(), m);
         while (true)
         {
             await Steps.MarkAsync("looking for a fight", cancellationToken).ConfigureAwait(false);
@@ -374,7 +389,7 @@ public sealed class AreaClearer : INearbyFight
             var search = System.Diagnostics.Stopwatch.StartNew();
             var laps = new List<string>();
             void Lap(string part) => laps.Add($"{part} {search.ElapsedMilliseconds} ms");
-            var player = _player.Player();
+            var player = looking = _player.Player();
             var grid = _grid.GridHere();
             Lap("the grid");
             // (One on the run to blow up at them is shot on its way, from as far as the character sees it.)

@@ -218,9 +218,10 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     /// </summary>
     public async Task RecoverQuestItemsAsync(CancellationToken cancellationToken = default)
     {
-        var lying = _reader.ReadInventory().Items
-            .Where(i => i.Location == ItemLocation.Ground && i.IsQuestItem && !_unreachableItems.Contains(i.Id) && !_reader.ReadInventory().HoldsAnother(i))
-            .OrderBy(i => Player().Position.DistanceTo(i.Position))
+        var (inventory, from) = (_reader.ReadInventory(), Player().Position);
+        var lying = inventory.Items
+            .Where(i => i.Location == ItemLocation.Ground && i.IsQuestItem && !_unreachableItems.Contains(i.Id) && !inventory.HoldsAnother(i))
+            .OrderBy(i => from.DistanceTo(i.Position))
             .ToList();
         foreach (var item in lying.Take(3))
         {

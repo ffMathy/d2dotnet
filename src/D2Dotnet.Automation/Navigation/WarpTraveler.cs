@@ -123,7 +123,8 @@ public sealed class WarpTraveler
         // The nearest way in, but not one that would not take them before (Lut Gholein's trap door by a guard: the other
         // way into the sewers works), while there is another.
         var exits = step.Exits.Where(e => !_failedWarps.Contains((step.From.Id, step.From.ToWorld(e.Position)))).ToList();
-        var exit = (exits.Count > 0 ? exits : step.Exits).MinBy(e => Player().Position.DistanceTo(step.From.ToWorld(e.Position)));
+        var here = Player().Position;
+        var exit = (exits.Count > 0 ? exits : step.Exits).MinBy(e => here.DistanceTo(step.From.ToWorld(e.Position)));
         var warp = step.From.ToWorld(exit.Position);
         // Up to the map's spot while the game has not loaded the warp itself (it is read from memory once it has).
         var tookBeside = false;

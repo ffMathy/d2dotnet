@@ -548,7 +548,7 @@ public sealed partial class Walker : IWalker
                     // hopped past, not fought through. (In the Plains of Despair the character fought from where the character stood, between
                     // three packs, and died there three times in two hours.)
                     // (Clearing too, round those none of their attacks hurts: they count where the character lands, and are not fought.)
-                    if ((!ends || Enemies(Player().Position, sight).Any(m => (_monsters.IsImmune(Player(), m) || !FightableFromHere(grid, Player(), m)) && reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends)))) && Hopper().CanCrossHiddenWalls && roundPacks < MostRoundPacks
+                    if ((!ends || Player() is var seeing && Enemies(seeing.Position, sight).Any(m => (_monsters.IsImmune(seeing, m) || !FightableFromHere(grid, seeing, m)) && reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends)))) && Hopper().CanCrossHiddenWalls && roundPacks < MostRoundPacks
                         && _planner.RouteRound(grid, target, Enemies(Player().Position, 60).Select(m => m.Position).ToList()))
                     {
                         roundPacks++;
@@ -561,7 +561,8 @@ public sealed partial class Walker : IWalker
                     lastPack = (reach[^1], waiting);
                     // A Meteor into them first, at the pack's middle where the hop lands (they burn before the character is there).
                     var hopEnd = reach[^1];
-                    var there = Enemies(hopEnd, 8).Where(m => !_monsters.IsImmune(Player(), m)).ToList();
+                    var opening = Player();
+                    var there = Enemies(hopEnd, 8).Where(m => !_monsters.IsImmune(opening, m)).ToList();
                     var middle = there.Count > 0
                         ? new Point((int)Math.Round(there.Average(m => m.Position.X)), (int)Math.Round(there.Average(m => m.Position.Y)))
                         : hopEnd;
@@ -613,8 +614,8 @@ public sealed partial class Walker : IWalker
                     // Where the trip ends among a crowd none of their attacks hurts: no pack to fight from here nor to look in on, so led off it
                     // first, once a trip. (Sixteen Doom Knights round De Seis's seal, "0 within 12 of the landing" that could be hurt: landed among
                     // them, out of the game at 63 % within two seconds; run4039 23:20:43, 24 December 2026.)
-                    if (fight && !ledOff && arriveWithin < 15 && LeadOff is { } lead && TripEnds(landing, target, TeleportHop)
-                        && Enemies(target, PackWithin(tripEnds: true)).Count(m => !InTheWall(m) && _monsters.IsImmune(Player(), m)) >= Combat.LeadOff.AtLeast)
+                    if (fight && !ledOff && arriveWithin < 15 && LeadOff is { } lead && TripEnds(landing, target, TeleportHop) && Player() is var landingHere
+                        && Enemies(target, PackWithin(tripEnds: true)).Count(m => !InTheWall(m) && _monsters.IsImmune(landingHere, m)) >= Combat.LeadOff.AtLeast)
                     {
                         ledOff = true;
                         if (await lead.Value.OffAsync(target, Combat.LeadOff.Place(session.What), cancellationToken).ConfigureAwait(false))
