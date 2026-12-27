@@ -50,6 +50,9 @@ public sealed class TownServicesTests
         game.Quests[QuestId.Act1ToolsOfTheTrade] = QuestStatus.UpdateQuestLogCompleted;
         Assert.Equal(4, plan.Antidotes());
         Assert.Equal(0, plan.Thawings());
+        // (The column theirs while any is carried, in the bag or the belt.)
+        Assert.Equal("Healing Healing Mana Mana", string.Join(" ", plan.BeltLayout()));
+        game.Inventory = new Inventory { Items = [Carried(ItemId.AntidotePotion, ItemTypeCode.AntidotePotion, 0, 0)] };
         Assert.Equal("Healing Healing Mana Antidote", string.Join(" ", plan.BeltLayout()));
     }
 
@@ -71,6 +74,9 @@ public sealed class TownServicesTests
         Assert.Equal(0, plan.Thawings());
         game.Quests[QuestId.Act2TheSummoner] = QuestStatus.UpdateQuestLogCompleted;
         Assert.Equal(4, plan.Thawings());
+        // (Drunk, their column stayed empty in the fight: run4230 07:28:28, 27 December 2026.)
+        Assert.Equal("Healing Healing Mana Mana", string.Join(" ", plan.BeltLayout()));
+        game.Inventory = new Inventory { Belt = new Belt { Items = [InBelt(ItemId.ThawingPotion, ItemTypeCode.ThawingPotion, 3)] } };
         Assert.Equal("Healing Healing Mana Thawing", string.Join(" ", plan.BeltLayout()));
     }
 

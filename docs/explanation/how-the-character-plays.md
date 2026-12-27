@@ -23,7 +23,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   Inifuss comes first, as only its key opens the Cairn Stones the first time; there each dark stone is touched once a round, as
   they light only in the order on the scroll. At Travincal what stands before the temple is fought first, so that the ground behind is free to fall back to; then every member of the High Council is killed (monsters that never leave their spot, the Water Watchers in the ditch among them, a character who teleports hops past, there as everywhere), the
   plain Council Members as well as the three named ones, as the Blackened Temple asks; those that wandered out of sight
-  are looked for where they were last seen. The fight goes on for as long as its rounds hurt or kill one, and Cain is told only when none is known to live.
+  are looked for where they were last seen. The fight goes on for as long as its rounds hurt or kill one: hurt and clear of them, the character lets a potion heal before walking up to the next,
+  what they drop is picked up once none is near, and Cain is told only when none is known to live.
 - **Levelling** where a minute gives them the most experience of the places safe for them: each area ranked by what its
   kills give by the game's tables, the trip there and the new game included. Where an area's ordinary monsters give them
   nothing the character passes them by for its champions, uniques and bosses. Once they can be reached, **Baal's waves** are them
@@ -395,7 +396,7 @@ when the monsters are no danger to the character.
   the bag is short of room for loot. Any such build carries four more for an hour after it ran out of mana, and another four when it
   did twice and the bag has room. A column of antidotes takes the place of mana only once Andariel is the next quest, and one of
   thawing potions once Duriel is, or Mephisto or Anya's Frozen River while the character's cold resistance is under 50 %, or Travincal while it is
-  under nothing. Ormus has none, so in Kurast they are fetched from another act's town. One is drunk as the boss
+  under nothing, for as long as any are carried. Ormus has none, so in Kurast they are fetched from another act's town, when the bag has room for more than two. One is drunk as the boss
   comes near, or as anyone that casts cold does while that resistance is under nothing, and whenever the character is chilled and losing life. Those potions are bought before the spare healing and mana potions, into the bag's last cells
   if need be, and an antidote is drunk again as soon as the character is poisoned anew by enough to matter.
   Before there is gold for a tome of town portals, one scroll is carried for the way home. A quest's item lying among

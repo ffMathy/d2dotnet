@@ -439,7 +439,9 @@ public sealed partial class RestockService
         if (planned <= ForLoot || _roles.Player.Player().Area != home || Waypoints is not { } waypoints || BackToTheFight?.Invoke() == true || GoldFirst?.Invoke() == true || _shops.Purse() < GoldToFetch)
             return;
         var had = Carried().Count(i => i.IsThawingPotion) + _reader.ReadInventory().Belt.Items.Count(i => i.IsThawingPotion);
-        if (had > planned / 2 || SpecialPotionsFitting(planned, had) <= 0
+        // (Nor for one or two, which is all a full bag takes: 35 s and a loading screen each way for a single potion at each new game; run4230 07:24:37 and 07:30:58,
+        // 27 December 2026.)
+        if (had > planned / 2 || SpecialPotionsFitting(planned, had) <= planned / 2
             || ThawingsFrom(_reader.Database.ShopSupply, home, act => waypoints.HasBeenInAct(act, _roles.Act.Act.Act)) is not { } town)
             return;
         Log(_logger, $"Thawing potions wanted and {ShopService.PotionVendor(home)} never has any: to {town.Potions} in {town.Town} for {planned - had}.");

@@ -311,10 +311,13 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     /// (Stage 42: the columns are their profile's <see cref="CharacterProfile.Belt"/>: a caster's two healing and two mana,
     /// the others' three and one, as before.)
     /// </summary>
-    /// <remarks>With a rejuvenation carried a column is theirs (<see cref="WithRejuvenations(IReadOnlyList{PotionType}, PotionType?)"/>).</remarks>
+    /// <remarks>A boss's special potions have their column while any is carried. With a rejuvenation carried a column is theirs (<see cref="WithRejuvenations(IReadOnlyList{PotionType}, PotionType?)"/>).</remarks>
     public PotionType[] BeltLayout()
     {
-        var layout = LayoutOf(Spared(Profile().Belt), Thawings() > 0 ? PotionType.Thawing : Antidotes() > 2 ? PotionType.Antidote : null);
+        // (Nor a column for thawing potions or antidotes with none carried: drunk in the High Council's first minute, their column stayed empty at every return, eight
+        // healing potions for the character and the mercenary, and both without one 80 s later; run4230 07:28:28-07:30:23, 27 December 2026.)
+        var layout = LayoutOf(Spared(Profile().Belt), Thawings() > 0 && Carries(i => i.IsThawingPotion) ? PotionType.Thawing
+            : Antidotes() > 2 && Carries(i => i.IsAntidotePotion) ? PotionType.Antidote : null);
         // (Not for one still to be made: the potions bought for the cube went into the empty column, and none was made. With the
         // belt full they go to the inventory; the column is emptied once there is a rejuvenation for it.)
         return RejuvenationsCarried() > 0 ? WithRejuvenations(layout, LessDrunk) : layout;
@@ -505,6 +508,10 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
             .ToList();
         return columns.Count > BeltLayout().Count(t => t == type) ? columns.MinBy(column => column.Count)![0] : null;
     }
+
+    // Whether such a potion is carried, in the belt or the inventory.
+    private bool Carries(Func<Item, bool> potion) =>
+        _reader.ReadInventory() is var inventory && (inventory.Belt.Items.Any(potion) || inventory.Items.Any(i => i.Location == ItemLocation.Inventory && potion(i)));
 
     /// <summary>Rejuvenations carried, in the belt and the inventory (full ones too).</summary>
     public int RejuvenationsCarried()

@@ -263,6 +263,29 @@ public sealed class Act3QuestsTests
         Assert.InRange(fights, 13, 16); // (eight that hurt it, then six that did not)
     }
 
+    // (Hopped clear at 49 % life, and back beside the member in the same second: run4230 07:32:27, 27 December 2026.)
+    [Theory]
+    [InlineData(1310, false)] // one of them beside the character: no wait there
+    [InlineData(1330, true)]
+    public async Task Hurt_and_clear_of_the_council_the_potion_heals_before_the_next_is_walked_up_to_and_nothing_is_picked_up_beside_them(int memberX, bool waits)
+    {
+        var (bot, services, _) = World(AreaId.Travincal);
+        CouncilWorld(bot);
+        bot.StandAt(new Point(1300, 1300));
+        bot.OnFight = _ =>
+        {
+            bot.Put("Monsters", new List<Monster> { Unit(MonsterId.CouncilMember, new Point(memberX, 1300), MonsterType.SuperUnique, id: 21) });
+            bot.Put("MainPlayer", bot.Player() with { States = [StateId.HealthPotion], Stats = new StatList([new Stat(StatId.Life, 49 << 8), new Stat(StatId.MaxLife, 100 << 8)]) });
+        };
+        var ended = false;
+        bot.Clock.OnWait = () => ended = true;
+
+        await new CouncilTactic(services).FightUntilAsync(() => ended);
+
+        Assert.Equal(waits, bot.Clock.Waits.Contains("CouncilTactic.Healed"));
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("PickUp", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task The_Blackened_Temple_done_at_the_council_needs_no_Cain()
     {

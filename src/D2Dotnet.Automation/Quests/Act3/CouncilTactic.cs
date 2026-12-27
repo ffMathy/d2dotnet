@@ -115,6 +115,20 @@ public sealed class CouncilTactic : IBossTactic
             (them.NeededAgainstImmunes, them.BossNeedsThem) = (true, true);
     }
 
+    // The life with which the character walks up to the next member, how near a monster ends the wait for it, and a cap, for a potion that heals no faster than what still falls.
+    private const int Healed = 70, Beside = 12;
+    private static readonly TimeSpan HealsAtMost = TimeSpan.FromSeconds(4);
+
+    // Clear of them with a healing potion at work, that before the next member is walked up to. (Hopped clear at 49 % life, cursed, and in the same second
+    // back beside the member the character had hopped from: 25 % within the next, and out of the game; run4230 07:32:27-28, 27 December 2026.)
+    private async Task HealedAsync(CancellationToken cancellationToken)
+    {
+        bool Heals() => _services.Player() is var me && me.LifePercent < Healed && me.HasState(StateId.HealthPotion)
+            && !_services.ReadMonsters().Any(m => m.IsEnemy && m.Position.DistanceTo(me.Position) <= Beside);
+        if (Heals())
+            await _services.Clock.UntilAsync(() => !Heals(), HealsAtMost, "CouncilTactic.Healed", cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// The High Council round the temple at Travincal fought, the nearest member still standing next, picking up what
     /// they drop, until <paramref name="until"/> holds or none is in sight.
@@ -198,8 +212,12 @@ public sealed class CouncilTactic : IBossTactic
             before = Fallen();
             var from = bot.Player().Position;
             await bot.FightNearbyAsync(FightReach, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.PickUpAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Not with one of them near: a second of weighing what lay about in a hydra's fire, cursed; run4230 07:32:22-24, 27 December 2026. It is picked up
+            // once none is in sight.)
+            if (!CouncilNear())
+                await bot.PickUpAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             AskForMercenary(orb);
+            await HealedAsync(cancellationToken).ConfigureAwait(false);
             // The council members wander off the temple: the nearest one still standing next, the plain members too (the
             // quest wants every one of them dead: with only the three named ones sought, the character left the rest standing and went
             // between Travincal and Cain nineteen times in one game, Hell, 18 December 2026).
@@ -251,7 +269,7 @@ public sealed class CouncilTactic : IBossTactic
             await bot.WalkAsync(member.Position, arriveWithin: Nearer(Within(idle), from), what: $"the {bot.NameOf(member.Class)}", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        if (!pickedUp)
+        if (!pickedUp && !CouncilNear())
             await bot.PickUpAsync(40, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }
