@@ -249,8 +249,18 @@ public sealed class LeadOff
         }
 
         CombatLog.Line(_logger, $"Led {before} monsters off the {what}: {About(spot)} still about it, {farthest:0} away and back in {_clock.Time.GetElapsedTime(started).TotalSeconds:0.0} s, {hops} hops; {_player.Player().Position.DistanceTo(spot):0} from it now.");
+        _last = (spot, _clock.Time.GetTimestamp());
         return About(spot) < before || ready?.Invoke() == true;
     }
+
+    // The spot last led off, and when the character was back at it.
+    private (Point Spot, long At)? _last;
+
+    // How long the head start is: those led off run a second and a half for each hop back, two or more of them.
+    private static readonly TimeSpan HeadStart = TimeSpan.FromSeconds(4);
+
+    /// <summary>Whether the character has just come back to <paramref name="spot"/> from leading those about it off: what is to be done there is done now.</summary>
+    internal bool JustLedOff(Point spot) => _last is { } last && last.Spot == spot && _clock.Time.GetElapsedTime(last.At) < HeadStart;
 
     /// <summary>
     /// The character goes straight to the boss among its guards, no nearer to it than <paramref name="there"/> once there: the mercenary comes out beside them. Its landings are clear

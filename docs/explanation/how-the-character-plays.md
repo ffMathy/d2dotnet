@@ -181,11 +181,11 @@ when the monsters are no danger to the character.
   into sight ahead. Each monster is weighed where it can be by the time the character lands, by how fast it is: a fast one, such as
   Travincal's Zealots, keeps their landings further off than a slow one, and the character does not hop on when they would be at the
   next landing as the character gets there. Where they stand at the very spot the character is going to, no way leads round them: they are
-  fought from a hop away. On their way to something, a landing that is a danger but not deadly is hopped to all the same when
-  the fight from where the character stands would be deadly. A landing is reckoned as one second among them, what a hop takes; and
+  fought from a hop away. On their way to something, be it another level or a quest's spot in this one, a landing among them is hopped to all the same when
+  the fight from where the character stands would be deadly and the landing is not, or would cost less than a quarter of it. A landing is reckoned as one second among them, what a hop takes; and
   a monster that shakes the ground, as a siege beast does with its stomp, counts from as far off as its blow is felt.
 - **To a clear shot in one hop**: with a wall or a rock between them and the target, or the target out of range, a character who can teleport hops to the nearest spot
-  with a shot when it is more than eight steps away, and walks there when it is nearer or a teleport is dear for their mana.
+  with a shot when it is more than eight steps away, clear of every monster, and walks there when it is nearer or a teleport is dear for their mana.
 - **Leaping where it is quicker**: a Barbarian's Leap goes over what only stops walking (water, the void, a crate, a
   barrel), never through a wall or what blocks their sight, so unlike a teleport it never aims into the next room: theirs
   landings come from a search of their own, the teleport's search with that rule on every leap. On their way they leap

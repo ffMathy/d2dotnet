@@ -56,6 +56,43 @@ public class EngagementTests
         Assert.Equal(hops, Over(fight).HopsOnSooner(_world.Player(), ThreatReport.None with { Grade = landing }, 40));
     }
 
+    // (Ten of 26 Lancers at the next landing in the Frozen River, 1,934 % of the character's life foreseen for the fight: stood there and died; run4250 12:11:43, 27 December 2026.)
+    [Theory]
+    [InlineData(1.5, 19, false, true)]
+    [InlineData(1.5, 4, false, false)] // not worth it
+    [InlineData(1.5, 19, true, false)] // one blow there kills
+    public void A_deadly_landing_is_hopped_to_only_when_the_fight_would_cost_several_times_more(double landing, double fight, bool oneBlow, bool hops)
+    {
+        _walk.Travelling = true;
+        var engagement = new Engagement(new Costs(fight), _world.Queries(hurts: true), _field, _walk);
+        Assert.Equal(hops, engagement.HopsOnSooner(_world.Player(), ThreatReport.None with { Grade = ThreatGrade.Deadly, LifeShare = landing, OneBlowKills = oneBlow }, 40));
+    }
+
+    // (The quests' own walks were no trips, and stopped for packs by their number alone; the same run.)
+    [Fact]
+    public void A_search_lasts_until_it_is_over_and_leaves_what_the_field_says_already()
+    {
+        using (_field.Search())
+        {
+            Assert.True(_field.Searching);
+            using (_field.Search())
+                Assert.True(_field.Searching);
+            Assert.True(_field.Searching);
+        }
+
+        Assert.False(_field.Searching);
+        _field.Clearing = true;
+        using (_field.Search())
+            Assert.False(_field.Searching);
+    }
+
+    private sealed class Costs(double share) : IThreatAssessment
+    {
+        public ThreatReport Assess(MainPlayer character, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => ThreatReport.None with { Grade = ThreatGrade.Deadly, LifeShare = share };
+
+        public AreaThreat AssessArea(MainPlayer character, AreaId area) => new(ThreatReport.None, ThreatReport.None);
+    }
+
     [GoldenFact]
     public void Levelling_where_the_rest_is_too_low_stops_for_champions_uniques_and_bosses_by_the_same_choice()
     {

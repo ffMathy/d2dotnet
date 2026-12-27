@@ -480,6 +480,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(onFootFirst, Assert.Single(f.Movement.Moves).OnFootFirst);
     }
 
+    // (Eighteen steps round a wall, 2 off one Infel with four more by it: 86 % to 43 % of the character's life; run4250 12:09:25, 27 December 2026.)
+    [Fact]
+    public async Task The_hop_round_a_wall_lands_clear_of_every_monster()
+    {
+        var f = new Fixture(grid: Walled(Enumerable.Range(80, 41).Select(y => new Point(105, y))));
+        var target = Foe(1, new Point(110, 100));
+        List<Point> ends = [new(106, 74), new(106, 126)];
+        f.World.Monsters.AddRange([target, Foe(2, ends[0]), Foe(3, ends[1])]);
+        var tactic = new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        var hop = Assert.Single(f.Movement.Moves).CastTo;
+        Assert.NotNull(hop);
+        Assert.NotEqual(default(Point), hop.Value);
+        Assert.All(ends, e => Assert.True(hop.Value.DistanceTo(e) > LineOfSight.ClearOfThem, $"{hop} by {e}"));
+    }
+
     // (4 s stood for an Oblivion Knight that walked away; run3873, 22 December 2026.)
     [Theory]
     [InlineData(false, 5)]
@@ -1787,10 +1803,11 @@ public sealed partial class FightEngineTests
 
     // (Thresh Socket by the Crystalline Passage in Hell: 24 s for 13 % of its life, and the game left; run4248 11:40:06, 27 December 2026.)
     [Theory]
-    [InlineData(true, ThreatGrade.Deadly, 0)] // led off, not fought
-    [InlineData(false, ThreatGrade.Deadly, 4)] // no hop: fought
-    [InlineData(true, ThreatGrade.Harmless, 4)] // a fight that costs nothing: fought
-    public async Task What_guards_a_way_in_is_led_off_it_when_the_fight_is_deadly(bool blink, ThreatGrade fight, int fights)
+    [InlineData(true, ThreatGrade.Deadly, true, 0)] // led off, not fought
+    [InlineData(true, ThreatGrade.Deadly, false, 0)] // it comes for one hop only and stays about it: taken all the same, a click away (run4250 12:09:16)
+    [InlineData(false, ThreatGrade.Deadly, true, 4)] // no hop: fought
+    [InlineData(true, ThreatGrade.Harmless, true, 4)] // a fight that costs nothing: fought
+    public async Task What_guards_a_way_in_is_led_off_it_when_the_fight_is_deadly(bool blink, ThreatGrade fight, bool comes, int fights)
     {
         var f = new Fixture();
         var stairs = f.Roles.Character.Position;
@@ -1800,7 +1817,7 @@ public sealed partial class FightEngineTests
         f.Clock.OnWait = () =>
         {
             var (m, me) = (f.World.Monsters[0], f.Roles.Character.Position);
-            if (m.Position.DistanceTo(me) > 2)
+            if ((comes || f.Movement.Blinks.Count == 0) && m.Position.DistanceTo(me) > 2)
                 f.World.Monsters[0] = m with { Position = new Point(m.Position.X + Math.Sign(me.X - m.Position.X), m.Position.Y + Math.Sign(me.Y - m.Position.Y)) };
         };
         var (errands, fought) = (new WalkErrands(), 0);

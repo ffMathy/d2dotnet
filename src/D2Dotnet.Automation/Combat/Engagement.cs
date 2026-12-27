@@ -166,11 +166,16 @@ public sealed class Engagement
     }
 
     // Whether a hop lands them among what is a danger to them, but costs less than standing here to fight it: on their way to something, where the fight with all within
-    // range would be deadly and the landing is not. (Three Abyss Knights at the next landing, 36 % of the character's life foreseen; the character stood 19 off for 10 s to
+    // range would be deadly and the landing is not, or takes a quarter of it at most: a hop is over in 0.6 s. (Hopping past eight and more took 1.2 % of the character's life on
+    // average in 137 of them; stopping to fight where 400 % and more was foreseen took 31 %, half of it or more in 10 of 38, two of them deaths; runs 4200 to 4250, 27 December 2026.) (Three Abyss Knights at the next landing, 36 % of the character's life foreseen; the character stood 19 off for 10 s to
     // shoot at them with 25 about, 4,300 % foreseen, and their bolts took 61 % in 2 s; run4246 11:01:02-11:01:11, 27 December 2026.)
     internal bool HopsOnSooner(MainPlayer character, ThreatReport landing, int range) =>
-        Purpose == FieldPurpose.OnOwnWay && landing is { Grade: < ThreatGrade.Deadly, OneBlowKills: false }
-        && At(character, character.Position, range, ThreatStay.Fighting).Grade >= ThreatGrade.Deadly;
+        Purpose == FieldPurpose.OnOwnWay && !landing.OneBlowKills
+        && At(character, character.Position, range, ThreatStay.Fighting) is { Grade: >= ThreatGrade.Deadly } fight
+        && (landing.Grade < ThreatGrade.Deadly || landing.LifeShare * CheaperBy < fight.LifeShare);
+
+    // So many times cheaper a deadly landing has to be than the fight.
+    private const int CheaperBy = 4;
 
     /// <summary>
     /// The monsters to fight where the character is now: the wanted ones, a pack of the character's own level met on foot

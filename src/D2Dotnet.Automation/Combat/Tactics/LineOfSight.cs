@@ -79,6 +79,9 @@ public sealed class LineOfSight : IFightTactic
     // cage's door after 17 of them without a shot; 424 of 6,115 s of the fights of runs 4200 to 4249, 27 December 2026.)
     internal const int OneRun = 8;
 
+    // How clear of every monster such a hop lands, in subtiles: two blows' reach and a step.
+    internal const int ClearOfThem = 10;
+
     private bool OnFootFirst(MainPlayer player, int steps) => steps <= OneRun || HopIsDear?.Invoke(player) == true;
 
     /// <summary>Which of them shoot, and so never come round the wall (null: not known, all are waited for).</summary>
@@ -221,7 +224,9 @@ public sealed class LineOfSight : IFightTactic
         await Steps.MarkAsync($"round the wall to {session.Said}", cancellationToken).ConfigureAwait(false);
         // (Stage 29 of the architecture's migration: IMovement.Move, the straight run first, then a quick teleport along the
         // path when it has a landing past the walk's spot.)
-        var hop = path.Take(Math.Min(_teleportHop, path.Count)).Skip(4).Where(grid.IsWalkable).LastOrDefault();
+        // (By teleport only to where none of them is near: eighteen steps round a wall ended 2 off one Infel with four more within 10, 86 % to 43 % of the character's
+        // life; run4250 12:09:25, 27 December 2026.)
+        var hop = path.Take(Math.Min(_teleportHop, path.Count)).Skip(4).LastOrDefault(p => grid.IsWalkable(p) && !_monsters.Enemies(p, ClearOfThem).Any());
         if ((await _movement.MoveAsync(new MoveRequest(path[Math.Min(4, path.Count - 1)])
                 { CastTo = hop, Cast = hop != default, OnFootFirst = OnFootFirst(player, path.Count), Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false)) == MobilityKind.Blink)
             Log($"Teleported round the wall to {name}, to {hop}.");

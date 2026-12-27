@@ -192,7 +192,7 @@ public sealed class Approach : IFightTactic
             var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
             // (Further than one run: in one hop by who can and fights from afar, as LineOfSight round a wall.)
             if (stop > LineOfSight.OneRun && Profiles?.For(player).Style.FightsFromAfar != false && !CastReach.FromCloseBy(castRange) && _movement.Can(MobilityKind.Blink, new MoveContext(player)) && HopIsDear?.Invoke(player) != true
-                && nearer[Math.Min(stop, _teleportHop)] is var landing && _monsters.Crowding(landing, id).Count == 0
+                && nearer[Math.Min(stop, _teleportHop)] is var landing && !_monsters.Enemies(landing, LineOfSight.ClearOfThem).Any()
                 && await _movement.MoveAsync(new MoveRequest(landing) { Only = MobilityKind.Blink, Quick = true }, cancellationToken).ConfigureAwait(false) is not null)
             {
                 Log($"Teleported closer to {name}, to {landing}, {landing.DistanceTo(monster.Position):F0} from it.");

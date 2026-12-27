@@ -143,6 +143,42 @@ public sealed class MovementTests
             }
     }
 
+    // (Four times to and fro between the first two landings of the Frozen River's path, under a gloam's lightning: run4250 12:10:27, 27 December 2026.)
+    [Fact]
+    public void On_a_winding_way_the_character_is_never_sent_back_to_a_landing_passed()
+    {
+        // (Up one arm, along the top and down the other: the start is nearer the target, as the crow flies, than the landings after it.)
+        var cells = Enumerable.Repeat((ushort)CollisionMap.BlockPlayer, 200 * 200).ToArray();
+        for (var y = 0; y < 200; y++)
+            for (var x = 0; x < 200; x++)
+                if (y is >= 10 and <= 110 && x is >= 15 and <= 25 or >= 125 and <= 135 || y is >= 10 and <= 20 && x is >= 15 and <= 135)
+                    cells[y * 200 + x] = 0;
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        var (start, target) = (new Point(20, 100), new Point(130, 100));
+        var hops = Hops(start).Count;
+        Assert.True(hops >= 5);
+        for (var i = 1; i < hops - 1; i++)
+            for (var x = -2; x <= 2; x++)
+                for (var y = -2; y <= 2; y++)
+                {
+                    var (planner, legacy, _, _) = Planner();
+                    legacy.At = start;
+                    planner.NextTeleport(grid, target, 0, out _);
+                    var path = planner.Path!.ToList();
+                    legacy.At = new Point(path[i].X + x, path[i].Y + y);
+                    if (grid.IsWalkable(legacy.At) && planner.NextTeleport(grid, target, 0, out _) is { } next && planner.Path!.SequenceEqual(path))
+                        Assert.True(path.IndexOf(next) > i, $"From {legacy.At}, {x},{y} off landing {i + 1}, back to {next}.");
+                }
+
+        List<Point> Hops(Point from)
+        {
+            var (planner, legacy, _, _) = Planner();
+            legacy.At = from;
+            planner.NextTeleport(grid, target, 0, out _);
+            return [.. planner.Path!];
+        }
+    }
+
     // (Duriel's Lair: eight casts at the passage behind the chamber's wall moved nobody, 5.2 s; run4206 02:09:12, 27 December 2026.)
     [Fact]
     public void Where_a_wall_stops_teleport_the_path_goes_round_it()

@@ -22,14 +22,19 @@ public sealed partial class QuestServices
     public Task TravelAsync(AreaId area, CancellationToken cancellationToken = default) =>
         Bus.InvokeAsync(new TravelTo(area), cancellationToken);
 
-    /// <summary>Walks to <paramref name="target"/> on the level's grid as it is when the character sets out (<see cref="WalkTo"/>), fighting on the way.</summary>
+    /// <summary>Walks to <paramref name="target"/> on the level's grid as it is when the character sets out (<see cref="WalkTo"/>). What stands on the way is passed by unless it is a danger to them.</summary>
     /// <param name="target">Where to.</param>
     /// <param name="arriveWithin">How near is there.</param>
     /// <param name="until">Ends the walk once it holds.</param>
     /// <param name="what">What the character walks to, for the panel.</param>
     /// <param name="cancellationToken">Stops it.</param>
-    public Task WalkAsync(Point target, int arriveWithin, Func<bool>? until = null, string? what = null, CancellationToken cancellationToken = default) =>
-        Bus.InvokeAsync(new WalkTo(Grid.GridHere(), target, arriveWithin, Fight: true, until, what), cancellationToken);
+    // (A trip like any other, not the level's monsters come for: on the way to Anya in the Frozen River ten of 26 Lancers where the next hop landed were stopped for by their number
+    // alone, 1,934 % of the character's life foreseen, and the character died there nine seconds later; run4250 12:11:43-12:11:52, 27 December 2026.)
+    public async Task WalkAsync(Point target, int arriveWithin, Func<bool>? until = null, string? what = null, CancellationToken cancellationToken = default)
+    {
+        using var search = Acts.Field?.Search();
+        await Bus.InvokeAsync(new WalkTo(Grid.GridHere(), target, arriveWithin, Fight: true, until, what), cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>
     /// <see cref="WalkAsync"/> to a spot a boss guards (the Hellforge, the Tree of Inifuss, the Cairn Stones): ended as soon as a

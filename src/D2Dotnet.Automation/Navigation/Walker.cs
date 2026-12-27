@@ -544,6 +544,20 @@ public sealed partial class Walker : IWalker
                     && PackAt(grid, reach, sight, PackWithin(ends), PackStoppedFor(ends), ends) is var waiting and > 0
                     && (packsAhead < 3 || reach[^1] != lastPack.Landing))
                 {
+                    // At a way into a level nobody has to be killed: led off it, once a trip, when the fight from here would be deadly (as AroundClearer does for one
+                    // already there). (Two hops from the way into the Frozen River, a champion Claw Viper on it: fought from there with all that came, 100 % to
+                    // 46 % of the character's life in 8 s and out of the game; run4248 11:47:03-11:47:11, 27 December 2026.)
+                    if (ends && !ledOff && PassingBy && arriveWithin < 15 && LeadOff is { } leading && _reader.ReadWarps().Where(w => w.Position.DistanceTo(target) <= AroundClearer.BesideIt).MinBy(w => w.Position.DistanceTo(target)) is { } wayIn
+                        && Player() is var before && Engagement!.At(before, before.Position, sight, ThreatStay.Fighting).Grade >= ThreatGrade.Deadly)
+                    {
+                        ledOff = true;
+                        if (await leading.Value.OffAsync(wayIn.Position, Combat.LeadOff.Place(session.What), atLeast: 1, cancellationToken).ConfigureAwait(false))
+                        {
+                            hopper?.NotePart("a guard led off", stop: true);
+                            continue;
+                        }
+                    }
+
                     // Round them, when there is a way of few more hops with no landing near a monster in sight: a pack is
                     // hopped past, not fought through. (In the Plains of Despair the character fought from where the character stood, between
                     // three packs, and died there three times in two hours.)

@@ -145,9 +145,7 @@ public sealed class LevelExplorer : ILevelExplorer
         _unseen.Forget();
         // (Looked through for something, a boss or a quest's object, not for its monsters: those are passed by unless they are
         // a danger. Levelling and a hunt for gold say so themselves.)
-        var searches = until is not null && Field is { Clearing: false, OnlyWorth: null, Searching: false };
-        if (searches)
-            Field!.Searching = true;
+        using var search = until is not null ? Field?.Search() : null;
         try
         {
             var area = Player().Area;
@@ -160,8 +158,6 @@ public sealed class LevelExplorer : ILevelExplorer
         finally
         {
             ClearingAll = false;
-            if (searches)
-                Field!.Searching = false;
         }
     }
 

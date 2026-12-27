@@ -52,11 +52,8 @@ public sealed class AroundClearer
     /// <summary>What guards a way in led off it, where fighting it would be deadly as well (null: fought).</summary>
     public Lazy<Combat.LeadOff>? LeadOff { get; init; }
 
-    // The way in its guards were led off last: taken at once from beside it, before they are back.
-    private Point? _ledOff;
-
-    // Beside the way in, near enough to click it or for one last step.
-    private const int BesideIt = 9;
+    // Beside the way in, near enough to click it or for one last step: after its guards were led off it is taken at once, before they are back.
+    internal const int BesideIt = 9;
 
     /// <summary>
     /// What stands round a way into a level (<paramref name="spot"/>) led off it, or fought from where the character is, before the character goes to it, when it would
@@ -80,16 +77,16 @@ public sealed class AroundClearer
         {
             var me = _player.Player();
             var there = engagement.At(me, spot, RoundWayIn, ThreatStay.Passing);
-            if (there.Grade < ThreatGrade.Deadly || fights == MostFights || (_ledOff == spot && me.Position.DistanceTo(spot) <= BesideIt))
+            if (there.Grade < ThreatGrade.Deadly || fights == MostFights || (LeadOff?.Value.JustLedOff(spot) == true && me.Position.DistanceTo(spot) <= BesideIt))
                 return there;
             // (Nobody has to be killed to go through a door: Thresh Socket, immune to cold, three quarters of all fire kept off, stands by the Crystalline Passage. 21 casts in 24 s
             // took 13 % of its life, its curse and lightning 47 % of the character's in 2 s, and the game was left; run4248 11:40:06-11:40:30, 27 December 2026.)
             if (fights == 0 && LeadOff is { } lead && engagement.At(me, me.Position, FightsFrom, ThreatStay.Fighting).Grade >= ThreatGrade.Deadly
-                && await lead.Value.OffAsync(spot, "way in", atLeast: 1, cancellationToken).ConfigureAwait(false))
-            {
-                _ledOff = spot;
+                // (Beside it after that, it is taken whether they came along or not: a click, not a stay. One step from the way into the Frozen River at full life, "4 still about
+                // it", the character turned to fight four champion Infels and was out of the game 10 s later; run4250 12:09:16-12:09:26, 27 December 2026.)
+                && (await lead.Value.OffAsync(spot, "way in", atLeast: 1, cancellationToken).ConfigureAwait(false)
+                    || lead.Value.JustLedOff(spot) && _player.Player().Position.DistanceTo(spot) <= BesideIt))
                 return engagement.At(_player.Player(), spot, RoundWayIn, ThreatStay.Passing);
-            }
 
             using (Steps.Task("fighting what guards the way in"))
                 await _bus.InvokeAsync(new Combat.ClearAround(Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn)), cancellationToken).ConfigureAwait(false);

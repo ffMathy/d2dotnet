@@ -46,6 +46,23 @@ public sealed class FieldMode
     /// </summary>
     public bool Searching { get; set; }
 
+    /// <summary><see cref="Searching"/> until it is disposed, unless the field already says what of its monsters is wanted.</summary>
+    internal IDisposable Search()
+    {
+        var says = Clearing || OnlyWorth is not null || Searching;
+        Searching |= !says;
+        return new Over(says ? null : this);
+    }
+
+    private sealed class Over(FieldMode? field) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (field is not null)
+                field.Searching = false;
+        }
+    }
+
     /// <summary>
     /// True while a level is crossed for something in it (the seals of the Chaos Sanctuary), <see cref="Clearing"/> for what
     /// stands where a trip ends: on the way, with the mana to hop on, a pack where a hop lands is gone round when there is a way, and nothing is

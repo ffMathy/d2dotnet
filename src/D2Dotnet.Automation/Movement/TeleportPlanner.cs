@@ -28,6 +28,9 @@ public sealed partial class TeleportPlanner
     private readonly ILogger _logger;
 
     private IReadOnlyList<Point>? _teleportPath;
+
+    // The furthest landing of that path the character has been at (-1: none yet).
+    private int _reached = -1;
     private Point _teleportTarget, _teleportFrom;
     private AreaId _teleportArea;
     private (Point Target, AreaId Area, DateTime At)? _noTeleportPath;
@@ -170,11 +173,14 @@ public sealed partial class TeleportPlanner
 
     // The furthest landing of the path a hop from here surely reaches, nearer the target than the character is (null: none; never one
     // behind them, which would send them back and forth, nor the one they stand at with the next out of reach: a cast at their own feet).
+    // (Nor one before the furthest the character has been at: on a winding way it can be nearer the target as the crow flies than the one ahead. 2 off the second landing of the Frozen
+    // River's path, the third under the bottom panel from there, the character was sent back to the first and on again four times, 100 % to 56 % of their life under a gloam's
+    // lightning; run4250 12:10:27-12:10:29, 27 December 2026.)
     private int? FurthestReached(Point at, IReadOnlyList<Point> plan, Point target)
     {
         var (_, _, width, height) = _window.ClientArea();
         var halfWidth = 360.0 * width / Math.Max(1, height);
-        for (var i = plan.Count - 1; i >= 0; i--)
+        for (var i = plan.Count - 1; i >= Math.Max(0, _reached); i--)
             if (plan[i].DistanceTo(target) < at.DistanceTo(target) && at.DistanceTo(plan[i]) >= LeastHop && CanTeleportBySurely(plan[i].X - at.X, plan[i].Y - at.Y, halfWidth)
                 && WayOpen?.Invoke(at, plan[i]) != false)
                 return i;
@@ -205,7 +211,7 @@ public sealed partial class TeleportPlanner
             else
                 for (var i = plan.Count - 1; i >= 0 && next < 0; i--)
                     if (at.DistanceTo(plan[i]) <= _options.AtLandingWithin)
-                        next = i + 1;
+                        (next, _reached) = (i + 1, Math.Max(_reached, i));
             // (Near where it was worked out, and at its first landing as well: on to the next. Run4208 02:28:56, 27 December 2026.)
             if (next >= 0 && next < plan.Count - 1 && at.DistanceTo(plan[next]) < LeastHop)
                 next++;
@@ -255,7 +261,7 @@ public sealed partial class TeleportPlanner
                 return null;
             }
 
-            (_teleportPath, _teleportTarget, _teleportArea, _teleportFrom) = (found, target, area, at);
+            (_teleportPath, _teleportTarget, _teleportArea, _teleportFrom, _reached) = (found, target, area, at, -1);
             _weighed = Burning(grid, found);
             _monstersWeighed = MonsterCost(found);
             Log(_logger, $"Teleport path to {target}: {found.Count} hops ({string.Join(", ", found.Select(p => $"{p.X},{p.Y}"))}), "
@@ -333,7 +339,7 @@ public sealed partial class TeleportPlanner
         if (monsters.Any(m => m.DistanceTo(found[0]) <= clearance))
             return false;
         Log(_logger, $"Round the {monsters.Count} monsters in sight: {found.Count} hops instead of {left}, the next at {found[0]}; found in {(long)_clock.Time.GetElapsedTime(watch).TotalMilliseconds} ms.");
-        (_teleportPath, _teleportFrom) = (found, at);
+        (_teleportPath, _teleportFrom, _reached) = (found, at, -1);
         // (And with the monsters at its own landings: held against the old path's, the way round was taken for one monsters had come to since, and searched anew, eight times
         // over in a second beside three Abyss Knights; run4246 11:01:02, 27 December 2026.)
         (_known, _plannedFrom) = (Enemies?.Invoke() ?? [], at);
