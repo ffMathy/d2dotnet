@@ -47,6 +47,17 @@ public sealed class BeltRunsDry : IFightTactic
     /// <summary>Whether their build lives on mana, whose last potion counts as the last healing one does (null: healing alone).</summary>
     public ICharacterProfileProvider? Profiles { get; init; }
 
+    /// <summary>
+    /// The monsters about, for a build that fights from afar: no refill while one whose blow the character should not take strikes before it is over; the hop away
+    /// comes first (null: not asked).
+    /// </summary>
+    // (Three potions moved in 0.7 s with the High Council's Geleb Flamefinger beside the character, cursed: 106 % to 61 % of their life, and dead nine seconds later; run4221
+    // 05:19:23, 27 December 2026.)
+    public MonsterQueries? Monsters { get; init; }
+
+    // How long a refill takes: the bag opened, three potions moved, the bag shut.
+    private const double RefillTakes = 0.7;
+
     /// <inheritdoc/>
     public int Order => 450;
 
@@ -58,6 +69,8 @@ public sealed class BeltRunsDry : IFightTactic
             return TacticResult.Pass;
         var inventory = _reader.ReadInventory();
         if (!NeedsRefill(inventory) && !BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Rejuvenation) && !(Profiles?.For(context.Player).UsesMana == true && BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Mana)))
+            return TacticResult.Pass;
+        if (Monsters is { } monsters && Profiles?.For(context.Player).Style.FightsFromAfar == true && monsters.HeavyBlowWithin(context.Player, RefillTakes))
             return TacticResult.Pass;
         _last = _time.GetUtcNow();
         await _bus.InvokeAsync<int>(new RefillBelt { Most = Most }, cancellationToken).ConfigureAwait(false);

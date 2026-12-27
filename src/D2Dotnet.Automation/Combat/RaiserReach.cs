@@ -51,7 +51,7 @@ public sealed class RaiserReach
         var reachTook = watch.Elapsed.TotalMilliseconds;
         var reaches = Free(player.Position, raiser, Others(player, raiser, reach), grid, reach);
         var freeTook = watch.Elapsed.TotalMilliseconds - reachTook;
-        reaches = reaches || Landing(player, raiser, grid, reach) is not null;
+        reaches = reaches || Landing(player, raiser, grid, reach, any: true) is not null;
         if (watch.Elapsed.TotalMilliseconds > 20 && Log is { } log)
             log($"Slow: whether the character reaches {raiser.Class} took {watch.Elapsed.TotalMilliseconds:F0} ms: their reach {reachTook:F0} ms, the line {freeTook:F0} ms, a landing {watch.Elapsed.TotalMilliseconds - reachTook - freeTook:F0} ms.");
         if (generation is { } then)
@@ -96,7 +96,9 @@ public sealed class RaiserReach
     }
 
     // (Their reach worked out once by the caller: CastReach weighs their skills against the target.)
-    private Point? Landing(MainPlayer player, Monster raiser, MapGrid grid, int reach)
+    // (Whether there is one at all takes the first that will do, not the best of them all: 20 to 48 ms for each of the eleven of Hell's High Council, who heal one
+    // another and so go first, up to 0.7 s of looking for a fight among their hydras; run4221 05:22:01-05:22:20, 27 December 2026.)
+    private Point? Landing(MainPlayer player, Monster raiser, MapGrid grid, int reach, bool any = false)
     {
         // (From across what cannot be walked, as far as the shot flies: Lord De Seis on their platform, eighteen steps of lava before it, every spot within range of them on the
         // lava or among their guards, and the character was put down beside them, 81 % to 3 % in 2 s, where the near edge is 21 off; run4066 06:19:46, 25 December 2026.)
@@ -152,8 +154,10 @@ public sealed class RaiserReach
                     // (One with such a gap before it comes no nearer in that time.)
                     let off = Off(p)
                     where off >= Clear
-                    orderby p.DistanceTo(raiser.Position) <= fled, Math.Min(boss ? Math.Min(off, p.DistanceTo(raiser.Position)) : off, FarOff) descending, p.DistanceTo(player.Position)
-                    select p;
+                    select (At: p, Off: off);
+        var inTurn = any ? spots.Select(s => s.At)
+            : spots.OrderBy(s => s.At.DistanceTo(raiser.Position) <= fled).ThenByDescending(s => Math.Min(boss ? Math.Min(s.Off, s.At.DistanceTo(raiser.Position)) : s.Off, FarOff))
+                .ThenBy(s => s.At.DistanceTo(player.Position)).Select(s => s.At);
         // Not into the line of a pack that shoots, where fewer of them see the character now: one shot at their leader for a volley of all of theirs. (Before
         // five Bone Mages with their unique, 78 % to 36 % of the life in one volley and out of the game, run4198 00:23:30-32, 27 December 2026; before
         // five Bone Archers, 92 % of a life in 10 s, run4194 23:35:03-13, 26 December. From before a dozen Bone Archers to another spot before them, for their
@@ -164,7 +168,7 @@ public sealed class RaiserReach
         // The costly tests (whether a cast lands there, the fire, the line) asked in that order until one passes, not of
         // every spot before the sort: 190 ms of the target's choice among 3 in Hell's Jail (run3589 23:04:00, "those to
         // kill first and whether the character reaches them").
-        return spots.Where(p => _castReaches(player.Position, p) && !HazardService.InFire(p, fire) && Free(p, raiser, others, grid, far)
+        return inTurn.Where(p => _castReaches(player.Position, p) && !HazardService.InFire(p, fire) && Free(p, raiser, others, grid, far)
                 && (p.DistanceTo(raiser.Position) <= range || grid.IsLineClear(p, raiser.Position, stoppedBy))
                 && (exposed == int.MaxValue || Seen(p) <= exposed))
             .Select(p => (Point?)p).FirstOrDefault();
