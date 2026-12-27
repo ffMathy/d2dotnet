@@ -1163,3 +1163,5 @@ D2Dotnet.Automation.Combat.LureUnderTheBlast.Walked.get -> D2Dotnet.Automation.W
 D2Dotnet.Automation.Combat.LureUnderTheBlast.Walked.init -> void
 D2Dotnet.Automation.Combat.LureUnderTheBlast.Order.get -> int
 D2Dotnet.Automation.Combat.LureUnderTheBlast.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+D2Dotnet.Automation.Town.StashService.Folder.get -> D2Dotnet.Automation.Persistence.DataFolder?
+D2Dotnet.Automation.Town.StashService.Folder.init -> void

@@ -169,6 +169,24 @@ public sealed class StashPackingTests
         Assert.All(charms, c => Assert.Equal(ItemLocation.Inventory, bank.Where(c.Id)));
     }
 
+    // (Three charms, 49 life, forgotten in the stash by a restart: run4267 17:53:00 to run4268 18:03:45, 27 December 2026.)
+    [GoldenFact]
+    public async Task What_was_parked_before_a_restart_is_carried_again()
+    {
+        var charms = Enumerable.Range(0, 10).Select(i => Of("cm3", 300 + (uint)i, new Stat(StatId.MaxLife, i / 2)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(i, 0) })
+            .Concat(Enumerable.Range(0, 10).Select(i => Of("cm1", 400 + (uint)i) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(i, 3) }))
+            .ToList();
+        var before = new Bank([.. charms]);
+        Assert.True(await before.Get<StashService>().ParkForAsync([Unique("plt", 7, 0, 0, ItemLocation.Stash)], new HashSet<UnitId>()));
+        var stashed = before.Game.Inventory.Items.Count(i => i.Location == ItemLocation.Stash);
+        Assert.True(stashed > 0);
+
+        // (Another game, whose unit ids are others.)
+        var after = new Bank([.. before.Game.Inventory.Items.Select(i => i with { Id = new UnitId(i.Id.Value + 1000) })]) { Files = before.Files };
+        await after.Get<StashService>().ReturnParkedAsync();
+        Assert.All(after.Game.Inventory.Items, i => Assert.Equal(ItemLocation.Inventory, i.Location));
+    }
+
     // (Malice in a Pike, just made for the mercenary, went into the stash for the next runeword's base and stayed there: run4074 08:22:26, 25 December 2026.)
     [GoldenFact]
     public async Task What_is_put_on_next_is_not_parked_while_charms_make_the_room_and_is_carried_again_before_them()

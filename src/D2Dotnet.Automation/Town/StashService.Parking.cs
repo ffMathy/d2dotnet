@@ -10,11 +10,13 @@ namespace D2Dotnet.Automation.Town;
 
 public sealed partial class StashService
 {
-    // What is parked in the stash for a while, to be carried again: known by its unit id in this game, and by what it is
-    // (kind, quality, stats) after a new game, whose ids are others. (run2941 19:20: three Grand Charms had no room yet.)
-    private readonly List<Item> _parked = [];
+    // What is parked in the stash for a while, to be carried again, also after a new game or a restart. (run2941 19:20: three Grand Charms had no room yet.)
+    private ParkedInStash? _parkedInStash;
 
-    private static bool Same(Item a, Item b) => a.Id == b.Id || a.Class == b.Class && a.Quality == b.Quality && a.Stats.Equals(b.Stats);
+    private ParkedInStash Parked => _parkedInStash ??= new ParkedInStash(Folder);
+
+    /// <summary>The folder that keeps what is parked in the stash across restarts; null: known for this run alone.</summary>
+    public Persistence.DataFolder? Folder { get; init; }
 
     /// <summary>
     /// Room in the bag for all of <paramref name="incoming"/> at once: when it has too little, carried items other than
@@ -64,7 +66,7 @@ public sealed partial class StashService
 
             shown = await PlaceAsync(item, room, shown, "parked for a while", cancellationToken).ConfigureAwait(false);
             if (_reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location is ItemLocation.Stash or ItemLocation.SharedStash))
-                _parked.Add(item);
+                Parked.Add(_roles.Player.Player().Name, item);
             else
                 noPlace.Add(item.Id);
         }
@@ -81,18 +83,19 @@ public sealed partial class StashService
     /// <param name="cancellationToken">Ends the waits early.</param>
     internal async Task ReturnParkedAsync(CancellationToken cancellationToken = default)
     {
-        if (_parked.Count == 0)
+        var character = _roles.Player.Player().Name;
+        if (Parked.Of(character).Count == 0)
             return;
         var bag = Bag();
         // Each parked one matched to one in the stash (two alike are two).
         var stashed = _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash).ToList();
         var parked = new List<Item>();
-        foreach (var was in _parked.ToList())
+        foreach (var was in Parked.Of(character).ToList())
         {
-            if (stashed.FirstOrDefault(i => Same(i, was) && !parked.Contains(i)) is { } now)
+            if (stashed.FirstOrDefault(i => !parked.Contains(i) && RunewordPlanner.Fingerprint(i) == was) is { } now)
                 parked.Add(now);
             else
-                _parked.Remove(was); // (gone: taken out by something else)
+                Parked.Remove(character, was); // (gone: taken out by something else)
         }
 
         // (What is put on next first, whatever is carried parked for it.)
@@ -113,7 +116,8 @@ public sealed partial class StashService
 
         await TakeAsync(back, "parked for a while, carried again", cancellationToken).ConfigureAwait(false);
         var carried = Bag();
-        _parked.RemoveAll(p => back.Any(b => Same(b, p)) && carried.Any(c => Same(c, p)));
+        foreach (var item in back.Where(b => carried.Exists(c => c.Id == b.Id)))
+            Parked.Remove(character, RunewordPlanner.Fingerprint(item));
     }
 
     /// <summary>

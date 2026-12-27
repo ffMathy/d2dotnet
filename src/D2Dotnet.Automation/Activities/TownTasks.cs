@@ -202,7 +202,13 @@ public sealed class TownTasks
             new ChoresTask(this, Names.IdentifyLeftovers, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new IdentifyLeftovers(), cancellationToken)), _ => roles.Seller.HasLeftoversToIdentify(),
                 "items still unidentified (the tome was empty until the scrolls just bought)", "nothing left unidentified"),
             new ChoresTask(this, Names.CubeRejuvenations, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new CubeRejuvenations(), cancellationToken))),
-            new ChoresTask(this, Names.PackInventory, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new Items.PackInventory(), cancellationToken))),
+            // (What had no room when it was to be taken back: now that the visit's potions are drunk, cubed or in the belt. Three charms waited so for the next craft to ask for
+            // them; run4267 17:53:18, 27 December 2026.)
+            new ChoresTask(this, Names.PackInventory, Do(async (_, cancellationToken) =>
+            {
+                await roles.Bus.InvokeAsync(new ReturnParked(), cancellationToken).ConfigureAwait(false);
+                await roles.Bus.InvokeAsync(new Items.PackInventory(), cancellationToken).ConfigureAwait(false);
+            })),
             new ChoresTask(this, Names.KeepReserve, Do(async (v, cancellationToken) =>
             {
                 await roles.Bus.InvokeAsync(new SellForReserve(), cancellationToken).ConfigureAwait(false);
