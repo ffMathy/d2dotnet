@@ -282,7 +282,8 @@ when the monsters are no danger to the character.
   left (on the way and before a boss), and in a fight as soon as nothing is left of them.
 - **Potions before a boss**: before going down to Duriel, or beside one of Diablo's seals that calls a boss,
   or at the altar that wakes the Ancients (who all stand whole again once the character leaves for town), a character with too few
-  healing potions left fetches more in town first, a melee build with a column more than a caster. Back through the portal beside a boss
+  healing potions left fetches more in town first, a melee build with a column more than a caster. On the way to any other boss too, and between
+  two rounds of the fight while the boss is far off, once no monster is near: with one potion or none left, near is half as far. Back through the portal beside a boss
   alone, a melee build strikes at once, where the others get clear first.
 - **A boss weakened**: a build with a curse or a shout for bosses keeps it on them: the Bone Necromancer's Iron Maiden, the Barbarian's Battle Cry,
   which takes a good part off the damage of every one of them who hears it.
@@ -321,6 +322,7 @@ when the monsters are no danger to the character.
   a second against what each potion gives, a rejuvenation in a burst (or before one: when monsters that blow up as they die stand near enough to take all the life left; what such a blast took is over with it, and no reason to leave), and town or a new game when nothing else saves them.
   Low but losing little, not cursed to take more and with no more than three about and none that blows up as it dies, the way out is the town portal and not a new game: what was killed stays dead.
   With the character's own portal a few steps off and no boss near, it is taken before a rejuvenation is drunk.
+  A leaving decided for their life is called off at the game's menu only when the potions have brought them back to 60 % or more.
   A potion goes at once, beside a cast under way, as a player drinks while casting: it never waits for a click to end
   (only for a Shift-held one, so it is not given to their mercenary).
 - **A watch of their own**: while the bot is busy thinking (a path searched) and not looking, a second thread looks at them

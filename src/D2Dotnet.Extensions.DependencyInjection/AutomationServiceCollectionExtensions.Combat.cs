@@ -45,6 +45,16 @@ public static partial class AutomationServiceCollectionExtensions
     }
 
     // Where a build that fights from afar shoots a boss from, clear of its pack.
+    // To town for healing potions and back between the rounds of a boss's fight, on the terms of the same errand on the way (the walker's): no portal of the
+    // character's standing, and no monster near.
+    private static Task<bool> PotionsBeforeBossAsync(IServiceProvider sp, CancellationToken cancellationToken)
+    {
+        var trips = sp.Get<TownTripCheck>();
+        return sp.Get<PortalTracker>().Area is null && trips.WantsPotionTrip()
+            && !sp.Get<MonsterQueries>().Enemies(sp.Get<HeartbeatPlayer>().Player().Position, trips.QuietForPotions()).Any()
+            ? trips.PotionTripAsync(cancellationToken) : Task.FromResult(false);
+    }
+
     private static Func<MainPlayer, Monster, Point?> ShotSpotOf(IServiceProvider sp) => (player, boss) =>
         ForCombatKinds.RangedKinds.Contains(sp.Get<ICharacterProfileProvider>().For(player).Style.Kind) ? sp.Get<RaiserReach>().Landing(player, boss, sp.Get<IPlayerGrid>().GridHere()) : null;
 
@@ -243,10 +253,10 @@ public static partial class AutomationServiceCollectionExtensions
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Blacklist = sp.Get<TargetBlacklist>(), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
+                { Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<IGameClock>(), sp.Log<PlainBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Blacklist = sp.Get<TargetBlacklist>(), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
+                { Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
         ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>())
         {
             Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>(),

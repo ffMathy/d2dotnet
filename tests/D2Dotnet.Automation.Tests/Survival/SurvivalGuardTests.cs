@@ -105,6 +105,24 @@ public sealed class SurvivalGuardTests
         Assert.True(begun.Elapsed < TimeSpan.FromSeconds(1), $"out after {begun.Elapsed}");
     });
 
+    // (27 % as it was decided, 33 % with the menu open and the hunt begun again there, 10 % five seconds later: run4201 01:00:52-01:00:57, 27 December 2026.)
+    [Theory]
+    [InlineData(27, true)]
+    [InlineData(33, true)]
+    [InlineData(59, true)]
+    [InlineData(60, false)]
+    public async Task A_leaving_is_called_off_only_once_they_are_not_hurt_any_more(int lifeAtTheMenu, bool leaves)
+    {
+        await using var f = new Fixture();
+        var check = f.Services.GetRequiredService<SurvivalCheck>();
+        f.Life(27);
+        f.Policy.Says = new SurvivalDecision(SurvivalAction.LeaveGame, "Life is at 27%.");
+        await Assert.ThrowsAsync<LowLifeException>(() => check.CheckAsync(f.Game.Player!));
+        f.Life(lifeAtTheMenu);
+        f.Policy.Says = SurvivalDecision.Continue;
+        Assert.Equal(leaves, check.StillLeaving(f.Game.Player!));
+    }
+
     /// <summary>A belt key between a click's press and its release, with Shift held, gives their potion to the mercenary.</summary>
     [Fact]
     public Task Nothing_is_drunk_while_an_input_is_being_sent_nor_in_town() => Task.Run(async () =>

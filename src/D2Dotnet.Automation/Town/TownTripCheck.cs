@@ -333,6 +333,14 @@ public sealed partial class TownTripCheck
         return HealingCarried(inventory) < Profile().Belt.HealingColumns * inventory.Belt.Rows / 2 && inventory.Gold + inventory.StashGold.Sum() >= GoldForPotions;
     }
 
+    /// <summary>
+    /// How far off every monster has to be for a trip for healing potions: <see cref="Navigation.TownErrandInterjection.QuietWithin"/>, and half of it with one
+    /// potion or none left, when a portal among a few far off costs less than the next fight with nothing to drink.
+    /// </summary>
+    // (Eleven healing potions drunk by the mercenary and the character among Radament's mages, one left, two mages some 20 off: no trip, the walk hopped
+    // on to Radament, and the game was left at 15 % life with Radament at 75 %; run4201 00:53:47-00:54:04, 27 December 2026.)
+    public int QuietForPotions() => HealingCarried(_reader.ReadInventory()) <= 1 ? Navigation.TownErrandInterjection.QuietWithin / 2 : Navigation.TownErrandInterjection.QuietWithin;
+
     /// <summary>The throws carried, in hand and in the spare stack, by a character whose attack is thrown; null for another. Unset: no trip for them.</summary>
     public Func<int?>? ThrowsCarried { get; init; }
 

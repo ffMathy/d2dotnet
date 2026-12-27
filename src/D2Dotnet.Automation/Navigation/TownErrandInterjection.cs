@@ -44,7 +44,13 @@ public sealed class TownErrandInterjection : IInterjection
     public string For { get; init; } = "their mercenary";
 
     /// <summary>No monster within this many subtiles: the character comes back to this spot.</summary>
-    public int Quiet { get; init; } = 25;
+    public int Quiet { get; init; } = QuietWithin;
+
+    /// <summary>What <see cref="Quiet"/> is when nothing else is said.</summary>
+    public const int QuietWithin = 25;
+
+    /// <summary>The same worked out anew each time the errand is due, by how badly it is needed (null: <see cref="Quiet"/>).</summary>
+    public Func<int>? QuietNow { get; init; }
 
     /// <inheritdoc/>
     public int Priority => 600;
@@ -53,7 +59,7 @@ public sealed class TownErrandInterjection : IInterjection
     public bool Wants(InterjectionContext context)
     {
         var player = _player.Player();
-        return !player.Area.IsTown() && !_walk.Retreating && _worthIt() && !_monsters.Enemies(player.Position, Quiet).Any();
+        return !player.Area.IsTown() && !_walk.Retreating && _worthIt() && !_monsters.Enemies(player.Position, QuietNow?.Invoke() ?? Quiet).Any();
     }
 
     /// <inheritdoc/>

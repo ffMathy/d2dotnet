@@ -157,6 +157,9 @@ public sealed class WalkerTests
         Assert.True(errand.Wants(context));
         movement.Enemy = true;
         Assert.False(errand.Wants(context));
+        // (Needed badly, one some way off is no reason to go on without.)
+        movement.EnemyAway = 5;
+        Assert.True(new TownErrandInterjection(() => true, _ => Task.FromResult(true), movement.Heart, movement.Queries(hurts: true), new FakeNavigation()) { QuietNow = () => 1 }.Wants(context));
         movement.Enemy = false;
         movement.Area = AreaId.RogueEncampment;
         Assert.False(errand.Wants(context));

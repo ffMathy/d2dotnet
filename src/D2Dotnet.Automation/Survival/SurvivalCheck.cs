@@ -305,8 +305,8 @@ public sealed partial class SurvivalCheck
 
     /// <summary>
     /// Asked with the game's menu open, before Save and Exit for their life (the menu stops a single-player game, so their life
-    /// stands still): true while the policy still says out of the game. False when the potions have brought their life back
-    /// since: the flight is called off, and the next beat may decide again at once.
+    /// stands still): true while the policy still says out of the game, and while they are still hurt (<see cref="Engagement.HurtBelow"/>). False when the potions
+    /// have brought their life back since: the flight is called off, and the next beat may decide again at once.
     /// </summary>
     /// <param name="player">Them, read with the menu open.</param>
     public bool StillLeaving(MainPlayer player)
@@ -316,7 +316,9 @@ public sealed partial class SurvivalCheck
         // Called off only when their life really came back since the leaving was decided: the game stands still behind the menu,
         // and the policy asked again there may judge otherwise from the same life (17 December 2026: at 51%, losing 229 a
         // second among ten monsters, the leaving was called off with their life unchanged, the menu closed, and the character died).
-        if (_leavingAtLife is { } decided && context.Life <= decided)
+        // (Nor for a little of it: 27 % when it was decided and 33 % with the menu open, two of the Tainted still at them; the gold hunt begun again there
+        // took them to 10 % in five seconds. Run4201 01:00:52-01:00:57, 27 December 2026.)
+        if (_leavingAtLife is { } decided && (context.Life <= decided || context.Life < Engagement.HurtBelow))
             return true;
         var decision = _policy.Evaluate(context);
         if (decision.Action == SurvivalAction.LeaveGame)

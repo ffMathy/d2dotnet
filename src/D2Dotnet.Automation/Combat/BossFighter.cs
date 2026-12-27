@@ -166,6 +166,12 @@ public sealed class PlainBossTactic : IBossTactic
     /// <summary>Leads the boss's guards off it when they leave no <see cref="ShotSpot"/> (null: the character walks up to the boss then).</summary>
     public LeadOff? Lead { get => _rounds.Lead; init => _rounds.Lead = value; }
 
+    /// <summary>
+    /// Fetches healing potions from town and comes back, when too few are left and the character is clear of the monsters: asked of a boss still farther off than a
+    /// fight; true when the trip was made (null: none is).
+    /// </summary>
+    public Func<CancellationToken, Task<bool>>? Restock { get => _rounds.Restock; init => _rounds.Restock = value; }
+
     private readonly BossRounds _rounds;
 
     /// <summary>The plain fight of a boss.</summary>
@@ -240,6 +246,12 @@ public sealed class PortalFirstBossTactic : IBossTactic
 
     /// <summary>Leads the boss's guards off it when they leave no <see cref="ShotSpot"/> (null: the character walks up to the boss then).</summary>
     public LeadOff? Lead { get => _rounds.Lead; init => _rounds.Lead = value; }
+
+    /// <summary>
+    /// Fetches healing potions from town and comes back, when too few are left and the character is clear of the monsters: asked of a boss still farther off than a
+    /// fight; true when the trip was made (null: none is).
+    /// </summary>
+    public Func<CancellationToken, Task<bool>>? Restock { get => _rounds.Restock; init => _rounds.Restock = value; }
 
     private readonly BossRounds _rounds;
     private readonly ITownPortalHere _portals;
@@ -319,6 +331,8 @@ internal sealed class BossRounds
     internal IMovement? Movement { get; set; }
 
     internal LeadOff? Lead { get; set; }
+
+    internal Func<CancellationToken, Task<bool>>? Restock { get; set; }
 
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
@@ -465,6 +479,10 @@ internal sealed class BossRounds
 
                 if (_player.Player().Position.DistanceTo(found.Position) > 25)
                 {
+                    // (The guards' fights may have taken the potions the boss was begun with.)
+                    if (Restock is not null && await Restock(cancellationToken).ConfigureAwait(false))
+                        continue;
+
                     // Hopped out of their guards, and they on their way to them: let them come, to be shot as they do. (Back
                     // at them at once, the character landed among them again: 100% to 31% in 12 s, one shot fired.)
                     // (Only with no spot clear of them to shoot the boss from: with one, the character stood 1.0, 2.0 and 3.1 s before Andariel for guards

@@ -604,6 +604,11 @@ public sealed partial class InteractionTests
         Assert.False(trips.WantsPotionTrip());
         f.Scene.Inventory = With(least - 1, 100);
         Assert.False(trips.WantsPotionTrip());
+        // (With one left or none the monsters may be nearer.)
+        f.Scene.Inventory = With(1, 5_000);
+        Assert.Equal(TownErrandInterjection.QuietWithin / 2, trips.QuietForPotions());
+        f.Scene.Inventory = With(2, 5_000);
+        Assert.Equal(TownErrandInterjection.QuietWithin, trips.QuietForPotions());
         f.Scene.Inventory = With(least - 1, 5_000);
         Assert.True(trips.WantsPotionTrip());
         Assert.True(await trips.PotionTripAsync());

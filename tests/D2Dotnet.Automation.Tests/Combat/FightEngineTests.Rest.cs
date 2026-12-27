@@ -2111,7 +2111,7 @@ public sealed partial class FightEngineTests
             from.Add((int)f.Roles.Character.Position.DistanceTo(new Point(136, 100)));
             f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
         };
-        var asked = 0;
+        var (asked, fetched) = (0, 0);
         var hop = new Moving { Blink = goes };
         var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles, new StepByStep(f.Roles)), f.Fight.Proof, f.Clock)
         {
@@ -2123,9 +2123,16 @@ public sealed partial class FightEngineTests
                     f.Roles.Character = f.Roles.Character with { Position = spot };
                 return spot;
             },
+            // (The potions gone to the mercenary among the boss's guards: more are fetched before the hop, not on the spot. Run4201 00:53:47, 27 December 2026.)
+            Restock = _ =>
+            {
+                Assert.True(asked == 0 || !goes);
+                return Task.FromResult(++fetched == 1);
+            },
         };
 
         Assert.True(await plain.FightAsync(new BossContext(m => m.Class == MonsterId.OblivionKnight, "Lord De Seis", f.Roles.Character)));
+        Assert.Equal(goes ? 2 : 3, fetched); // (asked at each look at the boss from afar: walked up to, one more)
         Assert.Equal(goes ? [spot] : [], hop.Blinks.Select(b => b.Point));
         Assert.Equal(1, asked);
         Assert.All(from, off => Assert.Equal(goes ? 18 : 20, off)); // (each fight, a guard's too, from the spot)
