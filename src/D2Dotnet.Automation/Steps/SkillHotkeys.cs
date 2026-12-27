@@ -45,6 +45,7 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
     private readonly Action _keysChanged;
     private readonly Action<string> _failed;
     private readonly ILogger _logger;
+    private string _toldWithout = "";
 
     /// <summary>Skill hotkeys over the game's key binding table.</summary>
     /// <param name="reader">Reads the key bindings and finds each slot's entry.</param>
@@ -126,6 +127,12 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
             }
         }
 
+        // (Told, once for each set of them: Static Field went without for fourteen runs, and only two lost fights with Duriel showed it; run4204, 27 December 2026.)
+        var without = string.Join(", ", had.Where(s => !slotOf.ContainsKey(s)));
+        if (without.Length > 0 && without != _toldWithout)
+            LogNoKey(_logger, without);
+        _toldWithout = without;
+
         // Written into the game's binding table (the skill id, and the button, 0 for the right one and 1 for the left): the skill selection's way, a key on the
         // hovered icon, took nothing since the bot's hover is not seen in that menu (twelve seconds of probing at every
         // town visit, and the probes took Teleport, Fire Ball and the tome off their keys).
@@ -156,6 +163,9 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
         _keysChanged();
         return bound;
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "No key left for {Skills}: not cast.")]
+    private static partial void LogNoKey(ILogger logger, string skills);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bound {Skill} to slot {Slot}{Button}.")]
     private static partial void LogBound(ILogger logger, SkillId skill, int slot, string button);
