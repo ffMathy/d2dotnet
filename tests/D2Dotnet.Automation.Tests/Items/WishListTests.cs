@@ -102,6 +102,17 @@ public sealed class WishListTests
         Assert.Null(wishes.For(lying));
     }
 
+    // (Seven Super Mana Potions bought and four sold back a minute and a half later, the spares counted anew: run4277 20:46:39-20:48:20, 27 December 2026.)
+    [GoldenFact]
+    public void The_strongest_potions_carried_are_kept_a_belt_column_beyond_the_spares()
+    {
+        var strong = Enumerable.Range(60, 9).Select(i => Of("hp5", (uint)i) with { Location = ItemLocation.Inventory }).ToList();
+        var weak = Of("hp3", 80) with { Location = ItemLocation.Inventory };
+        var wishes = new Bank([.. strong, weak, Of("cap", 62) with { Id = new UnitId(90), Location = ItemLocation.Mercenary }]).Get<IWishList>();
+        Assert.Equal(8, strong.Count(p => wishes.For(p) is not null)); // (the mercenary's four, and four more)
+        Assert.Null(wishes.For(weak));
+    }
+
     [GoldenFact]
     public async Task What_is_wanted_is_refused_by_the_sale_itself_whoever_chose_it()
     {

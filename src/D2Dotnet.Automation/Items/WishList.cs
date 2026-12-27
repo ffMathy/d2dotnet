@@ -45,7 +45,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
 
     // Keys beyond a full stack's worth are clutter. (Three stacks, 34 keys, took three cells. Kept until twelve are, not the
     // first stack only: two single keys picked up, unmerged, one was sold, and with it the next locked chest.)
-    private const int KeysWanted = 12;
+    private const int KeysWanted = 12, ABeltColumn = 4;
 
     // With no stacking tabs, the gems carried for the cube's rejuvenations; and the rejuvenations kept while none is drunk.
     private const int GemsWanted = 2, RejuvenationsWhileFarming = 2;
@@ -280,7 +280,12 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
             // their price for a hunt, and twelve bought again right after it, run3870 20:07:51-20:10:09, 22 December 2026. What a
             // find needs their room for they give way to all the same: WantedGuard.IsSparePotion.)
             var spare = _of.Field.NoPotions && item.Location != ItemLocation.Inventory ? 0 : item.IsHealingPotion ? plan.SpareHealing : plan.SpareMana;
-            if (AmongTheBest(i => item.IsHealingPotion ? i.IsHealingPotion : i.IsManaPotion, spare + forCube))
+            bool OfItsKind(Item i) => item.IsHealingPotion ? i.IsHealingPotion : i.IsManaPotion;
+            // (The spares go up and down by a column of the belt with what was drunk of late: seven Super Mana Potions bought at 1,000 at 20:46:39 and four of them sold at 500
+            // at 20:48:17, the quarter of an hour they were counted by over; run4277, 27 December 2026. One as strong as any carried is kept that much longer.)
+            if (item.Location == ItemLocation.Inventory && !now.Carried.Any(i => OfItsKind(i) && i.Class > item.Class))
+                spare += ABeltColumn;
+            if (AmongTheBest(OfItsKind, spare + forCube))
                 return new Wish(WishKind.Supply, forCube > 0 ? "for a rejuvenation potion from the Horadric Cube" : "a spare for the belt");
             return null;
         }
