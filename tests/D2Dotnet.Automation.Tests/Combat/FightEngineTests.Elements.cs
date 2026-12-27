@@ -479,10 +479,11 @@ public sealed partial class FightEngineTests
     // (Korlic alone: 54 hops in 96 s and the Meteors down where it no longer was; run4266 16:30:22, 27 December 2026.)
     [GoldenTheory]
     [InlineData(100, 1.5, false, true)]
+    [InlineData(100, 1.5, false, false, 20)] // it comes down where the boss will not be
     [InlineData(100, 0.2, false, false)] // it has only just left their hands: away first
     [InlineData(100, 1.5, true, false)] // another at them too
     [InlineData(40, 1.5, false, false)] // hurt
-    public async Task A_boss_alone_is_waited_for_under_a_Meteor_that_is_about_to_land(int life, double since, bool another, bool stays)
+    public async Task A_boss_alone_is_waited_for_under_a_Meteor_that_is_about_to_land(int life, double since, bool another, bool stays, int off = 0)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         var boss = Resisting(1, new Point(105, 100), fire: 70, lifePercent: 46, type: MonsterType.Unique) with { Class = MonsterId.AncientBarbarian3 };
@@ -493,7 +494,7 @@ public sealed partial class FightEngineTests
         var most = f.Roles.Character.GetStat(StatId.MaxLife)!.Value;
         f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Life), new Stat(StatId.Life, most * life / 100)]) };
         var casts = new SkillCooldowns(f.Clock.Time);
-        casts.Cast(SkillId.Meteor, f.Roles.Character.Position);
+        casts.Cast(SkillId.Meteor, new Point(f.Roles.Character.Position.X, f.Roles.Character.Position.Y + off));
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(since));
 
         var falling = new BlastAboutToLand(f.Monsters, casts, new D2Dotnet.Automation.Survival.VitalsHistory(), f.Clock);

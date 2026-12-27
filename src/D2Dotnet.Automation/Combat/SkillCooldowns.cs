@@ -56,12 +56,11 @@ public sealed class SkillCooldowns
     /// <summary>True while one cast before, whichever skill, is still to come down (or rains) on the spot.</summary>
     public bool SeenTo(Point at) => _falling.Any(f => f.Lands > _time.GetUtcNow() && f.At.DistanceTo(at) <= Blast);
 
-    /// <summary>The next that falls (a Meteor, not what rains already) within its blast of <paramref name="at"/> and lands within <paramref name="within"/>; null when none does.</summary>
-    internal (SkillId Skill, Point At, TimeSpan In)? LandsNear(Point at, TimeSpan within)
+    /// <summary>Those that fall (a Meteor, not what rains already) and land within <paramref name="within"/>: where, and in how long.</summary>
+    internal IReadOnlyList<(SkillId Skill, Point At, TimeSpan In)> Landing(TimeSpan within)
     {
         var now = _time.GetUtcNow();
-        return _falling.Where(f => FallOf(f.Skill) > TimeSpan.Zero && f.Lands > now && f.Lands - now <= within && f.At.DistanceTo(at) <= Blast)
-            .OrderBy(f => f.Lands).Select(f => ((SkillId, Point, TimeSpan)?)(f.Skill, f.At, f.Lands - now)).FirstOrDefault();
+        return [.. _falling.Where(f => FallOf(f.Skill) > TimeSpan.Zero && f.Lands > now && f.Lands - now <= within).Select(f => (f.Skill, f.At, f.Lands - now))];
     }
 
     /// <summary>True while one cast before is still to come down within <paramref name="within"/> of the spot.</summary>

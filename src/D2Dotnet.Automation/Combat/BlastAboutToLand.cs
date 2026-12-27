@@ -46,13 +46,22 @@ public sealed class BlastAboutToLand
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(boss);
-        return _casts.LandsNear(player.Position, Within) is { } blast
+        return _casts.Landing(Within) is { Count: > 0 } blasts
             // (An act boss's blows kill, and so do those of one twice as strong or against a cursed character.)
             && !DefaultSurvivalPolicy.ActBosses.Contains(boss.Class) && !boss.Mods.Contains((int)MonsterMod.ExtraStrong)
             && !player.States.Any(DefaultSurvivalPolicy.DangerousCurses.Contains)
             && NearlyDead.Steady(player, _vitals, _time.GetUtcNow().UtcDateTime)
-            && (SkillTableAttack.ResistanceOf(blast.Skill) is not { } by || _monsters.Resistance(player, boss, by) < 95)
-            && boss.Position.DistanceTo(blast.At) - _monsters.Comes(boss, blast.In.TotalSeconds) <= SkillCooldowns.Blast
+            && blasts.Any(b => (SkillTableAttack.ResistanceOf(b.Skill) is not { } by || _monsters.Resistance(player, boss, by) < 95)
+                && OnItsWay(boss.Position, player.Position, _monsters.Comes(boss, b.In.TotalSeconds)).DistanceTo(b.At) <= SkillCooldowns.Blast)
             && !_monsters.Enemies(player.Position, Alone).Any(m => m.Id != boss.Id);
+    }
+
+    // Where one that runs straight at the character is after so many steps, beside them at the furthest.
+    // (A blast is aimed there, not at the character's own feet: 2 to 15 off them, Korlic on its way.)
+    private static Point OnItsWay(Point from, Point to, double steps)
+    {
+        var way = from.DistanceTo(to);
+        var share = way <= 0 ? 1 : Math.Clamp(steps / way, 0, 1);
+        return new Point((int)Math.Round(from.X + ((to.X - from.X) * share)), (int)Math.Round(from.Y + ((to.Y - from.Y) * share)));
     }
 }
