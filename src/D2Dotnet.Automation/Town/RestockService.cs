@@ -423,6 +423,11 @@ public sealed partial class RestockService
     /// <summary>The waypoints the character has, to another act's town for the thawing potions this one's seller never has (null: never gone for).</summary>
     public IWaypointRegistry? Waypoints { get; init; }
 
+    /// <summary>Whether gold is farmed before the quest goes on: nothing is gone to another town for until that is over (null: never).</summary>
+    // (Four Thawing Potions fetched for Travincal before a farming trip to the Jail, where the belt has no place for them: drunk for room, and fetched
+    // again nine minutes later, 27 s each time; run4219 04:45:49-04:51:12 and run4220 04:54:05, 27 December 2026.)
+    public Func<bool>? GoldFirst { get; init; }
+
     // The gold it takes to be sent there: the potions cost little, the visit after them does not.
     private const int GoldToFetch = 2000;
 
@@ -431,7 +436,7 @@ public sealed partial class RestockService
     private async Task FetchThawingsAsync(GameUi ui, CancellationToken cancellationToken)
     {
         var (planned, home) = (_plan.Thawings(), _roles.Town);
-        if (planned <= ForLoot || _roles.Player.Player().Area != home || Waypoints is not { } waypoints || BackToTheFight?.Invoke() == true || _shops.Purse() < GoldToFetch)
+        if (planned <= ForLoot || _roles.Player.Player().Area != home || Waypoints is not { } waypoints || BackToTheFight?.Invoke() == true || GoldFirst?.Invoke() == true || _shops.Purse() < GoldToFetch)
             return;
         var had = Carried().Count(i => i.IsThawingPotion) + _reader.ReadInventory().Belt.Items.Count(i => i.IsThawingPotion);
         if (had > planned / 2 || SpecialPotionsFitting(planned, had) <= 0

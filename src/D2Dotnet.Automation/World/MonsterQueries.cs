@@ -489,7 +489,32 @@ public sealed class MonsterQueries
     // was 12 and their cold -26 among Venom Lords, 77 % to 15 % in 2 s. The guides: kill Lord De Seis, the Sanctuary's aura
     // enchanted boss, first, or draw their pack out of their aura: amazonbasin's Terror's End, GamerGuides' Chaos Sanctuary.)
     public int KillFirstRank(Monster monster) =>
-        MakerRank(monster) is > 0 and var rank ? rank + 1 : LaysCurses(monster) || HealsOthers(monster) || SpreadsAura(monster) ? 1 : 0;
+        MakerRank(monster) is > 0 and var rank ? rank + 1 : LaysCurses(monster) || SpreadsAura(monster) || (HealsOthers(monster) && !LeftBehind(monster)) ? 1 : 0;
+
+    /// <summary>
+    /// The character while they fight from afar and can hop now, else null: who can leave those that heal the others behind, and kill what comes after
+    /// them out of the healers' sight (null: nobody does).
+    /// </summary>
+    public Func<MainPlayer?>? ShootsAndHops { get; init; }
+
+    // How many faster ones have to come, by how much faster, and from how near, for a healer to be left behind.
+    private const int Followers = 2, FollowFrom = 35;
+    private const double Faster = 1.25;
+
+    /// <summary>
+    /// True for one that only heals the others, while two or more that outrun it are about the character, who shoots and hops: led away from it and killed
+    /// there first, and it after them.
+    /// </summary>
+    // (Travincal in Hell: among nine Zealots, who run 8 to 11 a second, and five Heirophants, who run 6, the character hopped back to a Heirophant again and
+    // again for a shot; the Zealots' wounds closed, one dead in 50 s, and the Heirophants' Blizzards killed the character; run4218 04:35:57-04:37:01,
+    // 27 December 2026. They heal while they see them: diablo2.diablowiki.net/Zakarum_Priest.)
+    internal bool LeftBehind(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return ShootsAndHops is not null && HealsOthers(monster) && MakerRank(monster) == 0 && !LaysCurses(monster) && !SpreadsAura(monster)
+            && ShootsAndHops() is { } player && Comes(monster, 1) is > 0 and var pace
+            && Enemies(player.Position, FollowFrom).Count(m => !HealsOthers(m) && Comes(m, 1) >= pace * Faster && !IsImmune(player, m)) >= Followers;
+    }
 
     /// <summary>True when it heals the monsters about it (<see cref="Data.MonsterInfo.HealsOthers"/>: a Zakarum priest, a Council member).</summary>
     /// <param name="monster">The monster.</param>

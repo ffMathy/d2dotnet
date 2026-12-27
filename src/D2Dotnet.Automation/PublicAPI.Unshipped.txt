@@ -1074,3 +1074,7 @@ D2Dotnet.Automation.Survival.SurvivalContext.ColdResist.get -> int
 D2Dotnet.Automation.Survival.SurvivalContext.ColdResist.init -> void
 D2Dotnet.Automation.Town.RestockService.Waypoints.get -> D2Dotnet.Automation.World.IWaypointRegistry?
 D2Dotnet.Automation.Town.RestockService.Waypoints.init -> void
+D2Dotnet.Automation.World.MonsterQueries.ShootsAndHops.get -> System.Func<D2Dotnet.Game.MainPlayer?>?
+D2Dotnet.Automation.World.MonsterQueries.ShootsAndHops.init -> void
+D2Dotnet.Automation.Town.RestockService.GoldFirst.get -> System.Func<bool>?
+D2Dotnet.Automation.Town.RestockService.GoldFirst.init -> void

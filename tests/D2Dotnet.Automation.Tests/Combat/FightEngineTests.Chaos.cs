@@ -37,7 +37,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(knight, new SummonersFirstSelector(f.Monsters).Next(f.Roles.Character, Open(), [doom, other, knight]));
         // Come into reach while the character fights a Doom Knight: that fight ends for them.
         f.World.Monsters.AddRange([doom, other, knight]);
-        Assert.Equal(TacticResult.End("left for one that curses them or whose aura is on them"), await new SummonerPriority(f.Monsters, f.Blacklist).TryAsync(f.Context(doom)));
+        Assert.Equal(TacticResult.End("left for one that curses them, heals the others or whose aura is on them"), await new SummonerPriority(f.Monsters, f.Blacklist).TryAsync(f.Context(doom)));
         // Not again and again for one the next pick passes by (31 fights in 11 s at Lord De Seis: run4036 22:57:12); once it was fought, it is.
         var priority = new SummonerPriority(f.Monsters, f.Blacklist) { Time = f.Clock.Time };
         Assert.Equal(TacticVerdict.End, (await priority.TryAsync(f.Context(doom))).Verdict);
@@ -229,6 +229,28 @@ public sealed partial class FightEngineTests
         var asBefore = OutOfThePack.Landing(grid, character.Position, [.. ring.Select(m => m.Position)]);
         Assert.NotNull(asBefore);
         Assert.Equal(asBefore, OutOfThePack.LandingAhead(grid, character, ring, f.Monsters));
+    }
+
+    // (Travincal in Hell, run4218 04:35:57-04:37:01, 27 December 2026: hop after hop back to the Heirophants, who healed the Zealots, one dead in 50 s.)
+    [GoldenTheory]
+    [InlineData(3, true, true)] // three Zealots after the character: the priest left behind
+    [InlineData(3, false, false)] // no hop, or no shot from afar: the priest first, as ever
+    [InlineData(1, true, false)] // one alone is no reason
+    public void One_that_heals_the_others_is_left_behind_while_faster_ones_come(int zealots, bool hops, bool left)
+    {
+        var f = new Fixture(Golden.GoldenGame.Install!.Data);
+        var character = ThreatAssessmentTests.Sorceress65(AreaId.Travincal) with { Position = new Point(100, 100) };
+        var monsters = new D2Dotnet.Automation.World.MonsterQueries(f.Reader, f.Data, f.Roles, new Lazy<D2Dotnet.Automation.World.IHurtCheck>(() => f.Roles)) { ShootsAndHops = () => hops ? character : null };
+        var priest = Foe(1, new Point(116, 100), MonsterId.Heirophant);
+        f.World.Monsters.Add(priest);
+        for (var i = 0; i < zealots; i++)
+            f.World.Monsters.Add(Foe((uint)i + 2, new Point(108, 98 + (2 * i)), MonsterId.Zealot3));
+        Assert.Equal(left ? 0 : 1, monsters.KillFirstRank(priest));
+        var landing = OutOfThePack.LandingAhead(f.Context(priest).Grid, character, f.World.Monsters, monsters, reach: 20);
+        Assert.NotNull(landing);
+        Assert.Equal(left, landing!.Value.DistanceTo(priest.Position) >= 32);
+        // One that raises others goes first all the same.
+        Assert.True(monsters.KillFirstRank(Foe(9, new Point(116, 100), MonsterId.Unraveler)) > 0);
     }
 
     [Fact]

@@ -16,7 +16,7 @@ public sealed class SummonerPriority : IFightTactic
     private readonly TargetBlacklist _blacklist;
 
     /// <summary>The outcomes of a fight left for one to kill first.</summary>
-    internal const string ForASummoner = "left for a summoner", ForACurser = "left for one that curses them or whose aura is on them";
+    internal const string ForASummoner = "left for a summoner", ForACurser = "left for one that curses them, heals the others or whose aura is on them";
 
     private UnitId? _leftFor;
 

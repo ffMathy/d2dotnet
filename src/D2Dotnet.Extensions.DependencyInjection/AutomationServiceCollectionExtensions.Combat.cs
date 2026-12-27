@@ -87,6 +87,8 @@ public static partial class AutomationServiceCollectionExtensions
             Pierce = new ResistancePierce(new(() => new SkillDamage(sp.Get<GameDatabase>()))),
             Motion = sp.Get<MonsterMotionTracker>(),
             Sightings = sp.Get<MonsterSightings>(),
+            ShootsAndHops = () => sp.ReadCharacter()() is { } character && ForCombatKinds.RangedKinds.Contains(sp.Get<ICharacterProfileProvider>().For(character).Style.Kind)
+                && sp.Get<IMovement>().Can(MobilityKind.Blink, new MoveContext(character)) ? character : null,
         });
         // What is round a spot, for the lines of a death or a big blow.
         services.TryAddSingleton(sp => new SceneDescriber(sp.Get<GameReader>(), sp.Get<MonsterQueries>()));

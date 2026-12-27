@@ -69,7 +69,8 @@ public sealed class ToTheRaiser : IFightTactic
         // from the character right after one, chosen 7 clear of where they would be by then; run4042 00:09:48, 25 December 2026.)
         double Nearest() => _monsters.Enemies(to, 45).Where(m => m.Id != raiser.Id).Select(m => (double)m.Position.DistanceTo(to)).DefaultIfEmpty(45).Min();
         var nearest = Nearest();
-        var why = _monsters.MakerRank(raiser) > 0 || _monsters.IsSummoner(raiser) ? "which raises the others" : MonsterQueries.SpreadsAura(raiser) && !_monsters.LaysCurses(raiser) ? "whose aura is on them" : "which curses them";
+        var why = _monsters.MakerRank(raiser) > 0 || _monsters.IsSummoner(raiser) ? "which raises the others" : MonsterQueries.SpreadsAura(raiser) && !_monsters.LaysCurses(raiser) ? "whose aura is on them"
+            : _monsters.HealsOthers(raiser) && !_monsters.LaysCurses(raiser) ? "which heals the others" : "which curses them";
         await Steps.MarkAsync($"hopping to where the character can shoot {session.Said}, {why}", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;

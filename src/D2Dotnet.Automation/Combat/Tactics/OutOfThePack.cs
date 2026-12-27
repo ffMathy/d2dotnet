@@ -273,7 +273,13 @@ public sealed class OutOfThePack : IFightTactic
         ArgumentNullException.ThrowIfNull(monsters);
         var at = enemies.Select(m => m.Position).ToList();
         var takes = HopOutTakes.TotalSeconds + player.CastingFrames / 25.0;
-        return Landing(grid, player.Position, at, [.. enemies.Select(m => monsters.Comes(m, takes))], reached, known, clear, reach)
+        IReadOnlyList<double> closes = [.. enemies.Select(m => monsters.Comes(m, takes))];
+        // (Away from those that heal the others first, where there is such a landing: what comes after the character is killed out of their sight.)
+        List<Point> healers = [.. enemies.Where(monsters.LeftBehind).Select(m => m.Position)];
+        Func<Point, bool>? apart = healers.Count == 0 ? null : p => healers.All(h => h.DistanceTo(p) >= HealersLeft) && reached?.Invoke(p) != false;
+        return (apart is null ? null : Landing(grid, player.Position, at, closes, apart, known, clear, reach))
+            ?? Landing(grid, player.Position, at, closes, reached, known, clear, reach)
+            ?? (apart is null ? null : Landing(grid, player.Position, at, apart, known, clear, reach))
             ?? Landing(grid, player.Position, at, reached, known, clear, reach);
     }
 
@@ -319,6 +325,9 @@ public sealed class OutOfThePack : IFightTactic
         return Best(far) ?? Best(landings.Where(l => l.Off >= landings[0].Off * FarEnough).OrderByDescending(l => known?.Invoke(l.At) is not null).ThenByDescending(l => l.Off))
             ?? far.Take(40).Where(l => Sees(l.At)).Select(l => (Point?)l.At).FirstOrDefault() ?? far[0].At;
     }
+
+    // How far from each that heals the others a landing is looked for first: three seconds of a Zakarum priest's run and more, and beyond their Blizzard's sight of the character.
+    private const int HealersLeft = 32;
 
     // Of the farthest landing's distance, how far one with a way on may lie and still go before a corner.
     private const double FarEnough = 0.5;
