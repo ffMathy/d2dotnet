@@ -119,6 +119,23 @@ public sealed partial class CubeUpgrades
             && owned.GetValueOrDefault(PerfectOf(r.Main)) == 0);
     }
 
+    // The standard gems kept for full rejuvenation potions, one each: two visits' worth.
+    private const int GemsForRejuvenations = 8;
+
+    /// <summary>
+    /// With fewer than eight standard gems left for the cube's full rejuvenation potions: three flawed ones into the next, of the colour the most are owned of; none of a colour
+    /// kept for a base's sockets or a craft.
+    /// </summary>
+    // (16 standard gems and 200 flawed ones in the stash at the Ancients of Hell, 27 December 2026: 65 full rejuvenations more, for all the characters.)
+    internal static CubeUpgrade? NextForRejuvenations(IReadOnlyDictionary<ItemId, int> owned, Func<ItemId, bool> keeps, IReadOnlySet<CubeUpgrade>? skipped = null)
+    {
+        ArgumentNullException.ThrowIfNull(owned);
+        ArgumentNullException.ThrowIfNull(keeps);
+        var toStandard = Recipes.Where(r => new Item { Class = r.Output }.IsStandardGem && !keeps(r.Main) && !keeps(r.Output)).ToList();
+        return toStandard.Sum(r => owned.GetValueOrDefault(r.Output)) >= GemsForRejuvenations ? null
+            : toStandard.Where(r => skipped?.Contains(r) != true && owned.GetValueOrDefault(r.Main) >= Reserve + 3).OrderByDescending(r => owned[r.Main]).FirstOrDefault();
+    }
+
     // The perfect gem of a gem's colour: the recipes followed up to the grade none is made of.
     private static ItemId PerfectOf(ItemId gem) => Recipes.FirstOrDefault(r => r.Main == gem && CubeRecipes.IsGem(r.Output)) is { } next ? PerfectOf(next.Output) : gem;
 
@@ -158,7 +175,8 @@ public sealed partial class CubeUpgrades
             var items = _reader.ReadInventory().Items;
             var owned = items.Where(i => i.IsOwned)
                 .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
-            var recipe = (SocketBases is { } sockets ? NextForSockets(owned, gem => sockets.KeepsGem(gem) || Crafts?.KeepsGem(gem) == true, skipped) : null) ?? (full ? NextKeeping(owned, rune => Wishes?.Needed(rune) ?? 0, skipped) : null);
+            bool Keeps(ItemId gem) => SocketBases?.KeepsGem(gem) == true || Crafts?.KeepsGem(gem) == true;
+            var recipe = (SocketBases is null ? null : NextForSockets(owned, Keeps, skipped) ?? NextForRejuvenations(owned, Keeps, skipped)) ?? (full ? NextKeeping(owned, rune => Wishes?.Needed(rune) ?? 0, skipped) : null);
             if (recipe is null)
                 break;
 

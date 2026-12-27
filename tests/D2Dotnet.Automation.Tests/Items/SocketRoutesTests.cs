@@ -212,6 +212,18 @@ public sealed class SocketRoutesTests
         Assert.Null(CubeUpgrades.NextForSockets(owned, Purple));
     }
 
+    [Fact]
+    public void Flawed_gems_become_standard_ones_while_those_for_rejuvenations_run_low()
+    {
+        bool Purple(ItemId gem) => gem is >= ItemId.ChippedAmethyst and <= ItemId.PerfectAmethyst;
+        var owned = new Dictionary<ItemId, int> { [ItemId.FlawedAmethyst] = 40, [ItemId.FlawedTopaz] = 10, [ItemId.FlawedRuby] = 6, [ItemId.ChippedRuby] = 30, [ItemId.Diamond] = 7 };
+        Assert.Equal(ItemId.Topaz, CubeUpgrades.NextForRejuvenations(owned, Purple)?.Output);
+        owned[ItemId.FlawedTopaz] = 4;
+        Assert.Equal(ItemId.Ruby, CubeUpgrades.NextForRejuvenations(owned, Purple)?.Output);
+        owned[ItemId.Diamond] = 8;
+        Assert.Null(CubeUpgrades.NextForRejuvenations(owned, Purple));
+    }
+
     [GoldenFact]
     public async Task The_base_goes_into_the_cube_with_its_recipe_and_comes_back_with_sockets()
     {
