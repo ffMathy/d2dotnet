@@ -546,6 +546,33 @@ public sealed partial class FightEngineTests
         Assert.Equal(cast ? 1 : 0, input.RightClicks);
     }
 
+    // (Ismail Vilehand 2 off and one of the guard 3 off, no curse yet as the cast began: 80 % to 11 % in two seconds; run4223 05:57:19, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(3, false)] // one of the guard at arm's length: away first
+    [InlineData(12, true)] // the guard still a way off
+    public async Task No_share_of_a_boss_is_taken_with_one_of_its_guard_striking_too(int off, bool cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = f.Roles.Character with { Area = AreaId.Travincal };
+        var boss = Resisting(1, new Point(105, 100), fire: 33, lifePercent: 100, type: MonsterType.SuperUnique);
+        f.World.Monsters.Add(boss);
+        f.World.Monsters.Add(Foe(2, new Point(100, 100 + off), MonsterId.CouncilMember, type: MonsterType.Minion));
+        var (share, _) = ShareOf(f);
+        var tactic = new ShareOfABossFirst(share, f.Monsters, f.Clock);
+        Assert.Equal(cast ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(boss)));
+    }
+
+    // (One of the High Council of Hell left at 17 % for a Zealot and healed to 67 % a minute later; run4223 05:50:38, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(17, MonsterType.Minion, true)]
+    [InlineData(70, MonsterType.Minion, false)]
+    [InlineData(17, MonsterType.Normal, false)] // a priest of the crowd is no boss's guard
+    public void A_badly_wounded_healer_of_a_bosss_guard_is_finished(int life, MonsterType type, bool finished)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        Assert.Equal(finished, f.Monsters.WoundedHealer(Foe(1, new Point(110, 100), MonsterId.CouncilMember, type: type, life: Monster.FullLife * life / 100)));
+    }
+
     [GoldenFact]
     public async Task What_the_cast_takes_is_measured_from_their_life_before_it_even_when_the_game_shows_it_at_once()
     {

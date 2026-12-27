@@ -206,7 +206,8 @@ when the monsters are no danger to the character.
 - **A share of a boss's life first**: a boss within the reach of a Sorceress's Static Field (some thirteen steps at level 10) loses a
   share of its life to it, cast after cast, down to the half (a third in Nightmare) where the game stops it. That goes before the hop away
   from the boss, as long as the character is healthy, has not just lost much life and has no pack about them, and never within the
-  boss's blows while a curse such as Amplify Damage multiplies them, nor with anything on its way that would strike before the cast is over.
+  boss's blows while a curse such as Amplify Damage multiplies them, nor with anything on its way that would strike before the cast is over,
+  nor with one of the boss's guard that strikes hard beside them.
   A blast that is ready and takes more, such as a Blizzard on several of them, goes first; Static Field fills the wait for the next one.
 - **Eight keys for the skills**: a build that casts more than the game has keys for leaves out its fillers, the attacks of a single point, and
   keeps the skills that decide a fight with a boss.

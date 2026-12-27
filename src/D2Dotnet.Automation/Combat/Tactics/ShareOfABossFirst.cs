@@ -63,7 +63,10 @@ public sealed class ShareOfABossFirst : IFightTactic
             || _monsters.Enemies(player.Position, OutOfThePack.Close).Count(m => !IsBoss(m)) >= Pack
             // (Four casts 3 to 4 steps from a Council member of Hell under Amplify Damage: 96 % to 60 % in two seconds, and out of the game soon after; run4218
             // 04:32:13-04:32:22. And two with four of them running up, 20 off as the first was begun: 75 % to 23 %; run4221 05:05:07, 27 December 2026.)
-            || player.States.Any(DefaultSurvivalPolicy.DangerousCurses.Contains) && _monsters.HeavyBlowWithin(player, player.CastingFrames / 25.0 + HopTakes))
+            || player.States.Any(DefaultSurvivalPolicy.DangerousCurses.Contains) && _monsters.HeavyBlowWithin(player, player.CastingFrames / 25.0 + HopTakes)
+            // (Nor with more than the boss itself striking hard there, the curse on them yet or not: with Ismail 2 off and one of the High Council 3 off, 80 % to 11 % within
+            // two seconds, Amplify Damage laid on them while they cast; run4223 05:57:19, 27 December 2026.)
+            || _monsters.HardGuardStrikes(player))
             return TacticResult.Pass;
         return await _cast.TryAsync(context, cancellationToken).ConfigureAwait(false);
     }

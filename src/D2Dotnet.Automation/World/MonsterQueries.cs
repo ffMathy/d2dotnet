@@ -53,6 +53,20 @@ public sealed class MonsterQueries
             && from > 0 && m.Position.DistanceTo(player.Position) - Comes(m, seconds) <= from);
     }
 
+    /// <summary>
+    /// Whether more than a boss alone strikes hard (<see cref="StrikesHard"/>) at <paramref name="player"/> now: one of a boss's guard at arm's length, or two
+    /// of them, boss or guard, within <see cref="BossStrikes"/>.
+    /// </summary>
+    internal bool HardGuardStrikes(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var hard = Enemies(player.Position, BossStrikes).Where(m => m.Type is MonsterType.Minion or MonsterType.Unique or MonsterType.SuperUnique && StrikesHard(player, m)).ToList();
+        return hard.Count >= 2 || hard.Any(m => m.Type == MonsterType.Minion && m.Position.DistanceTo(player.Position) <= ArmsLength);
+    }
+
+    // From how near any monster strikes, in subtiles.
+    private const int ArmsLength = 4;
+
     /// <summary>How near a unique monster or a boss strikes from, in subtiles.</summary>
     internal const int BossStrikes = 6;
 
