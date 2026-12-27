@@ -423,7 +423,8 @@ public sealed class AreaClearer : INearbyFight
             }
 
             // (Its own task of the tree, "fighting the Flayer", a mark before each round.)
-            await _bus.InvokeAsync(new Combat.FightMonster(target.Id, Seconds: _monsters.IsSummoner(target) || target.Type is not (MonsterType.Normal or MonsterType.Minion) ? 30 : 12), cancellationToken).ConfigureAwait(false);
+            using (Hunt?.Fight(target))
+                await _bus.InvokeAsync(new Combat.FightMonster(target.Id, Seconds: _monsters.IsSummoner(target) || target.Type is not (MonsterType.Normal or MonsterType.Minion) ? 30 : 12), cancellationToken).ConfigureAwait(false);
             if (Hunt is { On: true } hunt && !_monsters.Enemies(_player.Player().Position, 80).Any(m => m.Id == target.Id))
                 hunt.Killed(target);
             // One that raises the others stays the first to fight: a hop out of the pack ended their fight with an Unraveler,

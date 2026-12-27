@@ -39,6 +39,41 @@ public class GoldHuntTests
                      + "20 s fighting, 0 s picking up, 6 s at chests, 24 s in town, 10 s on the way.", hunt.Summary(6_000));
     }
 
+    // (Bone Archers in the Jail in Hell, gone after first in each new game and out of it again: 12 hunts of 31, 27 December 2026.)
+    [Fact]
+    public void A_kind_that_drove_the_character_out_twice_is_let_be_until_one_of_its_leaders_falls()
+    {
+        var hunt = new GoldHunt(_clock);
+        var archer = Of(1, MonsterType.Champion);
+        void DrivenOut()
+        {
+            hunt.BeginRound();
+            using (hunt.Fight(archer))
+                Pass(30);
+            Pass(5);
+            hunt.BrokenOff();
+            hunt.EndRound();
+        }
+
+        DrivenOut();
+        Assert.False(hunt.LetsBe(archer.Class));
+        hunt.BeginRound();
+        using (hunt.Fight(archer))
+            Pass(5);
+        Pass(60);
+        Assert.Null(hunt.BrokenOff()); // home long after the fight: not its doing
+        hunt.EndRound();
+        DrivenOut();
+        Assert.True(hunt.LetsBe(archer.Class));
+        hunt.BeginRound();
+        hunt.Killed(archer);
+        Assert.False(hunt.LetsBe(archer.Class));
+        DrivenOut();
+        DrivenOut();
+        Pass(61 * 60);
+        Assert.False(hunt.LetsBe(archer.Class)); // an hour later the character may well be stronger
+    }
+
     [Fact]
     public void Magic_items_are_left_after_the_first_part_of_the_hunt_and_while_the_bag_is_nearly_full()
     {

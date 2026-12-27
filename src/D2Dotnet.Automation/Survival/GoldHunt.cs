@@ -134,6 +134,56 @@ public sealed class GoldHunt
         On = false;
     }
 
+    // Which kinds the rounds were broken off over and when, and the last kind fought. Kept over the games: the same map has the same kinds.
+    private readonly List<(MonsterId Kind, DateTimeOffset At)> _drivenOut = [];
+    private (MonsterId Kind, DateTimeOffset At)? _fought;
+
+    // How long after a fight a round's end is that fight's doing, how often a kind does it before it is let be, and for how long.
+    private static readonly TimeSpan OfTheFight = TimeSpan.FromSeconds(10), LetBeFor = TimeSpan.FromHours(1);
+    private const int DrivenOutTwice = 2;
+
+    /// <summary>A fight with <paramref name="monster"/>, until the returned is disposed of, however it ends.</summary>
+    internal IDisposable Fight(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return new Fighting(this, monster.Class);
+    }
+
+    private sealed class Fighting(GoldHunt hunt, MonsterId kind) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (hunt.On)
+                hunt._fought = (kind, hunt._time.GetUtcNow());
+        }
+    }
+
+    /// <summary>The round was broken off, by going home or by leaving the game: noted against those the character fought just then.</summary>
+    /// <returns>The kind, when it has now done so often enough to be let be; else null.</returns>
+    internal MonsterId? BrokenOff()
+    {
+        var now = _time.GetUtcNow();
+        if (_fought is not { } last || now - last.At > OfTheFight)
+            return null;
+        _fought = null;
+        var before = LetsBe(last.Kind);
+        _drivenOut.Add((last.Kind, now));
+        return !before && LetsBe(last.Kind) ? last.Kind : null;
+    }
+
+    /// <summary>
+    /// Whether the champions and uniques of <paramref name="kind"/> are not gone after in a hunt for gold: they broke off two rounds within the hour, and
+    /// none of them was killed since. Those that come at the character are fought as ever.
+    /// </summary>
+    // (Of 31 hunts of the Jail in Hell broken off, 12 by Bone Archers and 7 by Pitspawn Fouldog, the same map with the same kinds gone after first in each new
+    // game: runs 4190 to 4226, 27 December 2026.)
+    internal bool LetsBe(MonsterId kind)
+    {
+        var now = _time.GetUtcNow();
+        _drivenOut.RemoveAll(d => now - d.At > LetBeFor);
+        return _drivenOut.Count(d => d.Kind == kind) >= DrivenOutTwice;
+    }
+
     /// <summary>The hunt is over (the gold is there): the next one starts anew.</summary>
     public void Done() => (_before, SaidNoMagic) = (TimeSpan.Zero, false);
 
@@ -151,6 +201,8 @@ public sealed class GoldHunt
         ArgumentNullException.ThrowIfNull(monster);
         if (!On || !_killed.Add(monster.Id))
             return;
+        if (Combat.Engagement.IsPrize(monster))
+            _drivenOut.RemoveAll(d => d.Kind == monster.Class);
         if (monster.Type == MonsterType.Champion)
             Champions++;
         else if (monster.Type is MonsterType.Unique or MonsterType.SuperUnique)

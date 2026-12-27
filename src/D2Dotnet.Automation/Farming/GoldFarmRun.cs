@@ -329,6 +329,8 @@ public sealed partial class GoldFarmRun : IFundsActivity
             _mode.Set(false);
             if (Hunt is { } hunt)
             {
+                if (_lastRound?.Cleared != true && hunt.BrokenOff() is { } kind)
+                    Log(_logger, $"Driven out of the hunt by {kind} again: their champions and uniques are not gone after for gold for an hour, chests and the others are.");
                 hunt.EndRound();
                 Log(_logger, $"Gold hunt in {spot[0]}: {hunt.Summary(Gold() - before)}");
             }
