@@ -294,6 +294,25 @@ public sealed class ResurrectionTests : IDisposable
         Assert.Equal(asked, town.Funds.Open is not null);
     }
 
+    // (85 minutes of farming for some minutes among the Ancients of Hell: run4261 14:56:42, 27 December 2026.)
+    [Theory]
+    [InlineData(5, false, false)]
+    [InlineData(5, true, true)] // nothing but them hurts what is left
+    [InlineData(20, false, true)] // a life that paid
+    public async Task No_dear_price_is_farmed_for_one_who_lived_a_few_minutes_here(int minutes, bool onlyThey, bool asked)
+    {
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true, Stash = 100 };
+        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var now = town.Clock.Time.GetUtcNow().UtcDateTime;
+        record.BroughtBack("Ayla", Difficulty.Normal, now.AddMinutes(-70 - minutes));
+        record.Died("Ayla", Difficulty.Normal, now.AddMinutes(-70));
+        (town.Service.State.MercenaryDead, town.Service.State.DiedIn, town.Service.State.RightMercenaryKind) = (true, ActId.Act2, true);
+        (town.Service.State.BossNeedsThem, town.Service.State.LastLevel) = (onlyThey, 55);
+        await town.Service.AfterEnteringAsync(null!); // a new game
+        await town.HireAsync();
+        Assert.Equal(asked, town.Funds.Open is not null);
+    }
+
     // (Osmund's trip from Kurast to Greiz for the same list, a restart after the one before: run4112 19:16:41, 25 December 2026.)
     [Fact]
     public async Task A_hire_list_without_the_kind_wanted_is_kept_in_mind_over_a_restart()

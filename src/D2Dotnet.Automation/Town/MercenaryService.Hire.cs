@@ -166,6 +166,12 @@ public sealed partial class MercenaryService
                 return false;
             }
 
+            if (NotWorthFarming())
+            {
+                Log(_logger, $"The mercenary stays dead: they lived less than {WorthALife.TotalMinutes:0} minutes the last time in this act, and {GoldForThem():N0} gold is not farmed for another such life; with it there, they are brought back.");
+                return false;
+            }
+
             if (total >= ResurrectionCostAtMost())
                 Log(_logger, $"The mercenary waits: they cost up to {ResurrectionCostAtMost():N0}, and of the character's {total:N0} gold {UpkeepKept():N0} are kept for repairs and potions"
                     + $"{(KeptForGear() is > 0 and var gear ? $" and {gear:N0} for a weapon or armour of their own" : "")}.");

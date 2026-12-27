@@ -533,6 +533,16 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     private bool FellAtOnceHere() => !State.BossNeedsThem && (State.DiedIn is not { } act || act == _roles.Player.Player().Area.GetAct())
         && Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is { Died: { } died } life && UtcNow - died < ForgottenAfter && DiedAtOnce(life);
 
+    // Whether their last life, in this act, was over before the farming for it had been earned back, and their price is more than that long a farming earns: brought
+    // back with the gold there, never farmed for. (However long ago: an hour after a life of some minutes among the Ancients of Hell their 43,320 gold were farmed for,
+    // three times what was missing, 85 minutes at the 1,000 a minute Nightmare's tombs gave net; run4261 14:56:42, 27 December 2026.)
+    private bool NotWorthFarming() => !State.BossNeedsThem && !State.NeededAgainstImmunes && ResurrectionCostAtMost() > EarnedInALife
+        && (State.DiedIn is not { } act || act == _roles.Player.Player().Area.GetAct())
+        && Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is { Died: { } died } life && died - life.Back < WorthALife;
+
+    // What farming earns in WorthALife, the potions drunk for it paid: some 1,000 a minute.
+    private const int EarnedInALife = 10_000;
+
     // When the game the character is in began: with the bot's start, until another begins (a run starts in a game of its own, and a death of the run
     // before was in another).
     private DateTime _gameSince;
