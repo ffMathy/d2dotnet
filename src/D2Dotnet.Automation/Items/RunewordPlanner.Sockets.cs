@@ -169,6 +169,7 @@ public sealed partial class RunewordPlanner : ISocketBases
         var key = WantedKey(owned, worn);
         if (_larzukBest is { } kept && kept.Key == key && UtcNow - kept.At < WantedFor)
             return kept.Plan;
+        using var told = Timed("the best base for Larzuk's sockets");
         var sold = TownNpcs.All.SelectMany(t => t.GearShops).Distinct().SelectMany(v => _data.ShopSupply.SoldBy(v, _gear.Difficulty)).DistinctBy(k => k.Id);
         // (What the runes make is asked once for them all, a base neither the character nor the mercenary could hold not weighed, nor the cube's way for
         // any: 2 to 2.6 s of standing at a run's start; run4211 03:05:52 and run4212 03:11:06, 27 December 2026.)

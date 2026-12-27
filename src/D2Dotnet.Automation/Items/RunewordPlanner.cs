@@ -300,6 +300,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         var now = UtcNow;
         if (_look is { } look && now - look.At < LookedFor)
             return (look.Owned, look.Worn);
+        using var told = Timed("what the character wears and could");
         var inventory = _reader.ReadInventory();
         var (owned, worn) = (OwnedRunes(inventory.Items), WornOf(inventory));
         _look = (now, owned, worn);
@@ -308,6 +309,19 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     }
 
     private static readonly TimeSpan LookedFor = TimeSpan.FromMilliseconds(200);
+
+    // A part of the weighing that keeps the character standing, told in the log.
+    private Lap Timed(string part) => new(this, part, System.Diagnostics.Stopwatch.GetTimestamp());
+
+    private readonly struct Lap(RunewordPlanner planner, string part, long since) : IDisposable
+    {
+        public void Dispose()
+        {
+            var took = System.Diagnostics.Stopwatch.GetElapsedTime(since).TotalMilliseconds;
+            if (took >= 200)
+                Log(planner._logger, $"Slow: weighing {part} took {took:0} ms.");
+        }
+    }
 
     private (DateTime At, Dictionary<ItemId, int> Owned, Worn Worn)? _look;
 
@@ -424,6 +438,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         var key = WantedKey(owned, worn);
         if (key == _wantedKey && UtcNow - _wantedAt < WantedFor)
             return _wanted;
+        using var told = Timed("what the runes make in each kind of base");
         var level = KindsLevel(worn);
         var kinds = _data.Items.Where(i => i.Type.Length > 0 && i.MaxSockets > 0 && i.RequiredLevel <= level && !i.IsQuest).ToList();
         // (Each base weighed once, for the runeword that is best in it. It was weighed for every runeword, against every other

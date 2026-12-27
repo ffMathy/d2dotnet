@@ -1090,11 +1090,12 @@ public sealed partial class FightEngineTests
         Assert.Same(plan, plan.Current(Difficulty.Nightmare, _ => false));
         Assert.Same(plan.AfterRespec, plan.Current(Difficulty.Nightmare, _ => true));
 
-        // Before it all is as the fire build has it; after it Blizzard comes first, and no fire spell of one point is thrown.
+        // Before it all is as the fire build has it; after it Blizzard comes first, and Fire Ball stays for between two Meteors.
         Assert.Same(Profiles.FireSorceress.Skills, profile.AsPlayed(Reset()).Skills);
         var cold = profile.AsPlayed(Reset() with { Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.Blizzard] = new(1, 0, 0) } });
         Assert.Equal(SkillId.Blizzard, cold.Skills.Attacks[0]);
-        Assert.DoesNotContain(SkillId.FireBall, cold.Skills.Attacks);
+        Assert.Contains(SkillId.FireBall, cold.Skills.Attacks);
+        Assert.DoesNotContain(SkillId.FireBolt, cold.Skills.Attacks);
     }
 
     [GoldenFact]

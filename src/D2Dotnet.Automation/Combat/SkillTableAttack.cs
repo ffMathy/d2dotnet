@@ -1032,7 +1032,18 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         var attacks = profile.Skills.Attacks.Concat(profile.Phases.SelectMany(p => p.Skills.Attacks)).ToHashSet();
         if (!attacks.Any(a => Points(a) >= RealAttack))
             return all;
-        bool Filler(SkillId skill) => attacks.Contains(skill) && !mobilitySkills.Contains(skill) && Points(skill) == 1;
+        // Of an element whose real attack falls from above (and cools down after), the one shot straight that there is fills the time between: it goes for
+        // no filler. A second straight one of another element makes room for it, as the first does its work.
+        // (Flayers immune to cold were given a Meteor every 1.2 s, 2.4 s in the air, and nothing between, where Fire Ball does 200 to all by the target
+        // twice in that time, by the Meteor's own points and the gear's; it had no key, Ice Blast had, beside a Glacial Spike of 20 points: 87 s, 19 dead,
+        // all potions drunk; run4211 03:08:31-03:09:59, 27 December 2026.)
+        bool Straight(SkillId skill) => attacks.Contains(skill) && Points(skill) > 0 && SkillCooldowns.FallOf(skill) == TimeSpan.Zero;
+        var between = all.FirstOrDefault(s => Straight(s) && Points(s) == 1 && Elements.TryGetValue(s, out var element)
+            && all.Any(o => Points(o) >= RealAttack && SkillCooldowns.FallOf(o) > TimeSpan.Zero && Elements.TryGetValue(o, out var its) && its == element)
+            && !all.Any(o => Straight(o) && Points(o) > 1 && Elements.TryGetValue(o, out var its) && its == element));
+        bool Second(SkillId skill) => between != default && Straight(skill) && Points(skill) < RealAttack && Elements.TryGetValue(skill, out var element)
+            && all.Any(o => Straight(o) && Points(o) >= RealAttack && Elements.TryGetValue(o, out var its) && its == element);
+        bool Filler(SkillId skill) => skill != between && attacks.Contains(skill) && !mobilitySkills.Contains(skill) && (Points(skill) == 1 || Second(skill));
         return [.. all.Where(s => !Filler(s)), .. all.Where(Filler)];
     }
 

@@ -98,6 +98,28 @@ public sealed class SorceressProfileTests
         Assert.Equal(SkillTableAttack.SkillsToBind(Sorceress, [SkillId.Teleport]).Order(), list.Order());
     }
 
+    // (Without a key a Meteor was all there was for Hell's Flayers, immune to cold: run4211 03:08:31, 27 December 2026.)
+    [Theory]
+    [InlineData(11, true)] // Meteor has its points
+    [InlineData(1, false)] // not yet: Fire Ball is a filler as before
+    public void What_fills_the_time_between_two_Meteors_has_a_key(int meteor, bool bound)
+    {
+        static SkillPoints Of(int learned) => new((ushort)learned, 0, 0);
+        var player = new MainPlayer
+        {
+            Skills = new Dictionary<SkillId, SkillPoints>
+            {
+                [SkillId.Blizzard] = Of(20), [SkillId.GlacialSpike] = Of(20), [SkillId.IceBlast] = Of(7), [SkillId.Meteor] = Of(meteor), [SkillId.FireBall] = Of(1), [SkillId.IceBolt] = Of(1),
+                [SkillId.StaticField] = Of(5), [SkillId.FrozenArmor] = Of(1), [SkillId.Teleport] = Of(1), [SkillId.TomeOfTownPortal] = Of(1),
+            },
+        };
+
+        var keys = SkillTableAttack.SkillsToBind(Profiles.BlizzardSorceress, [SkillId.Teleport], player).Where(player.Skills.ContainsKey).Take(8).ToList();
+
+        Assert.Equal((bound, !bound), (keys.Contains(SkillId.FireBall), keys.Contains(SkillId.IceBlast)));
+        Assert.All([SkillId.Blizzard, SkillId.GlacialSpike, SkillId.StaticField, SkillId.FrozenArmor, SkillId.Teleport], k => Assert.Contains(k, keys));
+    }
+
     [Theory]
     [InlineData(CharacterClass.Necromancer)]
     [InlineData(CharacterClass.Paladin)]
