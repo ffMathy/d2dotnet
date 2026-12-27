@@ -87,6 +87,12 @@ public sealed class TakeCover : IFightTactic
     /// <summary>Their life as the character has really lost it of late (null: only their life below 60 % says the character is losing).</summary>
     public VitalsHistory? Vitals { get; init; }
 
+    /// <summary>The monsters given up on: none of them ends a wait in cover (null: none known).</summary>
+    public TargetBlacklist? Blacklist { get; init; }
+
+    /// <summary>Who is fought first: one it passes over for now ends no wait in cover (null: every one in sight does).</summary>
+    public SummonersFirstSelector? Selector { get; init; }
+
     /// <summary>Whether the character's traps fight on their own, so no cast is missed by walking (none: no one's do).</summary>
     // (Kessra waited 2.2 s by five traps in the line of five Bone Mages, no wall near: 67 % to 38 % of their life, and out of the game;
     // run4102 16:56:40-16:56:44, 25 December 2026.)
@@ -192,8 +198,15 @@ public sealed class TakeCover : IFightTactic
         // (One close is the fight's own: a melee one round the corner is met by the tactics after this one.)
         if (_monsters.Enemies(player.Position, Clear).Any())
             return TacticResult.Pass;
-        if (_monsters.Enemies(player.Position, context.Reach).Any(m => m.Id != context.Target.Id && grid.IsLineClear(player.Position, m.Position)))
+        // (Only one the fight would take: with three Dark Lords given up on in sight, the fourth, out of sight, was taken and left eight times in a second,
+        // not a shot; run4282 23:03:25 and 23:03:41, 27 December 2026.)
+        if (AnotherTarget.Instead(_monsters, Blacklist, player, context.Target, grid, context.Reach,
+                AnotherTarget.RankOutOfReach(context.Session.KillFirst, player, Profiles, _movement), Selector) is { } inSight)
+        {
+            context.Session.Another = inSight;
             return TacticResult.End("in cover: another is in sight");
+        }
+
         await Steps.MarkAsync($"in cover, letting {context.Session.Said} come round", cancellationToken).ConfigureAwait(false);
         await _clock.DelayAsync(Look, "TakeCover.Wait", cancellationToken: cancellationToken).ConfigureAwait(false);
         return TacticResult.Handled;

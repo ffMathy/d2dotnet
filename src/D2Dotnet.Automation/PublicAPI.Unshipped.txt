@@ -174,6 +174,10 @@ static D2Dotnet.Automation.Quests.QuestRewards.IsGivenByTheJourney(D2Dotnet.Ques
 D2Dotnet.Automation.Combat.FightSession.Said.get -> string!
 const D2Dotnet.Automation.Town.ProfileRestockPlan.AntidoteColumnBelow = 50 -> int
 D2Dotnet.Automation.Combat.TakeCover
+D2Dotnet.Automation.Combat.TakeCover.Blacklist.get -> D2Dotnet.Automation.World.TargetBlacklist?
+D2Dotnet.Automation.Combat.TakeCover.Blacklist.init -> void
+D2Dotnet.Automation.Combat.TakeCover.Selector.get -> D2Dotnet.Automation.Combat.SummonersFirstSelector?
+D2Dotnet.Automation.Combat.TakeCover.Selector.init -> void
 D2Dotnet.Automation.Combat.TakeCover.Order.get -> int
 D2Dotnet.Automation.Combat.TakeCover.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
 D2Dotnet.Automation.Combat.TakeCover.Steps.init -> void
