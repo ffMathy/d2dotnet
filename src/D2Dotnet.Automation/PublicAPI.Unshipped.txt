@@ -1186,7 +1186,8 @@ D2Dotnet.Automation.Town.StashService.HuntsGold.init -> void
 D2Dotnet.Automation.Town.TownTripCheck.FightLostByLeaving.get -> System.Func<bool>?
 D2Dotnet.Automation.Town.TownTripCheck.FightLostByLeaving.init -> void
 D2Dotnet.Automation.Town.IRestockPlan.MinimumSpareHealing.get -> int
-const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareHealingForTheAncients = 8 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareHealingForTheAncients = 12 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareManaForTheAncients = 8 -> int
 D2Dotnet.Automation.Combat.LureUnderTheBlast.Motion.get -> D2Dotnet.Automation.Combat.MonsterMotionTracker?
 D2Dotnet.Automation.Combat.LureUnderTheBlast.Motion.init -> void
 D2Dotnet.Automation.World.NeedTownException.Errand.get -> bool

@@ -673,7 +673,9 @@ public sealed partial class RestockService
     private async Task MakeRoomForSparesAsync(CancellationToken cancellationToken)
     {
         var carried = Carried();
-        var missing = _roles.Field.NoPotions || _roles.Player.Player().Area != _roles.Town ? 0 : _plan.MinimumSpareHealing - carried.Count(i => i.IsHealingPotion);
+        // (Mana too where healing has room made for it, at the Ancients: elsewhere the mana spares take what room there is.)
+        var missing = _roles.Field.NoPotions || _roles.Player.Player().Area != _roles.Town || _plan.MinimumSpareHealing == 0 ? 0
+            : Math.Max(0, _plan.MinimumSpareHealing - carried.Count(i => i.IsHealingPotion)) + Math.Max(0, _plan.MinimumSpareMana - carried.Count(i => i.IsManaPotion));
         if (missing > InventoryRoom.FreeCellsOf(carried))
             await ParkForPotionsAsync(missing, carried.Where(i => i.IsPotion).Select(i => i.Id).ToHashSet(), cancellationToken).ConfigureAwait(false);
     }

@@ -557,11 +557,12 @@ public sealed class TownServicesTests
 
     // (Met with none beside the belt, and left with Korlic at 17 %: run4274 19:53:50-19:59:23, 27 December 2026.)
     [Theory]
-    [InlineData(CharacterClass.Sorceress, true, false, ProfileRestockPlan.SpareHealingForTheAncients)]
-    [InlineData(CharacterClass.Barbarian, true, false, ProfileRestockPlan.SpareHealingForTheAncients)]
-    [InlineData(CharacterClass.Sorceress, false, false, 0)] // Nihlathak first
-    [InlineData(CharacterClass.Sorceress, true, true, 0)] // beaten
-    public void Two_columns_of_healing_are_carried_to_the_Ancients_whatever_room_is_left(CharacterClass characterClass, bool next, bool beaten, int spares)
+    // (And with every potion gone after four minutes, Korlic at 23 %: run4279 21:17:51-21:22:17, the same day.)
+    [InlineData(CharacterClass.Sorceress, true, false, ProfileRestockPlan.SpareHealingForTheAncients, ProfileRestockPlan.SpareManaForTheAncients)]
+    [InlineData(CharacterClass.Barbarian, true, false, ProfileRestockPlan.SpareHealingForTheAncients, ProfileRestockPlan.SpareManaForTheAncients)] // their War Cry is paid in mana too
+    [InlineData(CharacterClass.Sorceress, false, false, 0, 0)] // Nihlathak first
+    [InlineData(CharacterClass.Sorceress, true, true, 0, 0)] // beaten
+    public void Columns_of_potions_are_carried_to_the_Ancients_whatever_room_is_left(CharacterClass characterClass, bool next, bool beaten, int spares, int mana)
     {
         var (plan, game, _) = Plan(characterClass, AreaId.Harrogath);
         if (next)
@@ -570,6 +571,8 @@ public sealed class TownServicesTests
             game.Quests[QuestId.Act5RiteOfPassage] = QuestStatus.UpdateQuestLogCompleted;
         Assert.Equal(spares, ((IRestockPlan)plan).MinimumSpareHealing);
         Assert.True(((IRestockPlan)plan).SpareHealing >= spares);
+        Assert.Equal(mana, ((IRestockPlan)plan).MinimumSpareMana);
+        Assert.True(((IRestockPlan)plan).SpareMana >= mana);
     }
 
     [Fact]

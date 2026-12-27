@@ -114,10 +114,18 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         Profile().Belt.SpareHealing + (HasMercenary() ? MercenarySpareHealing : 0)
         + (Profile().Style.FightsFromAfar ? 0 : MeleeSpareHealing) + DrySpares(PotionType.Healing), AncientsAhead() ? SpareHealingForTheAncients : 0);
 
-    /// <summary>The healing potions carried beside the belt to the Ancients: two of its columns.</summary>
+    /// <summary>The healing potions carried beside the belt to the Ancients: three of its columns.</summary>
     // (Nobody leaves their fight for more, they would be whole again. Met with none beside the belt, the bag's last three cells kept free for loot: its eight went in three and a
     // half minutes, half of them to the mercenary, who died for want of the next, and Korlic was left at 17 %; run4274 19:53:50-19:59:23, 27 December 2026.)
-    public const int SpareHealingForTheAncients = 8;
+    // (Eight of them, four of mana and six rejuvenations were gone after four minutes, sixteen cells of the bag empty, Talic and Madawc dead and Korlic at 23 %; run4279
+    // 21:17:51-21:22:17, the same day.)
+    public const int SpareHealingForTheAncients = 12;
+
+    /// <summary>The mana potions a build that lives on mana carries beside the belt to the Ancients: two of its columns.</summary>
+    public const int SpareManaForTheAncients = 8;
+
+    // For a build whose every attack is paid in mana, while the Ancients are next.
+    private int ManaForTheAncients() => UsesMana(_player.Player().Class) && !FightsOnWithoutMana() && AncientsAhead() ? SpareManaForTheAncients : 0;
 
     // Whether the Ancients are the next quest: the one before theirs is done.
     private bool AncientsAhead() => BossAhead(QuestId.Act5RiteOfPassage, Town == AreaId.Harrogath)
@@ -150,8 +158,8 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     private bool HasMercenary() =>
         _reader.ReadMonsters().Any(m => m.IsMercenary) || _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary);
 
-    int IRestockPlan.SpareMana => Profile().Belt.SpareMana
-        + (UsesMana(_player.Player().Class) ? SmallPoolSpares() + (TinyPool() ? DrySpares(PotionType.Mana) : SecondDryColumn()) : 0);
+    int IRestockPlan.SpareMana => Math.Max(ManaForTheAncients(), Profile().Belt.SpareMana
+        + (UsesMana(_player.Player().Class) ? SmallPoolSpares() + (TinyPool() ? DrySpares(PotionType.Mana) : SecondDryColumn()) : 0));
 
     // Dry of mana twice in the last hour with a column more already: a second one, where the bag has the room (the first is in
     // SmallPoolSpares). (Osmund's 192 mana and ten Greater Mana Potions lasted five minutes of the River of Flame and the Chaos Sanctuary:
@@ -215,7 +223,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     // mana with the Horadric Cube, the staff and four thawing potions in their bag, had room for none, drank the belt's four in
     // half a minute of Tal Rasha's Tomb and fled at 1 % mana, run3861 17:34:54-17:35:44, 22 December 2026. And whatever the
     // pool, the column for having run dry lately: that is what the potions are for, not how much mana there is.)
-    int IRestockPlan.MinimumSpareMana => UsesMana(_player.Player().Class) && !FightsOnWithoutMana() ? SmallPoolSpares() : MinimumSpareMana;
+    int IRestockPlan.MinimumSpareMana => UsesMana(_player.Player().Class) && !FightsOnWithoutMana() ? Math.Max(ManaForTheAncients(), SmallPoolSpares()) : MinimumSpareMana;
 
     int IRestockPlan.MinKeys => MinKeys;
 

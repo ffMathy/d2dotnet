@@ -341,7 +341,7 @@ when the monsters are no danger to the character.
   less than half of it and no mana potion left, it fetches more in town first. One that fights from afar also does with mana, in its pool and its
   potions together, for fewer than 25 casts of its main attack: that is what a boss and their pack take. For the Ancients, who are whole again after any
   trip to town, every build that lives on mana brings enough for 60, or as much as the belt and the bag take, and one that fights at arm's length stays and strikes with its weapon when the mana is gone, as long as
-  its life holds. Everyone brings eight healing potions beside the belt to them, charms parked in the stash for the room, and nobody leaves that fight for more:
+  its life holds. Everyone brings twelve healing potions beside the belt to them, and a build that lives on mana eight of mana, charms parked in the stash for the room, and nobody leaves that fight for more:
   out of potions, the character fights on for as long as its life allows. The belt is filled from the bag at the same time, whatever
   the class, so all the potions carried are at hand when the boss comes.
 - **The belt runs dry in a fight**: with the last healing, rejuvenation or (for a build that lives on it) mana potion drunk and more in
@@ -436,7 +436,7 @@ when the monsters are no danger to the character.
   Four of them come first; more only beside room for four healing spares and for a rejuvenation from the cube.
   Having to flee with a kind of potion all gone adds a belt column more of it to the spares for the next hour, a restart or not.
 - **War Cry's build without mana**: a Barbarian who lives by War Cry, past Normal, does not go on with the wand in hand among monsters: with no
-  cast left and nothing to drink they go to town for mana through a portal, and come back to what they left.
+  cast left and nothing to drink they go to town for mana through a portal, and come back to what they left (not from the Ancients, who would be whole again).
 - **Only potions worth a belt slot**: one that heals less than half of the strongest of its kind the character carries (a Healing
   Potion beside Super ones) is left on the ground.
 - **Out of a dying cold enchanted monster's reach**: such a monster casts a Frost Nova where it dies. One who strikes or casts from close by
