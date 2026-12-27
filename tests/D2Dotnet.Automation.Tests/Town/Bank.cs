@@ -182,6 +182,9 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
 
     public int Refusals { get; private set; }
 
+    /// <summary>True where an item laid on another trades places with it.</summary>
+    public bool Trades { get; init; }
+
     // A weapon held, clicked on their hand: the one there comes onto the cursor, and their shield into the bag for a two-handed
     // one; with no room for it there the game does nothing.
     private void Wear(Item held)
@@ -230,7 +233,15 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
             (moved, now) = (under, under with { Location = ItemLocation.Cursor });
         else
             return;
-        // (On another item, it would be swapped for it: no click here may be so.)
+        // (On one other item, it is swapped for it: only where a test means it, by no other click.)
+        if (Trades && now.Location != ItemLocation.Cursor
+            && new ItemGrid(grid.Columns, grid.Rows, items.Where(i => i.Location == location && i.Page == page)).Covering(now.Position.X, now.Position.Y, now.Info!.InventoryWidth,
+                now.Info.InventoryHeight) is [var lying])
+        {
+            Game.Inventory = Game.Inventory with { Items = [.. items.Where(i => i.Id != moved.Id && i.Id != lying.Id), now, lying with { Location = ItemLocation.Cursor }] };
+            return;
+        }
+
         if (now.Location != ItemLocation.Cursor && new ItemGrid(grid.Columns, grid.Rows, items.Where(i => i.Location == location && i.Page == page))
                 is var taken && !taken.FitsAt(now.Position.X, now.Position.Y, now.Info!.InventoryWidth, now.Info.InventoryHeight))
             throw new InvalidOperationException($"{now.Class} put on another item at {now.Position}.");

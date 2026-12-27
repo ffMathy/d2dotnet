@@ -84,6 +84,7 @@ public sealed class Act5QuestsTests
         Assert.Contains("Anvil Act5BetrayalOfHarrogath Drehya Anya's personalizing", bot.Calls);
         Assert.True(bot.AnvilFits!(plain));
         Assert.False(bot.AnvilFits(named));
+        Assert.False(bot.AnvilFits(plain with { Location = ItemLocation.Inventory }));
     }
 
     private sealed class OneBase : ISocketBases

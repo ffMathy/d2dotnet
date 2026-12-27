@@ -122,7 +122,9 @@ public sealed class RewardsActivity : QuestActivity
 
     // One Anya can put the character's name on: not jewelry, and not one that bears a name already, which the anvil refuses. (The Hand of Broc,
     // named in Normal on 23 December, stayed on the cursor over the empty anvil in Nightmare; run4116 22:21:40, run4117 22:33:32, 25 December 2026.)
-    private bool Nameable(Item i) =>
+    // (Worn, what the character means to keep, the belt aside, whose potions would fill the bag: a Unique Bardiche about to be sold was given Ysmira's one name of Hell;
+    // run4270 18:35:00, 27 December 2026.)
+    private bool Nameable(Item i) => i.Location == ItemLocation.Equipped && _items.SlotOf(i) != GearSlot.Belt &&
         i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique && !i.IsPersonalized && _items.SlotOf(i) is not (GearSlot.Ring or GearSlot.Neck);
 
     // Carried, or worn and taken off for it: never the belt, whose potions would fill the bag.
@@ -132,7 +134,7 @@ public sealed class RewardsActivity : QuestActivity
     private bool NothingToName()
     {
         var player = Services.Player();
-        return !Services.ReadItems().Any(i => ToHand(i) && Nameable(i) && i.IsIdentified
+        return !Services.ReadItems().Any(i => Nameable(i) && i.IsIdentified
                                                   && _items.SlotOf(i) != GearSlot.None && _items.CanWear(player, i) && !i.IsQuestItem);
     }
 

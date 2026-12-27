@@ -563,7 +563,8 @@ when the monsters are no danger to the character.
   after a start or on coming to another act; until it is known nothing is taken out of the stash to be worn.
 - **A full stash trades places**: with every page full, a better unique or set item takes the place of the worst one nobody
   wants, which is sold; when the bag has no room to take that one out first, the character lays the better one on it, the game
-  hands it up, and it goes into the bag where the better one lay.
+  hands it up, and it goes into the bag where the better one lay. When nothing there gives it a place either, one nobody wants is sold
+  once the other loot is, not carried on.
 - **Room kept to park in**: the stash keeps nine cells free, for what the character parks to make room in their bag (the potions
   and gem of the cube's rejuvenations). A unique or set item of no use to them never takes them; while they are not free,
   the ones of no use worth least on their own page are taken out and sold at that visit.
@@ -584,8 +585,8 @@ when the monsters are no danger to the character.
   Lair counts as done once their Book of Skill is read; with the book lost with an old game, Radament is killed once more for it.
 - **Room for a gift**: before the character asks for a quest's reward in town (Qual-Kehk's runes, Malah's scroll, Anya's rare item), the bag is
   laid out to take it, and sold and stashed empty first when that is not enough.
-- **Anya's name on an item**: the character hands Anya a rare, set or unique item, never jewelry or one that bears a name already; with none
-  to hand over, the reward waits until there is. A worn belt is never taken off for it: its potions would fill the bag.
+- **Anya's name on an item**: the character hands Anya a rare, set or unique item they wear, never jewelry or one that bears a name already; with none
+  worn, the reward waits until there is. A worn belt is never taken off for it: its potions would fill the bag.
 - **Nothing wanted is left in town**: an item the character wants but had no room for and put down there is fetched at the end of their next town visit, once the
   stash has taken the rest.
 - **A quest item before any treasure**: with no room in the bag for a quest item (the Hellforge Hammer, Khalim's Flail),

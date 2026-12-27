@@ -94,15 +94,15 @@ public sealed partial class StashService
         // (The page shown: 0 the personal tab; -1 not known.)
         var shown = stacks && stack.Count + loose.Count > 0 ? -1 : 0;
         foreach (var item in idle)
-            shown = await StoreOneAsync(item, player, shown, cancellationToken).ConfigureAwait(false);
+            shown = await StoreOneAsync(item, player, shown, sold: bases, cancellationToken).ConfigureAwait(false);
 
         _roles.Proof.Proof("stashed");
         _roles.Panels.ClosePanels();
         await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    // One item into the stash; the page shown after it.
-    private async Task<int> StoreOneAsync(Item item, MainPlayer player, int shown, CancellationToken cancellationToken)
+    // One item into the stash; the page shown after it. Once the loot is sold, a treasure of no use to them that finds no room is sold too.
+    private async Task<int> StoreOneAsync(Item item, MainPlayer player, int shown, bool sold, CancellationToken cancellationToken)
     {
         // (Runes are looked for in their own stash: no page others put their own on.)
         var shared = LibraryStashPanel.StackTab(item) is null;
@@ -134,9 +134,13 @@ public sealed partial class StashService
                 // (What others of the account put on the shared pages is not theirs to judge or to sell.)
                 var others = OnPage(0).Where(s => _items.IsTreasure(s) && IsUnwanted(s)).Select(s => Worth(s, player)).ToList();
                 var least = IsUnwanted(item) && (others.Count == 0 || WorthLeast(Worth(item, player), others));
-                if (least)
+                // (Kept while the stash has room, and it has none, nor the bag any for what is worth less: a Unique Bardiche carried on took 8 cells, the worse ones could
+                // not come out for want of them, and the base for Larzuk's sockets waited in the stash; run4269 18:32:06-18:32:35, 27 December 2026.)
+                var stuck = !least && sold && IsUnwanted(item);
+                if (least || stuck)
                     ToSell.Add(item.Id);
-                _roles.Proof.Failure($"The stash has no room for the {WantedGuard.NameOf(item)}{(least ? ", worth no more than anything in it: to be sold." : ": carried on.")}");
+                _roles.Proof.Failure($"The stash has no room for the {WantedGuard.NameOf(item)}{(least ? ", worth no more than anything in it: to be sold."
+                    : stuck ? ", nor the bag for anything worth less out of it: to be sold." : ": carried on.")}");
                 // (The tab shown now is not known: the stash may have been opened anew for the swap.)
                 return -1;
             }
@@ -321,9 +325,12 @@ public sealed partial class StashService
         Log(_logger, $"The {string.Join(" and the ", worse.Select(WantedGuard.NameOf))} make{(worse.Count == 1 ? "s" : "")} room for the {WantedGuard.NameOf(better)}, "
             + $"which is worth more to them ({(IsWantedGear(better) ? Wishes!.For(better)!.Reason : $"{Worth(better, player):F0} against {worse.Sum(w => Worth(w, player)):F0}")}): taken out to be sold.");
         var taken = await TakeAsync(worse, "to be sold, a better one stashed in its place", cancellationToken: cancellationToken).ConfigureAwait(false);
-        // (TakeAsync closes the stash: open again, the bag beside it, for the trade.)
-        if (!taken && worse.Count == 1 && await OpenAsync(cancellationToken).ConfigureAwait(false)
-            && await TradePlacesAsync(better, worse[0], cancellationToken).ConfigureAwait(false))
+        // (TakeAsync closes the stash: open again, the bag beside it, for the trade. With the least of those worth less whose place the better one can take: a Cleaver of 2x3
+        // cannot give way to a Bardiche of 2x4 in a full stash; run4269 18:32:34, 27 December 2026.)
+        if (!taken && _reader.ReadInventory() is var full && !full.Items.Any(i => i.Location == ItemLocation.Inventory && worse.Any(w => w.Id == i.Id))
+            && Lesser(better, OnPage(0, full), player).OrderBy(i => Worth(i, player)).FirstOrDefault(i => TradeOf(better, i, full) is { Over: not null, Into: not null }) is { } traded
+            && await OpenAsync(cancellationToken).ConfigureAwait(false)
+            && await TradePlacesAsync(better, traded, cancellationToken).ConfigureAwait(false))
             return true;
         // (What did come out is sold, with the others still in the stash too.)
         var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id).ToHashSet();
@@ -347,13 +354,7 @@ public sealed partial class StashService
 
         var (width, height) = ItemGrid.SizeOf(better);
         var (worseWidth, worseHeight) = ItemGrid.SizeOf(worse);
-        var stash = ItemGrid.Stash(OnPage(0, inventory));
-        // (Where the better one covers the worse one alone, its corner nearest the worse one's; and where the worse one goes in
-        // the bag: the better one's place, or any free with the better one gone.)
-        var over = stash.Positions(width, height).Where(p => stash.Covering(p.X, p.Y, width, height) is [var only] && only.Id == worse.Id)
-            .OrderBy(p => Math.Abs(p.X - worse.Position.X) + Math.Abs(p.Y - worse.Position.Y)).Select(p => ((int X, int Y)?)p).FirstOrDefault();
-        var bag = ItemGrid.Inventory(inventory.Items.Where(i => i.Id != better.Id));
-        var back = bag.FitsAt(held.Position.X, held.Position.Y, worseWidth, worseHeight) ? (held.Position.X, held.Position.Y) : bag.FreePlace(worseWidth, worseHeight);
+        var (over, back) = TradeOf(held, worse, inventory);
         if (over is not { } place || back is not { } into)
         {
             Log(_logger, $"No trading places: {(over is null ? $"no place where the {WantedGuard.NameOf(better)} ({width}x{height}) covers the {WantedGuard.NameOf(worse)} ({worseWidth}x{worseHeight}) alone" : $"no room in the bag for the {WantedGuard.NameOf(worse)} with the {WantedGuard.NameOf(better)} out")}.");
@@ -385,6 +386,27 @@ public sealed partial class StashService
         return true;
     }
 
+    // Where the better one, carried, covers the worse one alone on their own page, its corner nearest the worse one's; and where the worse one goes in the bag: the better
+    // one's place, or any free with the better one gone.
+    private ((int X, int Y)? Over, (int X, int Y)? Into) TradeOf(Item better, Item worse, Inventory inventory)
+    {
+        var (width, height) = ItemGrid.SizeOf(better);
+        var (worseWidth, worseHeight) = ItemGrid.SizeOf(worse);
+        var stash = ItemGrid.Stash(OnPage(0, inventory));
+        var over = stash.Positions(width, height).Where(p => stash.Covering(p.X, p.Y, width, height) is [var only] && only.Id == worse.Id)
+            .OrderBy(p => Math.Abs(p.X - worse.Position.X) + Math.Abs(p.Y - worse.Position.Y)).Select(p => ((int X, int Y)?)p).FirstOrDefault();
+        var bag = ItemGrid.Inventory(inventory.Items.Where(i => i.Id != better.Id));
+        return (over, bag.FitsAt(better.Position.X, better.Position.Y, worseWidth, worseHeight) ? (better.Position.X, better.Position.Y) : bag.FreePlace(worseWidth, worseHeight));
+    }
+
+    // The stored treasures no plan of theirs wants that are worth less than the better one, those worth least for their cells first.
+    private List<Item> Lesser(Item better, IReadOnlyList<Item> stored, MainPlayer player)
+    {
+        var worth = Worth(better, player);
+        // (Not what is of use now, or soon.)
+        return [.. stored.Where(i => _items.IsTreasure(i) && !i.IsQuestItem && !i.IsRuneword && Worth(i, player) < worth && IsUnwanted(i)).OrderBy(i => Worth(i, player) / Cells(i))];
+    }
+
     // Of the treasures no plan of theirs wants, the worst for their cells first, until the better one fits; those it does not
     // take after all left. Null when they would be worth as much as it is.
     private IReadOnlyList<Item>? GivingWay(Item better, IReadOnlyList<Item> stored, MainPlayer player)
@@ -395,10 +417,7 @@ public sealed partial class StashService
         bool Fits(IReadOnlyList<Item> without) => free + without.Sum(Cells) >= width * height
             && stored.Where(s => !without.Contains(s)).ToList() is var left
             && (Mover is null ? ItemPacking.PlaceOnPage(left, width, height) is not null : ItemPacking.RoomOnPage(left, width, height) is not null);
-        var worse = stored.Where(i => _items.IsTreasure(i) && !i.IsQuestItem && !i.IsRuneword && Worth(i, player) < worth
-                // (Not what is of use now, or soon.)
-                && IsUnwanted(i))
-            .OrderBy(i => Worth(i, player) / Cells(i)).ToList();
+        var worse = Lesser(better, stored, player);
         // (One alone, the worst that will do, before several.)
         if (worse.OrderBy(i => Worth(i, player)).FirstOrDefault(i => Fits([i])) is { } one)
             return [one];

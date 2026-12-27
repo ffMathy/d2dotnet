@@ -70,6 +70,30 @@ public sealed class StashPackingTests
         Assert.Contains(TownTaskNames.Sell, TownVisitProfile.Full.Steps.Single(s => s.Task == TownTaskNames.ClearBag).IfChanged.Select(s => s.Task));
     }
 
+    // A bag with no cell for anything to come out into: a treasure trades places with a lesser one of its size, though smaller ones are worth less still; with only smaller ones there
+    // it is not carried on, but sold.
+    // (A Unique Bardiche kept 8 cells through visit after visit: run4269 18:32:06, 27 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress, true)]
+    [InlineData(CharacterClass.Sorceress, false)]
+    [InlineData(CharacterClass.Barbarian, false)]
+    public async Task With_stash_and_bag_full_a_treasure_trades_places_with_a_lesser_one_or_is_sold(CharacterClass characterClass, bool lesserOfItsSize)
+    {
+        var find = Unique("vou", 7, 0, 0, ItemLocation.Inventory, new Stat(StatId.AllSkills, 3));
+        var lesser = Unique("vou", 8, 0, 0, ItemLocation.Stash, new Stat(StatId.AllSkills, 1));
+        var cubes = Enumerable.Range(0, 8).Select(i => new Item
+        {
+            Id = new UnitId(50 + (uint)i), Class = ItemId.HoradricCube, Info = Data.Items.Find(ItemId.HoradricCube), Quality = ItemQuality.Normal, IsIdentified = true,
+            Location = ItemLocation.Inventory, Position = new Point(2 + i % 4 * 2, i / 4 * 2),
+        });
+        var own = Full(ItemLocation.Stash, 0).Where(i => !lesserOfItsSize || i.Position is not { X: 0, Y: < 4 });
+        var bank = new Bank(characterClass, [find, .. cubes, .. own, .. lesserOfItsSize ? new[] { lesser } : [], .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2),
+            .. Full(ItemLocation.SharedStash, 3)]) { Trades = true };
+        Assert.True(await bank.Get<StashService>().ClearBagAsync());
+        Assert.Equal(lesserOfItsSize ? ItemLocation.Stash : ItemLocation.Inventory, bank.Where(Find));
+        Assert.Equal([new UnitId(lesserOfItsSize ? 8u : 7u)], bank.Get<StashService>().ToSell);
+    }
+
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Barbarian)]
