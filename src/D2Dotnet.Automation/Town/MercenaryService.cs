@@ -549,7 +549,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // three times what was missing, 85 minutes at the 1,000 a minute Nightmare's tombs gave net; run4261 14:56:42, 27 December 2026.)
     private bool NotWorthFarming() => !State.BossNeedsThem && !State.NeededAgainstImmunes && ResurrectionCostAtMost() > EarnedInALife
         && (State.DiedIn is not { } act || act == _roles.Player.Player().Area.GetAct())
-        && Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is { Died: { } died } life && died - life.Back < WorthALife;
+        && LivedShortOrUnseen(Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty));
+
+    // (One whose life was not seen, the bot started since: no life that paid is known, and a dear price is no bet to farm for. Brought back for 40,000 gold and dead three minutes
+    // later in the Durance of Hate, the bot started anew, and 107,769 gold were farmed for the next life with Mephisto to be gone to; run4364 17:39:54, 28 December 2026.)
+    private static bool LivedShortOrUnseen((DateTime Back, DateTime? Died)? last) => last is not { } life || (life.Died is { } died && died - life.Back < WorthALife);
 
     // What farming earns in WorthALife, the potions drunk for it paid: some 1,000 a minute.
     private const int EarnedInALife = 10_000;

@@ -324,13 +324,19 @@ public sealed class ResurrectionTests
     [InlineData(5, false, false)]
     [InlineData(5, true, true)] // nothing but them hurts what is left
     [InlineData(20, false, true)] // a life that paid
+    [InlineData(0, false, false)] // none seen since the bot started
+    [InlineData(0, true, true)]
     public async Task No_dear_price_is_farmed_for_one_who_lived_a_few_minutes_here(int minutes, bool onlyThey, bool asked)
     {
         var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true, Stash = 100 };
         var record = town.Service.Deaths!;
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
-        record.BroughtBack("Ayla", Difficulty.Normal, now.AddMinutes(-70 - minutes));
-        record.Died("Ayla", Difficulty.Normal, now.AddMinutes(-70));
+        if (minutes > 0)
+        {
+            record.BroughtBack("Ayla", Difficulty.Normal, now.AddMinutes(-70 - minutes));
+            record.Died("Ayla", Difficulty.Normal, now.AddMinutes(-70));
+        }
+
         (town.Service.State.MercenaryDead, town.Service.State.DiedIn, town.Service.State.RightMercenaryKind) = (true, ActId.Act2, true);
         (town.Service.State.BossNeedsThem, town.Service.State.LastLevel) = (onlyThey, 55);
         await town.Service.AfterEnteringAsync(null!); // a new game

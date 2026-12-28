@@ -163,7 +163,7 @@ public sealed partial class MercenaryService
 
             if (NotWorthFarming())
             {
-                Log(_logger, $"The mercenary stays dead: they lived less than {WorthALife.TotalMinutes:0} minutes the last time in this act, and {GoldForThem():N0} gold is not farmed for another such life; with it there, they are brought back.");
+                Log(_logger, $"The mercenary stays dead: no life of {WorthALife.TotalMinutes:0} minutes of theirs is known in this act, and {GoldForThem():N0} gold is not farmed for a shorter one; with it there, they are brought back.");
                 return false;
             }
 
