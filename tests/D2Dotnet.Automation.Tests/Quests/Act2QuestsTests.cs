@@ -111,7 +111,7 @@ public sealed class Act2QuestsTests
         Assert.Equal(
         [
             "KeepQuestItem HoradricCube", "TravelTo HallsOfTheDeadLevel3", "KeepQuestItem HoradricCube", "WalkTo (1200, 1300) within 8",
-            "FightNearby 25", "Proof at the HoradricCubeChest", "UseObject HoradricCubeChest", "FightNearby 15", "PickUpNearby 15",
+            "FightNearby 25", "Proof at the HoradricCubeChest", "UseObject HoradricCubeChest", "PickUpNearby 8",
             "Proof got the HoradricCube",
         ], bot.Calls);
         Assert.Equal(

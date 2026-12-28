@@ -43,7 +43,7 @@ public sealed class Act3QuestsTests
         Assert.Equal(
         [
             "KeepQuestItem KhalimsEye", "TravelTo SpiderCavern", "KeepQuestItem KhalimsEye", "WalkTo (1200, 1300) within 8", "FightNearby 25",
-            "Proof at the KhalimChest2", "UseObject KhalimChest2", "FightNearby 15", "PickUpNearby 15", "Proof got the KhalimsEye",
+            "Proof at the KhalimChest2", "UseObject KhalimChest2", "PickUpNearby 8", "Proof got the KhalimsEye",
         ], bot.Calls);
         Assert.Equal(
             ["Act3KhalimsWill: the KhalimsEye from the KhalimChest2 in SpiderCavern.", "Act3KhalimsWill: got the KhalimsEye."], log.Lines);
@@ -683,7 +683,7 @@ public sealed class Act3QuestsTests
         Assert.Equal(
         [
             "KeepQuestItem LamEsensTome", "TravelTo RuinedTemple", "KeepQuestItem LamEsensTome", "WalkTo (1250, 1250) within 6", "FightNearby 25",
-            "Proof at the LamEsensTome", "UseObject LamEsensTome", "FightNearby 30", "PickUpNearby 30", "Proof got the LamEsensTome",
+            "Proof at the LamEsensTome", "UseObject LamEsensTome", "PickUpNearby 8", "Proof got the LamEsensTome",
             "TravelTo KurastDocks", "TalkTo Alkor 6", "ProofQuestLog Act3LamEsensTome (RewardPending)",
         ], bot.Calls);
         Assert.Equal(
@@ -728,8 +728,8 @@ public sealed class Act3QuestsTests
         Assert.Equal(
         [
             "TravelTo KurastDocks", "TalkTo Ormus 6", "KeepQuestItem TheGidbinn", "TravelTo FlayerJungle", "KeepQuestItem TheGidbinn",
-            "WalkTo (1250, 1250) within 6", "FightNearby 25", "Proof at the GidbinnAltarDecoy", "UseObject GidbinnAltarDecoy", "FightNearby 30",
-            "PickUpNearby 30", "Proof got the TheGidbinn", "TravelTo KurastDocks", "TalkTo Ormus 6", "TalkTo Asheara 4",
+            "WalkTo (1250, 1250) within 6", "FightNearby 25", "Proof at the GidbinnAltarDecoy", "UseObject GidbinnAltarDecoy",
+            "PickUpNearby 8", "Proof got the TheGidbinn", "TravelTo KurastDocks", "TalkTo Ormus 6", "TalkTo Asheara 4",
             "ProofQuestLog Act3BladeOfTheOldReligion (RewardGranted)",
         ], bot.Calls);
         Assert.Equal(

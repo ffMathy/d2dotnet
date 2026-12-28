@@ -288,7 +288,7 @@ public sealed class Act1QuestsTests
     {
         var (bot, services, _) = World();
         var at = new Point(1000, 1000);
-        bot.StandAt(at);
+        bot.StandAt(new Point(at.X - 9, at.Y)); // (farther than what is taken before anything is fought)
         bot.DropOnGround(ItemId.ScrollOfInifuss, at);
         var scroll = bot.ReadItems().Single(i => i.Class == ItemId.ScrollOfInifuss);
         // The fight ends 60 off, where the game tells nothing of it; the walk back brings it in sight.
@@ -398,7 +398,7 @@ public sealed class Act1QuestsTests
         Assert.Equal(
         [
             "KeepQuestItem HoradricMalus", "TravelTo Barracks", "KeepQuestItem HoradricMalus", "WalkTo (1100, 1050) within 8", "FightNearby 25",
-            "Proof at the Malus", "UseObject Malus", "FightNearby 15", "PickUpNearby 15", "Proof got the HoradricMalus",
+            "Proof at the Malus", "UseObject Malus", "PickUpNearby 8", "Proof got the HoradricMalus",
             "TravelTo RogueEncampment", "TalkTo Charsi 5", "Proof talked to Charsi",
         ], bot.Calls);
         Assert.Equal(["Fetching the Horadric Malus from the Barracks.", "Act1ToolsOfTheTrade: the HoradricMalus from the Malus in Barracks.",

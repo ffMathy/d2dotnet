@@ -368,6 +368,9 @@ public sealed partial class QuestSteps
                 await _clock.UntilAsync(() => _bot.HasItem(item) || Dropped()
                     || (_clock.Time.GetUtcNow() - round >= AmongThem && _bot.Player().Position is var stands && _bot.ReadMonsters().Any(m => m.IsEnemy && m.Position.DistanceTo(stands) <= CalledNear)),
                     CalledWait, "QuestSteps.FetchFrom", cancellationToken).ConfigureAwait(false);
+                await _bot.TakeAtTheirFeetAsync(item, cancellationToken).ConfigureAwait(false);
+                if (_bot.HasItem(item))
+                    break;
                 var here = _bot.Player().Position;
                 var enemies = _bot.ReadMonsters().Where(m => m.IsEnemy).ToList();
                 // (They come up away from it, and may stand there: Ysmira waited out the 20 s at the altar with nothing within 30 steps, went to

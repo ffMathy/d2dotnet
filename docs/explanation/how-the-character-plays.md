@@ -652,6 +652,7 @@ when the monsters are no danger to the character.
   worn, the reward waits until there is. A worn belt is never taken off for it: its potions would fill the bag.
 - **Nothing wanted is left in town**: an item the character wants but had no room for and put down there is fetched at the end of their next town visit, once the
   stash has taken the rest.
+- **A quest item at their feet first**: what falls out of a chest or a stand for a quest within a few steps of the character is picked up before anything is fought.
 - **A quest item before any treasure**: with no room in the bag for a quest item (the Hellforge Hammer, Khalim's Flail),
   the character drops what costs least to lose right there, a unique or set item too, even one the character meant to wear, but never a
   runeword, a tome, the cube or another quest item. One the character already holds one of (a second Wirt's Leg) is left lying: the

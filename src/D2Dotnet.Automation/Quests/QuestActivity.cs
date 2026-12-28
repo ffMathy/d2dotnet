@@ -233,6 +233,9 @@ public sealed partial class QuestServices
             if (HasItem(item))
                 return true;
             lies = OnTheGround()?.Position ?? lies;
+            await TakeAtTheirFeetAsync(item, cancellationToken).ConfigureAwait(false);
+            if (HasItem(item))
+                return true;
             await FightNearbyAsync(range, cancellationToken: cancellationToken).ConfigureAwait(false);
             await PickUpAsync(range, cancellationToken).ConfigureAwait(false);
             if (HasItem(item))
@@ -247,6 +250,26 @@ public sealed partial class QuestServices
                 await BackToAsync(at, NameOf(item), cancellationToken).ConfigureAwait(false);
             await Clock.DelayAsync(GameFrames.One, "Quest.PickUpQuestItem", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    // From so near a quest's item is taken before anything is fought, in subtiles: under a second, and a fight may lead the character away from it, or out of the game.
+    private const int AtTheirFeet = 8;
+
+    /// <summary>
+    /// Picks up <paramref name="item"/> at once when it lies within a few steps of the character, whatever is about: what the quest is for is theirs then, however the
+    /// fight goes.
+    /// </summary>
+    /// <param name="item">The quest's item.</param>
+    /// <param name="cancellationToken">Stops it.</param>
+    // (Lam Esen's Tome a step away as it fell out of its stand in Hell's Ruined Temple: the character went for a mage 20 off instead, met a vampire's pack there and
+    // left the game six seconds later at 31 %, the whole temple to be done again; run4349 13:44:23-13:44:29, 28 December 2026.)
+    internal async Task TakeAtTheirFeetAsync(ItemId item, CancellationToken cancellationToken)
+    {
+        bool Lies() => ReadItems().Any(i => i.Class == item && (i.Location is ItemLocation.Ground || i.IsDropping) && i.Position.DistanceTo(Player().Position) <= AtTheirFeet);
+        if (!Lies())
+            return;
+        await UntilLandedAsync(cancellationToken).ConfigureAwait(false);
+        await PickUpAsync(AtTheirFeet, cancellationToken).ConfigureAwait(false);
     }
 
     // Back to what lies there, picked up at once: with those about it led off by who has the hop for it, else fighting on the way.

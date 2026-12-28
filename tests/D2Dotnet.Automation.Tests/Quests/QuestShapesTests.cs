@@ -55,7 +55,7 @@ public sealed class QuestShapesTests
         Assert.Equal(
         [
             "TravelTo HallsOfTheDeadLevel3", "WalkTo (1100, 1040) within 8", "FightNearby 15", "KeepQuestItem HoradricCube",
-            "Proof at the HoradricCubeChest", "UseObject HoradricCubeChest", "FightNearby 15", "PickUpNearby 15",
+            "Proof at the HoradricCubeChest", "UseObject HoradricCubeChest", "PickUpNearby 8",
             "Proof got the HoradricCube",
         ], bot.Calls);
         Assert.True(bot.HasItem(ItemId.HoradricCube));
@@ -188,6 +188,33 @@ public sealed class QuestShapesTests
 
         Assert.Equal([50], ranges); // (the one new since it opened, not the nearest of what stood there)
         Assert.True(bot.HasItem(ItemId.TheGidbinn));
+    }
+
+    // (Lam Esen's Tome left lying a step away for a mage 20 off, and the game left six seconds later: run4349 13:44:23-13:44:29, 28 December 2026.)
+    [Theory]
+    [InlineData(ObjectId.LamEsensTome, ItemId.LamEsensTome, true, 0)]
+    [InlineData(ObjectId.Malus, ItemId.HoradricMalus, false, 0)]
+    [InlineData(ObjectId.LamEsensTome, ItemId.LamEsensTome, true, 25)] // fallen far off: what stands about is fought first
+    [InlineData(ObjectId.Malus, ItemId.HoradricMalus, false, 12)]
+    public async Task A_quest_s_item_at_their_feet_is_taken_before_anything_is_fought(ObjectId container, ItemId item, bool calls, int off)
+    {
+        var (bot, services, _) = World();
+        bot.Presets[container] = new Point(1020, 1000);
+        bot.Show(new GameObject { Id = new UnitId(42), Class = container, Position = new Point(1020, 1000) });
+        var fought = 0;
+        bot.OnFight = _ => fought += bot.Calls.Contains($"UseObject {container}") ? 1 : 0;
+        bot.Put("Monsters", new List<Monster> { Flayer(1, new Point(1035, 1000)) });
+        var steps = new QuestSteps(services, "Quest").Locate(container).ClearAroundLocated().InteractWithLocated(until: () =>
+        {
+            if (!bot.ReadItems().Any(i => i.Class == item))
+                bot.DropOnGround(item, new Point(bot.Player().Position.X + off, bot.Player().Position.Y));
+            return true;
+        }).FetchFrom(container, item, new FetchOptions { ArriveWithin = 6, FightWhatItCalls = calls });
+
+        await steps.RunAsync();
+
+        Assert.True(bot.HasItem(item));
+        Assert.Equal(off > 8, fought > 0);
     }
 
     [Fact]
