@@ -443,6 +443,8 @@ public sealed partial class TownTripCheck
         using var spent = new Diagnostics.SpentTime(_clock.Time, $"a trip to town for {what}");
         if (!await _bus.InvokeAsync<bool>(new TakePortalHome($"{why}: for {what}"), cancellationToken).ConfigureAwait(false))
             return false;
+        // (The healer before the potions: what they heal, the character and the mercenary, no potion has to.)
+        await _bus.InvokeAsync(new HealInTown(), cancellationToken).ConfigureAwait(false);
         await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Quick), cancellationToken).ConfigureAwait(false);
         if (!await _bus.InvokeAsync<bool>(new TakePortalBack(area) { Errand = true }, cancellationToken).ConfigureAwait(false))
             throw new NeedTownException($"{why}: seen to, but the portal back to {area} did not take them.");

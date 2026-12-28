@@ -213,7 +213,9 @@ public sealed partial class MercenaryTender
     // once. Among 11 to 15 Doom Knights they lost 7 to 20% a second: in runs 2691 to 2695 (2026-12-14) they died three times
     // with healing potions given at 26%, 25%, 18%, 19%, 45% and 18%, none of which they lived to drink up. So they are given
     // early, when they can still tell, and from half their life down, in a pack, only what heals at once.
-    private const int HealBelow = 75, Pack = 4, PackWithin = 8, KeptForCharacter = 2, OwnLifeSafe = 60, BeltRows = 4;
+    internal const int HealBelow = 75;
+
+    private const int Pack = 4, PackWithin = 8, KeptForCharacter = 2, OwnLifeSafe = 60, BeltRows = 4;
     private static readonly TimeSpan StillAfter = TimeSpan.FromSeconds(4);
     private DateTime _toldNoneAt = DateTime.MinValue;
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(2.5), Works = TimeSpan.FromSeconds(7);

@@ -82,6 +82,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   kill weighs much; Thorns, Vigor and the like weigh little.
 - **A mercenary who dies on the way through a level** is fetched as soon as no monster is near, when the character has their price
   three times over beside what repairs and potions cost: to town by portal, brought back, and back through the same portal, once in ten minutes at most.
+- **On a trip to town for potions** the town's healer is seen first when the character or the mercenary is hurt: what the healer heals takes no potion.
 - **A mercenary whom a boss kills within two minutes** of being brought back is not worth farming gold for: the character tries the boss without them,
   and brings them back when the gold is there anyway. For a boss that only the mercenary can hurt the gold is farmed all the same, and before the character sets out for one
   (Hell's Countess for a Sorceress of cold and fire).

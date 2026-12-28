@@ -687,6 +687,7 @@ public sealed partial class InteractionTests
         f.Scene.Inventory = With(least - 1, 5_000);
         Assert.True(trips.WantsPotionTrip());
         Assert.True(await trips.PotionTripAsync());
+        Assert.Equal(1, f.Rules.Healed);
         Assert.Contains(f.TripLines.Lines, l => l.Contains("with their potions", StringComparison.Ordinal));
         Assert.False(trips.WantsPotionTrip()); // (not again at once)
         f.Clock.Fake.Advance(TownTripCheck.PotionTripEvery);
@@ -1686,6 +1687,14 @@ public sealed partial class InteractionTests
         // ---- VisitTown (the selling visit) ----
 
         public bool PotionsOnly { get; set; }
+
+        public int Healed { get; private set; }
+
+        public Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default)
+        {
+            Healed++;
+            return Task.CompletedTask;
+        }
 
         public Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
         {
