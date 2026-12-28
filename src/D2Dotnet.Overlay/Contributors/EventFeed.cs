@@ -71,7 +71,8 @@ public sealed class EventFeed : IOverlayContributor, IDisposable
         if (line.StartsWith("Picked up ") && !line.StartsWith("Picked up Gold"))
             return (line.TrimEnd('.'), Color.FromArgb(224, 184, 90));
         if (line.StartsWith("Sold "))
-            return (line.Replace(" for ", ": ").TrimEnd('.'), Color.FromArgb(224, 184, 90));
+            // (What each part of a sale took, in brackets after it, is the log's alone.)
+            return (Until(line, " (").Replace(" for ", ": ").Replace("Sold Normal ", "Sold ").TrimEnd('.'), Color.FromArgb(224, 184, 90));
         if (line.StartsWith("Opening a "))
             return ("Chest opened", Color.FromArgb(224, 184, 90));
         if (line.Contains("drinking"))
@@ -80,8 +81,13 @@ public sealed class EventFeed : IOverlayContributor, IDisposable
             return (line.IndexOf(" on the way", StringComparison.Ordinal) is > 0 and var end ? line[..end] : line, Color.FromArgb(127, 209, 193));
         if (line.StartsWith("Died") || line.Contains("Leaving the game") || line.StartsWith("Unexpected"))
             return (line, Color.White);
-        if (line.StartsWith("Bound ") || line.StartsWith("Identified ") || line.StartsWith("Stashed "))
+        if (line.StartsWith("Identified "))
+            // (Its stats, and how the tome was clicked, are the log's alone.)
+            return (Until(Until(line, ":"), ",").TrimEnd('.'), Color.FromArgb(160, 180, 230));
+        if (line.StartsWith("Bound ") || line.StartsWith("Stashed "))
             return (line.TrimEnd('.'), Color.FromArgb(160, 180, 230));
         return null;
     }
+
+    private static string Until(string line, string mark) => line.IndexOf(mark, StringComparison.Ordinal) is > 0 and var end ? line[..end] : line;
 }

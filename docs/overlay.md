@@ -3,7 +3,7 @@
 `D2Dotnet.Overlay` lays a window over the game and draws on it: what the bot does and why, the monsters near
 them, the act's quests. The level's map, with the ways the character takes, is in a window of its own beside it: the minimap. The window lets every click through, and the game is not touched.
 
-![Lut Gholein with the overlay: the act's quests along the top, what the character does and why, their skills and their items](images/town.webp)
+![Lut Gholein with the overlay: the act's quests along the top, what the character does and why, their skills, their gear and their bag, as they sell at Fara's](images/town.webp)
 
 What the character is at, the quest and its tree of tasks, is a card of its own at the top of the screen's middle, under the name of
 the monster the character aims at; their life, their figures and what the character is after are on the left, and stay put while tasks begin and end.
@@ -14,7 +14,7 @@ character is after", "Worn by them").
 
 Up close:
 
-![The overlay's panels: what the character does and why, their skills, and what the character carries](images/panels.webp)
+![The overlay's panels: what the character does and why, their life and resistances, their skills, what they and the mercenary wear, their bag and belt, and what they are after](images/panels.webp)
 
 ## The minimap
 

@@ -42,9 +42,9 @@ More in [How the character plays](docs/explanation/how-the-character-plays.md).
 
 ## The panel says why
 
-![In Lut Gholein: the map, their quest and step, their skills and their items over the game](docs/images/town.webp)
+![In Lut Gholein: what the character does and why, their skills, their gear and their bag over the game, as they sell at Fara's](docs/images/town.webp)
 
-![The bot's panels: what the character does and why, their skills, and what the character carries](docs/images/panels.webp)
+![The bot's panels: what the character does and why, their life and resistances, their skills, what they and the mercenary wear, their bag and belt, and what they are after](docs/images/panels.webp)
 
 A card at the top of the screen's middle, under the name of the monster the character aims at, shows what the character is at as a tree of
 tasks, up to ten levels deep (it grows downwards only, so the cards on the sides never move with it): the quest at the top, each task inside it a
