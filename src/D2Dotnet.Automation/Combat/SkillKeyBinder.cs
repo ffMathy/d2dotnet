@@ -79,6 +79,45 @@ public sealed partial class SkillKeyBinder : IGameLifecycleHandler
         LogBoundAnew(_logger, skill, bound);
     }
 
+    // The skill cast last with a key lent to it: it gives the key on, as a summon does.
+    private SkillId? _lentTo;
+
+    /// <summary>
+    /// The skill whose key <paramref name="skill"/>, one of the build's without a key of its own, may take over for a cast: the last of the build's that has a
+    /// key and waits for one of its own when it is cast again (a summon not called in a fight, or the skill the key was lent to last); null: none.
+    /// </summary>
+    // (The game has eight skill keys as it comes, and the wind Druid casts nine skills with their wolves; run4387 22:35:16, 28 December 2026: "No key left for SummonSpiritWolf".)
+    internal SkillId? LenderFor(MainPlayer player, SkillId skill)
+    {
+        bool Has(SkillId s) => player.Skills.TryGetValue(s, out var points) && points.Learned > 0;
+        if (!Has(skill))
+            return null;
+        var profile = _profile();
+        var quiet = profile.Summons.Where(s => !s.InFight).SelectMany(s => s.AllSkills).Where(s => s != skill && Has(s)).ToHashSet();
+        if (_lentTo is { } last && last != skill)
+            quiet.Add(last);
+        if (quiet.Count == 0)
+            return null;
+        var wanted = SkillTableAttack.SkillsToBind(profile, _movement().RequiredSkills, player);
+        return wanted.Contains(skill) && wanted.LastOrDefault(s => quiet.Contains(s) && IsOnKey(s)) is var lender && lender != default ? lender : null;
+    }
+
+    private bool IsOnKey(SkillId skill) => _keys.Keys.Skills.Any(b => b.Skill == skill && b.Keys.VirtualKey() is not null);
+
+    /// <summary>Puts <paramref name="skill"/> on the key of the skill that lends it one (<see cref="LenderFor"/>); false when none does.</summary>
+    internal async Task<bool> LendAsync(MainPlayer player, SkillId skill, CancellationToken cancellationToken = default)
+    {
+        if (LenderFor(player, skill) is not { } lender)
+            return false;
+        // (Ahead of the lender in the list, it takes the lender's key; the others keep theirs.)
+        var list = SkillTableAttack.SkillsToBind(_profile(), _movement().RequiredSkills, player)
+            .Where(s => s != skill && s != lender && IsOnKey(s)).Append(skill).Append(lender).ToList();
+        await _hotkeys.EnsureBoundAsync(list, cancellationToken).ConfigureAwait(false);
+        _keys.Refresh();
+        _lentTo = skill;
+        return IsOnKey(skill);
+    }
+
     // The game loads the character's saved hotkeys with a new game: the bot's own bound again, after every entry (a new
     // game, and a start from the character selection), as GameSession did. (Was the SampleBot's SkillKeysOnEntry: order
     // 100, after the portal of the old game is forgotten, before their corpse is picked up.)

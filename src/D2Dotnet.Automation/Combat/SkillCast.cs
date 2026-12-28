@@ -57,11 +57,11 @@ public sealed class SkillCast
     /// <summary>The wait after the click: a click during a cast is ignored (the attack's burst's 40 ms plus 50 ms settle).</summary>
     public static readonly TimeSpan ClickSettle = TimeSpan.FromMilliseconds(90);
 
-    /// <summary>True when <paramref name="skill"/> is on a key, or already the right skill (it can be cast).</summary>
+    /// <summary>True when <paramref name="skill"/> is on a key, already the right skill, or lent a key by another (it can be cast).</summary>
     public bool CanSelect(MainPlayer player, SkillId skill)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return player.RightSkill == skill || _caster.KeyFor(skill) is not null;
+        return player.RightSkill == skill || _caster.KeyFor(skill) is not null || _keys.LenderFor(player, skill) is not null;
     }
 
     /// <summary>Casts <paramref name="skill"/> on themselves (a buff: aimed at their feet); false when it could not be selected.</summary>
@@ -125,6 +125,8 @@ public sealed class SkillCast
     private async Task<bool> SelectAsync(MainPlayer player, SkillId skill, CancellationToken cancellationToken)
     {
         if (!CanSelect(player, skill))
+            return false;
+        if (player.RightSkill != skill && _caster.KeyFor(skill) is null && !await _keys.LendAsync(player, skill, cancellationToken).ConfigureAwait(false))
             return false;
         // (SkillTableAttack.Select's: a key that selected something else rebinds the keys.)
         var selected = await _caster.SelectRightAsync(player, skill, SkillSelectTiming.InFight, "SkillCast.Select", cancellationToken).ConfigureAwait(false);

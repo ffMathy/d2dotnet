@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Movement;
@@ -57,6 +58,69 @@ public sealed class SkillKeyBinderTests
         // A bind on entry does not hold back a failed key's (the throttle is the failed keys' own).
         await binder.KeyFailedAsync(SkillId.Teleport);
         Assert.Equal(2, hotkeys.Calls);
+    }
+
+    // Nine skills of the wind Druid's on the game's eight keys: the wolves share one, and no attack, buff or spirit gives theirs up.
+    [Fact]
+    public async Task A_wolf_without_a_key_is_lent_the_other_wolves_and_gives_it_back()
+    {
+        SkillId[] cast = [SkillId.TomeOfTownPortal, SkillId.Tornado, SkillId.ArcticBlast, SkillId.CycloneArmor, SkillId.Hurricane, SkillId.OakSage, SkillId.SummonGrizzly, SkillId.SummonDireWolf,
+            SkillId.SummonSpiritWolf];
+        var player = new MainPlayer { Class = CharacterClass.Druid, Skills = cast.ToDictionary(s => s, s => new SkillPoints((ushort)(s == SkillId.Tornado ? 20 : 1), 0, 0)).ToFrozenDictionary() };
+        var game = new EightKeys(cast[..8]);
+        var reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = game };
+        var binder = new SkillKeyBinder(game, new KeyBindingsCache(reader), () => Profiles.WindDruid, () => new Standing());
+
+        Assert.Equal(SkillId.SummonDireWolf, binder.LenderFor(player, SkillId.SummonSpiritWolf));
+        Assert.True(await binder.LendAsync(player, SkillId.SummonSpiritWolf));
+        Assert.Equal([.. cast[..7], SkillId.SummonSpiritWolf], game.OnKeys);
+        Assert.True(await binder.LendAsync(player, SkillId.SummonDireWolf));
+        Assert.Equal(cast[..8], game.OnKeys);
+
+        // One the character has no point in, or that the build does not cast, is lent none; nor is any in a build with nothing that waits.
+        Assert.Null(binder.LenderFor(player, SkillId.Firestorm));
+        Assert.Null(binder.LenderFor(player with { Skills = player.Skills.Where(s => s.Key != SkillId.SummonSpiritWolf).ToFrozenDictionary() }, SkillId.SummonSpiritWolf));
+        Assert.Null(Make().Binder.LenderFor(player, SkillId.SummonSpiritWolf));
+    }
+
+    /// <summary>A game with eight skill keys, and the hotkeys' own rule: one earlier in the list without a key takes that of the last later one that has one.</summary>
+    private sealed class EightKeys(IEnumerable<SkillId> bound) : ISkillHotkeys, IGameReadSource
+    {
+        public List<SkillId> OnKeys { get; } = [.. bound];
+
+        public Task<int> EnsureBoundAsync(IEnumerable<SkillId> skills, CancellationToken cancellationToken = default)
+        {
+            var list = skills.ToList();
+            foreach (var skill in list.Where(s => !OnKeys.Contains(s)).ToList())
+            {
+                if (list.Skip(list.IndexOf(skill) + 1).LastOrDefault(OnKeys.Contains) is var later && OnKeys.Contains(later))
+                    OnKeys[OnKeys.IndexOf(later)] = skill;
+            }
+
+            return Task.FromResult(1);
+        }
+
+        public T Read<T>(string read) => read == "KeyBindings"
+            ? (T)(object)new KeyBindings { Skills = [.. OnKeys.Select((s, i) => new SkillBinding(s, new KeyBinding(new Key((byte)(0x70 + i), 0), default))),
+                .. Enumerable.Repeat(new SkillBinding(SkillId.None, default), KeyBindings.SkillSlots - OnKeys.Count)] }
+            : throw new InvalidOperationException(read);
+    }
+
+    private sealed class Standing : IMovement
+    {
+        public IReadOnlyList<SkillId> RequiredSkills => [];
+
+        public bool Can(MobilityKind kind) => false;
+
+        public bool Can(MobilityKind kind, MoveContext context) => false;
+
+        public bool Has(MobilityKind kind) => false;
+
+        public Task<bool> MoveToAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(false);
+
+        public Task<bool> EscapeAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(false);
+
+        public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default) => Task.FromResult<MobilityKind?>(null);
     }
 
     private static (SkillKeyBinder Binder, CountingHotkeys Hotkeys, FakeTimeProvider Time, ListLogger<SkillKeyBinder> Logger) Make()
