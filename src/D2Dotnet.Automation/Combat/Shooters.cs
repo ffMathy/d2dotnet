@@ -66,10 +66,15 @@ public sealed class Shooters
 
     /// <summary>
     /// The same for a character whose skill reaches <paramref name="reach"/>: one that is cast from close by goes up to any number of them,
-    /// as they hit the character from wherever they stand, and nothing of the character's gets back at them from there.
+    /// as they hit the character from wherever they stand, and nothing of the character's gets back at them from there. Ordinary ones that swing, fewer than
+    /// <see cref="Many"/>, do not keep it from them.
     /// </summary>
     // (Seven Bone Mages 13 off from a Druid whose Tornado is cast from 7: 8 s in their shots, two rejuvenations drunk and none of them hurt; run4089
     // 12:37:23-12:37:32, 25 December 2026.)
+    // (Seven Misshapen with a unique among them, a few Vile Hunters before them: 16 s at the edge of their lightning, 100 % to 51 %, and six Tornados cast; run4316
+    // 06:08:14-06:08:31, 28 December 2026.)
     internal bool ToWalkUpTo(Monster target, IReadOnlyCollection<Monster> others, AreaId area, int reach) =>
-        CastReach.FromCloseBy(reach) ? NoneComes(target, others, area) : ToWalkUpTo(target, others, area);
+        !CastReach.FromCloseBy(reach) ? ToWalkUpTo(target, others, area)
+        : Shoots(target, area) && others.Where(m => !Shoots(m, area)).ToList() is var swinging && swinging.Count < Many
+            && swinging.All(m => m.Type is MonsterType.Normal or MonsterType.Minion);
 }

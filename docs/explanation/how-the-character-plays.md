@@ -274,7 +274,8 @@ when the monsters are no danger to the character.
   clear shot back at it. One too fast to stay ahead of and still shoot is stepped away from only once it is within 7. On foot, one that keeps up is not walked away from, as above. Nor is a way taken that other monsters stand in: ringed by a pack, the character fights from where they are. A boss with no ranged attack is shot from a few steps ahead of it, as the guides fight Hephasto. This is a ranged build's way: one who fights in melee stays at the boss.
 - **In among them, for a skill cast from close by**: a build whose skill works only within a few steps (a Druid's Tornado) walks in among ordinary
   monsters while the character is well and has lost little life these last seconds, and among any that the mercenary or a summon holds. It goes by what
-  they really take, not by how many they are. Once they do take life, the character fights from the edge again.
+  they really take, not by how many they are. Once they do take life, the character fights from the edge again. Up to those that shoot from afar
+  it goes all the same, past one or two that swing: they hit the character wherever it stands, and never come closer by themselves.
 - **A clear spot to shoot from**: when the way closer to a monster out of range leads into a crowd, the character goes once to a
   spot in range with a clear line and room from the others (teleporting where the character can), rather than giving that monster up. On foot only when neither the spot nor the way
   there is among the others; else the character lets them come.

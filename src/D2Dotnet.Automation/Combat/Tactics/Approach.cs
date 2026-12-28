@@ -172,8 +172,10 @@ public sealed class Approach : IFightTactic
             // character went back 24 of them for the Oblivion Knight behind, met the six half way and lost 77 a second; run4001
             // 13:10:53-13:10:55, 24 December 2026.)
             var pack = PackComing(player, monster, session);
-            if (Clock is not null && (Motion?.ComesCloser(monster, player.Position) == true
-                    && session.LetComeFrames < (Profiles?.For(player).Style.FightsFromAfar == false ? GameFrames.PerSecond / 5 : OneLetCome)
+            // (Nor is one that shoots let come: it stops where it shoots from. "Letting Misshapen come into range" for 5 of 16 s in their lightning,
+            // run4316 06:08:14-06:08:31, 28 December 2026.)
+            if (Clock is not null && ((Motion?.ComesCloser(monster, player.Position) == true && !Shoots(monster, player)
+                    && session.LetComeFrames < (Profiles?.For(player).Style.FightsFromAfar == false ? GameFrames.PerSecond / 5 : OneLetCome))
                 || pack && session.LetComeFrames < (GoesIn(player, castRange, []) ? OneLetCome : PackLetCome) && !_monsters.Enemies(player.Position, castRange).Any()))
             {
                 // Shot at meanwhile when the shot gets there and the mana is not short: a wind Druid, whose Tornado is cast from within 8, let the High
@@ -311,10 +313,12 @@ public sealed class Approach : IFightTactic
 
     private const int PackLetCome = 5 * GameFrames.PerSecond;
 
+    private bool Shoots(Monster monster, MainPlayer player) => Shooters?.Shoots(monster, player.Area) == true;
+
     // Whether two or more others run at one who fights from afar, the target being none that raises others (what it raises never ends).
     private bool PackComing(MainPlayer player, Monster target, FightSession session) =>
         Motion is { } motion && session.KillFirst <= 1 && Profiles?.For(player).Style.FightsFromAfar == true
-        && _monsters.Enemies(player.Position, 45).Count(m => m.Id != target.Id && motion.ComesCloser(m, player.Position)) >= 2;
+        && _monsters.Enemies(player.Position, 45).Count(m => m.Id != target.Id && motion.ComesCloser(m, player.Position) && !Shoots(m, player)) >= 2;
 
     // Half a boss's body, in subtiles: monstats2's SizeX is 3 for the act bosses. None for the others: with one of them at the edge of
     // their range, another that is well in it goes first.
