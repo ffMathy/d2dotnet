@@ -73,6 +73,7 @@ public sealed partial class SurvivalContextReader
     /// <summary>Where a great fall of their life is told (null: nowhere).</summary>
     public Microsoft.Extensions.Logging.ILogger? Logger { get; init; }
 
+    private readonly BossFallWatch _bossFall = new();
     private BlastWatch? _blastWatch;
     private BlastWatch Blasts => _blastWatch ??= new() { Said = line => { if (Logger is { } logger) Log(logger, line); } };
 
@@ -147,6 +148,7 @@ public sealed partial class SurvivalContextReader
             LastBlast = BlastSeen(Blasts.Look(now, player.LifeShare(), player.Position, enemies, _monsters.DeathReaches)),
             Belt = inventory.Belt,
             Carried = [.. inventory.Items.Where(i => i.Location == ItemLocation.Inventory)],
+            BossDiesIn = _bossFall.Look(now, DefaultSurvivalPolicy.NamedBosses(enemies, player.Position)),
             HeldUp = HeldUp is { IsHeldUp: true } watch ? watch.Lately : TimeSpan.Zero,
             HealingSurplus = () => _plan.Surplus(inventory.Belt, PotionType.Healing),
         };

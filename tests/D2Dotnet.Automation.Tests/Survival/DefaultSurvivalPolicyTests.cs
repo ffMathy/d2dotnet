@@ -583,6 +583,32 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.NotEqual(SurvivalAction.Continue, Policy.Evaluate(lair with { Life = 15 }).Action);
     }
 
+    // (Hephasto at 7 %, dying at 6 % a second, and the game left at 47 % life after one double blow: run4389 23:11:57, 28 December 2026.)
+    [Fact]
+    public void A_boss_that_dies_about_as_soon_as_the_game_is_left_is_finished_while_they_live_through_it()
+    {
+        Monster Boss(int left) => Foe(3, MonsterType.SuperUnique, MonsterId.Hephasto) with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * left / 100)]) };
+        var struck = Falling(InNightmare(Context(life: 47, enemies: [Boss(7)])), 35);
+        Assert.NotEqual(SurvivalAction.Continue, Policy.Evaluate(struck).Action);
+        Assert.NotEqual(SurvivalAction.Continue, Policy.Evaluate(struck with { BossDiesIn = TimeSpan.FromSeconds(4) }).Action);
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(struck with { BossDiesIn = TimeSpan.FromSeconds(1.2) }).Action);
+        Assert.NotEqual(SurvivalAction.Continue, Policy.Evaluate(struck with { Life = 25, BossDiesIn = TimeSpan.FromSeconds(1.2) }).Action);
+    }
+
+    [Fact]
+    public void How_soon_a_boss_dies_is_told_by_how_its_life_fell_of_late()
+    {
+        Monster Boss(uint id, double left) => Foe(3, MonsterType.SuperUnique, MonsterId.Hephasto) with { Id = new UnitId(id), Stats = new StatList([new Stat(StatId.Life, (int)(Monster.FullLife * left / 100))]) };
+        var (watch, began) = (new BossFallWatch(), new DateTime(2026, 12, 28, 23, 11, 40, DateTimeKind.Utc));
+        Assert.Null(watch.Look(began, [Boss(1, 40)]));
+        Assert.Null(watch.Look(began.AddSeconds(1), [Boss(1, 34)])); // (too short a while to judge by)
+        Assert.Equal(1.0, watch.Look(began.AddSeconds(5), [Boss(1, 6.667)])!.Value.TotalSeconds, 1);
+        // Nothing of the last fight's, none for one whose life stays, nor for two of which one stays.
+        Assert.Null(watch.Look(began.AddSeconds(6), [Boss(2, 50)]));
+        Assert.Null(watch.Look(began.AddSeconds(10), [Boss(2, 50)]));
+        Assert.Null(watch.Look(began.AddSeconds(11), []));
+    }
+
     // (Left for potions with Fangskin at 1 %, the whole temple to be done again: run4330 09:31:56, 28 December 2026.)
     [Fact]
     public void A_named_boss_all_but_dead_is_finished_in_any_level_before_the_trip_for_potions()

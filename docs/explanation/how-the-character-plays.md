@@ -257,7 +257,8 @@ when the monsters are no danger to the character.
   One that nothing hurts, close to a character who teleports, is hopped past to a clear shot.
 - **A boss nearly dead is finished**: when the next two seconds of casts kill a boss and the mana is there for them, a healthy character stands and casts
   rather than step away. A named boss down to its last two percent is finished before a trip to town for potions, wherever it is met, while the
-  character lives through the second that takes.
+  character lives through the second that takes. So is one that has been losing life so fast that it dies about as soon as the game could be left:
+  the character would stand under the same blows meanwhile, and only leave all of it to be done again.
 - **Stepping back while the traps shoot**: with all their traps at work, a trapper steps back from a monster beside them, as often as it
   comes and as long as it is slower than they are, instead of waiting next to it.
 - **Traps laid ahead**: a trapper lays their traps by the altar before touching it to wake the Ancients, by a seal just opened before its boss comes

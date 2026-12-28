@@ -256,7 +256,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // run3863 18:01:26, 22 December 2026. What the next second may take, a blow and all, is weighed below as ever.)
         // (In any level: from Fangskin at 1 %, not in a boss's level of the options, for potions; the portal was too late, the game left, and the Claw Viper Temple with all its
         // killed to be done again; run4330 09:31:56, 28 December 2026.)
-        var finishing = BossNear(c) is not null && BossAllButDead(c) && LifeAfter(v, Seconds(LastCasts), Math.Max(threat.Loss, losing), best) > 0;
+        // (Or by how fast it has been dying, when that is hardly longer than leaving the game takes, and the character lives through it at the worst second of late:
+        // see BossFallWatch.)
+        var dying = c.BossDiesIn is { } end && Seconds(end) <= Seconds(_options.QuitTakes) + LongerThanLeaving && LifeAfter(v, Seconds(end), Math.Max(threat.Loss, losing), best) > 0;
+        var finishing = dying || BossNear(c) is not null && BossAllButDead(c) && LifeAfter(v, Seconds(LastCasts), Math.Max(threat.Loss, losing), best) > 0;
         // Shut in by the boss's Bone Prison and struck there: no step aside is left, and what strikes goes on until it is over. Through the portal
         // between the bars while they live through the way, not when half their life is gone.
         // (Diablo's lightning in the prison, 90 % to 44 % within two seconds, and the game left with Diablo at 46 %; run3927 15:46:31, 23 December 2026.)
@@ -300,7 +303,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
         // The next second may be their last: what hits them takes more than the character has before any potion over time acts.
         // (A rejuvenation is drunk while there is still the time to leave once it shows, should it not be enough.)
-        if (LifeAfter(v, Seconds(_options.QuitTakes + _options.RejuvenationShows), threat.Loss, best) < threat.Blow)
+        if (!dying && LifeAfter(v, Seconds(_options.QuitTakes + _options.RejuvenationShows), threat.Loss, best) < threat.Blow)
         {
             // Their own portal a few steps off and no boss near to heal meanwhile: through it, the potion kept for the way. What took this much
             // takes what the potion gives as well.
@@ -312,7 +315,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
                 return drink;
         }
 
-        if (leftAtQuit < threat.Blow)
+        if (!dying && leftAtQuit < threat.Blow)
         {
             // (Not hop after hop from what comes up again each time, their life no higher for it: home from the next landing. Five hops within 4 s at 31 to 36 %, 14 to 48
             // lost a second, where a portal takes 1.7, and the game left at the end of them; run4304 03:47:04-03:47:08, 28 December 2026.)
@@ -466,10 +469,14 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         return (loss / 100 * max, blow / 100 * max, why);
     }
 
+    // The bosses near that are fought for themselves: the super uniques and the acts' own.
+    internal static IReadOnlyList<Monster> NamedBosses(IEnumerable<Monster> enemies, Point at) =>
+        [.. enemies.Where(m => at.DistanceTo(m.Position) <= BossReach && (m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)))];
+
     // What the hardest boss near takes a second, percent; null with none near.
     private double? BossNear(SurvivalContext c)
     {
-        var bosses = c.EnemiesWithin(BossReach).Where(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)).ToList();
+        var bosses = NamedBosses(c.Enemies, c.Position);
         return bosses.Count == 0 ? null : bosses.Any(m => ActBosses.Contains(m.Class)) ? _options.ActBossLoss : _options.SuperUniqueLoss;
     }
 
@@ -481,12 +488,15 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // Every boss near is at AllButDead of its life or under it, in the game's percent (rounded down: 0 still lives).
     private static bool BossAllButDead(SurvivalContext c) =>
-        c.EnemiesWithin(BossReach).Where(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)).All(m => m.LifePercent <= AllButDead);
+        NamedBosses(c.Enemies, c.Position).All(m => m.LifePercent <= AllButDead);
 
     // What a character at the level of the quest takes off an act boss in a second (Duriel went from 10 % to 0 % in two, run3862
     // 17:52:19-21), with room to spare, and that second.
     private const int AllButDead = 2;
     private static readonly TimeSpan LastCasts = TimeSpan.FromSeconds(1);
+
+    // How much longer than leaving the game takes a boss may still live to be finished instead: the character stands under the same blows in the game's menu.
+    private const double LongerThanLeaving = 0.7;
 
     // How long the character is under their blows on the way to town: through their own portal where the character fights from it, else a new one.
     private double WayToTown(SurvivalContext c)

@@ -1674,3 +1674,5 @@ D2Dotnet.Automation.Town.PortalTracker.IsBehindABoss(D2Dotnet.AreaId area) -> bo
 D2Dotnet.Automation.Town.PortalTracker.IsRunThrough(D2Dotnet.AreaId area) -> bool
 D2Dotnet.Automation.Quests.ActQuestRoles.Drink.get -> System.Func<D2Dotnet.Game.PotionType, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
 D2Dotnet.Automation.Quests.ActQuestRoles.Drink.init -> void
+D2Dotnet.Automation.Survival.SurvivalContext.BossDiesIn.get -> System.TimeSpan?
+D2Dotnet.Automation.Survival.SurvivalContext.BossDiesIn.init -> void

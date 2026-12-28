@@ -133,6 +133,9 @@ public sealed record SurvivalContext
     /// <summary>True on the way to town (a retreat under way).</summary>
     public bool Retreating { get; init; }
 
+    /// <summary>How long until the last of the named bosses near dies, at the pace their life fell in the last seconds; null with none near, or when it is not known.</summary>
+    public TimeSpan? BossDiesIn { get; init; }
+
     /// <summary>How long of the last seconds the bot was kept from running, when that is too long to fight (<see cref="HeldUpWatch"/>); else zero.</summary>
     public TimeSpan HeldUp { get; init; }
 
