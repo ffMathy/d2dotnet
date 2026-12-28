@@ -17,6 +17,9 @@ internal sealed partial class FakeQuestBot
     /// <summary>What a fight that passes some over does (the waves killed).</summary>
     public Action<int>? OnFightWorth { get; set; }
 
+    /// <summary>What the last such fight takes for worth it.</summary>
+    public Func<Monster, bool>? Worth { get; private set; }
+
     /// <summary>The inputs sent so far.</summary>
     public InputStats Inputs { get; } = new();
 
@@ -34,6 +37,7 @@ internal sealed partial class FakeQuestBot
     public void FightNearby(int range, Func<Monster, bool> worth)
     {
         Calls.Add($"FightNearbyWorth {range}");
+        Worth = worth;
         OnFightWorth?.Invoke(range);
     }
 

@@ -106,7 +106,7 @@ public sealed class Act3QuestsTests
             // (What stands before the temple first: 27 December 2026. The walk of this world ends at the orb, past the second stop.)
             "WalkTo (1300, 1300) within 110", "FightNearby 35",
             "WalkTo (1300, 1300) within 40", "OpenPortalHere",
-            "FightNearby 40", "PickUpNearby 30", "PickUpNearby 40", "Proof got Khalim's Flail",
+            "FightNearbyWorth 40", "PickUpNearby 30", "PickUpNearby 40", "Proof got Khalim's Flail",
         ], bot.Calls);
         Assert.Equal(
         [
@@ -130,7 +130,7 @@ public sealed class Act3QuestsTests
         Assert.Equal("No Khalim's Flail after the council.", stuck.Message);
         // (Not near at first: no portal; six rounds, each after the nearest member.)
         Assert.DoesNotContain("OpenPortalHere", bot.Calls);
-        Assert.Equal(6, bot.Calls.Count(c => c == "FightNearby 40"));
+        Assert.Equal(6, bot.Calls.Count(c => c == "FightNearbyWorth 40"));
         // (Into the fight's reach, then right up to it: each round after that found no fight from where the character stood.)
         Assert.Equal([30, 10, 10, 10, 10, 10], bot.Calls.Where(c => c.StartsWith("WalkTo (1400, 1400) within ", StringComparison.Ordinal))
             .Select(c => int.Parse(c["WalkTo (1400, 1400) within ".Length..], System.Globalization.CultureInfo.InvariantCulture)));
@@ -230,7 +230,34 @@ public sealed class Act3QuestsTests
         var calls = bot.Calls.ToList();
         var second = calls.LastIndexOf("OpenPortalHere");
         Assert.True(second > calls.IndexOf("OpenPortalHere"), string.Join("; ", calls));
-        Assert.True(second < calls.LastIndexOf("FightNearby 40"), string.Join("; ", calls));
+        Assert.True(second < calls.LastIndexOf("FightNearbyWorth 40"), string.Join("; ", calls));
+    }
+
+    // (63 steps from it twenty seconds after it was opened, by the fights alone: run4358 16:25:35-16:25:56, 28 December 2026.)
+    [Theory]
+    [InlineData(1330, 1400, false)]
+    [InlineData(1320, 1400, true)]
+    [InlineData(1330, 1335, true)] // one of them beside the character: fought on
+    public async Task On_foot_no_other_fight_is_begun_once_the_portal_is_due(int at, int member, bool worth)
+    {
+        var (bot, services, _) = World(AreaId.Travincal);
+        CouncilWorld(bot);
+        bot.StandAt(new Point(1300, 1300));
+        var asked = false;
+        bot.OnFight = _ =>
+        {
+            if (bot.Worth is not { } worthIt || asked)
+                return;
+            asked = true;
+            bot.StandAt(new Point(at, 1300));
+            var next = Unit(MonsterId.CouncilMember, new Point(member, 1300), id: 21);
+            bot.Put("Monsters", new List<Monster> { next });
+            Assert.Equal(worth, worthIt(next));
+        };
+
+        await new CouncilTactic(services).FightUntilAsync(() => asked);
+
+        Assert.True(asked);
     }
 
     // (All of Travincal was gone through for one last seen 16 steps away: run4026 21:07:12-21:09:30, 24 December 2026.)
@@ -546,7 +573,7 @@ public sealed class Act3QuestsTests
             // (No Mephisto in this world: the way down is what is looked at.)
         }
 
-        var order = new[] { "TravelTo Travincal", "OpenPortalHere", "FightNearby 40", "TravelTo DuranceOfHateLevel3" }.Select(c => bot.Calls.ToList().IndexOf(c)).ToList();
+        var order = new[] { "TravelTo Travincal", "OpenPortalHere", "FightNearbyWorth 40", "TravelTo DuranceOfHateLevel3" }.Select(c => bot.Calls.ToList().IndexOf(c)).ToList();
         if (waypoint || portal)
         {
             Assert.Equal([-1, -1], order.Take(3).Where((_, i) => i != 1));
@@ -993,6 +1020,7 @@ public sealed class Act3QuestsTests
     // drops the flail at their feet.
     private static void CouncilWorld(FakeQuestBot bot)
     {
+        bot.OnFightWorth = range => bot.OnFight?.Invoke(range); // (on foot the council is fought with a word on what is worth it)
         bot.Presets[ObjectId.CompellingOrb] = new Point(1300, 1300);
         bot.Put("Monsters", new List<Monster>
         {

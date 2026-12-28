@@ -264,10 +264,12 @@ public sealed class CouncilTactic : IBossTactic
 
         // Along with the fight, while none of them is beside the character: opened for the first one seen, it stood 43 steps behind when four of them closed in, too far for a
         // walker, and all that had been killed was back; run4355 14:35:09-14:37:49, 28 December 2026.
+        // (The fights themselves go there too: 63 steps from it twenty seconds after it was opened, after a Night Lord and Toorc Icefist, ten about; run4358 16:25:35-16:25:56.)
         bool PortalBehind() => portal is { } stands && bot.Player().Position.DistanceTo(stands) > PortalWithin;
+        bool PortalIsDue() => PortalBehind() && bot.Player().Position is var now && !bot.ReadMonsters().Any(m => IsCouncil(m) && m.Position.DistanceTo(now) <= Beside);
         async Task PortalAlongAsync()
         {
-            if (PortalBehind() && bot.Player().Position is var now && !bot.ReadMonsters().Any(m => IsCouncil(m) && m.Position.DistanceTo(now) <= Beside)
+            if (PortalIsDue()
                 && await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
                 portal = bot.Player().Position;
         }
@@ -284,7 +286,8 @@ public sealed class CouncilTactic : IBossTactic
             await PortalAlongAsync().ConfigureAwait(false);
             if (await LeftToTheMercenaryAsync(cancellationToken).ConfigureAwait(false))
                 continue;
-            await bot.FightNearbyAsync(FightReach, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (On foot no other is begun once the portal is due.)
+            await bot.FightNearbyAsync(FightReach, onFoot ? _ => !PortalIsDue() : null, cancellationToken).ConfigureAwait(false);
             // (Not with one of them near: a second of weighing what lay about in a hydra's fire, cursed; run4230 07:32:22-24, 27 December 2026. It is picked up
             // once none is in sight.)
             if (!CouncilNear())
