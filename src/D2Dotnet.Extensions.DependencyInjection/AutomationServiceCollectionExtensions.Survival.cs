@@ -93,7 +93,7 @@ public static partial class AutomationServiceCollectionExtensions
             Selling = sp.Get<SellPolicy>(),
             Wishes = sp.Get<IWishList>(),
             CanPark = item => sp.Get<StashService>().CanPark(item),
-            WayBackClosed = () => sp.Get<TownPortalService>().WayBackClosedHere(),
+            Beset = () => sp.Get<TownPortalService>().BesetHere(),
             BringBackMercenary = () => sp.Get<MercenaryService>().BringBackOnTheWay(),
             Profile = () => sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(sp.Get<HeartbeatPlayer>().Player().Class),
         });

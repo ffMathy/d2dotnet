@@ -104,21 +104,22 @@ public sealed partial class TownTripCheck
     /// <summary>Whether something carried could wait in the stash for a while (<see cref="StashService.CanPark"/>), as the trip lets it for a find that does not come again; null: nothing could.</summary>
     public Func<Item, bool>? CanPark { get; init; }
 
-    /// <summary>Whether a portal opened here now would not be come back through (<see cref="TownPortalService.WayBackClosedHere"/>); null: never.</summary>
-    public Func<bool>? WayBackClosed { get; init; }
+    /// <summary>Whether a pack that is a danger to the character stands round them (<see cref="TownPortalService.BesetHere"/>); null: never.</summary>
+    public Func<bool>? Beset { get; init; }
 
     // The one the wait was last told for.
     private UnitId? _waitsFor;
 
     // Not while a pack would close the way back: the item lies where it is, and is asked for again once they are dead. (Ysmira's two trips
     // out of the Pit to sell for a Bardiche, each with a pack round the portal: the item was lost with the portal, and the Pit walked anew from the
-    // waypoint; run3983 08:43:03 and 08:45:03, 24 December 2026. A quest's own item too.)
+    // waypoint; run3983 08:43:03 and 08:45:03, 24 December 2026. A quest's own item too. And wherever the way back is taken whatever stands round it: out of Coldworm's
+    // chamber for a magic bow, the boss 17 off and seventeen about, 47 s there and back among them; run4330 09:23:49, 28 December 2026.)
     private bool WaitsForQuiet(Item item)
     {
-        if (WayBackClosed?.Invoke() != true)
+        if (Beset?.Invoke() != true)
             return false;
         if (_waitsFor != item.Id)
-            Log(_logger, $"No room for the {item.Quality} {item.Class}: to town to sell once the monsters here are dead, they would close the way back.");
+            Log(_logger, $"No room for the {item.Quality} {item.Class}: to town to sell once the monsters here are dead.");
         _waitsFor = item.Id;
         return true;
     }
@@ -216,7 +217,7 @@ public sealed partial class TownTripCheck
         int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
         // Room there is, in pieces: what the character carries moved together, half a second a move, once for each find and with no pack about.
         var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
-        if (!_walk.Retreating && WayBackClosed?.Invoke() != true && !InventoryRoom.Fits(carried, width, height)
+        if (!_walk.Retreating && Beset?.Invoke() != true && !InventoryRoom.Fits(carried, width, height)
             && Items.Packing.ItemPacking.RoomInBag(carried, width, height) is not null && _laidOutFor.Add(item.Id))
         {
             await _bus.InvokeAsync(new Items.MakeRoom(width, height, KeepPotions: true), cancellationToken).ConfigureAwait(false);
@@ -228,7 +229,7 @@ public sealed partial class TownTripCheck
         // Sol Rune with sixteen potions in the bag, 46 s; run4125 00:23:56, 26 December 2026. Runes, gems and charms were 15 of the trips in the logs.)
         // (And a base, a unique or a set item of any size, once the rest moved together leaves its room: plain Voulges and Bills for the mercenary's Insight were
         // left lying six times beside fifteen potions; run4183 18:10:32, 26 December 2026.)
-        if (!_walk.Retreating && WayBackClosed?.Invoke() != true && carried.Exists(WantedGuard.IsSparePotion)
+        if (!_walk.Retreating && Beset?.Invoke() != true && carried.Exists(WantedGuard.IsSparePotion)
             && (width * height <= SmallFind
                 || ComesOnce(item) && Items.Packing.ItemPacking.RoomInBag([.. carried.Where(i => !WantedGuard.IsSparePotion(i))], width, height) is not null)
             && _potionsGivenFor.Add(item.Id))

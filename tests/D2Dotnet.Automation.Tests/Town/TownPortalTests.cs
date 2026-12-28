@@ -251,6 +251,8 @@ public sealed class TownPortalTests
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
         game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, who, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
         legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
+        // (No errand is begun among them whether the way back would be taken or not: Coldworm's chamber left for a bow, run4330 09:23:49, 28 December 2026.)
+        Assert.Equal(pack >= 5 && who != MonsterId.Diablo, service.BesetHere());
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
         Assert.Equal(remembered ? AreaId.ChaosSanctuary : null, service.Tracker.Area);
         // (Where in town it stands is kept too: Duriel's was not found again from the shops, run3906 09:55:22, 23 December 2026.)

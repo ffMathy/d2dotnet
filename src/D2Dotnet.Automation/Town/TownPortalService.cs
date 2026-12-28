@@ -417,6 +417,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// <summary>Whether a portal opened here now would not be come back through: a pack that is a danger to the character stands round it.</summary>
     public bool WayBackClosedHere() => Player() is var here && ClosedBy(here.Area, BesetAt(here.Position, told: false));
 
+    /// <summary>Whether a pack that is a danger to the character stands round them here: no moment to open a portal for an errand, whether it would be come back through or not.</summary>
+    public bool BesetHere() => BesetAt(Player().Position, told: false) > 0;
+
     // (None with an act boss there: they are worn down through the portal, and walks after them anyway. None either where the
     // fight with them is no danger to them: five monsters said to take 3 % of their life closed the Disused Reliquary to them, the
     // rest of their best area with it, 2026-12-14, 23:23:04.)
