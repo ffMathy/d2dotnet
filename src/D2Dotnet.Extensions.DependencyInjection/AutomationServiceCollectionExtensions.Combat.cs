@@ -286,6 +286,7 @@ public static partial class AutomationServiceCollectionExtensions
         var raisers = sp.Get<RaiserReach>();
         var shooters = sp.Get<Shooters>();
         var (swap, hop) = (sp.Get<WeaponSwapCast>(), sp.Get<TeleportPlanner>().Options.Hop);
+        var cover = new TakeCover(monsters, sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), acts, movement, clock, reporter, sp.Log<TakeCover>()) { Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Blinks = (me, to) => movement.Can(MobilityKind.Blink, new MoveContext(me)) && sp.Get<TeleportPlanner>().Reaches(me.Position, to) && !HazardService.InFire(to, hazards.GroundFire()), TrapsWork = traps.On, Profiles = profiles, Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() };
         return
         [
             new BreakOut(monsters, attack, movement, reporter, clock, sp.Log<BreakOut>())
@@ -331,12 +332,12 @@ public static partial class AutomationServiceCollectionExtensions
                     && (SkillCooldowns.FallOf(skill) > TimeSpan.Zero || sp.Get<SkillCooldowns>().Cooling(skill)),
             },
             new ForCombatKinds(new HealClear(monsters, () => sp.Get<PotionDrinker>().LastHopAway, reporter, clock) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
-            new ForCombatKinds(new ToTheRaiser(monsters, raisers, attack, movement, reporter, sp.Log<ToTheRaiser>()) { Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>() }, profiles, ForCombatKinds.RangedKinds),
+            new ForCombatKinds(new ToTheRaiser(monsters, raisers, attack, movement, reporter, sp.Log<ToTheRaiser>()) { Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>(), InCover = cover.IsIn, Ground = sp.Get<HeldGround>() }, profiles, ForCombatKinds.RangedKinds),
             new DoorOnLine(sp.Get<GameReader>(), sp.Get<DoorService>()) { Steps = sp.Get<StepScope>() },
             new LetThemRun(sp.Get<Runaways>(), sp.Get<MonsterMotionTracker>(), profiles) { Boss = c => sp.Get<GameDatabase>().Monsters.Find(c)?.IsBoss == true, Finished = monsters.WoundedHealer },
             // (Out of the lines of a pack that shoots, for every class: ten Burning Dead Archers drove an Amazon out of the
             // Sewers four times, run3736-3737, 20 December 2026.)
-            new TakeCover(monsters, sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), acts, movement, clock, reporter, sp.Log<TakeCover>()) { Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Blinks = (me, to) => movement.Can(MobilityKind.Blink, new MoveContext(me)) && sp.Get<TeleportPlanner>().Reaches(me.Position, to) && !HazardService.InFire(to, hazards.GroundFire()), TrapsWork = traps.On, Profiles = profiles, Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() },
+            cover,
             new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()) { HopIsDear = p => sp.Get<SkillMana>().IsDearHop(p, SkillId.Teleport), Profiles = profiles, Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Shooters = shooters, Vitals = sp.Get<VitalsHistory>(), Clock = sp.Get<IGameClock>(), Steps = sp.Get<StepScope>(), Ground = sp.Get<HeldGround>() }, profiles, ForCombatKinds.RangedKinds),
             new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { HopIsDear = p => sp.Get<SkillMana>().IsDearHop(p, SkillId.Teleport), Shots = sp.Get<CastReach>(), Shooters = shooters, Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>(), Clock = clock, Positioning = positioning, Ground = sp.Get<HeldGround>(), Profiles = profiles },
             new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles) { Steps = sp.Get<StepScope>() },

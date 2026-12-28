@@ -106,6 +106,14 @@ public sealed class TakeCover : IFightTactic
     // of the game; run4222 05:40:53-05:41:01, 27 December 2026.)
     public Func<MainPlayer, Point, bool>? Blinks { get; init; }
 
+    /// <summary>Whether <paramref name="player"/> stands in cover taken a moment ago, and held still.</summary>
+    /// <param name="player">Them.</param>
+    public bool IsIn(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return _clock.Time.GetUtcNow().UtcDateTime < _until && player.Position.DistanceTo(_spot) <= 3;
+    }
+
     /// <inheritdoc/>
     public int Order => 1060;
 
@@ -118,7 +126,7 @@ public sealed class TakeCover : IFightTactic
             return TacticResult.Pass;
         var now = _clock.Time.GetUtcNow().UtcDateTime;
         var grid = context.Grid;
-        if (now < _until && player.Position.DistanceTo(_spot) <= 3)
+        if (IsIn(player))
             return await InCoverAsync(context, grid, cancellationToken).ConfigureAwait(false);
 
         var trapsWork = TrapsWork?.Invoke(player, context.Target) == true;

@@ -180,6 +180,23 @@ public sealed partial class FightEngineTests
         Assert.Contains(f.Lines.Lines, l => l.Contains("whose aura is on them", StringComparison.Ordinal));
     }
 
+    // (Out of the cover taken in the same second, back into the lines of four: run4308 04:46:16, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public async Task No_hop_to_one_first_to_kill_leaves_a_cover_or_the_ground_held(bool inCover, bool held, bool hops)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var boss = Foe(1, new Point(132, 100), kind: MonsterId.DoomKnight, mods: [(int)MonsterMod.AuraEnchanted]);
+        f.World.Monsters.Add(boss);
+        f.Movement.Blink = true;
+        var ground = new HeldGround();
+        using var hold = held ? ground.Hold(new Point(100, 100), 3, "the moat's far side") : null;
+        var tactic = new ToTheRaiser(f.Monsters, Raisers(f), new KeptAttack { StopsAtFirst = true }, f.Movement, f.Reporter, f.Lines) { InCover = _ => inCover, Ground = ground };
+        Assert.Equal(hops ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(boss)));
+    }
+
     // (Talic, an Ancient with an aura, was hopped to three times in 18 s while they ran at the character; run4272 18:58:34-18:58:41, 27 December 2026.)
     [GoldenTheory]
     [InlineData(4, false)] // on its way to them

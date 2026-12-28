@@ -1201,6 +1201,11 @@ override D2Dotnet.Automation.Town.CarryBestCharms.ToString() -> string!
 static D2Dotnet.Automation.Town.CarryBestCharms.operator !=(D2Dotnet.Automation.Town.CarryBestCharms? left, D2Dotnet.Automation.Town.CarryBestCharms? right) -> bool
 static D2Dotnet.Automation.Town.CarryBestCharms.operator ==(D2Dotnet.Automation.Town.CarryBestCharms? left, D2Dotnet.Automation.Town.CarryBestCharms? right) -> bool
 static D2Dotnet.Automation.Town.StashHandler.Handle(D2Dotnet.Automation.Town.CarryBestCharms! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Combat.TakeCover.IsIn(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Combat.ToTheRaiser.InCover.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Combat.ToTheRaiser.InCover.init -> void
+D2Dotnet.Automation.Combat.ToTheRaiser.Ground.get -> D2Dotnet.Automation.Combat.HeldGround?
+D2Dotnet.Automation.Combat.ToTheRaiser.Ground.init -> void
 D2Dotnet.Automation.Combat.ToTheRaiser.Motion.get -> D2Dotnet.Automation.Combat.MonsterMotionTracker?
 D2Dotnet.Automation.Combat.ToTheRaiser.Motion.init -> void
 D2Dotnet.Automation.Town.StashService.HuntsGold.get -> System.Func<bool>?
