@@ -224,16 +224,16 @@ public sealed class CouncilTactic : IBossTactic
     /// they drop, until <paramref name="until"/> holds or none is in sight.
     /// </summary>
     // (The walks up to the council, the fights and the pick-ups nested.)
-    public Task FightUntilAsync(Func<bool> until, CancellationToken cancellationToken = default) => FightUntilAsync(until, allDeadIsEnough: false, cancellationToken);
+    public Task FightUntilAsync(Func<bool> until, CancellationToken cancellationToken = default) => FightUntilAsync(until, allDeadIsEnough: false, runUp: false, cancellationToken);
 
     /// <summary>
     /// As <see cref="FightUntilAsync(Func{bool}, CancellationToken)"/>; with <paramref name="allDeadIsEnough"/> also over once some of them lie dead
-    /// and none is known to live.
+    /// and none is known to live; with <paramref name="runUp"/> what stands before the temple is run past, not fought.
     /// </summary>
     // (The Blackened Temple's log line moves on only once Cain is told, never at the last death: with all of the council dead the character went
     // through Travincal's 58 rooms twice, 5 min 40, and Cain counted it at once; run4026 21:04:22-21:10:16, 24 December 2026, and the same
     // at Cain in run3918 13:38:19.)
-    internal async Task FightUntilAsync(Func<bool> until, bool allDeadIsEnough, CancellationToken cancellationToken)
+    internal async Task FightUntilAsync(Func<bool> until, bool allDeadIsEnough, bool runUp, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(until);
         var bot = _services;
@@ -252,13 +252,20 @@ public sealed class CouncilTactic : IBossTactic
         {
             if (CouncilNear() || bot.Player().Position.DistanceTo(orb) <= stop)
                 continue;
-            await bot.WalkAsync(orb, arriveWithin: stop, until: () => CouncilNear() || bot.Player().Position.DistanceTo(orb) <= stop, what: "the temple", cancellationToken: cancellationToken).ConfigureAwait(false);
+            bool There() => CouncilNear() || bot.Player().Position.DistanceTo(orb) <= stop;
+            if (runUp)
+                await bot.Bus.InvokeAsync(new Navigation.WalkTo(bot.Grid.GridHere(), orb, stop, Fight: false, () => There() || until(), "the temple"), cancellationToken).ConfigureAwait(false);
+            else
+                await bot.WalkAsync(orb, arriveWithin: stop, until: There, what: "the temple", cancellationToken: cancellationToken).ConfigureAwait(false);
             // (Asked here too: one of the council who comes out and falls at the stop has been seen.)
             if (until())
                 return;
             // (Until what is waited for holds there too: 54 off the open stairs at 88 to 93 % of their life for ten seconds, three of the council coming, and fought on;
             // run4367 18:34:32-18:34:51, 28 December 2026.)
-            await bot.FightNearbyAsync(ApproachReach, _ => !until(), cancellationToken).ConfigureAwait(false);
+            // (Not fought at all by one who only runs for the stairs: past the council after 14 to 47 s in Travincal the way down was reached six times of six, after 76 and 108 s
+            // of fights with Zealots and Heirophants never, the council awake and about; 18:22-18:51, 28 December 2026.)
+            if (!runUp)
+                await bot.FightNearbyAsync(ApproachReach, _ => !until(), cancellationToken).ConfigureAwait(false);
             if (until())
                 return;
             // (At each: one of the council came out at the second, on a character at 76 % since the first; run4366 18:19:57-18:20:21.)
@@ -447,7 +454,7 @@ public sealed class BlackenedTemple : QuestActivity
         var bot = Services;
         q.Log("The Blackened Temple: the High Council at Travincal.");
         await bot.TravelAsync(AreaId.Travincal, cancellationToken).ConfigureAwait(false);
-        await _council.FightUntilAsync(() => IsDone(q.Context), allDeadIsEnough: !_oneLives, cancellationToken).ConfigureAwait(false);
+        await _council.FightUntilAsync(() => IsDone(q.Context), allDeadIsEnough: !_oneLives, runUp: false, cancellationToken).ConfigureAwait(false);
         // (Cain counts only the whole council: with members alive beside them the character opened a portal to Cain among six of them, and died;
         // run4229 07:06:50, 27 December 2026.)
         if (!IsDone(q.Context) && _council.OneLives())

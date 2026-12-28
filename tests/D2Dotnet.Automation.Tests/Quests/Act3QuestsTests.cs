@@ -666,9 +666,26 @@ public sealed class Act3QuestsTests
             return potion;
         };
 
-        await new CouncilTactic(services).FightUntilAsync(() => bot.HasItem(ItemId.KhalimsFlail), allDeadIsEnough: true, default);
+        await new CouncilTactic(services).FightUntilAsync(() => bot.HasItem(ItemId.KhalimsFlail), allDeadIsEnough: true, runUp: false, default);
 
         Assert.Equal(drunk, bot.Calls.Count(c => c == "Drink Healing"));
+    }
+
+    // (Fights with what stands before the temple woke the council: past them after 47 s at most each time, after 76 and 108 never; 28 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task What_stands_before_the_temple_is_run_past_by_one_who_only_wants_the_stairs(bool runUp)
+    {
+        var (bot, services, _) = World(AreaId.Travincal);
+        CouncilWorld(bot);
+        bot.Put("Monsters", new List<Monster> { Unit(MonsterId.CouncilMember, new Point(1330, 1330), MonsterType.SuperUnique, id: 21) });
+        bot.Put("MainPlayer", bot.Player() with { Position = new Point(1500, 1300) });
+
+        await new CouncilTactic(services).FightUntilAsync(() => bot.Calls.Contains("FightNearbyWorth 40"), allDeadIsEnough: true, runUp, default);
+
+        Assert.Equal(runUp, bot.Calls.Contains("WalkWithoutFighting (1300, 1300) within 110"));
+        Assert.Equal(!runUp, bot.Calls.Contains("FightNearbyWorth 35"));
     }
 
     // (54 off the open stairs, well, in a fight of the approach that asked nothing: run4367 18:34:32-18:34:51, 28 December 2026.)
@@ -684,7 +701,7 @@ public sealed class Act3QuestsTests
         var near = false;
         bot.OnFightWorth = _ => near = holds;
 
-        await new CouncilTactic(services).FightUntilAsync(() => near, allDeadIsEnough: true, default);
+        await new CouncilTactic(services).FightUntilAsync(() => near, allDeadIsEnough: true, runUp: false, default);
 
         Assert.Contains("FightNearbyWorth 35", bot.Calls);
         Assert.Equal(!holds, bot.Calls.Contains("WalkTo (1300, 1300) within 40"));

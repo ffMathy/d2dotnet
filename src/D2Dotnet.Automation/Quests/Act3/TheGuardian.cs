@@ -115,7 +115,7 @@ public sealed class TheGuardian : QuestActivity
         bool CanRun() => Off() <= RunFrom && bot.Player() is var me && me.LifePercent >= RunAbove && !me.States.Any(DefaultSurvivalPolicy.DangerousCurses.Contains);
         // (Back through their portal by the stairs, healed: at once, not after a portal more.)
         if (!CanRun())
-            await _council.FightUntilAsync(() => Off() <= AtTheStairs && !_council.OneNear() || CanRun(), allDeadIsEnough: true, cancellationToken).ConfigureAwait(false);
+            await _council.FightUntilAsync(() => Off() <= AtTheStairs && !_council.OneNear() || CanRun(), allDeadIsEnough: true, runUp: true, cancellationToken).ConfigureAwait(false);
         if (!CanRun() || !_council.OneNear())
             return;
         QuestSteps.Log(bot.Logger, $"The stairs down {Off():0} off, at {bot.Player().LifePercent} % of their life: past the High Council without a fight.");
