@@ -201,14 +201,23 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <param name="raw">The cursor where the point is, on screen or not (else brought closer when off screen).</param>
     /// <param name="fleeing">Out of a danger: the mana kept for the fight spent on it too.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<bool> CastToAsync(Point point, bool quick = false, bool raw = false, bool fleeing = false,
-        CancellationToken cancellationToken = default)
+    public Task<bool> CastToAsync(Point point, bool quick = false, bool raw = false, bool fleeing = false,
+        CancellationToken cancellationToken = default) => CastCore(point, quick, raw, fleeing, again: false, cancellationToken);
+
+    /// <summary>Whether a hop from <paramref name="start"/> at <paramref name="point"/> that ended at <paramref name="at"/> went elsewhere: far from the point and not half the way from the start.</summary>
+    // (At a monster beside them that the game had picked for one frame: two hops of 36 and 24 steps ended 4 and 7 steps from their start, taken for hops made; the second was the way
+    // out of five Blood Lords and Burning Souls, 45 % to 18 % life in the second after; run4297 02:11:09 and 02:11:48, 28 December 2026.)
+    internal static bool WentElsewhere(Point start, Point point, Point at) =>
+        at.DistanceTo(point) > Astray && at.DistanceTo(start) < start.DistanceTo(point) / 2;
+
+    // Again: the same hop once more, from where the first one ended, with nothing held as hovered whatever the game says is.
+    private async Task<bool> CastCore(Point point, bool quick, bool raw, bool fleeing, bool again, CancellationToken cancellationToken)
     {
         var player = _player.Player();
         // No skill works in a town: in Kurast Docks two casts that could not move their cost 10 s.
         if (player.Area.IsTown())
             return false;
-        if (BeforeHop is { } before)
+        if (!again && BeforeHop is { } before)
         {
             await before(point, cancellationToken).ConfigureAwait(false);
             player = _player.Player();
@@ -282,7 +291,7 @@ public abstract partial class CastBlinkMobility : IMobility
         // De Seis, run4033 22:36:56, 24 December 2026. Held as hovering nothing until the character has moved.)
         // (Nor at one held as hovered by the attack the hop came in the middle of, its hold not written yet as the hover was read: a hop out of Baal's second wave at 58 %
         // went among its mummies, 32 % a second later; run4294 01:45:47, 28 December 2026.)
-        using var none = HoverNone is { } hold && ((hovered = _reader.ReadHover()) is not null || UnitHeld?.Invoke() == true) ? hold() : null;
+        using var none = HoverNone is { } hold && ((hovered = _reader.ReadHover()) is not null || UnitHeld?.Invoke() == true || again) ? hold() : null;
         if (HoverNone is not null && none is null && hovered is not null)
             hovered = await GroundCasts.UntilNoMonsterHoveredAsync(_reader.ReadHover, _clock, "TeleportTo.Hover", cancellationToken).ConfigureAwait(false);
 
@@ -316,6 +325,12 @@ public abstract partial class CastBlinkMobility : IMobility
             if (now.Position.DistanceTo(start) > 4
                 || now.Position.DistanceTo(start) >= start.DistanceTo(point) / 2 && now.Position.DistanceTo(point) < start.DistanceTo(point))
             {
+                if (!again && !raw && Cooldown == TimeSpan.Zero && WentElsewhere(start, point, now.Position) && _mana.CanCast(now, Skill, fleeing: true))
+                {
+                    Log(_logger, $"{Name} went elsewhere: from {start} at {point}, to {now.Position}, {now.Position.DistanceTo(start):0} from its start{(none is null ? "" : ", held as hovering nothing")}: cast again.");
+                    return await CastCore(point, quick, raw, fleeing: true, again: true, cancellationToken).ConfigureAwait(false) || _player.Player().Position.DistanceTo(start) > 4;
+                }
+
                 Landings?.Landed(now.Position);
                 // (Told: where it went instead is what shows a cast that went at a monster.)
                 if (now.Position.DistanceTo(point) is > Astray and var off)

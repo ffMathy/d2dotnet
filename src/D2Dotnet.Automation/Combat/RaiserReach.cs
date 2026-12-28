@@ -46,8 +46,10 @@ public sealed class RaiserReach
         var generation = Generation?.Current;
         // (And kept for a few frames while neither has moved: a landing that is not there is looked for among all of them, 25 ms for each of the Council's
         // members at every look; run4223 05:46:47-05:46:52, 27 December 2026.)
-        if (generation is { } now && _known.TryGetValue(raiser.Id, out var known) && known.At == player.Position
-            && (known.Generation == now || known.Raiser == raiser.Position && Time is { } time && time.GetElapsedTime(known.When) < Kept))
+        // (Nor a step or two of either: Baal's second wave walking out, 20 to 41 ms for each of its mummies at every look; run4297 02:16:50-02:16:52, 28 December 2026.)
+        if (generation is { } now && _known.TryGetValue(raiser.Id, out var known)
+            && (known.Generation == now && known.At == player.Position
+                || known.At.DistanceTo(player.Position) <= Same && known.Raiser.DistanceTo(raiser.Position) <= Same && Time is { } time && time.GetElapsedTime(known.When) < Kept))
             return known.Reaches;
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var reach = ReachAt(player, raiser);
@@ -71,6 +73,9 @@ public sealed class RaiserReach
 
     // How long an answer holds while neither has moved: about a cast.
     private static readonly TimeSpan Kept = TimeSpan.FromMilliseconds(400);
+
+    // Moved no farther than this it is still where it was, for such an answer.
+    private const int Same = 3;
 
     /// <summary>The time an answer is kept by while neither the character nor the one asked about has moved (null: only until the game is read again).</summary>
     public TimeProvider? Time { get; init; }

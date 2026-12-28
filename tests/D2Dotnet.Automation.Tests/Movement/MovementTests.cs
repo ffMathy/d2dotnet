@@ -448,6 +448,24 @@ public sealed class MovementTests
         Assert.Equal(2, input.Clicks.Count);
     }
 
+    // (Four and seven steps from where they stood, for hops of 36 and 24: run4297 02:11:09 and 02:11:48, 28 December 2026.)
+    [Theory]
+    [InlineData(95, 95, 2)] // beside a monster near them: cast again
+    [InlineData(116, 100, 1)] // near enough to the point
+    public async Task A_hop_that_ended_beside_a_monster_near_its_start_is_cast_again(int x, int y, int casts)
+    {
+        var (world, input, held) = (new MoveWorld(), new Input(), 0);
+        world.HoverNone = () =>
+        {
+            held++;
+            return new CancellationTokenSource();
+        };
+        var teleport = world.Teleport(new Caster(), input, Reads.Reader(world), new FakeClock());
+        input.OnRightClick = () => world.At = input.Clicks.Count == 1 ? new Point(x, y) : new Point(120, 100);
+        Assert.True(await teleport.TeleportToAsync(new Point(120, 100)));
+        Assert.Equal((casts, casts - 1), (input.Clicks.Count, held));
+    }
+
     /// <summary>
     /// A short hop, out of the fire: 3 off, landed where aimed (run2735 05:33:27) or one beside it (05:33:41), is a hop made, not
     /// one that did not move them and is cast again in the fire (465 of 531 such in runs 2700 to 2739 were under 5).

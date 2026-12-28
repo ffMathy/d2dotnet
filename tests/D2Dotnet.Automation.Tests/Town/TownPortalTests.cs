@@ -420,10 +420,12 @@ public sealed class TownPortalTests
     [Theory]
     [InlineData(2, true)]
     [InlineData(14, false)] // (one that only shoots is not outrun by a hop)
-    public async Task The_way_home_hops_clear_of_those_at_arms_length_however_far_they_shoot(int off, bool hops)
+    [InlineData(14, true, true)] // (but would close the way back: Baal's cold mages, run4297 02:17:04, 28 December 2026)
+    public async Task The_way_home_hops_clear_of_those_at_arms_length_however_far_they_shoot(int off, bool hops, bool waypointNear = false)
     {
         var movement = new Hopping();
         var (service, legacy, game) = Make(hops: movement, reach: 30);
+        game.WaypointNear = waypointNear;
         legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.BlackMarsh, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
         game.Player = FakeGame.Alive(AreaId.BlackMarsh);
         var at = game.Player.Position;

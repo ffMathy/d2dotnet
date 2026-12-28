@@ -363,7 +363,7 @@ when the monsters are no danger to the character.
 - **A town portal away from them**: with a pack or a boss round them, or anything at all within 13 for one who can hop, the character hops clear of them before the character opens a town
   portal, the one the character leaves standing as a way out before a boss fight too, so the character is not struck while it opens, and their way back through it does not come out among them again (they stand
   where the character left them while the character is in town). On the way out, a monster whose attacks reach past that distance anyway
-  (Diablo's red lightning) is no reason to walk out of their reach: the character opens the portal where the character stands, but for a few steps aside when lightning strikes them there, before
+  (Diablo's red lightning) is no reason to walk out of their reach, unless so many of them stand there that the portal could not be come back through: the character opens the portal where the character stands, but for a few steps aside when lightning strikes them there, before
   the portal is cast and while it rises. A portal of theirs left standing is taken when it is near, but not when a pack stands round it that the character would have to go
   in among: then the character hops clear of them and opens another; when their steps
   bring them no nearer to it (it stands beyond a wall), the character opens a new one where the character stands and goes into that one.

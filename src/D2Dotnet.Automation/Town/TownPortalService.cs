@@ -797,12 +797,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // none to get clear of, and the portal was cast among them: 71 % of their life in 0.7 s and dead; run4229 07:06:50, 27 December 2026.)
         var blinks = _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true));
         var hops = leaving && blinks;
-        bool Escaped(Monster m) => !leaving || _roles.ReachOf(m) < _options.BossKeep || hops && m.Position.DistanceTo(player.Position) <= _options.PackRange;
+        // (And from as many as would close the way back, however far they shoot: the portal opened among five of Baal's cold mages 9 to 15 off, half dead, could not be come back
+        // through, and the walk back through the Worldstone Keep ended the game with two of their five waves beaten; run4297 02:17:04-02:17:36, 28 December 2026.)
+        var closing = hops && WayBackClosedHere();
+        bool Escaped(Monster m) => !leaving || closing || _roles.ReachOf(m) < _options.BossKeep || hops && m.Position.DistanceTo(player.Position) <= _options.PackRange;
         var bosses = _roles.Monsters.Enemies(player.Position, _options.BossRange).Where(m => (m.Type is MonsterType.Unique or MonsterType.SuperUnique || _options.AmbushBosses.Contains(m.Class)) && Escaped(m)).ToList();
         // (On the way out with a hop to make, all that a hop gets them clear of: it costs one cast, and the portal takes a second and more to open. Six of Pitspawn
         // Fouldog's guard throwing lightning from 6 to 18 off, one of them within the eight looked at: no hop clear, seven steps out of a bolt instead, and dead from
         // 46 % before the portal; run4227 06:17:25-06:17:27, 27 December 2026.)
-        var pack = _roles.Monsters.Enemies(player.Position, hops ? Combat.OutOfThePack.Clear : _options.PackRange).Where(Escaped).ToList();
+        var pack = _roles.Monsters.Enemies(player.Position, closing ? ClearToOpen : hops ? Combat.OutOfThePack.Clear : _options.PackRange).Where(Escaped).ToList();
         // (A pack is what it can do to them while the character looks round, where that is known, not its number.)
         var beset = hops ? pack.Count > 0 ? Math.Max(pack.Count, _options.PackSize) : 0
             : _roles.Threats is { } assess

@@ -82,8 +82,9 @@ public sealed class RunewordCatalog(GameDatabase data)
         var stats = @base.Stats.Where(s => s.Id != StatId.NumSockets).Concat(added)
             .GroupBy(s => (s.Id, s.Layer)).Select(g => new Stat(g.Key.Id, g.Sum(s => s.Value), g.Key.Layer)).ToList();
         // Enhanced defense on the base's defense (ac%: Stealth has none, Ancients' Pledge 50).
-        if (stats.FirstOrDefault(s => s.Id == StatId.EnhancedDefense) is { Value: > 0 } more && stats.FirstOrDefault(s => s.Id == StatId.Defense) is { } defense)
-            stats[stats.IndexOf(defense)] = defense with { Value = defense.Value * (100 + more.Value) / 100 };
+        // (None on a base whose defense is not read yet, one that has just dropped: an exception out of a gold hunt, run4298 02:24:02, 28 December 2026.)
+        if (stats.FirstOrDefault(s => s.Id == StatId.EnhancedDefense) is { Value: > 0 } more && stats.FindIndex(s => s.Id == StatId.Defense) is >= 0 and var at)
+            stats[at] = stats[at] with { Value = stats[at].Value * (100 + more.Value) / 100 };
         if (slot == GemSlot.Weapon)
             FoldDamage(stats, added, @base);
         return @base with { IsRuneword = true, IsIdentified = true, Stats = new StatList(stats) };

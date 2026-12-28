@@ -100,5 +100,8 @@ public sealed class RunewordCatalogTests
         var more = made.GetStat(StatId.EnhancedDefense)!.Value;
         Assert.Equal((armor.GetStat(StatId.Defense)!.Value + Data.StatsOf(withDefense.Properties).Where(s => s.Id == StatId.Defense).Sum(s => s.Value)) * (100 + more) / 100,
             made.GetStat(StatId.Defense));
+
+        // (One whose defense is not read yet, just dropped: run4298 02:24:02, 28 December 2026.)
+        Assert.Null(catalog.Simulate(withDefense, armor with { Stats = new StatList([]) }, GemSlot.Helm).GetStat(StatId.Defense));
     }
 }
