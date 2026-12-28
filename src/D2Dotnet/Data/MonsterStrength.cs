@@ -56,8 +56,10 @@ public sealed record MonsterMight(int Level, double Life, double Speed, int Reac
     {
         ArgumentNullException.ThrowIfNull(monster);
         const uint walking = 2, running = 15;
-        return monster.Mode is walking or running && monster.GetStat(StatId.VelocityPercent) is > 0 and var percent
-            ? (monster.Mode == walking ? Walks : Speed) * SubtilesPerVelocity * percent / UsualPercent
+        // (Below a quarter, or below nothing, for one chilled and slowed at once: the game walks it on at a quarter.)
+        const double least = 25;
+        return monster.Mode is walking or running && monster.GetStat(StatId.VelocityPercent) is { } percent and not 0
+            ? (monster.Mode == walking ? Walks : Speed) * SubtilesPerVelocity * Math.Max(least, percent) / UsualPercent
             : Speed * SubtilesPerVelocity * (UsualPercent + Hurries) / UsualPercent * fast;
     }
 

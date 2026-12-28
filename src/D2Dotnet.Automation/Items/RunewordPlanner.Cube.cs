@@ -86,8 +86,13 @@ public sealed partial class RunewordPlanner
     private RunewordPlan? InBestKind(RunewordInfo runeword, Dictionary<ItemId, int> owned, Worn worn, int level)
     {
         var withThem = WithAll(runeword, owned);
+        // (Weighed alone in each base first; against the others their runes make only in the bases it does best in, the best first, until one is its own. Every runeword
+        // was weighed in every base for each of them: 0.4 to 0.9 s of standing still at each choice of what to do next with other runes in the bag, 3.5 s at the start;
+        // run4347 13:24:12 and run4348 13:34:31, 28 December 2026.)
+        IReadOnlyList<RunewordInfo>? makeable = null;
         return _data.Items.Where(i => i.Type.Length > 0 && i.MaxSockets >= runeword.Runes.Count && i.RequiredLevel <= level && !i.IsQuest)
             .Select(i => Planned(i, runeword.Runes.Count))
-            .Where(b => Fits(runeword, b)).Select(b => BestFor(b, withThem, worn)).OfType<RunewordPlan>().Where(p => p.Runeword == runeword).MaxBy(p => p.Gain);
+            .Where(b => Fits(runeword, b) && IsOfUse(b, worn)).Select(b => BestFor(b, withThem, worn, [runeword])).OfType<RunewordPlan>().OrderByDescending(p => p.Gain)
+            .Select(p => BestFor(p.Base, withThem, worn, makeable ??= Makeable(withThem))).FirstOrDefault(p => p?.Runeword == runeword);
     }
 }

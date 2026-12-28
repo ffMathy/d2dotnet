@@ -136,6 +136,28 @@ public sealed partial class FightEngineTests
         Assert.False(reach.WalksTo(f.Roles.Character, raiser, f.Roles.GridHere()));
     }
 
+    // (Eleven steps back in 3 s in a Holy Freeze, from a pack that comes 14 a second: run4348 13:36:55-13:37:03, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.FleshHunter, 100, 7, true)]
+    [InlineData(MonsterId.FleshHunter, 40, 7, false)] // chilled
+    [InlineData(MonsterId.FleshHunter, -10, 7, false)] // and in a Holy Freeze
+    [InlineData(MonsterId.FleshHunter, -10, 20, false)] // one who casts from afar just the same
+    [InlineData(MonsterId.Zombie, 40, 20, true)] // slower than the character even so
+    public async Task Slowed_to_half_their_run_nobody_steps_back_on_foot_from_what_comes_faster(MonsterId kind, int speed, int reach, bool steps)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = false;
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, 80), new Stat(StatId.MaxLife, 100), new Stat(StatId.VelocityPercent, speed)]) };
+        var kite = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        var at = f.Roles.Character.Position;
+        var target = Foe(1, new Point(at.X + 2, at.Y), kind);
+        f.World.Monsters.AddRange([target, Foe(2, new Point(at.X + 2, at.Y + 2), kind)]);
+
+        await kite.TryAsync(f.Context(target, reach: reach));
+
+        Assert.Equal(steps, f.Movement.Moves.Count > 0);
+    }
+
     [GoldenFact]
     public async Task One_that_curses_them_is_hopped_to_as_one_that_raises_the_others_is()
     {

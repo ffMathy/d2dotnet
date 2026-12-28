@@ -149,7 +149,9 @@ public sealed class Kite : IFightTactic
         // (Nor on foot with a skill that reaches less far than a boss is kept off: every step back has to be walked again before the next cast. A
         // Druid's Tornado, cast from 7: three steps back from Diablo of 8 to 13, and not one attack in 10 s, two rejuvenations drunk
         // meanwhile; standing by it afterwards, 3 % of its life a second; run4087 12:03:05-12:03:15, 25 December 2026.)
-        bool Outruns(Monster m) => !canHop && (m.Type is MonsterType.Unique or MonsterType.SuperUnique) && (context.Reach < BossKeep || _monsters.KeepsUp(m, player));
+        // (Nor from any that is faster than the character is now, chilled or in a Holy Freeze: see MonsterQueries.CatchesSlowed.)
+        bool Outruns(Monster m) => !canHop && ((m.Type is MonsterType.Unique or MonsterType.SuperUnique) && (context.Reach < BossKeep || _monsters.KeepsUp(m, player))
+                                               || _monsters.CatchesSlowed(m, player));
         var bossNear = _monsters.Enemies(player.Position, 7).Where(m => (m.Type is MonsterType.Unique or MonsterType.SuperUnique) && !Outruns(m)).ToList();
         // (Each by its own reach: two Blood Lords 6 and 8 off, striking and so not running up, were no danger, and the character cast Static Field at them from 67 % life to their
         // death 3 s later; run4302 03:23:34-03:23:38, 28 December 2026.)
@@ -175,7 +177,7 @@ public sealed class Kite : IFightTactic
         // (Nor on foot with a skill that reaches less far than a drainer is kept off, as from a boss: Corpsefire's pack in Hell's Den of Evil burns mana, every step back took a
         // Druid whose Tornado is cast from 7 to 12 off, and it was walked up to again: 8 steps back and 21 walks up in one fight of 13.5 s, 8 casts, the mercenary dead twice;
         // run4312 05:17:52-05:20:29, 28 December 2026.)
-        var drainerClose = drainersClose.Count > 0 && (canHop || context.Reach >= DrainersKeep && drainersClose.All(m => _monsters.Comes(m, 1) < OutrunPace));
+        var drainerClose = drainersClose.Count > 0 && (canHop || context.Reach >= DrainersKeep && drainersClose.All(m => _monsters.Comes(m, 1) < OutrunPace && !_monsters.CatchesSlowed(m, player)));
         // A boss about (within 30): no monster is fought at arm's length. In the Chaos Sanctuary a Doom Knight beside
         // them at full life kept their flinching (one cast in 5.4 s) until Infector of Souls arrived and killed them.
         var bossAbout = _monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique);

@@ -214,10 +214,29 @@ public sealed class MonsterQueries
     public bool IsSlower(Monster boss, MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
+        return Comes(boss, 1) <= RunsAt(player) * 0.95;
+    }
+
+    // How fast the character runs by their speed as the game has it now, in subtiles a second.
+    // (A chill and a Holy Freeze at once take it below nothing, and the game walks on at a quarter: read as no speed known, it was taken for a full run. Thornwyn at -10 %
+    // walked 11 steps back in 3 s from a pack that comes 14 a second, no cast made and the mercenary lost; run4348 13:36:55-13:37:03, 28 December 2026.)
+    private static double RunsAt(MainPlayer player)
+    {
         const uint running = 3;
-        const double usual = 100, whileRunning = 150;
-        var percent = player.GetStat(StatId.VelocityPercent) is > 0 and var now ? now / (player.Mode == running ? whileRunning : usual) : 1;
-        return Comes(boss, 1) <= RunPace * percent * 0.95;
+        const double usual = 100, whileRunning = 150, least = 0.25;
+        return RunPace * (player.GetStat(StatId.VelocityPercent) is { } now ? Math.Max(least, now / (player.Mode == running ? whileRunning : usual)) : 1);
+    }
+
+    /// <summary>
+    /// Whether the character is slowed (a chill, a Holy Freeze) to half their run or less, and <paramref name="monster"/> comes faster than that: no step back on foot
+    /// gets them clear of it, and each costs several casts.
+    /// </summary>
+    /// <param name="monster">The one stepped back from.</param>
+    /// <param name="player">The character, with their speed as the game has it now.</param>
+    internal bool CatchesSlowed(Monster monster, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return RunsAt(player) is <= RunPace / 2 and var pace && Comes(monster, 1) > pace;
     }
 
     /// <summary>
@@ -235,7 +254,7 @@ public sealed class MonsterQueries
         ArgumentNullException.ThrowIfNull(boss);
         ArgumentNullException.ThrowIfNull(player);
         var pace = Comes(boss, 1);
-        var ahead = WalkedAway * (1 - pace / RunPace);
+        var ahead = WalkedAway * (1 - pace / RunsAt(player));
         return pace > 0 && ahead < pace * player.CastingFrames / 25.0
             && !_reader.ReadMonsters().Any(m => (m.IsPet || m.IsMercenary) && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(boss.Position) <= Combat.SummonAtTheBoss.Beside);
     }
