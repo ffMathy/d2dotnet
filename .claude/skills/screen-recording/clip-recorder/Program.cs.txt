@@ -1,0 +1,47 @@
+// Records the game window and the bot's overlay window only: DWM scales both (on the GPU) into a small host window of
+// this tool's own, off the screen and never activated, and that small window is what is pictured.
+// cap <outdir> <seconds> <fps> <width>
+using System.Collections.Concurrent; using System.Diagnostics; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices;
+class P {
+ [StructLayout(LayoutKind.Sequential)] struct R{public int L,T,Rr,B;}
+ [StructLayout(LayoutKind.Sequential,Pack=4)] struct Th{public uint f;public R d,s;public byte o;public int v,c;}
+ [DllImport("dwmapi")] static extern int DwmRegisterThumbnail(nint d,nint s,out nint t);
+ [DllImport("dwmapi")] static extern int DwmUpdateThumbnailProperties(nint t,ref Th p);
+ [DllImport("dwmapi")] static extern int DwmUnregisterThumbnail(nint t);
+ [DllImport("user32")] static extern bool GetClientRect(nint h,out R r);
+ [DllImport("user32")] static extern bool PrintWindow(nint h,nint dc,uint f);
+ [DllImport("user32")] static extern bool IsWindowVisible(nint h);
+ [DllImport("user32")] static extern uint GetWindowThreadProcessId(nint h,out uint p);
+ [DllImport("user32")] static extern nint GetWindowLongPtr(nint h,int i);
+ delegate bool E(nint h,nint l); [DllImport("user32")] static extern bool EnumWindows(E e,nint l);
+ class Host:Form{ protected override bool ShowWithoutActivation=>true; protected override CreateParams CreateParams{get{var p=base.CreateParams;p.ExStyle|=0x08000000|0x80|0x20;return p;}}}
+ static bool Same(nint h,nint g){GetClientRect(h,out var a);GetClientRect(g,out var b);return Math.Abs(a.Rr-b.Rr)<6&&Math.Abs(a.B-b.B)<6;}
+ static int Px(string n){var l=Process.GetProcessesByName(n);return l.Length==0?0:l[0].Id;}
+ static nint Overlay(nint game){uint b=(uint)Px("SampleBot");nint f=0;if(b!=0)EnumWindows((h,_)=>{GetWindowThreadProcessId(h,out var p);if(p==b&&IsWindowVisible(h)&&Same(h,game)){f=h;return false;}return true;},0);return f;}
+ [STAThread] static void Main(string[] a){
+  Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+  Process.GetCurrentProcess().PriorityClass=ProcessPriorityClass.BelowNormal;
+  var dir=a[0];int secs=int.Parse(a[1]),fps=int.Parse(a[2]),W=int.Parse(a[3]);Directory.CreateDirectory(dir);
+  var log=new StreamWriter(dir+"/cap.log"){AutoFlush=true};
+  var game=Process.GetProcessesByName("D2R")[0].MainWindowHandle;GetClientRect(game,out var gr);
+  int H=(int)Math.Round((double)W*gr.B/gr.Rr);H&=~1;log.WriteLine($"client {gr.Rr}x{gr.B} -> {W}x{H}");
+  var host=new Host{FormBorderStyle=FormBorderStyle.None,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=Color.Black,AutoScaleMode=AutoScaleMode.None};
+  host.Bounds=new Rectangle(-30000,-30000,W,H);host.Show();host.Bounds=new Rectangle(-30000,-30000,W,H);
+  nint tg=0,to=0,ov=0;
+  void Set(nint t,bool c){var p=new Th{f=1|4|8|16,d=new R{L=0,T=0,Rr=W,B=H},o=255,v=1,c=c?1:0};log.WriteLine("props "+DwmUpdateThumbnailProperties(t,ref p));}
+  log.WriteLine("game "+DwmRegisterThumbnail(host.Handle,game,out tg));Set(tg,true);
+  var q=new BlockingCollection<(Bitmap,string)>(30);
+  var enc=ImageCodecInfo.GetImageEncoders().First(c=>c.MimeType=="image/jpeg");var ep=new EncoderParameters(1);ep.Param[0]=new EncoderParameter(Encoder.Quality,94L);
+  var w=new Thread(()=>{foreach(var (b,n) in q.GetConsumingEnumerable()){b.Save(n,enc,ep);b.Dispose();}}){Priority=ThreadPriority.BelowNormal};w.Start();
+  var sw=Stopwatch.StartNew();double spent=0;int n=0;long next=0,look=0;
+  while(sw.Elapsed.TotalSeconds<secs&&!File.Exists(dir+"/stop")){
+   Application.DoEvents();
+   if(sw.ElapsedMilliseconds>=look){look=sw.ElapsedMilliseconds+1000;var o=Overlay(game);if(o!=ov){if(to!=0)DwmUnregisterThumbnail(to);to=0;ov=o;if(o!=0){log.WriteLine("overlay "+DwmRegisterThumbnail(host.Handle,o,out to));Set(to,false);}}}
+   long now=sw.ElapsedMilliseconds;if(now<next){Thread.Sleep((int)Math.Min(next-now,10));continue;}
+   next=Math.Max(next+1000/fps,now-100);
+   var t0=sw.Elapsed;var bmp=new Bitmap(W,H,PixelFormat.Format32bppRgb);using(var g=Graphics.FromImage(bmp)){var dc=g.GetHdc();PrintWindow(host.Handle,dc,2);g.ReleaseHdc(dc);}
+   spent+=(sw.Elapsed-t0).TotalMilliseconds;
+   if(!q.TryAdd((bmp,$"{dir}/{DateTime.Now:HHmmssfff}.jpg")))bmp.Dispose();else n++;
+  }
+  q.CompleteAdding();w.Join();log.WriteLine($"{n} frames in {sw.Elapsed.TotalSeconds:F1}s, {spent/Math.Max(1,n):F1} ms each, cpu {Process.GetCurrentProcess().TotalProcessorTime.TotalSeconds:F1}s");
+ }}

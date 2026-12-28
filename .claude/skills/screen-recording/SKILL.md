@@ -43,3 +43,19 @@ the way (`live-screenshots.md`).
   the desktop.
 - A capture waits for the window's next frame, so a frame comes about every 250 ms: fast blows between two frames are not
   seen; the log's lines fill the gaps. The first recording logs what a frame costs.
+
+# Stills and clips for the docs
+
+`clip-recorder/` films the game's window with the overlay on it, at any size and rate, without the desktop, the focus or the
+pointer: Windows itself scales both windows into a small one of the recorder's own, off the screen.
+
+1. Copy the folder to the scratch folder, take `.txt` off `Program.cs.txt` and `cap.csproj.txt`, and build it there
+   (`dotnet build -c Release -o capout`; it runs with `DOTNET_ROOT` set to `~/.dotnet`).
+2. `capout/cap.exe <folder> <seconds> <frames a second> <width>` writes `HHmmssfff.jpg` frames and `cap.log`. Width 2188 is the
+   window's own size, for stills; 1500 at 16 a second for a clip. A file named `stop` in the folder ends it early.
+3. **A clip needs the screen on.** With it off, Windows composes 4 pictures a second, whatever is asked for (`DwmFlush` then takes
+   250 ms, else 7 to 17): enough for stills only. Wait for the screen; don't wake it.
+4. `enc.py` turns frames into a WebM through a headless Edge (`enc.html`), Pillow into the animated WebP of the README.
+5. `minimap-shot.ps1 <file.png>` pictures the minimap's window alone.
+
+Which picture is which, and when they are made again: `.claude/rules/docs-pictures.md`.

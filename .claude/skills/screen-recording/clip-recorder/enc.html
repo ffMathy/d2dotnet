@@ -1,0 +1,20 @@
+<!doctype html><script>
+(async()=>{const say=t=>fetch('/log',{method:'POST',body:t});try{
+const j=await (await fetch('job.json')).json();const {frames,w,h,bitrate}=j;const chunks=[];
+const e=new VideoEncoder({output:c=>{const b=new Uint8Array(c.byteLength);c.copyTo(b);chunks.push({b,t:Math.round(c.timestamp/1000),k:c.type=='key'})},error:x=>say('enc '+x)});
+let cfg={codec:'vp09.00.40.08',width:w,height:h,bitrate,latencyMode:'quality',bitrateMode:'variable'};e.configure(cfg);
+for(let i=0;i<frames.length;i++){const im=await createImageBitmap(await (await fetch(frames[i][0])).blob());const f=new VideoFrame(im,{timestamp:frames[i][1]*1000});e.encode(f,{keyFrame:i%60==0});f.close();im.close();while(e.encodeQueueSize>4)await new Promise(r=>setTimeout(r,5))}
+await e.flush();
+const cat=a=>{let n=a.reduce((s,x)=>s+x.length,0),o=new Uint8Array(n),p=0;for(const x of a){o.set(x,p);p+=x.length}return o};
+const id=n=>{const a=[];while(n){a.unshift(n&255);n=Math.floor(n/256)}return new Uint8Array(a)};
+const size=n=>{const a=new Uint8Array(8);a[0]=1;for(let i=7;i>0;i--){a[i]=n&255;n=Math.floor(n/256)}return a};
+const el=(i,...d)=>{const b=cat(d);return cat([id(i),size(b.length),b])};
+const u=n=>{const a=[];do{a.unshift(n&255);n=Math.floor(n/256)}while(n);return new Uint8Array(a)};const s=t=>new TextEncoder().encode(t);const f64=x=>{const a=new Uint8Array(8);new DataView(a.buffer).setFloat64(0,x);return a};
+const clusters=[];for(const c of chunks){if(c.k)clusters.push({t:c.t,b:[el(0xE7,u(c.t))]});const C=clusters[clusters.length-1],d=c.t-C.t;C.b.push(el(0xA3,new Uint8Array([0x81,d>>8&255,d&255,c.k?0x80:0]),c.b))}
+const info=el(0x1549A966,el(0x2AD7B1,u(1000000)),el(0x4489,f64(j.duration)),el(0x4D80,s('d2dotnet')),el(0x5741,s('d2dotnet')));
+const tracks=el(0x1654AE6B,el(0xAE,el(0xD7,u(1)),el(0x73C5,u(1)),el(0x83,u(1)),el(0x86,s('V_VP9')),el(0xE0,el(0xB0,u(w)),el(0xBA,u(h)))));
+const cl=clusters.map(c=>el(0x1F43B675,...c.b));let pos=info.length+tracks.length;const at=cl.map(c=>{const p=pos;pos+=c.length;return p});
+const cues=el(0x1C53BB6B,...clusters.map((c,i)=>el(0xBB,el(0xB3,u(c.t)),el(0xB7,el(0xF7,u(1)),el(0xF1,u(at[i]))))));
+const out=cat([el(0x1A45DFA3,el(0x4286,u(1)),el(0x42F7,u(1)),el(0x42F2,u(4)),el(0x42F3,u(8)),el(0x4282,s('webm')),el(0x4287,u(4)),el(0x4285,u(2))),el(0x18538067,info,tracks,...cl,cues)]);
+await fetch('/out',{method:'POST',body:out});}catch(x){say('ERR '+x+x.stack)}})()
+</script>

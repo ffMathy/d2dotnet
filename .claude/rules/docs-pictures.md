@@ -24,4 +24,6 @@ visual changes. Make a Claude rule for that part."
 | `fight.webm`, `fight.webp`, `fight-poster.webp` | A fight, from the trail or a recording of the game's window. |
 | `runeword.webm`, `runeword.webp`, `runeword-poster.webp` | A runeword made at the stash, from the same. |
 
+- The recorder that films the window with the overlay, and how a clip is made of it: the `screen-recording` skill. A clip needs the
+  screen on; stills do not.
 - Old pictures are deleted when nothing shows them any more.
