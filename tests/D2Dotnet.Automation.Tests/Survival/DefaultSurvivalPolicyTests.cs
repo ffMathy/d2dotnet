@@ -263,6 +263,20 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(home, Policy.Evaluate(context).FleeToTown);
     }
 
+    // (100 % by a rejuvenation, stood on in the curse's crowd to 19 % three seconds later; run4384 22:12:20-22:12:24, 28 December 2026.)
+    [Theory]
+    [InlineData(CharacterClass.Druid)]
+    [InlineData(CharacterClass.Necromancer)]
+    public void Cursed_among_many_the_life_a_rejuvenation_gave_is_for_the_way_home_too(CharacterClass who)
+    {
+        var context = Falling(Context(life: 65, belt: BeltOf(Greater), enemies: Pack(6, 8), @class: who), 20) with
+        {
+            Difficulty = Difficulty.Hell, States = [StateId.AmplifyDamage], TownPortals = 14, Timers = new() { LastRejuvenation = Now.AddSeconds(-1) },
+        };
+        Assert.True(Policy.Evaluate(context).FleeToTown);
+        Assert.False(Policy.Evaluate(context with { TownPortals = 0 }).FleeToTown);
+    }
+
     // (Out of the game at 31 % losing 22 a second, with a landing clear of them; run4304 03:47:08, 28 December 2026.)
     [Theory]
     [InlineData(true, 2, true)]

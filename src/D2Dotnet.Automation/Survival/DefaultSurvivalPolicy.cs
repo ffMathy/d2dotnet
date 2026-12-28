@@ -344,9 +344,11 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // lost where the character stands with the next one after it.
         // (Three champion Maulers and Dark Lords in the Durance of Hate: 94 % to 43 % in 2 s, 87 % again after two rejuvenations, 45 % a second later, 59 % after the third, and
         // the game left with 16 scrolls carried, all that was killed back; run4365 17:57:05-17:57:09, 28 December 2026.)
+        // (By what is really lost as well: cursed among twenty Maw Fiends and World Killers, 67 % to 100 % by a rejuvenation, their portal 18 off, and the blow of 44 % that a cursed
+        // crowd is taken to deal kept them there to 19 % three seconds later, 81 killed that game back; run4384 22:12:20-22:12:24.)
         if (bossLoss is null && !finishing && c.Now - c.Timers.LastRejuvenation <= RejuvenatedOfLate && v.Loss > Math.Max(v.Working.Rate, best)
             && (PortalClose(c) || c.TownPortals > 0)
-            && LifeAfter(v with { Burst = 0 }, WayToTown(c), threat.Loss, best) >= threat.Blow
+            && (LifeAfter(v with { Burst = 0 }, WayToTown(c), threat.Loss, best) >= threat.Blow || HomeInTime(c, v, losing, best))
             && LifeAfter(v with { Burst = 0 }, 2 * WayToTown(c), 0, best) < threat.Blow) // (not when it lasts for as long again: most such fights are won with it)
         {
             var why = $"{what}, a rejuvenation just drunk and {Healing(v, best)}";
