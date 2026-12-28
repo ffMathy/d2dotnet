@@ -21,6 +21,10 @@ public sealed class TheGuardian : QuestActivity
 {
     private readonly MephistoMoatTactic _moat;
     private readonly ClearAreaQuest _plain;
+    private readonly CouncilTactic _council;
+
+    // How near the orb, beside the stairs down, the character stands with none of the council near to be past them.
+    private const int AtTheStairs = 12;
 
     /// <summary>The quest through <paramref name="services"/>, the moat trick by <paramref name="moat"/>.</summary>
     public TheGuardian(QuestServices services, MephistoMoatTactic moat)
@@ -28,6 +32,7 @@ public sealed class TheGuardian : QuestActivity
     {
         ArgumentNullException.ThrowIfNull(moat);
         _moat = moat;
+        _council = new CouncilTactic(services);
         _plain = new ClearAreaQuest(services, QuestId.Act3TheGuardian, AreaId.DuranceOfHateLevel3, MonsterId.DeckardCain3,
             MonsterId.Mephisto);
     }
@@ -76,15 +81,24 @@ public sealed class TheGuardian : QuestActivity
     // they stand open, and a hop and a click go down.
     // (One hop from them at 100 % life the character stopped to fight the High Council, twice, and was driven home at 59 %: run4238 09:03:22 and 09:03:58,
     // 27 December 2026.)
+    // One who walks fights them there as for the flail: in a game the orb was not broken in they stand before the stairs again, and with a portal standing for the
+    // fight the dead stay dead over a flight home. (Walked in among them with none, Thornwyn left the game at each flight and met all of them alive again, five times in
+    // six minutes; run4353 14:22:30-14:26:16, 28 December 2026.)
     private async Task PastTheCouncilAsync(CancellationToken cancellationToken)
     {
         var bot = Services;
         if (bot.Player() is var me && (me.Area is AreaId.DuranceOfHateLevel1 or AreaId.DuranceOfHateLevel2 or AreaId.DuranceOfHateLevel3
-            || bot.HasWaypoint(me, AreaId.DuranceOfHateLevel2)) || bot.Acts.LeadOff is not { } hops)
+            || bot.HasWaypoint(me, AreaId.DuranceOfHateLevel2)))
             return;
         await bot.TravelAsync(AreaId.Travincal, cancellationToken).ConfigureAwait(false);
-        if (hops.Can())
+        if (bot.Acts.LeadOff?.Can() == true)
+        {
             await bot.Bus.InvokeAsync(new Navigation.TravelTo(AreaId.DuranceOfHateLevel1, Fight: false), cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        bool Past() => bot.Player().Position is var here && bot.PresetPosition(ObjectId.CompellingOrb) is { } orb && here.DistanceTo(orb) <= AtTheStairs && !_council.OneNear();
+        await _council.FightUntilAsync(Past, allDeadIsEnough: true, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

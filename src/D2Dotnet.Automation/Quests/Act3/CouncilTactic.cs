@@ -103,6 +103,9 @@ public sealed class CouncilTactic : IBossTactic
         return _services.Sightings.Of(m => IsCouncil(m) && m.Position.DistanceTo(orb) <= Travincal).MinBy(m => here.DistanceTo(m.Position));
     }
 
+    // Whether one of them stands near the character.
+    internal bool OneNear() => _services.Player().Position is var from && _services.ReadMonsters().Any(m => IsCouncil(m) && from.DistanceTo(m.Position) <= Near);
+
     // Whether one of them is known to live: in sight, or seen alive in this game and not found dead since.
     internal bool OneLives() =>
         _services.ReadMonsters().Any(IsCouncil) || _services.PresetPosition(ObjectId.CompellingOrb) is { } orb && LastSeen(orb) is not null;
@@ -194,7 +197,7 @@ public sealed class CouncilTactic : IBossTactic
         ArgumentNullException.ThrowIfNull(until);
         var bot = _services;
         var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb.");
-        bool CouncilNear() => bot.Player().Position is var from && bot.ReadMonsters().Any(m => IsCouncil(m) && from.DistanceTo(m.Position) <= Near);
+        bool CouncilNear() => OneNear();
         bool CouncilInSight() => bot.ReadMonsters().Any(IsCouncil);
         // A way out first, opened before the council is met (as for Duriel): a flight is a walk into it, and the way
         // back keeps what they lost.

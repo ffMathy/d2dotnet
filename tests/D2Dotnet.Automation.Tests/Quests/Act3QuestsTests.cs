@@ -465,6 +465,37 @@ public sealed class Act3QuestsTests
         Assert.Equal(waypoint ? [] : ["TravelTo Travincal", "TravelTo DuranceOfHateLevel1"], bot.Calls.Take(2).Where(c => c is "TravelTo Travincal" or "TravelTo DuranceOfHateLevel1"));
     }
 
+    // (Five new games in six minutes, all of the Council alive again in each: run4353 14:22:30-14:26:16, 28 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_character_who_walks_fights_the_council_on_the_way_to_Mephisto_with_a_portal_standing_until_the_waypoint_below_is_there(bool waypoint)
+    {
+        var (bot, services, _) = World(AreaId.KurastDocks);
+        CouncilWorld(bot);
+        if (waypoint)
+            bot.Have.Add(AreaId.DuranceOfHateLevel2);
+
+        try
+        {
+            await new TheGuardian(services, Moat(services, bot)).RunAsync(Context);
+        }
+        catch (NavigationStuckException)
+        {
+            // (No Mephisto in this world: the way down is what is looked at.)
+        }
+
+        var order = new[] { "TravelTo Travincal", "OpenPortalHere", "FightNearby 40", "TravelTo DuranceOfHateLevel3" }.Select(c => bot.Calls.ToList().IndexOf(c)).ToList();
+        if (waypoint)
+        {
+            Assert.Equal([-1, -1], order.Take(3).Where((_, i) => i != 1));
+            return;
+        }
+
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.Order(), order);
+    }
+
     [Fact]
     public void The_Blackened_Temple_waits_behind_the_orb_while_one_of_the_named_three_is_beyond_the_character()
     {
@@ -520,6 +551,7 @@ public sealed class Act3QuestsTests
         var (bot, services, log) = World(AreaId.KurastDocks);
         bot.OnExplore = () => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Mephisto, new Point(1100, 1100)) });
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act3TheGuardian, npc == MonsterId.DeckardCain3 ? QuestStatus.RewardPending : QuestStatus.None);
+        bot.Have.Add(AreaId.DuranceOfHateLevel2);
         var quest = new TheGuardian(services, Moat(services, bot, new Blink(MobilityKind.Blink, walls: false, has: true)));
 
         Assert.Equal([MonsterId.DeckardCain3], quest.RewardGivers);
@@ -540,6 +572,7 @@ public sealed class Act3QuestsTests
         // They wait by the water, within reach of the far side, out of reach of the near end.
         bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Mephisto, new Point(17600, 8100), id: 30) });
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act3TheGuardian, QuestStatus.RewardPending);
+        bot.Have.Add(AreaId.DuranceOfHateLevel2);
         var quest = new TheGuardian(services, Moat(services, bot, new Blink(MobilityKind.Blink, walls: true, has: true)));
 
         await quest.RunAsync(Context);
@@ -581,6 +614,7 @@ public sealed class Act3QuestsTests
         var (bot, services, log) = World(AreaId.KurastDocks);
         // (Far from the water: they never follow.)
         bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Mephisto, new Point(17400, 7900), id: 30) });
+        bot.Have.Add(AreaId.DuranceOfHateLevel2);
         var quest = new TheGuardian(services, Moat(services, bot, new Blink(MobilityKind.Blink, walls: true, has: true)));
 
         await quest.RunAsync(Context);
