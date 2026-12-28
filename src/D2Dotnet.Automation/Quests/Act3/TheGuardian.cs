@@ -87,8 +87,9 @@ public sealed class TheGuardian : QuestActivity
     private async Task PastTheCouncilAsync(CancellationToken cancellationToken)
     {
         var bot = Services;
-        if (bot.Player() is var me && (me.Area is AreaId.DuranceOfHateLevel1 or AreaId.DuranceOfHateLevel2 or AreaId.DuranceOfHateLevel3
-            || bot.HasWaypoint(me, AreaId.DuranceOfHateLevel2)))
+        // (Nor from town with their portal standing below: home from the Durance to heal, and by the waypoint to Travincal among what was left of the council,
+        // run4358 16:15:03-16:16:10, 28 December 2026.)
+        if (bot.Player() is var me && (InTheDurance(me.Area) || bot.Acts.PortalTo() is { } there && InTheDurance(there) || bot.HasWaypoint(me, AreaId.DuranceOfHateLevel2)))
             return;
         await bot.TravelAsync(AreaId.Travincal, cancellationToken).ConfigureAwait(false);
         if (bot.Acts.LeadOff?.Can() == true)
@@ -100,6 +101,8 @@ public sealed class TheGuardian : QuestActivity
         bool Past() => bot.Player().Position is var here && bot.PresetPosition(ObjectId.CompellingOrb) is { } orb && here.DistanceTo(orb) <= AtTheStairs && !_council.OneNear();
         await _council.FightUntilAsync(Past, allDeadIsEnough: true, cancellationToken).ConfigureAwait(false);
     }
+
+    private static bool InTheDurance(AreaId area) => area is AreaId.DuranceOfHateLevel1 or AreaId.DuranceOfHateLevel2 or AreaId.DuranceOfHateLevel3;
 
     /// <summary>
     /// Mephisto killed: by the moat trick where the character can, else (or when they will not be lured) the plain fight;

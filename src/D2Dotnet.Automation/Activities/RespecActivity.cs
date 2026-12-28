@@ -67,6 +67,7 @@ public sealed class RespecActivity : QuestActivity
         return profile.Plan?.Respec is { Reward: QuestId.Act1DenOfEvil } respec
                // Points the build no longer spends: Energy past a Sorceress's 35 (the guides put none there; 80 went in before).
                && respec.Holds(player, difficulty)
+               && !profile.Plan.IsPastRespec(player)
                && completed(respec.Reward);
     }
 

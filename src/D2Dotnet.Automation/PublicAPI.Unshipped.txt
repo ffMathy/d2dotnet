@@ -1627,3 +1627,6 @@ static D2Dotnet.Automation.Quests.QuestCatalog.Build(D2Dotnet.Automation.Quests.
 D2Dotnet.Automation.Combat.CastReach.ComesClose(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Combat.HazardService.ComesClose.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
 D2Dotnet.Automation.Combat.HazardService.ComesClose.init -> void
+D2Dotnet.Automation.Characters.BuildPlan.IsPastRespec(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Quests.ActQuestRoles.PortalTo.get -> System.Func<D2Dotnet.AreaId?>!
+D2Dotnet.Automation.Quests.ActQuestRoles.PortalTo.init -> void

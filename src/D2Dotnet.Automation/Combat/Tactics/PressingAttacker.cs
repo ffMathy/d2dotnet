@@ -112,9 +112,11 @@ public sealed class PressingAttacker : IFightTactic
         // Hit at arm's length by another (a pack pinning them in a doorway while the character moved for a shot at a shaman
         // behind it, their mana full and their life going): the one beside them first, before any walking for the target.
         if (player.Position.DistanceTo(monster.Position) > 3
-            && _monsters.Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id && !_monsters.IsImmune(player, m)
+            // (Of several the one hurt most, to have one less of them soonest: twelve casts in 12.1 s at whichever of seven of the High Council stood nearest
+            // just then, and not one of them dead; run4358 16:10:39-16:10:51, 28 December 2026.)
+            && _monsters.Enemies(player.Position, 3).Where(m => m.Id != monster.Id && !_monsters.IsImmune(player, m)
                 // (Not one that blows up as it dies: its blast takes more than its blows; those still on their way are shot first.)
-                && !_monsters.ExplodesOnDeath(m)) is { } pressing)
+                && !_monsters.ExplodesOnDeath(m)).MinBy(m => m.LifePercent ?? 100) is { } pressing)
         {
             if (ComesTooLate?.Invoke(player, pressing) == true)
                 return TacticResult.Pass;

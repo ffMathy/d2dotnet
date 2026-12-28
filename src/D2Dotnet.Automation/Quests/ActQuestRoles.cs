@@ -209,6 +209,9 @@ public sealed class ActQuestRoles
     /// <summary>The rewards that wait in the other difficulties; null: they are not told.</summary>
     public WaitingRewards? Rewards { get; init; }
 
+    /// <summary>The level their town portal stands in, open to go back through (<see cref="Town.PortalTracker.Area"/>); null: none stands.</summary>
+    public Func<AreaId?> PortalTo { get; init; } = static () => null;
+
     /// <summary>One monster fought by its unit.</summary>
     public IMonsterFight MonsterFight { get; }
 

@@ -63,7 +63,7 @@ public sealed partial class FightEngineTests
         var attack = new KeptAttack();
         var tactic = new PressingAttacker(f.Monsters, attack, f.Clock);
         var target = Foe(1, new Point(110, 100));
-        f.World.Monsters.AddRange([target, Foe(2, new Point(102, 100))]);
+        f.World.Monsters.AddRange([target, Foe(2, new Point(102, 100), life: Monster.FullLife)]);
         var context = f.Context(target);
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(300));
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
@@ -74,6 +74,12 @@ public sealed partial class FightEngineTests
         var trapper = new PressingAttacker(f.Monsters, attack, f.Clock) { TrapsWork = (_, _) => true };
         Assert.Equal(TacticResult.Pass, await trapper.TryAsync(f.Context(target)));
         Assert.Equal(TacticResult.Handled, await trapper.TryAsync(f.Context(target, reach: 5)));
+        // (Of several the one hurt most, not the nearest: seven of the High Council, twelve casts and none dead, run4358 16:10:39, 28 December 2026.)
+        var several = new KeptAttack();
+        f.World.Monsters.Add(Foe(3, new Point(103, 100), life: Monster.FullLife * 2 / 5));
+        Assert.Equal(TacticResult.Handled, await new PressingAttacker(f.Monsters, several, f.Clock).TryAsync(f.Context(target)));
+        Assert.Equal(["attack 3"], several.Attacks);
+        f.World.Monsters.RemoveAll(m => m.Id == new UnitId(3));
         attack.Attacks.Remove("attack 2");
         // (Nor with nothing for the one beside them but what cools down or falls later: run4210 02:59:12, 27 December 2026.)
         Assert.Equal(TacticResult.Pass, await new PressingAttacker(f.Monsters, attack, f.Clock) { ComesTooLate = (_, m) => m.Id == new UnitId(2) }.TryAsync(f.Context(target)));

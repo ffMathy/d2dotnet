@@ -1422,6 +1422,19 @@ public sealed partial class FightEngineTests
         Assert.Same(Profiles.Hammerdin.Plan!.AfterRespec, Profiles.Hammerdin.Plan.ForGear(Difficulty.Normal));
     }
 
+    // (Sereth's Nightmare reset given back with their points in place, 28 December 2026.)
+    [Theory]
+    [InlineData(20, false)]
+    [InlineData(1, true)]
+    public void A_reset_offered_again_is_kept_once_the_points_lie_as_the_later_plan_has_them(ushort fury, bool wanted)
+    {
+        var amazon = CharacterProfileProvider.Default.For(CharacterClass.Amazon);
+        var stats = new StatList([.. Reset().Stats.Where(s => s.Id != StatId.Level), new Stat(StatId.Level, 58)]);
+        var sereth = Reset() with { Class = CharacterClass.Amazon, Stats = stats, Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.LightningFury] = new(fury, 0, 0) } };
+        Assert.Equal(wanted, RespecActivity.Wanted(amazon, sereth, Difficulty.Nightmare, _ => true));
+        Assert.Equal(!wanted, amazon.Plan!.IsPastRespec(sereth));
+    }
+
     [Fact]
     public void The_guides_Sorceress_resets_once_to_Blizzard_in_Nightmare()
     {

@@ -82,7 +82,7 @@ public sealed partial class PointSpender : IPointSpender
         if (_profile().Plan is not { } plan)
             return;
         // (Stage 44: the plan after the respec once it was used, the Hammerdin's hammers.)
-        var build = CharacterBuild.From(plan.Current(_act.Act.Difficulty, d => _progress.RespecUsed(player.Name, d)));
+        var build = CharacterBuild.From(plan.Current(_act.Act.Difficulty, d => _progress.RespecUsed(player.Name, d) || plan.IsPastRespec(player)));
         if ((player.GetStat(StatId.StatPoints) ?? 0) == 0 && (player.GetStat(StatId.SkillPoints) ?? 0) == 0)
             return;
 

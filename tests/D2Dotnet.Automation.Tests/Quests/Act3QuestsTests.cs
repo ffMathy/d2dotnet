@@ -491,14 +491,17 @@ public sealed class Act3QuestsTests
 
     // (Five new games in six minutes, all of the Council alive again in each: run4353 14:22:30-14:26:16, 28 December 2026.)
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task A_character_who_walks_fights_the_council_on_the_way_to_Mephisto_with_a_portal_standing_until_the_waypoint_below_is_there(bool waypoint)
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task A_character_who_walks_fights_the_council_on_the_way_to_Mephisto_with_a_portal_standing_until_a_way_below_is_there(bool waypoint, bool portal)
     {
         var (bot, services, _) = World(AreaId.KurastDocks);
         CouncilWorld(bot);
         if (waypoint)
             bot.Have.Add(AreaId.DuranceOfHateLevel2);
+        if (portal)
+            bot.PortalTo = AreaId.DuranceOfHateLevel1;
 
         try
         {
@@ -510,7 +513,7 @@ public sealed class Act3QuestsTests
         }
 
         var order = new[] { "TravelTo Travincal", "OpenPortalHere", "FightNearby 40", "TravelTo DuranceOfHateLevel3" }.Select(c => bot.Calls.ToList().IndexOf(c)).ToList();
-        if (waypoint)
+        if (waypoint || portal)
         {
             Assert.Equal([-1, -1], order.Take(3).Where((_, i) => i != 1));
             return;

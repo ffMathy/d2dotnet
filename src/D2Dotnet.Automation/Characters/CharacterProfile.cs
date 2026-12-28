@@ -240,6 +240,23 @@ public sealed record BuildPlan(IReadOnlyList<StatTarget> Stats, StatId RestOfThe
         return used ? after : this;
     }
 
+    // So many points in a skill that only the plan after the reset raises are no slip.
+    private const int NoSlip = 5;
+
+    /// <summary>
+    /// Whether <paramref name="player"/>'s points lie as <see cref="AfterRespec"/> has them already: five or more in a skill this plan never raises.
+    /// The reset the build asks for is behind them then, whatever the game says of it: one offered again is kept, not spent on the same points.
+    /// </summary>
+    /// <param name="player">The character.</param>
+    // (Sereth's Nightmare reset, given back on the user's wish with their javelins' points in place: the build would have taken it again on the first
+    // errand to a shop of Nightmare; 28 December 2026.)
+    public bool IsPastRespec(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return AfterRespec?.Skills.Any(s => s.Level >= NoSlip && Skills.All(b => b.Skill != s.Skill)
+            && player.Skills.TryGetValue(s.Skill, out var points) && points.Learned >= NoSlip) == true;
+    }
+
     /// <summary>
     /// True when their gear is weighed for this plan until the reset's difficulty is reached, where the difficulties before it
     /// are played with it: gear for the points to come would cost the fights of now. False: for <see cref="AfterRespec"/> from
