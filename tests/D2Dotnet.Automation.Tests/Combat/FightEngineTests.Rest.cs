@@ -2393,6 +2393,41 @@ public sealed partial class FightEngineTests
         }
     }
 
+    // (Hephasto's in the River of Flame: 37 of 44 down for 2 % of a life, and left for Hephasto as others walked in; run4388 23:02:00, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Guards_who_breed_are_fought_on_while_they_fall_and_left_for_the_boss_when_they_do_not(bool fall)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(110, 100), kind: MonsterId.Hephasto, type: MonsterType.SuperUnique, life: 32_768));
+        for (var i = 0; i < 4; i++)
+            f.World.Monsters.Add(Foe(2 + (uint)i, new Point(104, 98 + i), kind: MonsterId.Grotesque, life: 32_768));
+        var (coming, left, waysOut) = (12, -1, 0);
+        f.Roles.OnFight = (id, _) =>
+        {
+            if (id.Value == 1 && left < 0)
+                left = f.World.Monsters.Count(m => m.Id.Value != 1 && m.GetStat(StatId.Life) > 0);
+            var at = f.World.Monsters.FindIndex(m => m.Id == id);
+            f.World.Monsters[at] = f.World.Monsters[at] with { Stats = new StatList([new Stat(StatId.Life, fall || id.Value == 1 ? 0 : 30_000)]) };
+            if (coming-- > 0)
+                f.World.Monsters.Add(Foe(20 + (uint)coming, new Point(104, 98 + coming % 4), kind: MonsterId.Grotesque, life: 32_768));
+        };
+        var rounds = new BossRounds(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, f.Clock, null, byMercenary: null);
+
+        await rounds.FightAsync(new BossContext(m => m.Class == MonsterId.Hephasto, "Hephasto", f.Roles.Character), _ =>
+        {
+            waysOut++;
+            return Task.CompletedTask;
+        }, CancellationToken.None);
+
+        // (Fewer than three are no guard to fight first.)
+        Assert.Equal(fall, left < 3);
+        Assert.True(left >= 0);
+        // The way out stands where the character first sees the boss, and again where they are once the guards are done with.
+        Assert.Equal(2, waysOut);
+    }
+
     // (Run3869 19:28:27, 22 December 2026: the mercenary fell to Mephisto's guards, and the character fought Mephisto alone.)
     [GoldenFact]
     public async Task A_mercenary_lost_to_the_guards_is_brought_back_before_the_boss()

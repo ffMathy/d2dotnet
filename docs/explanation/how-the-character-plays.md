@@ -522,6 +522,8 @@ when the monsters are no danger to the character.
   Before such a hop a blast is cast at the landing when those that chase the character will be there as it falls, but not while
   the character stands in fire or under a meteor, nor with two of them about to be upon the character: then the hop goes first, and the blast follows it.
   Beside their own town portal on the way home, the character goes in rather than walk off out of a fire: it lets them in within a second.
+- **A boss's guards first**: three or more of them within reach are fought before the boss. Those who breed more are fought on as long as most of those met have fallen, else the
+  boss is the only end to them. The town portal for the fight is opened where the boss is first seen, and anew where the character stands after the guards when that one is a run away.
 - **Up to a boss, but not into its pack**: with Teleport, one who fights from afar goes from out of range to a spot with a clear shot at the boss,
   as far from the others as there is one, not up to the boss itself; its guards are fought from there too. The same when only monsters that the character's attacks do not hurt
   stand between the two: the character hops to where the shot is clear. At a boss, that is a spot farther off than the boss could come before

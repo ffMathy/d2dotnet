@@ -406,7 +406,10 @@ internal sealed class BossRounds
         // Guards who breed more of themselves, and fewer of them none the wiser for their fights: no end to them, so themselves.
         // (Run 3552, Hephasto in Hell: cold-immune Grotesques birthing Wyrms, 49 met and 17 killed in 60 s, driven out six
         // times while still on the guards, Hephasto hardly hit.) Judged on what the fights did, never ahead of them.
+        // (Nor for more of them than when the character began, when most of those met fell: at the Hellforge 37 of 44 had for 2 % of a life, the rest of the level walking in,
+        // and among the eleven left the character went for Hephasto: 81 % to 45 % in 2 s, the mercenary dead, out of the game; run4388 23:01:32-23:02:12, 28 December 2026.)
         var (guardsAtStart, endless) = (0, false);
+        var met = new HashSet<UnitId>();
         IReadOnlyList<Monster> Guards(Monster boss, int within = PlainBossTactic.InReach)
         {
             // (Nor for one who blows corpses up: each guard killed is one more blast for them, and Nihlathak has some 13,000 life in Hell, less than two
@@ -418,6 +421,7 @@ internal sealed class BossRounds
                 || (unhurt.Contains(m.Id) && m.Position.DistanceTo(me.Position) > UnhurtCloseIn), within);
             return guards.Count > 0 && _monsters.IsSummoner(boss) ? [] : guards;
         }
+        int Fallen() => met.Count - _reader.ReadMonsters().Count(m => m.IsEnemy && m.GetStat(StatId.Life) > 0 && met.Contains(m.Id));
         Point? lastSeen = null;
         UnitId? lastId = null;
         var waits = 0;
@@ -448,16 +452,18 @@ internal sealed class BossRounds
                 // twelve of them, who stopped the bolts and closed in: no hurt done to them in 36 s, and out at 29%.)
                 if (Guards(found) is { Count: > 0 } guards && _selector.Next(_player.Player(), _grid.GridHere(), guards) is { } guard)
                 {
+                    met.UnionWith(guards.Select(g => g.Id));
                     if (guardFights.Count == 0)
                     {
                         Log($"{name} has guards about: those first.");
                         guardsBegan = _clock.Time.GetUtcNow();
                         guardsAtStart = guards.Count;
                     }
-                    else if (guardFights.Values.Sum() % GuardsJudgedEvery == 0 && guards.Count >= guardsAtStart && guards.Any(_monsters.IsSummoner))
+                    else if (guardFights.Values.Sum() % GuardsJudgedEvery == 0 && guards.Count >= guardsAtStart && guards.Any(_monsters.IsSummoner)
+                        && 2 * Fallen() < met.Count)
                     {
                         endless = true;
-                        Log($"{name}'s guards keep coming ({guardsAtStart} when the character began, {guards.Count} after {guardFights.Values.Sum()} fights, "
+                        Log($"{name}'s guards keep coming ({guardsAtStart} when the character began, {guards.Count} after {guardFights.Values.Sum()} fights, {Fallen()} of {met.Count} met fallen, "
                             + $"{string.Join(", ", guards.Where(_monsters.IsSummoner).Select(g => g.Class.ToString()).Distinct())} making more): {name} themselves now.");
                         continue;
                     }
@@ -488,6 +494,9 @@ internal sealed class BossRounds
                     // theirs; with the mercenary back it was 98 life for the rest, run3869 19:28:27-19:29:54, 22 December 2026.)
                     if (BringBack?.Invoke() is { } why)
                         throw new NeedTownException($"{why}; {name} is next") { Errand = true };
+                    // (And the way out where the character is now: opened before the guards it was 40 steps off as Hephasto struck, too far on foot; run4388 23:02:12, 28 December 2026.)
+                    if (whenFound is not null)
+                        await whenFound(cancellationToken).ConfigureAwait(false);
                 }
 
                 if (_player.Player().Position.DistanceTo(found.Position) > 25)
