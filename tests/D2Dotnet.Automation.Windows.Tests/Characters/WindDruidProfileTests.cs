@@ -163,13 +163,12 @@ public sealed class WindDruidProfileTests
     }
 
     [Fact]
-    public void A_wolf_stands_in_for_the_grizzly_until_the_character_has_it()
+    public void A_wolf_is_put_in_a_boss_s_face_until_the_character_has_the_grizzly()
     {
-        var grizzly = Druid.Summons.Single(s => s.Shields);
-        Assert.Null(grizzly.AsLearned(Character(44, skills: [(SkillId.OakSage, 1)])));
-        Assert.Equal(SkillId.SummonSpiritWolf, grizzly.AsLearned(Character(46, skills: [(SkillId.SummonSpiritWolf, 1)]))!.Skill);
-        Assert.Equal(SkillId.SummonDireWolf, grizzly.AsLearned(Character(47, skills: [(SkillId.SummonSpiritWolf, 1), (SkillId.SummonDireWolf, 1)]))!.Skill);
-        var bear = grizzly.AsLearned(Character(48, skills: [(SkillId.SummonSpiritWolf, 1), (SkillId.SummonDireWolf, 1), (SkillId.SummonGrizzly, 1)]))!;
+        Assert.Null(Druid.ShieldOf(Character(44, skills: [(SkillId.OakSage, 1)])));
+        Assert.Equal(SkillId.SummonSpiritWolf, Druid.ShieldOf(Character(46, skills: [(SkillId.SummonSpiritWolf, 1)]))!.Skill);
+        Assert.Equal(SkillId.SummonDireWolf, Druid.ShieldOf(Character(47, skills: [(SkillId.SummonSpiritWolf, 1), (SkillId.SummonDireWolf, 1)]))!.Skill);
+        var bear = Druid.ShieldOf(Character(48, skills: [(SkillId.SummonSpiritWolf, 1), (SkillId.SummonDireWolf, 1), (SkillId.SummonGrizzly, 1)]))!;
         Assert.Equal((SkillId.SummonGrizzly, true), (bear.Skill, bear.Shields));
     }
 
