@@ -260,6 +260,22 @@ public sealed class TownPortalTests
         Assert.Equal(remembered ? game.Player.Position : null, service.Tracker.CameOutAt);
     }
 
+    // (The Durance of Hate behind the High Council, whose nearest waypoint is Travincal's; run4363 17:31:50, 28 December 2026.)
+    [Fact]
+    public async Task A_level_behind_a_boss_is_come_back_to_through_the_portal_whoever_stands_round_it_and_before_gold_is_farmed()
+    {
+        var (service, legacy, game) = Make();
+        game.Player = FakeGame.Alive(AreaId.DuranceOfHateLevel2, 50);
+        (game.Clearing, game.WaypointNear) = (true, true);
+        service.Tracker.BehindABoss(AreaId.DuranceOfHateLevel2);
+        game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
+        game.Monsters = Enumerable.Range(0, 8).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
+        legacy.OnInteract = () => game.MoveTo(AreaId.KurastDocks);
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Equal(AreaId.DuranceOfHateLevel2, service.Tracker.Area);
+        Assert.True(new Automation.Goals.GameWorthKeeping(service.Tracker, new Automation.Survival.RetreatOptions(), new Automation.Quests.Act4.ChaosSanctuaryProgress()).BossBeforeGold(onlyMercenaryHurts: false));
+    }
+
     [Theory]
     [InlineData(ThreatGrade.Nuisance, 0.1, true)]
     [InlineData(ThreatGrade.Nuisance, 0.3, false)] // no danger one after the other, but all of them at once

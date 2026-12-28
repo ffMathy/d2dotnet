@@ -90,7 +90,17 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <param name="area">The level.</param>
     // (The High Council killed in eight minutes, and out of the game at 46 % life in the Durance's first level with no portal in sight: all of them to fight
     // again; run4358 16:10:39-16:18:38, 28 December 2026.)
-    public void BehindABoss(AreaId area) => _drivenOutOf.Add(area);
+    public void BehindABoss(AreaId area)
+    {
+        _drivenOutOf.Add(area);
+        _behindABoss.Add(area);
+    }
+
+    private readonly HashSet<AreaId> _behindABoss = [];
+
+    /// <summary>Whether the way over the ground to <paramref name="area"/> leads past a boss whom a new game brings back (<see cref="BehindABoss"/>): the way back is the portal alone, whoever stands round it.</summary>
+    /// <param name="area">The level.</param>
+    public bool IsBehindABoss(AreaId area) => _behindABoss.Contains(area);
 
     /// <summary>Forgets the way back through the town portal (taken, or it leads somewhere too dangerous).</summary>
     public void Forget() => (Area, CameOutAt, QuestWaits) = (null, null, false);

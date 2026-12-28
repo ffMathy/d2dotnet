@@ -144,6 +144,9 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
     /// <summary>The survival check through Lazy, as the walk mobility takes it.</summary>
     public Lazy<IFieldUpkeep> Upkeep => new(() => this);
 
+    /// <summary>The states on the character (null: the fake game's own).</summary>
+    public StateId[]? States { get; set; }
+
     public MainPlayer Player()
     {
         var mana = Mana ? 500 : ManaFleeing ? 25 : 0;
@@ -159,7 +162,7 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
         return alive with
         {
             Position = At, RightSkill = SkillId.Teleport, Class = CharacterClass.Sorceress, Skills = skills.ToFrozenDictionary(),
-            AvailableWaypoints = Waypoints,
+            AvailableWaypoints = Waypoints, States = States ?? alive.States,
             Stats = new StatList([.. alive.Stats, new Stat(StatId.Mana, mana), .. SkillPoints > 0 ? new[] { new Stat(StatId.SkillPoints, SkillPoints) } : []]),
         };
     }

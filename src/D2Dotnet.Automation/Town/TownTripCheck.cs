@@ -429,6 +429,31 @@ public sealed partial class TownTripCheck
         return back;
     }
 
+    /// <summary>Whether a town portal of the character's stands beside them, so that a trip costs no scroll and hardly a step (null: none ever).</summary>
+    public Func<bool>? PortalBeside { get; init; }
+
+    /// <summary>The least time from a trip for a curse to be lifted to the next.</summary>
+    public static readonly TimeSpan CurseTripEvery = TimeSpan.FromMinutes(1);
+
+    private DateTime _nextCurseTrip = DateTime.MinValue;
+
+    /// <summary>True when a trip to the town's healer is worth it to have a curse lifted that multiplies what the character takes: their portal beside them, no boss's level, and none made lately.</summary>
+    // (A unique's Amplify Damage lasts 8 s and 3 s more a level, over a minute in Hell. Past the High Council and down two levels of the Durance with it still on, six ordinary
+    // Maulers took 78 % of the character's life in 6 s, and the game was left; run4363 17:24:42-17:25:21, 28 December 2026. A healer lifts it: vhpg.com/?p=35829.)
+    public bool WantsCurseTrip() => !_field.Farming && Now() >= _nextCurseTrip && _player.Player() is var player && !BossLevels.Contains(player.Area)
+        && HealInTownHandler.Cursed(player) && PortalBeside?.Invoke() == true;
+
+    /// <summary>By the town portal beside them to the healer (<see cref="WantsCurseTrip"/>), and back through it; false when no trip was made.</summary>
+    /// <param name="cancellationToken">Ends the trip early.</param>
+    public async Task<bool> CurseTripAsync(CancellationToken cancellationToken = default)
+    {
+        var area = _player.Player().Area;
+        if (area == Town || !WantsCurseTrip())
+            return false;
+        _nextCurseTrip = Now() + CurseTripEvery;
+        return await ErrandAsync(area, "cursed", "the healer to lift it", "from the healer", cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>The healing and rejuvenation potions in the belt and the bag.</summary>
     internal static int HealingCarried(Inventory inventory) =>
         inventory.Belt.Items.Concat(inventory.Items.Where(i => i.Location == ItemLocation.Inventory)).Count(i => i.IsHealingPotion || i.IsRejuvenationPotion);

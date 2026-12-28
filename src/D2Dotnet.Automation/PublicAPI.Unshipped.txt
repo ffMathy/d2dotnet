@@ -1636,3 +1636,9 @@ D2Dotnet.Automation.Town.PortalTracker.BehindABoss(D2Dotnet.AreaId area) -> void
 D2Dotnet.Automation.Town.PortalTracker.BroughtAlong.get -> bool
 D2Dotnet.Automation.Town.RestockService.PortalAlong.get -> System.Func<bool>?
 D2Dotnet.Automation.Town.RestockService.PortalAlong.init -> void
+D2Dotnet.Automation.Town.TownTripCheck.CurseTripAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Town.TownTripCheck.PortalBeside.get -> System.Func<bool>?
+D2Dotnet.Automation.Town.TownTripCheck.PortalBeside.init -> void
+D2Dotnet.Automation.Town.TownTripCheck.WantsCurseTrip() -> bool
+static readonly D2Dotnet.Automation.Town.TownTripCheck.CurseTripEvery -> System.TimeSpan
+D2Dotnet.Automation.Town.PortalTracker.IsBehindABoss(D2Dotnet.AreaId area) -> bool

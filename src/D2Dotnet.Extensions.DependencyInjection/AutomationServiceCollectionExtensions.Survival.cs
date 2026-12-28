@@ -87,6 +87,7 @@ public static partial class AutomationServiceCollectionExtensions
         { Steps = sp.Get<StepScope>(),
             FightLostByLeaving = FightLostByLeavingOf(sp),
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
+            PortalBeside = () => sp.Get<TownPortalService>().OwnPortalHere(sp.Get<HeartbeatPlayer>().Player(), 12) is not null,
             ThrowsCarried = () => sp.Get<GearWearer>().ThrowsCarried(),
             OutOfThrows = () => sp.Get<GearWearer>() is var gear && gear.ThrowsLeft() <= 0 && gear.SpareThrows() is null,
             Selling = sp.Get<SellPolicy>(),

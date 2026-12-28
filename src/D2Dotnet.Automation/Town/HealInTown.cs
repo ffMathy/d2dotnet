@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Steps.Commands;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
+using D2Dotnet.Game;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 
@@ -14,8 +15,8 @@ namespace D2Dotnet.Automation.Town;
 // it, are gone (.claude/rules/actions-as-commands.md); what it asked of the bot is the handler's parameters.
 
 /// <summary>
-/// Being healed in town: talked to the town's healer when their life or mana is below <see cref="Below"/> percent, or their
-/// mercenary's life so low that a potion would be given to them out of town: the healer heals both. Sent
+/// Being healed in town: talked to the town's healer when their life or mana is below <see cref="Below"/> percent, a curse is on them that multiplies the damage
+/// they take, or their mercenary's life so low that a potion would be given to them out of town: the healer heals both. Sent
 /// through Wolverine's <c>IMessageBus</c>: <c>await bus.InvokeAsync(new HealInTown(90), cancellationToken)</c>.
 /// </summary>
 /// <param name="Below">The life or mana (percent) below which the character is healed.</param>
@@ -53,13 +54,16 @@ public static partial class HealInTownHandler
         int? Mercenary() => reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.LifePercent;
         var mercenary = Mercenary();
         // (The healer of each act's town: talking to them heals; Bot.Healers.)
-        if (TownNpcs.Of(player.Area) is not { Healer: var healer } || !Wanted(command.Below, player.LifePercent, player.ManaPercent, mercenary))
+        if (TownNpcs.Of(player.Area) is not { Healer: var healer } || !(Cursed(player) || Wanted(command.Below, player.LifePercent, player.ManaPercent, mercenary)))
             return;
         if (await npcs.TalkToAsync(healer, speech: 0, cancellationToken).ConfigureAwait(false))
-            Log(logger, $"Talked to {healer}: life {character.Player().LifePercent}%, mana {character.Player().ManaPercent}%{(mercenary > 0 ? $", the mercenary {mercenary}% before and {Mercenary()}% after" : "")}.");
+            Log(logger, $"Talked to {healer}: life {character.Player().LifePercent}%, mana {character.Player().ManaPercent}%{(mercenary > 0 ? $", the mercenary {mercenary}% before and {Mercenary()}% after" : "")}{(!Cursed(player) ? "" : Cursed(character.Player()) ? ", still cursed" : ", the curse lifted")}.");
         else
             proof.Failure($"Could not talk to {healer}; going on with life {character.Player().LifePercent}%.");
     }
+
+    // (A curse that multiplies what the character takes is lifted by the healer too.)
+    internal static bool Cursed(MainPlayer player) => player.States.Any(Survival.DefaultSurvivalPolicy.DangerousCurses.Contains);
 
     // (Out of the town with the mercenary at 15 %, three of the four healing potions just bought went to them in 5 s, and the character was in town for more 12 s later, three
     // trips in 90 s; run4337 11:02:48-11:04:18, 28 December 2026. That a town's healers heal the

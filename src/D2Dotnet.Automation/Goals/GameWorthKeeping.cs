@@ -15,8 +15,8 @@ namespace D2Dotnet.Automation.Goals;
 // ten minutes later over the same ground again; run4114 20:58:22; and out of the Flayer Jungle to a shop trip, run4023 20:15:58.)
 public sealed class GameWorthKeeping(PortalTracker portal, RetreatOptions retreat, ChaosSanctuaryProgress chaos)
 {
-    /// <summary>True while a town portal of the character's stands where a boss is fought by coming back to it (<see cref="RetreatOptions.HitAndRunAreas"/>), or while <see cref="HurtBossLeft"/> or <see cref="WavesUnderWay"/>.</summary>
-    public bool BossWaits => portal.Area is { } there && (retreat.HitAndRunAreas.Contains(there) || portal.BossLevel == there) || HurtBossLeft?.Invoke() == true || WavesUnderWay?.Invoke() == true;
+    /// <summary>True while a town portal of the character's stands where a boss is fought by coming back to it (<see cref="RetreatOptions.HitAndRunAreas"/>) or behind one, or while <see cref="HurtBossLeft"/> or <see cref="WavesUnderWay"/>.</summary>
+    public bool BossWaits => portal.Area is { } there && (retreat.HitAndRunAreas.Contains(there) || portal.BossLevel == there || portal.IsBehindABoss(there)) || HurtBossLeft?.Invoke() == true || WavesUnderWay?.Invoke() == true;
 
     /// <summary>Whether some of Baal's waves were beaten in this game and Baal is still to be, with potions or the gold for them at hand (null: not known, taken for no).</summary>
     // (Four of the second wave's five that raise the dead killed, the portal given up for the way over the ground as five stood round it, and off to the tombs of

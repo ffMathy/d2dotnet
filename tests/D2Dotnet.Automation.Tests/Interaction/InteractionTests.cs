@@ -655,6 +655,29 @@ public sealed partial class InteractionTests
         f.Trips.RepairTripIfDue();
     }
 
+    // (The High Council's Amplify Damage carried into the Durance of Hate, and six Maulers there; run4363 17:24:42-17:25:21, 28 December 2026.)
+    [Fact]
+    public async Task A_curse_that_doubles_the_blows_is_lifted_in_town_when_the_portal_is_beside_them_once_a_minute()
+    {
+        var f = new Fixture();
+        f.Portals.Back = f.Rules.PotionsOnly = true;
+        var beside = false;
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
+        {
+            PortalBeside = () => beside,
+        };
+        f.Movement.States = [StateId.AmplifyDamage];
+        Assert.False(trips.WantsCurseTrip());
+        beside = true;
+        f.Movement.States = [StateId.Weaken];
+        Assert.False(trips.WantsCurseTrip());
+        f.Movement.States = [StateId.AmplifyDamage];
+        Assert.True(await trips.CurseTripAsync());
+        Assert.False(trips.WantsCurseTrip()); // (not again at once)
+        f.Clock.Fake.Advance(TownTripCheck.CurseTripEvery);
+        Assert.True(trips.WantsCurseTrip());
+    }
+
     // (Ten javelins in hand and bag, and none left in the first fight of the Catacombs; run4175 14:23:07-14:24:09, 26 December 2026.)
     [Fact]
     public async Task Fewer_throws_than_a_fight_takes_send_them_to_the_smith_and_none_left_at_once_but_once()

@@ -412,7 +412,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _tracker.Remember(area);
     }
 
-    private bool ClosedBy(AreaId area, int beset, bool beaten) => beaten && beset >= Crowd && (_roles.Clearing() || _roles.WaypointNear(area));
+    // (Nor where that way leads past a boss, alive again or alive still: seven of fifteen Maulers and dolls dead by the Durance's second level, the portal given up for the way "from the
+    // waypoint", which is Travincal's, past the High Council; run4363 17:31:50, 28 December 2026.)
+    private bool ClosedBy(AreaId area, int beset, bool beaten) => beaten && beset >= Crowd && !_tracker.IsBehindABoss(area) && (_roles.Clearing() || _roles.WaypointNear(area));
 
     // Whether those they stand before have truly taken of their life, and are not only reckoned to.
     private bool Beaten(MainPlayer here) => (here.LifePercent ?? 0) < _options.WayBackClosedUnder;

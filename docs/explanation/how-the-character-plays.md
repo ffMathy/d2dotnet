@@ -86,6 +86,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **A mercenary who dies on the way through a level** is fetched as soon as no monster is near, when the character has their price
   three times over beside what repairs and potions cost: to town by portal, brought back, and back through the same portal, once in ten minutes at most.
 - **On a trip to town for potions** the town's healer is seen first when the character or the mercenary is hurt: what the healer heals takes no potion.
+  With a curse on that multiplies the damage they take, their portal beside them and no monster near, the character goes to the healer to have it lifted.
 - **A mercenary whom a boss kills within two minutes** of being brought back is not worth farming gold for: the character tries the boss without them,
   and brings them back when the gold is there anyway. For a boss that only the mercenary can hurt the gold is farmed all the same, and before the character sets out for one
   (Hell's Countess for a Sorceress of cold and fire).
@@ -401,7 +402,7 @@ when the monsters are no danger to the character.
   in among: then the character hops clear of them and opens another, and sets out for town the sooner for the time that takes; when their steps
   bring them no nearer to it (it stands beyond a wall), the character opens a new one where the character stands and goes into that one.
   Nor does the character come back from town into such a pack when it has hurt them (they left it under 60 % life) and a waypoint of theirs is within
-  two levels: they walk there from the waypoint, and meet the pack from afar. One that only looks dangerous is come back to through the portal.
+  two levels, with no boss between them to pass again: they walk there from the waypoint, and meet the pack from afar. One that only looks dangerous is come back to through the portal.
   Their tome of town portals is filled again on every visit to town where it holds fewer than 8, and kept full while their portal
   is brought along through a level. With no portal at all the character
   runs back to town; when that walk gets them nowhere, the character leaves the game, and the new one starts in town.
