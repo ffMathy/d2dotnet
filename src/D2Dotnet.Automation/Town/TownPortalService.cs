@@ -381,7 +381,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     public async Task<bool> OpenWithinBarsAsync(CancellationToken cancellationToken = default)
     {
         var player = Player();
-        if (!_retreat.Options.HitAndRunAreas.Contains(player.Area) || !Caged(player) || OwnPortalWithinBars(player) is not null
+        if (!_retreat.IsHitAndRun(player.Area) || !Caged(player) || OwnPortalWithinBars(player) is not null
             || !await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false)
             || OwnPortalHere(Player(), WithinBars) is not { } portal)
             return false;
@@ -668,7 +668,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     public async Task BringPortalAlongAsync(CancellationToken cancellationToken = default)
     {
         var player = Player();
-        if (!_retreat.Options.HitAndRunAreas.Contains(player.Area) || Now() < _bringNotBefore || OwnPortalHere(player, BroughtWithin) is not null
+        if (!_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || OwnPortalHere(player, BroughtWithin) is not null
             || _tracker.Opened is { } left && left.Area == player.Area && player.Position.DistanceTo(left.At) <= BroughtWithin
             || _roles.Threats.Disturbed(_roles.Monsters, player, ClearToOpen) || ScrollsCarried() <= ScrollsKept)
             return;
@@ -685,7 +685,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     private async Task OutOfTheirSightAsync(CancellationToken cancellationToken)
     {
         var player = Player();
-        if (!_retreat.Options.HitAndRunAreas.Contains(player.Area) || _roles.OutOfSight?.Invoke(player) is not { } to)
+        if (!_retreat.IsHitAndRun(player.Area) || _roles.OutOfSight?.Invoke(player) is not { } to)
             return;
         await Steps.MarkAsync("out of the sight of those that shoot, before opening the way out", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
@@ -699,7 +699,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     private async Task AnotherWayOutAsync(CancellationToken cancellationToken)
     {
         var player = Player();
-        if (!_retreat.Options.HitAndRunAreas.Contains(player.Area) || OwnPortalHere(player, 12) is not null || ScrollsCarried() <= ScrollsKept)
+        if (!_retreat.IsHitAndRun(player.Area) || OwnPortalHere(player, 12) is not null || ScrollsCarried() <= ScrollsKept)
             return;
         // (Clear of those that followed first, as before any portal, where that takes a hop: opened with Blood Lords 11 off, it stood among them; run4293 01:29:40, 28 December 2026.)
         if (_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)))

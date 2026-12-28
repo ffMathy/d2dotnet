@@ -87,6 +87,27 @@ public sealed class RetreatTests
         return (retreat, legacy, clock);
     }
 
+    // (Radament of Hell, a quest's boss in a level no act boss is in: run4327 08:24:20, 28 December 2026.)
+    [Fact]
+    public async Task A_level_with_a_portal_standing_for_a_boss_is_fought_hit_and_run_until_the_boss_is_dead_or_the_game_over()
+    {
+        var tracker = new PortalTracker();
+        var legacy = new Legacy();
+        var retreat = new Retreat(new RetreatOptions(), new FakeClock(), legacy.Player, RecordingBus.Over(legacy), new Lazy<ITraveler>(legacy)) { BossLevel = () => tracker.BossLevel };
+        Assert.True(retreat.IsHitAndRun(AreaId.CatacombsLevel4));
+        Assert.False(retreat.IsHitAndRun(AreaId.SewersLevel3Act2));
+        tracker.StandsForABoss(AreaId.SewersLevel3Act2);
+        // (Taken home and back: the boss is there still.)
+        tracker.Forget();
+        Assert.True(retreat.IsHitAndRun(AreaId.SewersLevel3Act2));
+        Assert.False(retreat.IsHitAndRun(AreaId.SewersLevel2Act2));
+        tracker.StandsForABoss(null);
+        Assert.False(retreat.IsHitAndRun(AreaId.SewersLevel3Act2));
+        tracker.StandsForABoss(AreaId.SewersLevel3Act2);
+        await tracker.BeforeLeavingAsync(default!);
+        Assert.False(retreat.IsHitAndRun(AreaId.SewersLevel3Act2));
+    }
+
     [Fact]
     public async Task The_retreat_hands_its_token_to_the_portal_and_to_the_walk_home()
     {

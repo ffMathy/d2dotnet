@@ -47,6 +47,18 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <param name="at">Where it stands.</param>
     public void Open(AreaId area, Point at) => Opened = (area, at);
 
+    /// <summary>
+    /// The level a boss not yet dead is fought in with a town portal standing for it, whichever level that is: fought hit and run from there on, as an act boss's
+    /// (<see cref="Survival.Retreat.IsHitAndRun"/>). Null when none is.
+    /// </summary>
+    public AreaId? BossLevel { get; private set; }
+
+    /// <summary>Notes that a town portal stands for the fight with a boss in <paramref name="area"/>, or, with null, that the boss is dead.</summary>
+    /// <param name="area">The level, or null.</param>
+    // (Radament alone at 77 %, some fifty of the undead round them killed in 3.5 minutes, and one blow of 40 %: out of the game, and all of them back; run4327
+    // 08:24:20, 28 December 2026. Beside Andariel the same blow was a walk through the portal.)
+    public void StandsForABoss(AreaId? area) => BossLevel = area;
+
     /// <summary>Forgets the way back through the town portal (taken, or it leads somewhere too dangerous).</summary>
     public void Forget() => (Area, CameOutAt, QuestWaits) = (null, null, false);
 
@@ -97,7 +109,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
     {
         Forget();
-        (Opened, BesideBoss) = (null, null);
+        (Opened, BesideBoss, BossLevel) = (null, null, null);
         return default;
     }
 
@@ -105,7 +117,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
     {
         Forget();
-        (Opened, BesideBoss) = (null, null);
+        (Opened, BesideBoss, BossLevel) = (null, null, null);
         return default;
     }
 }

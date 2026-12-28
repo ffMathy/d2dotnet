@@ -1635,6 +1635,10 @@ public sealed partial class FightEngineTests
             new HashSet<AreaId> { AreaId.CatacombsLevel4 }, f.Clock);
         Assert.False(real.CanUse(new BossContext(_ => true, "Andariel", f.Roles.Character)));
         Assert.True(real.CanUse(new BossContext(_ => true, "Andariel", f.Roles.Character with { Area = AreaId.CatacombsLevel4 })));
+        // Told where portals stand, before every boss (Radament at 77 %, the pack round them dead, and the game left: run4327 08:24:20).
+        var any = new PortalFirstBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, Uninitialized<TownPortalService>(),
+            new HashSet<AreaId>(), f.Clock) { Tracker = new PortalTracker() };
+        Assert.True(any.CanUse(new BossContext(_ => true, "Radament", f.Roles.Character with { Area = AreaId.SewersLevel3Act2 })));
         Assert.True(real.Priority > new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, f.Clock).Priority);
     }
 

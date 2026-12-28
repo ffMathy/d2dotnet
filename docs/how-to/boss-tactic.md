@@ -5,7 +5,7 @@ first whose `CanUse` holds. The library registers two:
 
 | Tactic | Priority | When |
 | --- | --- | --- |
-| [`PortalFirstBossTactic`](xref:D2Dotnet.Automation.Combat.PortalFirstBossTactic) | 10 | In the act bosses' levels: a town portal opened first, a way out that keeps the boss hurt |
+| [`PortalFirstBossTactic`](xref:D2Dotnet.Automation.Combat.PortalFirstBossTactic) | 10 | In the act bosses' levels, and with a `Tracker` in every level: a town portal opened first, a way out that keeps the boss hurt |
 | [`PlainBossTactic`](xref:D2Dotnet.Automation.Combat.PlainBossTactic) | 0 | Everywhere: walked up to and fought until dead |
 
 Both fight three or more guards about the boss before the boss themselves.

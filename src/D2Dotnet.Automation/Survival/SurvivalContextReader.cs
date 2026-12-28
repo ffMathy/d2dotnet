@@ -109,7 +109,7 @@ public sealed partial class SurvivalContextReader
         ArgumentNullException.ThrowIfNull(player);
         var now = DateTime.UtcNow;
         var inventory = _reader.ReadInventory();
-        var hitAndRun = _retreatOptions.HitAndRunAreas.Contains(player.Area);
+        var hitAndRun = _retreat.IsHitAndRun(player.Area);
         IReadOnlyList<Monster> enemies = [.. _monsters.Enemies(player.Position, DefaultSurvivalPolicy.ShotFrom)];
         var shutIn = hitAndRun && _portals.ShutIn(player);
         var oneHopOff = hitAndRun ? _portals.OwnPortalOneHopOff(player) : null;

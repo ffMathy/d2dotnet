@@ -66,6 +66,16 @@ public sealed partial class Retreat
     /// <summary>Told the level the character is about to leave, while what lies there can still be seen; null: nobody is.</summary>
     public Action<AreaId>? Leaving { get; init; }
 
+    /// <summary>The level a boss is fought in with a town portal standing for it (<see cref="Town.PortalTracker.BossLevel"/>); null: only those of the options are fought so.</summary>
+    public Func<AreaId?>? BossLevel { get; init; }
+
+    /// <summary>
+    /// Whether <paramref name="area"/> is fought hit and run, to town through the standing portal and back with the boss still hurt: an act boss's level
+    /// (<see cref="RetreatOptions.HitAndRunAreas"/>), or any with a portal standing for a boss.
+    /// </summary>
+    /// <param name="area">The level.</param>
+    public bool IsHitAndRun(AreaId area) => _options.HitAndRunAreas.Contains(area) || BossLevel?.Invoke() == area;
+
     /// <summary>The retreat's rules.</summary>
     public RetreatOptions Options => _options;
 
@@ -108,7 +118,7 @@ public sealed partial class Retreat
         if (!errand)
             _lastRetreat = (leaving, now);
         // (Not an act boss's level: going back and forth through a portal there is the way to wear the boss down.)
-        if (twice && !leaving.IsTown() && !_options.HitAndRunAreas.Contains(leaving))
+        if (twice && !leaving.IsTown() && !IsHitAndRun(leaving))
         {
             _avoided[leaving] = now + _options.AvoidFor;
             Log(_logger, $"{leaving}: retreating from it twice in a row; not levelled in nor gone back to by its portal for {Minutes(_options.AvoidFor)} (a quest there is still tried).");
@@ -117,7 +127,7 @@ public sealed partial class Retreat
         Leaving?.Invoke(leaving);
         Retreating = true;
         // Out of a hit-and-run fight to heal: a quick town visit, and straight back (a whole round of chores took 40 s).
-        QuickReturn = _options.HitAndRunAreas.Contains(leaving);
+        QuickReturn = IsHitAndRun(leaving);
         try
         {
             Log(_logger, $"{char.ToUpperInvariant(reason[0])}{reason[1..].TrimEnd('.')}. Leaving for town.");

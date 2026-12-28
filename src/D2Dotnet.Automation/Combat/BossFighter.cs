@@ -253,6 +253,11 @@ public sealed class PortalFirstBossTactic : IBossTactic
     /// </summary>
     public Func<CancellationToken, Task<bool>>? Restock { get => _rounds.Restock; init => _rounds.Restock = value; }
 
+    /// <summary>
+    /// Told where a portal stands for a boss, and when the boss is dead: with it any boss is fought so, whichever level they are in (null: only in the levels given).
+    /// </summary>
+    public Town.PortalTracker? Tracker { get; init; }
+
     private readonly BossRounds _rounds;
     private readonly ITownPortalHere _portals;
     private readonly IReadOnlySet<AreaId> _hitAndRun;
@@ -288,22 +293,28 @@ public sealed class PortalFirstBossTactic : IBossTactic
     public bool CanUse(BossContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return _hitAndRun.Contains(context.Player.Area);
+        return Tracker is not null && !context.Player.Area.IsTown() || _hitAndRun.Contains(context.Player.Area);
     }
 
     /// <inheritdoc/>
     // (Stage 63: the portal opened where the boss is first seen is awaited, as the town portal is asynchronous.)
-    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
+    public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return _rounds.FightAsync(context, whenFound: async token =>
+        var dead = await _rounds.FightAsync(context, whenFound: async token =>
         {
             // In an act boss's level: a way out left standing first (as for Duriel and the High Council), to
             // walk into when life runs low and come back with the boss still hurt; opened here, where the boss
             // is first seen, out of their reach (one cast beside Mephisto had them die on the way to it).
             if (await _portals.OpenPortalHereAsync(token).ConfigureAwait(false))
+            {
+                Tracker?.StandsForABoss(context.Player.Area);
                 CombatLog.Line(_logger, $"A town portal standing for the fight with {context.Name}.");
-        }, cancellationToken);
+            }
+        }, cancellationToken).ConfigureAwait(false);
+        if (dead)
+            Tracker?.StandsForABoss(null);
+        return dead;
     }
 }
 

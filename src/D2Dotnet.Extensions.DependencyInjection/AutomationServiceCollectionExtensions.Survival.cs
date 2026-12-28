@@ -77,6 +77,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Log<Retreat>())
         {
             Steps = sp.Get<StepScope>(),
+            BossLevel = () => sp.Get<PortalTracker>().BossLevel,
             // (A rare rune still on the ground: they come back for it once healed.)
             Leaving = area => sp.Get<D2Dotnet.Automation.Quests.OwedLoot>().OweRune(area, sp.Get<GameReader>().ReadInventory().Items),
         });

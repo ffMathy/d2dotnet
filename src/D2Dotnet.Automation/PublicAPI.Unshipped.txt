@@ -1261,3 +1261,10 @@ D2Dotnet.Automation.Combat.Approach.Vitals.init -> void
 D2Dotnet.Automation.Town.StashService.CanPark(D2Dotnet.Game.Item! item) -> bool
 D2Dotnet.Automation.Town.TownTripCheck.CanPark.get -> System.Func<D2Dotnet.Game.Item!, bool>?
 D2Dotnet.Automation.Town.TownTripCheck.CanPark.init -> void
+D2Dotnet.Automation.Combat.PortalFirstBossTactic.Tracker.get -> D2Dotnet.Automation.Town.PortalTracker?
+D2Dotnet.Automation.Combat.PortalFirstBossTactic.Tracker.init -> void
+D2Dotnet.Automation.Survival.Retreat.BossLevel.get -> System.Func<D2Dotnet.AreaId?>?
+D2Dotnet.Automation.Survival.Retreat.BossLevel.init -> void
+D2Dotnet.Automation.Survival.Retreat.IsHitAndRun(D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Town.PortalTracker.BossLevel.get -> D2Dotnet.AreaId?
+D2Dotnet.Automation.Town.PortalTracker.StandsForABoss(D2Dotnet.AreaId? area) -> void

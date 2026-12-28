@@ -328,7 +328,7 @@ when the monsters are no danger to the character.
   clear ground; and back over ground the character has already been over before new ground. Once landed clear, only what is lost from
   there on sends the character home, not what the pack struck before the hop; so too after a hop out of a pack, or clear of them to open a town portal
   (of whatever stands at arm's length, also what shoots farther than the hop).
-- **A portal standing for the long fights**: at each act boss, at the High Council, in the Plains of Despair, where Izual is, and at the Hellforge, where Hephasto is, the
+- **A portal standing for the long fights**: at each boss, those of the acts and those of the quests (Radament, the Countess, Izual, Hephasto, the High Council), the
   character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
   Low means that the hardest blow the boss dealt in the last seconds could not be taken once more on the way out.
 - **The button held for a spell**: a skill that is cast and need not cool down is held down on the right button, so each cast follows the last at
