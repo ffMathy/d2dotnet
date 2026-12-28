@@ -26,7 +26,8 @@ public enum HuntWork
 /// <remarks>
 /// (Runs 2600 to 2697, Nightmare: 184 magic items sold for 2,281 each in the middle, 18 rare ones for 4,444; a pick-up took
 /// 4.3 s and a trip home 42 s for four items, 56 of 60 trips made for a magic one, lately one a trip. So a magic one pays
-/// while the bag has room for it, and not once it costs a trip of its own.)
+/// while the bag has room for it, and not once it costs a trip of its own. In Hell 508 of them sold for 6,743 each, a trip took some 45 s
+/// and the hunts brought 2,000 to 7,000 gold a minute: there one pays for its trip; 204 runs, 26 to 29 December 2026.)
 /// </remarks>
 public sealed record GoldHuntOptions
 {
@@ -61,6 +62,9 @@ public sealed class GoldHunt
 
     /// <summary>The numbers it goes by.</summary>
     public GoldHuntOptions Options { get; }
+
+    /// <summary>The game's difficulty, by which magic items sell for more or less than a trip home costs; null: not known, less.</summary>
+    public Func<Difficulty?>? Difficulty { get; init; }
 
     /// <summary>True during a round of a hunt.</summary>
     public bool On { get; private set; }
@@ -241,7 +245,7 @@ public sealed class GoldHunt
 
     /// <summary>
     /// Why magic items are left lying now, in a player's words; null while they are still taken: outside a hunt, and in its
-    /// first part (<see cref="GoldHuntOptions.MagicFor"/>) while the bag has room for it.
+    /// first part (<see cref="GoldHuntOptions.MagicFor"/>) while the bag has room for it, or in Hell, where one sells for more than the trip home costs.
     /// </summary>
     /// <param name="fits">Whether the one found fits in the bag.</param>
     // (Asked of the find itself: a place of 2 by 3 beside the free block was asked for before, and a glove was left lying for it with 20
@@ -250,7 +254,7 @@ public sealed class GoldHunt
     {
         return !On ? null
             : Lasted >= Options.MagicFor ? $"{Options.MagicFor.TotalMinutes:0} minutes into the hunt"
-            : !fits ? "the bag is nearly full"
+            : !fits && Difficulty?.Invoke() is not D2Dotnet.Difficulty.Hell ? "the bag is nearly full"
             : null;
     }
 

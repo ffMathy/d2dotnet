@@ -1676,3 +1676,5 @@ D2Dotnet.Automation.Quests.ActQuestRoles.Drink.get -> System.Func<D2Dotnet.Game.
 D2Dotnet.Automation.Quests.ActQuestRoles.Drink.init -> void
 D2Dotnet.Automation.Survival.SurvivalContext.BossDiesIn.get -> System.TimeSpan?
 D2Dotnet.Automation.Survival.SurvivalContext.BossDiesIn.init -> void
+D2Dotnet.Automation.Survival.GoldHunt.Difficulty.get -> System.Func<D2Dotnet.Difficulty?>?
+D2Dotnet.Automation.Survival.GoldHunt.Difficulty.init -> void

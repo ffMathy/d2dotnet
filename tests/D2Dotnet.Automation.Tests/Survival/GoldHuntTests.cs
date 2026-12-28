@@ -96,6 +96,20 @@ public class GoldHuntTests
         Assert.Null(hunt.WhyNoMagic(true));
     }
 
+    // (The bag full two minutes into a hunt in Hell's Jail, magic items left for the twelve after it: run4391 00:14:22, 29 December 2026.)
+    [Theory]
+    [InlineData(Difficulty.Normal, false)]
+    [InlineData(Difficulty.Nightmare, false)]
+    [InlineData(Difficulty.Hell, true)]
+    public void In_Hell_a_magic_item_is_worth_the_trip_home_it_takes(Difficulty difficulty, bool taken)
+    {
+        var hunt = new GoldHunt(_clock) { Difficulty = () => difficulty };
+        hunt.BeginRound();
+        Assert.Equal(taken, hunt.WhyNoMagic(false) is null);
+        Pass(15 * 60);
+        Assert.NotNull(hunt.WhyNoMagic(false)); // (not all hunt long, there either)
+    }
+
     private void Pass(double seconds) => _clock.Fake.Advance(TimeSpan.FromSeconds(seconds));
 
     private static Monster Of(uint id, MonsterType type) => new() { Id = new UnitId(id), Class = MonsterId.Zombie, Type = type };
