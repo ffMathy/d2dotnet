@@ -80,11 +80,14 @@ public sealed class FightSession
     /// <summary>Its kind, as the log names it.</summary>
     public string Name { get; }
 
+    // Its name in the game, where it has one: "Blood Maggot" for the World Killer.
+    internal string? Shown { get; init; }
+
     /// <summary>
     /// It as a player names it on the panel: "the Blood Clan", but a unique or a boss by its name alone ("Andariel"; the panel
     /// said "attacking the Andariel", 20 December 2026).
     /// </summary>
-    public string Said => First is { } it && (it.Type is MonsterType.Unique or MonsterType.SuperUnique || Survival.DefaultSurvivalPolicy.ActBosses.Contains(it.Class)) ? Spaced(Name) : $"the {Spaced(Name)}";
+    public string Said => First is { } it && (it.Type is MonsterType.Unique or MonsterType.SuperUnique || Survival.DefaultSurvivalPolicy.ActBosses.Contains(it.Class)) ? Spaced(Shown ?? Name) : $"the {Spaced(Shown ?? Name)}";
 
     // "BloodClan" as "Blood Clan"; a digit (BoneMage3) dropped, but not one of the game's own name ("Baal Subject 1").
     private static string Spaced(string name) => name.Contains(' ', StringComparison.Ordinal) ? name :

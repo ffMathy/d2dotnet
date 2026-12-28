@@ -177,13 +177,16 @@ public sealed class FightEngine : IMonsterFight
         int? startLife = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent;
         var first = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id);
         // (A super unique by their own name: the Countess stood on the panel and in the log as a Dark Stalker, run4123 23:47:39, 25 December 2026.)
-        var own = first?.SuperUniqueId is { } superUnique && _data.SuperUniques.Find(superUnique)?.Code is { Length: > 0 } code ? code : null;
+        // (The game's name, not the table's key for it: Hephasto the Armorer is "The Feature Creep" there, Shenk "Siege Boss"; run4389 23:11:56, 28 December 2026.)
+        var own = first?.SuperUniqueId is { } superUnique && _data.SuperUniques.Find(superUnique)?.Code is { Length: > 0 } code
+            ? _data.Localization.GetSuperUniqueName(superUnique) is { Length: > 0 } known ? known : code : null;
         var name = own ?? first?.Class.ToString() ?? "?";
+        var called = own is null && first is not null && Names?[first.Class] is { Length: > 0 } shown ? shown : name;
         // Bosses, uniques, champions and summoners are pictured: the start, every 5 seconds, and the end.
         var session = new FightSession(id, first, name, started, started.AddSeconds(seconds))
         {
             Notable = first is not null && (first.Type is not (MonsterType.Normal or MonsterType.Minion) || _monsters.IsSummoner(first)),
-            StartLife = startLife,
+            StartLife = startLife, Shown = called,
             HasToFall = first is not null && (first.SuperUniqueId is not null || _data.Monsters.Find(first.Class) is { IsBoss: true }),
             KillFirstOf = first is null ? null : () => _monsters.KillFirstRank(first),
             AsideFromABoss = asideOf?.OfABoss == true, OfABoss = first?.Type is MonsterType.Unique or MonsterType.SuperUnique,
@@ -199,7 +202,6 @@ public sealed class FightEngine : IMonsterFight
         var nextPicture = Now().AddSeconds(5);
         session.LastAttackAt = Now();
         var loopStarts = (Now() - started).TotalMilliseconds; // after the picture of a notable one
-        var called = own is null && first is not null && Names?[first.Class] is { Length: > 0 } shown ? shown : name;
         string outcome;
         using (Steps.Task($"fighting {(first?.Type is MonsterType.Normal or MonsterType.Minion ? "the " : "")}{called}"))
         {

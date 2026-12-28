@@ -239,15 +239,18 @@ public sealed partial class FightEngineTests
         Assert.Equal(stillLeft, f.Blacklist.GivenUp(new UnitId(1)));
     }
 
-    [GoldenFact]
-    public async Task A_super_unique_is_told_by_their_own_name()
+    [GoldenTheory]
+    [InlineData("The Countess", "The Countess")]
+    [InlineData("The Feature Creep", "Hephasto The Armorer")] // (the table's key for them)
+    [InlineData("Siege Boss", "Shenk the Overseer")]
+    public async Task A_super_unique_is_told_by_the_name_the_game_shows(string key, string name)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        var countess = f.Data.SuperUniques.First(s => s.Code == "The Countess").Index;
-        f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.SuperUnique) with { SuperUniqueId = countess });
+        var row = f.Data.SuperUniques.First(s => s.Code == key).Index;
+        f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.SuperUnique) with { SuperUniqueId = row });
         await f.Engine([new Stub("end", 100, [], TacticResult.End("ran off"))]).FightAsync(new UnitId(1));
-        Assert.Contains("fighting The Countess", f.Reporter.Told);
-        Assert.Contains(f.Lines.Lines, l => l.StartsWith("The Countess 1: ran off", StringComparison.Ordinal));
+        Assert.Contains($"fighting {name}", f.Reporter.Told);
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith($"{name} 1: ran off", StringComparison.Ordinal));
     }
 
     // ---- LightningDodge, FireStep, ImmuneTarget ----
