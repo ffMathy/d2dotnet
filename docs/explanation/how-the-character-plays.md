@@ -413,6 +413,7 @@ when the monsters are no danger to the character.
   monsters for the level, instead of going back to the same ones; never with a boss under way.
   Low but losing little, not cursed to take more and with no more than three about and none that blows up as it dies, the way out is the town portal and not a new game: what was killed stays dead.
   With the character's own portal a few steps off and no boss near, it is taken before a rejuvenation is drunk.
+  One hard blow after seconds without a scratch is taken for that and not for what every second brings: the character walks to their own portal when they would live through one more.
   A leaving decided for their life is called off at the game's menu only when the potions have brought them back to 60 % or more.
   A potion goes at once, beside a cast under way, as a player drinks while casting: it never waits for a click to end
   (only for a Shift-held one, so it is not given to their mercenary).

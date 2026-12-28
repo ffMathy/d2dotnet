@@ -327,6 +327,8 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             // before it stood).
             if (PortalClose(c) && LifeAfter(v, WayToStandingPortal(c) ?? 0, 0, best) >= v.Max * _options.BlowBesideOwnPortal / 100)
                 return new SurvivalDecision(SurvivalAction.Retreat, $"{what}; to town through their portal (the boss stays hurt).");
+            if (OutlivesOneMore(c, v))
+                return new SurvivalDecision(SurvivalAction.Retreat, $"{what}, nearly all of it in one blow; to town through their portal, which one more of it leaves them alive for.");
             // Only the poison's seconds still to come put them under (the blows about them the character outlives): a town's healer cures it,
             // and a portal keeps what was killed dead. (At the Hellforge, run3557 16:27:04: 67 % life, one monster about, no healing
             // potion left, poisoned for 28 s at 12 a second: the character left the game, and the next try met Hephasto's whole pack again.)
@@ -476,6 +478,27 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     private const double StruckShutIn = 0.10;
 
     private static bool PortalClose(SurvivalContext c) => c.InHitAndRunLevel && (c.OwnPortalDistance <= StepsToOwnPortal || c.OwnPortalOneHopOff);
+
+    // Nearly all that was lost of late was one blow, and the way to their own portal leaves them alive should it come once more: it is a blow, not what every second of
+    // the way takes. (One Meteor's worth in the High Council's courtyard, 97 % to 62 % within 81 ms after a second without a scratch, the portal 21 steps off: 562 a second
+    // over the 2.4 s to it, the game left, and the four of the council killed that visit and the last ones back again; run4360 16:40:12, 28 December 2026.)
+    private bool OutlivesOneMore(SurvivalContext c, VitalDemand v)
+    {
+        if (!PortalClose(c) || c.BurstersAbout || c.BurstKills || c.States.Any(DangerousCurses.Contains) || WayToStandingPortal(c) is not { } way || c.OwnPortalBeset())
+            return false;
+        List<LifeReading> late = [.. c.LifeSeen.Where(r => c.Now - r.At <= OneBlowOver)];
+        if (late.Count < 2 || (late[^1].At - late[0].At).TotalSeconds < 1)
+            return false;
+        double PointsOf(LifeReading r) => r.LifePoints is { Max: > 0 } points ? points.Points * v.Max / points.Max : r.Life / 100.0 * v.Max;
+        var falls = late.Zip(late.Skip(1), (a, b) => Math.Max(0, PointsOf(a) - PointsOf(b))).ToList();
+        var (hardest, all) = (falls.Max(), falls.Sum());
+        var rest = (all - hardest) / (late[^1].At - late[0].At).TotalSeconds;
+        return hardest >= all * MostOfIt && v.Points - hardest - rest * way >= v.Max * _options.BlowBesideOwnPortal / 100;
+    }
+
+    // Over how long the blow is looked for, and the share of all that was lost then that makes it one blow and not a fight's.
+    private static readonly TimeSpan OneBlowOver = TimeSpan.FromSeconds(3);
+    private const double MostOfIt = 0.8;
 
     // The weakest rejuvenation in the belt that brings them out of danger, else the strongest; null with none.
     private Item? RejuvenationFor(SurvivalContext c, VitalDemand v, double losing)

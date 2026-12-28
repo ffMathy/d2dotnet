@@ -590,6 +590,22 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(expected, Policy.Evaluate(lair).Action);
     }
 
+    // (The High Council's courtyard in Hell, run4360 16:40:12, 28 December 2026: 97 % to 62 % at one blow, the portal 21 steps off, and the game left.)
+    [Theory]
+    [InlineData(1, 62, 21, SurvivalAction.Retreat)]
+    [InlineData(5, 62, 21, SurvivalAction.LeaveGame)] // the same in five blows: more of them come on the way
+    [InlineData(1, 38, 21, SurvivalAction.LeaveGame)] // one more of it kills
+    [InlineData(1, 62, 45, SurvivalAction.LeaveGame)] // the portal too far
+    public void One_blow_is_not_what_every_second_of_the_way_to_the_portal_takes(int blows, int life, int off, SurvivalAction expected)
+    {
+        var context = Context(life: life, enemies: [Foe(31)], area: AreaId.Travincal) with { Difficulty = Difficulty.Hell, InHitAndRunLevel = true, OwnPortalDistance = off };
+        var struck = context with
+        {
+            LifeSeen = [.. Enumerable.Range(0, 31).Select(i => new LifeReading(Now.AddSeconds((i - 30) / 10.0), life + (35 * Math.Min(blows, (30 - i + 1) / 2) / blows)))],
+        };
+        Assert.Equal(expected, Policy.Evaluate(struck).Action);
+    }
+
     [Fact]
     public void A_hop_for_their_life_lands_at_their_standing_portal_when_it_is_clear_of_them()
     {
