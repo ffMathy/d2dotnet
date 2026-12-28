@@ -287,7 +287,16 @@ public static partial class AutomationServiceCollectionExtensions
         var shooters = sp.Get<Shooters>();
         var (swap, hop) = (sp.Get<WeaponSwapCast>(), sp.Get<TeleportPlanner>().Options.Hop);
         var runners = new LetRunnersCome(monsters, reporter, clock) { Steps = sp.Get<StepScope>() };
-        var cover = new TakeCover(monsters, sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), acts, movement, clock, reporter, sp.Log<TakeCover>()) { Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Blinks = (me, to) => movement.Can(MobilityKind.Blink, new MoveContext(me)) && sp.Get<TeleportPlanner>().Reaches(me.Position, to) && !HazardService.InFire(to, hazards.GroundFire()), TrapsWork = traps.On, Profiles = profiles, Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() };
+        var cover = new TakeCover(monsters, sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), acts, movement, clock, reporter, sp.Log<TakeCover>())
+        {
+            // (Ended after 3 s: a cap for a way that something blocks, some two seconds' run long.)
+            Walk = async (grid, to, token) =>
+            {
+                var until = clock.Time.GetUtcNow() + TimeSpan.FromSeconds(3);
+                await sp.Get<Wolverine.IMessageBus>().InvokeAsync(new D2Dotnet.Automation.Navigation.WalkTo(grid, to, ArriveWithin: 1, Fight: false,
+                    Until: () => clock.Time.GetUtcNow() >= until, What: "a corner to stand behind"), token).ConfigureAwait(false);
+            },
+            Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Blinks = (me, to) => movement.Can(MobilityKind.Blink, new MoveContext(me)) && sp.Get<TeleportPlanner>().Reaches(me.Position, to) && !HazardService.InFire(to, hazards.GroundFire()), TrapsWork = traps.On, Profiles = profiles, Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() };
         return
         [
             new BreakOut(monsters, attack, movement, reporter, clock, sp.Log<BreakOut>())

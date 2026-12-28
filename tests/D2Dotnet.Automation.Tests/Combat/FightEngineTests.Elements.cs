@@ -204,6 +204,24 @@ public sealed partial class FightEngineTests
         Assert.Equal(shouted, shouts);
     }
 
+    // (Eight Dark Archers in the open of the tower, no wall within a straight walk: run4319 06:32:30, 28 December 2026.)
+    [Fact]
+    public void A_corner_farther_off_is_walked_round_when_no_cover_is_near()
+    {
+        // A wall down x = 85, a gap in it at y 100 to 102: behind it, beside the gap, none of them sees the character.
+        var walls = Enumerable.Range(60, 80).Where(y => y is < 100 or > 102).Select(y => new Point(85, y)).ToList();
+        var grid = Walled(walls);
+        var here = new Point(100, 101);
+        Monster[] archers = [.. Enumerable.Range(0, 6).Select(n => Foe((uint)(n + 1), new Point(112, 96 + 2 * n)))];
+        Assert.Null(TakeCover.Spot(grid, here, archers, archers));
+        var way = TakeCover.RoundACorner(grid, here, archers, archers);
+        Assert.NotNull(way);
+        Assert.True(way[^1].X < 85 && archers.Count(m => grid.IsLineClear(m.Position, way[^1])) <= 1, $"to {way[^1]}");
+        // Not by one that stands in the gap.
+        Assert.Null(TakeCover.RoundACorner(grid, here, archers, [.. archers, Foe(9, new Point(86, 101))]));
+        Assert.Null(TakeCover.RoundACorner(Walled([]), here, archers, archers));
+    }
+
     // (Five Bone Mages, no wall near, five traps standing: run4102 16:56:40, 25 December 2026.)
     [Fact]
     public void Back_from_those_that_shoot_is_the_farthest_spot_of_a_straight_walk_clear_of_others()

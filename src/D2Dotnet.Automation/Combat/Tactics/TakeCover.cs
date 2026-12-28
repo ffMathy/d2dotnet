@@ -106,6 +106,27 @@ public sealed class TakeCover : IFightTactic
     // of the game; run4222 05:40:53-05:41:01, 27 December 2026.)
     public Func<MainPlayer, Point, bool>? Blinks { get; init; }
 
+    /// <summary>The walk round a corner farther off, to where a straight one does not lead; ended after a time (null: no farther than a straight walk).</summary>
+    // (Eight Dark Archers in the open of the tower, "No cover within 10" twice in 8 s, no Teleport, a Tornado's reach of 7: from 81 % to 47 % through two full
+    // rejuvenations, and out of the game; run4319 06:32:28-06:32:46, 28 December 2026.)
+    public Func<MapGrid, Point, CancellationToken, Task>? Walk { get; init; }
+
+    // Round a corner farther off: from this many that see the character on, with life for the way, and this many steps at the most (some two seconds' run).
+    private const int ManyMore = 5, LifeForTheWay = 45, Farther = 24;
+
+    /// <summary>
+    /// The way to the nearest spot within <see cref="Farther"/> steps that at most one of <paramref name="shooters"/> has a clear line to, and at most a third of those who see the
+    /// character now, with no enemy of <paramref name="near"/> within 4 of it or within 3 of the way; null when there is none.
+    /// </summary>
+    internal static IReadOnlyList<Point>? RoundACorner(MapGrid grid, Point character, IReadOnlyCollection<Monster> shooters, IReadOnlyCollection<Monster> near)
+    {
+        var most = Math.Min(1, shooters.Count(m => grid.IsLineClear(m.Position, character)) / 3);
+        bool Hidden(Point at) => near.All(m => m.Position.DistanceTo(at) >= Clear) && shooters.Where(m => grid.IsLineClear(m.Position, at)).Take(most + 1).Count() <= most;
+        return grid.FindPathTo(character, Hidden, Farther) is { Count: > 1 } way && way.Count - 1 <= Farther
+            // (One at arm's length already is no reason to stay: the way must not lead by another.)
+            && way.Skip(2).All(at => near.All(m => m.Position.DistanceTo(at) >= Clear - 1 || m.Position.DistanceTo(character) < Clear)) ? way : null;
+    }
+
     /// <summary>Whether <paramref name="player"/> stands in cover taken a moment ago, and held still.</summary>
     /// <param name="player">Them.</param>
     public bool IsIn(MainPlayer player)
@@ -161,6 +182,17 @@ public sealed class TakeCover : IFightTactic
                 await _movement.MoveAsync(new MoveRequest(back) { Quick = true, Straight = true, OnFootFirst = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
                 CombatLog.Line(_logger, $"Back from {seeing.Count} shooting at them while the traps work ({life}% life): to a spot {player.Position.DistanceTo(back):F1} off, "
                     + $"{seeing.Min(m => m.Position.DistanceTo(back)):F1} from the nearest.");
+                return TacticResult.Handled;
+            }
+
+            if (Walk is { } walk && seeing.Count >= ManyMore && life >= LifeForTheWay && RoundACorner(grid, player.Position, shooters, near) is { } way)
+            {
+                await Steps.MarkAsync($"round a corner, out of the line of {seeing.Count} shooting at them", cancellationToken).ConfigureAwait(false);
+                await walk(grid, way[^1], cancellationToken).ConfigureAwait(false);
+                (_spot, _last, _healing) = (way[^1], now, false);
+                _until = _clock.Time.GetUtcNow().UtcDateTime + Holds;
+                CombatLog.Line(_logger, $"Went round a corner from {seeing.Count} shooting at them ({life}% life), {way.Count - 1} steps in {(_clock.Time.GetUtcNow().UtcDateTime - now).TotalSeconds:F1} s; "
+                    + $"holding it {Holds.TotalSeconds:F0} s.");
                 return TacticResult.Handled;
             }
 
