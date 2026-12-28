@@ -1608,6 +1608,7 @@ public sealed partial class InteractionTests
 
         public T Read<T>(string read) => (T)(read switch
         {
+            "Save" => null,
             "MainPlayer" => movement.Player(),
             "Hover" => null,
             "Menus" => Menus,

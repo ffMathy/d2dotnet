@@ -14,7 +14,10 @@ reason.
 - **Reactions inside a read** (`IGameState.Refresh()` that drinks, throws, screenshots): reads are pure; reactions are the
   heartbeat's guards at named safe points.
 - **Nested DI lifetimes or an activity scope**: one game scope of their context and profile only; character state in a
-  singleton or a store; per-call state as plain objects.
+  singleton; per-call state as plain objects.
+- **Files of what the bot learned** (`IPersistentStore`, typed stores, a file of offsets per build; dropped 28 December 2026 at the
+  user's word): what the game knows was kept a second time and could disagree with it; it is read from the game's memory instead,
+  and the rest is learned anew at each start (`architecture.md`).
 - **A utility AI to pick the next activity**: one `IActivitySelector`, `PriorityActivitySelector`, the only one built.
 - **Screen search for a unit while the hook is in**: `ScreenSearchTargeter` only without a hook (`input.md`).
 - **`AppliesTo(CombatStyle)`**: too coarse; a role applies to a `CharacterProfile`.

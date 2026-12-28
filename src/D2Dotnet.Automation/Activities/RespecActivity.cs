@@ -1,7 +1,7 @@
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Characters;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Game;
@@ -10,19 +10,19 @@ namespace D2Dotnet.Automation.Activities;
 
 // Stage 54 of the architecture's migration: the SampleBot's RespecQuest (Quests.cs), moved verbatim onto QuestActivity: the
 // bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (Shop.ChooseOptionByKeys, bot.Input.PressKey,
-// CloseDialog and Failure), the static BotStores.QuestProgress the IQuestProgressStore given, DateTime the
+// CloseDialog and Failure), the static BotStores.QuestProgress the QuestProgress given, DateTime the
 // services' clock. Interop.VkReturn is the library's VirtualKeys.Return.
 
 /// <summary>
 /// The Den of Evil's reward used once: Akara resets every stat and skill point, and the build spends them again (a
-/// Sorceress built before Energy was in their build: 93 mana at level 30). Marked on disk once tried, never repeated.
+/// Sorceress built before Energy was in their build: 93 mana at level 30). Tried once while the bot runs, and never when the save says it was used.
 /// </summary>
 public sealed class RespecActivity : QuestActivity
 {
-    private readonly IQuestProgressStore _progress;
+    private readonly QuestProgress _progress;
 
     /// <summary>The respec through <paramref name="services"/>, its use kept in <paramref name="progress"/>.</summary>
-    public RespecActivity(QuestServices services, IQuestProgressStore progress)
+    public RespecActivity(QuestServices services, QuestProgress progress)
         : base(services)
     {
         ArgumentNullException.ThrowIfNull(progress);
@@ -32,11 +32,8 @@ public sealed class RespecActivity : QuestActivity
     /// <inheritdoc/>
     public override string Title => "Respec at Akara";
 
-    // One per difficulty (Akara's reset after the Den of Evil is the difficulty's own). Normal's was used.
-    // (respec-used[-<difficulty>].txt, BotStores.QuestProgress.)
-    // Per character when the store keeps it so (ICharacterRespecs): another character's reset is not theirs.
-    private bool Used() => _progress is ICharacterRespecs mine && Services.Player() is { } me
-        ? mine.RespecUsed(me.Name, Services.Difficulty) : _progress.RespecUsed(Services.Difficulty);
+    // One for each character and difficulty (Akara's reset after the Den of Evil is the difficulty's own).
+    private bool Used() => Services.Player() is { } me && _progress.RespecUsed(me.Name, Services.Difficulty);
 
     /// <inheritdoc/>
     public override QuestId Quest => QuestId.Act1DenOfEvil;
@@ -104,11 +101,7 @@ public sealed class RespecActivity : QuestActivity
         // Talk, Trade, Reset Stat/Skill Points (seen in the game).
         var done = await Services.ChooseOptionByKeysAsync(MonsterId.Akara, Reset, settle: 5, option: 2, cancellationToken: cancellationToken).ConfigureAwait(false);
         await Services.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        var note = $"{time.GetLocalNow():yyyy-MM-dd HH:mm:ss} {(done ? "reset" : "not reset")}";
-        if (_progress is ICharacterRespecs mine && Services.Player() is { } me)
-            mine.MarkRespecUsed(me.Name, Services.Difficulty, note);
-        else
-            _progress.MarkRespecUsed(Services.Difficulty, note);
+        _progress.MarkRespecUsed(bot.Player().Name, Services.Difficulty);
         if (!done)
         {
             Services.Failure("Akara's respec did not reset the points.");

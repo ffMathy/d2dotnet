@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Tests.Golden;
@@ -15,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Town;
 
 /// <summary>The town over a fake game: the stash opens at once, and the clicks on the two grids move the items.</summary>
-internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpener, IUiCalibrationStore, IActMap
+internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpener, IActMap
 {
     private static readonly HdLayout Layout = HdLayout.Default;
     private readonly ServiceProvider _provider;
@@ -36,12 +35,9 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
         };
         Game.Inventory = new Inventory { Items = items };
         _provider = TestHost.Over(Game, services => services.AddSingleton(GoldenGame.Install!.Data).AddSingleton<IGameClock>(new FakeClock()).AddSingleton<IGameInput>(this)
-            .AddSingleton<IClientArea>(this).AddSingleton<IObjectUse>(this).AddSingleton<INpcDialogOpener>(this).AddSingleton<IUiCalibrationStore>(this)
-            .AddSingleton<IActMap>(this).AddSingleton(_ => new DataFolder(Files)).AddSingleton<TaskScheduler>(Beside));
+            .AddSingleton<IClientArea>(this).AddSingleton<IObjectUse>(this).AddSingleton<INpcDialogOpener>(this)
+            .AddSingleton<IActMap>(this).AddSingleton<TaskScheduler>(Beside));
     }
-
-    // (What is kept of them across runs: each bank's own.)
-    public string Files { get; init; } = Directory.CreateTempSubdirectory("bank").FullName;
 
     public void Level(int level) => Game.Player = Game.Player! with { BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 60), new Stat(StatId.Dexterity, 100)]) };
 
@@ -139,12 +135,6 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
     }
 
     public Task CloseDialogAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-    public UiCalibration Load(int width, int height) => throw new IOException("Not calibrated.");
-
-    public void Save(int width, int height, UiCalibration calibration)
-    {
-    }
 
     /// <summary>The difficulty the character is in.</summary>
     public Difficulty Difficulty { get; set; }

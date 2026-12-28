@@ -215,12 +215,12 @@ flowchart TB
             end
         end
     end
-    STORE[("IPersistentStore<br/>what outlives a restart")]
-    ROLES <--> STORE
+    SAVE[("The game's memory<br/>quests, waypoints, mercenary")]
+    SAVE -- "read again at every start" --> ROLES
     click ROLES "explanation/scopes-and-state.html#the-process" "The process"
     click PROF "explanation/scopes-and-state.html#the-game" "The game"
     click WS "explanation/scopes-and-state.html#one-call" "One call"
-    click STORE "explanation/scopes-and-state.html#the-disk" "The disk"
+    click SAVE "explanation/scopes-and-state.html#a-restart" "A restart"
 ```
 
 More in [Scopes and state](explanation/scopes-and-state.md).

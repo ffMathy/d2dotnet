@@ -4,7 +4,6 @@ using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.World;
@@ -437,38 +436,38 @@ public sealed class QuestShapesTests
 
         await new QuestSteps(services, "Act3KhalimsWill").Wield(ItemId.KhalimsWill)
             .Do(() => Assert.Equal(ItemId.KhalimsWill, bot.Worn()))
-            .Do(() => Assert.Equal(new UnitId(9), bot.Store.OldWeapon("Ayla")))
+            .Do(() => Assert.True(services.Equipment!.HasOldWeapon))
             .RunAsync();
         Assert.Equal(ItemId.ShortSword, bot.Worn());
-        Assert.Null(bot.Store.OldWeapon("Ayla"));
+        Assert.False(services.Equipment!.HasOldWeapon);
 
         // An interrupt (the orb not smashed): the will stays in hand, the sword's id kept; PutBack later wears it.
         await Assert.ThrowsAsync<NavigationStuckException>(() => new QuestSteps(services, "Act3KhalimsWill").Wield(ItemId.KhalimsWill)
             .Do(() => throw new NavigationStuckException("The Compelling Orb is not smashed.")).RunAsync());
         Assert.Equal(ItemId.KhalimsWill, bot.Worn());
-        Assert.Equal(new UnitId(9), bot.Store.OldWeapon("Ayla"));
         await services.Equipment!.PutBackAsync(ItemId.KhalimsWill);
+        Assert.Equal("WearOldWeapon KhalimsWill 9", bot.Calls[^1]);
         Assert.Equal(ItemId.ShortSword, bot.Worn());
-        Assert.Null(bot.Store.OldWeapon("Ayla"));
+        Assert.False(services.Equipment!.HasOldWeapon);
     }
 
     [Fact]
-    public async Task Wield_after_a_restart_puts_back_the_weapon_kept_on_disk()
+    public async Task Wield_after_a_restart_puts_a_weapon_of_theirs_back()
     {
-        // The bot restarted with the hammer in hand: the game says nothing came off, the store says the sword did.
+        // The bot restarted with the hammer in hand: nothing came off, and nothing is known of what did; what they carry goes back in it.
         var (bot, services, _) = World(area: AreaId.RiverOfFlame);
         bot.Carry(ItemId.ShortSword, new UnitId(9));
         bot.Wear(new UnitId(11), ItemId.HellforgeHammer);
-        bot.Store.RememberOldWeapon("Ayla", new UnitId(9));
+        Assert.True(services.Equipment!.HasOldWeapon);
 
         await using (var scope = await services.Equipment!.WieldAsync(ItemId.HellforgeHammer))
         {
-            Assert.Equal(new UnitId(9), scope.Replaced);
+            Assert.Null(scope.Replaced);
             Assert.False(scope.IsDisposed);
         }
 
         Assert.Equal(ItemId.ShortSword, bot.Worn());
-        Assert.Equal(["WearInHand HellforgeHammer", "WearOldWeapon HellforgeHammer 9"], bot.Calls);
+        Assert.Equal(["WearInHand HellforgeHammer", "WearOldWeapon HellforgeHammer "], bot.Calls);
     }
 
     [Fact]
@@ -602,27 +601,6 @@ public sealed class QuestShapesTests
         var (bot, _, _) = World();
         var bare = bot.Services(equipment: false);
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await new QuestSteps(bare, "Act3KhalimsWill").Wield(ItemId.KhalimsWill).RunAsync());
-    }
-
-    [Fact]
-    public void The_wield_store_keeps_the_id_on_disk_per_character()
-    {
-        var folder = Path.Combine(Path.GetTempPath(), "D2Dotnet-wield", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
-        try
-        {
-            var store = new WieldFileStore(new DataFolder(folder));
-            Assert.Null(store.OldWeapon("Ayla"));
-            store.RememberOldWeapon("Ayla", new UnitId(4242));
-            Assert.Equal(new UnitId(4242), new WieldFileStore(new DataFolder(folder)).OldWeapon("Ayla"));
-            Assert.Null(store.OldWeapon("Another"));
-            store.ForgetOldWeapon("Ayla");
-            Assert.Null(store.OldWeapon("Ayla"));
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
     }
 
     // (Ysmira's Blizzard and the Gargantuan Beasts of Hell's Den of Evil; run4188, 26 December 2026.)

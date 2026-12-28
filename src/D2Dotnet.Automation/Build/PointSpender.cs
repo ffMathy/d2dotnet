@@ -1,7 +1,7 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -30,7 +30,7 @@ public sealed partial class PointSpender : IPointSpender
     private readonly IActMap _act;
     private readonly GameDatabase _data;
     private readonly GearEvaluator _items;
-    private readonly IQuestProgressStore _progress;
+    private readonly QuestProgress _progress;
     private readonly Func<CharacterProfile> _profile;
     private readonly GameUi _ui;
 
@@ -44,7 +44,7 @@ public sealed partial class PointSpender : IPointSpender
     /// <param name="profile">The profile the character plays with.</param>
     /// <param name="ui">The character screen's and the skill tree's clicks.</param>
     public PointSpender(GameReader reader, HeartbeatPlayer player, IActMap act, GameDatabase data, GearEvaluator items,
-        IQuestProgressStore progress, Func<CharacterProfile> profile, GameUi ui)
+        QuestProgress progress, Func<CharacterProfile> profile, GameUi ui)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(player);
@@ -82,9 +82,7 @@ public sealed partial class PointSpender : IPointSpender
         if (_profile().Plan is not { } plan)
             return;
         // (Stage 44: the plan after the respec once it was used, the Hammerdin's hammers.)
-        // (Their own respec, when the store keeps it per character: ICharacterRespecs.)
-        Func<Difficulty, bool> used = _progress is ICharacterRespecs mine ? d => mine.RespecUsed(player.Name, d) : _progress.RespecUsed;
-        var build = CharacterBuild.From(plan.Current(_act.Act.Difficulty, used));
+        var build = CharacterBuild.From(plan.Current(_act.Act.Difficulty, d => _progress.RespecUsed(player.Name, d)));
         if ((player.GetStat(StatId.StatPoints) ?? 0) == 0 && (player.GetStat(StatId.SkillPoints) ?? 0) == 0)
             return;
 

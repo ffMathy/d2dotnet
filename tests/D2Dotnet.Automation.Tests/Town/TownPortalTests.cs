@@ -4,7 +4,6 @@ using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
@@ -543,7 +542,7 @@ public sealed class TownPortalTests
         }
 
         var ui = new GameUi(reader, new GameDatabase(new NoFiles()), input, new Area(), () => throw new InvalidOperationException("No player read."),
-            () => throw new InvalidOperationException("No keys read."), clock, new NoCalibration(), message => throw new InvalidOperationException(message), HdLayout.Default);
+            () => throw new InvalidOperationException("No keys read."), clock, message => throw new InvalidOperationException(message), HdLayout.Default);
         var inventory = new D2Dotnet.Automation.Steps.Panels.InventoryPanel(reader, input, () => throw new InvalidOperationException("No keys read."), clock, HdLayout.Default);
         // (Stage 69, step 13: the ILegacyTownPortal seam is retired; the roles it forwarded to, faked by Legacy as the seam was,
         // over the game's monsters, panels and a real ProofTrail whose pictures Legacy notes.)
@@ -591,6 +590,7 @@ public sealed class TownPortalTests
 
         public T Read<T>(string read) => (T)(read switch
         {
+            "Save" => null,
             "MainPlayer" => Player,
             "Objects" => (object)Objects.ToList(),
             "Monsters" => Monsters.ToList(),
@@ -871,13 +871,6 @@ public sealed class TownPortalTests
     private sealed class Area : IClientArea
     {
         public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 1280, 720);
-    }
-
-    private sealed class NoCalibration : IUiCalibrationStore
-    {
-        public UiCalibration Load(int width, int height) => throw new IOException("Not calibrated.");
-
-        public void Save(int width, int height, UiCalibration calibration) => throw new InvalidOperationException("Nothing is calibrated here.");
     }
 
     private sealed class NoFiles : IGameFileProvider

@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -14,7 +13,7 @@ namespace D2Dotnet.Automation.Items;
 /// two-rune wand was sold 17 seconds after the Spirit that was only a stopgap went on).
 /// </summary>
 /// <remarks>
-/// Remembered per character across restarts (<c>former-gear-&lt;character&gt;.txt</c>), by what tells an item apart across
+/// Remembered for each character while the bot runs, by what tells an item apart across
 /// games (<see cref="RunewordPlanner.Fingerprint"/>). Unique and set items are not its matter: those are never sold.
 /// </remarks>
 public sealed partial class FormerGear
@@ -27,20 +26,18 @@ public sealed partial class FormerGear
 
     private readonly GearEvaluator _gear;
     private readonly Func<MainPlayer> _player;
-    private readonly DataFolder? _folder;
     private readonly ILogger _logger;
-    private (string Of, List<Kept> Kept)? _kept;
+    private readonly Dictionary<string, List<Kept>> _kept = [];
 
     /// <summary>The former gear of them that <paramref name="player"/> reads.</summary>
     /// <param name="gear">The slots, and what an item is worth to them.</param>
     /// <param name="player">Them: whose gear it is, and their level.</param>
-    /// <param name="folder">The folder of the file; null: forgotten with the bot.</param>
     /// <param name="logger">The log lines.</param>
-    public FormerGear(GearEvaluator gear, Func<MainPlayer> player, DataFolder? folder = null, ILogger<FormerGear>? logger = null)
+    public FormerGear(GearEvaluator gear, Func<MainPlayer> player, ILogger<FormerGear>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(gear);
         ArgumentNullException.ThrowIfNull(player);
-        (_gear, _player, _folder) = (gear, player, folder);
+        (_gear, _player) = (gear, player);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -67,7 +64,6 @@ public sealed partial class FormerGear
                 kept[i] = kept[i].Slot == slot ? kept[i] with { Over = true } : kept[i];
             kept.RemoveAll(k => k.Item == RunewordPlanner.Fingerprint(item));
             kept.Add(new Kept(slot, player.Level, worth, false, RunewordPlanner.Fingerprint(item)));
-            Save(player, kept);
             Log(_logger, $"The {item.Info?.Name ?? item.Class.ToString()} the character wore is kept until the character has gained {LevelsOfProof} levels without it.");
         }
     }
@@ -92,10 +88,8 @@ public sealed partial class FormerGear
     public void Forget(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        var player = _player();
-        var kept = Of(player);
-        if (kept.Count > 0 && kept.RemoveAll(k => k.Item == RunewordPlanner.Fingerprint(item)) > 0)
-            Save(player, kept);
+        if (Of(_player()) is { Count: > 0 } kept)
+            kept.RemoveAll(k => k.Item == RunewordPlanner.Fingerprint(item));
     }
 
     private static bool IsOver(Kept kept, MainPlayer player) => kept.Over || player.Level >= kept.Level + LevelsOfProof;
@@ -105,43 +99,7 @@ public sealed partial class FormerGear
             ? kept.Find(k => k.Item == RunewordPlanner.Fingerprint(item))
             : null;
 
-    // "slot level worth over item" lines.
-    private List<Kept> Of(MainPlayer player)
-    {
-        if (_kept is { } known && known.Of == player.Name)
-            return known.Kept;
-        List<Kept> kept = [];
-        try
-        {
-            if (_folder is not null)
-                kept.AddRange(DataFolder.ReadAllLines(PathOf(_folder, player)).Select(l => l.Split(' ', 5)).Where(p => p.Length == 5)
-                    .Select(p => Enum.TryParse<GearSlot>(p[0], out var slot) && int.TryParse(p[1], out var level) && int.TryParse(p[2], out var worth) && bool.TryParse(p[3], out var over)
-                        ? new Kept(slot, level, worth, over, p[4])
-                        : null).OfType<Kept>());
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // (None kept yet, or only a memory across restarts.)
-        }
-
-        _kept = (player.Name, kept);
-        return kept;
-    }
-
-    private void Save(MainPlayer player, List<Kept> kept)
-    {
-        try
-        {
-            if (_folder is not null)
-                DataFolder.WriteAllLines(PathOf(_folder, player), kept.Select(k => $"{k.Slot} {k.Level} {(int)k.Worth} {k.Over} {k.Item}"));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // (As above.)
-        }
-    }
-
-    private static string PathOf(DataFolder folder, MainPlayer player) => folder.PathOf(StoreKey.ForCharacter("former-gear", player.Name), ".txt");
+    private List<Kept> Of(MainPlayer player) => _kept.TryGetValue(player.Name, out var kept) ? kept : _kept[player.Name] = [];
 
     private sealed record Kept(GearSlot Slot, int Level, double Worth, bool Over, string Item);
 

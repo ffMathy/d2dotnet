@@ -11,7 +11,6 @@ using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
@@ -50,7 +49,6 @@ public sealed class RoleRegistrationTests
         [typeof(IAttackByTarget)] = "a capability of the IAttackStrategy, asked of the one registered",
         [typeof(IHurtShare)] = "a capability of the IHurtCheck, asked of the one registered",
         [typeof(D2Dotnet.Automation.Town.IBeltUse)] = "a capability of the IRestockPlan, asked of the one registered",
-        [typeof(D2Dotnet.Automation.Persistence.ICharacterRespecs)] = "a capability of the IQuestProgressStore, asked of the one registered",
         [typeof(IObjectTouch)] = "a capability of the IObjectUse, asked of the one registered",
         [typeof(IKeysBeside)] = "a capability of the IGameInput, asked of the one registered",
         [typeof(IKeyHold)] = "a capability of the IGameInput, asked of the one registered",

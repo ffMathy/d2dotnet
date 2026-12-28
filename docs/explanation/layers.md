@@ -20,7 +20,7 @@ flowchart TD
 | Steps | `Steps`, `Steps.Panels` | [`IUnitTargeter`](xref:D2Dotnet.Automation.Steps.IUnitTargeter), [`ISkillCaster`](xref:D2Dotnet.Automation.Steps.ISkillCaster), [`IGameInput`](xref:D2Dotnet.Automation.Steps.IGameInput) |
 | World | `World` | [`IGameState`](xref:D2Dotnet.Automation.World.IGameState), [`IGameClock`](xref:D2Dotnet.Automation.World.IGameClock), [`IHeartbeat`](xref:D2Dotnet.Automation.World.IHeartbeat) |
 
-`Characters` (the profiles), `Diagnostics` and `Persistence` serve every layer, and [`GameAgent`](xref:D2Dotnet.Automation.GameAgent) stands on top of them all.
+`Characters` (the profiles), `Diagnostics` and `Learned` (what the bot found out while it runs) serve every layer, and [`GameAgent`](xref:D2Dotnet.Automation.GameAgent) stands on top of them all.
 
 ## The whole system
 
@@ -80,7 +80,7 @@ flowchart TB
         subgraph X["Beside every layer"]
             CH["Characters<br/>CharacterProfile, one per class"]
             DG["Diagnostics<br/>IAutomationEvents, IActivityReporter,<br/>ProofTrail, Watchdog, HangProbe, IdleMonitor"]
-            PS["Persistence<br/>IPersistentStore, JsonFileStore"]
+            PS["Learned<br/>FoughtKinds, StrikeShares,<br/>QuestProgress, LearnedClicks"]
             CH ~~~ DG ~~~ PS
         end
         AG --> L5
@@ -132,7 +132,7 @@ implements. That is why many role interfaces have one or two members: each is ex
 A *role* is an interface with a default. `AddD2Automation` registers every default with `TryAdd`, so a registration made
 before it wins. How far that reaches depends on the role, and each interface's remarks say it:
 
-- **Most are replaced by their interface**, and every consumer takes yours: the policies, the strategies, the stores.
+- **Most are replaced by their interface**, and every consumer takes yours: the policies, the strategies.
 - **Some only in part**: a few services use more of a class than its interface has and keep the library's. Registering the
   class itself, made with your parts, reaches those too.
 - **Two are lists**, replaced whole: their ways of moving (`IReadOnlyList<IMobility>`) and what is done round a new game

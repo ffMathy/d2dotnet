@@ -1,7 +1,7 @@
 #region Usings
 using D2Dotnet.Automation;
 using D2Dotnet.Automation.Goals;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Automation.Windows;

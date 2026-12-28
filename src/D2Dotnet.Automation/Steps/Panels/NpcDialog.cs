@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -30,7 +30,7 @@ public sealed partial class NpcDialog
     private readonly IGameInput _input;
     private readonly Func<MainPlayer> _player;
     private readonly IGameClock _clock;
-    private readonly ILearnedClickStore _heights;
+    private readonly LearnedClicks _heights;
     private readonly Lazy<INpcDialogOpener> _opener;
     private readonly IScreenAim _aim;
     private readonly ILogger _logger;
@@ -44,7 +44,7 @@ public sealed partial class NpcDialog
     /// <param name="opener">Opens and closes the dialog (the NpcInteractor; through Lazy, as it is made after this).</param>
     /// <param name="aim">Aims the clicks and keys.</param>
     /// <param name="logger">Where a menu the keys could not pick is logged.</param>
-    public NpcDialog(GameReader reader, IGameInput input, Func<MainPlayer> player, IGameClock clock, ILearnedClickStore heights,
+    public NpcDialog(GameReader reader, IGameInput input, Func<MainPlayer> player, IGameClock clock, LearnedClicks heights,
         Lazy<INpcDialogOpener> opener, IScreenAim aim, ILogger<NpcDialog>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);

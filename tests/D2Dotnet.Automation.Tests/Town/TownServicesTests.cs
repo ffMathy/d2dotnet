@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Tests.Golden;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Session;
@@ -321,8 +321,7 @@ public sealed class TownServicesTests
         var drinker = new PotionDrinker(scene.Game.Reader, scene.Input, () => keys, scene.Clock,
             new InventoryPanel(scene.Game.Reader, scene.Input, () => new KeyBindings(), scene.Clock, HdLayout.Default), scene.Ui);
         var (plain, game, legacy) = Plan(characterClass, AreaId.Harrogath);
-        var folder = new DataFolder(Path.Combine(Path.GetTempPath(), $"belt-learned-{Guid.NewGuid():N}"));
-        var plan = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { Drinker = drinker, Folder = folder };
+        var plan = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { Drinker = drinker };
         game.Inventory = game.Inventory with { Items = [Carried(ItemId.FullRejuvenationPotion, ItemTypeCode.RejuvPotion, 0, 0)] };
         for (var i = 0; i < 6; i++)
             drinker.DrinkFromBelt(InBelt(ItemId.GreaterManaPotion, ItemTypeCode.ManaPotion, 3));
@@ -344,12 +343,6 @@ public sealed class TownServicesTests
         Assert.Equal((now, 0), (drinker.LastRejuvenation, drinker.RejuvenationsDrunkLately(now)));
         drinker.Rejuvenated(now);
         Assert.Equal(1, drinker.RejuvenationsDrunkLately(now));
-
-        // A restart: a new plan over the same folder knows it from their first visit on, nothing drunk yet.
-        var restarted = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { Folder = folder };
-        restarted.Observe(full);
-        Assert.Equal(PotionType.Healing, restarted.LessDrunk);
-        Assert.Equal(2, restarted.BeltLayout().Count(t => t == PotionType.Mana));
     }
 
     private static readonly PotionType[] TwoAndTwo = [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana];
@@ -530,65 +523,55 @@ public sealed class TownServicesTests
         public bool KeepsGem(ItemId gem) => gem is ItemId.ChippedRuby or ItemId.Ruby;
     }
 
-    // (Every restart forgot the flights for mana before it, and the town sold the same four spares; runs 3861-3865, 22 December 2026.)
     [Fact]
-    public void A_flight_with_the_mana_gone_buys_a_column_more_also_after_a_restart_and_for_an_hour()
+    public void A_flight_with_the_mana_gone_buys_a_column_more_for_an_hour()
     {
         var scene = new Steps.PanelScene();
-        var file = Path.Combine(Path.GetTempPath(), $"ran-dry-{Guid.NewGuid():N}.txt");
-        PotionDrinker Started() => new(scene.Game.Reader, scene.Input, () => new KeyBindings(), scene.Clock,
-            new InventoryPanel(scene.Game.Reader, scene.Input, () => new KeyBindings(), scene.Clock, HdLayout.Default), scene.Ui) { DryFile = file };
-        try
+        var after = new PotionDrinker(scene.Game.Reader, scene.Input, () => new KeyBindings(), scene.Clock,
+            new InventoryPanel(scene.Game.Reader, scene.Input, () => new KeyBindings(), scene.Clock, HdLayout.Default), scene.Ui);
+        var at = new DateTime(2026, 12, 22, 18, 31, 10, DateTimeKind.Utc);
+        Assert.Equal(0, after.RanDryLately(PotionType.Mana, at));
+        after.RanDry(PotionType.Mana, at);
+        Assert.Equal((1, 0), (after.RanDryLately(PotionType.Mana, at.AddMinutes(5)), after.RanDryLately(PotionType.Healing, at.AddMinutes(5))));
+        Assert.Equal(0, after.RanDryLately(PotionType.Mana, at.AddMinutes(61)));
+
+        var (_, game, legacy) = Plan(CharacterClass.Druid, AreaId.KurastDocks);
+        game.Player = game.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, 90)]) };
+        IRestockPlan plan = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy)
         {
-            var at = new DateTime(2026, 12, 22, 18, 31, 10, DateTimeKind.Utc);
-            Assert.Equal(0, Started().RanDryLately(PotionType.Mana, at));
-            Started().RanDry(PotionType.Mana, at);
-            var after = Started();
-            Assert.Equal((1, 0), (after.RanDryLately(PotionType.Mana, at.AddMinutes(5)), after.RanDryLately(PotionType.Healing, at.AddMinutes(5))));
-            Assert.Equal(0, after.RanDryLately(PotionType.Mana, at.AddMinutes(61)));
+            RanDryLately = kind => after.RanDryLately(kind, at.AddMinutes(5)),
+        };
+        Assert.Equal((8, 8), (plan.SpareMana, plan.MinimumSpareMana));
 
-            var (_, game, legacy) = Plan(CharacterClass.Druid, AreaId.KurastDocks);
-            game.Player = game.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, 90)]) };
-            IRestockPlan plan = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy)
-            {
-                RanDryLately = kind => after.RanDryLately(kind, at.AddMinutes(5)),
-            };
-            Assert.Equal((8, 8), (plan.SpareMana, plan.MinimumSpareMana));
+        // A pool that pays for few casts is a tiny one however much mana it is: eight always, and the dry column where the bag has room.
+        IRestockPlan costly = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy)
+        {
+            RanDryLately = kind => after.RanDryLately(kind, at.AddMinutes(5)), CastsOfAFullPool = _ => 9,
+        };
+        Assert.Equal((12, 8), (costly.SpareMana, costly.MinimumSpareMana));
 
-            // A pool that pays for few casts is a tiny one however much mana it is: eight always, and the dry column where the bag has room.
-            IRestockPlan costly = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy)
-            {
-                RanDryLately = kind => after.RanDryLately(kind, at.AddMinutes(5)), CastsOfAFullPool = _ => 9,
-            };
-            Assert.Equal((12, 8), (costly.SpareMana, costly.MinimumSpareMana));
+        // With an attack that costs no mana beside it, no spares for the small pool, and one column of the belt.
+        var mixed = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { HasFreeAttack = _ => true };
+        Assert.Equal((0, 0), (((IRestockPlan)mixed).SpareMana, ((IRestockPlan)mixed).MinimumSpareMana));
+        Assert.Equal(1, mixed.BeltLayout().Count(t => t == PotionType.Mana));
 
-            // With an attack that costs no mana beside it, no spares for the small pool, and one column of the belt.
-            var mixed = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { HasFreeAttack = _ => true };
-            Assert.Equal((0, 0), (((IRestockPlan)mixed).SpareMana, ((IRestockPlan)mixed).MinimumSpareMana));
-            Assert.Equal(1, mixed.BeltLayout().Count(t => t == PotionType.Mana));
+        // Dry twice: a second column where the bag has room.
+        after.RanDry(PotionType.Mana, at.AddMinutes(4));
+        Assert.Equal((12, 8), (plan.SpareMana, plan.MinimumSpareMana));
 
-            // Dry twice: a second column where the bag has room.
-            after.RanDry(PotionType.Mana, at.AddMinutes(4));
-            Assert.Equal((12, 8), (plan.SpareMana, plan.MinimumSpareMana));
-
-            // Ysmira's 152 at level 42 is a small pool still; one over the limit keeps the column for having run dry, room or not.
-            // Over the limit too, a build that drank two columns of mana potions lately keeps its spares; one that did not has none.
-            foreach (var (drunk, spares) in new[] { (7, (0, 0)), (8, (4, 4)) })
-            {
-                game.Player = game.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, 250)]) };
-                IRestockPlan thirsty = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { ManaDrunkLately = () => drunk };
-                Assert.Equal(spares, (thirsty.SpareMana, thirsty.MinimumSpareMana));
-            }
-
-            foreach (var (mana, spares) in new[] { (152, (12, 8)), (250, (8, 4)) })
-            {
-                game.Player = game.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, mana)]) };
-                Assert.Equal(spares, (plan.SpareMana, plan.MinimumSpareMana));
-            }
+        // Ysmira's 152 at level 42 is a small pool still; one over the limit keeps the column for having run dry, room or not.
+        // Over the limit too, a build that drank two columns of mana potions lately keeps its spares; one that did not has none.
+        foreach (var (drunk, spares) in new[] { (7, (0, 0)), (8, (4, 4)) })
+        {
+            game.Player = game.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, 250)]) };
+            IRestockPlan thirsty = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { ManaDrunkLately = () => drunk };
+            Assert.Equal(spares, (thirsty.SpareMana, thirsty.MinimumSpareMana));
         }
-        finally
+
+        foreach (var (mana, spares) in new[] { (152, (12, 8)), (250, (8, 4)) })
         {
-            File.Delete(file);
+            game.Player = game.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, mana)]) };
+            Assert.Equal(spares, (plan.SpareMana, plan.MinimumSpareMana));
         }
     }
 
@@ -634,16 +617,17 @@ public sealed class TownServicesTests
     [Fact]
     public void The_gold_kept_for_repairs_is_the_most_their_repairs_have_cost_kept_with_them()
     {
-        var folder = new DataFolder(Path.Combine(Path.GetTempPath(), $"repair-cost-{Guid.NewGuid():N}"));
         var character = new MainPlayer { Name = "Brakka" };
-        var costs = new RepairCosts(FakeGame.Heart(() => character), folder);
+        var costs = new RepairCosts(FakeGame.Heart(() => character));
         Assert.Equal(0, costs.Reserve());
         costs.Paid(240);
         costs.Paid(90);
         Assert.Equal(240, costs.Reserve());
-        // Another character keeps their own; a restart reads theirs again.
-        Assert.Equal(0, new RepairCosts(FakeGame.Heart(() => character with { Name = "Velmora" }), folder).Reserve());
-        Assert.Equal(240, new RepairCosts(FakeGame.Heart(() => character), folder).Reserve());
+        // Another character has their own.
+        character = character with { Name = "Velmora" };
+        Assert.Equal(0, costs.Reserve());
+        character = character with { Name = "Brakka" };
+        Assert.Equal(240, costs.Reserve());
     }
 
     // ---- IdentifyService ----
@@ -953,6 +937,7 @@ public sealed class TownServicesTests
 
         public T Read<T>(string read) => (T)(read switch
         {
+            "Save" => null,
             "MainPlayer" => Player,
             "Inventory" => Inventory,
             "Quests" => (object)new Dictionary<QuestId, QuestStatus>(Quests),

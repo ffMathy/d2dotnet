@@ -49,6 +49,7 @@ public static class SnapshotRecording
         ["Menus"] = RecordingJson.Default.OpenMenus,
         ["Widgets"] = RecordingJson.Default.IReadOnlyDictionaryStringWidget,
         ["Quests"] = RecordingJson.Default.IReadOnlyDictionaryQuestIdQuestStatus,
+        ["Save"] = RecordingJson.Default.CharacterSave,
         ["KeyBindings"] = RecordingJson.Default.KeyBindings,
         ["Map"] = RecordingJson.Default.NullableMapContext,
         ["IsInGame"] = RecordingJson.Default.Boolean,
@@ -147,6 +148,7 @@ public static class SnapshotRecording
 [JsonSerializable(typeof(OpenMenus))]
 [JsonSerializable(typeof(IReadOnlyDictionary<string, Widget>))]
 [JsonSerializable(typeof(IReadOnlyDictionary<QuestId, QuestStatus>))]
+[JsonSerializable(typeof(CharacterSave))]
 [JsonSerializable(typeof(KeyBindings))]
 [JsonSerializable(typeof(MapContext?))]
 [JsonSerializable(typeof(bool))]

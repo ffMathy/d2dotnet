@@ -38,7 +38,7 @@ public sealed partial class BaseHunter
         {
             var owned = OwnedPlan();
             var vendors = TownNpcs.All.Where(t => t.Town == _roles.Town || _waypoints.HasBeenInAct(t.Act, act.Act)).SelectMany(t => t.GearShops).Distinct().ToList();
-            var rounds = HuntKey("base-hunt-rounds");
+            var rounds = HuntKey();
             best = _runewords.WantedAmong(vendors.SelectMany(v => _data.ShopSupply.SoldBy(v, _rules.Difficulty)))
                 .Where(p => !p.ForMercenary && p.Gain >= BasePrices.ClearlyBetter && p.Gain > owned + 1 && PriceAtMost(p) <= BasePrices.Worth(p.Gain)
                             && vendors.Where(v => CanHave(v, p)).Select(v => $"{v}: {Words(p)}").ToList() is { Count: > 0 } asks && _patience.Worth(rounds, asks, UtcNow))

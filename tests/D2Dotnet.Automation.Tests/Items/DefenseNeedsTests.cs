@@ -31,6 +31,18 @@ public sealed class DefenseNeedsTests(ITestOutputHelper output)
         Assert.Equal(0, DefenseWorth.None.Of(1000));
     }
 
+    // (Thornwyn's Guard, hired in Nightmare's Lut Gholein: what the running game held, 28 December 2026.)
+    [GoldenFact]
+    public void A_mercenary_is_told_from_the_save()
+    {
+        var hired = new Hirelings(Data);
+        var guard = hired.Of(new SavedMercenary(11, 47_495_656, IsDead: true))!;
+        Assert.Equal((MonsterId.Guard, 73, 169, 136), (guard.Kind, guard.Level, guard.Strength, guard.Dexterity));
+        Assert.NotEmpty(guard.Skills);
+        Assert.Equal(MonsterId.Rogue2, hired.Of(new SavedMercenary(0, 0, IsDead: false))!.Kind);
+        Assert.Null(hired.Of(new SavedMercenary(9_999, 0, IsDead: false)));
+    }
+
     [GoldenFact]
     public void Two_classes_have_their_own_worth_of_it_whatever_they_wear()
     {

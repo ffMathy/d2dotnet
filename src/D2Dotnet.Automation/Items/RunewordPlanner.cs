@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -11,7 +10,7 @@ namespace D2Dotnet.Automation.Items;
 // Stage 39 of the architecture's migration (.claude/rules/roles-and-registration.md, IRunewordPlanner): the SampleBot's Runewords (Runewords.cs) but its
 // MakeAll and Make (RunewordCrafter's now), moved verbatim with its comments. Its Plan record is RunewordPlan and its
 // CountessPlan CountessRunewordPlan, the same members and ToString. The socket counts' file (BotStores.Sockets, through
-// statics) is an injected ISocketCountStore, so Sockets and RememberSockets are instance members; Fingerprint, Planned
+// statics) is an injected KnownSockets, so Sockets and RememberSockets are instance members; Fingerprint, Planned
 // and IsPlanned stay static (pure). The bases a rune did not go into (_refused) stay here, added to by the crafter
 // (Refuse). The player is read at a safe point (then the town services' seam, the bot's Player; since stage 69 the
 // read given to it), the times are the
@@ -89,7 +88,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly GearEvaluator _gear;
-    private readonly ISocketCountStore _knownSockets;
+    private readonly KnownSockets _knownSockets;
     private readonly Func<MainPlayer> _player;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
@@ -110,7 +109,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     /// <param name="gear">What a made runeword is worth to them and to the mercenary.</param>
     /// <param name="knownSockets">
     /// Socket counts read at purchase or on the ground (a carried item's socket count does not always read), by the
-    /// item's fingerprint (its unit id changes with every game), kept in a file so a restart keeps its bases.
+    /// item's fingerprint (its unit id changes with every game).
     /// </param>
     /// <param name="player">
     /// Them, read anew (the bot's Player, which beats the heartbeat; a read-only probe's plain read). Was the
@@ -118,7 +117,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     /// </param>
     /// <param name="time">The time (how long ago the runewords were weighed and logged).</param>
     /// <param name="logger">The log lines.</param>
-    public RunewordPlanner(GameReader reader, GameDatabase data, GearEvaluator gear, ISocketCountStore knownSockets,
+    public RunewordPlanner(GameReader reader, GameDatabase data, GearEvaluator gear, KnownSockets knownSockets,
         Func<MainPlayer> player, TimeProvider time, ILogger<RunewordPlanner>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -128,6 +127,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(time);
         (_reader, _data, _gear, _knownSockets, _player, _time) = (reader, data, gear, knownSockets, player, time);
+        _hirelings = new Hirelings(data);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -186,7 +186,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         return _knownSockets.TryGet(Fingerprint(item), out var known) ? known : null;
     }
 
-    /// <summary>Remembers an item's socket count (from a shop or the ground, where it reads) for when it is carried, across restarts.</summary>
+    /// <summary>Remembers an item's socket count (from a shop or the ground, where it reads) for when it is carried.</summary>
     public void RememberSockets(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -345,65 +345,27 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         };
     }
 
-    // Their mercenary and what they wear; dead or out of sight, as they were last seen, in the run before too. (Dead, their runewords were
+    // Their mercenary and what they wear; dead or out of sight, as they were last seen, or as the save tells of them. (Dead, their runewords were
     // planned for nobody: a base for their Insight was left lying on the way to the gold of their resurrection. Their body is gone
     // from the game's memory soon after, and what they wear with it.)
-    // (And across a restart: the bot started anew with them dead planned nothing for them, so no trip for the armour of their Smoke was made, and without
+    // (The save: the bot started anew with them dead planned nothing for them, so no trip for the armour of their Smoke was made, and without
     // it they were not worth their price; run4341 12:09:29-12:09:57, 28 December 2026. What they wear is read then: the game keeps it, in town at least.)
     internal (Monster? Mercenary, List<Item> Wears) MercenaryOf(string? character, IEnumerable<Item> items)
     {
         var name = character ?? "";
         if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is { } alive)
-        {
             _lastMercenary = (name, alive, items.Where(i => i.Location == ItemLocation.Mercenary).ToList());
-            Keep(name, alive);
-        }
 
         if (_lastMercenary is { } last && last.Of == name)
             return (last.Mercenary, last.Wears);
-        if (KeptOf(name) is not { } kept || !kept.TryGetValue(nameof(Monster.Class), out var kind) || items.Where(i => i.Location == ItemLocation.Mercenary).ToList() is not { Count: > 0 } wears)
+        if (items.Where(i => i.Location == ItemLocation.Mercenary).ToList() is not { Count: > 0 } wears || _reader.ReadSaveOf(name)?.Mercenary is not { } saved || _hirelings.Of(saved) is not { } them)
             return (null, []);
-        return (new Monster { Class = (MonsterId)kind, Stats = new StatList([.. WearingStats.Where(s => kept.ContainsKey(s.ToString())).Select(s => new Stat(s, kept[s.ToString()]))]) }, wears);
+        return (new Monster { Class = them.Kind, Stats = new StatList([new Stat(StatId.Level, them.Level), new Stat(StatId.Strength, them.Strength), new Stat(StatId.Dexterity, them.Dexterity)]) }, wears);
     }
 
     private (string Of, Monster Mercenary, List<Item> Wears)? _lastMercenary;
 
-    /// <summary>Where the mercenary as last seen alive is kept between runs of the bot (a dead one cannot be seen); null: this run only.</summary>
-    public Persistence.IPersistentStore? Store { get; init; }
-
-    // What tells whether a thing can be worn by them.
-    private static StatId[] WearingStats => [StatId.Level, StatId.Strength, StatId.Dexterity];
-
-    // The mercenary as last seen alive, by name of what is kept (their class and WearingStats); read once for each character.
-    private (string Of, Dictionary<string, int>? Mercenary)? _kept;
-
-    private static Persistence.StoreKey MercenaryKey(string character) => Persistence.StoreKey.ForCharacter("mercenary-seen", character);
-
-    private Dictionary<string, int>? KeptOf(string character)
-    {
-        if (Store is null || character.Length == 0)
-            return null;
-        if (_kept is not { } kept || kept.Of != character)
-            _kept = kept = (character, Store.Get<Dictionary<string, int>>(MercenaryKey(character)));
-        return kept.Mercenary;
-    }
-
-    private void Keep(string character, Monster alive)
-    {
-        if (Store is null || character.Length == 0)
-            return;
-        var mercenary = new Dictionary<string, int> { [nameof(Monster.Class)] = (int)alive.Class };
-        foreach (var stat in WearingStats)
-        {
-            if (alive.GetStat(stat) is { } value)
-                mercenary[stat.ToString()] = value;
-        }
-
-        if (KeptOf(character) is { } kept && kept.Count == mercenary.Count && mercenary.All(m => kept.TryGetValue(m.Key, out var was) && was == m.Value))
-            return;
-        _kept = (character, mercenary);
-        Store.Set(MercenaryKey(character), mercenary);
-    }
+    private readonly Hirelings _hirelings;
 
     private RunewordPlan? BestFor(Item @base, IReadOnlyDictionary<ItemId, int> owned, Worn worn, IReadOnlyList<RunewordInfo>? makeable = null)
     {

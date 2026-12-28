@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -8,10 +7,9 @@ namespace D2Dotnet.Automation.Tests.Quests;
 /// <summary>The rewards' talks, with room made first and what came checked, and the line of what still waits (<see cref="QuestRewards"/>).</summary>
 public sealed class QuestRewardsTests
 {
-
-    private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World(DataFolder? folder = null)
+    private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World()
     {
-        var bot = new FakeQuestBot(AreaId.Harrogath) { Folder = folder };
+        var bot = new FakeQuestBot(AreaId.Harrogath);
         bot.RecordsMakeRoom = true;
         var log = new ListLogger();
         return (bot, bot.Services(log), log);
@@ -78,28 +76,20 @@ public sealed class QuestRewardsTests
     }
 
     [Fact]
-    public void The_line_says_what_waits_here_and_what_waited_in_the_other_difficulties()
+    public void The_line_says_what_waits_here_and_what_waits_in_the_other_difficulties()
     {
-        var path = Path.Combine(Path.GetTempPath(), "D2Dotnet-rewards", Guid.NewGuid().ToString("N"));
-        try
-        {
-            var (bot, services, _) = World(new DataFolder(path));
-            Assert.Equal("Rewards waiting: none.", services.Rewards.Line());
+        var (bot, services, _) = World();
+        Assert.Equal("Rewards waiting: none.", services.Rewards.Line());
 
-            bot.SetQuest(QuestId.Act5SiegeOnHarrogath, QuestStatus.RewardPending);
-            bot.SetQuest(QuestId.Act2RadamentsLair, QuestStatus.RewardPending);
-            Assert.Equal("Rewards waiting: Atma's reward for Radament's Lair, Larzuk's sockets (kept for a runeword's base).", services.Rewards.Line());
+        bot.SetQuest(QuestId.Act5SiegeOnHarrogath, QuestStatus.RewardPending);
+        bot.SetQuest(QuestId.Act2RadamentsLair, QuestStatus.RewardPending);
+        bot.Save = Saves.Of("Ayla").Waiting(Difficulty.Normal, QuestId.Act5SiegeOnHarrogath, QuestId.Act2RadamentsLair);
+        Assert.Equal("Rewards waiting: Atma's reward for Radament's Lair, Larzuk's sockets (kept for a runeword's base).", services.Rewards.Line());
 
-            bot.On = Difficulty.Nightmare;
-            bot.SetQuest(QuestId.Act5SiegeOnHarrogath, QuestStatus.None);
-            bot.SetQuest(QuestId.Act2RadamentsLair, QuestStatus.RewardGranted);
-            Assert.Equal("Rewards waiting: none; in Normal: Atma's reward for Radament's Lair, Larzuk's sockets.", services.Rewards.Line());
-        }
-        finally
-        {
-            if (Directory.Exists(path))
-                Directory.Delete(path, recursive: true);
-        }
+        bot.On = Difficulty.Nightmare;
+        bot.SetQuest(QuestId.Act5SiegeOnHarrogath, QuestStatus.None);
+        bot.SetQuest(QuestId.Act2RadamentsLair, QuestStatus.RewardGranted);
+        Assert.Equal("Rewards waiting: none; in Normal: Atma's reward for Radament's Lair, Larzuk's sockets.", services.Rewards.Line());
     }
 
     [Fact]

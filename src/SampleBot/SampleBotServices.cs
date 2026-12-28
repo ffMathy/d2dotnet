@@ -7,7 +7,7 @@ using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -35,10 +35,8 @@ internal static class SampleBotServices
         // Every clock wait on the bot's thread a safe point of its heartbeat (stage 23), so End, a death, an arrival and a
         // stall are noticed during a long wait too, within ClockOptions.BeatEvery.
         .AddSingleton(new ClockOptions { BeatOnWait = true, BeatEvery = TimeSpan.FromMilliseconds(50) }) // (their life looked at every 50 ms in a wait: SurvivalCheck.AtLeastEvery)
-        // The click points of each kind of unit and the Trade heights of each NPC's menu, with Akara's measured 166 before any
-        // is learned (Cancel or Akara below 130, Talk at 142 to 154).
-        .AddSingleton<ILearnedClickStore>(sp => new LearnedClickFileStore(sp.GetRequiredService<DataFolder>(),
-            new Dictionary<MonsterId, int> { [MonsterId.Akara] = 166 }))
+        // The Trade heights of the NPCs' menus, as measured (Akara's: Cancel or Akara below 130, Talk at 142 to 154); the others' are found by trying.
+        .AddSingleton(new LearnedClicks(new Dictionary<MonsterId, int> { [MonsterId.Akara] = 166, [MonsterId.Asheara] = 142, [MonsterId.Drehya] = 146, [MonsterId.Malah] = 178 }))
         // Broke: gold farmed before anything else. Countess runs (three at a time) for a runeword worth having whose missing
         // runes the character drops often, right after Akara's respec; a base from the shops of the difficulty below.
         .AddSingleton(sp => PlacedActivity.First(new GoldFarmRun(sp.GetRequiredService<FarmRoles>(), sp.GetRequiredService<HeartbeatPlayer>(),
@@ -60,7 +58,7 @@ internal static class SampleBotServices
         .AddSingleton(sp => PlacedActivity.AfterActivity(new BossRun(sp.GetRequiredService<FarmRoles>(), sp.GetRequiredService<ICarriedItems>(),
             sp.GetRequiredService<ICountessTargets>(), sp.GetRequiredService<IGameClock>(), BossRuns.CountessForRunewordRunes,
             sp.GetRequiredService<BossRunState>(), new BossRunOptions { MinimumLevel = 12 }, sp.GetService<ILogger<BossRun>>()) { BossNext = () => sp.GetRequiredService<D2Dotnet.Automation.Town.MercenaryService>().BossNext(), KeepsGame = () => sp.GetRequiredService<GameWorthKeeping>().Now,
-            Beyond = () => sp.GetRequiredService<D2Dotnet.Memory.GameReader>().ReadMainPlayer() is { } character && sp.GetRequiredService<IThreatAssessment>().CannotKillBoss(character, AreaId.TowerCellarLevel5, "TheCountess"), Rounds = sp.GetRequiredService<D2Dotnet.Automation.Persistence.FarmRounds>() }, a => a is RespecActivity))
+            Beyond = () => sp.GetRequiredService<D2Dotnet.Memory.GameReader>().ReadMainPlayer() is { } character && sp.GetRequiredService<IThreatAssessment>().CannotKillBoss(character, AreaId.TowerCellarLevel5, "TheCountess"), Rounds = sp.GetRequiredService<D2Dotnet.Automation.Learned.FarmRounds>() }, a => a is RespecActivity))
         // The run's goal: every quest of the difficulty, with the gold farming and the Countess runs in their places.
         .AddSingleton(sp => thisDifficultyOnly
             ? Goals.CompleteDifficulty(QuestScope.AllQuests, sp.GetRequiredService<QuestCatalog>(), sp.GetServices<PlacedActivity>())

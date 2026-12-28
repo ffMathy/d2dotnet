@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Data;
@@ -9,31 +8,24 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Items;
 
 /// <summary>What the game would not let them or the mercenary wear is tried again a level later, not at the next visit.</summary>
-public sealed class RefusedGearTests : IDisposable
+public sealed class RefusedGearTests
 {
-    private readonly string _folder = Path.Combine(Path.GetTempPath(), "D2Dotnet-refused", Guid.NewGuid().ToString("N"));
-
     private static GameDatabase Data => GoldenGame.Install!.Data;
-
-    public void Dispose()
-    {
-        if (Directory.Exists(_folder))
-            Directory.Delete(_folder, recursive: true);
-    }
 
     [GoldenFact]
     public async Task A_refused_ring_waits_for_their_next_level_in_every_later_game()
     {
         var ring = Ring(1);
-        var planner = Planner(new RefusedGear(new DataFolder(_folder)));
+        var refused = new RefusedGear();
+        var planner = Planner(refused);
         Assert.True(planner.Best(Character(64), [ring]).Holds(ring.Id));
         planner.RefuseAtLevel(ring, Character(64));
         Assert.False(planner.Best(Character(64), [ring]).Holds(ring.Id));
-        // (A new game: new unit ids. Then a new run of the bot.)
+        // (A new game: new unit ids. Then another planner over the same record.)
         await planner.AfterEnteringAsync(new GameLifecycleContext(GameEntryKind.NewGame, Difficulty.Nightmare));
         var later = ring with { Id = new UnitId(77) };
         Assert.False(planner.Best(Character(64), [later]).Holds(later.Id));
-        planner = Planner(new RefusedGear(new DataFolder(_folder)));
+        planner = Planner(refused);
         Assert.False(planner.Best(Character(64), [later]).Holds(later.Id));
         // Kept for the levels ahead, and worn as soon as the character has one.
         Assert.True(planner.Best(Character(64), [later], levelsAhead: 1).Holds(later.Id));

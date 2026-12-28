@@ -1,8 +1,8 @@
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Interaction;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -14,18 +14,14 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Town;
 
 /// <summary>A dead mercenary brought back in Act 4's town by Tyrael, paid as the shops are, with no trip to Lut Gholein.</summary>
-public sealed class ResurrectionTests : IDisposable
+public sealed class ResurrectionTests
 {
-    private readonly string _folder = Directory.CreateTempSubdirectory("resurrection").FullName;
-
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
-
     [Theory]
     [InlineData(AreaId.PandemoniumFortress, MonsterId.Tyrael2)]
     [InlineData(AreaId.KurastDocks, MonsterId.Asheara)]
     public async Task They_are_brought_back_where_the_character_is_with_the_stash_s_gold_left_where_it_is(AreaId town, MonsterId reviver)
     {
-        var f = new Fortress(town, reviver, resurrectRow: 1, _folder) { Dead = true };
+        var f = new Fortress(town, reviver, resurrectRow: 1) { Dead = true };
         await f.HireAsync();
         Assert.Equal([reviver], f.Talks.Distinct());
         Assert.Empty(f.Travels);
@@ -36,7 +32,7 @@ public sealed class ResurrectionTests : IDisposable
     [Fact]
     public async Task Tyrael_s_menu_without_a_Talk_row_is_tried_too()
     {
-        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 0, _folder) { Dead = true };
+        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 0) { Dead = true };
         await f.HireAsync();
         Assert.False(f.Service.State.MercenaryDead);
         Assert.Empty(f.Travels);
@@ -45,7 +41,7 @@ public sealed class ResurrectionTests : IDisposable
     [Fact]
     public async Task When_Tyrael_does_not_the_character_goes_to_Lut_Gholein_and_asks_them_again_at_the_next_visit()
     {
-        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 9, _folder) { Dead = true };
+        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 9) { Dead = true };
         await f.HireAsync();
         Assert.Contains(AreaId.LutGholein, f.Travels);
         f.Talks.Clear();
@@ -57,9 +53,7 @@ public sealed class ResurrectionTests : IDisposable
     [Fact]
     public async Task A_bot_started_anew_knows_they_are_dead_and_looks_for_them_no_5_s()
     {
-        var f = new Fortress(AreaId.KurastDocks, MonsterId.Asheara, resurrectRow: 1, _folder) { Dead = true, Poor = true };
-        await f.HireAsync();
-        var again = new Fortress(AreaId.KurastDocks, MonsterId.Asheara, resurrectRow: 1, _folder);
+        var again = new Fortress(AreaId.KurastDocks, MonsterId.Asheara, resurrectRow: 1) { SavedDead = true };
         var began = again.Clock.Time.GetUtcNow();
         await again.HireAsync();
         Assert.False(again.Service.State.MercenaryDead);
@@ -67,11 +61,9 @@ public sealed class ResurrectionTests : IDisposable
     }
 
     [Fact]
-    public async Task One_who_died_in_the_field_before_a_restart_is_not_alive_because_the_last_visit_said_so()
+    public async Task One_whose_gear_is_theirs_and_who_does_not_follow_is_dead()
     {
-        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, _folder) { Dead = true };
-        await f.HireAsync(); // (Back: the record says alive.)
-        var again = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, _folder) { TheirGear = true };
+        var again = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1) { TheirGear = true };
         await again.HireAsync();
         Assert.Equal([MonsterId.Tyrael2], again.Talks.Distinct());
         Assert.Empty(again.Travels);
@@ -83,7 +75,7 @@ public sealed class ResurrectionTests : IDisposable
     [InlineData(50, 30_000, false)]
     public async Task After_a_life_of_a_few_minutes_they_are_brought_back_only_with_as_much_gold_again(int minutes, int stash, bool waits)
     {
-        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, _folder) { Dead = true, Stash = 60_000 };
+        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1) { Dead = true, Stash = 60_000 };
         await f.HireAsync();
         f.Clock.Fake.Advance(TimeSpan.FromMinutes(minutes));
         f.Dies();
@@ -107,7 +99,7 @@ public sealed class ResurrectionTests : IDisposable
     [InlineData(null, false)]
     public async Task One_of_the_wrong_kind_brought_back_is_swapped_in_the_same_visit(bool? rightKind, bool swapTried)
     {
-        var f = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { Dead = true };
+        var f = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { Dead = true };
         f.Service.State.RightMercenaryKind = rightKind;
         await f.HireAsync();
         Assert.False(f.Service.State.MercenaryDead);
@@ -123,7 +115,7 @@ public sealed class ResurrectionTests : IDisposable
     [InlineData(40, false)]
     public async Task One_far_below_the_character_is_swapped_once_whatever_their_kind(int level, bool swapTried)
     {
-        var f = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 9, _folder) { MercenaryLevel = level };
+        var f = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 9) { MercenaryLevel = level };
         f.Service.State.RightMercenaryKind = true;
         await f.HireAsync();
         Assert.Equal(swapTried, f.Service.NoHireUntil > DateTime.MinValue);
@@ -141,16 +133,12 @@ public sealed class ResurrectionTests : IDisposable
     public void Outgrown_is_under_two_thirds_of_the_character_s_level(int mercenary, int character, bool outgrown) =>
         Assert.Equal(outgrown, MercenaryService.IsOutgrown(mercenary, character));
 
-    // (The kind was asked of a store that was never registered: each restart forgot it, run3857 17:03:10 to run3858 17:04:37.)
-    [Fact]
+    [GoldenFact]
     public async Task A_bot_started_anew_knows_they_are_of_the_wrong_kind()
     {
-        var before = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder);
-        Assert.NotNull(before.Service.Store);
-        before.Service.Store.Set(StoreKey.ForCharacterDifficulty("mercenary-kind", "Ayla", Difficulty.Normal), false);
-        var again = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { Dead = true };
+        var again = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, GoldenGame.Install!.Data) { Dead = true, SavedDead = true };
         await again.HireAsync();
-        Assert.True(again.Service.NoHireUntil > DateTime.MinValue); // (the swap tried, as in the test above)
+        Assert.True(again.Service.NoHireUntil > DateTime.MinValue); // (a Rogue of Act 1: the swap tried, as in the test above)
     }
 
     [Theory]
@@ -159,8 +147,8 @@ public sealed class ResurrectionTests : IDisposable
     [InlineData(null, false)] // not seen to die: as before
     public async Task Who_fell_at_once_is_brought_back_in_the_next_act(ActId? diedIn, bool back)
     {
-        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true };
-        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true };
+        var record = town.Service.Deaths!;
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddSeconds(-40));
         record.Died("Ayla", Difficulty.Normal, now.AddSeconds(-20));
@@ -174,8 +162,8 @@ public sealed class ResurrectionTests : IDisposable
     [Fact]
     public void Who_fell_at_once_without_a_weapon_is_brought_back_to_be_given_one()
     {
-        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true };
-        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true };
+        var record = town.Service.Deaths!;
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddSeconds(-123));
         record.Died("Ayla", Difficulty.Normal, now.AddSeconds(-20));
@@ -193,8 +181,8 @@ public sealed class ResurrectionTests : IDisposable
     [InlineData(100, true, false)] // their price is not there
     public void Who_lived_briefly_is_brought_back_for_the_runeword_made_since(int gold, bool waits, bool back)
     {
-        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true };
-        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true };
+        var record = town.Service.Deaths!;
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddSeconds(-100));
         record.Died("Ayla", Difficulty.Normal, now.AddSeconds(-20));
@@ -206,16 +194,15 @@ public sealed class ResurrectionTests : IDisposable
     // (Left dead in town with 57,026 gold, and fetched from the Countess's door 85 s later: run4191 22:47:22, 26 December 2026.)
     [Theory]
     [InlineData(60_000, true, true)]
-    [InlineData(60_000, true, false)] // a run that has not looked yet, their death in the record: run4230 07:24:36, 27 December 2026
+    [InlineData(60_000, true, false)] // a run that has not looked yet, their death in the save: run4230 07:24:36, 27 December 2026
     [InlineData(100, false, true)] // not paid for: no gold is farmed for them either
     public async Task Who_fell_soon_is_brought_back_in_the_town_visit_before_a_boss_when_paid_for(int stash, bool back, bool seen)
     {
-        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true, Stash = stash };
-        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true, Stash = stash, SavedDead = true };
+        var record = town.Service.Deaths!;
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddMinutes(-9));
         record.Died("Ayla", Difficulty.Normal, now.AddMinutes(-2));
-        record.Keep("Ayla", Difficulty.Normal, true);
         (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind) = (seen ? true : null, true);
         town.Service.BossNext();
         Assert.Equal(back, town.Service.State.NeededForBoss);
@@ -233,8 +220,8 @@ public sealed class ResurrectionTests : IDisposable
     [InlineData(false)] // no boss ahead: a short life is paid for no sooner for a sale
     public async Task What_the_visit_s_sale_brings_pays_for_the_mercenary_before_a_boss(bool boss)
     {
-        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true, Stash = 100 };
-        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true, Stash = 100 };
+        var record = town.Service.Deaths!;
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddMinutes(-9));
         record.Died("Ayla", Difficulty.Normal, now.AddMinutes(-2));
@@ -252,8 +239,8 @@ public sealed class ResurrectionTests : IDisposable
     [Fact]
     public async Task Who_was_missed_on_a_try_that_drove_the_character_out_is_brought_back_for_the_next()
     {
-        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true };
-        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true };
+        var record = town.Service.Deaths!;
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddSeconds(-90));
         record.Died("Ayla", Difficulty.Normal, now.AddSeconds(-20));
@@ -270,7 +257,7 @@ public sealed class ResurrectionTests : IDisposable
     [Fact]
     public void Their_price_is_kept_for_a_boss_ahead_that_only_they_can_hurt()
     {
-        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true };
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true };
         (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind) = (true, true);
         var price = town.Service.ResurrectionCostAtMost();
         Assert.True(town.Service.WorthBringingBack(2 * price - 1));
@@ -289,7 +276,7 @@ public sealed class ResurrectionTests : IDisposable
     [InlineData(false, 3_000, false)]
     public async Task Before_a_boss_only_they_can_hurt_the_next_resurrection_is_gold_to_farm_too(bool boss, int left, bool asked)
     {
-        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, _folder) { Dead = true, Stash = 250_000, LeftOnceBought = left };
+        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1) { Dead = true, Stash = 250_000, LeftOnceBought = left };
         (f.Service.State.NeededAgainstImmunes, f.Service.State.NextPricedToo) = (boss, boss);
         await f.HireAsync();
         Assert.False(f.Service.State.MercenaryDead);
@@ -301,8 +288,8 @@ public sealed class ResurrectionTests : IDisposable
     [Fact]
     public async Task Who_fell_at_once_is_brought_back_in_a_new_game()
     {
-        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true };
-        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true };
+        var record = town.Service.Deaths!;
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddSeconds(-40));
         record.Died("Ayla", Difficulty.Normal, now.AddSeconds(-20));
@@ -319,8 +306,8 @@ public sealed class ResurrectionTests : IDisposable
     [InlineData(false, 7_200, true)] // hours ago
     public async Task No_gold_is_farmed_for_one_who_fell_at_once_here(bool onlyThey, int ago, bool asked)
     {
-        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true, Stash = 100 };
-        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true, Stash = 100 };
+        var record = town.Service.Deaths!;
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddSeconds(-20 - ago));
         record.Died("Ayla", Difficulty.Normal, now.AddSeconds(-ago));
@@ -339,8 +326,8 @@ public sealed class ResurrectionTests : IDisposable
     [InlineData(20, false, true)] // a life that paid
     public async Task No_dear_price_is_farmed_for_one_who_lived_a_few_minutes_here(int minutes, bool onlyThey, bool asked)
     {
-        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true, Stash = 100 };
-        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true, Stash = 100 };
+        var record = town.Service.Deaths!;
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddMinutes(-70 - minutes));
         record.Died("Ayla", Difficulty.Normal, now.AddMinutes(-70));
@@ -353,11 +340,11 @@ public sealed class ResurrectionTests : IDisposable
 
     // (Osmund's trip from Kurast to Greiz for the same list, a restart after the one before: run4112 19:16:41, 25 December 2026.)
     [Fact]
-    public async Task A_hire_list_without_the_kind_wanted_is_kept_in_mind_over_a_restart()
+    public async Task A_hire_list_without_the_kind_wanted_is_kept_in_mind_for_hours()
     {
         Fortress Started()
         {
-            var town = new Fortress(AreaId.KurastDocks, MonsterId.Asheara, resurrectRow: 1, _folder) { MercenaryLevel = 55 };
+            var town = new Fortress(AreaId.KurastDocks, MonsterId.Asheara, resurrectRow: 1) { MercenaryLevel = 55 };
             town.Service.State.RightMercenaryKind = false;
             return town;
         }
@@ -365,8 +352,8 @@ public sealed class ResurrectionTests : IDisposable
         var first = Started();
         await first.HireAsync();
         Assert.Contains(AreaId.LutGholein, first.Travels);
-        first.Service.NoneOfTheKindUntil = first.Clock.Time.GetUtcNow().UtcDateTime.AddHours(3);
         var again = Started();
+        again.Service.NoneOfTheKindUntil = again.Clock.Time.GetUtcNow().UtcDateTime.AddHours(3);
         await again.HireAsync();
         Assert.Empty(again.Travels);
         again.Clock.Fake.Advance(TimeSpan.FromHours(4));
@@ -383,7 +370,7 @@ public sealed class ResurrectionTests : IDisposable
         private MonsterId _talking;
         private int _row;
 
-        public Fortress(AreaId town, MonsterId reviver, int resurrectRow, string folder)
+        public Fortress(AreaId town, MonsterId reviver, int resurrectRow, GameDatabase? data = null)
         {
             (Town, _reviver, _resurrectRow) = (town, reviver, resurrectRow);
             _game.Player = new MainPlayer
@@ -392,8 +379,8 @@ public sealed class ResurrectionTests : IDisposable
                 BaseStats = new StatList([new Stat(StatId.Level, 55)]),
             };
             _game.Inventory = new Inventory { Gold = 2_000, StashGold = [60_000] };
-            var host = TestHost.Over(_game, services => services.AddSingleton<IGameClock>(Clock).AddSingleton<IGameInput>(this).AddSingleton<INpcDialogOpener>(this)
-                .AddSingleton<IObjectUse>(this).AddSingleton<ITraveler>(this).AddSingleton<IActMap>(this).AddSingleton(new DataFolder(folder))
+            var host = TestHost.Over(_game, services => (data is null ? services : services.AddSingleton(data).AddSingleton(_game.ReaderOver(data))).AddSingleton<IGameClock>(Clock).AddSingleton<IGameInput>(this).AddSingleton<INpcDialogOpener>(this)
+                .AddSingleton<IObjectUse>(this).AddSingleton<ITraveler>(this).AddSingleton<IActMap>(this)
                 .AddSingleton<IWaypointRegistry>(new Everywhere()));
             (Service, Funds) = (host.GetRequiredService<MercenaryService>(), host.GetRequiredService<D2Dotnet.Automation.Farming.FundsRequests>());
             Clock.Fake.Advance(TimeSpan.FromMinutes(5)); // (the game that long under way: a death before it was in another)
@@ -409,6 +396,9 @@ public sealed class ResurrectionTests : IDisposable
         public int? LeftOnceBought { get; init; }
 
         public bool? Dead { init => Service.State.MercenaryDead = value; }
+
+        /// <summary>The save says that they, a Rogue of Act 1, are dead.</summary>
+        public bool SavedDead { init => _game.Save = Saves.Of("Ayla", new SavedMercenary(0, 1_000_000, value)); }
 
         public bool Poor { init => _game.Inventory = new Inventory { Gold = 100 }; }
 

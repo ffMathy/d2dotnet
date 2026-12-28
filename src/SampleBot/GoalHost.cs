@@ -65,7 +65,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         using var game = GameInstall.Open(options.InstallPath);
         using var log = new RunLog(Console.Out);
         using var attached = GameAttachment.Attach(new() { InstanceName = "SampleBot", ReadOnly = options.Plan, Record = options.Record },
-            game.Data, new(D2Dotnet.Automation.Persistence.DataFolder.DefaultPath()), log.Activity, log.Loggers);
+            game.Data, new(D2Dotnet.Automation.Diagnostics.DataFolder.DefaultPath()), log.Activity, log.Loggers);
         if (attached is null)
             return 1;
 

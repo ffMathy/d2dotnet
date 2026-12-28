@@ -118,27 +118,13 @@ public sealed class OffsetTests
     }
 
     [Fact]
-    public void ToText_AndParse_RoundTrip()
+    public void The_offsets_of_the_build_played_are_known_and_those_of_another_are_scanned_for()
     {
-        var full = new GameOffsets(0x11, 0x1EBE5F0, 0x1ECE2EC, 0x1E12220, 0x22, 0x33, 0x1E28FE0);
-        var partial = full with { GameData = null, Expansion = null, Roster = null };
-        Assert.Equal(full, GameOffsets.Parse(full.ToText()));
-        Assert.Equal(partial, GameOffsets.Parse(partial.ToText()));
-        Assert.Equal(
-            "GameData=\nUnitTable=0x1EBE5F0\nUI=0x1ECE2EC\nHover=0x1E12220\nExpansion=\nRoster=\nPanelManager=0x1E28FE0\n",
-            partial.ToText());
-        // Windows line ends, blank lines, spaces and left-out optional lines are fine.
-        Assert.Equal(partial, GameOffsets.Parse("\r\n UnitTable = 0x1ebe5f0\r\nUI=0x1ECE2EC\r\n\r\nHover=0x1E12220\r\nPanelManager=0x1E28FE0"));
+        Assert.Equal(new GameOffsets(null, 0x1EBE5F0, 0x1ECE2EC, 0x1E12220, null, null, 0x1E28FE0), GameOffsets.OfBuild(0x6AD81202));
+        Assert.Null(GameOffsets.OfBuild(0x12345678));
+        var image = new GameImage();
+        Assert.Equal(image.Reader().Offsets, GameOffsets.Of(new GameProcess(image.Memory)));
     }
-
-    [Theory]
-    [InlineData("UnitTable=0x1\nUI=0x2\nHover=0x3")]                             // PanelManager missing
-    [InlineData("UnitTable=0x1\nUI=0x2\nHover=0x3\nPanelManager=")]              // required, empty
-    [InlineData("UnitTable=0x1\nUI=0x2\nHover=0x3\nPanelManager=12")]            // no 0x
-    [InlineData("UnitTable=0x1\nUI=0x2\nHover=0x3\nPanelManager=0x4\nUI=0x5")]   // twice
-    [InlineData("UnitTable=0x1\nUI=0x2\nHover=0x3\nPanelManager=0x4\nFps=0x5")]  // unknown name
-    [InlineData("UnitTable 0x1")]                                                 // no =
-    public void Parse_RejectsMalformedText(string text) => Assert.Throws<FormatException>(() => GameOffsets.Parse(text));
 
     [Fact]
     public void GameReader_TakesKnownOffsetsWithoutScanning()

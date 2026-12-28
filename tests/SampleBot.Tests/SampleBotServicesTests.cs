@@ -1,6 +1,6 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Goals;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Tests.Architecture;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -45,9 +45,8 @@ public sealed class SampleBotServicesTests
     [Fact]
     public async Task Its_click_points_start_with_Akara_s_Trade_height()
     {
-        var empty = Path.Combine(Path.GetTempPath(), $"nothing-learned-{Guid.NewGuid():N}");
-        await using var provider = new ServiceCollection().AddSingleton(new DataFolder(empty)).AddSampleBot().BuildServiceProvider();
-        Assert.True(provider.GetRequiredService<ILearnedClickStore>().TryGetTradeHeight(MonsterId.Akara, out var height));
+        await using var provider = new ServiceCollection().AddSampleBot().BuildServiceProvider();
+        Assert.True(provider.GetRequiredService<LearnedClicks>().TryGetTradeHeight(MonsterId.Akara, out var height));
         Assert.Equal(166, height);
     }
 

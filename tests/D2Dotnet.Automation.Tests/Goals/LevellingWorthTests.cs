@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Activities;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Movement;
 using D2Dotnet.Game;
@@ -18,7 +18,7 @@ public sealed class LevellingWorthTests
     [Fact]
     public void A_flight_after_a_trip_that_gave_a_good_part_of_a_level_does_not_count_and_a_death_does()
     {
-        var memory = new AreaDifficultyMemory(new LevellingFundsFarmingTests.MemoryStore());
+        var memory = new AreaDifficultyMemory();
         for (var trip = 0; trip < 3; trip++)
         {
             memory.TripBegins(AreaId.RiverOfFlame, Start.AddMinutes(5 * trip));
@@ -38,7 +38,7 @@ public sealed class LevellingWorthTests
     [Fact]
     public void An_area_s_rate_has_the_way_back_in_it_but_not_a_quest_in_between()
     {
-        var memory = new AreaDifficultyMemory(new LevellingFundsFarmingTests.MemoryStore());
+        var memory = new AreaDifficultyMemory();
         memory.TripBegins(AreaId.ChaosSanctuary, Start);
         memory.TripEnds(400_000, 0.06, Start.AddMinutes(1));
         Assert.Null(memory.RateOf(AreaId.ChaosSanctuary)); // (one trip says little)
@@ -51,85 +51,55 @@ public sealed class LevellingWorthTests
     }
 
     [Fact]
-    public void What_an_area_gave_is_known_after_a_restart_at_the_same_level_and_difficulty_for_some_hours()
+    public void What_an_area_gave_is_known_again_back_at_its_difficulty_at_the_same_level_for_some_hours()
     {
-        var folder = Directory.CreateTempSubdirectory().FullName;
-        try
+        AreaDifficultyMemory After(int level, DateTime at)
         {
             var difficulty = Difficulty.Nightmare;
-            AreaDifficultyMemory Started() => new(new LevellingFundsFarmingTests.MemoryStore())
-            {
-                Yields = new AreaYieldFileStore(new DataFolder(folder)), Who = () => ("Ayla", difficulty),
-            };
-            var before = Started();
-            before.Recall(66, Start);
+            var memory = new AreaDifficultyMemory { Who = () => ("Ayla", difficulty) };
+            memory.Recall(66, Start);
             for (var trip = 0; trip < 2; trip++)
             {
-                before.TripBegins(AreaId.GreatMarsh, Start.AddMinutes(5 * trip));
-                before.TripEnds(100_000, 0.01, Start.AddMinutes(5 * trip + 4));
+                memory.TripBegins(AreaId.GreatMarsh, Start.AddMinutes(5 * trip));
+                memory.TripEnds(100_000, 0.01, Start.AddMinutes(5 * trip + 4));
             }
 
-            var after = Started();
-            Assert.Null(after.RateOf(AreaId.GreatMarsh));
-            after.Recall(66, Start.AddHours(1));
-            Assert.Equal(200_000 / 9.0, after.RateOf(AreaId.GreatMarsh)!.Value, 1.0);
             // Another difficulty: other monsters, and nothing known of them.
             difficulty = Difficulty.Hell;
-            after.Recall(66, Start.AddHours(1));
-            Assert.Null(after.RateOf(AreaId.GreatMarsh));
+            memory.Recall(66, Start.AddMinutes(30));
+            Assert.Null(memory.RateOf(AreaId.GreatMarsh));
             difficulty = Difficulty.Nightmare;
-            // A level on, or hours later, it is tried again.
-            var (levelled, later) = (Started(), Started());
-            levelled.Recall(67, Start.AddHours(1));
-            later.Recall(66, Start.AddHours(7));
-            Assert.Null(levelled.RateOf(AreaId.GreatMarsh));
-            Assert.Null(later.RateOf(AreaId.GreatMarsh));
+            memory.Recall(level, at);
+            return memory;
         }
-        finally
-        {
-            Directory.Delete(folder, true);
-        }
+
+        Assert.Equal(200_000 / 9.0, After(66, Start.AddHours(1)).RateOf(AreaId.GreatMarsh)!.Value, 1.0);
+        // A level on, or hours later, it is tried again.
+        Assert.Null(After(67, Start.AddHours(1)).RateOf(AreaId.GreatMarsh));
+        Assert.Null(After(66, Start.AddHours(7)).RateOf(AreaId.GreatMarsh));
     }
 
     [Fact]
     public void A_level_on_what_an_area_gave_is_forgotten_and_how_long_a_trip_takes_is_not()
     {
-        var folder = Directory.CreateTempSubdirectory().FullName;
-        try
+        var memory = new AreaDifficultyMemory { Who = () => ("Ayla", Difficulty.Nightmare) };
+        memory.Recall(66, Start);
+        Assert.Null(memory.TripTo(AreaId.GreatMarsh));
+        for (var trip = 0; trip < 2; trip++)
         {
-            AreaDifficultyMemory Started() => new(new LevellingFundsFarmingTests.MemoryStore())
-            {
-                Yields = new AreaYieldFileStore(new DataFolder(folder)), Who = () => ("Ayla", Difficulty.Nightmare),
-            };
-            var memory = Started();
-            memory.Recall(66, Start);
-            Assert.Null(memory.TripTo(AreaId.GreatMarsh));
-            for (var trip = 0; trip < 2; trip++)
-            {
-                memory.TripBegins(AreaId.GreatMarsh, Start.AddMinutes(4 * trip));
-                memory.TripEnds(100_000, 0.01, Start.AddMinutes(4 * trip + 4));
-            }
+            memory.TripBegins(AreaId.GreatMarsh, Start.AddMinutes(4 * trip));
+            memory.TripEnds(100_000, 0.01, Start.AddMinutes(4 * trip + 4));
+        }
 
-            // Levelled without a restart, and then one trip elsewhere: kept across a restart too.
-            memory.Recall(67, Start.AddMinutes(8));
-            Assert.Null(memory.RateOf(AreaId.GreatMarsh));
-            memory.TripBegins(AreaId.RuinedFane, Start.AddMinutes(8));
-            memory.TripEnds(10_000, 0.01, Start.AddMinutes(9));
-            var after = Started();
-            after.Recall(67, Start.AddMinutes(10));
-            foreach (var one in new[] { memory, after })
-            {
-                Assert.Null(one.RateOf(AreaId.GreatMarsh));
-                Assert.Equal(4, one.TripTo(AreaId.GreatMarsh)!.Value.TotalMinutes, 0.01);
-                Assert.Equal(1, one.TripTo(AreaId.RuinedFane)!.Value.TotalMinutes, 0.01);
-                // Where the character has not been: as long as the three trips took.
-                Assert.Equal(3, one.TripTo(AreaId.RiverOfFlame)!.Value.TotalMinutes, 0.01);
-            }
-        }
-        finally
-        {
-            Directory.Delete(folder, true);
-        }
+        memory.Recall(67, Start.AddMinutes(8));
+        Assert.Null(memory.RateOf(AreaId.GreatMarsh));
+        memory.TripBegins(AreaId.RuinedFane, Start.AddMinutes(8));
+        memory.TripEnds(10_000, 0.01, Start.AddMinutes(9));
+        Assert.Null(memory.RateOf(AreaId.GreatMarsh));
+        Assert.Equal(4, memory.TripTo(AreaId.GreatMarsh)!.Value.TotalMinutes, 0.01);
+        Assert.Equal(1, memory.TripTo(AreaId.RuinedFane)!.Value.TotalMinutes, 0.01);
+        // Where the character has not been: as long as the three trips took.
+        Assert.Equal(3, memory.TripTo(AreaId.RiverOfFlame)!.Value.TotalMinutes, 0.01);
     }
 
     [GoldenFact]
@@ -140,7 +110,7 @@ public sealed class LevellingWorthTests
         {
             Me = LevellingFundsFarmingTests.Character(67, AreaId.KurastDocks), Town = AreaId.KurastDocks, Act = new() { Act = ActId.Act3, Difficulty = Difficulty.Nightmare }, Safe = _ => true,
         };
-        var memory = new AreaDifficultyMemory(new LevellingFundsFarmingTests.MemoryStore());
+        var memory = new AreaDifficultyMemory();
         void Trips(AreaId area, double experience, double minutes)
         {
             for (var trip = 0; trip < 2; trip++)
@@ -175,7 +145,7 @@ public sealed class LevellingWorthTests
     public async Task The_character_levels_where_it_gives_the_most_and_leaves_what_gives_much_less()
     {
         var bot = new LevellingFundsFarmingTests.FakeLevelling { Me = At(0) };
-        var memory = new AreaDifficultyMemory(new LevellingFundsFarmingTests.MemoryStore());
+        var memory = new AreaDifficultyMemory();
         // The Sanctuary, the hardest, gave a third of what the River does.
         for (var trip = 0; trip < 2; trip++)
         {
@@ -207,7 +177,7 @@ public sealed class LevellingWorthTests
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
         foreach (var level in data.Levels.Where(l => l.Act == ActId.Act3))
             bot.Waypoints.Add(level.Id);
-        var easier = bot.Selector(data, new AreaDifficultyMemory(new LevellingFundsFarmingTests.MemoryStore())).EasierThan([AreaId.RiverOfFlame], 60);
+        var easier = bot.Selector(data, new AreaDifficultyMemory()).EasierThan([AreaId.RiverOfFlame], 60);
         Assert.NotEmpty(easier);
         Assert.DoesNotContain(AreaId.DuranceOfHateLevel3, easier);
     }
@@ -215,7 +185,7 @@ public sealed class LevellingWorthTests
     [Fact]
     public void Where_the_monsters_are_judged_no_flight_closes_a_place_and_a_death_does()
     {
-        var memory = new AreaDifficultyMemory(new LevellingFundsFarmingTests.MemoryStore()) { DangerIsJudged = true };
+        var memory = new AreaDifficultyMemory() { DangerIsJudged = true };
         for (var flight = 0; flight < 3; flight++)
             Assert.Equal(DrivenOutCount.Judged, memory.DrivenOut(AreaId.DuranceOfHateLevel2, 66));
         Assert.False(memory.IsTooHard(AreaId.DuranceOfHateLevel2, 66));

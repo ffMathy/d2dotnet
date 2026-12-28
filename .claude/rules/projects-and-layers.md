@@ -46,8 +46,8 @@ which input is registered depends on whether the hook went in.
 - **Goals (L5)**: `IGoal`, `PlacedActivity`, `GoalRunner`, `QuestRunner`, `IActivitySelector` (`PriorityActivitySelector`),
   `IInterruptHandler`, `IRequiredLevelPolicy`, `Goals.CompleteEachDifficulty`/`CompleteGame`/`CompleteAct`/`ReachLevel`/`ObtainRuneword`/`Only`.
 - **For all**: `Characters` (`CharacterProfile` and its parts, `Profiles`, `ICharacterProfileProvider`, `CharacterContext`),
-  `Diagnostics` (`IAutomationEvents`, `IActivityReporter`, the watchers, `ProofTrail`), `Persistence` (`IPersistentStore`,
-  typed stores). `GameAgent` is the plain-await facade for scripts.
+  `Diagnostics` (`IAutomationEvents`, `IActivityReporter`, the watchers, `ProofTrail`), `Learned` (what the bot
+  learns while it runs, in memory only). `GameAgent` is the plain-await facade for scripts.
 
 ## Encounters stay together
 

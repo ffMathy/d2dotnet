@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Farming;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -17,7 +16,7 @@ namespace D2Dotnet.Automation.Goals;
 // quest as before: an activity says its quest through IQuestActivity (another is keyed by its LogName and has no guide
 // level). The levelling's flights go to the AreaDifficultyMemory, as CountHardTry sent them to _tooHardToLevel.
 // DateTime.UtcNow is the TimeProvider's. Departure, and why: the state is the policy's own for the run (it was the
-// QuestRunner's fields), not yet in a CharacterMemory store: kept for the run, as it was.
+// QuestRunner's fields).
 // Stage 69 (step 17): the ILegacyLevelling seam is retired: the difficulty is the act map's, them and the monsters the
 // reader's.
 
@@ -35,7 +34,6 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     private readonly AreaDifficultyMemory _memory;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
-    private readonly IHardTriesStore? _store;
     private (string Name, Difficulty Difficulty)? _loaded;
 
     /// <summary>A policy reading them through <paramref name="reader"/>, over <paramref name="plan"/>.</summary>
@@ -47,10 +45,8 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     /// <param name="memory">The areas too hard to level in.</param>
     /// <param name="time">The time (the system's when null).</param>
     /// <param name="logger">The log lines.</param>
-    /// <param name="store">The hard tries kept across restarts; null: for the run only.</param>
     public EscalatingLevelPolicy(IActMap act, GameReader reader, GameDatabase data, ILevellingPlan plan, ILevellingProgress levelling,
-        AreaDifficultyMemory memory, TimeProvider? time = null, ILogger<EscalatingLevelPolicy>? logger = null,
-        IHardTriesStore? store = null)
+        AreaDifficultyMemory memory, TimeProvider? time = null, ILogger<EscalatingLevelPolicy>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(reader);
@@ -60,7 +56,6 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         ArgumentNullException.ThrowIfNull(memory);
         (_act, _reader, _data, _plan, _levelling, _memory) = (act, reader, data, plan, levelling, memory);
         _time = time ?? TimeProvider.System;
-        _store = store;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -75,8 +70,9 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
 
     // Any other quest whose tries end in flight (low life or mana, a death): every third one levels them once more first
     // (Izual's Plains of Despair drove them out 28 times at level 30, and no level was gained in hours).
-    private readonly Dictionary<string, int> _hardTries = [];
-    private readonly Dictionary<string, int> _hardTriedAt = [];
+    private Dictionary<string, int> _hardTries = [];
+    private Dictionary<string, int> _hardTriedAt = [];
+    private readonly Dictionary<(string Name, Difficulty Difficulty), (Dictionary<string, int> Tries, Dictionary<string, int> At)> _hardOf = [];
     private readonly Dictionary<string, int> _bossTriedAt = [];
 
     // Driven out (low life, or dead) of an act boss's quest with the boss about: every second time, the level to reach
@@ -233,16 +229,15 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         return tries > TriesFirst ? _hardTriedAt[key] + (tries - TriesFirst + 2) / 3 : 0;
     }
 
-    // Their hard tries on this difficulty as kept, once for each character and difficulty.
+    // The hard tries of who plays, on this difficulty.
     private void LoadHardTries(MainPlayer? me)
     {
-        if (_store is null || me is not { Name.Length: > 0 } || _loaded == (me.Name, _act.Act.Difficulty))
+        if (me is not { Name.Length: > 0 } || _loaded == (me.Name, _act.Act.Difficulty))
             return;
         _loaded = (me.Name, _act.Act.Difficulty);
-        _hardTries.Clear();
-        _hardTriedAt.Clear();
-        foreach (var kept in _store.Load(me.Name, _act.Act.Difficulty))
-            (_hardTries[kept.Quest], _hardTriedAt[kept.Quest]) = (kept.Tries, kept.Level);
+        if (!_hardOf.TryGetValue((me.Name, _act.Act.Difficulty), out var own))
+            _hardOf[(me.Name, _act.Act.Difficulty)] = own = ([], []);
+        (_hardTries, _hardTriedAt) = own;
     }
 
     private void CountHardTry(IActivity quest, bool died, bool worthIt)
@@ -294,8 +289,6 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         MercenaryMissed();
         _hardTriedAt.TryAdd(key, player.Level);
         var tries = _hardTries[key] = _hardTries.GetValueOrDefault(key) + 1;
-        if (_loaded is { } whose)
-            _store!.Save(whose.Name, whose.Difficulty, _hardTries.Select(t => new HardTries(t.Key, t.Value, _hardTriedAt[t.Key])));
         Log(_logger, tries > TriesFirst
             ? $"{NameOf(quest)}: driven out {tries} times; levelling to {HardTryLevel(key)} first."
             : $"{NameOf(quest)}: driven out {tries} times; tried again as the character is, up to {TriesFirst} times.");

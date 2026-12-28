@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Diagnostics.Recording;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Data;
 using D2Dotnet.Extensions.DependencyInjection;
 using D2Dotnet.Files;

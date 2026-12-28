@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Tests.Session;
@@ -16,7 +15,7 @@ internal sealed class PanelScene
 
     public PanelScene()
     {
-        Ui = new GameUi(Game.Reader, Game.Reader.Database, Input, new Window(), () => Game.Player!, () => new KeyBindings(), Clock, new Uncalibrated(), _ => { }, HdLayout.Default);
+        Ui = new GameUi(Game.Reader, Game.Reader.Database, Input, new Window(), () => Game.Player!, () => new KeyBindings(), Clock, _ => { }, HdLayout.Default);
         Input.Clicked = (kind, at) => OnClick?.Invoke(kind, at.X < 3840 / 2 ? (true, (at.X - 236, at.Y - Top)) : (false, (at.X - (3840 - 1394), at.Y - Top)));
     }
 
@@ -90,14 +89,5 @@ internal sealed class PanelScene
     private sealed class Window : IClientArea
     {
         public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 3840, 2160);
-    }
-
-    private sealed class Uncalibrated : IUiCalibrationStore
-    {
-        public UiCalibration Load(int width, int height) => throw new IOException("None kept.");
-
-        public void Save(int width, int height, UiCalibration calibration)
-        {
-        }
     }
 }

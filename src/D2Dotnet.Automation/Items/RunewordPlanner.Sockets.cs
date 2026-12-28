@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 

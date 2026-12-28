@@ -1,3 +1,0 @@
-Akara=166
-Asheara=142
-Nobody=5

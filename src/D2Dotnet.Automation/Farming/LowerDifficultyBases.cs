@@ -1,10 +1,9 @@
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
-using System.Globalization;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Navigation;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Town;
@@ -64,7 +63,6 @@ public sealed partial class LowerDifficultyBases : IActivity
     private readonly INewGames _games;
     private readonly IRewardAnvil _anvil;
     private readonly Func<GameUi> _ui;
-    private readonly DataFolder? _folder;
     private readonly ILogger _logger;
     private BaseTripTarget? _target;
     private DateTimeOffset _targetAt = DateTimeOffset.MinValue;
@@ -82,11 +80,10 @@ public sealed partial class LowerDifficultyBases : IActivity
     /// <param name="games">The game in the lower difficulty, and the one back.</param>
     /// <param name="anvil">Larzuk's sockets.</param>
     /// <param name="ui">The panels' clicks.</param>
-    /// <param name="folder">Where the time of the next trip is kept; none: for the run only.</param>
     /// <param name="logger">The log lines.</param>
     public LowerDifficultyBases(GameReader reader, IGameClock clock, GameDatabase data, ShopService shops, RunewordPlanner runewords, BaseHunter hunter,
         TownServiceRoles roles, ITraveler traveler, IWaypointRegistry waypoints, INewGames games, IRewardAnvil anvil, Func<GameUi> ui,
-        DataFolder? folder = null, ILogger<LowerDifficultyBases>? logger = null)
+        ILogger<LowerDifficultyBases>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
@@ -100,8 +97,8 @@ public sealed partial class LowerDifficultyBases : IActivity
         ArgumentNullException.ThrowIfNull(games);
         ArgumentNullException.ThrowIfNull(anvil);
         ArgumentNullException.ThrowIfNull(ui);
-        (_reader, _clock, _data, _shops, _runewords, _hunter, _roles, _traveler, _waypoints, _games, _anvil, _ui, _folder) =
-            (reader, clock, data, shops, runewords, hunter, roles, traveler, waypoints, games, anvil, ui, folder);
+        (_reader, _clock, _data, _shops, _runewords, _hunter, _roles, _traveler, _waypoints, _games, _anvil, _ui) =
+            (reader, clock, data, shops, runewords, hunter, roles, traveler, waypoints, games, anvil, ui);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -111,7 +108,7 @@ public sealed partial class LowerDifficultyBases : IActivity
     /// </summary>
     public Func<bool>? KeepsGame { get; init; }
 
-    /// <summary>What is kept of the rewards waiting in each difficulty, set right on every trip.</summary>
+    /// <summary>The rewards waiting in each difficulty.</summary>
     public WaitingRewards? Rewards { get; init; }
 
     // (After a trip to Larzuk that came to nothing: not again at once.)
@@ -329,12 +326,12 @@ public sealed partial class LowerDifficultyBases : IActivity
     private Task ThereAndBackAsync(Difficulty home, Difficulty lower, Func<Task> there, CancellationToken cancellationToken) =>
         _games.ThereAndBackAsync(_reader, Steps, home, lower, there, cancellationToken);
 
-    // The carried base onto Larzuk's anvil. What waits there is kept anew before and after: a memory of a reward that is gone sends nobody twice.
+    // The carried base onto Larzuk's anvil.
     private async Task LarzukAsync(ItemId kind, BaseTripTarget target, Difficulty difficulty, CancellationToken cancellationToken)
     {
-        KeepWaiting(difficulty);
         if (!LarzukWaits())
         {
+            Rewards?.Gone(QuestId.Act5SiegeOnHarrogath, difficulty);
             Log(_logger, $"Larzuk's sockets do not wait in {difficulty} after all.");
             // (That is kept now: where they wait besides is asked at once. Those of Nightmare waited behind an old note of Normal's, run4323 07:16:40.)
             _larzukNext = DateTimeOffset.MinValue;
@@ -347,30 +344,21 @@ public sealed partial class LowerDifficultyBases : IActivity
             return;
         }
 
-        KeepWaiting(difficulty, await SocketsAsync(forThem, target, cancellationToken).ConfigureAwait(false));
+        await SocketsAsync(forThem, target, difficulty, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<bool> SocketsAsync(Item forThem, BaseTripTarget target, CancellationToken cancellationToken)
+    private async Task SocketsAsync(Item forThem, BaseTripTarget target, Difficulty difficulty, CancellationToken cancellationToken)
     {
         await _roles.Bus.InvokeAsync(new Navigation.TravelTo(AreaId.Harrogath), cancellationToken).ConfigureAwait(false);
         await Steps.MarkAsync($"Larzuk's sockets in the {forThem.Info?.Name?.Trim()}", cancellationToken).ConfigureAwait(false);
         var given = await _anvil.AnvilAsync(QuestId.Act5SiegeOnHarrogath, MonsterId.Larzuk, "Larzuk's sockets", i => i.Id == forThem.Id, cancellationToken).ConfigureAwait(false);
         Log(_logger, given ? $"Larzuk put sockets in the {forThem.Info?.Name?.Trim()} for {target.Runeword.Name}." : "Larzuk took no base.");
+        if (given)
+            Rewards?.Gone(QuestId.Act5SiegeOnHarrogath, difficulty);
         _roles.Proof.Proof("Larzuk's sockets");
-        return given;
     }
 
     private bool LarzukWaits() => (_reader.ReadQuests().GetValueOrDefault(QuestId.Act5SiegeOnHarrogath) & QuestStatus.RewardPending) != 0;
-
-    private void KeepWaiting(Difficulty difficulty, bool larzukGave = false) => Rewards?.Keep(difficulty, Waiting(_reader.ReadQuests(), larzukGave));
-
-    /// <summary>The quests whose reward waits, by <paramref name="quests"/>.</summary>
-    /// <param name="quests">The game's quest log.</param>
-    /// <param name="larzukGave">Larzuk's sockets were given just now: they wait no more, whatever the log still says.</param>
-    // (The log said so a moment after the anvil yet, and the character went to Normal for sockets already in a Kite Shield: 23 s for nothing;
-    // run4147 05:17:10 and run4148 05:33:12, 26 December 2026.)
-    internal static IReadOnlyList<QuestId> Waiting(IReadOnlyDictionary<QuestId, QuestStatus> quests, bool larzukGave) =>
-        [.. TownNpcs.RewardGivers.Keys.Where(q => (quests.GetValueOrDefault(q) & QuestStatus.RewardPending) != 0 && !(larzukGave && q == QuestId.Act5SiegeOnHarrogath))];
 
     private async Task ShopCore(BaseTripTarget target, Difficulty difficulty, CancellationToken cancellationToken)
     {
@@ -433,9 +421,7 @@ public sealed partial class LowerDifficultyBases : IActivity
                 _roles.Proof.Proof($"a base for {target.Runeword.Name} bought");
                 var mine = Carried().Where(i => bought.Contains(i.Class) && before.TrueForAll(b => b.Id != i.Id)).ToList();
                 if (ways.Larzuk && mine.Find(i => !i.IsSocketed && _data.SocketRules.Cap(i.Info!, ShopItemLevel(difficulty, act, level)) == sockets) is { } forThem)
-                {
-                    KeepWaiting(difficulty, await SocketsAsync(forThem, target, cancellationToken).ConfigureAwait(false));
-                }
+                    await SocketsAsync(forThem, target, difficulty, cancellationToken).ConfigureAwait(false);
 
                 // The cube's sockets here and now: back home a base counts by the item levels of what is found there, and has more sockets than wanted.
                 foreach (var plain in mine)
@@ -463,41 +449,13 @@ public sealed partial class LowerDifficultyBases : IActivity
 
     // ---- When the next trip is due, and whether the character had a perfect gem at the last one ----
 
-    private (DateTimeOffset Next, bool HadGem)? _kept;
+    private readonly Dictionary<(string Character, Difficulty Difficulty), (DateTimeOffset Next, bool HadGem)> _kept = [];
 
-    private StoreKey Key() => StoreKey.ForCharacterDifficulty("next-base-trip", _reader.ReadMainPlayer()?.Name is { Length: > 0 } character ? character : "unknown", Here);
+    private (string Character, Difficulty Difficulty) Key() => (_reader.ReadMainPlayer()?.Name ?? "", Here);
 
-    private (DateTimeOffset Next, bool HadGem) Kept()
-    {
-        if (_kept is { } kept)
-            return kept;
-        var read = (DateTimeOffset.MinValue, false);
-        try
-        {
-            if (_folder is not null && DataFolder.ReadAllLines(_folder.PathOf(Key(), ".txt")) is [var at, var gem, ..]
-                && DateTimeOffset.TryParse(at, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var next))
-                read = (next, gem == "gem");
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-        }
+    private (DateTimeOffset Next, bool HadGem) Kept() => _kept.GetValueOrDefault(Key(), (DateTimeOffset.MinValue, false));
 
-        _kept = read;
-        return read;
-    }
-
-    private void Keep(DateTimeOffset next, bool hadGem)
-    {
-        _kept = (next, hadGem);
-        try
-        {
-            if (_folder is not null)
-                DataFolder.WriteAllLines(_folder.PathOf(Key(), ".txt"), [next.ToString("O", CultureInfo.InvariantCulture), hadGem ? "gem" : "no gem"]);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-        }
-    }
+    private void Keep(DateTimeOffset next, bool hadGem) => _kept[Key()] = (next, hadGem);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

@@ -2,7 +2,6 @@ using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
@@ -708,49 +707,48 @@ public sealed class TravelerTests
     // ---- The waypoints the character has ----
 
     [Fact]
-    public void The_character_has_a_town_s_waypoint_memory_s_and_the_record_s()
+    public void The_character_has_a_town_s_waypoint_memory_s_and_the_save_s()
     {
-        var (registry, store, _) = Registry(AreaId.DarkWood);
+        var (registry, _) = Registry(AreaId.DarkWood);
         var player = FakeGame.Alive(AreaId.BloodMoor) with { AvailableWaypoints = [AreaId.ColdPlains] };
         Assert.True(registry.Has(player, AreaId.LutGholein));
         Assert.True(registry.Has(player, AreaId.ColdPlains));
         Assert.True(registry.Has(player, AreaId.DarkWood));
         Assert.False(registry.Has(player, AreaId.BlackMarsh));
-        Assert.Equal(["load Ayla Normal"], store.Calls);
     }
 
     [Fact]
-    public void A_waypoint_remembered_is_kept_at_once_and_only_once()
+    public void A_waypoint_remembered_is_known_at_once()
     {
-        var (registry, store, _) = Registry();
+        var (registry, _) = Registry();
         registry.Remember(AreaId.DarkWood);
         registry.Remember(AreaId.DarkWood);
-        Assert.Equal(["load Ayla Normal", "save Ayla Normal DarkWood"], store.Calls);
         Assert.Contains(AreaId.DarkWood, registry.Known(FakeGame.Alive(AreaId.BloodMoor)));
     }
 
     [Fact]
     public void A_waypoint_is_forgotten_only_when_on_record()
     {
-        var (registry, store, _) = Registry(AreaId.DarkWood);
-        Assert.False(registry.Forget(AreaId.DarkWood));
-        Assert.Empty(store.Calls);
-        Assert.True(registry.Has(FakeGame.Alive(AreaId.BloodMoor), AreaId.DarkWood));
-        Assert.True(registry.Forget(AreaId.DarkWood));
+        var (registry, _) = Registry(AreaId.DarkWood);
+        var player = FakeGame.Alive(AreaId.BloodMoor);
         Assert.False(registry.Forget(AreaId.BlackMarsh));
-        Assert.Equal(["load Ayla Normal", "save Ayla Normal "], store.Calls);
+        Assert.True(registry.Has(player, AreaId.DarkWood));
+        // (It did not take them there, whatever the save says; not before it is seen to.)
+        Assert.True(registry.Forget(AreaId.DarkWood));
+        Assert.False(registry.Has(player, AreaId.DarkWood));
+        Assert.False(registry.Forget(AreaId.DarkWood));
+        registry.Remember(AreaId.DarkWood);
+        Assert.True(registry.Has(player, AreaId.DarkWood));
     }
 
     [Fact]
     public void The_record_is_per_difficulty()
     {
-        var (registry, store, world) = Registry(AreaId.DarkWood);
+        var (registry, world) = Registry(AreaId.DarkWood);
         var player = FakeGame.Alive(AreaId.BloodMoor);
         Assert.True(registry.Has(player, AreaId.DarkWood));
         world.Map = new MapContext(1, Difficulty.Nightmare, AreaId.BloodMoor);
-        store.Kept = [];
         Assert.False(registry.Has(player, AreaId.DarkWood));
-        Assert.Equal(["load Ayla Normal", "load Ayla Nightmare"], store.Calls);
     }
 
     // ---- Fakes ----
@@ -798,12 +796,12 @@ public sealed class TravelerTests
     private static MapLevel With(MapLevel level, params LevelExit[] exits) =>
         new() { Id = level.Id, Bounds = level.Bounds, Collision = level.Collision, Exits = exits };
 
-    private static (WaypointRegistry Registry, Store Store, NavWorld World) Registry(params AreaId[] kept)
+    private static (WaypointRegistry Registry, NavWorld World) Registry(params AreaId[] kept)
     {
         var movement = new MoveWorld();
         var world = new NavWorld(movement);
-        var store = new Store { Kept = [.. kept] };
-        return (new WaypointRegistry(world.Reader, new GameDatabase(new NoFiles()), store, movement.Player), store, world);
+        world.Save = Saves.Of("Ayla").With(Difficulty.Normal, progress => progress with { Waypoints = kept });
+        return (new WaypointRegistry(world.Reader, new GameDatabase(new NoFiles()), movement.Player), world);
     }
 
     private sealed class AwaitingLeg(int order, Func<TravelState, CancellationToken, Task<bool>> travel) : ITravelLeg
@@ -1009,22 +1007,6 @@ public sealed class TravelerTests
             Calls.Add($"forget {area}");
             return Areas.Remove(area);
         }
-    }
-
-    private sealed class Store : IWaypointStore
-    {
-        public List<AreaId> Kept { get; set; } = [];
-
-        public List<string> Calls { get; } = [];
-
-        public IReadOnlyList<AreaId> Load(string character, Difficulty difficulty)
-        {
-            Calls.Add($"load {character} {difficulty}");
-            return Kept;
-        }
-
-        public void Save(string character, Difficulty difficulty, IEnumerable<AreaId> areas) =>
-            Calls.Add($"save {character} {difficulty} {string.Join(",", areas)}");
     }
 
     private sealed class Caster : ISkillCaster

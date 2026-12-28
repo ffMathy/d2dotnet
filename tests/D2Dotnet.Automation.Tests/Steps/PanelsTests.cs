@@ -1,5 +1,4 @@
 using System.Text;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Files;
@@ -53,7 +52,7 @@ public sealed partial class PanelsTests
     [Fact]
     public void Without_a_kept_calibration_a_click_is_scaled_by_the_window_s_height()
     {
-        var (ui, input, _) = Ui(new Area(100, 50, 1280, 720), new NoCalibration());
+        var (ui, input, _) = Ui(new Area(100, 50, 1280, 720));
         ui.ClickLeftPanel((10, 20));
         ui.ClickRightPanel((30, 40), right: true);
         ui.ClickRightPanel((30, 40), shift: true);
@@ -66,21 +65,9 @@ public sealed partial class PanelsTests
     }
 
     [Fact]
-    public void A_kept_calibration_s_scale_is_used_for_its_window_size()
-    {
-        // Scale index 1: the tighter side of a window narrower than 16:9 (here its width).
-        var store = new KeptCalibration(new UiCalibration(1, 20, 20));
-        var (ui, input, _) = Ui(new Area(0, 0, 1000, 1000), store);
-        ui.ClickLeftPanel((0, 0));
-        var s = Math.Min(1000 / 3840d, 1000 / 2160d);
-        Assert.Equal(("LeftClick", ((int)Math.Round(236 * s), (int)Math.Round(1000 * 0.397 - 651 * s))), Assert.Single(input.Clicks));
-        Assert.Equal((1000, 1000), store.Asked);
-    }
-
-    [Fact]
     public async Task The_gold_dialog_presses_and_types_as_the_town_chores_did()
     {
-        var (ui, input, clock) = Ui(new Area(0, 0, 2160 * 16 / 9, 2160), new NoCalibration());
+        var (ui, input, clock) = Ui(new Area(0, 0, 2160 * 16 / 9, 2160));
         var gold = new GoldDialog(ui, input, clock, HdLayout.Default);
         await gold.OpenDepositAsync("TownChores.StashGold");
         await gold.TypeAmountAsync(12345, "TownChores.StashGold");
@@ -106,7 +93,7 @@ public sealed partial class PanelsTests
     [Fact]
     public async Task A_stash_tab_is_clicked_at_its_centre_and_given_the_frames_a_click_takes()
     {
-        var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160), new NoCalibration());
+        var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160));
         var stash = new StashPanel(ui, clock, StashLayout.Empty, HdLayout.Default);
         await stash.ShowTabAsync(StashPanel.GemsTab);
         await stash.ShowPersonalTabOnceOpenAsync();
@@ -150,14 +137,14 @@ public sealed partial class PanelsTests
         }
     }
 
-    private static (GameUi Ui, PanelInput Input, WaitLog Clock) Ui(Area area, IUiCalibrationStore store)
+    private static (GameUi Ui, PanelInput Input, WaitLog Clock) Ui(Area area)
     {
         var input = new PanelInput();
         var clock = new WaitLog();
         // (An empty game: the dialogs' waits read its widgets and the cursor, and find nothing there.)
         var reader = new D2Dotnet.Automation.Tests.Session.FakeGame().Reader;
         var ui = new GameUi(reader, new GameDatabase(new NoFiles()), input, area, () => throw new InvalidOperationException("No player read."),
-            () => throw new InvalidOperationException("No keys read."), clock, store, message => throw new InvalidOperationException(message), HdLayout.Default);
+            () => throw new InvalidOperationException("No keys read."), clock, message => throw new InvalidOperationException(message), HdLayout.Default);
         return (ui, input, clock);
     }
 
@@ -169,26 +156,6 @@ public sealed partial class PanelsTests
         }
 
         public (int X, int Y, int Width, int Height) ClientArea() => area;
-    }
-
-    private sealed class NoCalibration : IUiCalibrationStore
-    {
-        public UiCalibration Load(int width, int height) => throw new IOException("Not calibrated.");
-
-        public void Save(int width, int height, UiCalibration calibration) => throw new InvalidOperationException("Nothing is calibrated here.");
-    }
-
-    private sealed class KeptCalibration(UiCalibration kept) : IUiCalibrationStore
-    {
-        public (int Width, int Height)? Asked { get; private set; }
-
-        public UiCalibration Load(int width, int height)
-        {
-            Asked = (width, height);
-            return kept;
-        }
-
-        public void Save(int width, int height, UiCalibration calibration) => throw new InvalidOperationException("Already calibrated.");
     }
 
     // The waits asked for, by name and milliseconds; each moves a fake time on.

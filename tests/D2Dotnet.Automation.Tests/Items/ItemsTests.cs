@@ -1,7 +1,7 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Tests.Golden;
@@ -515,22 +515,18 @@ public sealed class ItemsTests
         var (_, sockets, game) = Planner(InsightRunes);
         game.Player = Character(CharacterClass.Sorceress, level: 59, strength: 30) with { Name = "Ysmira" };
         var gear = new GearEvaluator(Data, c => c == CharacterClass.Sorceress ? [(SkillId.FireBall, 20), (SkillId.FireBolt, 20)] : null);
-        var folder = Directory.CreateTempSubdirectory("d2dotnet-mercenary");
-        try
-        {
-            RunewordPlanner Started() => new(game.Reader, Data, gear, sockets, () => game.Player!, new EverLater()) { Store = new D2Dotnet.Automation.Persistence.JsonFileStore(new D2Dotnet.Automation.Persistence.DataFolder(folder.FullName), Persistence.StoreTestJson.Default) };
-            game.Monsters = [Guard];
-            Assert.Equal(true, Started().BestFor(Base("vou", 4))?.ForMercenary);
-            game.Monsters = [];
-            // (What they wear not read: nothing is known of what it would be better than.)
-            Assert.NotEqual(true, Started().BestFor(Base("vou", 4))?.ForMercenary);
-            game.Inventory = new Inventory { Items = [.. InsightRunes, Base("cap", 0) with { Id = new UnitId(41), Location = ItemLocation.Mercenary }] };
-            Assert.Equal(true, Started().BestFor(Base("vou", 4))?.ForMercenary);
-        }
-        finally
-        {
-            folder.Delete(recursive: true);
-        }
+        RunewordPlanner Started() => new(game.Reader, Data, gear, sockets, () => game.Player!, new EverLater());
+        game.Monsters = [Guard];
+        Assert.Equal(true, Started().BestFor(Base("vou", 4))?.ForMercenary);
+        game.Monsters = [];
+        // (What they wear not read: nothing is known of what it would be better than. The save tells who they are: a guard of Nightmare's Lut Gholein.)
+        game.Save = Saves.Of("Ysmira", new SavedMercenary(11, 25_000_000, IsDead: true));
+        Assert.NotEqual(true, Started().BestFor(Base("vou", 4))?.ForMercenary);
+        game.Inventory = new Inventory { Items = [.. InsightRunes, Base("cap", 0) with { Id = new UnitId(41), Location = ItemLocation.Mercenary }] };
+        Assert.Equal(true, Started().BestFor(Base("vou", 4))?.ForMercenary);
+        // Another character's save says nothing of them.
+        game.Save = Saves.Of("Another", new SavedMercenary(11, 25_000_000, IsDead: true));
+        Assert.NotEqual(true, Started().BestFor(Base("vou", 4))?.ForMercenary);
     }
 
     [GoldenFact]
@@ -741,10 +737,10 @@ public sealed class ItemsTests
         BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, 100)]),
     };
 
-    private static (RunewordPlanner Planner, MemorySockets Store, ItemsGame Game) Planner(IReadOnlyList<Item> owned)
+    private static (RunewordPlanner Planner, KnownSockets Store, ItemsGame Game) Planner(IReadOnlyList<Item> owned)
     {
         var game = new ItemsGame { Player = Character(CharacterClass.Sorceress, level: 30, strength: 100), Inventory = new Inventory { Items = owned } };
-        var store = new MemorySockets();
+        var store = new KnownSockets();
         var gear = new GearEvaluator(Data, c => c == CharacterClass.Sorceress ? [(SkillId.FireBall, 20), (SkillId.FireBolt, 20)] : null);
         return (new RunewordPlanner(game.Reader, Data, gear, store, () => game.Player!, new EverLater()), store, game);
     }

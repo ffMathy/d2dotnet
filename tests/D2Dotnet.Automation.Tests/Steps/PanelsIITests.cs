@@ -84,7 +84,7 @@ public sealed partial class PanelsTests
     [Fact]
     public async Task The_waypoint_panel_clicks_the_act_s_tab_then_the_row_as_UseWaypoint_did()
     {
-        var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160), new NoCalibration());
+        var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160));
         var reader = new D2Dotnet.Memory.GameReader(new D2Dotnet.Memory.GameProcess(new NoMemory()), new D2Dotnet.Data.GameDatabase(new NoFiles()), default);
         var panel = new WaypointPanel(ui, input, reader, clock, HdLayout.Default);
         Assert.True(await panel.ChooseAsync(AreaId.FarOasis));
@@ -103,7 +103,7 @@ public sealed partial class PanelsTests
     [Fact]
     public async Task The_orifice_s_panel_picks_up_drops_and_accepts_as_PlaceStaff_did()
     {
-        var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160), new NoCalibration());
+        var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160));
         var reader = new D2Dotnet.Automation.Tests.Session.FakeGame().Reader;
         var imbue = new ImbuePanel(ui, reader, clock, HdLayout.Default);
         var staff = new Item { Class = ItemId.HoradricStaff, Position = new Point(5, 0), Location = ItemLocation.Inventory };
@@ -127,7 +127,7 @@ public sealed partial class PanelsTests
     [Fact]
     public async Task The_cube_s_panel_clicks_its_cells_and_Transmute_as_HoradricCube_did()
     {
-        var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160), new NoCalibration());
+        var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160));
         var reader = new D2Dotnet.Automation.Tests.Session.FakeGame().Reader;
         var cube = new CubePanel(ui, reader, clock, HdLayout.Default);
         var horadric = new Item { Class = ItemId.HoradricCube, Position = new Point(0, 0), Location = ItemLocation.Inventory };

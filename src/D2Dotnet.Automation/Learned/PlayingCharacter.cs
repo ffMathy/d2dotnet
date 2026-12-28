@@ -1,9 +1,9 @@
 using D2Dotnet.Memory;
 
-namespace D2Dotnet.Automation.Persistence;
+namespace D2Dotnet.Automation.Learned;
 
 /// <summary>
-/// Who plays, and on which difficulty, for the stores kept per character: their name read from the game once (it does not change
+/// Who plays, and on which difficulty, for what is learned of each character: their name read from the game once (it does not change
 /// while the bot runs), the difficulty from the map each time.
 /// </summary>
 /// <param name="reader">The game's memory.</param>

@@ -11,7 +11,7 @@ using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Quests.Act4;
 using D2Dotnet.Automation.Session;
@@ -40,8 +40,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Log<QuestWeapons>()));
         services.TryAddRole<IWeaponSwap, QuestWeapons>();
         services.TryAddRole<IRewardAnvil, QuestWeapons>();
-        services.TryAddSingleton<IWieldStore>(sp => new WieldFileStore(sp.Get<DataFolder>()));
-        services.TryAddSingleton(sp => new EquipmentService(sp.Get<HeartbeatPlayer>(), sp.Get<IWeaponSwap>(), sp.Get<IWieldStore>(), sp.Log<EquipmentService>()));
+        services.TryAddSingleton(sp => new EquipmentService(sp.Get<HeartbeatPlayer>(), sp.Get<IWeaponSwap>(), sp.Log<EquipmentService>()));
 
         // The inventory and Charsi's imbue panel, as the quests click them.
         services.TryAddSingleton<IQuestPanels>(sp => new QuestPanels(sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Get<PanelCloser>(), sp.Get<ImbuePanel>()));
@@ -71,12 +70,12 @@ public static partial class AutomationServiceCollectionExtensions
                         SecondsToKill = sp.Get<IThreatAssessment>() is ThreatAssessment threat ? threat.SecondsToKill : null,
                         TownHasMana = () => sp.Get<RestockService>().HasRoomForMana(),
                         LeadOff = sp.Get<LeadOff>(), Engagement = sp.Get<Engagement>(), Owed = sp.Get<OwedLoot>(), Bus = sp.Get<IMessageBus>(), HealsItBack = (me, m) => sp.Get<SkillOnTarget>().HealsItBack(me, m, sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(me).Skills.Attacks), ExpectedToTake = sp.Get<FoughtKinds>().Expected, Precast = sp.Get<AreaPrecast>(), Belt = sp.Get<IBeltRefill>(), Held = sp.Get<HeldGround>(), CorpsesReady = sp.Get<CorpseExplosionFollowUp>().Ready, Reporter = sp.GetService<IActivityReporter>(),
-                        Folder = sp.Get<DataFolder>(), Store = sp.Get<IPersistentStore>(),
+                        Rewards = sp.Get<WaitingRewards>(),
                     },
                 sp.Get<EquipmentService>(), sp.Log<QuestActivity>()) { Steps = sp.Get<StepScope>(), Names = sp.Get<GameDatabase>().Localization, Sightings = sp.Get<MonsterSightings>() };
         });
         // The catalogue of the quests (shared by the run and the agent).
-        services.TryAddSingleton(sp => QuestCatalog.Build(sp.Get<QuestServices>(), sp.Get<IQuestProgressStore>(), sp.Get<IItemEvaluator>(), sp.Get<IMovement>(),
+        services.TryAddSingleton(sp => QuestCatalog.Build(sp.Get<QuestServices>(), sp.Get<QuestProgress>(), sp.Get<IItemEvaluator>(), sp.Get<IMovement>(),
             sp.Get<IReadOnlyList<IMobility>>()));
 
         // What the farm runs (GoldFarmRun, BossRun) ask: the activities themselves, with their options, are the host's choice,
@@ -120,7 +119,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IRequiredLevelPolicy>(sp =>
         {
             var tries = new EscalatingLevelPolicy(sp.Get<IActMap>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(),
-                sp.Get<ILevellingProgress>(), sp.Get<AreaDifficultyMemory>(), logger: sp.Log<EscalatingLevelPolicy>(), store: sp.Get<IHardTriesStore>())
+                sp.Get<ILevellingProgress>(), sp.Get<AreaDifficultyMemory>(), logger: sp.Log<EscalatingLevelPolicy>())
             {
                 Mercenary = sp.Get<MercenaryState>(),
             };

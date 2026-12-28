@@ -922,6 +922,7 @@ public sealed class WalkerTests
 
         public T Read<T>(string read) => (T)(read switch
         {
+            "Save" => null,
             "MainPlayer" => legacy.Player(),
             "Hover" => null,
             "Menus" => default(OpenMenus),

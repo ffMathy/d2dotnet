@@ -80,15 +80,7 @@ public sealed partial class MercenaryService
         var (character, difficulty) = (_roles.Player.Player().Name, _roles.Act.Act.Difficulty);
         if (KnownDead())
             Deaths?.Died(character, difficulty, State.MercenaryDiedAt ?? UtcNow);
-        try
-        {
-            return await SeeToMercenary(ui, cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            if (State.MercenaryDead is { } dead)
-                Deaths?.Keep(character, difficulty, dead);
-        }
+        return await SeeToMercenary(ui, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<bool> SeeToMercenary(GameUi ui, CancellationToken cancellationToken)
@@ -332,8 +324,7 @@ public sealed partial class MercenaryService
             {
                 State.NextHireEntry = entry + 1;
                 State.MercenaryDead = false;
-                State.RightMercenaryKind = null;
-                RememberKind(null);
+                (State.RightMercenaryKind, _newlyHired) = (null, true);
                 Log(_logger, $"Hired a mercenary at {hirer} (the list's entry {entry + 1}) for {goldBefore - _shops.Purse():N0} gold.");
                 _roles.Proof.Proof("hired a mercenary");
                 MercenaryBought();

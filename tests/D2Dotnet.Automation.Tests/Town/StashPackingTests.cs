@@ -1,7 +1,6 @@
 using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Tests.Golden;
@@ -286,7 +285,7 @@ public sealed class StashPackingTests
 
     // (Three charms, 49 life, forgotten in the stash by a restart: run4267 17:53:00 to run4268 18:03:45, 27 December 2026.)
     [GoldenFact]
-    public async Task What_was_parked_before_a_restart_is_carried_again()
+    public async Task Charms_parked_before_a_restart_are_carried_again_as_the_best_of_the_stash()
     {
         var charms = Enumerable.Range(0, 10).Select(i => Of("cm3", 300 + (uint)i, new Stat(StatId.MaxLife, i / 2)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(i, 0) })
             .Concat(Enumerable.Range(0, 10).Select(i => Of("cm1", 400 + (uint)i) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(i, 3) }))
@@ -297,9 +296,9 @@ public sealed class StashPackingTests
         Assert.True(stashed > 0);
 
         // (Another game, whose unit ids are others.)
-        var after = new Bank([.. before.Game.Inventory.Items.Select(i => i with { Id = new UnitId(i.Id.Value + 1000) })]) { Files = before.Files };
-        await after.Get<StashService>().ReturnParkedAsync();
-        Assert.All(after.Game.Inventory.Items, i => Assert.Equal(ItemLocation.Inventory, i.Location));
+        var after = new Bank([.. before.Game.Inventory.Items.Select(i => i with { Id = new UnitId(i.Id.Value + 1000) })]);
+        await after.Get<StashService>().CarryBestCharmsAsync();
+        Assert.All(after.Game.Inventory.Items.Where(i => i.Stats.GetValue(StatId.MaxLife) > 0), i => Assert.Equal(ItemLocation.Inventory, i.Location));
     }
 
     // (Malice in a Pike, just made for the mercenary, went into the stash for the next runeword's base and stayed there: run4074 08:22:26, 25 December 2026.)

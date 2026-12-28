@@ -30,6 +30,9 @@ namespace D2Dotnet.Automation.Items;
 /// <example><code source="../../../docs/samples/Roles/ItemRoles.cs" region="IWeaponSwap"/></example>
 public interface IWeaponSwap
 {
+    /// <summary>True while a quest's weapon (Khalim's Will, the Hellforge Hammer) is in their hand.</summary>
+    bool HasQuestWeaponInHand { get; }
+
     /// <summary>
     /// <paramref name="item"/> from the inventory into the weapon slot; what was there goes where it was. Returns the
     /// unit id of the weapon taken off (null when none was, or <paramref name="item"/> was already worn).
@@ -260,7 +263,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
     /// Mephisto with it in hand); the will into the inventory, or dropped when it has no room, and left once its quest is
     /// done. True when a weapon of theirs is in hand.
     /// </summary>
-    // (Stage 53 of the architecture's migration: the library's EquipmentService passes the weapon it kept on disk as old. This role
+    // (Stage 53 of the architecture's migration: the library's EquipmentService passes the weapon it kept as old. This role
     // kept it a second time, in OldWeapon, until the EquipmentService was the only one to ask for it back.)
     public async Task<bool> WearOldWeaponAsync(ItemId instead = ItemId.KhalimsWill, UnitId? old = null, CancellationToken cancellationToken = default)
     {
@@ -350,6 +353,9 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
                || hands.Exists(i => i.IsQuestItem) || !hands.Exists(i => slotOf(i) == GearSlot.Weapon)
                || (old is { } taken && items.Any(i => i.Id == taken && i.Location == ItemLocation.Inventory && !i.IsQuestItem && slotOf(i) == GearSlot.Weapon));
     }
+
+    /// <inheritdoc/>
+    public bool HasQuestWeaponInHand => _reader.ReadInventory().Items.Any(i => InHand(i) && i.IsQuestItem);
 
     /// <summary>A quest weapon (Khalim's Will, the Hellforge Hammer) from the inventory into the weapon slot; what was there goes where it was, remembered.</summary>
     /// <exception cref="NavigationStuckException">The item is not in the inventory, or could not be worn.</exception>

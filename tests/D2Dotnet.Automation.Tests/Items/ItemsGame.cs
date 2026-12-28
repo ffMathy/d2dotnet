@@ -1,24 +1,15 @@
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Tests.Items;
 
-/// <summary>Socket counts kept in memory.</summary>
-internal sealed class MemorySockets : ISocketCountStore
-{
-    private readonly Dictionary<string, int> _counts = new(StringComparer.Ordinal);
-
-    public bool TryGet(string fingerprint, out int sockets) => _counts.TryGetValue(fingerprint, out sockets);
-
-    public void Set(string fingerprint, int sockets) => _counts[fingerprint] = sockets;
-}
-
 /// <summary>A game of settable parts: the player and the inventory; no monsters.</summary>
 internal sealed class ItemsGame : IGameReadSource
 {
     public MainPlayer? Player { get; set; }
+
+    public CharacterSave? Save { get; set; }
 
     public Inventory Inventory { get; set; } = new();
 
@@ -33,6 +24,7 @@ internal sealed class ItemsGame : IGameReadSource
 
     public T Read<T>(string read) => (T)(read switch
     {
+        "Save" => Save,
         "MainPlayer" => Player,
         "Inventory" => Inventory,
         "Quests" => Quests,

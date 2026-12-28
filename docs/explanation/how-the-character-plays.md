@@ -42,8 +42,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   tries are counted for each line of the quest's log: the game writes that line from the quest's state and the quest
   items the character carries, both read from memory, so Khalim's Eye, Brain, Heart and Flail (one quest in the game) count apart,
   and a quest whose log has moved on starts counting again. The steps of one quest count apart too (the Horadric Cube and the
-  Staff of Kings), and a try that gave a twentieth of a level or more, without a death, does not count. The count is kept across restarts, but not across a new build of
-  the library: tries made by their old way of fighting say nothing of the new one.
+  Staff of Kings), and a try that gave a twentieth of a level or more, without a death, does not count. A bot started anew
+  counts from none.
 - **An act's guide refuses them**: when the guide to the next act (Warriv, Meshif) will not take them, the act's
   last quest is taken up again although its log counts the boss dead (Duriel killed, Tyrael and Jerhyn not talked to
   yet), and played to its end before the journey is tried again. Harrogath is reached only through the red portal Tyrael
@@ -108,7 +108,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **Gold** when the character is broke or saving for something named (their mercenary first of all, but not at a price of more than 10,000 for one who lived less than ten minutes the last time in this act: that one comes back once the gold is there, unless a boss waits that only they can hurt): a gold hunt that stops for
   champions, uniques and chests only, where the monsters are at least five levels below the character in Normal and twelve in
   Nightmare and Hell. After a trip home it goes on with the levels not yet emptied in this game. No potion is bought or picked up for it, and those carried are kept: with none left the character goes home by portal to be healed for nothing, between two fights already below 70 % life in Hell and 60 % in Nightmare. The quest after it begins with a town visit of its own. That visit is made in the town of the quest's act, or in the one before it while the shops there ask more: Harrogath asks double until its siege is lifted. A town's shops are searched for better gear once a game, and again when the character has twice as much gold to spend or Larzuk's sockets waiting for a plain base. Never while a boss's level, or a quest broken off for town, is gone back to through the portal left standing, or Diablo's seals stand open, however little gold there is: the boss has its life back in the next game. Broke means less than a town visit needs: what a repair of the wear on their gear costs now (a share of the most the
-  smith has taken from them, kept with the character) and a full belt of the potions their difficulty's shops sell, at the
+  smith has taken from them since the bot was started) and a full belt of the potions their difficulty's shops sell, at the
   item table's prices. Potions are bought with any gold beyond what a repair of the wear on their gear would cost now, of the strongest kind the shop sells whose potions for the visit (those missing, not a whole belt) cost at most a third of their gold, and no stronger mana potion than their mana has room for. On a trip to town to sell, the belt is filled too when it runs short, and a dead mercenary is brought back. On a quick stop between two rounds of a fight, loot is sold when the gold does not reach for the potions or the mercenary. A build that lives on mana carries four mana potions beside the belt while their mana is under 100. Their mercenary is brought back only with that much left
   over, and after a weapon or armour the character saves for when that costs less than the mercenary (and when they are dead before a boss, or fell to the boss's guards, and the character has their price, the character goes to town for them before the boss, however short their last life was, unless it ended within two minutes in this act, or they died again on the way since such a trip in the last ten minutes: then the character fights the boss without them; a town visit made just before such a quest (the High Council's for Khalim's Flail, Hephasto's and the Smith's among them) brings them back on the same terms, asked again once the visit's loot is sold; for the Ancients the trip is made before the altar is touched, and once they are awake only if one of them is immune to the character, as all three stand whole again after it; so too at the next try of a quest the character was driven out of without them; with a boss still ahead that only they can hurt, their price is kept for that one, unless the gold covers it twice), and potions and scrolls are bought by their table price, not by a price read from the shop. What a vendor asks
   for a piece of gear is worked out as the game does it, from its tables: the item's worth, what its quality, affixes and
@@ -117,7 +117,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   last time they looked. Where the bag has no room for it, or for a weapon the character or the mercenary goes without, the fewest potions in its way are sold first. One whose attack swings or shoots the weapon (a Paladin with Sacrifice or Zeal, an Amazon with Fire
   Arrow) looks over the smith's and the potion seller's weapons once a level, before any potion is bought, and buys the best that is worth a quarter more damage to them, the shield
   it would take the place of counted, for at most three quarters of their gold.
-- **Runs** for a runeword's runes (the Countess), none for a place whose better runeword already lies made, to be worn within a few levels; three in a row and then twenty minutes of the game, a restart or not; put off while the character is short of the
+- **Runs** for a runeword's runes (the Countess), none for a place whose better runeword already lies made, to be worn within a few levels; three in a row and then twenty minutes of the game; put off while the character is short of the
   level they ask, or cannot hurt the boss.
 
 ## How the character judges danger
@@ -431,8 +431,7 @@ when the monsters are no danger to the character.
   alone would not tell, as it is topped up from the bag on the way). When the character drank no mana while their healing ran out, one
   of their mana columns holds healing potions from then on (one mana column always stays); when the character drinks most of their mana,
   it holds mana again. A column for rejuvenation potions is taken from the kind the character drank less of, so a caster whose mana
-  runs dry keeps both their mana columns. What the belt has learned so is kept with the character, so a restart of the bot
-  does not forget it. Healing potions picked up into a mana column are drunk in town, where potions are
+  runs dry keeps both their mana columns. What the belt has learned so holds for as long as the bot runs. Healing potions picked up into a mana column are drunk in town, where potions are
   cheap, whenever the empty columns are too few for the kinds that lack one, so their mana potions always have their columns.
   A build with an attack that costs no mana (a Paladin's Sacrifice beside Zeal) carries one column of mana potions and none
   in the bag, the rest healing.
@@ -477,7 +476,7 @@ when the monsters are no danger to the character.
   monsters is fought for until it is picked up.
   With no scroll for a portal, the character fights the boss with the weapon, past one or two plain monsters on the way.
   Four of them come first; more only beside room for four healing spares and for a rejuvenation from the cube.
-  Having to flee with a kind of potion all gone adds a belt column more of it to the spares for the next hour, a restart or not.
+  Having to flee with a kind of potion all gone adds a belt column more of it to the spares for the next hour.
 - **War Cry's build without mana**: a Barbarian who lives by War Cry, past Normal, does not go on with the wand in hand among monsters: with no
   cast left and nothing to drink they go to town for mana through a portal, and come back to what they left (not from the Ancients, who would be whole again).
 - **Only potions worth a belt slot**: one that heals less than half of the strongest of its kind the character carries (a Healing

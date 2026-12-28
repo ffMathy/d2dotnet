@@ -314,7 +314,7 @@ public sealed class WearableTests
             },
         };
         var gear = Gear();
-        return new RunewordPlanner(game.Reader, Data, gear, new MemorySockets(), () => game.Player!, new EverLater())
+        return new RunewordPlanner(game.Reader, Data, gear, new KnownSockets(), () => game.Player!, new EverLater())
         {
             Outfits = new OutfitPlanner(game.Reader, Data, gear, CharacterProfileProvider.Default, () => game.Player!, TimeProvider.System),
         };

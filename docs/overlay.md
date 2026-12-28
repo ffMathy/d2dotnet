@@ -17,11 +17,11 @@ character is after", "Worn by them").
 
 Up close:
 
-![The overlay's panels: what the character does and why, their life and resistances, their skills, what they and the mercenary wear, their bag and belt, what they are after, and the map](images/panels.webp)
+![The overlay's panels: what the character does and why, their life and resistances, their skills, what they and the mercenary wear, their bag, the belt with the rows the game does not show, what they are after, and the map](images/panels.webp)
 
 ## The minimap
 
-![A fight in the Flayer Jungle, the minimap in the top right corner: the level's floor and walls, the monsters, the exits and the way the character takes, the character in the middle](images/minimap.webp)
+![A fight with the High Council in Travincal, the minimap in the top right corner: the level's floor and walls, the monsters, the exits, a shrine and the portal left standing, the character in the middle](images/minimap.webp)
 
 The minimap is in the top right corner of the game, see-through, with the skills and the gear under it. It makes way while a panel of
 the game's own, such as the inventory, is open there.

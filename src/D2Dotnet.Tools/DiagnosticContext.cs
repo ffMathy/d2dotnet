@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Files;
 
 namespace D2Dotnet.Tools;

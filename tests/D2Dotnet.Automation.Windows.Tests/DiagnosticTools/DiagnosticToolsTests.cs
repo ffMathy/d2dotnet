@@ -49,7 +49,7 @@ public sealed class DiagnosticToolsTests
     }
 
     private static DiagnosticContext NewContext(string? install) =>
-        new(TextWriter.Null, TextWriter.Null, install ?? @"Z:\no game here", new D2Dotnet.Automation.Persistence.DataFolder(Path.GetTempPath()));
+        new(TextWriter.Null, TextWriter.Null, install ?? @"Z:\no game here", new D2Dotnet.Automation.Diagnostics.DataFolder(Path.GetTempPath()));
 
     [Theory]
     [InlineData(true)]

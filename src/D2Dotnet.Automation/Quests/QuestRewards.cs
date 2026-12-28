@@ -1,6 +1,6 @@
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -8,11 +8,11 @@ namespace D2Dotnet.Automation.Quests;
 
 /// <summary>
 /// The quests' rewards: the talk one is given in, with the room made for it first and what came checked after, and which
-/// still wait, as a player says it, in this difficulty and (as last seen, kept on disk) in the others.
+/// still wait, as a player says it, in this difficulty and in the others.
 /// </summary>
 /// <param name="services">What the quests' steps are taken with.</param>
-/// <param name="folder">Where the rewards waiting in each difficulty are kept; null: they are not.</param>
-public sealed class QuestRewards(QuestServices services, DataFolder? folder = null)
+/// <param name="elsewhere">The rewards waiting in the other difficulties; null: they are not told.</param>
+public sealed class QuestRewards(QuestServices services, WaitingRewards? elsewhere = null)
 {
     private readonly StepScope _steps = new();
 
@@ -133,19 +133,18 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
 
     /// <summary>
     /// One line of what is still owed: "Rewards waiting: Charsi's imbue (needs a plain item without sockets)" or "Rewards
-    /// waiting: none", with what waited when the character was last in another difficulty; this difficulty's kept for then.
+    /// waiting: none", with what waits in the other difficulties.
     /// </summary>
     public string Line()
     {
         var here = Waiting();
         var line = "Rewards waiting: " + (here.Count == 0 ? "none" : string.Join(", ", here.Select(q => NameOf(q) + Needs(q))));
-        if (folder is null || services.ReadPlayer()?.Name is not { Length: > 0 } character)
+        if (elsewhere is null)
             return line + ".";
         var on = services.Acts.Act.Act.Difficulty;
-        WaitingRewards.Write(folder, character, on, here);
         foreach (var other in Enum.GetValues<Difficulty>().Where(d => d != on))
         {
-            var there = WaitingRewards.Read(folder, character, other);
+            var there = elsewhere.In(other);
             if (there.Count > 0)
                 line += $"; in {other}: {string.Join(", ", there.Select(NameOf))}";
         }

@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Data;
@@ -177,7 +176,7 @@ public sealed class PurchaseTests
     }
 
     private VendorPanel Shop(INpcDialogOpener? opener = null, Func<string?>? tooltip = null) => new(_scene.Game.Reader, _scene.Ui,
-        new NpcDialog(_scene.Game.Reader, _scene.Input, () => _scene.Game.Player!, _scene.Clock, TestHost.Stand<ILearnedClickStore>(),
+        new NpcDialog(_scene.Game.Reader, _scene.Input, () => _scene.Game.Player!, _scene.Clock, new D2Dotnet.Automation.Learned.LearnedClicks(),
             new Lazy<INpcDialogOpener>(() => opener ?? TestHost.Stand<INpcDialogOpener>()), TestHost.Stand<IScreenAim>()), _scene.Clock, HdLayout.Default)
     {
         Pace = _pace,

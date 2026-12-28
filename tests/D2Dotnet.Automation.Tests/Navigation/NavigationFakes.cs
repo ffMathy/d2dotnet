@@ -38,6 +38,9 @@ internal sealed class NavWorld : IGameReadSource
     /// <summary>The game's map context (seed, difficulty, area); null by default (stage 32's waypoint record).</summary>
     public MapContext? Map { get; set; }
 
+    /// <summary>The save the game holds ready; null by default.</summary>
+    public CharacterSave? Save { get; set; }
+
     public Action<string>? OnRead { get; set; }
 
     public GameReader Reader => new(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
@@ -47,6 +50,7 @@ internal sealed class NavWorld : IGameReadSource
         OnRead?.Invoke(read);
         return (T)(read switch
         {
+            "Save" => Save,
             "MainPlayer" => _player(),
             "Hover" => null,
             "Menus" => Menus,

@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Tests.Architecture;
 /// <summary>
 /// The layers' one rule (.claude/rules/architecture.md and section 3.2): L1 World, L2 Steps, L3 Actions, L4
 /// Activities, L5 Goals. A layer may use only its own layer and the layers below it, plus the cross-cutting namespaces
-/// (<c>Characters</c>, <c>Diagnostics</c>, <c>Persistence</c>), which themselves use nothing above L1. There is no
+/// (<c>Characters</c>, <c>Diagnostics</c>, <c>Learned</c>), which themselves use nothing above L1. There is no
 /// exception. The facts library (the files of <c>src/D2Dotnet</c>, chosen by folder, not by namespace) uses no automation
 /// namespace at all. The consumers outside <c>D2Dotnet.Automation</c> (the Overlay, the DI extensions) may use any of
 /// it. Checked on the <c>using</c> directives of each file, by the namespace the file declares, as
@@ -46,7 +46,7 @@ public sealed class LayeringTests(ITestOutputHelper output)
         ["Goals"] = 5,
         ["Characters"] = CrossCutting,
         ["Diagnostics"] = CrossCutting,
-        ["Persistence"] = CrossCutting,
+        ["Learned"] = CrossCutting,
     };
 
     // The facts library's project folder: its files may use no automation namespace.

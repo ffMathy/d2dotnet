@@ -27,16 +27,21 @@ entered:
 Unit ids are only good within one game: never keep one across it. A test fails on a role that keeps them and is not
 forgotten with the game.
 
-## The disk
+## A restart
 
-What must survive a restart is in a store: the waypoints the character has, where to click on each kind of unit, a corpse not yet
-fetched, a weapon taken off for a quest, the areas and quests that were too hard. They are small files in `%LOCALAPPDATA%\D2Dotnet`
-([`DataFolder`](xref:D2Dotnet.Automation.Persistence.DataFolder); the variable `D2DOTNET_DATA` names another folder), keyed by character and difficulty where the thing is.
+The bot writes nothing down for its next run, so a bot started anew knows what the game tells it and learns the rest again:
 
-A restarted bot goes on where it was, because the quest log and the stores say what is done. For what your bot learns,
-[`JsonFileStore`](xref:D2Dotnet.Automation.Persistence.JsonFileStore) keeps a value per [`StoreKey`](xref:D2Dotnet.Automation.Persistence.StoreKey):
+- **Read from the game**: the quests done, the waypoints taken and Akara's reset in every difficulty, and the mercenary, their level and
+  whether they live. The game holds the character's save ready in its memory, and
+  [`GameReader.ReadSave`](xref:D2Dotnet.Memory.GameReader.ReadSave) reads it there. A reward still to be collected shows in the quests; a
+  corpse left behind shows in a character who carries things and wears none.
+- **Learned while it runs** (`D2Dotnet.Automation.Learned`), for each character and difficulty: what each kind of monster took of
+  them, the areas and quests that were too hard, where to click on each kind of unit, how long the last mercenary lived, the last look
+  round the shops. A restart forgets it, and the first minutes show it again.
 
-[!code-csharp[](../samples/Roles/SessionRoles.cs#IPersistentStore)]
+Only what a person reads goes to the disk: the screenshots, the recordings of the last seconds and the log, in
+`%LOCALAPPDATA%\D2Dotnet` ([`DataFolder`](xref:D2Dotnet.Automation.Diagnostics.DataFolder); the variable `D2DOTNET_DATA` names another
+folder).
 
 ## One call
 

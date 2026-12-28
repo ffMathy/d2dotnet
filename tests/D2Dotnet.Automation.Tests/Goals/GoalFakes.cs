@@ -1,8 +1,8 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Goals;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Movement;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Tests.Quests;
 using D2Dotnet.Game;
@@ -17,7 +17,7 @@ internal static class GoalFakes
     internal static (FakeQuestBot Bot, QuestCatalog Catalog) Catalog()
     {
         var bot = new FakeQuestBot(AreaId.RogueEncampment);
-        return (bot, QuestCatalog.Build(Services(bot), new NoProgress(), new Wearable(), new StillMovement(), []));
+        return (bot, QuestCatalog.Build(Services(bot), new QuestProgress(bot.Reader), new Wearable(), new StillMovement(), []));
     }
 
     /// <summary>A quest step that does nothing; done when told.</summary>
@@ -65,21 +65,6 @@ internal static class GoalFakes
 
     /// <summary>A quest step that answers requests for gold (the gold farming).</summary>
     internal sealed class FundsStepActivity(string title, QuestId quest) : StepActivity(title, quest), IFundsActivity;
-
-    internal sealed class NoProgress : IQuestProgressStore
-    {
-        public bool CairnStonesOpened(string character, Difficulty difficulty) => false;
-
-        public void MarkCairnStonesOpened(string character, Difficulty difficulty, string questState)
-        {
-        }
-
-        public bool RespecUsed(Difficulty difficulty) => false;
-
-        public void MarkRespecUsed(Difficulty difficulty, string note)
-        {
-        }
-    }
 
     internal sealed class StillMovement : IMovement
     {

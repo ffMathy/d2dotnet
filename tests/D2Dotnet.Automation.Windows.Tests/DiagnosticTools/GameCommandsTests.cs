@@ -46,6 +46,7 @@ public sealed class GameCommandsTests
     {
         public T Read<T>(string read) => (T)(read switch
         {
+            "Save" => null,
             "MainPlayer" => bot.Player(),
             "Monsters" => (object)bot.ReadMonsters().ToList(),
             "Inventory" => new Inventory(),
@@ -261,7 +262,7 @@ public sealed class GameCommandsTests
             var launcher = new FakeLauncher(exitCode: 3);
             var held = new HeldLock();
             var runner = new DiagnosticCommandRunner(DiagnosticCommands.All(launcher, folder), held);
-            var context = new DiagnosticContext(TextWriter.Null, TextWriter.Null, @"D:\Diablo II", new D2Dotnet.Automation.Persistence.DataFolder(folder));
+            var context = new DiagnosticContext(TextWriter.Null, TextWriter.Null, @"D:\Diablo II", new D2Dotnet.Automation.Diagnostics.DataFolder(folder));
 
             var exit = await runner.RunAsync(["run", "goto", "ColdPlains:5,5", "--via", "StonyField"], _ => context, TextWriter.Null);
 
@@ -285,7 +286,7 @@ public sealed class GameCommandsTests
         var launcher = new FakeLauncher();
         var error = new StringWriter();
         var command = new SampleBotCommand("run home", "a probe", launcher, Path.GetTempPath());
-        using var context = new DiagnosticContext(TextWriter.Null, error, null, new D2Dotnet.Automation.Persistence.DataFolder(Path.GetTempPath()));
+        using var context = new DiagnosticContext(TextWriter.Null, error, null, new D2Dotnet.Automation.Diagnostics.DataFolder(Path.GetTempPath()));
 
         var exit = await command.RunAsync(context, DiagnosticArguments.Parse(["--bot", @"Z:\no bot here\SampleBot.exe"]));
 

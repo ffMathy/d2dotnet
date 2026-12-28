@@ -46,8 +46,8 @@
 45: Act5RescueOnMountArreat, "Rescue on Mount Arreat", from level 1, givers [QualKehk]
 46: Act5PrisonOfIce, "Prison of Ice", from level 1, givers [Malah, Drehya]
 47: Act5BetrayalOfHarrogath, "Betrayal of Harrogath", from level 1, givers [Drehya]
-48: Act5RiteOfPassage, "Rite of Passage", from level 1, givers [QualKehk]
-49: Act5EveOfDestruction, "Act 5: every reward", from level 1, givers [], not waiting for the guide's level
+48: Act5EveOfDestruction, "Act 5: every reward", from level 1, givers [], not waiting for the guide's level
+49: Act5RiteOfPassage, "Rite of Passage", from level 1, givers [QualKehk]
 50: Act5EveOfDestruction, "Act 5: every waypoint", from level 1, givers [], not waiting for the guide's level
 51: Act5EveOfDestruction, "Eve of Destruction", from level 1, givers []
 #0 town in RogueEncampment (level 56): next Respec at Akara; with the Countess runs waiting Respec at Akara

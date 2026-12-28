@@ -31,7 +31,7 @@ the test to get code in.
   `D2Dotnet.Automation`; `src/SampleBot` holds only its goal, its options and its composition root.
 - Five layers, and a layer uses only those below it (`LayeringTests`): World (L1), Steps (L2), Actions (L3: Movement,
   Navigation, Interaction, Combat, Survival, Town, Items, Session, Build), Activities with Quests and Farming (L4),
-  Goals (L5). `Characters`, `Diagnostics` and `Persistence` are for all and use nothing above L1.
+  Goals (L5). `Characters`, `Diagnostics` and `Learned` are for all and use nothing above L1.
 - A lower layer that needs something of a higher one asks through a small role interface in its own layer, which the
   higher one implements. Never an upward `using`, never an exception in the test.
 - `src/D2Dotnet` holds facts only: the game's data, memory, maps and pure rules; no third-party dependency, no input.
@@ -77,17 +77,21 @@ the test to get code in.
   waits only for a Shift-held click to end, as a player drinks while casting. Units are targeted through memory.
 - Interrupts (`LowLife`, `NeedTown`, `Died`, `Stuck`...) are exceptions of the `AutomationInterruptedException` family. Only
   an `IInterruptHandler` catches them; a broad catch carries `when (e is not AutomationInterruptedException)`.
-- No mutable static (`NoMutableStaticsTests`). Each piece of state is the process's, the character's (persisted through a
-  typed store), one game's or one call's. What holds for one game only, unit ids above all, is cleared by an
+- No mutable static (`NoMutableStaticsTests`). Each piece of state is the process's, the character's (kept while the
+  bot runs), one game's or one call's. What holds for one game only, unit ids above all, is cleared by an
   `IGameLifecycleHandler` when a new one is entered.
 - The library publishes events and reasons in a player's words; it never takes a picture or draws. The overlay, the
   proof trail and the log subscribe. Typed events through `IAutomationEvents` (`AreaEntered`, `ActivityStarted`,
   `CharacterDied`, `CharacterStuck`, `LogWritten`, and `KeyMoment` for what is worth a picture: a boss found or killed, a
   quest done); what the character does and why through `IActivityReporter` (`Step`, `Where`, `Because`). Every activity choice and
   town task carries a reason in plain words.
-- Learned data lives in `IPersistentStore` (keyed, under `%LOCALAPPDATA%\D2Dotnet`; scopes Process, Character,
-  CharacterDifficulty) behind typed stores (`IWaypointStore`, `ICorpseStore`, `ISocketCountStore`, `ILearnedClickStore`,
-  `IGameOffsetsStore`); existing files keep their paths and formats.
+- Nothing is persisted (the user, 28 December 2026: "Remove all persistence. I want to read everything from the game
+  memory. If not possible, just keep it in the current memory of the process, and allow it to reset on reboot.";
+  "Screenshots and logs are okay though"). What the bot must know of a character is read from the game's memory, also of
+  the difficulties not played (`GameReader.ReadSave`: the exact image of the save the game holds ready). What the game does
+  not hold (the bot's own experience) lives in the process's memory (`Learned`, or the service whose state it is) and is
+  begun anew at a start. No store, no settings file, no cache on disk; the only files written are the screenshots, the
+  recordings and the logs. (Before, typed stores over `IPersistentStore` kept some 60 files.)
 
 ## Changing it
 

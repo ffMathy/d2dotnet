@@ -3,7 +3,7 @@ using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using System.Collections.Immutable;
 using D2Dotnet.Automation.Activities;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Quests.Act1;
 
 // Stage 54 of the architecture's migration: the SampleBot's SearchForCainQuest (Quests.cs), moved verbatim onto QuestActivity:
 // the bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (bot.Session.NewGame is NewGame), the static
-// BotStores.QuestProgress the IQuestProgressStore given, Bot.Log the quest's logger, BotStopped its library name
+// BotStores.QuestProgress the QuestProgress given, Bot.Log the quest's logger, BotStopped its library name
 // (AutomationStoppedException), Clock.Sleep the services' clock with the same names.
 
 /// <summary>
@@ -43,10 +43,10 @@ public sealed class SearchForCain : QuestActivity
     // The same when stones stayed dark: it may rise from what the character did not see lit, and is not waited for long.
     private static readonly TimeSpan PortalRisesUnlit = TimeSpan.FromSeconds(3);
 
-    private readonly IQuestProgressStore _progress;
+    private readonly QuestProgress _progress;
 
     /// <summary>The quest through <paramref name="services"/>, the stones' opening kept in <paramref name="progress"/>.</summary>
-    public SearchForCain(QuestServices services, IQuestProgressStore progress)
+    public SearchForCain(QuestServices services, QuestProgress progress)
         : base(services)
     {
         ArgumentNullException.ThrowIfNull(progress);
@@ -144,15 +144,13 @@ public sealed class SearchForCain : QuestActivity
     }
 
     // The character opened the Cairn Stones once: the quest log's bit 4 says so (set in all nine files noted as the portal stood, and not
-    // before the stones, "000C" at 19:26:26 and "001C" at 19:28:07, run3944-3945, 23 December 2026), and a file per character and
-    // difficulty from before that was known. (Per difficulty: in Nightmare the stones stayed shut for a key the file said was spent in Normal.)
-    // (cairn-stones-<character>[-<difficulty>].txt, BotStores.QuestProgress.)
+    // before the stones, "000C" at 19:26:26 and "001C" at 19:28:07, run3944-3945, 23 December 2026), and what the
+    // bot saw itself. (Per difficulty: in Nightmare the stones stayed shut for a key spent in Normal.)
     private bool StonesOpened() => Services.QuestState(Quest).HasFlag(QuestStatus.EnterFirstArea)
         || _progress.CairnStonesOpened(Services.Player().Name, Services.Difficulty);
 
     private void MarkStonesOpened() =>
-        _progress.MarkCairnStonesOpened(Services.Player().Name, Services.Difficulty,
-            $"{Services.QuestState(QuestId.Act1TheSearchForCain)}");
+        _progress.MarkCairnStonesOpened(Services.Player().Name, Services.Difficulty);
 
     /// <summary>Goes to Tristram through the Cairn Stones' portal (opening it when it is not open): for Tristram runs.</summary>
     // (The journey and the walk to the stones nested.)

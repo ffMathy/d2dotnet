@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
@@ -31,7 +31,7 @@ public static class WindowsGameInputServiceCollectionExtensions
     /// (<see cref="IScreenshots"/>, in the <see cref="DataFolder"/>'s screenshots folder, the registered
     /// <see cref="IScreenshotLayer"/> laid over each) and <see cref="StallDiagnostics"/> (over the hook, the
     /// <see cref="KeyBindingsCache"/> and the aim). Each needs the <see cref="IGameInput"/>, the <see cref="GameReader"/> and the <see cref="GameWindow"/>; the
-    /// memory targeter the <see cref="IGameClock"/>, the screen search the <see cref="ILearnedClickStore"/> (and an
+    /// memory targeter the <see cref="IGameClock"/>, the screen search the <see cref="LearnedClicks"/> (and an
     /// <see cref="ILogger{TCategoryName}"/> when registered).
     /// </summary>
     /// <param name="services">The services.</param>
@@ -72,7 +72,7 @@ public static class WindowsGameInputServiceCollectionExtensions
             {
                 var reader = sp.GetRequiredService<GameReader>();
                 return new ScreenSearchTargeter(sp.GetRequiredService<IGameInput>(), reader.ReadHover,
-                    sp.GetRequiredService<GameWindow>(), position(sp), sp.GetRequiredService<ILearnedClickStore>(),
+                    sp.GetRequiredService<GameWindow>(), position(sp), sp.GetRequiredService<LearnedClicks>(),
                     sp.GetService<ILogger<ScreenSearchTargeter>>());
             });
             services.AddSingleton<IUnitTargeter>(sp => sp.GetRequiredService<ScreenSearchTargeter>());
@@ -81,7 +81,7 @@ public static class WindowsGameInputServiceCollectionExtensions
         // The clicks on units (was the SampleBot's ClickTargets): its own search on the screen made only when a click asks
         // for one beside the hook, never registered.
         services.AddSingleton(sp => new UnitClicks(sp.GetRequiredService<IUnitTargeter>(), sp.GetRequiredService<IGameInput>(),
-            sp.GetRequiredService<GameReader>().ReadHover, sp.GetRequiredService<GameWindow>(), position(sp), sp.GetRequiredService<ILearnedClickStore>(),
+            sp.GetRequiredService<GameReader>().ReadHover, sp.GetRequiredService<GameWindow>(), position(sp), sp.GetRequiredService<LearnedClicks>(),
             sp.GetService<ILogger<ScreenSearchTargeter>>()));
         services.AddSingleton<IUnitClicks>(sp => sp.GetRequiredService<UnitClicks>());
 

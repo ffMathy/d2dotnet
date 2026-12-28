@@ -48,9 +48,6 @@ internal sealed partial class FakeQuestBot
     /// <summary>Empties the bag.</summary>
     public void EmptyBag() => SetItems([.. Items.Where(i => i.Location != ItemLocation.Inventory)]);
 
-    /// <summary>Where what the quests remember is kept; null: nowhere.</summary>
-    public Automation.Persistence.DataFolder? Folder { get; set; }
-
     private UnitId? Wielded(UnitId? old)
     {
         OnWield?.Invoke();

@@ -1279,6 +1279,7 @@ public sealed partial class FightEngineTests
 
         public T Read<T>(string read) => (T)(read switch
         {
+            "Save" => null,
             "MainPlayer" => player(),
             "Monsters" => (object)Monsters.ToList(),
             "Corpses" => Corpses.ToList(),

@@ -191,7 +191,7 @@ public sealed class CompellingOrb : QuestActivity
                     arriveWithin: 6, what: "the Compelling Orb", cancellationToken: ct).ConfigureAwait(false);
                 await bot.FightRoundObjectAsync(25, ct).ConfigureAwait(false);
             })
-            // (Act3.WearWill: the old weapon remembered, here on disk too.)
+            // (Act3.WearWill: the old weapon remembered.)
             .Wield(ItemId.KhalimsWill)
             .Do(async _ =>
             {

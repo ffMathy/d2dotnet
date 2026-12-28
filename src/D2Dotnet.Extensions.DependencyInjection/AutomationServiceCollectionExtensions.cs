@@ -9,7 +9,7 @@ using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
@@ -92,20 +92,14 @@ public static partial class AutomationServiceCollectionExtensions
             sp.GetRequiredService<GameStateGeneration>(), sp.GetRequiredService<ClockOptions>()) { HeldUp = sp.GetRequiredService<HeldUpWatch>() });
         services.TryAddSingleton<IGameClock>(sp => sp.GetRequiredService<GameClock>());
 
-        // Persistence: the files of what the bot learns, in %LOCALAPPDATA%\D2Dotnet (or D2DOTNET_DATA).
+        // The folder of the screenshots and recordings (%LOCALAPPDATA%\D2Dotnet, or D2DOTNET_DATA).
         services.TryAddSingleton(_ => new DataFolder(DataFolder.DefaultPath()));
-        services.TryAddSingleton<IWaypointStore, WaypointFileStore>();
-        services.TryAddSingleton<ILearnedClickStore>(sp => new LearnedClickFileStore(sp.GetRequiredService<DataFolder>()));
-        services.TryAddSingleton<ISocketCountStore, SocketCountFileStore>();
-        services.TryAddSingleton<ICorpseStore, CorpseFileStore>();
-        services.TryAddSingleton<IChosenDifficultyStore, ChosenDifficultyFileStore>();
-        services.TryAddSingleton<ICharacterDifficultyStore, ChosenDifficultyFileStore>();
-        services.TryAddSingleton<IUiCalibrationStore, UiCalibrationFileStore>();
-        services.TryAddSingleton<IQuestProgressStore, QuestProgressFileStore>();
-        services.TryAddSingleton<IAreaDifficultyStore, AreaDifficultyFileStore>();
-        services.TryAddSingleton<IAreaYieldStore, AreaYieldFileStore>();
-        services.TryAddSingleton<IHardTriesStore, HardTriesFileStore>();
-        services.TryAddSingleton<IGameOffsetsStore, GameOffsetsFileStore>();
+
+        // What the bot learns while it runs, in its own memory only; what the game can tell instead is read from it.
+        services.TryAddSingleton(_ => new LearnedClicks());
+        services.TryAddSingleton<KnownSockets>();
+        services.TryAddSingleton(_ => new ChosenDifficulties());
+        services.TryAddSingleton(sp => new QuestProgress(sp.GetRequiredService<GameReader>()));
 
         // Survival: the potion controllers' settings, and the decision that follows them (the registered game data tells
         // what the potions give and which bosses poison).
@@ -136,20 +130,19 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IGoldRequests>(sp => sp.GetRequiredService<FundsRequests>());
         services.TryAddSingleton<IFundsGoal>(sp => sp.GetRequiredService<FundsRequests>());
 
-        // The areas that drove them out while levelling (stage 69, step 17: was made by the QuestRunner), over their store.
-        services.TryAddSingleton(sp => new AreaDifficultyMemory(sp.GetRequiredService<IAreaDifficultyStore>())
+        // The areas that drove them out while levelling (stage 69, step 17: was made by the QuestRunner).
+        services.TryAddSingleton(sp => new AreaDifficultyMemory
         {
             DangerIsJudged = true,
-            Yields = sp.GetRequiredService<IAreaYieldStore>(),
             Who = () => WhoPlays(sp),
         });
-        services.TryAddSingleton(sp => new StrikeShares(sp.GetRequiredService<DataFolder>(), () => WhoPlays(sp),
+        services.TryAddSingleton(sp => new StrikeShares(() => WhoPlays(sp),
             kind => sp.GetRequiredService<MonsterStrength>().Of(kind, Difficulty.Normal, 0, MonsterType.Normal)?.Reach == MonsterStrength.ShotReach));
         services.TryAddSingleton(sp => new PlayingCharacter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<CachedGameState>()));
-        services.TryAddSingleton(sp => new FoughtPlaces(sp.GetRequiredService<DataFolder>(), () => WhoPlays(sp)));
-        services.TryAddSingleton(sp => new FoughtKinds(sp.GetRequiredService<DataFolder>(), () => WhoPlays(sp)));
-        services.TryAddSingleton(sp => new WaitingRewards(sp.GetRequiredService<DataFolder>(), () => sp.GetRequiredService<GameReader>().ReadMainPlayer()?.Name));
-        services.TryAddSingleton(sp => new FarmRounds(sp.GetRequiredService<DataFolder>(), () => WhoPlays(sp)));
+        services.TryAddSingleton(sp => new FoughtPlaces(() => WhoPlays(sp)));
+        services.TryAddSingleton(sp => new FoughtKinds(() => WhoPlays(sp)));
+        services.TryAddSingleton(sp => new WaitingRewards(sp.GetRequiredService<GameReader>()));
+        services.TryAddSingleton(sp => new FarmRounds(() => WhoPlays(sp)));
 
         // The goal's next activity, the first not done with an open request for gold put first, and what every activity of a
         // run shares (stage 69, step 20: were made by the SampleBot's QuestRunner).
@@ -270,7 +263,7 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The navigation's memory and waits, the waypoints the character has and the cinematics skipped (stage 69, step 12: were
         // hand-built by Bot): the ways that failed them (one a process, as the bot's was), the waits between areas over the
-        // reader and the clock, the waypoints over the waypoint store and them as Bot.Player() read them, the cinematics over
+        // reader and the clock, the waypoints over the save and them as Bot.Player() read them, the cinematics over
         // the reader, the input and the clock.
         services.TryAddSingleton<NavigationMemory>();
         services.TryAddSingleton(sp => new AreaTransitionWaiter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameClock>(), sp.GetService<ILogger<AreaTransitionWaiter>>()) { Monsters = sp.Late<MonsterQueries>() });
@@ -278,7 +271,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             var player = sp.GetRequiredService<HeartbeatPlayer>();
             return new WaypointRegistry(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<GameDatabase>(),
-                sp.GetRequiredService<IWaypointStore>(), player.Player);
+                player.Player);
         });
         services.TryAddSingleton(sp => new Cinematics(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameInput>(),
             sp.GetRequiredService<IGameClock>()) { Steps = sp.Get<StepScope>(), Logger = sp.Log<Cinematics>() ?? (Microsoft.Extensions.Logging.ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance });
@@ -329,8 +322,8 @@ public static partial class AutomationServiceCollectionExtensions
         {
             var items = services.GetRequiredService<GearEvaluator>();
             items.Difficulty = act.Difficulty;
-            items.ResetOn = WhoPlays(services) is { } who && services.GetRequiredService<IQuestProgressStore>() is ICharacterRespecs respecs
-                ? Enum.GetValues<Difficulty>().Where(d => respecs.RespecUsed(who.Character, d)).Select(d => (Difficulty?)d).LastOrDefault()
+            items.ResetOn = WhoPlays(services) is { } who
+                ? Enum.GetValues<Difficulty>().Where(d => services.GetRequiredService<QuestProgress>().RespecUsed(who.Character, d)).Select(d => (Difficulty?)d).LastOrDefault()
                 : null;
             items.IsRunewordBase ??= item => services.GetRequiredService<WishList>().IsWantedBase(item);
             items.IsImbueBase ??= item => services.GetRequiredService<IImbueBases>().Best([item]) is not null;

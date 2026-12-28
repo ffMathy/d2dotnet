@@ -30,6 +30,7 @@ public sealed partial class HeartbeatTests
             Reads[read] = Reads.GetValueOrDefault(read) + 1;
             object? value = read switch
             {
+                "Save" => null,
                 "MainPlayer" => Player,
                 "Menus" => Menus,
                 "Monsters" => (IReadOnlyList<Monster>)[],

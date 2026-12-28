@@ -3,7 +3,7 @@ using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Quests.Act4;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
@@ -191,7 +191,7 @@ public sealed class ActQuestRoles
     /// <summary>Whether a monster heals back so much of what the character takes off it that it hardly dies (null: never asked).</summary>
     public Func<MainPlayer, Monster, bool>? HealsItBack { get; init; }
 
-    /// <summary>What a fight with these takes of the character by what their kinds took before, in points of life (<see cref="Persistence.FoughtKinds.Expected"/>); null: not known.</summary>
+    /// <summary>What a fight with these takes of the character by what their kinds took before, in points of life (<see cref="FoughtKinds.Expected"/>); null: not known.</summary>
     public Func<IEnumerable<Monster>, double>? ExpectedToTake { get; init; }
 
     /// <summary>Their belt refilled from their bag while the character stands and waits (where no walk refills it); null without one.</summary>
@@ -206,11 +206,8 @@ public sealed class ActQuestRoles
     /// <summary>What the panel says the character is doing, for a quest's own waits (no walk or fight to say it); null without one.</summary>
     public D2Dotnet.Automation.Diagnostics.IActivityReporter? Reporter { get; init; }
 
-    /// <summary>Where what the quests remember across games is kept; null: nothing is.</summary>
-    public DataFolder? Folder { get; init; }
-
-    /// <summary>What a quest must know again after a restart, that the quest log does not tell (a book read); null: nothing is kept.</summary>
-    public IPersistentStore? Store { get; init; }
+    /// <summary>The rewards that wait in the other difficulties; null: they are not told.</summary>
+    public WaitingRewards? Rewards { get; init; }
 
     /// <summary>One monster fought by its unit.</summary>
     public IMonsterFight MonsterFight { get; }

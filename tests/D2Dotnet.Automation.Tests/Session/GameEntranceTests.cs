@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Data;
 using D2Dotnet.Files;
@@ -30,7 +29,7 @@ public sealed class GameEntranceTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     private Task<MapContext?> EnterAsync(CharacterChoice? character = null) =>
-        new GameEntrance(_game.Reader, _windows, new FakeClock(), new Difficulties(), new ActivityLog(new ActivityReporter(), new AutomationEventBus(), TextWriter.Null),
+        new GameEntrance(_game.Reader, _windows, new FakeClock(), new ChosenDifficulties(_folder), new ActivityLog(new ActivityReporter(), new AutomationEventBus(), TextWriter.Null),
             new DataFolder(_folder), _output, characters: _folder) { Character = character }.EnterAsync();
 
     private string[] Pictures() => Directory.GetFiles(Path.Combine(_folder, "screenshots")).Select(f => Path.GetFileNameWithoutExtension(f)[16..]).Order().ToArray();
@@ -165,15 +164,6 @@ public sealed class GameEntranceTests : IDisposable
         public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 3840, 2160);
     }
 
-    private sealed class Difficulties : IChosenDifficultyStore
-    {
-        public Difficulty Load() => Difficulty.Normal;
-
-        public void Save(Difficulty difficulty)
-        {
-        }
-    }
-
     // What the game shows: a game, the character selection, or (neither) the title screen.
     private sealed class Screens : IGameReadSource
     {
@@ -199,6 +189,7 @@ public sealed class GameEntranceTests : IDisposable
             "IsInGame" => Map is not null,
             "Menus" => new OpenMenus { QuitMenu = QuitMenu },
             "IsOnline" => (object)Online,
+            "Save" => null,
             "MainPlayer" => new MainPlayer { Name = Character, IsMainPlayer = true },
             "CharacterSelectionName" => Selected,
             "Widgets" => Selecting

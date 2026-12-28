@@ -30,9 +30,7 @@ namespace D2Dotnet.Automation.Goals;
 // Stage 69 (step 20) of the architecture's migration: the SampleBot's QuestRunner's ILegacyGoalRunner members (QuestRunner.Run's
 // loop body round each try, Quests.cs, behind the seam since stage 51), with ReadBooksAsync, CollectRewardsAsync and their
 // state, moved verbatim with their comments. What it asked of the Bot is the ActivityPreparationRoles; Bot.Log is the
-// logger, in the same words; the waits keep their names. Departure, and why: the town visit is sent as VisitTown,
-// which clicks through a GameUi of its own (as the town trips' visit does since step 18), not through this one's: the
-// calibration of the window's size, all a GameUi keeps, is read from the same store.
+// logger, in the same words; the waits keep their names. The town visit is sent as VisitTown.
 
 /// <summary>The roles the <see cref="ActivityPreparation"/> asks: them and the game's reads, the town's people and visit, the ways out, the proofs.</summary>
 public sealed class ActivityPreparationRoles

@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -9,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Steps.Panels;
 
 // Moved verbatim from the SampleBot's GameUi.cs at stage 21 of the architecture's migration: the bot's reader, data, input,
-// window, player, key bindings, clock, calibration store and failure screenshot given to it; the constants are
+// window, player, key bindings, clock and failure screenshot given to it; the constants are
 // HdLayout's; its log lines in the same words through [LoggerMessage]; BotStopped is AutomationStoppedException (BotStopped
 // was the SampleBot's alias of it); the deadlines read the clock's time (DateTime.UtcNow on the system clock, as before).
 // At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
@@ -23,7 +22,7 @@ namespace D2Dotnet.Automation.Steps.Panels;
 /// <para>
 /// The positions are <see cref="HdLayout"/>'s. How the game scales the layout to a window that is not 16:9, and whether
 /// a widget's position is its corner or its centre, the files do not say: the first spent point tries the scales and
-/// the points inside a button, and the one that works is kept (per window size, in the calibration store).
+/// the points inside a button, and the one that works is kept while the bot runs.
 /// </para>
 /// </remarks>
 public sealed partial class GameUi
@@ -35,13 +34,11 @@ public sealed partial class GameUi
     private readonly Func<MainPlayer> _player;
     private readonly Func<KeyBindings> _keys;
     private readonly IGameClock _clock;
-    private readonly IUiCalibrationStore _calibrations;
     private readonly Action<string> _failed;
     private readonly HdLayout _layout;
     private readonly ILogger _logger;
 
     private (Func<double> Scale, (int X, int Y) Inside)? _calibration;
-    private bool _loaded;
 
     /// <summary>The game's panels, clicked through <paramref name="input"/> at <paramref name="layout"/>'s positions.</summary>
     /// <param name="reader">Reads the open panels.</param>
@@ -51,12 +48,11 @@ public sealed partial class GameUi
     /// <param name="player">Reads the player afresh (their stats, points and skills).</param>
     /// <param name="keys">The game's key bindings (the character screen, the skill tree).</param>
     /// <param name="clock">The waits.</param>
-    /// <param name="calibrations">The calibration of each window size, kept between runs.</param>
     /// <param name="failed">Reports a point that could not be spent (logged with a screenshot).</param>
     /// <param name="layout">Where the panels and their buttons are.</param>
     /// <param name="logger">Where the points spent are logged.</param>
     public GameUi(GameReader reader, GameDatabase data, IGameInput input, IClientArea window, Func<MainPlayer> player,
-        Func<KeyBindings> keys, IGameClock clock, IUiCalibrationStore calibrations, Action<string> failed, HdLayout layout,
+        Func<KeyBindings> keys, IGameClock clock, Action<string> failed, HdLayout layout,
         ILogger<GameUi>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -66,11 +62,10 @@ public sealed partial class GameUi
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(clock);
-        ArgumentNullException.ThrowIfNull(calibrations);
         ArgumentNullException.ThrowIfNull(failed);
         ArgumentNullException.ThrowIfNull(layout);
-        (_reader, _data, _input, _window, _player, _keys, _clock, _calibrations, _failed, _layout) =
-            (reader, data, input, window, player, keys, clock, calibrations, failed, layout);
+        (_reader, _data, _input, _window, _player, _keys, _clock, _failed, _layout) =
+            (reader, data, input, window, player, keys, clock, failed, layout);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -90,37 +85,6 @@ public sealed partial class GameUi
         await _clock.UntilAsync(() => _reader.ReadWidgets().Any(w => w.Value.IsShown && !before.Contains(w.Key)), cap, why,
             cancellationToken).ConfigureAwait(false);
 
-    // The calibration of a window size, kept between runs: "scale index;inside x;inside y" in ui-<width>x<height>.txt
-    // (IUiCalibrationStore).
-    private (int Width, int Height) WindowSize()
-    {
-        var (_, _, width, height) = _window.ClientArea();
-        return (width, height);
-    }
-
-    private void LoadCalibration()
-    {
-        if (_loaded)
-            return;
-        _loaded = true;
-        try
-        {
-            var (width, height) = WindowSize();
-            var kept = _calibrations.Load(width, height);
-            _calibration = (Scales()[kept.ScaleIndex], (kept.InsideX, kept.InsideY));
-        }
-        catch (Exception e) when (e is IOException or FormatException or IndexOutOfRangeException or UnauthorizedAccessException)
-        {
-            // Not calibrated for this window size yet.
-        }
-    }
-
-    private void SaveCalibration(int scaleIndex, (int X, int Y) inside)
-    {
-        var (width, height) = WindowSize();
-        _calibrations.Save(width, height, new UiCalibration(scaleIndex, inside.X, inside.Y));
-    }
-
     /// <summary>Spends one stat point on <paramref name="stat"/> (strength, dexterity, vitality or energy).</summary>
     public async Task<bool> SpendStatPointAsync(StatId stat, CancellationToken cancellationToken = default)
     {
@@ -129,7 +93,6 @@ public sealed partial class GameUi
             throw new ArgumentException($"{stat} has no button.", nameof(stat));
         if ((_player().GetStat(StatId.StatPoints) ?? 0) == 0)
             return false;
-        LoadCalibration();
 
         if (!await OpenPanelAsync(() => _reader.ReadMenus().Character, _keys().CharacterScreen, cancellationToken).ConfigureAwait(false))
             return false;
@@ -149,14 +112,8 @@ public sealed partial class GameUi
     {
         if ((_player().GetStat(StatId.SkillPoints) ?? 0) == 0)
             return false;
-        // A wrong guess in the skill tree can hit another skill; the stat buttons cannot, so they calibrate first.
-        LoadCalibration();
-        if (_calibration is null)
-        {
-            LogNotCalibrated(_logger, skill);
-            return false;
-        }
-
+        // A wrong guess in the skill tree can hit another skill; the stat buttons cannot. So only the first try is made here before one of those has told: it is
+        // the one that works at both window sizes played at (1459 by 924 and 3000 by 2000).
         var description = _data.Skills.Find(skill) is { } info ? _data.SkillDescriptions.Find(info.Description) : null;
         if (description is not { Page: >= 1 and <= 3, Row: >= 1 and <= 6, Column: >= 1 and <= 3 })
             throw new ArgumentException($"{skill} is not in a skill tree.", nameof(skill));
@@ -176,7 +133,7 @@ public sealed partial class GameUi
         var others = _player().Skills.Where(k => k.Key != skill).ToDictionary(k => k.Key, k => k.Value.Level);
         var done = await ClickUntilAsync(_layout.RightAnchor, _layout.RightPanel,
             (_layout.SkillColumnX[description.Column - 1], _layout.SkillRowY[description.Row - 1]), () => LevelOf(skill) > before && (_player().GetStat(StatId.SkillPoints) ?? 0) < points,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken, firstOnly: true).ConfigureAwait(false);
         // (Until the points left have dropped too: Bash went to 17 at level 22 with the point still counted, and the next
         // click for the point that was gone was "Could not spend a skill point on Bash", run3700 04:13:37.)
         var hit = _player().Skills.Where(k => k.Key != skill && k.Value.Level > others.GetValueOrDefault(k.Key)).Select(k => k.Key).ToList();
@@ -223,7 +180,6 @@ public sealed partial class GameUi
     // A point of a left panel in screen pixels, with the calibration the stat buttons found (by height, when none is kept yet).
     private (int X, int Y) LeftPanelScreen((int X, int Y) point)
     {
-        LoadCalibration();
         var (left, top, width, height) = _window.ClientArea();
         var s = _calibration?.Scale() ?? height / _layout.ReferenceHeight;
         var x = left + width * _layout.LeftAnchor.X + (_layout.LeftPanel.X + point.X) * s;
@@ -234,7 +190,6 @@ public sealed partial class GameUi
     /// <summary>Clicks a point of a right panel (the inventory, the skill tree), in reference pixels from its corner.</summary>
     public void ClickRightPanel((int X, int Y) point, bool right = false, bool shift = false)
     {
-        LoadCalibration();
         var (left, top, width, height) = _window.ClientArea();
         var s = _calibration?.Scale() ?? height / _layout.ReferenceHeight;
         var x = left + width * _layout.RightAnchor.X + (_layout.RightPanel.X + point.X) * s;
@@ -287,25 +242,21 @@ public sealed partial class GameUi
 
     // Clicks a button and waits for done(); the first time, tries the scales and the points inside the button.
     private async Task<bool> ClickUntilAsync((double X, double Y) anchor, (int X, int Y) panel, (int X, int Y) button, Func<bool> done,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool firstOnly = false)
     {
         var scales = Scales();
         // A known calibration is tried twice: a click right after the previous point can go unnoticed.
         var tries = _calibration is { } known
-            ? [(Index: -1, known.Scale, known.Inside), (Index: -1, known.Scale, known.Inside)]
-            : Enumerable.Range(0, scales.Length).SelectMany(i => _layout.ButtonInsides.Select(inside => (Index: i, Scale: scales[i], Inside: inside))).ToArray();
-        foreach (var (index, scale, inside) in tries)
+            ? [(known.Scale, known.Inside), (known.Scale, known.Inside)]
+            : firstOnly ? [(scales[0], _layout.ButtonInsides[0]), (scales[0], _layout.ButtonInsides[0])]
+            : Enumerable.Range(0, scales.Length).SelectMany(i => _layout.ButtonInsides.Select(inside => (Scale: scales[i], Inside: inside))).ToArray();
+        foreach (var (scale, inside) in tries)
         {
             ClickAt(anchor, panel, button, inside, scale());
             // (Until the point is seen spent; 700 ms caps a click that missed the button, to try the next point.)
             if (await _clock.UntilAsync(done, TimeSpan.FromMilliseconds(700), "GameUi.ClickUntil", cancellationToken).ConfigureAwait(false))
             {
-                if (_calibration is null)
-                {
-                    _calibration = (scale, inside);
-                    SaveCalibration(index, inside);
-                }
-
+                _calibration ??= (scale, inside);
                 return true;
             }
         }
@@ -338,7 +289,4 @@ public sealed partial class GameUi
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Spent a skill point on {Skill} ({Level}).")]
     private static partial void LogSkillSpent(ILogger logger, SkillId skill, int level);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Not spending a skill point on {Skill} before a stat point has calibrated the panels.")]
-    private static partial void LogNotCalibrated(ILogger logger, SkillId skill);
 }

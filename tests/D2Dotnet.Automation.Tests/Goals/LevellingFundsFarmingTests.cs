@@ -7,7 +7,7 @@ using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Navigation;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Golden;
@@ -79,22 +79,6 @@ public sealed class LevellingFundsFarmingTests
         public byte[]? ReadFile(string path) => null;
 
         public IEnumerable<string> EnumerateFiles(string directory) => [];
-    }
-
-    internal sealed class MemoryStore : IAreaDifficultyStore
-    {
-        public List<(AreaId Area, int Level)> Kept { get; } = [];
-
-        public int Saves { get; private set; }
-
-        public IReadOnlyCollection<(AreaId Area, int Level)> Load() => Kept.ToList();
-
-        public void Save(IEnumerable<(AreaId Area, int Level)> tooHard)
-        {
-            Saves++;
-            Kept.Clear();
-            Kept.AddRange(tooHard);
-        }
     }
 
     // (Stage 69, step 17: the ILegacyLevelling seam is retired; the fake of it became fakes of the roles the levelling takes
@@ -349,8 +333,6 @@ public sealed class LevellingFundsFarmingTests
 
         public FakeProgress Progress { get; } = new();
 
-        public MemoryStore Store { get; } = new();
-
         public FakeTimeProvider Time { get; } = new(Noon);
 
         public ListLogger<EscalatingLevelPolicy> Logger { get; } = new();
@@ -361,7 +343,7 @@ public sealed class LevellingFundsFarmingTests
 
         public PolicyRig(IGameFileProvider? files = null)
         {
-            Memory = new AreaDifficultyMemory(Store);
+            Memory = new AreaDifficultyMemory();
             Policy = new EscalatingLevelPolicy(Bot, Bot.Reader, new GameDatabase(files ?? new NoFiles()), GuideLevellingPlan.Instance, Progress, Memory, Time, Logger);
         }
 
@@ -394,22 +376,15 @@ public sealed class LevellingFundsFarmingTests
     // ---- The area memory ----
 
     [Fact]
-    public void An_area_is_too_hard_on_the_second_flight_at_a_level_and_kept()
+    public void An_area_is_too_hard_on_the_second_flight_at_a_level()
     {
-        var store = new MemoryStore();
-        store.Kept.Add((AreaId.RiverOfFlame, 30));
-        var memory = new AreaDifficultyMemory(store);
-        Assert.True(memory.IsTooHard(AreaId.RiverOfFlame, 30));
+        var memory = new AreaDifficultyMemory();
         Assert.Equal(DrivenOutCount.FirstTime, memory.DrivenOut(AreaId.ChaosSanctuary, 34));
         Assert.False(memory.IsTooHard(AreaId.ChaosSanctuary, 34));
-        Assert.Equal(0, store.Saves);
         Assert.Equal(DrivenOutCount.TooHard, memory.DrivenOut(AreaId.ChaosSanctuary, 34));
         Assert.True(memory.IsTooHard(AreaId.ChaosSanctuary, 34));
         Assert.False(memory.IsTooHard(AreaId.ChaosSanctuary, 35));
-        Assert.Equal(1, store.Saves);
-        Assert.Contains((AreaId.ChaosSanctuary, 34), store.Kept);
         Assert.Equal(DrivenOutCount.AlreadyTooHard, memory.DrivenOut(AreaId.ChaosSanctuary, 34));
-        Assert.Equal(1, store.Saves);
     }
 
     // ---- The level wanted (EscalatingLevelPolicy) ----
@@ -440,33 +415,22 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
-    public void The_hard_tries_are_kept_across_a_restart_per_character_and_difficulty()
+    public void The_hard_tries_are_counted_per_character()
     {
-        var folder = Directory.CreateTempSubdirectory("hard-tries").FullName;
-        try
+        var den = new QuestStep(QuestId.Act1DenOfEvil);
+        var rig = new PolicyRig();
+        rig.Bot.Me = Character(8) with { Name = "Testing" };
+        for (var run = 0; run < EscalatingLevelPolicy.TriesFirst + 1; run++)
         {
-            var store = new HardTriesFileStore(new DataFolder(folder));
-            var den = new QuestStep(QuestId.Act1DenOfEvil);
-            EscalatingLevelPolicy Started(PolicyRig rig) => new(rig.Bot, rig.Bot.Reader, new GameDatabase(new NoFiles()), GuideLevellingPlan.Instance, rig.Progress, rig.Memory, rig.Time, rig.Logger, store);
-            for (var run = 0; run < EscalatingLevelPolicy.TriesFirst + 1; run++)
-            {
-                var rig = new PolicyRig();
-                rig.Bot.Me = Character(8) with { Name = "Testing" };
-                var policy = Started(rig);
-                Assert.Equal(1, policy.RequiredLevel(den, Context()));
-                policy.Record(den, TryOutcome.DrivenOut);
-            }
+            Assert.Equal(1, rig.Policy.RequiredLevel(den, Context()));
+            rig.DrivenOut(den);
+        }
 
-            var last = new PolicyRig();
-            last.Bot.Me = Character(8) with { Name = "Testing" };
-            Assert.Equal(9, Started(last).RequiredLevel(den, Context()));
-            last.Bot.Me = Character(8) with { Name = "Another" };
-            Assert.Equal(1, Started(last).RequiredLevel(den, Context()));
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
+        Assert.Equal(9, rig.Policy.RequiredLevel(den, Context()));
+        rig.Bot.Me = Character(8) with { Name = "Another" };
+        Assert.Equal(1, rig.Policy.RequiredLevel(den, Context()));
+        rig.Bot.Me = Character(8) with { Name = "Testing" };
+        Assert.Equal(9, rig.Policy.RequiredLevel(den, Context()));
     }
 
     [Fact]
@@ -651,7 +615,7 @@ public sealed class LevellingFundsFarmingTests
     {
         var bot = new FakeLevelling { Me = Character(10, AreaId.RogueEncampment) };
         var choose = new FakeAreas(areas);
-        var memory = new AreaDifficultyMemory(new MemoryStore());
+        var memory = new AreaDifficultyMemory();
         var logger = new ListLogger<LevellingActivity>();
         return (bot, new LevellingActivity(bot.Roles, choose, memory, logger), choose, memory, logger);
     }
@@ -729,7 +693,7 @@ public sealed class LevellingFundsFarmingTests
         };
         var seen = new List<(bool Only, string Why)>();
         bot.OnExplore = () => seen.Add((bot.Field.OnlyWorth is not null, reporter.Why));
-        await new LevellingActivity(roles, new FakeAreas([AreaId.BlackMarsh, AreaId.TamoeHighland]), new AreaDifficultyMemory(new MemoryStore())).LevelUpAsync(12);
+        await new LevellingActivity(roles, new FakeAreas([AreaId.BlackMarsh, AreaId.TamoeHighland]), new AreaDifficultyMemory()).LevelUpAsync(12);
         Assert.Equal([true, false], seen.Select(s => s.Only));
         // (Each trip a task of the panel's tree: the outermost reason while the character is in it.)
         Assert.Equal("skipping the Zombie and the Skeleton of TamoeHighland: too low to give experience; after the champions, uniques and bosses  ·  levelling to 12 in TamoeHighland", seen[0].Why);
@@ -815,7 +779,7 @@ public sealed class LevellingFundsFarmingTests
     public void Act_1_normal_levels_in_the_den_then_tristram_once_cain_is_free_else_the_tower()
     {
         var bot = new FakeLevelling();
-        var selector = bot.Selector(new GameDatabase(new NoFiles()), new AreaDifficultyMemory(new MemoryStore()));
+        var selector = bot.Selector(new GameDatabase(new NoFiles()), new AreaDifficultyMemory());
         Assert.Equal([AreaId.DenOfEvil], selector.Choose(Context(), 5));
         Assert.Equal(5, selector.Choose(Context(), 6).Count);
         Assert.Equal(AreaId.TowerCellarLevel5, selector.Choose(Context(), 14)[^1]);
@@ -831,7 +795,7 @@ public sealed class LevellingFundsFarmingTests
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
         foreach (var level in data.Levels.Where(l => l.Act <= ActId.Act4))
             bot.Waypoints.Add(level.Id);
-        var memory = new AreaDifficultyMemory(new MemoryStore());
+        var memory = new AreaDifficultyMemory();
         var selector = bot.Selector(data, memory);
         int Monsters(AreaId a) => data.Levels.Find(a)!.MonsterLevelIn(Difficulty.Normal);
         var easier = selector.EasierThan([AreaId.ChaosSanctuary, AreaId.RiverOfFlame], 34);
@@ -853,7 +817,7 @@ public sealed class LevellingFundsFarmingTests
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
         foreach (var level in data.Levels.Where(l => l.Act <= ActId.Act4))
             bot.Waypoints.Add(level.Id);
-        var memory = new AreaDifficultyMemory(new MemoryStore());
+        var memory = new AreaDifficultyMemory();
         bot.Safe = a => a is AreaId.CityOfTheDamned or AreaId.OuterSteppes;
         Assert.Equal(AreaId.CityOfTheDamned, bot.Selector(data, memory).Choose(Context(), 65)[^1]);
         Assert.DoesNotContain(AreaId.ChaosSanctuary, bot.Selector(data, memory).Choose(Context(), 65));
@@ -1460,39 +1424,31 @@ public sealed class LevellingFundsFarmingTests
         Assert.False(Run().IsDone(context));
     }
 
-    // (Run4018, 24 December 2026: a restart after two of the three runs began at the first again.)
     [Fact]
-    public async Task A_restart_goes_on_with_the_countess_round_where_it_was()
+    public async Task The_countess_round_goes_on_where_it_was_for_each_character()
     {
-        var path = Directory.CreateTempSubdirectory("d2-rounds-").FullName;
-        try
+        var bot = new FakeFarming { Me = Character(12), Target = Leaf() };
+        bot.Monsters.Add(new Monster { Id = new UnitId(3), Class = MonsterId.DarkStalker, Type = MonsterType.SuperUnique, Stats = new StatList([new Stat(StatId.Life, 100)]) });
+        var clock = new FakeClock();
+        var logger = new ListLogger<BossRun>();
+        var who = "Testing";
+        var rounds = new FarmRounds(() => (who, Difficulty.Nightmare));
+        BossRun Next() => bot.Countess(clock, new BossRunState(), logger, rounds);
+        for (var run = 1; run <= 3; run++)
         {
-            var bot = new FakeFarming { Me = Character(12), Target = Leaf() };
-            bot.Monsters.Add(new Monster { Id = new UnitId(3), Class = MonsterId.DarkStalker, Type = MonsterType.SuperUnique, Stats = new StatList([new Stat(StatId.Life, 100)]) });
-            var clock = new FakeClock();
-            var logger = new ListLogger<BossRun>();
-            var who = "Testing";
-            BossRun Restarted() => bot.Countess(clock, new BossRunState(), logger, new FarmRounds(new DataFolder(path), () => (who, Difficulty.Nightmare)));
-            for (var run = 1; run <= 3; run++)
-            {
-                var countess = Restarted();
-                Assert.False(countess.IsDone(Context()));
-                await countess.RunAsync(Context());
-                Assert.Contains(logger.Lines, l => l.Contains($"run {run} of 3", StringComparison.Ordinal));
-            }
+            var countess = Next();
+            Assert.False(countess.IsDone(Context()));
+            await countess.RunAsync(Context());
+            Assert.Contains(logger.Lines, l => l.Contains($"run {run} of 3", StringComparison.Ordinal));
+        }
 
-            // Between rounds after a restart too; another character has a round of their own.
-            Assert.True(Restarted().IsDone(Context()));
-            who = "Another";
-            Assert.False(Restarted().IsDone(Context()));
-            who = "Testing";
-            clock.Fake.Advance(TimeSpan.FromMinutes(21));
-            Assert.False(Restarted().IsDone(Context()));
-        }
-        finally
-        {
-            Directory.Delete(path, recursive: true);
-        }
+        // Between rounds; another character has a round of their own.
+        Assert.True(Next().IsDone(Context()));
+        who = "Another";
+        Assert.False(Next().IsDone(Context()));
+        who = "Testing";
+        clock.Fake.Advance(TimeSpan.FromMinutes(21));
+        Assert.False(Next().IsDone(Context()));
     }
 
     [Fact]
@@ -1528,7 +1484,7 @@ public sealed class LevellingFundsFarmingTests
     [Fact]
     public async Task The_funds_requests_and_the_area_memory_are_the_provider_s_one_a_process()
     {
-        await using var services = new ServiceCollection().AddSingleton<IAreaDifficultyStore>(new MemoryStore()).AddD2Automation().BuildServiceProvider();
+        await using var services = new ServiceCollection().AddD2Automation().BuildServiceProvider();
         var funds = services.GetRequiredService<FundsRequests>();
         Assert.Same(funds, services.GetRequiredService<IFundsRequests>());
         Assert.Same(funds, services.GetRequiredService<IGoldRequests>());
@@ -1549,7 +1505,7 @@ public sealed class LevellingFundsFarmingTests
     {
         var bot = new FakeLevelling { Me = Character(12) };
         var levelling = new LevellingActivity(bot.Roles, new FakeAreas(),
-            new AreaDifficultyMemory(new MemoryStore()));
+            new AreaDifficultyMemory());
 
         var goal = D2Dotnet.Automation.Goals.Goals.ReachLevel(15, levelling);
 

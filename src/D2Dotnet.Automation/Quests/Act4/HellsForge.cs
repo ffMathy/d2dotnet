@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Quests.Act4;
 // bot's calls became the ILegacyQuestSteps seam's (Boss.Fight its FightBoss, the walk's fight on the way its WalkTo's), Bot.Log the
 // quest's logger, Stuck a NavigationStuckException, Clock.Sleep the services' clock with the same name, the quest items its
 // QuestItems, IsDone (Act3.GoalMet) QuestActivity's default. Act3.WearInHand and WearOldWeapon round the strikes are
-// QuestSteps.Wield and PutBackWeapon (the EquipmentService of stage 53, which calls them, the old weapon kept on disk too):
+// QuestSteps.Wield and PutBackWeapon (the EquipmentService of stage 53, which calls them):
 // as before, the hammer is put back after the strikes whatever they did, and a throw before that leaves it worn for the
 // town's chore.
 
@@ -84,7 +84,7 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         var reward = new OwedDrop("the Hellforge", AreaId.RiverOfFlame, forge);
         IReadOnlySet<UnitId> lying = new HashSet<UnitId>();
         await q.Steps
-            // (Act3.WearInHand: the old weapon remembered, here on disk too.)
+            // (Act3.WearInHand: the old weapon remembered.)
             .Wield(ItemId.HellforgeHammer)
             .Do(async _ =>
             {

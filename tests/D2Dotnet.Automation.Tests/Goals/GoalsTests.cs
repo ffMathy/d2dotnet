@@ -4,7 +4,6 @@ using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Quests.Act3;
 using D2Dotnet.Automation.Quests.Act5;

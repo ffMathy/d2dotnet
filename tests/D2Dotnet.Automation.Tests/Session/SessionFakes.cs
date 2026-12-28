@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
@@ -14,7 +13,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace D2Dotnet.Automation.Tests.Session;
 
 // Stage 26 of the architecture's migration: fakes for the session's and the death's tests: a game read from settable parts, a
-// clock whose waits move a fake time on, the input kept, the corpse store in memory, and the seams recorded.
+// clock whose waits move a fake time on, the input kept, and the seams recorded.
 
 /// <summary>A game whose reads are the parts set here (no process behind it).</summary>
 internal sealed class FakeGame : IGameReadSource
@@ -23,6 +22,9 @@ internal sealed class FakeGame : IGameReadSource
     public GameReader ReaderOver(GameDatabase data) => new(new GameProcess(new NoMemory()), data, default(GameOffsets)) { Source = this };
 
     public MainPlayer? Player { get; set; }
+
+    /// <summary>The save the game holds ready; null: none.</summary>
+    public CharacterSave? Save { get; set; }
 
     public List<PlayerUnit> Players { get; } = [];
 
@@ -60,6 +62,8 @@ internal sealed class FakeGame : IGameReadSource
 
     public T Read<T>(string read) => (T)(read switch
     {
+        "CharacterSelectionName" => null,
+            "Save" => Save,
         "MainPlayer" => Player,
         "Players" => (object)Players.ToList(),
         "Inventory" => Inventory,
@@ -272,26 +276,6 @@ internal sealed class KeptInput : IGameInput
     }
 
     public T Peek<T>((int X, int Y) screen, Func<T> read) => read();
-}
-
-/// <summary>The corpse's marker and gear, in memory.</summary>
-internal sealed class MemoryCorpseStore : ICorpseStore
-{
-    public string? Marker { get; set; }
-
-    public string Gear { get; set; } = "";
-
-    public bool Pending => Marker is not null;
-
-    public IReadOnlyList<string> PendingLines() => Marker!.Split('\n');
-
-    public void MarkPending(string text) => Marker = text;
-
-    public void ClearPending() => Marker = null;
-
-    public string RememberedGear() => Gear;
-
-    public void RememberGear(string gear) => Gear = gear;
 }
 
 /// <summary>

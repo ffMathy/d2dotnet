@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Tests.Golden;
@@ -59,7 +58,7 @@ public sealed class PairOfHandsTests
     {
         Item[] runes = [Rune(ItemId.RalRune), Rune(ItemId.OrtRune), Rune(ItemId.TalRune)];
         var game = new ItemsGame { Player = Character(), Inventory = new Inventory { Items = [.. runes, Leaf()] } };
-        var planner = new RunewordPlanner(game.Reader, Data, Gear(), new MemorySockets(), () => game.Player!, new EverLater());
+        var planner = new RunewordPlanner(game.Reader, Data, Gear(), new KnownSockets(), () => game.Player!, new EverLater());
         var @base = RunewordPlanner.Planned(Data.FindItem("lrg")!, 3) with { Id = new UnitId(8), IsSocketed = true, Location = ItemLocation.Inventory };
         Assert.Null(planner.BestFor(@base));
         var sword = Weapon("bsd", 2, allSkills: 1) with { Location = ItemLocation.Stash };
@@ -80,8 +79,7 @@ public sealed class PairOfHandsTests
             Inventory = new Inventory { Items = [Leaf(), Weapon("bsd", 2, allSkills: 1) with { Position = new Point(0, 0) }, Pledge(3) with { Position = new Point(2, 0) }] },
         };
         var hands = new Hands(game, shieldGoesOn);
-        await using var provider = TestHost.Over(game, s => s.AddSingleton(Data).AddSingleton<IGameInput>(hands).AddSingleton<IClientArea>(new Window())
-            .AddSingleton(new DataFolder(Directory.CreateTempSubdirectory("pair").FullName)));
+        await using var provider = TestHost.Over(game, s => s.AddSingleton(Data).AddSingleton<IGameInput>(hands).AddSingleton<IClientArea>(new Window()));
         provider.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
         hands.Learn(provider.GetRequiredService<GameUi>(), provider.GetRequiredService<InventoryPanel>());
         Assert.Equal(shieldGoesOn, await provider.GetRequiredService<GearWearer>().WearPairAsync(provider.GetRequiredService<GameUi>()));
@@ -104,8 +102,7 @@ public sealed class PairOfHandsTests
         var javelin = Weapon("jav", 2, 0) with { Location = ItemLocation.Equipped };
         var game = new FakeGame { Player = Character(), Menus = new OpenMenus { Inventory = true }, Inventory = new Inventory { Items = [spear, javelin, .. potions] } };
         var hands = new Hands(game, true);
-        await using var provider = TestHost.Over(game, s => s.AddSingleton(Data).AddSingleton<IGameInput>(hands).AddSingleton<IClientArea>(new Window())
-            .AddSingleton(new DataFolder(Directory.CreateTempSubdirectory("pair").FullName)));
+        await using var provider = TestHost.Over(game, s => s.AddSingleton(Data).AddSingleton<IGameInput>(hands).AddSingleton<IClientArea>(new Window()));
         hands.Learn(provider.GetRequiredService<GameUi>(), provider.GetRequiredService<InventoryPanel>());
 
         await provider.GetRequiredService<CursorStower>().StowInItsPlaceAsync(provider.GetRequiredService<GameUi>(), javelin with { Position = new Point(0, 0) });

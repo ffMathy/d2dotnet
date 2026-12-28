@@ -1,24 +1,21 @@
-using System.Globalization;
 using D2Dotnet.Game;
 
-namespace D2Dotnet.Automation.Persistence;
+namespace D2Dotnet.Automation.Learned;
 
 /// <summary>
-/// What each kind of monster took of them in their fights beside what the tables said it would, kept across restarts in
-/// <c>fought-kinds-&lt;character&gt;[-&lt;difficulty&gt;].txt</c>, "kind packs said took" lines.
+/// What each kind of monster took of them in their fights beside what the tables said it would, for each character and
+/// difficulty, while the bot runs.
 /// </summary>
 /// <remarks>
 /// By kind, not by place: the harmless packs of a level tell nothing of another kind there. The Jail's many made what was said of its Bone Mages a quarter of the
 /// tables' number, which was right: 210 said by those and 222 taken, and the character stood before eleven of them until they fell (run4238 09:12:47-09:12:56,
 /// 27 December 2026).
 /// </remarks>
-/// <param name="folder">Where the file is.</param>
 /// <param name="who">Who plays, and on which difficulty; null while it cannot be told.</param>
-public sealed class FoughtKinds(DataFolder folder, Func<(string Character, Difficulty Difficulty)?> who)
+public sealed class FoughtKinds(Func<(string Character, Difficulty Difficulty)?> who)
 {
     private readonly Lock _gate = new();
-    private readonly Dictionary<MonsterId, (int Packs, double Said, double Took)> _kinds = [];
-    private (string Character, Difficulty Difficulty)? _whose;
+    private readonly PerCharacter<Dictionary<MonsterId, (int Packs, double Said, double Took)>> _kinds = new(who);
 
     /// <summary>A pack with <paramref name="kind"/> in it was fought.</summary>
     /// <param name="kind">The kind.</param>
@@ -28,18 +25,10 @@ public sealed class FoughtKinds(DataFolder folder, Func<(string Character, Diffi
     {
         lock (_gate)
         {
-            if (!Read())
+            if (_kinds.Now is not { } kinds)
                 return;
-            var known = _kinds.GetValueOrDefault(kind);
-            _kinds[kind] = (known.Packs + 1, known.Said + said, known.Took + took);
-            try
-            {
-                DataFolder.WriteAllLines(Path(), _kinds.Select(k => string.Create(CultureInfo.InvariantCulture, $"{k.Key} {k.Value.Packs} {k.Value.Said:F0} {k.Value.Took:F0}")));
-            }
-            catch (IOException)
-            {
-                // only a memory across restarts
-            }
+            var known = kinds.GetValueOrDefault(kind);
+            kinds[kind] = (known.Packs + 1, known.Said + said, known.Took + took);
         }
     }
 
@@ -51,7 +40,7 @@ public sealed class FoughtKinds(DataFolder folder, Func<(string Character, Diffi
     public double? Measured(MonsterId kind)
     {
         lock (_gate)
-            return Read() && _kinds.TryGetValue(kind, out var known) && known.Packs >= FoughtPlaces.Tries && known.Said > 0
+            return _kinds.Now is { } kinds && kinds.TryGetValue(kind, out var known) && known.Packs >= FoughtPlaces.Tries && known.Said > 0
                 ? Math.Clamp(known.Took / known.Said, FoughtPlaces.LeastMeasured, FoughtPlaces.MostMeasured)
                 : null;
     }
@@ -61,7 +50,7 @@ public sealed class FoughtKinds(DataFolder folder, Func<(string Character, Diffi
     internal double? TookAPack(MonsterId kind)
     {
         lock (_gate)
-            return Read() && _kinds.TryGetValue(kind, out var known) && known.Packs >= FoughtPlaces.Tries ? known.Took / known.Packs : null;
+            return _kinds.Now is { } kinds && kinds.TryGetValue(kind, out var known) && known.Packs >= FoughtPlaces.Tries ? known.Took / known.Packs : null;
     }
 
     /// <summary>What a fight with <paramref name="monsters"/> takes of them by what each kind there took a pack before, in points of life (kinds not known yet: nothing).</summary>
@@ -75,31 +64,4 @@ public sealed class FoughtKinds(DataFolder folder, Func<(string Character, Diffi
 
     // So many of a kind are a pack of it.
     private const double APack = 4;
-
-    private string Path() => folder.PathOf(StoreKey.ForCharacterDifficulty("fought-kinds", _whose!.Value.Character, _whose.Value.Difficulty), ".txt");
-
-    private bool Read()
-    {
-        if (who() is not { } now)
-            return false;
-        if (now == _whose)
-            return true;
-        _whose = now;
-        _kinds.Clear();
-        try
-        {
-            foreach (var line in DataFolder.ReadAllLines(Path()))
-            {
-                if (line.Split(' ') is { Length: 4 } p && Enum.TryParse<MonsterId>(p[0], out var kind) && int.TryParse(p[1], CultureInfo.InvariantCulture, out var packs)
-                    && double.TryParse(p[2], CultureInfo.InvariantCulture, out var said) && double.TryParse(p[3], CultureInfo.InvariantCulture, out var took))
-                    _kinds[kind] = (packs, said, took);
-            }
-        }
-        catch (IOException)
-        {
-            // none yet
-        }
-
-        return true;
-    }
 }

@@ -1644,6 +1644,7 @@ public sealed class MovementTests
 
         public T Read<T>(string read) => (T)(read switch
         {
+            "Save" => null,
             "MainPlayer" => legacy.Player(),
             "Hover" => legacy.Hover,
             "Menus" => default(OpenMenus),

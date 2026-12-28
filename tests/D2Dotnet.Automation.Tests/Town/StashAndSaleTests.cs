@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Tests.Golden;
@@ -127,8 +126,9 @@ public sealed class StashAndSaleTests
         await bank.Get<StashService>().StoreTreasuresAsync();
         Assert.Equal(ItemLocation.Stash, bank.Where(CarriedItem));
 
-        // (A bot started anew knows it by its file. The dagger worse than it was thought: the staff is taken out to be worn.)
-        bank = new Bank(staff with { Id = new UnitId(70), Location = ItemLocation.Stash }, Dagger(skills: 0)) { Files = bank.Files };
+        // (In the next game, whose unit ids are others. The dagger worse than it was thought: the staff is taken out to be worn.)
+        bank = new Bank(staff with { Id = new UnitId(70), Location = ItemLocation.Stash }, Dagger(skills: 0));
+        bank.Get<FormerGear>().Replaced([staff], dagger);
         // (Not before what the act does to them is known: the War Boots taken out and put back three seconds later, run4244 10:12:19, 27 December 2026.)
         bank.Get<GearEvaluator>().ResistWorthKnown = _ => false;
         await bank.Get<StashService>().TakeUpgradesAsync();

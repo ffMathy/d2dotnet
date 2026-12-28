@@ -51,6 +51,7 @@ internal sealed class ReplaySource(Moment moment) : IGameReadSource
                 Player = Player ?? s.Player, Menus = Menus ?? s.Menus, Quests = Quests ?? s.Quests, Inventory = Inventory ?? s.Inventory,
                 Monsters = Monsters ?? s.Monsters, Map = Map ?? s.Map,
             },
+            "Save" => null,
             "MainPlayer" => Player ?? s.Player,
             "Players" => Players ?? s.Players,
             "Monsters" => Monsters ?? s.Monsters,

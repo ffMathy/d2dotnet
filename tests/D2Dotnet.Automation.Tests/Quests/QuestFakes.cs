@@ -4,8 +4,8 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Diagnostics.Recording;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Navigation;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
@@ -98,8 +98,6 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
 
     public FakeClock Clock { get; } = new();
 
-    public InMemoryWieldStore Store { get; } = new();
-
     public List<string> Calls { get; } = [];
 
     public Dictionary<ObjectId, Point> Presets { get; } = [];
@@ -162,15 +160,15 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     private List<Item> Items => Game.Snapshot.Inventory.Items.ToList();
 
     /// <summary>The real quests' services over this fake's roles (with the quest weapons unless <paramref name="equipment"/> is false).</summary>
-    /// <summary>What the quests keep across restarts (nothing, when null).</summary>
-    public D2Dotnet.Automation.Persistence.IPersistentStore? Kept { get; set; }
-
     public QuestServices Services(ILogger? logger = null, bool equipment = true) =>
         new(Reader, Heart, this, this, this, this, this, this, this, this, this, this, this, this, this, this, Trail, Clock,
             new ActQuestRoles(Database, this, () => Profile,
                 new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => this)),
-                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SecondsToKill = (_, m) => KillTakes(m), Store = Kept, Mercenary = Mercenary, BringBackMercenary = () => BringBack, SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Folder = Folder, LeadOff = Lead, Engagement = Danger, SizeOf = item => Sizes.TryGetValue(item, out var size) ? size : null, CannotKillIn = area => Beyond.GetValueOrDefault(area, []), CannotKillBoss = (area, _) => BossBeyond == area, KilledHere = (area, kind) => Killed.Contains((area, kind)), SuperUniqueKilled = SuperUniquesKilled.Contains },
-            equipment ? new EquipmentService(Heart, this, Store) : null, logger);
+                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SecondsToKill = (_, m) => KillTakes(m), Mercenary = Mercenary, BringBackMercenary = () => BringBack, SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Rewards = new WaitingRewards(Reader), LeadOff = Lead, Engagement = Danger, SizeOf = item => Sizes.TryGetValue(item, out var size) ? size : null, CannotKillIn = area => Beyond.GetValueOrDefault(area, []), CannotKillBoss = (area, _) => BossBeyond == area, KilledHere = (area, kind) => Killed.Contains((area, kind)), SuperUniqueKilled = SuperUniquesKilled.Contains },
+            equipment ? new EquipmentService(Heart, this) : null, logger);
+
+    /// <summary>The save the game holds ready; null: none.</summary>
+    public CharacterSave? Save { get; set; }
 
     /// <summary>Why the character would go to town for their dead mercenary; null: they live.</summary>
     public string? BringBack { get; set; }
@@ -201,6 +199,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
 
     public T Read<T>(string read) => (T)(read switch
     {
+        "Save" => Save,
         "MainPlayer" => Game.Snapshot.Player,
         "Inventory" => Game.Snapshot.Inventory,
         "Objects" => Game.Snapshot.Objects,
@@ -468,6 +467,8 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         Transmute(inputs, output);
         return Task.CompletedTask;
     }
+
+    bool IWeaponSwap.HasQuestWeaponInHand => Worn() is ItemId.KhalimsWill or ItemId.HellforgeHammer;
 
     Task<UnitId?> IWeaponSwap.WearInHandAsync(ItemId item, CancellationToken cancellationToken) => Task.FromResult(Wielded(WearInHand(item)));
 

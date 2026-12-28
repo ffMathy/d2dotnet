@@ -260,6 +260,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     public static bool? IsKind(IReadOnlyDictionary<SkillId, SkillPoints> skills, MercenaryKind kind, Difficulty difficulty)
     {
         ArgumentNullException.ThrowIfNull(skills);
+        return IsKind([.. skills.Keys], kind, difficulty);
+    }
+
+    private static bool? IsKind(IReadOnlyCollection<SkillId> skills, MercenaryKind kind, Difficulty difficulty)
+    {
         var guides = HireList.SellsTheGuidesAuras(difficulty);
         var theirs = kind switch
         {
@@ -267,7 +272,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             MercenaryKind.Act2Defensive => guides ? SkillId.HolyFreeze : SkillId.Defiance,
             _ => guides ? SkillId.Might : SkillId.BlessedAim,
         };
-        return skills.Count == 0 ? null : skills.ContainsKey(theirs);
+        return skills.Count == 0 ? null : skills.Contains(theirs);
     }
 
     /// <summary>
@@ -295,7 +300,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // Another act's hireling is not of the kind, whatever their skills: by their class (monstats' hireling rows).
         if ((HirelingOf(kind) is { } hireling && them.Class != hireling ? false : IsKind(skills, kind, _roles.Act.Act.Difficulty)) is not { } right)
             return;
-        RememberKind(State.RightMercenaryKind = right);
+        (State.RightMercenaryKind, _newlyHired) = (right, false);
         Log(_logger, right
             ? $"The mercenary is {kind} (a {them.Class} with {string.Join(", ", skills.Keys)})."
             : $"The mercenary is not {kind} (a {them.Class} with {string.Join(", ", skills.Keys)}): swapped at a town visit with {SwapGold():N0} gold, their gear taken off first.");
@@ -577,28 +582,26 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // Left after it for a visit's potions and scrolls (some 30 to 90 each in Normal).
     private const int ForPotions = 1_000;
 
-    /// <summary>Where their kind is kept between runs of the bot (a dead one's kind cannot be seen); none: this run only.</summary>
-    public Persistence.IPersistentStore? Store { get; init; }
-
     /// <summary>Moves things in their bag for room (null: only a place already free is used).</summary>
     public ItemMover? Mover { get; init; }
 
-    private Persistence.StoreKey KindKey() =>
-        Persistence.StoreKey.ForCharacterDifficulty("mercenary-kind", _roles.Player.Player().Name, _roles.Act.Act.Difficulty);
+    // Hired since they were last seen: the save may tell of the one before.
+    private bool _newlyHired;
 
-    // Their kind as seen in the field, kept for the next run: a swap of the bot found them dead and of no known kind, and the
-    // wrong one was kept (run3766, 21 December 2026). Null: none seen since the last hire.
-    private void RememberKind(bool? right)
+    // Their kind as seen in the field, else as the save tells it (a dead one is not to be seen: a bot started with them dead and of no known kind kept the
+    // wrong one, run3766, 21 December 2026).
+    private bool? KnownKind()
     {
-        if (Store is null)
-            return;
-        if (right is { } known)
-            Store.Set(KindKey(), known);
-        else
-            Store.Remove(KindKey());
+        if (State.RightMercenaryKind is { } seen)
+            return seen;
+        if (_newlyHired || Saved() is not { } saved || (_hirelings ??= new Hirelings(_reader.Database)).Of(saved) is not { } them)
+            return null;
+        var (kind, difficulty) = (KindFor(_roles.Player.Player().Class, _roles.Act.Act.Difficulty), _roles.Act.Act.Difficulty);
+        return HirelingOf(kind) is { } hireling && them.Kind != hireling ? false : IsKind(them.Skills, kind, difficulty);
     }
 
-    private bool? KnownKind() => State.RightMercenaryKind ?? Store?.Get<bool?>(KindKey());
+    // Their mercenary as the game holds them ready for the save, a dead one too.
+    private SavedMercenary? Saved() => _reader.ReadSaveOf(_roles.Player.Player().Name)?.Mercenary;
 
     private DateTime _levelReadAt = DateTime.MinValue;
 
@@ -632,14 +635,13 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         return why;
     }
 
-    // Whether they are dead, as seen or, in a run that has not looked yet, as the record says of the run before.
-    // (Only a death is taken from the record: it is kept in town, so one who died in the field before the bot was started anew still reads alive there,
-    // and they were looked for as one to hire, the gold their resurrection costs not asked after.)
+    // Whether they are dead, as seen or, in a run that has not looked yet, as the save says.
+    // (Only a death is taken from it: it is some minutes old at times, and one who died since still reads alive there.)
     // (Asked of what this run had seen alone, "the High Council comes next" was nothing at a run's start, and with 75,843 gold farmed for their 41,070 they stayed dead:
     // "they lived less than 10 minutes the last time"; run4230 07:24:36, 27 December 2026.)
     private bool KnownDead()
     {
-        if (State.MercenaryDead is null && Deaths?.WasDead(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) == true)
+        if (State.MercenaryDead is null && Saved() is { IsDead: true })
             State.MercenaryDead = true;
         return State.MercenaryDead == true;
     }
@@ -732,21 +734,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // 19:26:46, 25 December 2026. What changes it is not known: not every new game, nor a level gained.)
     private static readonly TimeSpan AnotherListAfter = TimeSpan.FromMinutes(30);
 
-    private DateTime _noneOfTheKindUntil = DateTime.MinValue;
-
-    // Kept over restarts of the bot, as their kind is.
-    internal DateTime NoneOfTheKindUntil
-    {
-        get => Store?.Get<long?>(NoneKey()) is { } ticks ? new DateTime(ticks, DateTimeKind.Utc) : _noneOfTheKindUntil;
-        set
-        {
-            _noneOfTheKindUntil = value;
-            Store?.Set<long?>(NoneKey(), value.Ticks);
-        }
-    }
-
-    private Persistence.StoreKey NoneKey() =>
-        Persistence.StoreKey.ForCharacterDifficulty("mercenary-none-of-the-kind-until", _roles.Player.Player().Name, _roles.Act.Act.Difficulty);
+    internal DateTime NoneOfTheKindUntil { get; set; } = DateTime.MinValue;
 
     // A town by name, as a player says it ("Lut Gholein", "the Rogue Encampment"). (Stage 46.)
     private static string TownWords(AreaId town) => town switch

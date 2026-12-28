@@ -1,7 +1,7 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.Town;
@@ -112,48 +112,43 @@ public sealed class SocketRoutesTests
     [GoldenFact]
     public async Task Larzuk_s_sockets_left_in_Normal_are_for_a_plain_base_found_in_Nightmare()
     {
-        var folder = Path.Combine(Path.GetTempPath(), "D2Dotnet-rewards", Guid.NewGuid().ToString("N"));
-        try
+        foreach (var (runes, code) in new[] { (Spirit, "bsd"), (Insight, "vou") })
         {
-            var rewards = new WaitingRewards(new DataFolder(folder), () => "Someone");
-            foreach (var (runes, code) in new[] { (Spirit, "bsd"), (Insight, "vou") })
-            {
-                rewards.Keep(Difficulty.Normal, [QuestId.Act5SiegeOnHarrogath]);
-                var game = new FakeGame { Player = Character(), Inventory = new Inventory { Items = [.. Owned(runes), Plain(code, 42)] } };
-                game.Monsters.Add(Guard);
-                await using var provider = Host(game, s => s.AddSingleton(rewards));
-                provider.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
-                var planner = provider.GetRequiredService<RunewordPlanner>();
-                Assert.True(planner.IsWorthyBase(Plain(code, 43))); // (picked up and kept)
-                Assert.Null(planner.ForLarzuk()); // (the reward does not wait here)
-                Assert.Equal((new UnitId(42), Difficulty.Normal), (planner.ForLarzukBelow()?.Plan.Base.Id, planner.ForLarzukBelow()?.Where));
+            var game = new FakeGame { Player = Character() with { Name = "Someone" }, Inventory = new Inventory { Items = [.. Owned(runes), Plain(code, 42)] } };
+            game.Save = Saves.Of("Someone").Waiting(Difficulty.Normal, QuestId.Act5SiegeOnHarrogath);
+            game.Monsters.Add(Guard);
+            await using var provider = Host(game, _ => { });
+            provider.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
+            var planner = provider.GetRequiredService<RunewordPlanner>();
+            Assert.True(planner.IsWorthyBase(Plain(code, 43))); // (picked up and kept)
+            Assert.Null(planner.ForLarzuk()); // (the reward does not wait here)
+            Assert.Equal((new UnitId(42), Difficulty.Normal), (planner.ForLarzukBelow()?.Plan.Base.Id, planner.ForLarzukBelow()?.Where));
 
-                // One put away for want of room too.
-                game.Inventory = new Inventory { Items = [.. Owned(runes), Plain(code, 44) with { Location = ItemLocation.Stash }] };
-                Assert.Equal(new UnitId(44), planner.ForLarzukBelow()?.Plan.Base.Id);
+            // One put away for want of room too.
+            game.Inventory = new Inventory { Items = [.. Owned(runes), Plain(code, 44) with { Location = ItemLocation.Stash }] };
+            Assert.Equal(new UnitId(44), planner.ForLarzukBelow()?.Plan.Base.Id);
 
-                // Not once it is given there.
-                rewards.Keep(Difficulty.Normal, []);
-                await using var after = Host(game, s => s.AddSingleton(rewards));
-                after.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
-                Assert.False(after.GetRequiredService<RunewordPlanner>().IsWorthyBase(Plain(code, 43)));
-            }
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
+            // Not once it is given there.
+            game.Save = Saves.Of("Someone");
+            await using var after = Host(game, _ => { });
+            after.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
+            Assert.False(after.GetRequiredService<RunewordPlanner>().IsWorthyBase(Plain(code, 43)));
         }
     }
 
     [Fact]
-    public void Larzuk_s_sockets_given_just_now_wait_no_more_though_the_quest_log_still_says_so()
+    public void Larzuk_s_sockets_given_just_now_wait_no_more_though_the_save_still_says_so()
     {
-        var log = new Dictionary<QuestId, QuestStatus>
-        {
-            [QuestId.Act5SiegeOnHarrogath] = QuestStatus.RewardPending, [QuestId.Act1ToolsOfTheTrade] = QuestStatus.RewardPending, [QuestId.Act1DenOfEvil] = QuestStatus.None,
-        };
-        Assert.Contains(QuestId.Act5SiegeOnHarrogath, LowerDifficultyBases.Waiting(log, larzukGave: false));
-        Assert.Equal([QuestId.Act1ToolsOfTheTrade], LowerDifficultyBases.Waiting(log, larzukGave: true));
+        var game = new FakeGame { Player = Character() with { Name = "Someone" }, Save = Saves.Of("Someone").Waiting(Difficulty.Normal, QuestId.Act5SiegeOnHarrogath, QuestId.Act1ToolsOfTheTrade) };
+        var rewards = new WaitingRewards(game.Reader);
+        Assert.Contains(QuestId.Act5SiegeOnHarrogath, rewards.In(Difficulty.Normal));
+        Assert.Equal(Difficulty.Normal, rewards.Below(QuestId.Act5SiegeOnHarrogath, Difficulty.Nightmare));
+        rewards.Gone(QuestId.Act5SiegeOnHarrogath, Difficulty.Normal);
+        Assert.Equal([QuestId.Act1ToolsOfTheTrade], rewards.In(Difficulty.Normal));
+        Assert.Null(rewards.Below(QuestId.Act5SiegeOnHarrogath, Difficulty.Nightmare));
+        // The save of another character, still there from the game before, says nothing of who plays.
+        game.Player = game.Player! with { Name = "Another" };
+        Assert.Empty(rewards.In(Difficulty.Normal));
     }
 
     // ---- The cube ----
@@ -324,54 +319,30 @@ public sealed class SocketRoutesTests
     [Fact]
     public void A_vendor_seen_with_twenty_of_a_kind_and_never_the_sockets_is_not_asked_again()
     {
-        var folder = Path.Combine(Path.GetTempPath(), "D2Dotnet-shops", Guid.NewGuid().ToString("N"));
-        try
-        {
-            var record = new ShopSocketRecord(new DataFolder(folder));
-            for (var n = 0; n < 2 * ShopSocketRecord.EnoughSeen; n++) // (each seen twice in its game: counted once)
-                record.Saw(MonsterId.Fara, Difficulty.Nightmare, new Item { Id = new UnitId((uint)(n / 2)), Class = ItemId.BroadSword }, sockets: n / 2 == 3 ? 2 : 0);
-            Assert.False(record.MayHave(MonsterId.Fara, Difficulty.Nightmare, ItemId.BroadSword, 4));
-            Assert.True(record.MayHave(MonsterId.Fara, Difficulty.Nightmare, ItemId.BroadSword, 2));
-            Assert.True(record.MayHave(MonsterId.Elzix, Difficulty.Nightmare, ItemId.BroadSword, 4));
-            record.Save();
-            Assert.False(new ShopSocketRecord(new DataFolder(folder)).MayHave(MonsterId.Fara, Difficulty.Nightmare, ItemId.BroadSword, 4));
-        }
-        finally
-        {
-            if (Directory.Exists(folder))
-                Directory.Delete(folder, recursive: true);
-        }
+        var record = new ShopSocketRecord();
+        for (var n = 0; n < 2 * ShopSocketRecord.EnoughSeen; n++) // (each seen twice in its game: counted once)
+            record.Saw(MonsterId.Fara, Difficulty.Nightmare, new Item { Id = new UnitId((uint)(n / 2)), Class = ItemId.BroadSword }, sockets: n / 2 == 3 ? 2 : 0);
+        Assert.False(record.MayHave(MonsterId.Fara, Difficulty.Nightmare, ItemId.BroadSword, 4));
+        Assert.True(record.MayHave(MonsterId.Fara, Difficulty.Nightmare, ItemId.BroadSword, 2));
+        Assert.True(record.MayHave(MonsterId.Elzix, Difficulty.Nightmare, ItemId.BroadSword, 4));
     }
 
     // Nightmare's shops had nothing but magic gear for them at level 65 (217 of 217), and were gone round for a Broad Sword again and again.
     [Fact]
     public void A_vendor_whose_gear_is_all_magic_is_asked_for_no_base()
     {
-        var folder = Path.Combine(Path.GetTempPath(), "D2Dotnet-shops", Guid.NewGuid().ToString("N"));
-        try
+        var record = new ShopSocketRecord();
+        for (var n = 0u; n < ShopSocketRecord.EnoughMagic; n++)
         {
-            var record = new ShopSocketRecord(new DataFolder(folder));
-            for (var n = 0u; n < ShopSocketRecord.EnoughMagic; n++)
-            {
-                Assert.True(record.SellsPlain(MonsterId.Fara, Difficulty.Nightmare));
-                record.SawMagic(MonsterId.Fara, Difficulty.Nightmare, new Item { Id = new UnitId(n), Class = ItemId.BroadSword });
-                record.SawMagic(MonsterId.Charsi, Difficulty.Nightmare, new Item { Id = new UnitId(1000 + n), Class = ItemId.BroadSword });
-            }
+            Assert.True(record.SellsPlain(MonsterId.Fara, Difficulty.Nightmare));
+            record.SawMagic(MonsterId.Fara, Difficulty.Nightmare, new Item { Id = new UnitId(n), Class = ItemId.BroadSword });
+            record.SawMagic(MonsterId.Charsi, Difficulty.Nightmare, new Item { Id = new UnitId(1000 + n), Class = ItemId.BroadSword });
+        }
 
-            record.Saw(MonsterId.Charsi, Difficulty.Nightmare, new Item { Id = new UnitId(2000), Class = ItemId.BroadSword }, sockets: 0);
-            record.Save();
-            foreach (var kept in new[] { record, new ShopSocketRecord(new DataFolder(folder)) })
-            {
-                Assert.False(kept.SellsPlain(MonsterId.Fara, Difficulty.Nightmare));
-                Assert.True(kept.SellsPlain(MonsterId.Fara, Difficulty.Normal));
-                Assert.True(kept.SellsPlain(MonsterId.Charsi, Difficulty.Nightmare)); // (one plain piece among them)
-            }
-        }
-        finally
-        {
-            if (Directory.Exists(folder))
-                Directory.Delete(folder, recursive: true);
-        }
+        record.Saw(MonsterId.Charsi, Difficulty.Nightmare, new Item { Id = new UnitId(2000), Class = ItemId.BroadSword }, sockets: 0);
+        Assert.False(record.SellsPlain(MonsterId.Fara, Difficulty.Nightmare));
+        Assert.True(record.SellsPlain(MonsterId.Fara, Difficulty.Normal));
+        Assert.True(record.SellsPlain(MonsterId.Charsi, Difficulty.Nightmare)); // (one plain piece among them)
     }
 
     // ---- The shops of the difficulty below ----
@@ -469,12 +440,12 @@ public sealed class SocketRoutesTests
         var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
         gear.Difficulty = Difficulty.Nightmare;
         // (The time moves on at every look, so that what the test changes is read.)
-        return (new RunewordPlanner(game.Reader, Data, gear, new MemorySockets(), () => game.Player!, new EverLater()), game);
+        return (new RunewordPlanner(game.Reader, Data, gear, new KnownSockets(), () => game.Player!, new EverLater()), game);
     }
 
     private static ServiceProvider Host(FakeGame game, Action<IServiceCollection> mine) => TestHost.Over(game, s =>
     {
-        s.AddSingleton(Data).AddSingleton(new DataFolder(Path.Combine(Path.GetTempPath(), "D2Dotnet-routes", Guid.NewGuid().ToString("N"))));
+        s.AddSingleton(Data);
         mine(s);
     });
 

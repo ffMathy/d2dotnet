@@ -3,7 +3,7 @@ using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
@@ -47,16 +47,16 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new OutfitPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<ICharacterProfileProvider>(), sp.ReadCharacter(),
             sp.Get<IGameClock>().Time) 
         {
-            Refusals = new RefusedGear(sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()),
+            Refusals = new RefusedGear(),
             Parked = (player, items) => sp.Get<D2Dotnet.Automation.Town.StashService>().ParkedOf(player, items),
         });
         services.TryAddRole<IOutfits, OutfitPlanner>();
 
         // The runewords their runes make, and the bases for them (stage 39).
-        services.TryAddSingleton(sp => new RunewordPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<ISocketCountStore>(),
+        services.TryAddSingleton(sp => new RunewordPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<KnownSockets>(),
             sp.ReadCharacter(), sp.Get<IGameClock>().Time, sp.Log<RunewordPlanner>()) 
         {
-            Outfits = sp.Get<OutfitPlanner>(), Rewards = sp.Get<D2Dotnet.Automation.Persistence.WaitingRewards>(), Store = sp.Get<D2Dotnet.Automation.Persistence.IPersistentStore>(),
+            Outfits = sp.Get<OutfitPlanner>(), Rewards = sp.Get<WaitingRewards>(),
             PlannedMercenary = () => D2Dotnet.Automation.Town.MercenaryService.HirelingOf(sp.Get<ICharacterProfileProvider>().For(sp.ReadCharacter()().Class).Mercenary.For(sp.Get<GearEvaluator>().Difficulty)),
         });
         services.TryAddRole<ICountessTargets, RunewordPlanner>();
@@ -101,7 +101,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new InventoryPanel(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<HdLayout>()));
         services.TryAddSingleton(sp => new StashPanel(sp.Get<GameUi>(), sp.Get<IGameClock>(), sp.Get<StashLayout>(), sp.Get<HdLayout>()));
         services.TryAddSingleton(sp => new GoldDialog(sp.Get<GameUi>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<HdLayout>()));
-        services.TryAddSingleton(sp => new NpcDialog(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadCharacter(), sp.Get<IGameClock>(), sp.Get<ILearnedClickStore>(),
+        services.TryAddSingleton(sp => new NpcDialog(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadCharacter(), sp.Get<IGameClock>(), sp.Get<LearnedClicks>(),
             sp.Late<INpcDialogOpener>(), sp.Get<IScreenAim>(), sp.Log<NpcDialog>()));
         services.TryAddSingleton<PurchasePace>();
         services.TryAddSingleton(sp => NewVendorPanel(sp, sp.Get<GameUi>()));
@@ -123,7 +123,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             var game = sp.Get<CurrentGame>();
             return new PointSpender(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(),
-                sp.Get<IQuestProgressStore>(), () => game.Profile, sp.Get<RunPanels>().Ui)
+                sp.Get<QuestProgress>(), () => game.Profile, sp.Get<RunPanels>().Ui)
                 { Outfits = sp.Get<IOutfits>(), Logger = sp.Log<PointSpender>(), Keys = sp.Get<SkillKeyBinder>() };
         });
         services.TryAddRole<IPointSpender, PointSpender>();
@@ -132,7 +132,7 @@ public static partial class AutomationServiceCollectionExtensions
 
     // A new set of the game's panels' clicks (was Bot.NewUi).
     private static GameUi NewUi(IServiceProvider sp) => new(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameInput>(), sp.Get<IClientArea>(), sp.ReadCharacter(),
-        sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<IUiCalibrationStore>(), sp.Failed(), sp.Get<HdLayout>(), sp.Log<GameUi>());
+        sp.ReadKeys(), sp.Get<IGameClock>(), sp.Failed(), sp.Get<HdLayout>(), sp.Log<GameUi>());
 
     private static VendorPanel NewVendorPanel(IServiceProvider sp, GameUi ui) =>
         new(sp.Get<GameReader>(), ui, sp.Get<NpcDialog>(), sp.Get<IGameClock>(), sp.Get<HdLayout>(), sp.Log<VendorPanel>()) { Pace = sp.Get<PurchasePace>() };

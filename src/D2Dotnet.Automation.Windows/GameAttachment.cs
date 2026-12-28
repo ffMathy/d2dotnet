@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Diagnostics.Recording;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Data;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
@@ -117,7 +116,7 @@ public sealed class GameAttachment : IDisposable
 
         var process = GameProcess.Attach();
         made.Push(process);
-        var reader = new GameReader(process, data, GameOffsets.LoadOrScan(process, new GameOffsetsFileStore(folder)));
+        var reader = new GameReader(process, data, GameOffsets.Of(process));
         var recorder = options.Record ? SnapshotRecorder.Start(reader, folder, log) : null;
         if (recorder is not null)
         {

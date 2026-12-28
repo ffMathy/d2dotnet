@@ -11,10 +11,8 @@ namespace D2Dotnet.Automation.Town;
 
 public sealed partial class StashService
 {
-    // What is parked in the stash for a while, to be carried again, also after a new game or a restart. (run2941 19:20: three Grand Charms had no room yet.)
-    private ParkedInStash? _parkedInStash;
-
-    private ParkedInStash Parked => _parkedInStash ??= new ParkedInStash(Folder);
+    // What is parked in the stash for a while, to be carried again, also after a new game. (run2941 19:20: three Grand Charms had no room yet.)
+    private ParkedInStash Parked { get; } = new();
 
     /// <summary>Which of <paramref name="items"/> lie in the stash for a while only, to be carried again.</summary>
     /// <param name="player">Whose they are.</param>
@@ -37,9 +35,6 @@ public sealed partial class StashService
 
         return found;
     }
-
-    /// <summary>The folder that keeps what is parked in the stash across restarts; null: known for this run alone.</summary>
-    public Persistence.DataFolder? Folder { get; init; }
 
     /// <summary>
     /// Room in the bag for all of <paramref name="incoming"/> at once: when it has too little, carried items other than

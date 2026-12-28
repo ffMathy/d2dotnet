@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
@@ -8,7 +7,7 @@ namespace D2Dotnet.Automation.Items;
 
 // Stage 53 of the architecture's migration (.claude/rules/state-lifetimes.md): the SampleBot's static Act3.OldWeapon (the weapon Khalim's Will or the
 // Hellforge Hammer replaced, worn again after the orb or the forge) becomes the WieldScope that EquipmentService.Wield
-// returns; the weapon's unit id is also kept in an IWieldStore, so a restart mid-quest still puts it back. The clicks
+// returns. The clicks
 // themselves (Act3.WearInHand, WearOldWeapon) stayed the SampleBot's behind ILegacyEquipment until stage 69.
 // Stage 64: asynchronous (the clicks open the inventory, an awaited panel): WieldAsync, PutBackAsync, and the scope
 // an IAsyncDisposable (an `await using` puts the old weapon back on every way out). Stage 69 (step 15): the ILegacyEquipment
@@ -20,19 +19,18 @@ public sealed partial class EquipmentService
 {
     private readonly HeartbeatPlayer _player;
     private readonly IWeaponSwap _weapons;
-    private readonly IWieldStore _store;
+    private readonly Dictionary<string, UnitId> _oldWeapons = new(StringComparer.Ordinal);
     private readonly ILogger _logger;
 
     /// <summary>
-    /// Quest weapons worn by <paramref name="weapons"/>' clicks, the weapon taken off kept in <paramref name="store"/> under
-    /// the name of <paramref name="player"/>.
+    /// Quest weapons worn by <paramref name="weapons"/>' clicks, the weapon taken off remembered for the character
+    /// <paramref name="player"/> reads.
     /// </summary>
-    public EquipmentService(HeartbeatPlayer player, IWeaponSwap weapons, IWieldStore store, ILogger<EquipmentService>? logger = null)
+    public EquipmentService(HeartbeatPlayer player, IWeaponSwap weapons, ILogger<EquipmentService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(weapons);
-        ArgumentNullException.ThrowIfNull(store);
-        (_player, _weapons, _store) = (player, weapons, store);
+        (_player, _weapons) = (player, weapons);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -41,23 +39,24 @@ public sealed partial class EquipmentService
 
     /// <summary>
     /// <paramref name="item"/> worn in the weapon slot until the scope returned is disposed, which wears the weapon it
-    /// replaced again. The replaced weapon is remembered on disk; when <paramref name="item"/> was already worn (a
-    /// restart mid-quest), the one remembered is the one put back.
+    /// replaced again. When <paramref name="item"/> was already worn, the weapon
+    /// remembered is the one put back.
     /// </summary>
     public async Task<WieldScope> WieldAsync(ItemId item, CancellationToken cancellationToken = default)
     {
         var character = CharacterName;
         if (await _weapons.WearInHandAsync(item, cancellationToken).ConfigureAwait(false) is { } old)
         {
-            _store.RememberOldWeapon(character, old);
+            _oldWeapons[character] = old;
             _otherGame = false;
         }
 
         return new WieldScope(this, item, Remembered(character));
     }
 
-    /// <summary>True while a weapon taken off for a quest is remembered: not seen in their hand again yet.</summary>
-    public bool HasOldWeapon => Remembered(CharacterName) is not null;
+    /// <summary>True while a weapon taken off for a quest is remembered, not seen in their hand again yet, or a quest's weapon is in it.</summary>
+    // (In it: the bot was started anew in the middle of the quest, and nothing is remembered of the weapon it took off.)
+    public bool HasOldWeapon => Remembered(CharacterName) is not null || _weapons.HasQuestWeaponInHand;
 
     /// <summary>
     /// A new game: the unit id remembered is another item's there, but a weapon of theirs is still owed. The best one the character
@@ -74,10 +73,10 @@ public sealed partial class EquipmentService
 
     private UnitId? Remembered(string character)
     {
-        if (_otherGame && _store.OldWeapon(character) is not null)
-            _store.RememberOldWeapon(character, OfAnotherGame);
+        if (_otherGame && _oldWeapons.ContainsKey(character))
+            _oldWeapons[character] = OfAnotherGame;
         _otherGame = false;
-        return _store.OldWeapon(character);
+        return _oldWeapons.TryGetValue(character, out var old) ? old : null;
     }
 
     /// <summary>
@@ -99,7 +98,7 @@ public sealed partial class EquipmentService
 
         if (old is { } id)
         {
-            _store.ForgetOldWeapon(character);
+            _oldWeapons.Remove(character);
             Log(_logger, id == OfAnotherGame ? "A weapon of theirs is in their hand again." : $"The weapon {id} is in their hand again.");
         }
 
@@ -116,7 +115,7 @@ public sealed partial class EquipmentService
 /// <remarks>
 /// An <c>await using</c> block puts the old weapon back on every way out, an interrupt's too (clicks while the goal runner waits
 /// to handle it); the quest steps (Quests.QuestSteps) dispose it only when their steps went through, and an interrupted quest
-/// leaves the weapon to <see cref="EquipmentService.PutBackAsync"/> later, by the id kept on disk.
+/// leaves the weapon to <see cref="EquipmentService.PutBackAsync"/> later, by the id remembered.
 /// </remarks>
 public sealed class WieldScope : IAsyncDisposable
 {

@@ -485,7 +485,7 @@ public sealed partial class QuestServices
     public BossLoot BossLoot => new(this);
 
     /// <summary>The quests' rewards: the talks they are given in, and which still wait.</summary>
-    public QuestRewards Rewards => new(this, Acts.Folder);
+    public QuestRewards Rewards => new(this, Acts.Rewards);
 
     /// <summary>The boss fought (<see cref="Combat.FightBoss"/>), and once they are dead their drop picked up where they fell.</summary>
     public Task<bool> KillBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default) =>

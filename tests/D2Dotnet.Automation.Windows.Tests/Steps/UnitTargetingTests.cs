@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.World;
@@ -55,7 +55,7 @@ public sealed class UnitTargetingTests
                 .AddSingleton(Reader())
                 .AddSingleton(Window.Value)
                 .AddSingleton<IGameClock>(new GameClock())
-                .AddSingleton<ILearnedClickStore>(new MemoryClickStore())
+                .AddSingleton(new LearnedClicks())
                 .AddWindowsGameInput(hook, hook, _ => () => new Point(100, 100));
             await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
             var targeter = provider.GetRequiredService<IUnitTargeter>();
@@ -149,7 +149,7 @@ public sealed class UnitTargetingTests
         var unit = new UnitRef(UnitType.Item, new UnitId(9), new Point(202, 201), "Item", null, (0, -5));
         var under = Window.Value.ToScreen(me, unit.Position, (10, -30));
         var input = new FakeInput();
-        var store = new MemoryClickStore();
+        var store = new LearnedClicks();
         var targeter = new ScreenSearchTargeter(input, () => input.LastPeek == under ? new HoveredUnit(UnitType.Item, new UnitId(9)) : null,
             Window.Value, () => me, store);
 
@@ -168,7 +168,7 @@ public sealed class UnitTargetingTests
     public async Task The_screen_search_gives_up_when_the_unit_is_under_no_point_and_holds_nothing()
     {
         var input = new FakeInput();
-        var targeter = new ScreenSearchTargeter(input, () => null, Window.Value, () => new Point(10, 10), new MemoryClickStore());
+        var targeter = new ScreenSearchTargeter(input, () => null, Window.Value, () => new Point(10, 10), new LearnedClicks());
         var unit = new UnitRef(UnitType.Object, new UnitId(1), new Point(12, 10), "Object:1", (0, -30), (0, -30));
         Assert.False(await targeter.InteractAsync(unit));
         Assert.DoesNotContain(input.Sent, s => s is "LeftClick" or "RightClick");
@@ -195,7 +195,7 @@ public sealed class UnitTargetingTests
         var input = new FakeInput();
         using var targeter = new MemoryUnitTargeter(input, hook, 0x1234, Window.Value, () => new Point(100, 100), new GameClock());
         var clicks = new UnitClicks(targeter, input, () => throw new InvalidOperationException("No hover read with the hook in."),
-            Window.Value, () => new Point(100, 100), new MemoryClickStore());
+            Window.Value, () => new Point(100, 100), new LearnedClicks());
         var unit = new UnitRef(UnitType.Object, new UnitId(77), new Point(104, 100), "Object:77", (0, -30), (0, -30));
 
         Assert.True(await clicks.ClickAsync(unit));
@@ -220,7 +220,7 @@ public sealed class UnitTargetingTests
         var under = Window.Value.ToScreen(me, corpse.Position, (0, -15));
         using var targeter = new MemoryUnitTargeter(input, hook, 0x1234, Window.Value, () => me, new GameClock());
         var clicks = new UnitClicks(targeter, input, () => input.LastPeek == under ? new HoveredUnit(UnitType.Player, new UnitId(5)) : null,
-            Window.Value, () => me, new MemoryClickStore());
+            Window.Value, () => me, new LearnedClicks());
 
         Assert.True(await clicks.ClickAsync(corpse, onScreen: true));
         Assert.Empty(hook.Writes);
@@ -237,8 +237,8 @@ public sealed class UnitTargetingTests
         var item = new UnitRef(UnitType.Item, new UnitId(9), new Point(202, 201), "Item", null, (0, -5));
         var under = Window.Value.ToScreen(me, item.Position, (0, -5));
         var targeter = new ScreenSearchTargeter(input, () => input.LastPeek == under ? new HoveredUnit(UnitType.Item, new UnitId(9)) : null,
-            Window.Value, () => me, new MemoryClickStore());
-        var clicks = new UnitClicks(targeter, input, () => null, Window.Value, () => me, new MemoryClickStore());
+            Window.Value, () => me, new LearnedClicks());
+        var clicks = new UnitClicks(targeter, input, () => null, Window.Value, () => me, new LearnedClicks());
 
         Assert.True(await clicks.ClickAsync(item));
         Assert.Contains($"Peek {under}", input.Sent);
@@ -334,20 +334,6 @@ public sealed class UnitTargetingTests
             LastPeek = screen;
             return read();
         }
-    }
-
-    private sealed class MemoryClickStore : ILearnedClickStore
-    {
-        private readonly Dictionary<string, (int X, int Y)> _points = [];
-        private readonly Dictionary<MonsterId, int> _heights = [];
-
-        public bool TryGetClickPoint(string kind, out (int X, int Y) point) => _points.TryGetValue(kind, out point);
-
-        public void SetClickPoint(string kind, (int X, int Y) point) => _points[kind] = point;
-
-        public bool TryGetTradeHeight(MonsterId npc, out int height) => _heights.TryGetValue(npc, out height);
-
-        public void SetTradeHeight(MonsterId npc, int height) => _heights[npc] = height;
     }
 
     // A process with nothing in it: nothing is read from it here.

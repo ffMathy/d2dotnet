@@ -101,6 +101,7 @@ public sealed class GoldenMomentsExtraction(ITestOutputHelper output)
         {
             object? value = part switch
             {
+                "Save" => null,
                 "MainPlayer" => s.Player! with { Name = Name },
                 "Players" => s.Players.Select(p => p with { Name = p.IsMainPlayer ? Name : "Player" }).ToList(),
                 "Monsters" => s.Monsters,

@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -9,51 +8,66 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Survival;
 
 // Stage 26 of the architecture's migration: the SampleBot's CorpseGuard (the marker, the gear remembered, the check after a
-// pickup), moved verbatim over the ICorpseStore (corpse-pending.txt and gear.txt, still one for the bot, not per
-// character: that fix is its own behaviour: commit, section 8.2). The recovery at the start of a run is DeathRecovery's
+// pickup), moved verbatim as it was. The recovery at the start of a run is DeathRecovery's
 // (it needs the new game); the pickup itself was still the SampleBot's then (Bot.PickUpCorpse: a walk and a click).
 // Stage 62: PickedUpAsync, its wait for the gear to show awaited.
 // Stage 69 (step 7): ILegacyDeath retired: the pickup is the CorpsePickup's (taken late: it tells this recovery when the
 // corpse is picked up), the failure the ProofTrail's (Bot.Failure forwarded to it).
 
 /// <summary>
-/// Never losing the gear on their corpse (.claude/rules/roles-and-registration.md). A death leaves a marker on disk (when, where,
-/// and the gear the character wore), so a run stopped or killed while the corpse lies anywhere is caught by the next one; after a
-/// pickup their gear is checked against what the character wore.
+/// Never losing the gear on their corpse (.claude/rules/roles-and-registration.md). A death is kept in mind (when, where, and the
+/// gear the character wore) until the corpse is picked up, and their gear is checked against what they wore then. A bot started while one lies anywhere
+/// sees it by the character, who wears nothing at all.
 /// </summary>
 public sealed partial class CorpseRecovery
 {
-    private readonly ICorpseStore _store;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly Lazy<ICorpsePickup> _pickup;
     private readonly ProofTrail _proof;
     private readonly ILogger _logger;
 
-    /// <summary>The corpse's marker in <paramref name="store"/>, their gear read through <paramref name="reader"/>.</summary>
-    /// <param name="store">The marker and the gear remembered (on disk).</param>
+    /// <summary>The corpses, their gear read through <paramref name="reader"/>.</summary>
     /// <param name="reader">The game's memory: the corpses, their gear.</param>
     /// <param name="clock">The waits.</param>
     /// <param name="pickup">The pickup (late: it tells this recovery when the corpse is picked up).</param>
     /// <param name="proof">A gear lost logged as a failure, with its picture.</param>
     /// <param name="logger">The log lines.</param>
-    public CorpseRecovery(ICorpseStore store, GameReader reader, IGameClock clock, Lazy<ICorpsePickup> pickup, ProofTrail proof,
+    public CorpseRecovery(GameReader reader, IGameClock clock, Lazy<ICorpsePickup> pickup, ProofTrail proof,
         ILogger<CorpseRecovery>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(pickup);
         ArgumentNullException.ThrowIfNull(proof);
-        (_store, _reader, _clock, _pickup, _proof) = (store, reader, clock, pickup, proof);
+        (_reader, _clock, _pickup, _proof) = (reader, clock, pickup, proof);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>True while a corpse of theirs is waiting to be picked up (in this run or one before).</summary>
-    public bool Pending => _store.Pending;
+    // When and where the character died, while the corpse waits; the gear worn then, and the gear last seen worn.
+    private string? _died;
+    private List<string> _lost = [];
+    private List<string>? _worn;
 
-    /// <summary>The marker's first line (when and where the character died).</summary>
-    public string PendingDescription => _store.PendingLines().First();
+    /// <summary>True while a corpse of theirs is waiting to be picked up.</summary>
+    public bool Pending => _died is not null || FoundBare();
+
+    /// <summary>When and where the character died; empty when none waits.</summary>
+    public string PendingDescription => Pending ? _died! : "";
+
+    // The first look at the character since the bot started: one who carries things and wears none of any kind left them on a corpse. (What they carry is
+    // asked too: nothing at all is a game not read yet.)
+    private bool FoundBare()
+    {
+        if (_worn is not null || _reader.ReadMainPlayer() is null || _reader.ReadInventory().Items is not { Count: > 0 } items)
+            return false;
+        _worn = Gear();
+        if (items.Any(i => i.Location == ItemLocation.Equipped))
+            return false;
+        _died = "before the bot started";
+        Log(_logger, "The character wears nothing at all: there is a corpse to pick up.");
+        return true;
+    }
 
     /// <summary>True when a corpse lies in the game (in town after a new game).</summary>
     public bool CorpseHere => _reader.ReadPlayers().Any(p => p.IsCorpse);
@@ -62,10 +76,10 @@ public sealed partial class CorpseRecovery
     // (Stage 64: awaited, as the pickup walks and clicks through the library's async steps.)
     public Task PickUpAsync(CancellationToken cancellationToken = default) => _pickup.Value.PickUpCorpseAsync(cancellationToken);
 
-    /// <summary>The marker taken away (its corpse is gone: the gear is lost).</summary>
-    public void ForgetPending() => _store.ClearPending();
+    /// <summary>The corpse is gone and the gear lost: it is waited for no more.</summary>
+    public void ForgetPending() => _died = null;
 
-    /// <summary>What the character wears, remembered (on disk) to check a picked-up corpse against.</summary>
+    /// <summary>What the character wears, remembered to check a picked-up corpse against.</summary>
     public void RememberGear()
     {
         if (_reader.ReadMainPlayer() is not { } player || (player.GetStat(StatId.Life) ?? 0) == 0)
@@ -74,28 +88,28 @@ public sealed partial class CorpseRecovery
         // (Naked is no gear to remember: the character may stand there just before picking up their corpse.)
         if (gear.Count == 0)
             return;
-        _store.RememberGear(string.Join('\n', gear));
+        _worn = gear;
     }
 
     /// <summary>The guard that saw their experience before and after their death; null: what it cost is not told.</summary>
     public DeathGuard? Deaths { get; init; }
 
-    /// <summary>The character died: the marker written (where, when, and the gear remembered) before anything else happens.</summary>
+    /// <summary>The character died: kept in mind (where, when, and the gear worn) until the corpse is picked up.</summary>
     public void Died(AreaId area)
     {
         if (Pending)
             return;
-        var gear = _store.RememberedGear();
-        _store.MarkPending($"{_clock.Time.GetLocalNow():yyyy-MM-dd HH:mm:ss} in {area}\n{gear}");
-        Log(_logger, $"A corpse to pick up (died in {area}): marked until it is.");
+        _died = $"{_clock.Time.GetLocalNow():yyyy-MM-dd HH:mm:ss} in {area}";
+        _lost = _worn ?? [];
+        Log(_logger, $"A corpse to pick up (died in {area}).");
     }
 
-    /// <summary>The corpse picked up: their gear checked against what the character wore before dying, and the marker gone.</summary>
+    /// <summary>The corpse picked up: their gear checked against what the character wore before dying.</summary>
     public async Task PickedUpAsync(CancellationToken cancellationToken = default)
     {
         if (!Pending)
             return;
-        var before = _store.PendingLines().Skip(1).Where(l => l.Length > 0).ToList();
+        var before = _lost;
         List<string> Missing(List<string> worn)
         {
             var left = before.ToList();
@@ -116,7 +130,7 @@ public sealed partial class CorpseRecovery
         if (Deaths?.Experience is { BeforeDeath: > 0 } cost && _reader.ReadMainPlayer()?.Experience is { } back)
             Log(_logger, $"Experience: {cost.BeforeDeath:N0} before the death, {cost.AfterDeath:N0} after it, {back:N0} with the corpse picked up: "
                 + (back < cost.BeforeDeath ? $"{(long)cost.BeforeDeath - back:N0} lost for good." : "more than before it by now."));
-        _store.ClearPending();
+        _died = null;
         RememberGear();
     }
 

@@ -136,8 +136,8 @@ public sealed partial class BossRun : IDeferrableActivity, Goals.INeedsFromTown
     /// <summary>True while the character cannot kill the boss as they are now (immune to all the character has): no run then. Null: never.</summary>
     public Func<bool>? Beyond { get; init; }
 
-    /// <summary>Where the round is kept across restarts; null: a restart begins a new one.</summary>
-    public Persistence.FarmRounds? Rounds { get; init; }
+    /// <summary>How far the round has come, for each character; null: not told apart.</summary>
+    public Learned.FarmRounds? Rounds { get; init; }
 
     private void Keep() => Rounds?.Keep(_preset.Name, _state.RunsLeft, _state.NextRound);
 

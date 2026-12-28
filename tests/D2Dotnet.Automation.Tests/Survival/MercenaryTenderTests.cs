@@ -385,6 +385,7 @@ public sealed class MercenaryTenderTests
 
         public T Read<T>(string read) => (T)(read switch
         {
+            "Save" => null,
             "MainPlayer" => Character,
             "Monsters" => (object)_monsters.ToList(),
             "Corpses" => new List<Monster>(),

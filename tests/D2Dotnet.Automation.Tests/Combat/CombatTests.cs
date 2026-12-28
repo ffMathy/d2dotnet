@@ -1107,6 +1107,7 @@ public sealed partial class CombatTests
 
         public T Read<T>(string read) => (T)(read switch
         {
+            "Save" => null,
             "MainPlayer" => player(),
             "Monsters" => (object)Monsters.ToList(),
             // (Nearest first, as the game's read gives them.)

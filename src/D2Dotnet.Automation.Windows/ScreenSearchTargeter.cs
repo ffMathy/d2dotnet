@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
@@ -26,7 +26,7 @@ public sealed partial class ScreenSearchTargeter : IUnitTargeter
     private readonly Func<HoveredUnit?> _readHover;
     private readonly GameWindow _window;
     private readonly Func<Point> _playerPosition;
-    private readonly ILearnedClickStore _learned;
+    private readonly LearnedClicks _learned;
     private readonly ILogger _logger;
 
     /// <summary>A targeter that finds units under the cursor.</summary>
@@ -37,7 +37,7 @@ public sealed partial class ScreenSearchTargeter : IUnitTargeter
     /// <param name="learned">The points learned for each kind of unit.</param>
     /// <param name="logger">Where the search's lines go.</param>
     public ScreenSearchTargeter(IGameInput input, Func<HoveredUnit?> readHover, GameWindow window, Func<Point> playerPosition,
-        ILearnedClickStore learned, ILogger<ScreenSearchTargeter>? logger = null)
+        LearnedClicks learned, ILogger<ScreenSearchTargeter>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(readHover);

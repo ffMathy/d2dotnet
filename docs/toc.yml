@@ -88,8 +88,8 @@
       href: explanation/scopes-and-state.md
       description: What lives for a process, a character, a game.
       related: explanation/safe-points-and-interrupts.md
-      types: IPersistentStore, IGameLifecycleHandler, CurrentGame
-      keywords: lifetime save persist dependency injection
+      types: IGameLifecycleHandler, CurrentGame
+      keywords: lifetime save restart memory dependency injection
 - name: Boss fights
   description: The problem each one is, and what beats it.
   part: How it works

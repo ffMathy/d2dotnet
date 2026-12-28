@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Quests.Act1;
 using D2Dotnet.Automation.Steps;
@@ -150,7 +150,7 @@ public sealed class Act1QuestsTests
     public async Task Search_for_Cain_with_the_scroll_has_Akara_read_it_opens_the_stones_and_frees_Cain()
     {
         var (bot, services, log) = World();
-        var progress = new MemoryQuestProgress();
+        var progress = new QuestProgress(bot.Reader);
         CairnWorld(bot);
         bot.Carry(ItemId.ScrollOfInifuss);
         var quest = new SearchForCain(services, progress);
@@ -180,7 +180,7 @@ public sealed class Act1QuestsTests
         CairnWorld(bot, order: [ObjectId.CairnStoneLambda, ObjectId.CairnStoneDelta, ObjectId.CairnStoneGamma, ObjectId.CairnStoneBeta, ObjectId.CairnStoneAlpha]);
         bot.Carry(ItemId.KeyToTheCairnStones);
 
-        await new SearchForCain(services, new MemoryQuestProgress()).RunAsync(Context);
+        await new SearchForCain(services, new QuestProgress(bot.Reader)).RunAsync(Context);
 
         // In reverse order, one stone lights a round: 5 + 4 + 3 + 2 + 1 touches, the portal up after the fifth round.
         Assert.Equal(15, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
@@ -191,7 +191,7 @@ public sealed class Act1QuestsTests
     public async Task Search_for_Cain_without_scroll_or_key_goes_to_the_tree_first_and_again_in_a_new_game()
     {
         var (bot, services, log) = World();
-        var progress = new MemoryQuestProgress();
+        var progress = new QuestProgress(bot.Reader);
         CairnWorld(bot);
         bot.Presets[ObjectId.InifussTree] = new Point(900, 900);
         // The tree gives nothing in this game; in the next it gives the scroll.
@@ -246,7 +246,7 @@ public sealed class Act1QuestsTests
             used?.Invoke(o);
         };
 
-        await new SearchForCain(bot.Services(), new MemoryQuestProgress()).RunAsync(Context);
+        await new SearchForCain(bot.Services(), new QuestProgress(bot.Reader)).RunAsync(Context);
 
         var before = bot.Calls.TakeWhile(c => c != "UseObject InifussTree").ToList();
         Assert.DoesNotContain(before, c => c.StartsWith("FightNearby", StringComparison.Ordinal));
@@ -276,7 +276,7 @@ public sealed class Act1QuestsTests
             new Act3QuestsTests.Mover(bot) { Hops = true }, new Diagnostics.TellingReporter(), bot.Clock);
         bot.OnWalkWithoutFighting = () => bot.StandAt(bot.Calls[^1].EndsWith("within 4", StringComparison.Ordinal) ? tree : new Point(79, 79));
 
-        await new SearchForCain(bot.Services(), new MemoryQuestProgress()).RunAsync(Context);
+        await new SearchForCain(bot.Services(), new QuestProgress(bot.Reader)).RunAsync(Context);
 
         Assert.Equal(fought, bot.Calls.TakeWhile(c => c != "UseObject InifussTree").Any(c => c.StartsWith("FightNearby", StringComparison.Ordinal)));
         Assert.True(bot.HasItem(ItemId.KeyToTheCairnStones));
@@ -319,7 +319,7 @@ public sealed class Act1QuestsTests
         bot.Presets[ObjectId.InifussTree] = new Point(900, 900);
         bot.SetQuest(QuestId.Act1TheSearchForCain, QuestStatus.QuestInitiated | QuestStatus.LeaveTown | QuestStatus.EnterFirstArea);
 
-        await new SearchForCain(services, new MemoryQuestProgress()).RunAsync(Context);
+        await new SearchForCain(services, new QuestProgress(bot.Reader)).RunAsync(Context);
 
         Assert.DoesNotContain("UseObject InifussTree", bot.Calls);
         Assert.Contains("UseObject CainGibbet", bot.Calls);
@@ -332,7 +332,7 @@ public sealed class Act1QuestsTests
         CairnWorld(bot);
         bot.Presets[ObjectId.InifussTree] = new Point(900, 900);
 
-        var stop = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await new SearchForCain(services, new MemoryQuestProgress()).RunAsync(Context));
+        var stop = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await new SearchForCain(services, new QuestProgress(bot.Reader)).RunAsync(Context));
 
         Assert.Equal("Touched the Cairn Stones, but no portal opened.", stop.Message);
         Assert.Equal(2, bot.Calls.Count(c => c == "UseObject InifussTree"));
@@ -343,8 +343,8 @@ public sealed class Act1QuestsTests
     public async Task Search_for_Cain_once_the_stones_opened_goes_straight_to_them_and_in_Tristram_frees_Cain()
     {
         var (bot, services, _) = World();
-        var progress = new MemoryQuestProgress();
-        progress.MarkCairnStonesOpened("Ayla", Difficulty.Normal, "");
+        var progress = new QuestProgress(bot.Reader);
+        progress.MarkCairnStonesOpened("Ayla", Difficulty.Normal);
         CairnWorld(bot, openWithoutKey: true);
 
         await new SearchForCain(services, progress).RunAsync(Context);
@@ -377,7 +377,7 @@ public sealed class Act1QuestsTests
                 bot.Put("Monsters", new List<Monster>());
         };
 
-        await new SearchForCain(services, new MemoryQuestProgress()).RunAsync(Context);
+        await new SearchForCain(services, new QuestProgress(bot.Reader)).RunAsync(Context);
 
         Assert.Equal("TravelTo RogueEncampment", bot.Calls[^1]);
         Assert.Contains(log.Lines, l => l.StartsWith("Cain left for the camp after 6", StringComparison.Ordinal));
@@ -502,7 +502,7 @@ public sealed class Act1QuestsTests
     public async Task Respec_resets_at_Akara_with_Enter_on_the_confirmation_and_is_marked_used()
     {
         var (bot, services, log) = World();
-        var progress = new MemoryQuestProgress();
+        var progress = new QuestProgress(bot.Reader);
         bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.UpdateQuestLogCompleted);
         bot.SetStats(energy: 60, statPoints: 0);
         bot.OnKey = key => bot.SetStats(energy: 10, statPoints: 140);
@@ -514,8 +514,7 @@ public sealed class Act1QuestsTests
 
         Assert.Equal(["TravelTo RogueEncampment", "ChooseOptionByKeys Akara 2 settle 5", "PressKey 13", "CloseDialog", "Proof respec"], bot.Calls);
         Assert.Equal("Respec: 140 stat and  skill points to spend again.", log.Lines[^1]);
-        Assert.True(progress.RespecUsed(Difficulty.Normal));
-        Assert.EndsWith(" reset", progress.Notes.Single());
+        Assert.True(progress.RespecUsed("Ayla", Difficulty.Normal));
         Assert.True(respec.IsDone(Context));
     }
 
@@ -523,7 +522,7 @@ public sealed class Act1QuestsTests
     public async Task Respec_that_does_not_reset_is_a_failure_and_never_tried_again()
     {
         var (bot, services, _) = World();
-        var progress = new MemoryQuestProgress();
+        var progress = new QuestProgress(bot.Reader);
         bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.UpdateQuestLogCompleted);
         bot.SetStats(energy: 60, statPoints: 0);
         var respec = new RespecActivity(services, progress);
@@ -531,7 +530,6 @@ public sealed class Act1QuestsTests
         await respec.RunAsync(Context);
 
         Assert.Equal("Failure Akara's respec did not reset the points.", bot.Calls[^1]);
-        Assert.EndsWith(" not reset", progress.Notes.Single());
         Assert.True(respec.IsDone(Context));
     }
 
@@ -541,11 +539,11 @@ public sealed class Act1QuestsTests
         var (bot, services, _) = World();
         bot.SetStats(energy: 30, statPoints: 0);
         bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.UpdateQuestLogCompleted);
-        Assert.True(new RespecActivity(services, new MemoryQuestProgress()).IsDone(Context));
+        Assert.True(new RespecActivity(services, new QuestProgress(bot.Reader)).IsDone(Context));
 
         bot.SetStats(energy: 60, statPoints: 0);
         bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.None);
-        Assert.True(new RespecActivity(services, new MemoryQuestProgress()).IsDone(Context));
+        Assert.True(new RespecActivity(services, new QuestProgress(bot.Reader)).IsDone(Context));
     }
 
     [GoldenFact]
@@ -648,7 +646,7 @@ public sealed class Act1QuestsTests
     public void Act1_quests_are_listed_in_the_bots_order()
     {
         var (bot, services, _) = World();
-        var all = Act1Quests.All(services, new MemoryQuestProgress(), new Wearable());
+        var all = Act1Quests.All(services, new QuestProgress(bot.Reader), new Wearable());
 
         Assert.Equal(
         [
@@ -734,23 +732,4 @@ public sealed class Act1QuestsTests
         Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
     };
 
-    private sealed class MemoryQuestProgress : IQuestProgressStore
-    {
-        private readonly HashSet<(string, Difficulty)> _stones = [];
-        private readonly HashSet<Difficulty> _respec = [];
-
-        public List<string> Notes { get; } = [];
-
-        public bool CairnStonesOpened(string character, Difficulty difficulty) => _stones.Contains((character, difficulty));
-
-        public void MarkCairnStonesOpened(string character, Difficulty difficulty, string questState) => _stones.Add((character, difficulty));
-
-        public bool RespecUsed(Difficulty difficulty) => _respec.Contains(difficulty);
-
-        public void MarkRespecUsed(Difficulty difficulty, string note)
-        {
-            _respec.Add(difficulty);
-            Notes.Add(note);
-        }
-    }
 }

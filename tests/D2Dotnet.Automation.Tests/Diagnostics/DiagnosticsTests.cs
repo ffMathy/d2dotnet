@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -166,9 +166,7 @@ public sealed class DiagnosticsTests
         Assert.Same(inputs, provider.GetRequiredService<InputStats>());
         Assert.Same(provider.GetRequiredService<AutomationEventBus>(), provider.GetRequiredService<IAutomationEvents>());
         Assert.Same(TimeProvider.System, provider.GetRequiredService<TimeProvider>());
-        Assert.IsType<WaypointFileStore>(provider.GetRequiredService<IWaypointStore>());
-        Assert.IsType<LearnedClickFileStore>(provider.GetRequiredService<ILearnedClickStore>());
-        Assert.IsType<GameOffsetsFileStore>(provider.GetRequiredService<D2Dotnet.Memory.IGameOffsetsStore>());
+        Assert.Same(provider.GetRequiredService<LearnedClicks>(), provider.GetRequiredService<LearnedClicks>());
         Assert.Same(folder, provider.GetRequiredService<DataFolder>());
     }
 

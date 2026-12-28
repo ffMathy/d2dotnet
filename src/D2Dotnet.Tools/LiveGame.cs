@@ -1,6 +1,6 @@
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Files;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -60,7 +60,7 @@ public sealed class LiveGame : IDisposable
         var process = GameProcess.Attach();
         try
         {
-            var reader = new GameReader(process, install.Data, GameOffsets.LoadOrScan(process, new GameOffsetsFileStore(folder)));
+            var reader = new GameReader(process, install.Data, GameOffsets.Of(process));
             foreach (var missing in reader.Offsets.Missing)
                 notes.WriteLine($"warning: the {missing} offset was not found in this game build; what depends on it is unavailable.");
             return new LiveGame(install, process, reader, folder, notes);
@@ -144,7 +144,7 @@ public sealed class LiveGame : IDisposable
     // (Stage 69, step 14: the planner asks only for them, read anew; the probe gives it its plain read, as the read-only
     // ReadOnlyTownServices answered the ILegacyTownServices seam's Player before both went.)
     public RunewordPlanner Runewords => _runewords ??=
-        new RunewordPlanner(Reader, Data, Gear, new SocketCountFileStore(Folder), Player, TimeProvider.System) { Outfits = Outfits };
+        new RunewordPlanner(Reader, Data, Gear, new KnownSockets(), Player, TimeProvider.System) { Outfits = Outfits };
 
     /// <summary>The best outfit of all the character has, as the bot puts it on.</summary>
     public OutfitPlanner Outfits => _outfits ??= new OutfitPlanner(Reader, Data, Gear, CharacterProfileProvider.Default, Player, TimeProvider.System);

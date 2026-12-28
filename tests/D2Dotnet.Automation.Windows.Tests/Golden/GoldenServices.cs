@@ -84,6 +84,15 @@ internal sealed partial class GoldenServices
             .AddSingleton<Wolverine.IMessageBus>(RecordingBus.Of(command => _ = command as Automation.Items.MakeRoom ?? throw new InvalidOperationException($"No handler for {command} in a replay.")))
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 
+    // Golden/data/known-sockets.txt: an item's fingerprint and its sockets a line.
+    private static KnownSockets Sockets()
+    {
+        var known = new KnownSockets();
+        foreach (var line in File.ReadLines(Path.Combine(GoldenFile.Folder, "data", "known-sockets.txt")).Where(l => l.Contains('=', StringComparison.Ordinal)))
+            known.Set(line[..line.LastIndexOf('=')], int.Parse(line[(line.LastIndexOf('=') + 1)..], System.Globalization.CultureInfo.InvariantCulture));
+        return known;
+    }
+
     /// <summary>What <see cref="For"/> builds the provider of.</summary>
     public static IServiceCollection Registrations(GameReader reader, IGameInput input, GameWindow window, GameInstall game) =>
         AddRoles(new ServiceCollection()
@@ -91,8 +100,8 @@ internal sealed partial class GoldenServices
             .AddSingleton(game.Maps)
             .AddSingleton(reader)
             .AddSingleton(input)
-            // (Nor on what another replay learned: the belt's lesson, kept for the character by name, changed a town visit's potions with the order of the tests.)
-            .AddSingleton(new Automation.Persistence.DataFolder(BotDataFolder.Fresh()))
+            // (What the recorded character's items were seen to hold.)
+            .AddSingleton(Sockets())
             // (A golden answer does not hang on a thread.)
             .AddSingleton<TaskScheduler>(new BesideOwnPlay())
             .AddSingleton(window))

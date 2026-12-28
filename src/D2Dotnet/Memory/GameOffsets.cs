@@ -1,10 +1,8 @@
 // Patterns and offset decoding from d2go pkg/memory/offset.go and addresses.go (github.com/hectorgimenez/d2go, MIT,
 // (c) 2023 Héctor Giménez).
 
-using System.Collections.Immutable;
+using System.Collections.Frozen;
 using System.Buffers.Binary;
-using System.Globalization;
-using System.Text;
 
 namespace D2Dotnet.Memory;
 
@@ -56,79 +54,24 @@ public readonly record struct GameOffsets(
     internal const nuint TerrorZonesOffline = 0x22D6D44;
     internal const nuint TerrorZonesOnline = 0x29BD4D8;
 
-    private static readonly ImmutableArray<string> Names = ["GameData", "UnitTable", "UI", "Hover", "Expansion", "Roster", "PanelManager"];
-
-    /// <summary>
-    /// The offsets as text, to keep a build's offsets between runs (see <see cref="Parse"/>): one <c>Name=0x...</c>
-    /// line per offset, in the order of the constructor, with an empty value for a missing optional offset.
-    /// </summary>
-    public string ToText()
+    // The builds scanned already. (The running game keeps part of its code unreadable, and which part changes while it runs, so a later scan can miss a pattern an
+    // earlier one found; and a scan reads the whole module.)
+    private static readonly FrozenDictionary<uint, GameOffsets> Builds = new Dictionary<uint, GameOffsets>
     {
-        nuint?[] values = [GameData, UnitTable, UI, Hover, Expansion, Roster, PanelManager];
-        var text = new StringBuilder();
-        for (var i = 0; i < Names.Length; i++)
-            text.Append(Names[i]).Append('=').Append(values[i] is { } v ? string.Create(CultureInfo.InvariantCulture, $"0x{v:X}") : "").Append('\n');
-        return text.ToString();
-    }
+        [0x6AD81202] = new(GameData: null, UnitTable: 0x1EBE5F0, UI: 0x1ECE2EC, Hover: 0x1E12220, Expansion: null, Roster: null, PanelManager: 0x1E28FE0),
+    }.ToFrozenDictionary();
 
-    /// <summary>Offsets from the text <see cref="ToText"/> writes. Blank lines are ignored; names are case-sensitive.</summary>
-    /// <exception cref="FormatException">A line is not <c>Name=value</c>, a name is unknown or repeated, a value is not
-    /// hexadecimal with a <c>0x</c> prefix, or a required offset (unit table, UI, hover, panel manager) is missing.</exception>
-    public static GameOffsets Parse(string text)
+    /// <summary>The offsets of the game <paramref name="process"/> runs: known for the build this library is for, found by a scan of its module (<see cref="Find"/>) for another.</summary>
+    /// <param name="process">The game.</param>
+    /// <exception cref="InvalidDataException">The scan misses a required pattern.</exception>
+    public static GameOffsets Of(GameProcess process)
     {
-        ArgumentNullException.ThrowIfNull(text);
-        var values = new Dictionary<string, nuint?>(StringComparer.Ordinal);
-        foreach (var raw in text.Split('\n'))
-        {
-            var line = raw.Trim();
-            if (line.Length == 0)
-                continue;
-            var equals = line.IndexOf('=', StringComparison.Ordinal);
-            if (equals < 0)
-                throw new FormatException($"'{line}' is not Name=value.");
-            var name = line[..equals].Trim();
-            var value = line[(equals + 1)..].Trim();
-            if (!Names.Contains(name))
-                throw new FormatException($"'{name}' is not an offset.");
-            if (!values.TryAdd(name, value.Length == 0 ? null : Hex(name, value)))
-                throw new FormatException($"'{name}' is given twice.");
-        }
-
-        nuint? Optional(string name) => values.GetValueOrDefault(name);
-        nuint Required(string name) => Optional(name) ?? throw new FormatException($"The required offset {name} is missing.");
-
-        return new GameOffsets(
-            Optional("GameData"), Required("UnitTable"), Required("UI"), Required("Hover"),
-            Optional("Expansion"), Optional("Roster"), Required("PanelManager"));
-
-        static nuint Hex(string name, string value) =>
-            value.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
-            && ulong.TryParse(value.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var v)
-                ? (nuint)v
-                : throw new FormatException($"{name} has '{value}', which is not a 0x hexadecimal number.");
-    }
-
-    /// <summary>
-    /// The offsets of the running build kept in <paramref name="store"/>, or a fresh scan of <paramref name="process"/>
-    /// (kept for next time) when there are none. A build that cannot be told (its timestamp reads 0) is scanned each
-    /// time and not kept.
-    /// </summary>
-    /// <exception cref="InvalidDataException">The scan misses a required pattern (see <see cref="Find"/>).</exception>
-    public static GameOffsets LoadOrScan(GameProcess process, IGameOffsetsStore store)
-    {
-        // (The SampleBot's OffsetCache.LoadOrScan, moved at stage 13 of the architecture's migration: the store keeps the file.)
         ArgumentNullException.ThrowIfNull(process);
-        ArgumentNullException.ThrowIfNull(store);
-        var build = process.ReadBuildTimestamp();
-        if (build != 0 && store.Load(build) is { } kept)
-            return kept;
-
-        var offsets = Find(process.ReadModule());
-        if (build != 0)
-            store.Save(build, offsets);
-
-        return offsets;
+        return OfBuild(process.ReadBuildTimestamp()) ?? Find(process.ReadModule());
     }
+
+    /// <summary>The offsets known of <paramref name="build"/> (<see cref="GameProcess.ReadBuildTimestamp"/>); null for another.</summary>
+    internal static GameOffsets? OfBuild(uint build) => Builds.TryGetValue(build, out var known) ? known : null;
 
     /// <summary>
     /// Scans a module image for the patterns and decodes the offsets. <c>rip</c>-relative displacements are signed;

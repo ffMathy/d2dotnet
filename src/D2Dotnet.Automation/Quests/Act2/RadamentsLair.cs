@@ -1,6 +1,5 @@
 
 using D2Dotnet.Automation.Activities;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act2;
@@ -12,14 +11,11 @@ namespace D2Dotnet.Automation.Quests.Act2;
 public sealed class RadamentsLair(QuestServices services)
     : ClearAreaQuest(services, QuestId.Act2RadamentsLair, AreaId.SewersLevel3Act2, MonsterId.Atma, MonsterId.Radament)
 {
-    // The book came, or a second kill brought none: nothing more to be had. Kept across restarts: the game notes the reward some while after the
-    // book is read, and one who leaves within the second, as Brakka did for a trip to Normal, never has it noted; the bot started again killed
-    // Radament once more, for no book. (Run4147 05:16:22 and run4148 05:29:58, 26 December 2026: the point of the first was there.)
-    private bool _settled;
+    // Whose book came, or a second kill brought none: nothing more to be had. (The game notes the reward some while after the book is read, and one
+    // who leaves within the second, as Brakka did for a trip to Normal, never has it noted; run4147 05:16:22, 26 December 2026.)
+    private readonly HashSet<(string Character, Difficulty Difficulty)> _settled = [];
 
-    private bool Settled => _settled |= Services.Acts.Store?.Get<bool?>(Key) == true;
-
-    private StoreKey Key => StoreKey.ForCharacterDifficulty("radament-book-had", Services.Player().Name, Services.Difficulty);
+    private bool Settled => _settled.Contains((Services.Player().Name, Services.Difficulty));
 
     /// <inheritdoc/>
     protected override int LogLineShown => 2;
@@ -41,9 +37,8 @@ public sealed class RadamentsLair(QuestServices services)
         // (The book came, or a second kill brought none. The quest log says that the reward is granted some while after the book is read: asked
         // right after, it sent the character to look for a third Radament, run4021 19:42:43, 24 December 2026.)
         var came = Services.HasItem(ItemId.BookOfSkill);
-        _settled = came || again;
-        if (_settled)
-            Services.Acts.Store?.Set<bool?>(Key, true);
+        if (came || again)
+            _settled.Add((Services.Player().Name, Services.Difficulty));
         if (again && !came)
             q.Log("No Book of Skill from Radament this time: left at that.");
     }

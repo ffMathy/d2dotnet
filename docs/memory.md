@@ -31,6 +31,7 @@ one change in the game:
 | Key bindings | `0x1DFA914` | `0x19E95F4` | rebinding the character screen key |
 | Skill key bindings | `0x21E29B0` | `0x1E12330` | putting two skills on F1 and F2 |
 | Quests | `0x22E2978` | `0x1EDAF78` | the pointer chain to a buffer equal to the save file's quest block |
+| The save | none | `0x19D6578` | every byte equal to the character's `.d2s` file |
 | Panel flags | UI - `0xA` | UI - `0x14` | opening the inventory, automap and waypoint panels |
 | Loading screen | flag `0x16C` | flag `0x168` | waypoint travel |
 | In game | the byte at `0x22D5D78` | the main player unit | the unit table is empty outside a game |
@@ -41,11 +42,15 @@ the panel flags kept d2go's layout. Not checked: the online, legacy graphics, la
 addresses. The UI pattern matches six instructions that set different panel flags; the offsets assume the first one
 in the module, as d2go did, so keep the offsets of a scan that found it.
 
+The game holds the character's save ready in its memory, byte for byte what it last wrote to the `.d2s` file, and renews both in the same
+moment. In another build of the game, search the module for the first bytes of a fresh save file of
+the character who plays: the one place that agrees to the end is it. Its layout is the [save file's](save-files.md).
+
 The expansion flag, party list and game data patterns are not found in its code: `GameOffsets.Missing` names them, and the
 reader then assumes an expansion character and a party of the main player only. The game also keeps part of its code
 unreadable, and which part changes while it runs, so a scan can miss a pattern that an earlier one found.
-`GameOffsets.LoadOrScan(process, store)` therefore keeps the offsets of a build (`GameProcess.ReadBuildTimestamp()` tells
-builds apart), and the reader takes them: `new GameReader(process, data, offsets)`.
+`GameOffsets.Of(process)` therefore has the offsets of the builds it knows (`GameProcess.ReadBuildTimestamp()` tells
+them apart) and scans any other, and the reader takes them: `new GameReader(process, data, offsets)`.
 
 The id enums have the expansion's rows: the Warlock (`CharacterClass.Warlock`), its skills and the other new skills, states,
 stats, monsters, objects, item types and items. `ItemId` follows its numbering, which inserts the Warlock's books at 508 and
@@ -137,6 +142,7 @@ foreach (Item drop in inventory.InLocation(ItemLocation.Ground))
 | `ReadObjects`, `ReadWarps` | Chests, shrines, doors, portals and waypoints; stairs and cave mouths |
 | `ReadMapContext`, `ReadLevelRooms`, `ReadRoomCollisions` | What generates the map; the level's rooms; what is walkable round the character |
 | `ReadQuests`, `ReadTerrorZones`, `ReadKeyBindings` | Quests of the difficulty played, the terror zones, the keys |
+| `ReadSave`, `ReadSaveOf` | Quests, waypoints and Akara's reset in every difficulty, and the mercenary, dead or alive |
 | `ReadMenus`, `ReadWidgets`, `ReadPanelTexts`, `ReadShopTooltip`, `ReadHover` | Which panels are open, their widgets and texts, a shop's price, what the cursor is on |
 | `ReadOnlineGame`, `ReadSelectedCharacterName`, `IsInGame`, `IsOnline` | The game and the menus round it |
 
@@ -196,8 +202,8 @@ Immutable records; lookups return `null` when there is nothing; numbers have the
 | `WindowsProcessMemory` | `[SupportedOSPlatform("windows")]`: `OpenGame()`, `Open(pid)`, `GetModules(pid)` (`LibraryImport`, AOT-safe) |
 | `ProcessModuleInfo` | A loaded module |
 | `GameProcess` | `Attach()`, `Attach(pid)` (Windows) or `new GameProcess(memory)`; typed reads, `ReadString`, `ReadModule`, `FindPattern` |
-| `GameReader` | `new GameReader(process, database)` (scans for the offsets) or `new GameReader(process, database, offsets)`; `ReadSnapshot()` and the focused reads `ReadMapContext`, `ReadPlayers`, `ReadMainPlayer`, `ReadMonsters`, `ReadCorpses`, `ReadObjects`, `ReadInventory`, `ReadParty`, `ReadQuests`, `ReadKeyBindings`, `ReadTerrorZones`, `ReadMenus`, `ReadHover`, `ReadWidgets`, `ReadOnlineGame`, `ReadSelectedCharacterName`, `IsInGame`, `IsOnline`, `IsLegacyGraphics`, `IsInLobby`, `IsInCharacterSelection`, `IsInCharacterCreation`, `IsWidgetShown`, `IsPlayerInWorld` |
-| `GameOffsets` | The offsets found by the pattern scan (`GameOffsets.Find(image)`); `Missing` names the optional ones not found, and `ToText()` / `GameOffsets.Parse(text)` keep a build's offsets between runs |
+| `GameReader` | `new GameReader(process, database)` (scans for the offsets) or `new GameReader(process, database, offsets)`; `ReadSnapshot()` and the focused reads `ReadMapContext`, `ReadPlayers`, `ReadMainPlayer`, `ReadMonsters`, `ReadCorpses`, `ReadObjects`, `ReadInventory`, `ReadParty`, `ReadQuests`, `ReadSave`, `ReadKeyBindings`, `ReadTerrorZones`, `ReadMenus`, `ReadHover`, `ReadWidgets`, `ReadOnlineGame`, `ReadSelectedCharacterName`, `IsInGame`, `IsOnline`, `IsLegacyGraphics`, `IsInLobby`, `IsInCharacterSelection`, `IsInCharacterCreation`, `IsWidgetShown`, `IsPlayerInWorld` |
+| `GameOffsets` | The offsets found by the pattern scan (`GameOffsets.Find(image)`); `Of(process)` has them for a known build without a scan; `Missing` names the optional ones not found |
 | `MapSeed` | `Hash`, `Reverse` (closed form: the multiplier's inverse modulo 2^32) and `TryGetMapSeed` |
 
 A `GameReader` keeps nothing but its offsets: it is thread-safe, and every read sees the game as it is at that moment.

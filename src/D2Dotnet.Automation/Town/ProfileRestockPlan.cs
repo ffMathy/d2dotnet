@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -359,20 +358,11 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     /// <summary>
     /// The mana columns of their profile's belt given to healing, learned from how the belt comes back to town
-    /// (<see cref="Observe"/>): 0 at first, never all of them. The character's: kept in <see cref="Folder"/> where set, else
-    /// the process's.
+    /// (<see cref="Observe"/>): 0 at first, never all of them. The character's: learned anew with another.
     /// </summary>
     public int ManaColumnsSpared { get; private set; }
 
-    /// <summary>
-    /// Where what the belt has learned (<see cref="ManaColumnsSpared"/>, <see cref="LessDrunk"/>) is kept for them, so a
-    /// restart does not forget it; null: the process's only.
-    /// </summary>
-    // (Forgotten at a restart, a Warlock's rejuvenation column was taken from mana on the tie, and they fought Baal with one
-    // mana column of four, at 1 to 5% mana, run3650 18:31-18:36, 19 December 2026.)
-    public DataFolder? Folder { get; init; }
-
-    // Whose learned belt is held now (null: none read yet).
+    // Whose learned belt is held now (null: nobody's yet).
     private string? _learnedFor;
 
     /// <summary>
@@ -384,37 +374,13 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     // The drinker's count at the last visit.
     private (int Healing, int Mana) _drunkBefore;
 
-    // What was learned of their belt, read once for them.
+    // Another character's belt: nothing learned of it yet.
     private void Learned()
     {
-        if (Folder is null || _player.Player().Name is not { Length: > 0 } character || character == _learnedFor)
-            return;
+        var character = _player.Player().Name;
+        if (_learnedFor is not null && _learnedFor != character)
+            (ManaColumnsSpared, LessDrunk) = (0, null);
         _learnedFor = character;
-        try
-        {
-            var file = Folder.PathOf(StoreKey.ForCharacter("belt-learned", character), ".txt");
-            if (File.Exists(file) && File.ReadAllText(file).Split(' ', StringSplitOptions.RemoveEmptyEntries) is [var spared, var less]
-                && int.TryParse(spared, out var columns))
-                (ManaColumnsSpared, LessDrunk) = (columns, Enum.TryParse<PotionType>(less, out var kind) ? kind : null);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // (Nothing learned is read: it is learned again.)
-        }
-    }
-
-    private void Keep()
-    {
-        if (Folder is null || _learnedFor is not { } character)
-            return;
-        try
-        {
-            DataFolder.WriteAllLines(Folder.PathOf(StoreKey.ForCharacter("belt-learned", character), ".txt"), [$"{ManaColumnsSpared} {LessDrunk?.ToString() ?? "-"}"]);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // (Kept for this run only.)
-        }
     }
 
     private BeltLayout Spared(BeltLayout belt) => Free() ? belt with { HealingColumns = belt.HealingColumns + belt.ManaColumns, ManaColumns = 0 }
@@ -434,9 +400,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     {
         ArgumentNullException.ThrowIfNull(belt);
         Learned();
-        var told = ObserveCore(belt);
-        Keep();
-        return told;
+        return ObserveCore(belt);
     }
 
     private string? ObserveCore(Belt belt)

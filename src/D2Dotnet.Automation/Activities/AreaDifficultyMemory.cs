@@ -1,9 +1,9 @@
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 
 namespace D2Dotnet.Automation.Activities;
 
 // Stage 52 of the architecture's migration (.claude/rules/state-lifetimes.md): the SampleBot's QuestRunner kept the areas that drove them out while
-// levelling (_tooHardToLevel, kept in too-hard-to-level.txt, and _drivenOutOnce, the first flight at a level, kept only
+// levelling (_tooHardToLevel, and _drivenOutOnce, the first flight at a level, both kept only
 // for the run). Moved verbatim here; the levelling's area choice and the level policy share one memory.
 
 /// <summary>How a flight out of a levelling area was counted.</summary>
@@ -26,18 +26,14 @@ public enum DrivenOutCount
 }
 
 /// <summary>
-/// The areas the character was driven out of while levelling, with the level the character had: left out until the character gains one. Kept across
-/// restarts in an <see cref="IAreaDifficultyStore"/>. And what each area gave: its experience over the time its
-/// trips took, the flights and the way back included, kept too (<see cref="Yields"/>).
+/// The areas the character was driven out of while levelling, with the level the character had: left out until the character gains one. And
+/// what each area gave: its experience over the time its trips took, the flights and the way back included, for each character and
+/// difficulty. Known while the bot runs.
 /// </summary>
 public sealed class AreaDifficultyMemory
 {
-    private readonly IAreaDifficultyStore _store;
-
     // The areas the character was driven out of while levelling, with the level the character had (left out until the character gains one).
-    // (Kept in a file: a restart of the bot sent them back through Act 4's four areas, an hour of flights, before the
-    // levelling went to Act 3 again.)
-    private readonly HashSet<(AreaId Area, int Level)> _tooHardToLevel;
+    private readonly HashSet<(AreaId Area, int Level)> _tooHardToLevel = [];
 
     private readonly HashSet<(AreaId, int)> _drivenOutOnce = [];
 
@@ -62,8 +58,7 @@ public sealed class AreaDifficultyMemory
     // Stygian Dolls' blasts, which are dodged and counted since. 14 December 2026.)
     public bool DangerIsJudged { get; init; }
 
-    /// <summary>What the areas gave, kept across restarts. Null: known for this run only.</summary>
-    public IAreaYieldStore? Yields { get; init; }
+    private readonly Dictionary<(string Character, Difficulty Difficulty), List<AreaYield>> _yields = [];
 
     /// <summary>Whose the yields are, and on which difficulty; null while it cannot be told.</summary>
     public Func<(string Character, Difficulty Difficulty)?>? Who { get; init; }
@@ -79,9 +74,8 @@ public sealed class AreaDifficultyMemory
     private readonly Dictionary<AreaId, AreaYield> _before = [];
 
     /// <summary>
-    /// The character chooses where to level at <paramref name="level"/>: what the areas gave them at it before a restart is known again. (It
-    /// takes two trips to tell, and at each restart the character made them in the poor areas again: 73 % of the time in those two that gave
-    /// a quarter of the others, 14 December 2026.)
+    /// The character chooses where to level at <paramref name="level"/>: what the areas gave another
+    /// character, or on another difficulty, is laid aside, and what they gave this one taken up again.
     /// </summary>
     public void Recall(int level, DateTime now)
     {
@@ -94,7 +88,7 @@ public sealed class AreaDifficultyMemory
         }
 
         _level = level;
-        if (Yields is not { } yields || Who?.Invoke() is not { } who || who == _whose)
+        if (Who?.Invoke() is not { } who || who == _whose)
             return;
         if (_whose is not null) // (another difficulty: its monsters are others)
         {
@@ -104,7 +98,7 @@ public sealed class AreaDifficultyMemory
         }
 
         _whose = who;
-        var kept = yields.Load(who.Character, who.Difficulty);
+        var kept = _yields.GetValueOrDefault(who, []);
         foreach (var other in kept.Where(y => y.Level != level || now - y.Last >= Remembered))
             _before.TryAdd(other.Area, other);
         foreach (var known in kept.Where(y => y.Level == level && now - y.Last < Remembered))
@@ -114,9 +108,9 @@ public sealed class AreaDifficultyMemory
 
     private void Keep()
     {
-        if (Yields is { } yields && _whose is { } who)
-            yields.Save(who.Character, who.Difficulty, _trips.Select(t => new AreaYield(t.Key, _level, t.Value.Experience, t.Value.Time, t.Value.Trips, _lastTrip.GetValueOrDefault(t.Key)))
-                .Concat(_before.Values.Where(b => !_trips.ContainsKey(b.Area))));
+        if (_whose is { } who)
+            _yields[who] = [.. _trips.Select(t => new AreaYield(t.Key, _level, t.Value.Experience, t.Value.Time, t.Value.Trips, _lastTrip.GetValueOrDefault(t.Key)))
+                .Concat(_before.Values.Where(b => !_trips.ContainsKey(b.Area)))];
     }
 
     /// <summary>A trip to level in <paramref name="area"/> begins (the last one's price is known now).</summary>
@@ -168,20 +162,12 @@ public sealed class AreaDifficultyMemory
         return all.Count == 0 ? null : all.Aggregate(TimeSpan.Zero, (sum, t) => sum + t.Time) / all.Sum(t => t.Trips);
     }
 
-    /// <summary>A memory read from, and kept in, <paramref name="store"/>.</summary>
-    public AreaDifficultyMemory(IAreaDifficultyStore store)
-    {
-        ArgumentNullException.ThrowIfNull(store);
-        _store = store;
-        _tooHardToLevel = [.. store.Load()];
-    }
-
     /// <summary>True when <paramref name="area"/> drove them out twice at <paramref name="level"/>.</summary>
     public bool IsTooHard(AreaId area, int level) => _tooHardToLevel.Contains((area, level));
 
     /// <summary>
     /// Counts a flight out of <paramref name="area"/> at <paramref name="level"/>: the first is only noted, the second
-    /// makes the area too hard at that level (kept in the store). A trip that gave <see cref="WorthAFlight"/> of a level or
+    /// makes the area too hard at that level. A trip that gave <see cref="WorthAFlight"/> of a level or
     /// more does not count, unless the character <paramref name="died"/>: what an area gives decides, not that the character comes home hurt.
     /// </summary>
     // (At 60 and 61 the River of Flame, the City of the Damned and the Plains of Despair came off the list by their second
@@ -196,9 +182,9 @@ public sealed class AreaDifficultyMemory
         // the character went from the Throne of Destruction down to the Glacial Trail at level 42, levelling for next to nothing.)
         if (_drivenOutOnce.Add((area, level)) && !DangerIsJudged)
             return DrivenOutCount.FirstTime;
-        if (!_tooHardToLevel.Add((area, level)))
-            return DrivenOutCount.AlreadyTooHard;
-        _store.Save(_tooHardToLevel); // only a memory across restarts
-        return DrivenOutCount.TooHard;
+        return _tooHardToLevel.Add((area, level)) ? DrivenOutCount.TooHard : DrivenOutCount.AlreadyTooHard;
     }
+
+    // What the trips to level in an area gave and took: their level then, the experience and the time of all the trips, how many, and when the last ended.
+    private sealed record AreaYield(AreaId Area, int Level, double Experience, TimeSpan Time, int Trips, DateTime Last);
 }

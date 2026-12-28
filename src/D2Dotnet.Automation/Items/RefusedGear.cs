@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
@@ -9,18 +8,13 @@ namespace D2Dotnet.Automation.Items;
 /// new in each game: the same piece was tried on at the first visit of every one.)
 /// </summary>
 /// <remarks>
-/// Remembered per character across restarts (<c>refused-gear-&lt;character&gt;.txt</c>), by what tells an item apart across
+/// Remembered for each character while the bot runs, by what tells an item apart across
 /// games (<see cref="RunewordPlanner.Fingerprint"/>). Asked for any level: one refused at 64 may be planned for 65.
 /// </remarks>
 public sealed class RefusedGear
 {
-    private readonly DataFolder? _folder;
     private readonly Lock _lock = new();
-    private (string Of, List<Refusal> Pieces)? _kept;
-
-    /// <summary>The refusals, none yet.</summary>
-    /// <param name="folder">The folder of the file; null: forgotten with the bot.</param>
-    public RefusedGear(DataFolder? folder = null) => _folder = folder;
+    private readonly Dictionary<string, List<Refusal>> _kept = [];
 
     /// <summary>The game would not let <paramref name="who"/> wear the piece at the level.</summary>
     /// <param name="character">The character's name.</param>
@@ -37,7 +31,6 @@ public sealed class RefusedGear
             // (Those of the levels before are over.)
             kept.RemoveAll(r => r.Who == who && (r.Level < level || r.Item == RunewordPlanner.Fingerprint(piece)));
             kept.Add(new Refusal(who, level, piece.Class, RunewordPlanner.Fingerprint(piece)));
-            Save(character, kept);
         }
     }
 
@@ -62,41 +55,7 @@ public sealed class RefusedGear
         }
     }
 
-    // "who level class item" lines.
-    private List<Refusal> Of(string character)
-    {
-        if (_kept is { } known && known.Of == character)
-            return known.Pieces;
-        List<Refusal> kept = [];
-        try
-        {
-            if (_folder is not null)
-                kept.AddRange(DataFolder.ReadAllLines(PathOf(_folder, character)).Select(l => l.Split(' ', 4)).Where(p => p.Length == 4)
-                    .Select(p => int.TryParse(p[1], out var level) && int.TryParse(p[2], out var item) ? new Refusal(p[0], level, (ItemId)item, p[3]) : null).OfType<Refusal>());
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // (None yet, or only a memory across restarts.)
-        }
-
-        _kept = (character, kept);
-        return kept;
-    }
-
-    private void Save(string character, List<Refusal> kept)
-    {
-        try
-        {
-            if (_folder is not null)
-                DataFolder.WriteAllLines(PathOf(_folder, character), kept.Select(r => $"{r.Who} {r.Level} {(int)r.Class} {r.Item}"));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // (As above.)
-        }
-    }
-
-    private static string PathOf(DataFolder folder, string character) => folder.PathOf(StoreKey.ForCharacter("refused-gear", character), ".txt");
+    private List<Refusal> Of(string character) => _kept.TryGetValue(character, out var kept) ? kept : _kept[character] = [];
 
     private sealed record Refusal(string Who, int Level, ItemId Class, string Item);
 }

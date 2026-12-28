@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Interaction;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Data;
@@ -90,7 +89,7 @@ public sealed class PanelWaitTests
     public async Task A_menu_that_did_not_open_is_opened_again_for_the_same_row(int shut, bool picked)
     {
         var opener = new ShutAtFirst(_scene, shut);
-        var menu = new NpcDialog(_scene.Game.Reader, _scene.Input, () => _scene.Game.Player!, _scene.Clock, TestHost.Stand<ILearnedClickStore>(),
+        var menu = new NpcDialog(_scene.Game.Reader, _scene.Input, () => _scene.Game.Player!, _scene.Clock, new D2Dotnet.Automation.Learned.LearnedClicks(),
             new Lazy<INpcDialogOpener>(opener), TestHost.Stand<IScreenAim>());
         Assert.Equal(picked, await menu.ChooseOptionAsync(MonsterId.Meshif, () => _scene.Input.Keys.Contains(VirtualKeys.Return), settle: 1, option: 1));
         Assert.Equal(picked ? [VirtualKeys.Home, VirtualKeys.Down, VirtualKeys.Return] : [], _scene.Input.Keys);
@@ -129,6 +128,6 @@ public sealed class PanelWaitTests
     }
 
     private VendorPanel Shop() => new(_scene.Game.Reader, _scene.Ui,
-        new NpcDialog(_scene.Game.Reader, _scene.Input, () => _scene.Game.Player!, _scene.Clock, TestHost.Stand<ILearnedClickStore>(),
+        new NpcDialog(_scene.Game.Reader, _scene.Input, () => _scene.Game.Player!, _scene.Clock, new D2Dotnet.Automation.Learned.LearnedClicks(),
             new Lazy<INpcDialogOpener>(TestHost.Stand<INpcDialogOpener>), TestHost.Stand<IScreenAim>()), _scene.Clock, HdLayout.Default);
 }

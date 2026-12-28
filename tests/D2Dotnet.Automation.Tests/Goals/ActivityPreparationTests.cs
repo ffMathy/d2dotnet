@@ -5,7 +5,6 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Navigation;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Quests.Act5;
 using D2Dotnet.Automation.Steps;
@@ -95,16 +94,16 @@ public sealed class ActivityPreparationTests
         var rig = new Rig(AreaId.LutGholein);
         await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
         rig.Bot.MoveTo(AreaId.RockyWaste);
-        rig.Bot.Carry(ItemId.GnarledStaff, new UnitId(9));
-        rig.Bot.Wear(new UnitId(10), ItemId.KhalimsWill);
-        rig.Bot.Store.RememberOldWeapon("Ayla", new UnitId(9));
+        rig.Bot.Wear(new UnitId(9), ItemId.GnarledStaff);
+        rig.Bot.Carry(ItemId.KhalimsWill, new UnitId(10));
+        await rig.Services.Equipment!.WieldAsync(ItemId.KhalimsWill);
         rig.Bot.Calls.Clear();
 
         await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
 
         Assert.Equal("WearOldWeapon KhalimsWill 9", rig.Bot.Calls[0]);
         Assert.Equal(ItemId.GnarledStaff, rig.Bot.Worn());
-        Assert.Null(rig.Bot.Store.OldWeapon("Ayla"));
+        Assert.False(rig.Services.Equipment!.HasOldWeapon);
     }
 
     [Fact]
@@ -402,7 +401,7 @@ public sealed class ActivityPreparationTests
     }
 
     private sealed class Rig : IAimCalibration, ICorpsePickup, IWaypointRegistry, IPointSpender, ISkillHotkeys, ITownPortalTrips,
-        IInputHook, IGameInput, IClientArea, IUiCalibrationStore
+        IInputHook, IGameInput, IClientArea
     {
         public Rig(AreaId area)
         {
@@ -432,7 +431,7 @@ public sealed class ActivityPreparationTests
                 Movement = new GoalFakes.StillMovement(),
                 Loot = Bot,
                 Inventory = new InventoryPanel(Bot.Reader, this, () => keys, Bot.Clock, HdLayout.Default),
-                Ui = new GameUi(Bot.Reader, Bot.Database, this, this, Bot.Player, () => keys, Bot.Clock, this,
+                Ui = new GameUi(Bot.Reader, Bot.Database, this, this, Bot.Player, () => keys, Bot.Clock,
                     message => throw new InvalidOperationException(message), HdLayout.Default),
                 Equipment = Services.Equipment!,
                 BossLoot = Services.BossLoot,
@@ -532,10 +531,6 @@ public sealed class ActivityPreparationTests
         void IInputHook.Shift(bool down) => throw new NotSupportedException();
 
         public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 3840, 2160);
-
-        public UiCalibration Load(int width, int height) => throw new IOException("Not calibrated.");
-
-        public void Save(int width, int height, UiCalibration calibration) => throw new NotSupportedException();
 
         public void AimAt((int X, int Y) screen)
         {

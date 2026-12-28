@@ -2,7 +2,7 @@ using System.Collections.Frozen;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Quests.Act1;
 using D2Dotnet.Automation.Quests.Act2;
 using D2Dotnet.Automation.Quests.Act3;
@@ -65,7 +65,7 @@ public sealed class QuestCatalog
     /// The library's catalogue: the five acts' lists (<see cref="Act1Quests.All"/> to <see cref="Act5Quests.All"/>) one after
     /// another, each quest made once (what one keeps between its tries, the Baal waves begun, stays with it).
     /// </summary>
-    public static QuestCatalog Build(QuestServices services, IQuestProgressStore progress, IItemEvaluator items,
+    public static QuestCatalog Build(QuestServices services, QuestProgress progress, IItemEvaluator items,
         IMovement movement, IReadOnlyList<IMobility> mobilities) =>
         new([
             .. Act1Quests.All(services, progress, items),

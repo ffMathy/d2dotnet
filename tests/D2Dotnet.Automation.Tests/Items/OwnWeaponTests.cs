@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Tests.Quests;
 using D2Dotnet.Automation.Tests.Session;
@@ -23,11 +24,10 @@ public sealed class OwnWeaponTests
     [InlineData(ItemId.HellforgeHammer)]
     public async Task A_weapon_not_worn_again_is_kept_in_mind_until_it_is(ItemId quests)
     {
-        var (bot, equipment) = World(quests);
+        var (bot, _, equipment) = await WorldAsync(quests);
         bot.WeaponClicksFail = true;
 
         Assert.False(await equipment.PutBackAsync(quests));
-        Assert.Equal(new UnitId(9), bot.Store.OldWeapon("Ayla"));
         Assert.True(equipment.HasOldWeapon);
 
         bot.WeaponClicksFail = false;
@@ -65,14 +65,14 @@ public sealed class OwnWeaponTests
     [Fact]
     public async Task A_new_game_forgets_the_unit_id_but_not_that_a_weapon_of_theirs_is_owed()
     {
-        var (bot, equipment) = World(ItemId.KhalimsWill);
+        var (bot, _, equipment) = await WorldAsync(ItemId.KhalimsWill);
 
         equipment.ForgetGame();
 
         // (The quest was left by leaving the game, the will still in their hand.)
         Assert.True(equipment.HasOldWeapon);
-        Assert.NotEqual(new UnitId(9), bot.Store.OldWeapon("Ayla"));
         Assert.True(await equipment.PutBackAsync());
+        Assert.NotEqual("WearOldWeapon KhalimsWill 9", bot.Calls[^1]);
         Assert.False(equipment.HasOldWeapon);
 
         equipment.ForgetGame();
@@ -84,9 +84,8 @@ public sealed class OwnWeaponTests
     [InlineData(ItemId.HellforgeHammer)]
     public async Task The_town_visit_wears_the_weapon_remembered_after_either_quest(ItemId quests)
     {
-        var (bot, _) = World(quests);
+        var (bot, services, _) = await WorldAsync(quests);
         bot.Carry(ItemId.ShortStaff, new UnitId(8));
-        var services = bot.Services(new ListLogger());
         static T Blank<T>() => (T)RuntimeHelpers.GetUninitializedObject(typeof(T)); // (Never asked: only the weapon's chore runs.)
         var tasks = new TownTasks(new TownTaskRoles(Blank<RepairService>(), Blank<MercenaryService>(), Blank<BaseHunter>(), Blank<IdentifyService>(), RecordingBus.Of(_ => null),
             Blank<CubeUpgrades>(), Blank<RunewordCrafter>(), Blank<RestockService>(), Blank<GoldService>(), Blank<CorpseRecovery>(), Blank<RunewordPlanner>(),
@@ -104,12 +103,14 @@ public sealed class OwnWeaponTests
         Assert.Equal("no weapon of theirs was taken off for a quest", why);
     }
 
-    private static (FakeQuestBot Bot, EquipmentService Equipment) World(ItemId inHand)
+    private static async Task<(FakeQuestBot Bot, QuestServices Services, EquipmentService Equipment)> WorldAsync(ItemId inHand)
     {
         var bot = new FakeQuestBot(AreaId.Travincal);
-        bot.Carry(ItemId.GnarledStaff, new UnitId(9));
-        bot.Wear(new UnitId(10), inHand);
-        bot.Store.RememberOldWeapon("Ayla", new UnitId(9));
-        return (bot, bot.Services(new ListLogger()).Equipment!);
+        bot.Wear(new UnitId(9), ItemId.GnarledStaff);
+        bot.Carry(inHand, new UnitId(10));
+        var services = bot.Services(new ListLogger());
+        await services.Equipment!.WieldAsync(inHand);
+        bot.Calls.Clear();
+        return (bot, services, services.Equipment);
     }
 }

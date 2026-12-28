@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using Wolverine;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Activities;
@@ -29,7 +29,7 @@ public static partial class AutomationServiceCollectionExtensions
     private static IServiceCollection AddItemsAndTown(this IServiceCollection services)
     {
         // What the character wore before and keeps until what replaced it has proven itself.
-        services.TryAddSingleton(sp => new FormerGear(sp.Get<GearEvaluator>(), sp.ReadCharacter(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>(), sp.Log<FormerGear>()));
+        services.TryAddSingleton(sp => new FormerGear(sp.Get<GearEvaluator>(), sp.ReadCharacter(), sp.Log<FormerGear>()));
         // What the character wants now and why: asked wherever an item is picked up, kept, stashed, sold or dropped; and the last step
         // before one is gone, which refuses what is wanted. (The plan's supplies are asked on first use: it reads what the character
         // carries through the keeper, which asks the wish list.)
@@ -71,7 +71,7 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The shops (the purse, the trade opened, the buys), what to buy and the town's purchases.
         // (What their repairs cost, as the smith charged them: what the shops keep back.)
-        services.TryAddSingleton(sp => new RepairCosts(sp.Get<HeartbeatPlayer>(), sp.GetService<DataFolder>()));
+        services.TryAddSingleton(sp => new RepairCosts(sp.Get<HeartbeatPlayer>()));
         services.TryAddSingleton(sp => new ShopService(sp.Get<NpcDialog>(), sp.Get<VendorPanel>(), sp.Get<Func<GameUi, VendorPanel>>(), sp.Get<GameReader>(),
             sp.Get<MercenaryState>()) { Costs = sp.Get<RepairCosts>() });
         services.TryAddRole<INpcMenu, ShopService>();
@@ -86,7 +86,6 @@ public static partial class AutomationServiceCollectionExtensions
             HasFreeAttack = player => sp.Get<D2Dotnet.Automation.Combat.SkillMana>().HasFreeAttack(player),
             CastsOfAFullPool = player => sp.Get<D2Dotnet.Automation.Combat.SkillMana>().CastsOfAFullPool(player),
             Drinker = sp.Get<PotionDrinker>(),
-            Folder = sp.GetService<DataFolder>(),
         });
         services.TryAddSingleton(sp => new RestockService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<IRestockPlan>(), sp.Get<ITransmuter>(), sp.Get<IMessageBus>(),
             sp.Get<TownServiceRoles>(), sp.Log<RestockService>()) { SocketBases = sp.Get<ISocketBases>(), BackToTheFight = () => sp.Get<PortalTracker>().Area is not null, Waypoints = sp.Get<IWaypointRegistry>(), GoldFirst = () => sp.Get<IFundsRequests>().Target > 0,
@@ -101,7 +100,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new ItemMover(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(), sp.Get<StashPanel>(), sp.Get<TownServiceRoles>(),
             sp.Log<ItemMover>()));
         services.TryAddSingleton(sp => new StashService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(), sp.Get<GameUi>(),
-            sp.Get<TownServiceRoles>(), sp.Get<IStashPolicy>(), sp.Log<StashService>()) { Folder = sp.Get<D2Dotnet.Automation.Persistence.DataFolder>(), CharmsToCarry = (player, items) => sp.Get<SellPolicy>().CharmsToCarry(player, items), HuntsGold = () => sp.Get<IFundsRequests>().Farming, SocketBases = sp.Get<ISocketBases>(), Former = sp.Get<FormerGear>(), Wishes = sp.Get<IWishList>(),
+            sp.Get<TownServiceRoles>(), sp.Get<IStashPolicy>(), sp.Log<StashService>()) { CharmsToCarry = (player, items) => sp.Get<SellPolicy>().CharmsToCarry(player, items), HuntsGold = () => sp.Get<IFundsRequests>().Farming, SocketBases = sp.Get<ISocketBases>(), Former = sp.Get<FormerGear>(), Wishes = sp.Get<IWishList>(),
                 Outfits = sp.Get<IOutfits>(), Mover = sp.Get<ItemMover>(), GearWeighed = () => sp.Get<GearEvaluator>().ResistWorthKnown?.Invoke(sp.ReadCharacter()()) != false,
                 StaysCarried = i => sp.Get<RunewordPlanner>().BestFor(i)?.Route == SocketRoute.Larzuk });
         services.TryAddSingleton(sp => new GoldService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GoldDialog>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(),
@@ -121,26 +120,22 @@ public static partial class AutomationServiceCollectionExtensions
         // made in the bases carried.
         // What a town visit needs of their gold (repairs and a belt of potions): kept back from their mercenary, farmed for below it.
         services.TryAddSingleton(sp => new Upkeep(sp.Get<IRestockPlan>(), sp.Get<GameReader>(), sp.Get<IActMap>(), sp.Get<RepairCosts>()));
-        // What outlives a run, a file per key. (Asked for but never registered until 22 December 2026: the mercenary's kind was
-        // forgotten at each restart of the bot, and one of the wrong kind kept.)
-        services.TryAddSingleton<D2Dotnet.Automation.Persistence.IPersistentStore>(sp =>
-            new D2Dotnet.Automation.Persistence.JsonFileStore(sp.Get<D2Dotnet.Automation.Persistence.DataFolder>(), StoredTypes.Default));
         services.TryAddSingleton(sp => new MercenaryService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<ShopService>(),
             sp.Get<GoldService>(), sp.Get<InventoryPanel>(), sp.Get<GearEvaluator>(), sp.Get<MercenaryState>(), sp.Get<TownServiceRoles>(), sp.Late<ITraveler>(),
             sp.Get<IWaypointRegistry>(), sp.Get<IGoldRequests>(), sp.Log<MercenaryService>(), sp.Get<ICharacterProfileProvider>())
-            { Deaths = new MercenaryDeathRecord(sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()), GoldKept = () => sp.Get<BaseHunter>().GoldKept(), Upkeep = () => sp.Get<Upkeep>().Gold(),
+            { Deaths = new MercenaryDeathRecord(), GoldKept = () => sp.Get<BaseHunter>().GoldKept(), Upkeep = () => sp.Get<Upkeep>().Gold(),
                 FightLostByLeaving = FightLostByLeavingOf(sp), RunewordWaits = () => sp.Get<RunewordPlanner>().RunewordWaitsForMercenary(),
-                Store = sp.Get<D2Dotnet.Automation.Persistence.IPersistentStore>(), Outfits = sp.Get<OutfitPlanner>(), Steps = sp.Get<StepScope>(), Mover = sp.Get<ItemMover>() });
+                Outfits = sp.Get<OutfitPlanner>(), Steps = sp.Get<StepScope>(), Mover = sp.Get<ItemMover>() });
         services.TryAddRole<IMercenaryKindCheck, MercenaryService>();
         services.TryAddSingleton(sp => new BaseHunter(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GameDatabase>(), sp.Get<ShopService>(), sp.Get<GearEvaluator>(),
             sp.Get<RunewordPlanner>(), sp.Get<MercenaryService>(), sp.Get<TownServiceRoles>(), sp.Late<ITraveler>(), sp.Get<IWaypointRegistry>(), sp.Log<BaseHunter>(),
-            sp.Get<ICharacterProfileProvider>(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()) { Steps = sp.Get<StepScope>(), Mover = sp.Get<ItemMover>(), ImbueBases = sp.Get<IImbueBases>(), Crafts = sp.Get<CraftPlanner>(), Funds = sp.Get<IGoldRequests>(), Wishes = sp.Get<IWishList>(), Outfits = sp.Get<OutfitPlanner>() });
+            sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Mover = sp.Get<ItemMover>(), ImbueBases = sp.Get<IImbueBases>(), Crafts = sp.Get<CraftPlanner>(), Funds = sp.Get<IGoldRequests>(), Wishes = sp.Get<IWishList>(), Outfits = sp.Get<OutfitPlanner>() });
         services.TryAddSingleton(sp => new LowerDifficultyWeapons(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(),
             sp.Get<ShopService>(), sp.Get<TownServiceRoles>(), sp.Get<INewGames>(), sp.Log<LowerDifficultyWeapons>())
             { KeepsGame = () => sp.Get<D2Dotnet.Automation.Goals.GameWorthKeeping>().Now, Steps = sp.Get<StepScope>() });
         services.TryAddSingleton(sp => new LowerDifficultyBases(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GameDatabase>(), sp.Get<ShopService>(),
             sp.Get<RunewordPlanner>(), sp.Get<BaseHunter>(), sp.Get<TownServiceRoles>(), sp.Get<ITraveler>(), sp.Get<IWaypointRegistry>(),
-            sp.Get<INewGames>(), sp.Get<IRewardAnvil>(), sp.Get<Func<GameUi>>(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>(), sp.Log<LowerDifficultyBases>()) { KeepsGame = () => sp.Get<D2Dotnet.Automation.Goals.GameWorthKeeping>().Now, Rewards = sp.Get<D2Dotnet.Automation.Persistence.WaitingRewards>(), Steps = sp.Get<D2Dotnet.Automation.Steps.Routines.StepScope>() });
+            sp.Get<INewGames>(), sp.Get<IRewardAnvil>(), sp.Get<Func<GameUi>>(), sp.Log<LowerDifficultyBases>()) { KeepsGame = () => sp.Get<D2Dotnet.Automation.Goals.GameWorthKeeping>().Now, Rewards = sp.Get<WaitingRewards>(), Steps = sp.Get<D2Dotnet.Automation.Steps.Routines.StepScope>() });
         services.TryAddSingleton(sp => new RunewordCrafter(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<RunewordPlanner>(), sp.Get<IMessageBus>(), sp.Get<InventoryPanel>(),
             sp.Get<GameUi>(), sp.Get<TownServiceRoles>(), sp.Log<RunewordCrafter>()) { Cube = sp.Get<ITransmuter>() });
         services.TryAddSingleton(sp => new ItemCrafter(sp.Get<CraftPlanner>(), sp.Get<IWishList>(), sp.Get<IItemTransmuter>(), sp.Get<IMessageBus>(), sp.Get<GameReader>(),

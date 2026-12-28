@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
@@ -32,7 +32,7 @@ public sealed class UnitClicks : IUnitClicks, IRepeatedUnitClicks
     /// <param name="learned">The points learned for each kind of unit.</param>
     /// <param name="searchLogger">Where a search's lines go.</param>
     public UnitClicks(IUnitTargeter targeter, IGameInput input, Func<HoveredUnit?> readHover, GameWindow window, Func<Point> playerPosition,
-        ILearnedClickStore learned, ILogger<ScreenSearchTargeter>? searchLogger = null)
+        LearnedClicks learned, ILogger<ScreenSearchTargeter>? searchLogger = null)
     {
         ArgumentNullException.ThrowIfNull(targeter);
         ArgumentNullException.ThrowIfNull(input);

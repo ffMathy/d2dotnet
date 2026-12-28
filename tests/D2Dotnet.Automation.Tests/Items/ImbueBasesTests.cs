@@ -2,7 +2,6 @@ using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Quests;
@@ -57,8 +56,7 @@ public sealed class ImbueBasesTests
         var carried = Plain("xlg", 1);
         Carry(game, carried);
         var fake = new FakeGame { Player = game.Player!, Inventory = game.Inventory, Quests = { [QuestId.Act1ToolsOfTheTrade] = QuestStatus.RewardPending } };
-        await using var host = TestHost.Over(fake, s => s.AddSingleton(Data)
-            .AddSingleton(new DataFolder(Path.Combine(Path.GetTempPath(), "D2Dotnet-imbue", Guid.NewGuid().ToString("N")))));
+        await using var host = TestHost.Over(fake, s => s.AddSingleton(Data));
 
         Assert.Same(host.GetRequiredService<IImbueBases>(), host.GetRequiredService<BaseHunter>().ImbueBases);
         Assert.Same(host.GetRequiredService<IImbueBases>(), host.GetRequiredService<QuestServices>().Acts.ImbueBases);

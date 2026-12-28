@@ -1,1 +1,0 @@
-QuestInitiated, LeaveTown, EnterFirstArea

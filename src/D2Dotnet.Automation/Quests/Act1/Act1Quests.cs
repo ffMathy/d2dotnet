@@ -1,6 +1,6 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Learned;
 
 namespace D2Dotnet.Automation.Quests.Act1;
 
@@ -15,7 +15,7 @@ public static class Act1Quests
     /// The Den of Evil, Akara's respec, the Burial Grounds, the Search for Cain, the Forgotten Tower, Tools of the Trade,
     /// Andariel, the act's rewards and waypoints, and Warriv's way east, each through <paramref name="services"/>.
     /// </summary>
-    public static IReadOnlyList<QuestActivity> All(QuestServices services, IQuestProgressStore progress, IItemEvaluator items) =>
+    public static IReadOnlyList<QuestActivity> All(QuestServices services, QuestProgress progress, IItemEvaluator items) =>
     [
         new DenOfEvil(services),
         new RespecActivity(services, progress),

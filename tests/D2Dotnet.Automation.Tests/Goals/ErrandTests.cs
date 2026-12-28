@@ -87,7 +87,7 @@ public sealed class ErrandTests
         {
             var bot = _bot = new LevellingFundsFarmingTests.FakeLevelling { Act = new GeneratedAct { Act = ActId.Act4, Difficulty = Difficulty.Nightmare } };
             Policy = new EscalatingLevelPolicy(bot, bot.Reader, new GameDatabase(new LevellingFundsFarmingTests.NoFiles()), GuideLevellingPlan.Instance, new NotLevelling(),
-                new AreaDifficultyMemory(new LevellingFundsFarmingTests.MemoryStore()), _time);
+                new AreaDifficultyMemory(), _time);
         }
 
         public IReadOnlyList<QuestActivity> Act4 { get; } = Act4Quests.All(Services(), new Wearable());

@@ -141,50 +141,9 @@ public sealed class PotionDrinker
     public void Rejuvenated(DateTime at)
     {
         (LastRejuvenation, LastPotion) = (at, at);
-        Loaded();
         _rejuvenations.Enqueue(at);
         while (_rejuvenations.Count > 0 && at - _rejuvenations.Peek() > RejuvenationPaceWindow)
             _rejuvenations.Dequeue();
-        if (PaceFile is { } file)
-        {
-            try
-            {
-                Persistence.DataFolder.WriteAllLines(file, _rejuvenations.Select(t => t.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-            }
-            catch (IOException)
-            {
-                // only a memory across restarts
-            }
-        }
-    }
-
-    /// <summary>
-    /// Where the rejuvenations drunk lately are kept across restarts (each try of a quest is a new process, and the pace of the
-    /// last began at nothing again: run2739); null: kept in memory only.
-    /// </summary>
-    public string? PaceFile { get; init; }
-
-    private bool _loaded;
-
-    private void Loaded()
-    {
-        if (_loaded)
-            return;
-        _loaded = true;
-        if (PaceFile is not { } file)
-            return;
-        try
-        {
-            foreach (var line in Persistence.DataFolder.ReadAllLines(file))
-            {
-                if (long.TryParse(line, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var ticks))
-                    _rejuvenations.Enqueue(new DateTime(ticks, DateTimeKind.Utc));
-            }
-        }
-        catch (IOException)
-        {
-            // none kept
-        }
     }
 
     /// <summary>How far back <see cref="RejuvenationsDrunkLately"/> counts.</summary>
@@ -196,39 +155,23 @@ public sealed class PotionDrinker
     /// The rejuvenations drunk in the last <see cref="RejuvenationPaceWindow"/> (by the clock of the last one drunk): the pace of
     /// the areas the character has been fighting in, which sizes the reserve the town tops up (<see cref="Town.ProfileRestockPlan"/>).
     /// </summary>
-    public int RejuvenationsDrunkLately(DateTime now)
-    {
-        Loaded();
-        return _rejuvenations.Count(t => now - t <= RejuvenationPaceWindow);
-    }
+    public int RejuvenationsDrunkLately(DateTime now) => _rejuvenations.Count(t => now - t <= RejuvenationPaceWindow);
 
     /// <summary>The character fled with no potion of <paramref name="kind"/> left in their belt, at <paramref name="at"/>.</summary>
     public void RanDry(PotionType kind, DateTime at) => Dry.Add(kind, at);
 
-    /// <summary>Where the flights with a kind of potion all gone are kept across restarts, as <see cref="PaceFile"/>; null: kept in memory only.</summary>
-    // (Thornwyn, a Druid of 58 mana, fled for mana five times in an hour and was sold four spares each time: every restart had
-    // forgotten the flight before it, runs 3861 to 3865, 22 December 2026.)
-    public string? DryFile { get; init; }
-
-    private PotionLog? _dry;
-
-    private PotionLog Dry => LazyInitializer.EnsureInitialized(ref _dry, () => new PotionLog(RanDryWindow, DryFile));
+    private PotionLog Dry { get; } = new(RanDryWindow);
 
     /// <summary>
     /// The times the character fled with no potion of <paramref name="kind"/> left in the last <see cref="RanDryWindow"/>: what sizes the
-    /// spares the town buys (<see cref="Town.ProfileRestockPlan"/>). Kept over games, and over restarts in <see cref="DryFile"/>.
+    /// spares the town buys (<see cref="Town.ProfileRestockPlan"/>). Kept over games.
     /// </summary>
     public int RanDryLately(PotionType kind, DateTime now) => Dry.Count(kind, now);
 
     /// <summary>How far back <see cref="RanDryLately"/> counts.</summary>
     public static readonly TimeSpan RanDryWindow = TimeSpan.FromHours(1);
 
-    /// <summary>Where the mana potions drunk lately are kept across restarts, as <see cref="PaceFile"/>; null: kept in memory only.</summary>
-    public string? ManaPaceFile { get; init; }
-
-    private PotionLog? _manaPace;
-
-    private PotionLog ManaPace => LazyInitializer.EnsureInitialized(ref _manaPace, () => new PotionLog(ManaPaceWindow, ManaPaceFile));
+    private PotionLog ManaPace { get; } = new(ManaPaceWindow);
 
     /// <summary>The mana potions drunk from the belt in the last <see cref="ManaPaceWindow"/>: how much of their fighting is paid in them.</summary>
     public int ManaDrunkLately(DateTime now) => ManaPace.Count(PotionType.Mana, now);

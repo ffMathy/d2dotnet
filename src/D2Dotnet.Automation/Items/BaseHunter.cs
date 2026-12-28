@@ -4,7 +4,6 @@ using System.Globalization;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -74,16 +73,11 @@ public sealed partial class BaseHunter
     /// <param name="waypoints">The acts the character has been in (their towns reached), in this difficulty.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Their build's profile (stage 47: a curse wanted from a wand on the weapon swap); none: no such wand is bought.</param>
-    /// <param name="folder">Where the time of the next hunt is kept across restarts; none: for the run only.</param>
     public BaseHunter(GameReader reader, IGameClock clock, GameDatabase data, ShopService shops, GearEvaluator rules, RunewordPlanner runewords,
         MercenaryService mercenary, TownServiceRoles roles, Lazy<ITraveler> traveler, IWaypointRegistry waypoints,
         ILogger<BaseHunter>? logger = null,
-        ICharacterProfileProvider? profiles = null,
-        DataFolder? folder = null)
+        ICharacterProfileProvider? profiles = null)
     {
-        _folder = folder;
-        _seen = new ShopSocketRecord(folder);
-        _patience = new BaseHuntPatience(folder);
         _profiles = profiles;
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
@@ -128,58 +122,24 @@ public sealed partial class BaseHunter
     public static bool WorthAnotherLook(int then, int gold) => ShopBudget(gold) >= Math.Max(5_000, 2 * ShopBudget(then));
 
     /// <summary>
-    /// No hunt before this, for the character and the difficulty the character plays (each has its own gold, runes and shops; kept in
-    /// <c>next-base-hunt-&lt;character&gt;[-&lt;difficulty&gt;].txt</c>: at each restart the character went round all five towns again,
-    /// six minutes). A file that cannot be read or written costs a round more, no more than that.
+    /// No hunt before this, for the character and the difficulty the character plays (each has its own gold, runes and shops).
     /// </summary>
     public DateTime NextHunt
     {
-        get
-        {
-            var key = HuntKey();
-            if (!_nextHunts.TryGetValue(key, out var next))
-                _nextHunts[key] = next = KeptHunt(key);
-            return next;
-        }
-        set
-        {
-            var key = HuntKey();
-            _nextHunts[key] = value;
-            try
-            {
-                if (_folder is not null)
-                    DataFolder.WriteAllText(_folder.PathOf(key, ".txt"), value.ToString("O", CultureInfo.InvariantCulture));
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-            }
-        }
+        get => _nextHunts.GetValueOrDefault(HuntKey(), DateTime.MinValue);
+        set => _nextHunts[HuntKey()] = value;
     }
 
-    private StoreKey HuntKey(string file = "next-base-hunt") =>
-        StoreKey.ForCharacterDifficulty(file, _reader.ReadMainPlayer()?.Name is { Length: > 0 } character ? character : "unknown", _roles.Act.KnownAct?.Difficulty ?? Difficulty.Normal);
-
-    private DateTime KeptHunt(StoreKey key)
-    {
-        try
-        {
-            return _folder is not null && DataFolder.ReadAllLines(_folder.PathOf(key, ".txt")) is [var line, ..]
-                && DateTime.TryParse(line, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var kept) ? kept : DateTime.MinValue;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return DateTime.MinValue;
-        }
-    }
+    private (string Character, Difficulty Difficulty) HuntKey() =>
+        (_reader.ReadMainPlayer()?.Name is { Length: > 0 } character ? character : "unknown", _roles.Act.KnownAct?.Difficulty ?? Difficulty.Normal);
 
     /// <summary>What the character wants now: no base bought when one as good lies in the stash. Null: only what the character carries is asked.</summary>
     public IWishList? Wishes { get; init; }
 
-    private readonly DataFolder? _folder;
-    private readonly ShopSocketRecord _seen;
-    private readonly BaseHuntPatience _patience;
+    private readonly ShopSocketRecord _seen = new();
+    private readonly BaseHuntPatience _patience = new();
     private uint? _seenIn;
-    private readonly Dictionary<StoreKey, DateTime> _nextHunts = [];
+    private readonly Dictionary<(string Character, Difficulty Difficulty), DateTime> _nextHunts = [];
 
     private DateTime UtcNow => _clock.Time.GetUtcNow().UtcDateTime;
 
@@ -311,8 +271,6 @@ public sealed partial class BaseHunter
                 foreach (var magic in goods.Where(g => g.Quality == ItemQuality.Magic && _rules.SlotOf(g) is not GearSlot.None))
                     _seen.SawMagic(vendor, _rules.Difficulty, magic);
                 phases.Ended("judged for the character, the mercenary and runewords");
-                _seen.Save();
-                phases.Ended("what was seen saved");
                 bought |= await BuyBaseAsync(ui, vendor, planned.Where(p => p.Gain >= ShopGain && p.Gain > ownedPlan + 1 && (Wishes is null || Wishes.For(p.Base) is not null)), cancellationToken).ConfigureAwait(false);
                 if (forBasesOnly)
                     continue;
@@ -441,7 +399,7 @@ public sealed partial class BaseHunter
             return false;
         }
         // (Four minutes a round: after ones that bought nothing the same is asked again only later and later.)
-        var (rounds, asks) = (HuntKey("base-hunt-rounds"), round.SelectMany(r => r.Value.Select(kind => $"{r.Key}: {kind}")).ToList());
+        var (rounds, asks) = (HuntKey(), round.SelectMany(r => r.Value.Select(kind => $"{r.Key}: {kind}")).ToList());
         // (Not due yet, but something wanted that no shop was asked for: now. The half hour ran before the list was looked at, so
         // what the character wants since the character lost their staff waited for it, 2026-12-14.)
         if (UtcNow < NextHunt && !_patience.AsksNew(rounds, asks))

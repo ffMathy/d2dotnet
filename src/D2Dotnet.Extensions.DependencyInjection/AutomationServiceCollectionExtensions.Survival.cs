@@ -6,7 +6,6 @@ using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
@@ -29,8 +28,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The potions drunk (belt or inventory), and when each kind was last; the belt refilled from the inventory, on the way
         // when no monster is near and in town.
         services.TryAddSingleton(sp => new PotionDrinker(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
-            sp.Get<GameUi>()) { PaceFile = sp.Get<DataFolder>().PathOf("rejuvenations-drunk.txt"), DryFile = sp.Get<DataFolder>().PathOf("potions-ran-dry.txt"),
-            ManaPaceFile = sp.Get<DataFolder>().PathOf("mana-potions-drunk.txt") });
+            sp.Get<GameUi>()));
         services.TryAddSingleton(sp => new BeltRefiller(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
             sp.Get<GameUi>(), sp.Get<IRestockPlan>(), sp.ReadCharacter(), sp.Get<MonsterQueries>(), sp.Failed(), sp.Log<BeltRefiller>()) { Threats = sp.Get<IThreatAssessment>(), CloseShop = ct => sp.Get<INpcDialogOpener>().CloseDialogAsync(ct) });
         services.TryAddRole<IBeltRefill, BeltRefiller>();
@@ -118,9 +116,9 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<ITownPortalTrips, TownPortalService>();
         services.TryAddRole<ITownPortalHere, TownPortalService>();
 
-        // Their corpse: the marker on disk, the gear remembered, the check after a pickup; the pickup itself; a death: back to
+        // Their corpse: where it lies, the gear remembered, the check after a pickup; the pickup itself; a death: back to
         // life, a new game for the corpse, the corpse picked up.
-        services.TryAddSingleton(sp => new CorpseRecovery(sp.Get<ICorpseStore>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Late<ICorpsePickup>(), sp.Get<ProofTrail>(),
+        services.TryAddSingleton(sp => new CorpseRecovery(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Late<ICorpsePickup>(), sp.Get<ProofTrail>(),
             sp.Log<CorpseRecovery>()) { Deaths = sp.Get<DeathGuard>() });
         services.TryAddSingleton(sp => new CorpsePickup(sp.Get<GameReader>(), sp.Get<WorldGrid>(), sp.ReadCharacter(), sp.Get<ISkillSelection>(), sp.Get<IMessageBus>(), sp.Get<IStraightWalk>(),
             sp.Get<IGameClock>(), sp.Get<IUnitClicks>(), sp.Get<CorpseRecovery>(), sp.Failed(), sp.Log<CorpsePickup>()) { Caster = sp.Get<ISkillCaster>() });
@@ -134,8 +132,8 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp =>
         {
             var screenshots = sp.Get<IScreenshots>();
-            return new GameEntry(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IClientArea>(), sp.Get<IGameClock>(), sp.Get<IChosenDifficultyStore>(),
-                reason => screenshots.Screenshot(reason), sp.Log<GameEntry>()) { Characters = sp.Get<ICharacterDifficultyStore>() };
+            return new GameEntry(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IClientArea>(), sp.Get<IGameClock>(), sp.Get<ChosenDifficulties>(),
+                reason => screenshots.Screenshot(reason), sp.Log<GameEntry>());
         });
         services.TryAddSingleton(LifecycleHandlers);
         services.TryAddSingleton(sp =>

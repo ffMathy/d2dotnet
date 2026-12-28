@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -42,7 +41,7 @@ public sealed partial class GameEntry
     private readonly IGameInput _input;
     private readonly IClientArea _window;
     private readonly IGameClock _clock;
-    private readonly IChosenDifficultyStore _difficulties;
+    private readonly ChosenDifficulties _difficulties;
     private readonly Action<string> _screenshot;
     private readonly ILogger _logger;
 
@@ -51,10 +50,10 @@ public sealed partial class GameEntry
     /// <param name="input">The keys and clicks.</param>
     /// <param name="window">Where the game window's client area is (the clicks are placed in it).</param>
     /// <param name="clock">The waits.</param>
-    /// <param name="difficulties">The difficulty chosen last (a start from the character selection plays on it).</param>
+    /// <param name="difficulties">The difficulty each character plays (a start from the character selection plays on it).</param>
     /// <param name="screenshot">A screenshot of a moment (the difficulty choice), or null for none.</param>
     /// <param name="logger">The log lines.</param>
-    public GameEntry(GameReader reader, IGameInput input, IClientArea window, IGameClock clock, IChosenDifficultyStore difficulties,
+    public GameEntry(GameReader reader, IGameInput input, IClientArea window, IGameClock clock, ChosenDifficulties difficulties,
         Action<string>? screenshot = null, ILogger<GameEntry>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -67,25 +66,11 @@ public sealed partial class GameEntry
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>The difficulty last chosen with each character; none: <see cref="IChosenDifficultyStore"/>'s alone, for all.</summary>
-    public ICharacterDifficultyStore? Characters { get; init; }
+    /// <summary>The difficulty the character selected plays: the one last chosen with them, else the highest open to them.</summary>
+    public Difficulty HighestOpen() => _difficulties.Of(_reader.ReadCharacterSelectionName());
 
-    /// <summary>
-    /// The difficulty last chosen (kept in a file, for a run that starts at the character selection); Normal at first.
-    /// (Not the save's progression byte: the game's version 105 saves hold 255 there.)
-    /// </summary>
-    public Difficulty HighestOpen() =>
-        Characters is { } each && _reader.ReadCharacterSelectionName() is { Length: > 0 } name
-            ? each.Load(name) // (each character's own: a new one starts on Normal while another plays Hell)
-            : _difficulties.Load(); // (difficulty.txt)
-
-    // Keeps the difficulty chosen, for the character selected or in the game when the store keeps one per character.
-    private void Chose(Difficulty difficulty)
-    {
-        _difficulties.Save(difficulty);
-        if (Characters is { } each && (_reader.ReadMainPlayer()?.Name ?? _reader.ReadCharacterSelectionName()) is { Length: > 0 } name)
-            each.Save(name, difficulty);
-    }
+    // Chosen, for the character in the game or selected.
+    private void Chose(Difficulty difficulty) => _difficulties.Chose(_reader.ReadMainPlayer()?.Name ?? _reader.ReadCharacterSelectionName(), difficulty);
 
     /// <summary>
     /// On the title screen ("Press any key to begin", a game just started): a key every second until the character
