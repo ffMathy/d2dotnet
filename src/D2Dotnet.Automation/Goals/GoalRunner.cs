@@ -63,10 +63,10 @@ public sealed partial class GoalRunner
     /// </summary>
     public static IReadOnlyList<IInterruptHandler> DefaultHandlers(IActivityPreparation preparation, IRequiredLevelPolicy levels,
         ILogger<NeedTownInterruptHandler>? needTownLogger = null, ILogger<StuckInterruptHandler>? stuckLogger = null,
-        Town.PortalTracker? portal = null) =>
+        Town.PortalTracker? portal = null, DrainersInTheWay? drainers = null) =>
     [
         new DangerInterruptHandler(preparation, levels),
-        new NeedTownInterruptHandler(preparation, levels, needTownLogger) { Portal = portal },
+        new NeedTownInterruptHandler(preparation, levels, needTownLogger) { Portal = portal, Drainers = drainers },
         new DiedInterruptHandler(levels),
         new StuckInterruptHandler(preparation, stuckLogger),
         new StoppedInterruptHandler(),

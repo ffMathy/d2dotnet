@@ -171,12 +171,16 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The goal: every quest of each difficulty in turn, with the host's placed activities in their places, unless the host
         // registered another; the goal runner, with its interrupt handlers (the run's and the agent's), and the run.
+        services.TryAddSingleton(sp => new DrainersInTheWay(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IThreatAssessment>(), sp.Get<IActMap>())
+        {
+            BossWaits = () => sp.Get<GameWorthKeeping>().BossWaits || sp.Get<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().KeepsGame,
+        });
         services.TryAddSingleton(sp => Goals.CompleteEachDifficulty(QuestScope.AllQuests, sp.Get<QuestCatalog>(), sp.GetServices<PlacedActivity>()));
         services.TryAddSingleton(sp =>
         {
             var (preparation, levels) = (sp.Get<IActivityPreparation>(), sp.Get<IRequiredLevelPolicy>());
             return new GoalRunner(sp.Get<IActivitySelector>(),
-                GoalRunner.DefaultHandlers(preparation, levels, sp.Log<NeedTownInterruptHandler>(), sp.Log<StuckInterruptHandler>(), sp.Get<PortalTracker>()),
+                GoalRunner.DefaultHandlers(preparation, levels, sp.Log<NeedTownInterruptHandler>(), sp.Log<StuckInterruptHandler>(), sp.Get<PortalTracker>(), sp.Get<DrainersInTheWay>()),
                 new UnexpectedErrorHandler(preparation, logger: sp.Log<UnexpectedErrorHandler>()),
                 levels, sp.Get<IActivityReporter>(), preparation, sp.Log<GoalRunner>()) { Steps = sp.Get<StepScope>() };
         });

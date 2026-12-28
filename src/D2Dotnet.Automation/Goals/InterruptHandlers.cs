@@ -79,6 +79,9 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
     /// <summary>The portal home, told when a quest was broken off for it (<see cref="Town.PortalTracker.QuestWaits"/>); null: nobody is told.</summary>
     public Town.PortalTracker? Portal { get; init; }
 
+    /// <summary>Whether what drove them home makes going back pointless in this game; null: the character always goes back.</summary>
+    public DrainersInTheWay? Drainers { get; init; }
+
     /// <inheritdoc />
     public bool CanHandle(AutomationInterruptedException interrupt) => interrupt is NeedTownException;
 
@@ -91,6 +94,8 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
         var errand = interrupt;
         // An errand (selling, repairs): to town by portal, and back to the quest. (Fleeing the act boss counts
         // as a beating.)
+        // (Looked at here, before the way home: what drove them off still stands about.)
+        var pointless = errand is NeedTownException { ForOwnLife: true } or NeedTownException { ForMana: true } ? Drainers?.DrivenHome() : null;
         // (Told by the exception, not by its words: they were matched for "Life", and the survival controller's say "life"; and every trip for
         // mana out of a fight was taken for one to heal; run4151 07:44:23, 26 December 2026.)
         if (errand is NeedTownException { ForOwnLife: true })
@@ -103,6 +108,13 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
                 : _preparation.RetreatAsync(errand.Message, cancellationToken)).ConfigureAwait(false);
             if (context.Activity is Activities.IQuestActivity { IsErrand: false })
                 Portal?.BrokenOff();
+            if (pointless is not null)
+            {
+                // (From town: a game left among the monsters takes seconds, in which they go on striking.)
+                Log(_logger, pointless);
+                await _preparation.ExitAndRetryAsync(pointless, cancellationToken).ConfigureAwait(false);
+                return new InterruptResolution(InterruptResolutionKind.NewGame);
+            }
         }
         catch (CharacterDiedException retreatDeath)
         {

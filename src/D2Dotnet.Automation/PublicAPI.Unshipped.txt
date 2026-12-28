@@ -859,9 +859,16 @@ D2Dotnet.Automation.Town.ProfileRestockPlan.ManaDrunkLately.get -> System.Func<i
 D2Dotnet.Automation.Town.ProfileRestockPlan.ManaDrunkLately.init -> void
 const D2Dotnet.Automation.Town.ProfileRestockPlan.LivesOnManaPotions = 8 -> int
 *REMOVED*static D2Dotnet.Automation.Goals.GoalRunner.DefaultHandlers(D2Dotnet.Automation.Goals.IActivityPreparation! preparation, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? needTownLogger = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? stuckLogger = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>!
-static D2Dotnet.Automation.Goals.GoalRunner.DefaultHandlers(D2Dotnet.Automation.Goals.IActivityPreparation! preparation, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? needTownLogger = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? stuckLogger = null, D2Dotnet.Automation.Town.PortalTracker? portal = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>!
+static D2Dotnet.Automation.Goals.GoalRunner.DefaultHandlers(D2Dotnet.Automation.Goals.IActivityPreparation! preparation, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? needTownLogger = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? stuckLogger = null, D2Dotnet.Automation.Town.PortalTracker? portal = null, D2Dotnet.Automation.Goals.DrainersInTheWay? drainers = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>!
 D2Dotnet.Automation.Goals.NeedTownInterruptHandler.Portal.get -> D2Dotnet.Automation.Town.PortalTracker?
 D2Dotnet.Automation.Goals.NeedTownInterruptHandler.Portal.init -> void
+D2Dotnet.Automation.Goals.NeedTownInterruptHandler.Drainers.get -> D2Dotnet.Automation.Goals.DrainersInTheWay?
+D2Dotnet.Automation.Goals.NeedTownInterruptHandler.Drainers.init -> void
+D2Dotnet.Automation.Goals.DrainersInTheWay
+D2Dotnet.Automation.Goals.DrainersInTheWay.DrainersInTheWay(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.IThreatAssessment! threats, D2Dotnet.Automation.World.IActMap! acts) -> void
+D2Dotnet.Automation.Goals.DrainersInTheWay.BossWaits.get -> System.Func<bool>?
+D2Dotnet.Automation.Goals.DrainersInTheWay.BossWaits.init -> void
+D2Dotnet.Automation.Goals.DrainersInTheWay.DrivenHome() -> string?
 D2Dotnet.Automation.Town.PortalTracker.QuestWaits.get -> bool
 D2Dotnet.Automation.Town.PortalTracker.BrokenOff() -> void
 D2Dotnet.Automation.Combat.NoDamageReposition.ShotsStopped.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
