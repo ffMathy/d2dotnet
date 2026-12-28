@@ -521,7 +521,8 @@ when the monsters are no danger to the character.
 - **A skill of a few points is no attack**: one that does less than a tenth of the build's best does not make an ordinary monster worth fighting. What is immune to
   the rest is passed by, led off or left to the mercenary. A named boss is fought with it: they stand in the fire a Meteor leaves.
 - **A Meteor at one alone**: it is kept for packs and bosses, except at one that has stood still for two seconds with more life than a Meteor takes, and at a monster that nothing else of theirs hurts (a Zombie of Hell,
-  immune to cold, for a Sorceress of Blizzard). One on the move gets it where it will be when the Meteor falls. Between two
+  immune to cold, for a Sorceress of Blizzard). One nearly dead gets it too when Fire Balls would take longer than the Meteor's fall, what it heals meanwhile counted, and one that outlives
+  two gets the second while the first still falls. One on the move gets it where it will be when the Meteor falls. Between two
   Meteors, which cool down, it gets Fire Balls. From one that is at arm's
   length already the character steps back first: the Meteor falls seconds later, and its blows come now.
 - **A boss that only a Meteor hurts**, alone: the character hops far off, casts it where the boss will be as it comes running, and stays until it has come down; then again.

@@ -703,6 +703,10 @@ public sealed class DefaultSurvivalPolicyTests
         var policy = new DefaultSurvivalPolicy(new SurvivalOptions(), _ => false) { CastsCold = _ => casts };
         var context = Context(life: 100, belt: BeltOf(Potion(PotionType.Thawing, 3)), enemies: [Foe(25)]) with { ColdResist = coldStat, Difficulty = Difficulty.Hell };
         Assert.Equal(drinks, policy.Evaluate(context).Action == SurvivalAction.DrinkThawing);
+        // (With the potion at work its resistance counts among theirs: +50. The next as it is about to end, not before.)
+        var warm = context with { States = [StateId.Thawing], ColdResist = coldStat + 50 };
+        Assert.NotEqual(SurvivalAction.DrinkThawing, policy.Evaluate(warm with { Timers = new() { LastThawing = Now.AddSeconds(-20) } }).Action);
+        Assert.Equal(drinks, policy.Evaluate(warm with { Timers = new() { LastThawing = Now.AddSeconds(-28.5) } }).Action == SurvivalAction.DrinkThawing);
         Assert.NotEqual(SurvivalAction.DrinkThawing, policy.Evaluate(context with { States = [StateId.Thawing] }).Action);
     }
 

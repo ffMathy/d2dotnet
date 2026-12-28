@@ -101,7 +101,11 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
         if (Cooldowns?.FallingOn(SkillId.Meteor, target.Position, Blast) == true)
-            return null; // (one is on its way down on it)
+            // (One is on its way down on it: another only at one that stands there and outlives them both. Ready again after 1.2 s, the Meteor waited for the last to land, 2.4 s,
+            // each time: 39 s for an Oblivion Knight of Hell that never moved; run4293 01:27:44-01:28:22, 28 December 2026.)
+            return _motion.StillFor(target) > LongStill && Damage is { } takes && takes.LifeLeft(player, target) is { } life
+                   && takes.DamageTo(player, SkillId.Meteor, target) is > 0 and var each && life > 2 * each && player.ManaPercent >= ManaForTwo
+                ? SkillId.Meteor : null;
         // (And at one alone that outlives a Meteor: for the weak a Fire Ball or two is cheaper, but four Fire Balls took 8 % off a Heirophant of Hell that stood for 8 s, which
         // killed the character meanwhile; run4217 04:15:13-04:15:20, 27 December 2026.)
         if (_motion.StillFor(target) > LongStill && (OthersInBlast(target) >= 2 || Outlives(player, target)))
@@ -119,7 +123,22 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     public SkillOnTarget? Damage { get; init; }
 
     private bool Outlives(MainPlayer player, Monster target) =>
-        Damage?.LifeLeft(player, target) is { } left && Damage.DamageTo(player, SkillId.Meteor, target) is > 0 and var hit && left > hit;
+        Damage?.LifeLeft(player, target) is { } left && Damage.DamageTo(player, SkillId.Meteor, target) is > 0 and var hit && (left > hit || !SoonByOthers(player, target, left));
+
+    // Whether what flies straight at it has it dead before a Meteor would come down, what it heals meanwhile counted.
+    // (At 11 % life, a Meteor's worth, an Oblivion Knight of Hell got twelve Fire Balls of 90 in 10 s while it healed 76 a second; run4293 01:28:11-01:28:22, 28 December 2026.)
+    private bool SoonByOthers(MainPlayer player, Monster target, double left)
+    {
+        if (Damage is not { } damage)
+            return true;
+        var cast = player.CastingFrames / 25.0;
+        var hit = player.Skills.Where(s => s.Value.Learned > 0 && damage.FamilyOf(s.Key) == SkillFamily.Flying && damage.CooldownOf(s.Key) == TimeSpan.Zero && _mana.CanCast(player, s.Key, false))
+            .Select(s => damage.DamageTo(player, s.Key, target)).DefaultIfEmpty(0).Max() - damage.HealsPerSecond(player, target) * cast;
+        return hit > 0 && Math.Ceiling(left / hit) * cast <= SkillCooldowns.FallOf(SkillId.Meteor).TotalSeconds;
+    }
+
+    // The mana, in hundredths, from which a second Meteor goes after the first.
+    private const int ManaForTwo = 40;
 
     // How many others a Meteor on this one burns too.
     private int OthersInBlast(Monster target) =>

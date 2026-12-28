@@ -664,18 +664,18 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // 25 December 2026. The potion: +50 cold resistance, +10 to its cap, for 30 s; Fextralife's "Thawing Potion".)
         // Duriel, Mephisto (a boss with a cold aura or cold blows) close: a thawing potion, which resists cold for a while
         // (half their Holy Freeze's and their blows' cold), drunk again once its state is gone.
-        if (!c.States.Contains(StateId.Thawing) && c.Now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
+        if (Wanted(c, StateId.Thawing, c.Timers.LastThawing)
             && c.EnemiesWithin(20).FirstOrDefault(m => m.Class is MonsterId.Duriel or MonsterId.Mephisto) is { } cold && HasPotion(c, PotionType.Thawing))
             return new SurvivalDecision(SurvivalAction.DrinkThawing, $"{cold.Class} near") { BeltPotion = c.Belt.FindPotion(PotionType.Thawing) };
         // (Before the first of it where cold does more to them than the game means it to: at -37 % one Blizzard of a Heirophant's at Travincal in Hell
         // took 94 % to 62 % of Ysmira's life and the next the rest, run4218 04:36:56-04:37:01, 27 December 2026. From the belt, as below.)
-        if (!c.States.Contains(StateId.Thawing) && c.Now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
-            && c.ColdResist - GearValue.ResistPenalty(c.Difficulty ?? Difficulty.Normal) < ColdBites
+        if (Wanted(c, StateId.Thawing, c.Timers.LastThawing)
+            && c.ColdResist - (c.States.Contains(StateId.Thawing) ? PotionResists : 0) - GearValue.ResistPenalty(c.Difficulty ?? Difficulty.Normal) < ColdBites
             && c.Belt.FindPotion(PotionType.Thawing) is { } ahead && c.EnemiesWithin(ColdFrom).FirstOrDefault(m => CastsCold(m.Class)) is { } caster)
             return new SurvivalDecision(SurvivalAction.DrinkThawing, $"{caster.Class} casts cold") { BeltPotion = ahead };
         // (Chilled and losing, whoever shoots: Bone Mages took 62 % of Kessra's life in 7 s at 17 % cold resistance, run4102 16:56:36-16:56:43,
         // 25 December 2026. From the belt only: a key, not a panel opened under fire.)
-        if (c.States.Contains(StateId.Cold) && !c.States.Contains(StateId.Thawing) && c.Now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
+        if (c.States.Contains(StateId.Cold) && Wanted(c, StateId.Thawing, c.Timers.LastThawing)
             && c.Belt.FindPotion(PotionType.Thawing) is { } warm
             && c.LifeSeen.Where(l => c.Now - l.At <= ColdOver).Select(l => l.Life).DefaultIfEmpty(c.Life).Max() - c.Life >= ColdLoss)
             return new SurvivalDecision(SurvivalAction.DrinkThawing, "chilled and losing life") { BeltPotion = warm };
@@ -744,6 +744,17 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // Chilled, and this many points of life lost within that time: the cold is worth a thawing potion.
     private const int ColdLoss = 10;
+
+    // One more of a potion that resists for a while: none at work and none just drunk, or the one at work about to end.
+    // (Thirty seconds after the first, among Baal's cold mages in Hell at -13 % without it, 78 % to 19 % life within the 2 s before the next was drunk: out of the game in the
+    // second wave; run4294 01:40:36-01:40:39, 28 December 2026.)
+    private static bool Wanted(SurvivalContext c, StateId potion, DateTime last) =>
+        c.Now - last is var since && (c.States.Contains(potion) ? since >= Lasts - RenewedBefore && since <= Lasts : since > TimeSpan.FromSeconds(10));
+
+    // How long a thawing potion or an antidote works (misc.txt's len for both: 750 frames, 25 a second), how much it resists (its calc1), and how long before its end the
+    // next is drunk: a look, a key and the drink.
+    private static readonly TimeSpan Lasts = TimeSpan.FromSeconds(750 / 25.0), RenewedBefore = TimeSpan.FromSeconds(2);
+    private const int PotionResists = 50;
 
     // Under this much cold resistance a thawing potion is drunk as soon as one that casts cold is within that many steps.
     private const int ColdBites = 0, ColdFrom = 30;

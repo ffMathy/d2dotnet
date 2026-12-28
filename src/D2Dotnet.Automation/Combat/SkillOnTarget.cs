@@ -216,6 +216,10 @@ public sealed class SkillOnTarget
         return best > 0 && PowerOf(player, monster) is { } power && _data.Monsters.Find(monster.Class) is { } kind && HealsMuch * kind.HealsPerSecond * power.Life >= best;
     }
 
+    /// <summary>What <paramref name="monster"/> heals by itself a second, in points; 0 where the tables do not know it.</summary>
+    internal double HealsPerSecond(MainPlayer player, Monster monster) =>
+        PowerOf(player, monster) is { } power && _data.Monsters.Find(monster.Class) is { } kind ? kind.HealsPerSecond * power.Life : 0;
+
     // One part in so many of what is taken off it a second, healed back.
     private const int HealsMuch = 3;
 
