@@ -144,6 +144,9 @@ public sealed class CouncilTactic : IBossTactic
     // How long the character lets those near come before going up to one: they run to whoever they see, 35 steps in some two seconds.
     private static readonly TimeSpan ComeWithin = TimeSpan.FromSeconds(2);
 
+    // How long one that saw the character may stand before it sets out: 15 of the game's frames, the most its table gives the council to think (monstats aidel); with none on the move for that long none is coming.
+    private static readonly TimeSpan ThinksFor = TimeSpan.FromSeconds(15 / 25.0);
+
     // Whether one of those near came into a shot, for a character who fights from afar: let come, shot at as they do. (Each round without a shot went five steps nearer, three of
     // them in two seconds, and the last hop landed among five on their way out: 100 to 47 % life within 2 s, and out of the game; run4231 07:35:08-07:35:11,
     // 27 December 2026. The guides fight them where they come out, not in their midst: Maxroll's "Travincal Farming".)
@@ -159,7 +162,17 @@ public sealed class CouncilTactic : IBossTactic
         // (One at 16 % waited for 2 s was healed by the others meanwhile; run4232 07:46:28, 27 December 2026.)
         if (Next() is { } next && ToFinish(next) && !_services.Acts.Monsters.IsImmune(_services.Player(), next))
             return false;
-        await _services.Clock.UntilAsync(() => until() || Within(RangedPositioning.CastRange, inLine: true) || _services.Player().LifePercent < life, ComeWithin,
+        // (Only while one of them is on the way: of thirty such waits twenty-two ran out with nobody coming, 2 s each at the temple's edge; run4355 to run4360,
+        // 14:39-16:46, 28 December 2026.)
+        var moved = _services.Clock.Time.GetTimestamp();
+        bool NoneComes()
+        {
+            if (_services.Player().Position is var here && _services.ReadMonsters().Any(m => IsCouncil(m) && MonsterQueries.OnTheMove(m) && m.Position.DistanceTo(here) <= Near))
+                moved = _services.Clock.Time.GetTimestamp();
+            return _services.Clock.Time.GetElapsedTime(moved) >= ThinksFor;
+        }
+
+        await _services.Clock.UntilAsync(() => until() || Within(RangedPositioning.CastRange, inLine: true) || _services.Player().LifePercent < life || NoneComes(), ComeWithin,
             "CouncilTactic.Come", cancellationToken).ConfigureAwait(false);
         return Within(RangedPositioning.CastRange, inLine: true);
     }

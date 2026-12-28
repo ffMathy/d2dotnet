@@ -28,8 +28,9 @@ public sealed class TheGuardian : QuestActivity
     private const int AtTheStairs = 12;
 
     // From how near the orb one who walks runs for the stairs with the council about, the temple's edge, and at what life at least: the last two or three seconds of it are
-    // under their blows. (At the edge the character stood four seconds at 100 % and waited for them to come, and lost it all fighting them; run4360 16:46:42-57.)
-    private const int RunFrom = 42, RunAbove = 85;
+    // under their blows. (At the edge the character stood four seconds at 100 % and waited for them to come, and lost it all fighting them; run4360 16:46:42-57.
+    // The first of them is met farther out than the edge, 54 steps from the stairs, and kept the character there till they had to leave; run4361 16:59:30-46.)
+    private const int RunFrom = 60, RunAbove = 85;
 
     /// <summary>The quest through <paramref name="services"/>, the moat trick by <paramref name="moat"/>.</summary>
     public TheGuardian(QuestServices services, MephistoMoatTactic moat)

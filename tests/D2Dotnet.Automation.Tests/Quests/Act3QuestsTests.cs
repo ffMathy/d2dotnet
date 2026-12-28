@@ -156,6 +156,32 @@ public sealed class Act3QuestsTests
         Assert.DoesNotContain(bot.Calls, c => c.StartsWith("WalkTo (1322, 1300)", StringComparison.Ordinal) || c.StartsWith("WalkTo (1325, 1300)", StringComparison.Ordinal));
     }
 
+    // (Of thirty waits for one of the council to come twenty-two ran out with nobody coming: run4355 to run4360, 28 December 2026.)
+    [Theory]
+    [InlineData(1, 0.6)] // it stands
+    [InlineData(15, 2)] // it runs, and is let come
+    public async Task One_of_the_council_is_let_come_only_while_one_is_on_the_way(uint mode, double seconds)
+    {
+        var (bot, services, _) = World(AreaId.Travincal);
+        bot.Profile = Profiles.FireSorceress;
+        CouncilWorld(bot);
+        bot.StandAt(new Point(1300, 1300));
+        bot.Put("Monsters", new List<Monster> { Unit(MonsterId.CouncilMember, new Point(1334, 1300), id: 21) with { Mode = mode } });
+        var (rounds, from, took) = (0, 0L, TimeSpan.Zero);
+        bot.OnFight = _ =>
+        {
+            if (rounds++ == 0)
+                from = bot.Clock.Time.GetTimestamp();
+            else if (rounds == 2)
+                took = bot.Clock.Time.GetElapsedTime(from);
+        };
+
+        await new CouncilTactic(services).FightUntilAsync(() => rounds > 1);
+
+        Assert.Contains("CouncilTactic.Come", bot.Clock.Waits);
+        Assert.InRange(took.TotalSeconds, seconds, seconds + 0.2);
+    }
+
     // (Ismail Vilehand, immune to fire in Hell, for one whose skills are all fire. Any monster left for the mercenary was enough before, and the character farmed gold with the whole council to fight: run4221
     // 05:24:11, 27 December 2026.)
     [GoldenTheory]
