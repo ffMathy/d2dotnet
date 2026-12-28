@@ -540,6 +540,8 @@ when the monsters are no danger to the character.
   (Undead Soul Killers in Hell), the waves are not begun: the character leaves for a new game, which draws other monsters for the room; so too with fewer that the mercenary cannot kill either; up to five
   times in a row; then the room is fought as it is. The same goes for a room whose kinds, together, took more than six tenths of the character's life a fight whenever they were met before
   (Black Souls beside Hell Witches for a Sorceress): the character remembers what each kind took of them.
+  One who fights from afar fills their mana at the level's entrance, stops at the doorway as soon as the room's monsters come into sight, and fights from there what comes, those that followed
+  them through the corridor too; the rest of the room is gone up to one after the other, never hopped into the middle of.
 - **Diablo's seals in turn**: the seal whose boss only the mercenary can hurt comes first, the mercenary brought back in town for it before the character sets out, and again when they die in the fight, the boss keeping the life it lost; so does one whose modifiers make it immune in this game only, once another of them is dead; the others after it need them no more.
 - **A boss left to the mercenary**: its guards are led well off it at once, and as soon as they are two seconds' run from it the character is back right beside it, wherever it is by then: the mercenary comes out beside them and goes for the nearest,
   and they take a share of its life with Static Field before they return.

@@ -396,6 +396,15 @@ public sealed class Act5QuestsTests
     public void Another_game_is_asked_for_other_monsters_in_the_throne_room_a_few_times(int immune, int tried, bool asked) =>
         Assert.Equal(asked, BaalWavesTactic.WantsOtherMonsters(immune, tried));
 
+    // (Into the middle of the room past the corridor's Blood Lords: run4297 02:10:12-02:10:19, 28 December 2026.)
+    [Theory]
+    [InlineData(true, false, 5085, true)] // at the doorway, the room's first 30 off
+    [InlineData(true, false, 5120, false)] // still in the corridor
+    [InlineData(false, false, 5085, false)] // one who fights hand to hand goes in
+    [InlineData(true, true, 5085, false)] // the waves begun: to where they are waited for
+    public void One_who_fights_from_afar_stops_at_the_doorway_with_the_throne_room_s_monsters_in_sight(bool fromAfar, bool begun, int y, bool stops) =>
+        Assert.Equal(stops, BaalWavesTactic.StopsOnTheWayIn(fromAfar, begun, new Point(15090, y), [new Point(15092, 5055), new Point(15080, 5030)]));
+
     // (Black Souls and Hell Witches beside a Sorceress of 1,010 life; run4292 to run4295, 28 December 2026.)
     [Theory]
     [InlineData(668, 1010, 0, true)]
