@@ -223,7 +223,9 @@ public sealed partial class GoldFarmRun : IFundsActivity
         var upkeep = Upkeep?.Gold() ?? 0;
         if (!_funds.Farming && BossWaits?.Invoke() == true)
         {
-            if (gold >= Math.Max(_options.StartBelow, upkeep * 3 / 4) || KeepsGame?.Invoke() != true || !FullSpotLeft()
+            // (Nor with the gold that fills the belt: seven potions in it before the shop and 10,469 gold, 4,800 of which filled it five seconds later, and the character
+            // was off to the Jail for 38,838, Baal's second wave down to its cold mages; run4301 03:11:50-03:11:56, 28 December 2026.)
+            if (gold >= Math.Max(_options.StartBelow, Math.Min(upkeep * 3 / 4, Upkeep?.ToFill() ?? int.MaxValue)) || KeepsGame?.Invoke() != true || !FullSpotLeft()
                 || _roles.Reader.ReadInventory().Belt is { } belt && belt.Items.Count >= belt.Rows * 2)
                 return true;
             // (Not with half a belt of them. For the potions alone, whatever else waits for gold. Mephisto left at 70 % with the portal beside them and the belt just filled, 14,150 gold, and

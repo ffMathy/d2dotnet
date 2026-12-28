@@ -25,6 +25,15 @@ public sealed class UpkeepTests
         Assert.Equal(expected, Upkeep.PotionCost(type, difficulty, Cost));
 
     // (Act 1 of Normal sells Minor potions only: a belt priced as plain ones kept the mercenary dead, run3901 08:23:31.)
+    // (Seven of sixteen in the belt and 10,469 gold: enough for the rest, and the way back to Baal's wave; run4301 03:11:50, 28 December 2026.)
+    [Theory]
+    [InlineData(16000, 7, 16, 9000)]
+    [InlineData(16000, 16, 16, 0)]
+    [InlineData(16000, 0, 16, 16000)]
+    [InlineData(16000, 0, 0, 0)]
+    public void What_fills_the_belt_is_the_missing_potions_share_of_a_full_one(int beltful, int held, int slots, int expected) =>
+        Assert.Equal(expected, Upkeep.ToFill(beltful, held, slots));
+
     [Theory]
     [InlineData(PotionType.Healing, ItemId.MinorHealingPotion, 30)]
     [InlineData(PotionType.Mana, ItemId.MinorManaPotion, 60)]

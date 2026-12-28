@@ -27,14 +27,24 @@ public sealed class Upkeep(IRestockPlan plan, GameReader reader, IActMap act, Re
     /// Their gold, carried and stashed, that a town visit needs: the repair reserve and a belt of potions, at the prices of the hardest
     /// difficulty the character has been in since the bot started, also while they farm in an easier one.
     /// </summary>
-    public int Gold()
+    public int Gold() => (costs?.Reserve() ?? 0) + Beltful(reader.ReadInventory().Belt.Rows);
+
+    /// <summary>Their gold, carried and stashed, that buys the potions missing from the belt now; null where the potions have no price.</summary>
+    internal int? ToFill() => reader.ReadInventory().Belt is var belt && Beltful(belt.Rows) is > 0 and var beltful ? ToFill(beltful, belt.Items.Count, belt.Rows * 4) : null;
+
+    /// <summary>What the potions missing from a belt cost, by what a full one does.</summary>
+    /// <param name="beltful">What a full belt costs.</param>
+    /// <param name="held">How many potions are in it.</param>
+    /// <param name="slots">How many it holds.</param>
+    internal static int ToFill(int beltful, int held, int slots) => slots <= 0 ? 0 : (int)Math.Ceiling(beltful * (double)Math.Max(0, slots - held) / slots);
+
+    // What a full belt of so many rows costs; 0 without the item tables (a recorded or made-up game).
+    private int Beltful(int rows)
     {
         var here = act.Act.Difficulty;
         var hardest = _hardest = here > _hardest ? here : _hardest;
-        var rows = reader.ReadInventory().Belt.Rows;
-        // (Without the item tables, a recorded or made-up game, the potions are not priced: the repair reserve alone.)
-        var priced = reader.Database.GetTable("misc") is not null && reader.Database.GetTable("weapons") is not null;
-        return (costs?.Reserve() ?? 0) + (priced ? plan.BeltLayout().Sum(type => rows * PotionCost(type, hardest, id => reader.Database.Items.Find(id)?.Cost ?? 0, SoldHere)) : 0);
+        return reader.Database.GetTable("misc") is not null && reader.Database.GetTable("weapons") is not null
+            ? plan.BeltLayout().Sum(type => rows * PotionCost(type, hardest, id => reader.Database.Items.Find(id)?.Cost ?? 0, SoldHere)) : 0;
     }
 
     // Whether the act's potion seller has it, by their column of misc.txt (AkaraMin, LysanderMin, ...): none known, yes.
