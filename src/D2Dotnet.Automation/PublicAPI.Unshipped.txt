@@ -348,6 +348,8 @@ const D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.DryAmong = 20 -> int
 D2Dotnet.Automation.Combat.SkillTableAttack.SkillHurts(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Game.Monster! monster) -> bool
 D2Dotnet.Automation.Survival.SurvivalContextReader.Hurts.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.SkillId, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Survival.SurvivalContextReader.Hurts.init -> void
+D2Dotnet.Automation.Survival.SurvivalContextReader.Logger.get -> Microsoft.Extensions.Logging.ILogger?
+D2Dotnet.Automation.Survival.SurvivalContextReader.Logger.init -> void
 D2Dotnet.Automation.Combat.BreakOut
 D2Dotnet.Automation.Combat.BreakOut.BreakOut(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.IAttackStrategy! attack, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.BreakOut.Order.get -> int

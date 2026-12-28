@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Survival;
 // ILegacySurvival went (step 7): the SurvivalCheck takes it.
 
 /// <summary>What a survival check reads: their vitals, the level, their potions and portals, the enemies near them.</summary>
-public sealed class SurvivalContextReader
+public sealed partial class SurvivalContextReader
 {
     private readonly GameReader _reader;
     private readonly RetreatOptions _retreatOptions;
@@ -70,7 +70,14 @@ public sealed class SurvivalContextReader
     /// <summary>What the blasts of those that blow up as they die would take of the character (null: never asked).</summary>
     public World.IThreatAssessment? Threats { get; init; }
 
-    private readonly BlastWatch _blasts = new();
+    /// <summary>Where a great fall of their life is told (null: nowhere).</summary>
+    public Microsoft.Extensions.Logging.ILogger? Logger { get; init; }
+
+    private BlastWatch? _blastWatch;
+    private BlastWatch Blasts => _blastWatch ??= new() { Said = line => { if (Logger is { } logger) Log(logger, line); } };
+
+    [Microsoft.Extensions.Logging.LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(Microsoft.Extensions.Logging.ILogger logger, string line);
 
     /// <summary>When a monster that blew up as it died last took life off the character, as of the last check (<see cref="DateTime.MinValue"/>: none did of late).</summary>
     public DateTime LastBlast { get; private set; } = DateTime.MinValue;
@@ -137,7 +144,7 @@ public sealed class SurvivalContextReader
             SafeLanding = () => Combat.OutOfThePack.BesidePortal(oneHopOff?.Position, player.Position, enemies) ?? SafeLanding?.Invoke(player, enemies),
             BurstKills = BurstKills(player, enemies),
             BurstersAbout = enemies.Any(m => m.Position.DistanceTo(player.Position) <= BurstsFrom && _monsters.CorpseBlowsUp(m)),
-            LastBlast = BlastSeen(_blasts.Look(now, (player.GetStat(StatId.Life) ?? 0) / (double)Math.Max(1, player.GetStat(StatId.MaxLife) ?? 1), player.Position, enemies, _monsters.DeathReaches)),
+            LastBlast = BlastSeen(Blasts.Look(now, (player.GetStat(StatId.Life) ?? 0) / (double)Math.Max(1, player.GetStat(StatId.MaxLife) ?? 1), player.Position, enemies, _monsters.DeathReaches)),
             Belt = inventory.Belt,
             Carried = [.. inventory.Items.Where(i => i.Location == ItemLocation.Inventory)],
             HeldUp = HeldUp is { IsHeldUp: true } watch ? watch.Lately : TimeSpan.Zero,

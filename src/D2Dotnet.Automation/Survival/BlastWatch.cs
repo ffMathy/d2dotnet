@@ -22,7 +22,18 @@ internal sealed class BlastWatch
     // The share of their life from which a fall is a blast's.
     private const double Takes = 0.05;
 
+    // A fall worth a line in the log: what it is told by, to be held against what it was.
+    private const double Told = 0.15;
+
+    // How long before or after such a fall the end of one that blows up is told with it.
+    private static readonly TimeSpan ToldWithin = TimeSpan.FromSeconds(3);
+
     private readonly Lock _gate = new();
+    private DateTime _fell = DateTime.MinValue;
+
+    /// <summary>Told of every great fall of their life, and of one that blows up gone just before or after it (null: nobody is).</summary>
+    public Action<string>? Said { get; init; }
+
     private HashSet<UnitId> _beside = [];
     private DateTime _looked = DateTime.MinValue, _gone = DateTime.MinValue, _last = DateTime.MinValue;
     private double _life;
@@ -44,9 +55,21 @@ internal sealed class BlastWatch
         else
         {
             if (_beside.Any(id => enemies.All(m => m.Id != id)))
+            {
                 _gone = now;
+                if (now - _fell <= ToldWithin)
+                    Said?.Invoke($"One that does something as it dies is gone {(now - _fell).TotalMilliseconds:F0} ms after that fall.");
+            }
+
             if (_life - life >= Takes && now - _gone <= Together)
                 _last = now;
+            if (_life - life >= Told)
+            {
+                _fell = now;
+                var about = enemies.Where(m => reach(m) > 0).Select(m => $"{m.Position.DistanceTo(at):F0} off").ToList();
+                Said?.Invoke($"Life fell from {_life:P0} to {life:P0} in {(now - _looked).TotalMilliseconds:F0} ms: {(_last == now ? "a blast" : "no blast")}, the last that does something as it dies gone "
+                    + $"{(now - _gone <= ToldWithin ? $"{(now - _gone).TotalMilliseconds:F0} ms before" : "no time of late")}, alive still: {(about.Count == 0 ? "none" : string.Join(", ", about))}.");
+            }
         }
 
         _beside = [.. enemies.Where(m => m.Position.DistanceTo(at) is <= Farthest and var off && reach(m) is > 0 and var far && off <= far).Select(m => m.Id)];
