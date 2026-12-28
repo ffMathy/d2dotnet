@@ -146,7 +146,7 @@ public sealed class LineOfSight : IFightTactic
         if (Profiles?.For(player).Style.FightsFromAfar == true
             && !grid.IsLineClear(player.Position, monster.Position, RangedPositioning.MissileHalfWidth)
             && AnotherTarget.Instead(_monsters, Blacklist, player, monster, grid, context.Reach,
-                AnotherTarget.RankOutOfReach(session.KillFirst, player, Profiles, _movement), Selector) is { } inLine)
+                AnotherTarget.RankOutOfReach(session.KillFirst, player, Profiles, _movement, AnotherTarget.CrowdInReach(_monsters, player, monster, context.Reach)), Selector) is { } inLine)
         {
             Log($"Not round the wall to {name} ({player.Position.DistanceTo(monster.Position):F0} away): {inLine.Class} is in their line, {player.Position.DistanceTo(inLine.Position):F0} off; that one first.");
             session.Another = inLine;

@@ -241,7 +241,7 @@ public sealed class TakeCover : IFightTactic
         // (Only one the fight would take: with three Dark Lords given up on in sight, the fourth, out of sight, was taken and left eight times in a second,
         // not a shot; run4282 23:03:25 and 23:03:41, 27 December 2026.)
         if (AnotherTarget.Instead(_monsters, Blacklist, player, context.Target, grid, context.Reach,
-                AnotherTarget.RankOutOfReach(context.Session.KillFirst, player, Profiles, _movement), Selector) is { } inSight)
+                AnotherTarget.RankOutOfReach(context.Session.KillFirst, player, Profiles, _movement, AnotherTarget.CrowdInReach(_monsters, player, context.Target, context.Reach)), Selector) is { } inSight)
         {
             context.Session.Another = inSight;
             return TacticResult.End("in cover: another is in sight");

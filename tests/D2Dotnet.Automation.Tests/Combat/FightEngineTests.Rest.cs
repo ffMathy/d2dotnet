@@ -826,6 +826,26 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.End("another in range"), await tactic.TryAsync(new FightContext(plain, f.Roles.Character, shaman, f.Roles.GridHere) { Reach = 3 }));
     }
 
+    // (Radament 18 off behind some twenty skeletons, a Tornado's reach of 7, and no attack in 2.4 s: run4327 08:18:55-57.)
+    [Theory]
+    [InlineData(4, 7, false, true)]
+    [InlineData(3, 7, false, false)]
+    [InlineData(4, 20, false, false)]
+    [InlineData(4, 7, true, false)]
+    public async Task On_foot_with_a_crowd_in_reach_of_a_spell_cast_from_close_by_a_raiser_out_of_reach_waits(int crowd, int reach, bool hops, bool waits)
+    {
+        var f = new Fixture();
+        f.Movement.Blink = hops;
+        var caster = new CharacterProfileProvider([Profiles.BoneNecro with { Class = f.Roles.Heart.Player().Class }]);
+        var raiser = Foe(1, new Point(130, 100));
+        f.World.Monsters.Add(raiser);
+        f.World.Monsters.AddRange(Enumerable.Range(0, crowd).Select(n => Foe((uint)(n + 2), new Point(104, 98 + n))));
+        var session = new FightSession(raiser.Id, raiser, "Radament", f.Now, f.Now.AddSeconds(12)) { KillFirstOf = () => 2 };
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Profiles = caster };
+        var result = await tactic.TryAsync(new FightContext(session, f.Roles.Character, raiser, f.Roles.GridHere) { Reach = reach });
+        Assert.Equal(waits, result == TacticResult.End("another in range"));
+    }
+
     /// <summary>One on its way to them is let come; one that stands is walked to, whatever it is.</summary>
     [Theory]
     [InlineData(MonsterId.UndeadStygianDoll)]

@@ -198,7 +198,7 @@ public sealed class Approach : IFightTactic
             // off, and they walked after a Dark Shaman that kept away, 12 s and one kill, while the pack about them killed theirs
             // mercenary and drove them out of the Catacombs at 59%, run3667 21:48:48-21:49:00, 19 December 2026.)
             if (AnotherTarget.Instead(_monsters, Blacklist, player, monster, grid, castRange,
-                    pack ? 0 : AnotherTarget.RankOutOfReach(session.KillFirst, player, Profiles, _movement), Selector) is { } inRange)
+                    pack ? 0 : AnotherTarget.RankOutOfReach(session.KillFirst, player, Profiles, _movement, AnotherTarget.CrowdInReach(_monsters, player, monster, castRange)), Selector) is { } inRange)
             {
                 Log($"Not closer to {name} ({player.Position.DistanceTo(monster.Position):F0} away): {inRange.Class} is in range, {player.Position.DistanceTo(inRange.Position):F0} off; that one first.");
                 session.Another = inRange;

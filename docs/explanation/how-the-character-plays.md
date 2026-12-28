@@ -220,6 +220,7 @@ when the monsters are no danger to the character.
   clear line: that one is fought first. For a character who swings, "in range" is a step or two away, not only the
   weapon's reach, when it is nearer than the one they were walking to. One who raises the dead, lays curses, heals the others or spreads an
   aura is never left for one that matters less: Radament is not left for the Burning Dead they raise.
+  Only one who casts from close by and cannot teleport (a wind Druid) fights four or more within reach first: the way to Radament leads through them all.
   Nor is one that raises the dead and heals fast (Baal's mummies) left for the others while a Meteor or a Blizzard falls on it, as those are that lose half of their life or more to it. What only stands there (a barricade, a
   siege's door) is fought after everything that can hurt them, and before it, after all the others, what the character hardly hurts: an ordinary
   monster that would take over half a minute or more than all their mana (Hell's Huntresses, immune to cold, for a Sorceress of Blizzard). Such ones

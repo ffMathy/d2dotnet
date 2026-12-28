@@ -54,8 +54,15 @@ internal static class AnotherTarget
     // (An Oblivion Knight of the Chaos Sanctuary stepped back out of range, and Osmund walked 2.5 s after it with fifteen monsters at
     // hand, 84 % to 38 %; the next game it stood behind a wall, and they held still for it to come round while eleven came, 84 % to
     // 34 %: run3923 14:53:50 and 14:56:24, 23 December 2026.)
-    public static int RankOutOfReach(int killFirst, MainPlayer player, ICharacterProfileProvider? profiles, IMovement movement) =>
-        killFirst == 1 && profiles?.For(player).Style.FightsFromAfar == true && !movement.Can(MobilityKind.Blink, new MoveContext(player)) ? 0 : killFirst;
+    // (But with a crowd in reach of a spell cast from close by, even one that raises others: the way to it leads through them all, and not a cast is made on it.
+    // Radament 18 off behind some twenty skeletons, a wind Druid whose Tornado is cast from 7 went closer to Radament for 2.4 s among them, no attack, 100 % to 44 %,
+    // and out of the game; run4327 08:18:55-08:18:57, 28 December 2026.)
+    public static int RankOutOfReach(int killFirst, MainPlayer player, ICharacterProfileProvider? profiles, IMovement movement, bool crowdInReach = false) =>
+        (killFirst == 1 || crowdInReach) && profiles?.For(player).Style.FightsFromAfar == true && !movement.Can(MobilityKind.Blink, new MoveContext(player)) ? 0 : killFirst;
+
+    /// <summary>Whether so many others that the character can hurt stand within <paramref name="reach"/>, that of a spell cast from close by, that there is no way past them to <paramref name="target"/>.</summary>
+    public static bool CrowdInReach(MonsterQueries monsters, MainPlayer player, Monster target, int reach) =>
+        CastReach.FromCloseBy(reach) && monsters.Enemies(player.Position, reach).Where(m => m.Id != target.Id && !monsters.IsImmune(player, m)).Take(BackToTheWall.Crowd).Count() == BackToTheWall.Crowd;
 
     public static Monster? Find(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int range,
         Func<Monster, bool>? also = null) =>
