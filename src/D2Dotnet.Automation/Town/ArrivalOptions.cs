@@ -37,6 +37,14 @@ public sealed class ArrivalOptions
     /// </summary>
     public double PortalClosedFrom { get; init; } = 0.25;
 
+    /// <summary>
+    /// Their life, in percent, over which such a pack does not close the way back (60): what it took of them while they stood
+    /// before it says more than what it might take.
+    /// </summary>
+    // (Of eight ways back closed on 28 December 2026 four were left at 47 to 56 %, beaten; the other four at 67 to 100 %, for mana
+    // or to sell, "would take 110 %" said of five that had taken 14 % in 17 s, and each cost the way and what was killed; run4336 10:37:44.)
+    public int WayBackClosedUnder { get; init; } = 60;
+
     /// <summary>The monsters within this of the arrival are kept clear of (30).</summary>
     public int ThreatRange { get; init; } = 30;
 

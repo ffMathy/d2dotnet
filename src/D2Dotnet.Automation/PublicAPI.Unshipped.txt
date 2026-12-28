@@ -1280,3 +1280,5 @@ D2Dotnet.Automation.Survival.SurvivalCheck.DrivenOutOf.get -> System.Action<D2Do
 D2Dotnet.Automation.Survival.SurvivalCheck.DrivenOutOf.init -> void
 D2Dotnet.Automation.Town.PortalTracker.DrivenOutOf(D2Dotnet.AreaId area) -> void
 D2Dotnet.Automation.Town.PortalTracker.WasDrivenOutOf(D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Town.ArrivalOptions.WayBackClosedUnder.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.WayBackClosedUnder.init -> void

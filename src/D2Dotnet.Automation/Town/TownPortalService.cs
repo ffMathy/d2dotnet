@@ -237,7 +237,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 // (Where in town it stands, as for one opened anew: without it the way back was "none in sight", and Duriel was gone to
                 // by the waypoint and the tomb, 50 s each time; run3906 09:55:22-09:57:47, 23 December 2026.)
                 await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                Leave(here.Area, besetThere, Player() is { } home && home.Area == Town ? home.Position : null);
+                Leave(here.Area, besetThere, Beaten(here), Player() is { } home && home.Area == Town ? home.Position : null);
                 return true;
             }
 
@@ -308,7 +308,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!opened)
             return false;
 
-        var beset = BesetAt(Player().Position);
+        var (beset, beaten) = (BesetAt(Player().Position), Beaten(Player()));
         await Steps.MarkAsync("through the town portal", cancellationToken).ConfigureAwait(false);
         if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, stepAside: true, cancellationToken).ConfigureAwait(false))
         {
@@ -318,7 +318,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Player().Area == Town)
-            Leave(from, beset, Player().Position);
+            Leave(from, beset, beaten, Player().Position);
         return Player().Area == Town;
     }
 
@@ -397,11 +397,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // waypoint and over the ground the character cleared the character comes at them from where the character chooses, with what the character killed still dead.
     // (2026-12-14, the Chaos Sanctuary: back out among them at 09:04, 09:07, 09:10 and 09:22, out of the game 6 to 30 s later
     // each time; back where it was quiet at 09:21, the fight went on.)
-    private void Leave(AreaId area, int beset, Point? cameOutAt)
+    private void Leave(AreaId area, int beset, bool beaten, Point? cameOutAt)
     {
         // (The Chaos Sanctuary, 2026-12-14 12:03:01: fled from ten at 61%, healed, back through the portal among the same ten, at
         // 38% three seconds later and out of the game, all of it to do again. Its waypoint is a level away.)
-        if (ClosedBy(area, beset))
+        if (ClosedBy(area, beset, beaten))
         {
             _tracker.Forget();
             Log(_logger, $"{beset} monsters round their portal in {area}: not back through it, but over the ground, from the waypoint.");
@@ -412,10 +412,13 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _tracker.Remember(area);
     }
 
-    private bool ClosedBy(AreaId area, int beset) => beset >= Crowd && (_roles.Clearing() || _roles.WaypointNear(area));
+    private bool ClosedBy(AreaId area, int beset, bool beaten) => beaten && beset >= Crowd && (_roles.Clearing() || _roles.WaypointNear(area));
 
-    /// <summary>Whether a portal opened here now would not be come back through: a pack that is a danger to the character stands round it.</summary>
-    public bool WayBackClosedHere() => Player() is var here && ClosedBy(here.Area, BesetAt(here.Position, told: false));
+    // Whether those they stand before have truly taken of their life, and are not only reckoned to.
+    private bool Beaten(MainPlayer here) => (here.LifePercent ?? 0) < _options.WayBackClosedUnder;
+
+    /// <summary>Whether a portal opened here now would not be come back through: a pack that is a danger to the character, and has hurt them, stands round it.</summary>
+    public bool WayBackClosedHere() => Player() is var here && ClosedBy(here.Area, BesetAt(here.Position, told: false), Beaten(here));
 
     /// <summary>Whether a pack that is a danger to the character stands round them here: no moment to open a portal for an errand, whether it would be come back through or not.</summary>
     public bool BesetHere() => BesetAt(Player().Position, told: false) > 0;

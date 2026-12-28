@@ -237,15 +237,17 @@ public sealed class TownPortalTests
     }
 
     [Theory]
-    [InlineData(true, false, 5, MonsterId.Zombie, false)]
-    [InlineData(true, false, 4, MonsterId.Zombie, true)]
-    [InlineData(false, false, 5, MonsterId.Zombie, true)]
-    [InlineData(false, true, 5, MonsterId.Zombie, false)]
-    [InlineData(false, true, 5, MonsterId.Diablo, true)]
-    public async Task A_portal_with_a_pack_round_it_is_not_taken_back_to_in_a_level_being_cleared_or_a_waypoint_away(bool clearing, bool waypointNear, int pack, MonsterId who, bool remembered)
+    [InlineData(true, false, 5, MonsterId.Zombie, 50, false)]
+    [InlineData(true, false, 4, MonsterId.Zombie, 50, true)]
+    [InlineData(false, false, 5, MonsterId.Zombie, 50, true)]
+    [InlineData(false, true, 5, MonsterId.Zombie, 50, false)]
+    [InlineData(false, true, 5, MonsterId.Diablo, 50, true)]
+    // (Five that had taken next to nothing closed the way back from a sale: run4336 10:37:44, 28 December 2026.)
+    [InlineData(true, true, 5, MonsterId.Zombie, 87, true)]
+    public async Task A_portal_with_a_pack_round_it_that_hurt_them_is_not_taken_back_to_in_a_level_being_cleared_or_a_waypoint_away(bool clearing, bool waypointNear, int pack, MonsterId who, int life, bool remembered)
     {
         var (service, legacy, game) = Make();
-        game.Player = FakeGame.Alive(AreaId.ChaosSanctuary);
+        game.Player = FakeGame.Alive(AreaId.ChaosSanctuary, life);
         game.Clearing = clearing;
         game.WaypointNear = waypointNear;
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
@@ -266,7 +268,7 @@ public sealed class TownPortalTests
     public async Task A_pack_that_is_no_danger_to_them_does_not_close_their_portal(ThreatGrade grade, double metAtOnce, bool remembered)
     {
         var (service, legacy, game) = Make(new Combat.EngagementTests.Says(() => grade, metAtOnce));
-        game.Player = FakeGame.Alive(AreaId.DisusedReliquary);
+        game.Player = FakeGame.Alive(AreaId.DisusedReliquary, life: 50); // (hurt by them: else no pack closes it)
         game.WaypointNear = true;
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
         game.Monsters = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
@@ -432,7 +434,7 @@ public sealed class TownPortalTests
         var (service, legacy, game) = Make(hops: movement, reach: 30);
         game.WaypointNear = waypointNear;
         legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.BlackMarsh, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
-        game.Player = FakeGame.Alive(AreaId.BlackMarsh);
+        game.Player = FakeGame.Alive(AreaId.BlackMarsh, life: 54);
         var at = game.Player.Position;
         game.TomeKey = 5;
         game.Inventory = new Inventory

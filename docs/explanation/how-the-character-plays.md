@@ -385,8 +385,8 @@ when the monsters are no danger to the character.
   the portal is cast and while it rises. A portal of theirs left standing is taken when it is near, but not when a pack stands round it that the character would have to go
   in among: then the character hops clear of them and opens another, and sets out for town the sooner for the time that takes; when their steps
   bring them no nearer to it (it stands beyond a wall), the character opens a new one where the character stands and goes into that one.
-  Nor does the character come back from town into such a pack when a waypoint of theirs is within two levels: they walk there from the waypoint,
-  and meet the pack from afar.
+  Nor does the character come back from town into such a pack when it has hurt them (they left it under 60 % life) and a waypoint of theirs is within
+  two levels: they walk there from the waypoint, and meet the pack from afar. One that only looks dangerous is come back to through the portal.
   Their tome of town portals is filled again on every visit to town where it holds fewer than 8. With no portal at all the character
   runs back to town; when that walk gets them nowhere, the character leaves the game, and the new one starts in town.
 
