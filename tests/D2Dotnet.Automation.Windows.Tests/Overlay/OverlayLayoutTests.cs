@@ -47,6 +47,16 @@ public sealed class OverlayLayoutTests
     internal static (int X, int Y) Character(int width, int height, OpenMenus menus) =>
         (width / 2 + (int)(WorldMarkers.PanelShift(menus) * height * 0.32), (int)(height * 0.46));
 
+    // (Dire Growler the Dark in the Jail in Hell, "Immune to Fire, Immune to Poison" behind the card: from 145 to 170 of a picture 1568 high.)
+    [Theory]
+    [InlineData(4500, 3000)]
+    [InlineData(1920, 1080)]
+    public void The_card_of_what_the_character_does_is_under_the_monster_s_immunities(int width, int height)
+    {
+        var layout = OverlayLayout.Of(new Size(width, height));
+        Assert.True(layout.PlaceTopMiddle(500, 100).Top * layout.Scale >= height * 172 / 1568.0);
+    }
+
     [Fact]
     public void A_card_keeps_clear_of_every_companion_s_portrait_in_the_game_s_row()
     {

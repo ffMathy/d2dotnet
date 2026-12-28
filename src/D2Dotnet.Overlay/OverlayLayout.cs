@@ -57,8 +57,9 @@ internal sealed class OverlayLayout
         // name under each (hireablespanelhd). (Taken as a column, the second one, a Warlock's Goatman beside their mercenary,
         // was under the character's card, its name over their strength: 19 December 2026.)
         Portraits = Part(40, 30, 136 + (204 * (Math.Max(1, companions) - 1)), 830);
-        // The name and life of the monster aimed at, and its traits under them (hudmonsterhealthhd): as wide as the name.
-        MonsterName = Part(middle - 620, 50, 1240, 135);
+        // The name and life of the monster aimed at, its traits under them and what it is immune to under those (hudmonsterhealthhd): as wide as the name.
+        // (Two lines were kept clear, and a unique's immunities in Hell stood behind the card of what the character does: 28 December 2026.)
+        MonsterName = Part(middle - 620, 50, 1240, 195);
         // The life and mana globes, the skills and the belt (hudpanelhd): 2952 wide, its highest part 350 above the bottom.
         Controls = Part(middle - 1476, GameHeight - 412, 2952, 412);
         // The buttons of points not spent and of the quest log over it (hudpanelhd): they come and go.
