@@ -358,6 +358,15 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             return HopAway(why) ?? new SurvivalDecision(SurvivalAction.Retreat, $"{why}: to town to heal, while it lasts.") { FleeToTown = true };
         }
 
+        // Near a boss too, once the belt is as good as empty: no healing potion left and one rejuvenation at most. What the last one gave is for the way home, and the
+        // next look at a life this low has nothing to drink.
+        // (Infector of Souls and eleven extra fast Venom Lords, two of them killed in 36 s: the last healing potion drunk at 00:10:40, 93 % after a rejuvenation at 00:11:00, their
+        // portal beside them all the while, the last rejuvenation at 00:11:10, and 75 % to nothing within a second of it; run4390, 29 December 2026.)
+        if (bossLoss is not null && !finishing && c.Now - c.Timers.LastRejuvenation <= RejuvenatedOfLate && v.Loss > Math.Max(v.Working.Rate, best)
+            && c.Belt.Items.Concat(c.Carried).All(i => !i.IsPotionOf(PotionType.Healing)) && RejuvenationsHeld(c) <= 1
+            && (PortalClose(c) || c.TownPortals > 0) && LifeAfter(v, WayToTown(c), threat.Loss, best) > 0)
+            return new SurvivalDecision(SurvivalAction.Retreat, $"A boss near, {what}, the belt all but drunk: to town for potions, while the last one lasts (the boss stays hurt).") { FleeToTown = true };
+
         // The potions do not keep up, and have not for a second: to town by portal while there is the time for it, healed there
         // and back through it, so what was killed stays dead (leaving the game brings the whole level back, and the next try
         // meets the same pack). Not twice within a minute: then on till the game has to be left.

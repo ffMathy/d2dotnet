@@ -649,6 +649,25 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(lair with { Life = 45, Belt = BeltOf(Rejuvenation) }).Action);
     }
 
+    // (Infector of Souls: nothing left to drink, their portal beside them, and 75 % to nothing within a second; run4390 00:11:10, 29 December 2026.)
+    [Fact]
+    public void Near_a_boss_the_last_rejuvenation_is_for_the_way_to_potions()
+    {
+        var struck = Falling(InNightmare(Context(life: 90, enemies: [.. Pack(4), Foe(5, MonsterType.SuperUnique, MonsterId.VenomLord)], area: AreaId.ChaosSanctuary)), 10) with
+        {
+            InHitAndRunLevel = true,
+            OwnPortalDistance = 5,
+            TownPortals = 5,
+        };
+        var drunk = struck with { Timers = struck.Timers with { LastRejuvenation = Now.AddSeconds(-1) } };
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(drunk).Action);
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(drunk with { Belt = BeltOf(Rejuvenation) }).Action);
+        // With more to drink the character fights on, and so with none drunk of late.
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(drunk with { Belt = BeltOf(Rejuvenation, Rejuvenation) }).Action);
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(drunk with { Belt = BeltOf(Greater) }).Action);
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(struck).Action);
+    }
+
     // (Mephisto of Hell, run4242 09:52:55, 27 December 2026: a hop to 36 off the portal, and two seconds later it was too far.)
     [Theory]
     [InlineData(3, 32, SurvivalAction.Retreat)]
