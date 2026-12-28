@@ -138,7 +138,7 @@ public sealed partial class FightEngineTests
 
     // (Eleven steps back in 3 s in a Holy Freeze, from a pack that comes 14 a second: run4348 13:36:55-13:37:03, 28 December 2026.)
     [GoldenTheory]
-    [InlineData(MonsterId.FleshHunter, 100, 7, true)]
+    [InlineData(MonsterId.FleshHunter, 100, 20, true)]
     [InlineData(MonsterId.FleshHunter, 40, 7, false)] // chilled
     [InlineData(MonsterId.FleshHunter, -10, 7, false)] // and in a Holy Freeze
     [InlineData(MonsterId.FleshHunter, -10, 20, false)] // one who casts from afar just the same

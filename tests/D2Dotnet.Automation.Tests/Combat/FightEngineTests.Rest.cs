@@ -363,8 +363,11 @@ public sealed partial class FightEngineTests
     [Theory]
     [InlineData(7, 97, true, false)]
     [InlineData(10, 97, true, false)]
-    [InlineData(7, 97, false, true)] // nobody holds them
-    [InlineData(7, 60, true, true)] // not well
+    [InlineData(10, 97, false, true)] // nobody holds them
+    [InlineData(7, 97, false, false)] // nor does the skill reach from where the step ends
+    [InlineData(7, 62, false, false)]
+    [InlineData(7, 55, true, true)] // not well
+    [InlineData(7, 55, false, true)]
     [InlineData(15, 97, true, true)] // cast from afar
     public async Task On_foot_one_who_casts_from_close_by_does_not_step_back_from_those_a_companion_holds(int reach, int life, bool held, bool steps)
     {

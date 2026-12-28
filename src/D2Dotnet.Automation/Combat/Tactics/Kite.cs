@@ -204,6 +204,12 @@ public sealed class Kite : IFightTactic
         var hardGuard = hard || canHop && closing.Any(m => m.Type == MonsterType.Minion && _monsters.StrikesHard(player, m));
         // (Nor on foot from those a companion holds most of, by one who casts from close by and is well: see Approach.FightsBeside.)
         var stays = !canHop && Approach.FightsBeside(player, context.Reach, atArm.Concat(bossNear).Concat(closing).DistinctBy(m => m.Id).ToList(), _monsters, Vitals, Now());
+        // (Nor on foot from a few with a skill that does not reach from where the step ends, by one who is well: the way is walked again before the next cast, and no life is
+        // saved by it. Of 2,449 looks in 40 runs of a Druid whose Tornado is cast from 7, life went by as much a second after a step back as standing: -1.6 to -1.2 % from
+        // 80 % up, 0.4 to 0.1 % from 60; below 60 the character left the game after 16 % of those stood through, and after none of those stepped back from. Seven seconds
+        // without a cast at four Thrashers, two steps back in them, and the game left: run4351 13:55:20-13:55:34, 28 December 2026.)
+        var few = atArm.Concat(closing).DistinctBy(m => m.Id).ToList();
+        stays = stays || !canHop && context.Reach < WalkersKeep && player.LifePercent >= WellAbove && few.Count < AFew && !few.Any(_monsters.ExplodesOnDeath);
         var danger = !stays && (hardGuard || canHop && closing.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique) || bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
                      || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player))));
         // (A unique that strikes hard, there before a hop begun now would be over: no short walk from it, no cast first, and no step that got them nowhere ends the hops. Hephasto
@@ -319,6 +325,9 @@ public sealed class Kite : IFightTactic
                // Hellforge was put down 35 steps on beside three Grotesques, and was dead within the second; run4242 10:02:24, 27 December 2026.)
                ?? OutOfThePack.LandingAhead(context.Grid, player, near, _monsters, Lands, known, WalkersKeep, context.Reach);
     }
+
+    // From this much life (percent) one whose skill reaches less far than a step back goes stands and casts, among fewer than so many.
+    private const int WellAbove = 60, AFew = 8;
 
     // How far a step back ends from an ordinary monster, at the least.
     private const int WalkersKeep = 8;
