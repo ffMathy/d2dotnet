@@ -340,22 +340,39 @@ public sealed class WaypointTraveler : IWaypointActivation
             return false;
         }
 
-        await Steps.MarkAsync($"choosing {Name(destination)} on the waypoint", cancellationToken).ConfigureAwait(false);
-        await _menu.ChooseAsync(destination, cancellationToken).ConfigureAwait(false);
-        await Steps.MarkAsync($"on the way to {Name(destination)}", cancellationToken).ConfigureAwait(false);
-        if (await _transitions.WaitForAreaAsync(destination, seconds: 10, cancellationToken).ConfigureAwait(false))
+        // (The open panel's own list tells whether it is theirs. The game refused two that were, with "I can't" and "Impossible" said: 10 s waited
+        // at each, both forgotten, and seven levels walked instead; run4324 07:23:28 and 07:24:40, 28 December 2026.)
+        var theirs = Player().AvailableWaypoints.Contains(destination);
+        for (var attempt = 0; ; attempt++)
         {
-            Remember(destination);
-            return true;
+            await Steps.MarkAsync($"choosing {Name(destination)} on the waypoint", cancellationToken).ConfigureAwait(false);
+            await _menu.ChooseAsync(destination, cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"on the way to {Name(destination)}", cancellationToken).ConfigureAwait(false);
+            if (await _transitions.WaitForAreaAsync(destination, theirs ? RefusedAfter : 10, cancellationToken).ConfigureAwait(false))
+            {
+                Remember(destination);
+                return true;
+            }
+
+            Log($"The waypoint did not take the player to {destination}{(theirs ? $", though it is theirs: {RefusedToLeave.Of(_reader, Player())}" : "")}.");
+            await CloseAsync(cancellationToken).ConfigureAwait(false);
+            if (!theirs || attempt > 0 || waypoint is not { } again)
+                break;
+            using (Steps.Task("opening the waypoint"))
+                open = await _bus.InvokeAsync<bool>(new Interaction.UseObject(again, Until: () => _reader.ReadMenus().Waypoint), cancellationToken).ConfigureAwait(false);
+            if (!open)
+                break;
         }
 
-        Log($"The waypoint did not take the player to {destination}.");
-        _memory.FailedWaypoints.Add(destination); // not activated after all: not tried again
-        if (_registry.Forget(destination))
+        _memory.FailedWaypoints.Add(destination); // not tried again in this game
+        if (!theirs && _registry.Forget(destination))
             Log($"Forgetting the {destination} waypoint.");
-        await CloseAsync(cancellationToken).ConfigureAwait(false);
         return false;
     }
+
+    // The seconds a waypoint that is theirs is given to bring up the loading screen (which then keeps the wait going): it comes within half a
+    // second of the click, and nothing tells of a refusal.
+    private const int RefusedAfter = 3;
 
     private async Task CloseAsync(CancellationToken cancellationToken)
     {

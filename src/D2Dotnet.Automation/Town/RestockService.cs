@@ -79,7 +79,7 @@ public sealed partial class RestockService
         // and keys for locked chests.)
         if (_roles.Field.NoPotions)
         {
-            if ((_roles.Carried.TownPortals() < TownPortalsFew || _roles.Carried.KeysCarried() < _plan.MinKeys || IdentifyScrolls() < 5) && await _shops.OpenPotionShopAsync(ui, ShopService.PotionVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false))
+            if ((_roles.Carried.TownPortals() < TownPortalsFew || KeysShort() || IdentifyScrolls() < 5) && await _shops.OpenPotionShopAsync(ui, ShopService.PotionVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 try
                 {
@@ -142,7 +142,7 @@ public sealed partial class RestockService
         var manaMissing = _plan.ManaMissing() && (room > 0 || SpareManaToBuy() > 0);
         var cubeShort = _plan.WantsCubeRejuvenation() && CubePotionsWanted() is var each
                         && (ForTheCube(PotionType.Healing).Count < each || ForTheCube(PotionType.Mana).Count < each);
-        var keysShort = _roles.Carried.KeysCarried() < _plan.MinKeys;
+        var keysShort = KeysShort();
         // (A tome nearly empty is a reason to go by itself: in town for scrolls alone, to wake the Ancients anew with, the belt full, nothing was asked
         // of Malah and they were back at the altar with one; run4258 14:14:07, 27 December 2026.)
         var scrollsShort = !tomes && _roles.Carried.TownPortals() < TownPortalsFew && ShopService.ScrollVendor(_roles.Town) == seller;
@@ -308,7 +308,7 @@ public sealed partial class RestockService
                 await BuySpareMana().ConfigureAwait(false);
             KeepRoomForTheCube();
             var spares = _sparesForTheCube == 0 ? spare : Math.Clamp(_plan.SpareHealing - _sparesForTheCube - Carried().Count(i => i.IsHealingPotion), 0, spare);
-            await _shops.BuyAsync(ui, healing, spares, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _shops.BuyAsync(ui, healing, Math.Min(spares, InventoryRoom.FreeCellsOf(Carried())), cancellationToken: cancellationToken).ConfigureAwait(false);
             await BuyKeysAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
             await BuySpecialAsync(ItemId.AntidotePotion, _plan.Antidotes(), Carried().Count(i => i.IsAntidotePotion)).ConfigureAwait(false);
             await BuySpecialAsync(ItemId.ThawingPotion, _plan.Thawings(), Carried().Count(i => i.IsThawingPotion)).ConfigureAwait(false);
@@ -626,7 +626,7 @@ public sealed partial class RestockService
     internal async Task BuyKeysAtKeyVendorAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var vendor = ShopService.KeyVendor(_roles.Town);
-        if (_roles.Carried.KeysCarried() >= _plan.MinKeys || vendor == ShopService.PotionVendor(_roles.Town) || _shops.Purse() < 500)
+        if (!KeysShort() || vendor == ShopService.PotionVendor(_roles.Town) || _shops.Purse() < 500)
             return;
         if (!await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
@@ -639,10 +639,15 @@ public sealed partial class RestockService
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
+    // Fewer keys than wanted, and a cell of the bag for the one bought: the game asks for it although the key then goes onto the stack.
+    // (The bag full, the game said "You do not have enough free space to do that", and Akara was walked to a second time for the key: 14 s;
+    // run4324 07:21:13-07:21:33, 28 December 2026.)
+    private bool KeysShort() => _roles.Carried.KeysCarried() < _plan.MinKeys && InventoryRoom.FreeCellsOf(Carried()) > 0;
+
     // A stack of keys when fewer than MinKeys are carried and the shop sells them.
     private async Task BuyKeysAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
-        if (_roles.Carried.KeysCarried() >= _plan.MinKeys)
+        if (!KeysShort())
             return;
         var before = _roles.Carried.KeysCarried();
         if (await _shops.BuyAsync(ui, ItemId.Key, 1, cancellationToken: cancellationToken).ConfigureAwait(false) > 0)

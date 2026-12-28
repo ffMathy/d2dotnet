@@ -657,6 +657,22 @@ public sealed class TravelerTests
         Assert.Empty(f.Memory.FailedWaypoints);
     }
 
+    // (The panel showed the Black Marsh as theirs and the game refused it; run4324 07:24:40, 28 December 2026.)
+    [Fact]
+    public async Task A_waypoint_of_theirs_the_game_refuses_is_tried_once_more_and_not_forgotten()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.StonyField;
+        f.Movement.Waypoints = [AreaId.DarkWood];
+        f.World.Objects.Add(Waypoint());
+        f.Transitions.Arrives = false;
+        f.Registry.Areas.Add(AreaId.DarkWood);
+        Assert.False(await f.Waypoints.UseWaypointAsync(AreaId.DarkWood));
+        Assert.Equal(["choose DarkWood", "close if open", "choose DarkWood", "close if open"], f.Menu.Calls);
+        Assert.Contains(AreaId.DarkWood, f.Memory.FailedWaypoints);
+        Assert.Empty(f.Registry.Calls);
+    }
+
     [Fact]
     public async Task No_waypoint_object_and_none_on_the_map_is_a_failure()
     {

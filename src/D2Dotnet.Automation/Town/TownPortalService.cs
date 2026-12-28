@@ -297,7 +297,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             }
 
             if (!opened)
+            {
                 _roles.Proof.Failure($"The town portal did not open{(attempt == 0 ? "; trying again" : "")}.");
+                Log(_logger, $"No town portal: {Navigation.RefusedToLeave.Of(_reader, Player())}.");
+            }
             else
                 Log(_logger, $"The town portal is up after {(Now() - deadline.AddSeconds(-3)).TotalSeconds:F1} s.");
         }

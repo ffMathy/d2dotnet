@@ -33,6 +33,8 @@ internal sealed class NavWorld : IGameReadSource
 
     public OpenMenus Menus { get; set; }
 
+    public Inventory Inventory { get; set; } = new();
+
     /// <summary>The game's map context (seed, difficulty, area); null by default (stage 32's waypoint record).</summary>
     public MapContext? Map { get; set; }
 
@@ -48,6 +50,7 @@ internal sealed class NavWorld : IGameReadSource
             "MainPlayer" => _player(),
             "Hover" => null,
             "Menus" => Menus,
+            "Inventory" => Inventory,
             "Objects" => (object)Objects.ToList(),
             "Monsters" => Monsters.ToList(),
             "Warps" => Warps.ToList(),
