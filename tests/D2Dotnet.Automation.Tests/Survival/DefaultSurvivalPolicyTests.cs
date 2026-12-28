@@ -249,6 +249,19 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(Falling(ready with { Life = 35 }, 12)).Action);
     }
 
+    // (At 41 % by the way to the portal standing, seven cold mages round it, and 20 % as another opened; run4303 03:29:55, 28 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void With_monsters_round_their_portal_the_way_home_is_a_new_portals(bool beset)
+    {
+        var losing = Falling(InNightmare(Context(life: 43, belt: BeltOf(Greater), enemies: Pack(5))) with
+        {
+            TownPortals = 3, InHitAndRunLevel = true, OwnPortalDistance = 5, OwnPortalBeset = () => beset, Timers = new() { LastFleeToTown = Now.AddSeconds(-30) },
+        }, 12);
+        Assert.Equal(beset, Policy.Evaluate(losing).FleeToTown);
+    }
+
     [Fact]
     public void One_low_read_makes_their_neither_leave_nor_flee()
     {

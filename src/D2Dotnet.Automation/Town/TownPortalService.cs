@@ -444,6 +444,12 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         return null;
     }
 
+    /// <summary>Whether their own portal standing here is passed by for a new one, for those that stand round it (as <see cref="PortalToTake"/> decides it).</summary>
+    internal bool OwnPortalBeset(MainPlayer player) => OwnPortalHere(player, WholeLevel) is { } standing && player.Position.DistanceTo(standing.Position) > AmongThem
+        && ScrollsCarried() > 0 && BesetAt(standing.Position, told: false) > 0;
+
+    private const int WholeLevel = 400;
+
     // Already as near their portal as they are: in at once.
     private const int AmongThem = 3;
 

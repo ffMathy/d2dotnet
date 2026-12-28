@@ -336,13 +336,16 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // and back through it, so what was killed stays dead (leaving the game brings the whole level back, and the next try
         // meets the same pack). Not twice within a minute: then on till the game has to be left.
         // (With their own portal standing in an act boss's level, any time: a walk into it, and back through it to wear them down.)
+        // (With monsters round that portal it is no way home: clear of them another is opened, three times as long. At 41 % by the way to the standing one, seven of Baal's cold
+        // mages round it, and 20 % as the other opened: out of the game, the wave's killed with it; run4303 03:29:55, 28 December 2026.)
         if (v.NeededAllAlong > Math.Max(v.Working.Rate, best)
-            && LifeAfter(v, WayToTown(c) + Seconds(_options.PortalSlack), threat.Loss, best) < threat.Blow
-            && !InBelt(c, PotionType.Rejuvenation).Any()) // (one heals at once: it is kept till the rule above drinks it)
+            && !InBelt(c, PotionType.Rejuvenation).Any() // (one heals at once: it is kept till the rule above drinks it)
+            && (WayToStandingPortal(c) is not null && c.OwnPortalBeset()) is var beset
+            && LifeAfter(v, (beset ? Seconds(_options.PortalTakes) : WayToTown(c)) + Seconds(_options.PortalSlack), threat.Loss, best) < threat.Blow)
         {
             if (HopAway($"{what}, needs {v.Needed:F0} a second, {Healing(v, best)}") is { } away)
                 return away;
-            if ((PortalClose(c) || c.TownPortals > 0 && c.Now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1)) && LifeAfter(v, WayToTown(c), 0, best) > 0)
+            if ((PortalClose(c) || beset || c.TownPortals > 0 && c.Now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1)) && LifeAfter(v, WayToTown(c), 0, best) > 0)
                 return new SurvivalDecision(SurvivalAction.Retreat, $"{what}, needs {v.Needed:F0} a second, {Healing(v, best)}: to town to heal.") { FleeToTown = true };
         }
 

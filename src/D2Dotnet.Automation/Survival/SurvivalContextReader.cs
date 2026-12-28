@@ -131,6 +131,7 @@ public sealed class SurvivalContextReader
             OwnPortalDistance = hitAndRun && (shutIn ? _portals.OwnPortalWithinBars(player) : _portals.OwnPortalHere(player, 400)) is { } portal ? player.Position.DistanceTo(portal.Position) : null,
             ShutIn = shutIn,
             OwnPortalOneHopOff = oneHopOff is not null,
+            OwnPortalBeset = () => hitAndRun && !shutIn && _portals.OwnPortalBeset(player),
             TownPortals = inventory.TownPortalCharges(),
             Enemies = enemies,
             SafeLanding = () => Combat.OutOfThePack.BesidePortal(oneHopOff?.Position, player.Position, enemies) ?? SafeLanding?.Invoke(player, enemies),

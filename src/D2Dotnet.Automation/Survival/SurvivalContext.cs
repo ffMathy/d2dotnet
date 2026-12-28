@@ -158,6 +158,12 @@ public sealed record SurvivalContext
     public bool OwnPortalOneHopOff { get; init; }
 
     /// <summary>
+    /// Whether so many stand round their own standing portal that another is opened clear of them instead (<see cref="Town.TownPortalService"/>): the way
+    /// home is then a new portal's. Looked for only when asked.
+    /// </summary>
+    internal Func<bool> OwnPortalBeset { get; init; } = static () => false;
+
+    /// <summary>
     /// Where one blink, the first of at most two, takes them clear of every enemy about (beyond what reaches them for the next
     /// seconds); null when the character has no blink, or no such spot is in reach. Searched only when asked.
     /// </summary>
