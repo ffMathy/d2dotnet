@@ -267,7 +267,7 @@ when the monsters are no danger to the character.
   when they have one, as far as from a pack and across lava or walls too. On foot, a boss that would be back beside the
   character before one cast is over (Duriel, Andariel) is not stepped back from: the character stands and casts, as every step would only
   cost a cast. One that a golem or the mercenary holds does not follow, and is stepped back from; one that comes along
-  all the same, twice with no two casts between, is stood up to. Nor is a boss stepped back from on foot by a build whose skill reaches less
+  all the same, twice with no two casts between, is stood up to. Nor is a boss, or a monster that burns mana, stepped back from on foot by a build whose skill reaches less
   far than such a step goes (a Druid's Tornado): the character would only have to walk up again.
 - **Away from a boss before it is on them**: a boss within 7, or one that would be before the character is away (the cast the character is in
   and the teleport after it), and the character goes first a few steps past its reach, never further than the character shoots from, with a

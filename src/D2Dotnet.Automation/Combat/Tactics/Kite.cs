@@ -169,7 +169,10 @@ public sealed class Kite : IFightTactic
         // and costs them the throw. Sereth, a Javazon without Teleport, stepped back from Wraiths (7 a second to their run of 9)
         // seven times in 12 s without one attack, while Death Clans struck them, and was driven out of the Jail four times on
         // their way to Andariel, run3734 21:38:48-21:39:13, 20 December 2026.)
-        var drainerClose = drainersClose.Count > 0 && (canHop || drainersClose.All(m => _monsters.Comes(m, 1) < OutrunPace));
+        // (Nor on foot with a skill that reaches less far than a drainer is kept off, as from a boss: Corpsefire's pack in Hell's Den of Evil burns mana, every step back took a
+        // Druid whose Tornado is cast from 7 to 12 off, and it was walked up to again: 8 steps back and 21 walks up in one fight of 13.5 s, 8 casts, the mercenary dead twice;
+        // run4312 05:17:52-05:20:29, 28 December 2026.)
+        var drainerClose = drainersClose.Count > 0 && (canHop || context.Reach >= DrainersKeep && drainersClose.All(m => _monsters.Comes(m, 1) < OutrunPace));
         // A boss about (within 30): no monster is fought at arm's length. In the Chaos Sanctuary a Doom Knight beside
         // them at full life kept their flinching (one cast in 5.4 s) until Infector of Souls arrived and killed them.
         var bossAbout = _monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique);
@@ -228,9 +231,9 @@ public sealed class Kite : IFightTactic
             // the character cast at stood behind a unique Dark One's pack, no spot within a hop had a line to it, and the character stood and cast for
             // 4 s while the pack struck them, 97 % to 42 %, Hell's Jail, run3586 22:35:37-22:35:41.)
             && ((HopClear(context, player, near, atArm.Concat(bossNear).Concat(closing).Select(m => m.Id).Distinct().Count(), hardUnique || hardGuard, canHop, danger, fire) is { } landing ? new List<Point> { player.Position, landing } : (IReadOnlyList<Point>?)null)
-                ?? (BackAlong(player) is { } back ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, back) : null)
-                ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, true)
-                ?? (danger ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, false) : null)
+                ?? (BackAlong(player) is { } back ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, context.Reach, back) : null)
+                ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, context.Reach) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, true, context.Reach)
+                ?? (danger ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false, context.Reach) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, false, context.Reach) : null)
                 ?? (danger && !canHop ? Roomiest(grid, player, near, fire, bossNear.Count > 0) : null)
                 ?? NoWayBack(atArm.Concat(bossNear).Concat(closing).ToList(), player)) is { } away)
         {
@@ -317,6 +320,9 @@ public sealed class Kite : IFightTactic
     // for that run).
     private const int FarthestKeep = 20;
 
+    // How far off a mana drainer a step back ends.
+    private const int DrainersKeep = 12;
+
     // How far off a boss a step back ends.
     private const int BossKeep = 11;
 
@@ -371,15 +377,15 @@ public sealed class Kite : IFightTactic
     private const double MoreRoom = 4;
 
     // Where a step back ends: a clear shot at the target, out of fire, and off every monster near by its keep (12 from a mana
-    // drainer, 11 from a boss, else 8), plus what one on its way runs in `seconds` (their next cast: clear of them as it goes,
+    // drainer unless on foot with a skill that reaches less far, 11 from a boss, else 8), plus what one on its way runs in `seconds` (their next cast: clear of them as it goes,
     // not only of where they stood). Null when there is no such place within reach.
     // With a hop, the spot is looked for as far as one hop reaches: within the walker's 14 steps four Doom Knights running up
     // left only a spot 2 steps off, walked to, "got them nowhere", and the character fought hemmed in from 100 % to 41 % in 2 s (the Chaos
     // Sanctuary, run3584 22:14:31-22:14:33).
     private IReadOnlyList<Point>? Away(MapGrid grid, MainPlayer player, Monster target, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss, double seconds, bool hop, bool shot,
-        Func<Point, bool>? known = null)
+        int reach, Func<Point, bool>? known = null)
     {
-        var keep = near.Select(m => (m.Position, Keep: (_monsters.DrainsMana(m) && MonsterQueries.AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? BossKeep : WalkersKeep)
+        var keep = near.Select(m => (m.Position, Keep: (_monsters.DrainsMana(m) && MonsterQueries.AttackUsesMana(player) && (hop || reach >= DrainersKeep) ? DrainersKeep : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? BossKeep : WalkersKeep)
             + (seconds > 0 && MonsterQueries.OnTheMove(m) ? _monsters.Comes(m, seconds) : 0))).ToList();
         return grid.FindPathTo(player.Position, p => keep.All(m => p.DistanceTo(m.Position) >= m.Keep)
             && (!shot || grid.IsLineClear(p, target.Position, RangedPositioning.MissileHalfWidth)) && !HazardService.InFire(p, fire)

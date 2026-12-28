@@ -1179,6 +1179,23 @@ public sealed partial class FightEngineTests
         Assert.Equal(steps, f.Movement.Moves.Count > 0);
     }
 
+    // (Eight steps back from Corpsefire's mana burners, each walked up again: run4312 05:20:20-05:20:26, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(7, false, false)]
+    [InlineData(15, false, true)]
+    [InlineData(7, true, true)] // a hop away and back costs little
+    public async Task On_foot_a_mana_drainer_is_not_stepped_back_from_further_than_the_skill_reaches(int reach, bool blink, bool steps)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = blink;
+        f.Roles.Character = f.Roles.Character with { RightSkill = SkillId.Tornado };
+        var kite = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        var target = Foe(1, new Point(105, 100)) with { Mods = [25] };
+        f.World.Monsters.Add(target);
+        await kite.TryAsync(f.Context(target, reach: reach));
+        Assert.Equal(steps, f.Movement.Moves.Count > 0);
+    }
+
     [GoldenFact]
     public async Task A_step_back_waits_for_a_cast_between_steps_a_second_and_a_half_at_most()
     {
