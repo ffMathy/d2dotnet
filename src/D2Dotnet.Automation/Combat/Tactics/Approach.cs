@@ -116,7 +116,7 @@ public sealed class Approach : IFightTactic
     internal static bool GoesIn(MainPlayer player, int reach, IReadOnlyList<Monster> others, MonsterQueries monsters, Survival.VitalsHistory? vitals, DateTime now) =>
         CastReach.FromCloseBy(reach) && player.LifePercent is { } life && life > WalksInAbove
         && (monsters.AllHeld(others, player.Position)
-            || LosesLittle(life, vitals, now) && (others.All(m => m.Type is MonsterType.Normal or MonsterType.Minion) || monsters.MostHeld(others, player.Position)));
+            || LosesLittle(life, vitals, now) && !others.Any(monsters.ExplodesOnDeath) && (others.All(m => m.Type is MonsterType.Normal or MonsterType.Minion) || monsters.MostHeld(others, player.Position)));
 
     /// <summary>
     /// Whether the character fights on beside the companion who holds most of <paramref name="round"/>, champions and uniques among them too: their skill is cast from close by, and
@@ -125,7 +125,11 @@ public sealed class Approach : IFightTactic
     // (Stormtree's pack in Hell's Flayer Jungle: at 97 % life Thornwyn stepped back 6 to 12 steps four times and gave up five targets, "not walking into them", four Tornados in 12 s,
     // while six Thrashers killed the mercenary; then they all came at the character, 97 % to 58 %, and the game was left; run4346 13:11:54-13:12:15, 28 December 2026.)
     internal static bool FightsBeside(MainPlayer player, int reach, IReadOnlyCollection<Monster> round, MonsterQueries monsters, Survival.VitalsHistory? vitals, DateTime now) =>
-        CastReach.FromCloseBy(reach) && player.LifePercent is { } life && LosesLittle(life, vitals, now) && monsters.MostHeld(round, player.Position);
+        CastReach.FromCloseBy(reach) && player.LifePercent is { } life && LosesLittle(life, vitals, now) && !round.Any(monsters.ExplodesOnDeath)
+        && monsters.MostHeld(round, player.Position);
+
+    // (Never in among those that blow up as they die, whatever the life so far says: one Undead Soul Killer 4 off took 701 of Thornwyn's 1,646 at once, 83 % to 37 %,
+    // in Hell's Sewers; run4346 13:23:21, 28 December 2026.)
 
     private static bool LosesLittle(int life, Survival.VitalsHistory? vitals, DateTime now) =>
         vitals is not null && life > WalksInWellAbove && vitals.HighestWithin(now, LostLately, life) - life <= LittleLost;

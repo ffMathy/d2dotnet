@@ -340,6 +340,26 @@ public sealed partial class FightEngineTests
         Assert.Equal(walks, f.Fight.Walks.Count > 0);
     }
 
+    // (One Undead Soul Killer 4 off took 701 of 1,646 life at once: run4346 13:23:21, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.UndeadSoulKiller, true, false)]
+    [InlineData(MonsterId.UndeadSoulKiller, false, false)]
+    [InlineData(MonsterId.Thrasher, true, true)]
+    [InlineData(MonsterId.Thrasher, false, true)] // ordinary ones, taking little
+    public void Nobody_walks_in_among_those_that_blow_up_as_they_die(MonsterId kind, bool held, bool goes)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, 97), new Stat(StatId.MaxLife, 100)]) };
+        var at = f.Roles.Character.Position;
+        IReadOnlyList<Monster> others = [Foe(2, new Point(at.X + 9, at.Y + 5), kind), Foe(3, new Point(at.X + 9, at.Y - 5), kind)];
+        f.World.Monsters.AddRange(others);
+        if (held)
+            f.World.Monsters.Add(Foe(4, new Point(at.X + 10, at.Y + 6), MonsterId.DruBear)); // (beside one of the two)
+        var vitals = new D2Dotnet.Automation.Survival.VitalsHistory();
+        Assert.Equal(goes, Approach.GoesIn(f.Roles.Character, 7, others, f.Monsters, vitals, f.Now));
+        Assert.Equal(goes && held, Approach.FightsBeside(f.Roles.Character, 7, others, f.Monsters, vitals, f.Now));
+    }
+
     [Theory]
     [InlineData(7, 97, true, false)]
     [InlineData(10, 97, true, false)]
