@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Navigation;
 
 /// <summary>
 /// The way through a level run past its monsters instead of fought through: where a boss that a new game brings back stands before it, or the character had to leave the game in
-/// it for their life, the way on counts for more than what stands in it. Only while the character is well and under no curse that doubles what strikes them; their town portal is brought along.
+/// it for their life, the way on counts for more than what stands in it. Only while the character is well, and under a curse that doubles what strikes them only while monsters are about; their town portal is brought along.
 /// </summary>
 // (On the way to the waypoint of the Durance's second level two champion Maulers were fought for 6 s some 45 steps from it, slower than the character by a third, and the game
 // was left at 45 % life with the way past the High Council to go again; run4365 18:06:14-18:06:20, and the same at 18:17:38, 28 December 2026.)
@@ -26,7 +26,7 @@ public sealed class RunPast
     private const int Beside = 5;
     private const int Pack = 3;
 
-    // Within this of so many the character is among them.
+    // Within this of one that blows up as it dies the run goes on however hurt the character is.
     private const int AmongThem = 8;
 
     private readonly HeartbeatPlayer _player;
@@ -95,10 +95,12 @@ public sealed class RunPast
     {
         ArgumentNullException.ThrowIfNull(grid);
         var from = _player.Player();
-        // (Cursed among a pack at arm's length, on all the same: a fight there is the worst of it. Back through their portal among eleven, cursed in the first second and no run for
+        // (Cursed with anyone about, on all the same: what comes after a run is a fight, and that is the worst of it. With nobody about it ends, for the healer in town. A unique
+        // Dark Lord 9 off that cursed them, with two more: stopped at 99 % life, 30 s into a run nothing had touched, fought, and out of the game at 53 %; run4375 19:59:36-20:00:00.
+        // Back through their portal among eleven, cursed in the first second and no run for
         // it: 100 % to dead in 6 s, a doll blown up beside them for 700 of 1078; run4367 18:38:29-18:38:35, 28 December 2026.)
         bool Well() => _player.Player() is var now && (now.LifePercent >= Above
-                && (!Town.HealInTownHandler.Cursed(now) || Monsters?.Enemies(now.Position, AmongThem).Take(Pack).Count() == Pack)
+                && (!Town.HealInTownHandler.Cursed(now) || Monsters?.Enemies(now.Position, Ahead).Any() == true)
             || BlowsUp is { } blowsUp && Monsters?.Enemies(now.Position, AmongThem).Any(blowsUp) == true);
         if (!_where(from) || !Well())
             return false;
@@ -128,6 +130,10 @@ public sealed class RunPast
                 break; // (there, or a walk that ended for a reason of its own)
         }
 
+        // (Ended without a word, a run could not be told from one that was never begun; run4375 19:59:36, 28 December 2026.)
+        if (_player.Player() is var last && last.Area == from.Area && last.Position.DistanceTo(target) > arriveWithin)
+            NavigationLog.Line(_logger, $"The run to {what} ended {last.Position.DistanceTo(target):0} from it: {last.LifePercent} % life, {(Town.HealInTownHandler.Cursed(last) ? "cursed, " : "")}"
+                + $"{Monsters?.Enemies(last.Position, Ahead).Count() ?? 0} monsters within {Ahead}.");
         return Well();
     }
 }

@@ -58,6 +58,7 @@ public sealed class RunPastTests
     [Theory]
     [InlineData(0, 100, true, false, false)] // cursed with nobody near: fought for
     [InlineData(4, 100, true, false, true)] // among them: on
+    [InlineData(1, 100, true, false, true)] // one alone near: a fight under the curse is no better
     [InlineData(4, 40, true, false, false)] // hurt
     [InlineData(4, 100, false, false, true)]
     [InlineData(1, 40, true, true, true)] // one that blows up as it dies, near: on, however hurt
