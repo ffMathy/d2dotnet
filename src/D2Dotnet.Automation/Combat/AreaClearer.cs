@@ -211,8 +211,11 @@ public sealed class AreaClearer : INearbyFight
             // Fallen their mercenary had killed, the character kept clear of all alike, and the Den was never emptied.)
             // (Not one that only lays curses: a Hell Witch does, and the character stood 5 from one after another of them, their fire and stars at arm's length,
             // 98 life a second gone; run4071 08:05:14-08:06:14, 25 December 2026.)
-            if (left.Where(m => _monsters.MakerRank(m) > 0 || _monsters.HealsOthers(m)).OrderByDescending(_monsters.KillFirstRank)
-                    .ThenBy(m => now.Position.DistanceTo(m.Position)).FirstOrDefault() is { } raiser
+            // (Nor one that heals with nobody left to heal: gone up to, and hopped off again, once a second for six seconds, the mercenary along each time, until Ismail Vilehand,
+            // the last of the High Council, took 86 % to 31 % of the character's life at two steps; run4307 04:36:02-04:36:08, 28 December 2026.)
+            var first = left.Where(m => _monsters.MakerRank(m) > 0 || _monsters.HealsOthers(m) && _monsters.Enemies(m.Position, range).Any(o => o.Id != m.Id))
+                .OrderByDescending(_monsters.KillFirstRank).ThenBy(m => now.Position.DistanceTo(m.Position)).FirstOrDefault();
+            if (first is { } raiser
                 && Movement is { } movement && _player.Player().Position.DistanceTo(raiser.Position) > RaiserBeside
                 && _grid.GridHere().NearestWalkable(raiser.Position, RaiserBeside) is { } by && _monsters.Crowding(by, raiser.Id).Count == 0)
             {
@@ -231,7 +234,8 @@ public sealed class AreaClearer : INearbyFight
                 await Steps.MarkAsync($"bringing their mercenary to the {nearest.Class}, which their skills cannot hurt", cancellationToken).ConfigureAwait(false);
                 await comeUp.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(near) { CastTo = near, Quick = true }, cancellationToken).ConfigureAwait(false);
             }
-            else
+            // (Beside the one the mercenary was brought to the character stays, while it does not cost them what ends the wait.)
+            else if (first is null || _player.Player().Position.DistanceTo(first.Position) > RaiserBeside)
             {
                 await GetClearOfImmunesAsync(_player.Player(), worth, cancellationToken).ConfigureAwait(false);
             }

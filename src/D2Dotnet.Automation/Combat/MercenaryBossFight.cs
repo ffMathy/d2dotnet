@@ -198,7 +198,8 @@ public sealed class MercenaryBossFight
                     met = now;
                 // (One who can hop off again, and is there with them.)
                 var round = about.Count(m => m.IsEnemy && !isBoss(m) && m.LifePercent > 0 && m.Position.DistanceTo(boss.Position) <= Close);
-                var beside = Lead is not null && me.Position.DistanceTo(boss.Position) <= AtTheBoss && met != DateTime.MinValue;
+                // (With nobody about it and no share of its life left to take, there is nothing to stand at its arm for: out of its reach the mercenary stays at it as well.)
+                var beside = Lead is not null && me.Position.DistanceTo(boss.Position) <= AtTheBoss && met != DateTime.MinValue && (round > 0 || Share?.ReachFor(me, boss) is not null);
                 if (beside && me.LifePercent < WellAgain && round > 0)
                     _tooMany = (boss.Id, round);
                 // (Below what the character stays for: off at once, however lately those about were led off. 71 % to 44 % of their life in 2 s with Static Field cast on and on among

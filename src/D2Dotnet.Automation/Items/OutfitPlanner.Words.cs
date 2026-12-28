@@ -81,7 +81,7 @@ public sealed partial class OutfitPlanner
         // (What is better first, then what it costs.)
         return [.. told.OrderByDescending(t => t.Weight).Take(MostTold).OrderBy(t => t.Words.StartsWith('-') || t.Words.StartsWith("slower", StringComparison.Ordinal)).Select(t => t.Words)];
 
-        int Shown(int total) => GearValue.ShownResist(total, 0, _gear.Difficulty);
+        int Shown(int total) => GearValue.ShownResist(total, 0, _gear.Hardest);
     }
 
     private (GearTotals Totals, int Skills, int Life, int Mana) Sum(Outfit outfit)

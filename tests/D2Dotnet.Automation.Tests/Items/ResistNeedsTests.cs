@@ -37,6 +37,22 @@ public sealed class ResistNeedsTests(ITestOutputHelper output)
         }
     }
 
+    // (The crafted amulet changed in Nightmare, on a hunt for Hell's gold, for one of 81 life, and sold: run4306 04:12:29, 28 December 2026.)
+    [GoldenFact]
+    public void Gear_is_weighed_for_the_difficulty_the_character_goes_back_to()
+    {
+        var gear = GearEvaluator.FromProfiles(Data, D2Dotnet.Automation.Characters.CharacterProfileProvider.Default);
+        var character = ThreatAssessmentTests.Sorceress65(AreaId.LutGholein);
+        gear.Difficulty = Difficulty.Nightmare;
+        Assert.Equal(Difficulty.Nightmare, gear.Needs(character).Difficulty);
+        gear.Difficulty = Difficulty.Hell;
+        var hell = gear.Needs(character);
+        Assert.Equal(Difficulty.Hell, hell.Difficulty);
+        gear.Difficulty = Difficulty.Nightmare;
+        Assert.Equal(hell, gear.Needs(character));
+        Assert.Equal(Difficulty.Hell, gear.MercenaryNeeds().Difficulty);
+    }
+
     private static ResistNeeds Needs(TaskScheduler? scheduler = null) =>
         new(Data, ThreatAssessmentTests.Threat(Difficulty.Nightmare), new ThreatAssessmentTests.Acts(Difficulty.Nightmare)) { Scheduler = scheduler ?? new BesideOwnPlay() };
 

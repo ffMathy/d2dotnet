@@ -55,7 +55,7 @@ internal static class CharmRules
     // of what they wore, each scored as though it were all; charms for 95 life lay in the stash, and the Ancients of Hell killed them; run4268 18:03:45, 27 December 2026.)
     public static IReadOnlyList<Item> Best(GearEvaluator gear, MainPlayer player, IReadOnlyList<Item> items, IReadOnlyList<Item> charms)
     {
-        var needs = gear.Needs(player) with { Difficulty = gear.Hardest };
+        var needs = gear.Needs(player);
         var worn = items.Where(i => i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i)).Aggregate(default(GearTotals), (all, i) => all + GearTotals.Of(i));
         var all = charms.Select(c => new Weighed(c, GearValue.WithoutTotals(c, needs) + gear.Extra(c, needs), GearTotals.Of(c), Math.Max(1, ItemGrid.SizeOf(c).Height))).ToList();
         double Worth(IEnumerable<Weighed> set)

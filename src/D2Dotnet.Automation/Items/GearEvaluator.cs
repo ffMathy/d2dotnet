@@ -201,8 +201,9 @@ public sealed partial class GearEvaluator : IItemEvaluator
         }
     } = Difficulty.Normal;
 
-    // The hardest one played since the bot started: what is kept or sold for good is weighed for it. (Gold for Hell is hunted in Nightmare, whose penalty of 40 for 100 leaves
-    // resistances over their cap that Hell asks for.)
+    // The hardest one played since the bot started: all gear is weighed for it, an easier one being only visited. (Gold for Hell is hunted in Nightmare, whose penalty of 40 for 100
+    // leaves resistances over their cap that Hell asks for: the crafted amulet with 10 to all and 30 to lightning was changed there for one of 81 life, and sold; run4306 04:12:29,
+    // 28 December 2026. Boots were changed back and forth at every hunt.)
     internal Difficulty Hardest { get; private set; }
 
     /// <summary>
@@ -227,7 +228,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
     private Difficulty? _resetOn;
 
     // The difficulty whose build their gear is for.
-    private Difficulty Stage => _resetOn is { } reset && reset > Difficulty ? reset : Difficulty;
+    private Difficulty Stage => _resetOn is { } reset && reset > Hardest ? reset : Hardest;
 
     /// <summary>
     /// What the class wants from gear once its build is done: the skills of its build, a level of each by the damage it adds
@@ -330,8 +331,8 @@ public sealed partial class GearEvaluator : IItemEvaluator
             ElementPiercePercent = element is { } less && worth.Known ? worth.LessResistance(less) : 2,
             // (One who swings the weapon: its damage is weighed as a level of an attack is, by their life.)
             WeaponDamageLife = !profile.UsesMana && worth.Known ? life : 0,
-            Difficulty = Difficulty,
-            Defense = Defenses.For(characterClass, Difficulty),
+            Difficulty = Hardest,
+            Defense = Defenses.For(characterClass, Hardest),
             // (Stage 42: their profile's; were the class tables, which Profiles.Generic keeps.)
             LifePerVitality = profile.LifePerVitality,
             ManaPerEnergy = profile.ManaPerEnergy,
@@ -411,7 +412,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
     }
 
     private GearNeeds Needs(CharacterClass characterClass) =>
-        _needs.TryGetValue((characterClass, Difficulty), out var needs) ? needs : _needs[(characterClass, Difficulty)] = NeedsOf(characterClass);
+        _needs.TryGetValue((characterClass, Hardest), out var needs) ? needs : _needs[(characterClass, Hardest)] = NeedsOf(characterClass);
 
     // Their own needs, worked out anew when the character has spent a point, gained life or changed difficulty. (Asked for every item
     // weighed: the player read last is told by their lists first.)
@@ -419,12 +420,12 @@ public sealed partial class GearEvaluator : IItemEvaluator
     {
         var resist = ResistWorthOf?.Invoke(player) ?? ResistWorth.Usual;
         var defense = DefenseFor(player);
-        if (_theirs is { } character && character.Difficulty == Difficulty && character.Needs.Resist == resist && character.Needs.Defense == defense && ReferenceEquals(character.Skills, player.Skills) && ReferenceEquals(character.Stats, player.BaseStats) && character.Needs.Class == player.Class)
+        if (_theirs is { } character && character.Difficulty == Hardest && character.Needs.Resist == resist && character.Needs.Defense == defense && ReferenceEquals(character.Skills, player.Skills) && ReferenceEquals(character.Stats, player.BaseStats) && character.Needs.Class == player.Class)
             return character.Needs;
         var key = $"{player.BaseStats.GetValue(StatId.MaxLife)} {string.Join(' ', player.Skills.Where(s => s.Value.Learned > 0).OrderBy(s => s.Key).Select(s => $"{(int)s.Key}:{s.Value.Level}"))}";
-        var needs = _theirs is { } before && before.Difficulty == Difficulty && before.Key == key && before.Needs.Class == player.Class && before.Needs.Resist == resist && before.Needs.Defense == defense
+        var needs = _theirs is { } before && before.Difficulty == Hardest && before.Key == key && before.Needs.Class == player.Class && before.Needs.Resist == resist && before.Needs.Defense == defense
             ? before.Needs : NeedsOf(player) with { Resist = resist, Defense = defense };
-        _theirs = new Character(player.Skills, player.BaseStats, Difficulty, key, needs);
+        _theirs = new Character(player.Skills, player.BaseStats, Hardest, key, needs);
         return needs;
     }
 

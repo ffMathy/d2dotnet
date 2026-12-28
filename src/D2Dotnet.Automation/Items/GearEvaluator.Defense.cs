@@ -40,12 +40,12 @@ public sealed partial class GearEvaluator
         // (Asked again for every item weighed for them: the hirelings' table looked through each time took 55 ms of the wishes.)
         // (They go where the character goes: the resistances the monsters ahead hurt with weigh for them as for them.)
         var resist = _theirs?.Needs.Resist ?? ResistWorth.Usual;
-        var asked = (_mercenary.Kind, _mercenary.Level, _act, Difficulty, resist);
+        var asked = (_mercenary.Kind, _mercenary.Level, _act, Hardest, resist);
         if (_mercenaryNeeds is { } known && _mercenaryAsked == asked)
             return known;
         _mercenaryAsked = asked;
-        var defense = Defenses.For(_mercenary.Kind, _mercenary.Level, _act, Difficulty);
-        if (_mercenaryNeeds is { } same && same.Difficulty == Difficulty && same.Defense == defense && same.Resist == resist)
+        var defense = Defenses.For(_mercenary.Kind, _mercenary.Level, _act, Hardest);
+        if (_mercenaryNeeds is { } same && same.Difficulty == Hardest && same.Defense == defense && same.Resist == resist)
             return same;
         var generic = Profiles.Generic(CharacterClass.Barbarian);
         return _mercenaryNeeds = new GearNeeds
@@ -56,7 +56,7 @@ public sealed partial class GearEvaluator
             SkillTabs = new Dictionary<int, double>(),
             SpellElement = null,
             ElementSkills = 0,
-            Difficulty = Difficulty,
+            Difficulty = Hardest,
             LifePerVitality = generic.LifePerVitality,
             ManaPerEnergy = generic.ManaPerEnergy,
             Defense = defense,
@@ -93,6 +93,6 @@ public sealed partial class GearEvaluator
     private DefenseWorth DefenseFor(MainPlayer player)
     {
         _act = Defenses.ActOf(player.Area);
-        return Defenses.For(player, Difficulty);
+        return Defenses.For(player, Hardest);
     }
 }

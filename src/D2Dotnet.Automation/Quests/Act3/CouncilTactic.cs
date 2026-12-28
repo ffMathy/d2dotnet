@@ -119,6 +119,14 @@ public sealed class CouncilTactic : IBossTactic
             (them.NeededAgainstImmunes, them.BossNeedsThem) = (true, true);
     }
 
+    // With only members in sight that no skill of the character's hurts, the next of them fought as a boss of that kind is: the mercenary at it, the character near enough that
+    // they stay there. True when it fell or went out of sight.
+    // (Toorc Icefist and Ismail Vilehand, the last of them, "left to their mercenary" as any monster is: the character hopped 20 to 30 off every second or two, the mercenary along each time, and
+    // the fight ended nine times in ten seconds with the mercenary well; run4307 04:33:28-04:35:25, 28 December 2026. The Countess had fallen in 54 s.)
+    private async Task<bool> LeftToTheMercenaryAsync(CancellationToken cancellationToken) =>
+        _services.Acts.ByMercenary is { } them && them.CanFight(_services.Player()) && Next() is { } member && _services.Acts.Monsters.IsImmune(_services.Player(), member)
+        && await them.FightAsync(m => m.Id == member.Id, _services.NameOf(member.Class), cancellationToken).ConfigureAwait(false);
+
     // The member gone up to next: one the character can hurt before one they cannot, one badly wounded before the others heal it, and the nearest of those.
     // (The nearest alone: four of them brought to 16 to 44 % and each healed to 65 to 91 % while others were gone up to; run4232 07:46:27-07:47:09, 27 December 2026.)
     private Monster? Next()
@@ -249,6 +257,8 @@ public sealed class CouncilTactic : IBossTactic
         {
             before = Fallen();
             var from = bot.Player().Position;
+            if (await LeftToTheMercenaryAsync(cancellationToken).ConfigureAwait(false))
+                continue;
             await bot.FightNearbyAsync(FightReach, cancellationToken: cancellationToken).ConfigureAwait(false);
             // (Not with one of them near: a second of weighing what lay about in a hydra's fire, cursed; run4230 07:32:22-24, 27 December 2026. It is picked up
             // once none is in sight.)

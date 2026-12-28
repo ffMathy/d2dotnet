@@ -31,6 +31,9 @@ public sealed class ResistNeeds
     private Known? _known;
     private Act? _asked;
 
+    // The hardest difficulty the character has been in: an easier one is only visited.
+    private Difficulty _hardest;
+
     /// <summary>The resistances' worth by <paramref name="threats"/>.</summary>
     /// <param name="data">The areas of each act.</param>
     /// <param name="threats">What their monsters do to them.</param>
@@ -57,6 +60,8 @@ public sealed class ResistNeeds
         ArgumentNullException.ThrowIfNull(player);
         if (_acts.KnownAct?.Difficulty is not { } difficulty || _data.Levels.Find(player.Area) is not { } here)
             return ResistWorth.Usual;
+        if (OnlyVisited(difficulty))
+            return Volatile.Read(ref _known) is { } before && before.For.Class == player.Class ? before.Worth : ResistWorth.Usual;
         var key = new Act(here.Act, difficulty, player.Class, player.Level / LevelsAlike);
         if (Volatile.Read(ref _known) is { } known && known.For == key)
             return known.Worth;
@@ -81,8 +86,16 @@ public sealed class ResistNeeds
     {
         ArgumentNullException.ThrowIfNull(player);
         _ = For(player);
-        return _acts.KnownAct?.Difficulty is not { } difficulty || _data.Levels.Find(player.Area) is not { } here
+        return _acts.KnownAct?.Difficulty is not { } difficulty || OnlyVisited(difficulty) || _data.Levels.Find(player.Area) is not { } here
             || (Volatile.Read(ref _known) is { } known && known.For == new Act(here.Act, difficulty, player.Class, player.Level / LevelsAlike));
+    }
+
+    // Whether this is an easier difficulty than the character plays: what they go back to is what their gear is for.
+    private bool OnlyVisited(Difficulty difficulty)
+    {
+        if (difficulty > _hardest)
+            _hardest = difficulty;
+        return difficulty < _hardest;
     }
 
     private void Find(Act key, MainPlayer player)
