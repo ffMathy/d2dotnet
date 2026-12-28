@@ -177,6 +177,19 @@ public sealed class SocketRoutesTests
         Assert.False(Planner([.. Spirit, ItemId.RalRune]).Planner.KeepsGem(ItemId.ChippedAmethyst));
     }
 
+    // (A Leather Armor bought in Normal for the mercenary's Smoke, 52 Ort Runes and no Thul: "No ThulRune in the inventory"; run4344 12:36:36, 28 December 2026.)
+    [GoldenFact]
+    public void The_rune_the_recipe_lacks_is_made_in_the_cube_of_three_lower_ones()
+    {
+        ItemId[] smoke = [ItemId.NefRune, ItemId.LumRune, ItemId.TalRune, ItemId.OrtRune, ItemId.OrtRune];
+        var body = Data.SocketRules.RecipeFor(Data.Items.First(i => i.Id == ItemId.LeatherArmor))!;
+        Assert.Null(Planner(smoke, ItemId.PerfectTopaz, ItemId.HoradricCube).Planner.StepsFor(body));
+        var (planner, _) = Planner([.. smoke, ItemId.OrtRune], ItemId.PerfectTopaz, ItemId.HoradricCube);
+        Assert.Equal([new CubeUpgrade(ItemId.OrtRune, null, ItemId.ThulRune)], planner.StepsFor(body));
+        Assert.Null(planner.StepsFor(body, 2));
+        Assert.Equal(("Smoke", SocketRoute.Cube), (planner.BestFor(Plain("lea", 43))?.Runeword.Name, planner.BestFor(Plain("lea", 43))?.Route));
+    }
+
     // (Brakka's one Thul, of an Obedience, went into the cube for a lesser Lore, as the best runeword wanted needed none; run4149 06:31:16.)
     [GoldenFact]
     public void The_cube_takes_no_rune_of_a_better_runeword_that_is_not_the_best()

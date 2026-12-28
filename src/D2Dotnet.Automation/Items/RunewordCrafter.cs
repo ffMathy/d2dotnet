@@ -187,6 +187,14 @@ public sealed partial class RunewordCrafter
         if (Cube is null || plan.Base.Info is not { } kind || _planner.RecipeFor(kind) is not { } recipe)
             return false;
         Log(_logger, $"Runeword: {plan}: the {kind.Name} into the cube with {string.Join(", ", recipe.Inputs)}.");
+        if (_planner.StepsFor(recipe) is not { } steps)
+        {
+            _roles.Proof.Failure($"No sockets for the {kind.Name} from the cube: the character has no {recipe.First} and {recipe.Second} for it, nor what makes them.");
+            return false;
+        }
+
+        if (steps.Count > 0 && !await _bus.InvokeAsync<bool>(new Town.MakeRunesInCube(steps), cancellationToken).ConfigureAwait(false))
+            return false;
         if (!await TakeAsync(recipe.Inputs, "for sockets in the cube", cancellationToken).ConfigureAwait(false))
             return false;
         try

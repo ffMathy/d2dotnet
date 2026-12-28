@@ -866,6 +866,20 @@ D2Dotnet.Automation.Goals.NeedTownInterruptHandler.Drainers.get -> D2Dotnet.Auto
 D2Dotnet.Automation.Goals.NeedTownInterruptHandler.Drainers.init -> void
 D2Dotnet.Automation.Items.RunewordPlanner.Store.get -> D2Dotnet.Automation.Persistence.IPersistentStore?
 D2Dotnet.Automation.Items.RunewordPlanner.Store.init -> void
+D2Dotnet.Automation.Town.MakeRunesInCube
+D2Dotnet.Automation.Town.MakeRunesInCube.<Clone>$() -> D2Dotnet.Automation.Town.MakeRunesInCube!
+D2Dotnet.Automation.Town.MakeRunesInCube.Deconstruct(out System.Collections.Generic.IReadOnlyList<D2Dotnet.Data.CubeUpgrade!>! Steps) -> void
+D2Dotnet.Automation.Town.MakeRunesInCube.Doing.get -> string!
+D2Dotnet.Automation.Town.MakeRunesInCube.Equals(D2Dotnet.Automation.Town.MakeRunesInCube? other) -> bool
+D2Dotnet.Automation.Town.MakeRunesInCube.MakeRunesInCube(System.Collections.Generic.IReadOnlyList<D2Dotnet.Data.CubeUpgrade!>! Steps) -> void
+D2Dotnet.Automation.Town.MakeRunesInCube.Steps.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Data.CubeUpgrade!>!
+D2Dotnet.Automation.Town.MakeRunesInCube.Steps.init -> void
+override D2Dotnet.Automation.Town.MakeRunesInCube.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.MakeRunesInCube.GetHashCode() -> int
+override D2Dotnet.Automation.Town.MakeRunesInCube.ToString() -> string!
+static D2Dotnet.Automation.Town.CubeUpgradesHandler.Handle(D2Dotnet.Automation.Town.MakeRunesInCube! command, D2Dotnet.Automation.Town.CubeUpgrades! service, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Town.MakeRunesInCube.operator !=(D2Dotnet.Automation.Town.MakeRunesInCube? left, D2Dotnet.Automation.Town.MakeRunesInCube? right) -> bool
+static D2Dotnet.Automation.Town.MakeRunesInCube.operator ==(D2Dotnet.Automation.Town.MakeRunesInCube? left, D2Dotnet.Automation.Town.MakeRunesInCube? right) -> bool
 D2Dotnet.Automation.Goals.DrainersInTheWay
 D2Dotnet.Automation.Goals.DrainersInTheWay.DrainersInTheWay(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.IThreatAssessment! threats, D2Dotnet.Automation.World.IActMap! acts) -> void
 D2Dotnet.Automation.Goals.DrainersInTheWay.BossWaits.get -> System.Func<bool>?

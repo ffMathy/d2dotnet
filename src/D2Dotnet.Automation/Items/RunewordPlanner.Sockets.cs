@@ -104,7 +104,7 @@ public sealed partial class RunewordPlanner : ISocketBases
 
         // (The cube takes a normal one only, no superior; the runes it takes are not the runeword's.)
         if (@base.Quality != ItemQuality.Normal || rules.RecipeFor(kind) is not { } recipe || !routes.Gems.Contains(recipe.Gem)
-            || Without(owned, [recipe.First, recipe.Second]) is not { } left)
+            || AfterRecipe(owned, recipe) is not { } left)
             return null;
         RunewordPlan? best = null;
         for (var sockets = 2; sockets <= caps.DefaultIfEmpty(0).Max(); sockets++)
@@ -116,6 +116,37 @@ public sealed partial class RunewordPlanner : ISocketBases
         }
 
         return best;
+    }
+
+    /// <summary>The upgrades that make what the recipe's two runes lack, for that many bases: empty when none is lacking, null when the cube cannot make them.</summary>
+    // (A Leather Armor for the mercenary's Smoke was bought in Normal for the cube, with 52 Ort Runes and no Thul: "No ThulRune in the inventory", and home without the sockets;
+    // run4344 12:36:36, 28 December 2026.)
+    internal IReadOnlyList<CubeUpgrade>? StepsFor(SocketRecipe recipe, int times = 1)
+    {
+        ArgumentNullException.ThrowIfNull(recipe);
+        return StepsFor(Look().Owned, recipe, times);
+    }
+
+    private IReadOnlyList<CubeUpgrade>? StepsFor(IReadOnlyDictionary<ItemId, int> owned, SocketRecipe recipe, int times)
+    {
+        var runes = Enumerable.Repeat<ItemId[]>([recipe.First, recipe.Second], times).SelectMany(r => r).ToList();
+        // (What the runewords in reach keep is asked for only when there is something to make: it weighs them all.)
+        return Without(owned, runes) is not null ? [] : CubeRecipes.StepsTo(runes, WithGems(new Dictionary<ItemId, int>(owned)), KeptRunes());
+    }
+
+    // The runes left after the recipe's, those it lacks made in the cube first; null when they are not to be had.
+    private Dictionary<ItemId, int>? AfterRecipe(IReadOnlyDictionary<ItemId, int> owned, SocketRecipe recipe)
+    {
+        if (StepsFor(owned, recipe, 1) is not { } steps)
+            return null;
+        var stock = new Dictionary<ItemId, int>(owned);
+        foreach (var step in steps)
+        {
+            stock[step.Main] = stock.GetValueOrDefault(step.Main) - 3;
+            stock[step.Output] = stock.GetValueOrDefault(step.Output) + 1;
+        }
+
+        return Without(stock, [recipe.First, recipe.Second]);
     }
 
     // Whether the runes left after the recipe's and the plan's still make each better runeword wanted: the recipe's Amn or Ral is not
@@ -139,7 +170,7 @@ public sealed partial class RunewordPlanner : ISocketBases
             var least = rules.LeastItemLevel(_gear.Difficulty);
             var level = KindsLevel(worn);
             var wanted = Wanted();
-            var gems = SocketRules.Recipes.Where(recipe => wanted.Any(p => Without(owned, [recipe.First, recipe.Second, .. p.Runeword.Runes]) is not null
+            var gems = SocketRules.Recipes.Where(recipe => wanted.Any(p => AfterRecipe(owned, recipe) is { } left && Without(left, p.Runeword.Runes) is not null
                     && _data.Items.Any(k => !k.IsQuest && k.RequiredLevel <= level && rules.RecipeFor(k) == recipe
                         && rules.Caps(k, least).Min(c => SocketRules.CubeChance(c, p.Runeword.Runes.Count)) >= LeastCubeChance
                         && Fits(p.Runeword, Planned(k, p.Runeword.Runes.Count)))))

@@ -34,7 +34,7 @@ public sealed record BaseTripTarget(RunewordInfo Runeword, IReadOnlyDictionary<I
 
 /// <summary>The ways a plain base gets its sockets on a <see cref="LowerDifficultyBases"/> trip.</summary>
 /// <param name="Larzuk">Whether their reward waits in the lower difficulty.</param>
-/// <param name="Gems">The perfect gems the character has, by kind.</param>
+/// <param name="Gems">The perfect gems the character has the recipe's runes for, by kind.</param>
 public sealed record SocketWays(bool Larzuk, IReadOnlyDictionary<ItemId, int> Gems);
 
 /// <summary>
@@ -193,7 +193,14 @@ public sealed partial class LowerDifficultyBases : IActivity
 
     private Dictionary<ItemId, int> Gems() => _reader.ReadInventory().Items
         .Where(i => i.IsOwned && SocketRules.Recipes.Any(r => r.Gem == i.Class))
-        .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
+        .GroupBy(i => i.Class).Select(g => (Gem: g.Key, Times: Times(g.Key, g.Count()))).Where(g => g.Times > 0).ToDictionary(g => g.Gem, g => g.Times);
+
+    // How many of so many gems have their recipe's two runes with them, had or made in the cube.
+    private int Times(ItemId gem, int gems)
+    {
+        var recipe = SocketRules.Recipes.First(r => r.Gem == gem);
+        return Enumerable.Range(1, gems).TakeWhile(n => _runewords.StepsFor(recipe, n) is not null).Count();
+    }
 
     // The vendors of gear in the towns the character has reached (or in any).
     private List<(AreaId Town, ActId Act, MonsterId Vendor)> Vendors(bool anyTown) => TownNpcs.All.Where(t => anyTown || _waypoints.HasBeenInAct(t.Act, _roles.Act.Act.Act))

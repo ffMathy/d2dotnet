@@ -91,6 +91,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **Healing potions running out on the way through a level**, fewer in the belt and the bag than half of what the belt's healing columns hold:
   with no monster near and 500 gold at hand, the character goes to town by portal for more and back through the same one; after a trip that brought too few, not again for three minutes.
   In a fight, a boss's too, the character goes once at most one potion is left and no monster is within twelve steps.
+- **Runes for the cube's sockets**: a rune the socket recipe lacks is made in the cube first, of three of the one below it (three Ort for a Thul), as long as no
+  runeword within reach needs them. The character goes shopping for plain armour only with the recipe's gem and runes had or makeable.
 - **A dead mercenary's gear is still worked on**: what they lack (a runeword, the plain armour for it) is wished for, bought and picked up while they are dead, also after the bot was
   started again.
 - **Monsters none of their skills hurts**, standing in the way with the mercenary dead: the character goes to town and brings the

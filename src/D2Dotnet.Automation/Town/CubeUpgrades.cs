@@ -206,10 +206,26 @@ public sealed partial class CubeUpgrades
         if (Runewords?.CubeTarget(WorthCubing) is not { } target || target.Steps.Count > MaxTransmutes)
             return;
         Log(_logger, $"The cube makes the runes they lack for {target.Plan}: {string.Join(", then ", target.Steps.Select(s => $"3 {s.Main} into a {s.Output}"))}.");
-        foreach (var step in target.Steps)
+        if (await StepsAsync(target.Steps, cancellationToken).ConfigureAwait(false))
+            _roles.Proof.Proof($"runes made for {target.Plan.Runeword.Name}");
+    }
+
+    /// <summary>The upgrades one after another, what they were parked for given back after. True when all were made.</summary>
+    internal async Task<bool> MakeAsync(IReadOnlyList<CubeUpgrade> steps, CancellationToken cancellationToken = default)
+    {
+        _parked = false;
+        var made = await StepsAsync(steps, cancellationToken).ConfigureAwait(false);
+        if (_parked)
+            await _bus.InvokeAsync(new ReturnParked(), cancellationToken).ConfigureAwait(false);
+        return made;
+    }
+
+    private async Task<bool> StepsAsync(IReadOnlyList<CubeUpgrade> steps, CancellationToken cancellationToken)
+    {
+        foreach (var step in steps)
             if (await CombineAsync(step, _reader.ReadInventory().Items, cancellationToken).ConfigureAwait(false) != Combined.Made)
-                return;
-        _roles.Proof.Proof($"runes made for {target.Plan.Runeword.Name}");
+                return false;
+        return true;
     }
 
     private enum Combined
