@@ -59,6 +59,26 @@ public sealed class PortalTracker : IGameLifecycleHandler
     // 08:24:20, 28 December 2026. Beside Andariel the same blow was a walk through the portal.)
     public void StandsForABoss(AreaId? area) => BossLevel = area;
 
+    // (Kept from game to game: the monsters that drove the character out are there anew in the next.)
+    private readonly HashSet<AreaId> _drivenOutOf = [];
+
+    /// <summary>
+    /// Whether the character had to leave the game for their life in <paramref name="area"/> since the bot started: fought hit and run from then on, their portal brought
+    /// along (<see cref="TownPortalService.BringPortalAlongAsync"/>), so that the next flight is a walk through it and what was killed stays dead.
+    /// </summary>
+    /// <param name="area">The level.</param>
+    public bool WasDrivenOutOf(AreaId area) => _drivenOutOf.Contains(area);
+
+    /// <summary>Notes that the character left the game for their life in <paramref name="area"/>.</summary>
+    /// <param name="area">The level.</param>
+    // (Palace Cellar level 2 in Hell, two unique packs of archers and mages: out of the game six times in ten minutes, at 42 to 58 %, with some of them killed each
+    // time and all of them back; run4331 09:43:47 to run4332 09:51:06, 28 December 2026.)
+    public void DrivenOutOf(AreaId area)
+    {
+        if (!area.IsTown())
+            _drivenOutOf.Add(area);
+    }
+
     /// <summary>Forgets the way back through the town portal (taken, or it leads somewhere too dangerous).</summary>
     public void Forget() => (Area, CameOutAt, QuestWaits) = (null, null, false);
 

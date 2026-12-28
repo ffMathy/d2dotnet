@@ -663,7 +663,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     }
 
     /// <summary>
-    /// In a hit-and-run level, with nothing near and their own portal more than a teleport behind, another opened where the character
+    /// In a hit-and-run level, with nothing near and their own portal some teleports behind (on foot: 25 steps), another opened where the character
     /// stands (the old one closes): the way out, and the way back to where the character had got to, come along with them.
     /// </summary>
     // (2026-12-14, 08:54:30: 200 steps and 13 kills into the Chaos Sanctuary, at 46% and cursed, their portal still stood at the
@@ -671,8 +671,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     public async Task BringPortalAlongAsync(CancellationToken cancellationToken = default)
     {
         var player = Player();
-        if (!_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || OwnPortalHere(player, BroughtWithin) is not null
-            || _tracker.Opened is { } left && left.Area == player.Area && player.Position.DistanceTo(left.At) <= BroughtWithin
+        // (On foot it is a way out only a run away: within what the survival policy counts as close, 40.)
+        var within = _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)) ? BroughtWithin : OnFootWithin;
+        if (!_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || OwnPortalHere(player, within) is not null
+            || _tracker.Opened is { } left && left.Area == player.Area && player.Position.DistanceTo(left.At) <= within
             || _roles.Threats.Disturbed(_roles.Monsters, player, ClearToOpen) || ScrollsCarried() <= ScrollsKept)
             return;
         // (How far the one left behind was, if it is seen at all: the game drops objects of rooms far off.)
@@ -719,7 +721,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // Chaos Sanctuary (run2777, 09:04:06-09:05:22), each one closing the last. And the one left behind is measured where
     // it was opened (PortalTracker.Opened): the game drops it from its objects a hop or two later, and the character opened 5 in 7 s
     // with it "out of sight" (run2780 10:18:43-10:18:50, run2781).
-    private const int BroughtWithin = 3 * OneHop, ClearToOpen = 15, ScrollsKept = 3;
+    private const int BroughtWithin = 3 * OneHop, OnFootWithin = 25, ClearToOpen = 15, ScrollsKept = 3;
 
     // Within how far of the portal come out of two monsters are a pack to be clear of by a whole hop: what runs up in the second the next portal takes.
     private const int PackAbout = 25;

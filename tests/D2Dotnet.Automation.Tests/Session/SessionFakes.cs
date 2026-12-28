@@ -33,6 +33,9 @@ internal sealed class FakeGame : IGameReadSource
 
     public List<Monster> Corpses { get; } = [];
 
+    /// <summary>The objects about them, their portals among them.</summary>
+    public List<GameObject> Objects { get; } = [];
+
     /// <summary>The quests (none begun unless set).</summary>
     public Dictionary<QuestId, QuestStatus> Quests { get; } = [];
 
@@ -62,6 +65,7 @@ internal sealed class FakeGame : IGameReadSource
         "Inventory" => Inventory,
         "Monsters" => Monsters,
         "Corpses" => Corpses,
+        "Objects" => Objects,
         "Quests" => Quests,
         "Map" when Difficulty is { } on && Player is { } here => new D2Dotnet.Maps.MapContext(1, on, here.Area),
         "KeyBindings" => Keys,

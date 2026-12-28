@@ -106,6 +106,8 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new Walker(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<PanelCloser>(), sp.Get<GameReader>(),
             sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TeleportPlanner>(), sp.Get<TeleportMobility>(), sp.Get<WalkMobility>(),
             new InterjectionRunner([
+                new PortalAlongInterjection(area => sp.Get<PortalTracker>().WasDrivenOutOf(area), ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct),
+                    sp.Get<HeartbeatPlayer>(), sp.Get<IWalkState>()),
                 new OncomingThreatInterjection(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<ThreatTracker>(), sp.Get<TargetBlacklist>(),
                     sp.Get<IWalkState>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<OncomingThreatInterjection>(), sp.Get<FightLeave>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>(), Doors = sp.Get<DoorService>() },
                 new BuffInterjection(sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameClock>(), sp.Log<BuffInterjection>()) { Steps = sp.Get<StepScope>() },

@@ -341,9 +341,9 @@ public sealed class TownPortalTests
     [Fact]
     public async Task Their_portal_comes_along_in_a_boss_s_level_when_nothing_is_near_and_it_is_more_than_three_teleports_behind()
     {
-        async Task<bool> BroughtAsync(AreaId area, int behind, bool monster, int scrolls)
+        async Task<bool> BroughtAsync(AreaId area, int behind, bool monster, int scrolls, bool onFoot = false)
         {
-            var (service, _, game) = Make();
+            var (service, _, game) = Make(hops: onFoot ? null : new Hopping());
             game.Player = FakeGame.Alive(area);
             game.TomeKey = 5;
             game.Inventory = new Inventory
@@ -365,13 +365,16 @@ public sealed class TownPortalTests
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: true, scrolls: 10));
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: false, scrolls: 3));
         Assert.False(await BroughtAsync(AreaId.BlackMarsh, 130, monster: false, scrolls: 10));
+        // On foot it is a way out only a run away.
+        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: false, scrolls: 10, onFoot: true));
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 20, monster: false, scrolls: 10, onFoot: true));
     }
 
     [Fact]
     public async Task The_portal_the_character_left_behind_counts_where_it_was_opened_when_the_game_no_longer_shows_it()
     {
         // (run2780-2781: the game drops a portal a hop or two behind from its objects; each was taken for none, 5 in 7 s.)
-        var (service, _, game) = Make();
+        var (service, _, game) = Make(hops: new Hopping());
         game.Player = FakeGame.Alive(AreaId.ChaosSanctuary);
         game.TomeKey = 5;
         game.Inventory = new Inventory

@@ -332,6 +332,8 @@ when the monsters are no danger to the character.
   (of whatever stands at arm's length, also what shoots farther than the hop).
 - **A portal standing for the long fights**: at each boss, those of the acts and those of the quests (Radament, the Countess, Izual, Hephasto, the High Council), the
   character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
+- **A portal along where they were driven out**: in a level the character had to leave the game in for their life, they open a town portal on arrival and another every 25 steps while
+  nothing is near. The next flight is a few steps through it, to be healed and come back, and what they killed stays dead.
   Low means that the hardest blow the boss dealt in the last seconds could not be taken once more on the way out.
 - **The button held for a spell**: a skill that is cast and need not cool down is held down on the right button, so each cast follows the last at
   once, the aim following the target; War Cry too, though its build fights hand to hand. What is swung (Zeal, Bash) walks them into reach

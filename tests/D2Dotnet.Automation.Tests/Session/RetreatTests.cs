@@ -108,6 +108,23 @@ public sealed class RetreatTests
         Assert.False(retreat.IsHitAndRun(AreaId.SewersLevel3Act2));
     }
 
+    // (Palace Cellar level 2 in Hell, left at 42 to 58 % six times, all of it back each time: run4331-4332, 28 December 2026.)
+    [Fact]
+    public async Task A_level_the_game_was_left_in_for_their_life_is_fought_hit_and_run_in_the_next_games()
+    {
+        var tracker = new PortalTracker();
+        var legacy = new Legacy();
+        var retreat = new Retreat(new RetreatOptions(), new FakeClock(), legacy.Player, RecordingBus.Over(legacy), new Lazy<ITraveler>(legacy)) { WasDrivenOutOf = tracker.WasDrivenOutOf };
+        Assert.False(retreat.IsHitAndRun(AreaId.PalaceCellarLevel2));
+        tracker.DrivenOutOf(AreaId.PalaceCellarLevel2);
+        await tracker.BeforeLeavingAsync(default!);
+        await tracker.AfterEnteringAsync(default!);
+        Assert.True(retreat.IsHitAndRun(AreaId.PalaceCellarLevel2));
+        Assert.False(retreat.IsHitAndRun(AreaId.PalaceCellarLevel1));
+        tracker.DrivenOutOf(AreaId.LutGholein);
+        Assert.False(retreat.IsHitAndRun(AreaId.LutGholein));
+    }
+
     [Fact]
     public async Task The_retreat_hands_its_token_to_the_portal_and_to_the_walk_home()
     {

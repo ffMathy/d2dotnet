@@ -53,6 +53,9 @@ public sealed partial class SurvivalCheck
     /// <summary>Whether going to town now would undo the fight they are in (the Ancients of Arreat Summit): a hop held up for a moment is waited for longer then. Null: never.</summary>
     public Func<bool>? FightLostByLeaving { get; init; }
 
+    /// <summary>Told the level the game is left in for the character's life (null: nobody is).</summary>
+    public Action<AreaId>? DrivenOutOf { get; init; }
+
     /// <summary>A check deciding through <paramref name="policy"/> and drinking through <paramref name="drinker"/>.</summary>
     /// <param name="policy">The decision.</param>
     /// <param name="drinker">The potions, and when each kind was last drunk.</param>
@@ -370,6 +373,7 @@ public sealed partial class SurvivalCheck
         if (decision.Action != SurvivalAction.Retreat)
         {
             _leavingAtLife = c.Life;
+            DrivenOutOf?.Invoke(c.Area);
             _logger.LogInformation("Leaving the game was weighed against: {Landing}, {Portal}, {Scrolls} town portals carried.",
                 c.SafeLanding() is { } clear ? $"a landing clear of them at {clear}" : "no landing clear of them",
                 c.OwnPortalDistance is { } off ? $"their own portal {off:0} off{(c.OwnPortalOneHopOff ? ", one teleport" : "")}" : "no portal of theirs in sight", c.TownPortals);

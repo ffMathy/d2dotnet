@@ -69,12 +69,15 @@ public sealed partial class Retreat
     /// <summary>The level a boss is fought in with a town portal standing for it (<see cref="Town.PortalTracker.BossLevel"/>); null: only those of the options are fought so.</summary>
     public Func<AreaId?>? BossLevel { get; init; }
 
+    /// <summary>Whether the character had to leave the game for their life in a level (<see cref="Town.PortalTracker.WasDrivenOutOf"/>); null: not asked.</summary>
+    public Func<AreaId, bool>? WasDrivenOutOf { get; init; }
+
     /// <summary>
     /// Whether <paramref name="area"/> is fought hit and run, to town through the standing portal and back with the boss still hurt: an act boss's level
-    /// (<see cref="RetreatOptions.HitAndRunAreas"/>), or any with a portal standing for a boss.
+    /// (<see cref="RetreatOptions.HitAndRunAreas"/>), any with a portal standing for a boss, or any the character had to leave the game in.
     /// </summary>
     /// <param name="area">The level.</param>
-    public bool IsHitAndRun(AreaId area) => _options.HitAndRunAreas.Contains(area) || BossLevel?.Invoke() == area;
+    public bool IsHitAndRun(AreaId area) => _options.HitAndRunAreas.Contains(area) || BossLevel?.Invoke() == area || WasDrivenOutOf?.Invoke(area) == true;
 
     /// <summary>The retreat's rules.</summary>
     public RetreatOptions Options => _options;

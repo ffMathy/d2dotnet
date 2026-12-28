@@ -1269,3 +1269,14 @@ D2Dotnet.Automation.Survival.Retreat.BossLevel.init -> void
 D2Dotnet.Automation.Survival.Retreat.IsHitAndRun(D2Dotnet.AreaId area) -> bool
 D2Dotnet.Automation.Town.PortalTracker.BossLevel.get -> D2Dotnet.AreaId?
 D2Dotnet.Automation.Town.PortalTracker.StandsForABoss(D2Dotnet.AreaId? area) -> void
+D2Dotnet.Automation.Navigation.PortalAlongInterjection
+D2Dotnet.Automation.Navigation.PortalAlongInterjection.PortalAlongInterjection(System.Func<D2Dotnet.AreaId, bool>! drivenOutOf, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! bring, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IWalkState! walk) -> void
+D2Dotnet.Automation.Navigation.PortalAlongInterjection.Priority.get -> int
+D2Dotnet.Automation.Navigation.PortalAlongInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.PortalAlongInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
+D2Dotnet.Automation.Survival.Retreat.WasDrivenOutOf.get -> System.Func<D2Dotnet.AreaId, bool>?
+D2Dotnet.Automation.Survival.Retreat.WasDrivenOutOf.init -> void
+D2Dotnet.Automation.Survival.SurvivalCheck.DrivenOutOf.get -> System.Action<D2Dotnet.AreaId>?
+D2Dotnet.Automation.Survival.SurvivalCheck.DrivenOutOf.init -> void
+D2Dotnet.Automation.Town.PortalTracker.DrivenOutOf(D2Dotnet.AreaId area) -> void
+D2Dotnet.Automation.Town.PortalTracker.WasDrivenOutOf(D2Dotnet.AreaId area) -> bool
