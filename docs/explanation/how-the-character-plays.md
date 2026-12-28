@@ -352,7 +352,7 @@ when the monsters are no danger to the character.
   Council are, past the monsters to the way out, the waypoint or the boss they came for. (One who teleports hops past them anyway.)
 - **A portal along where they were driven out**: in a level the character had to leave the game in for their life, they open a town portal on arrival and another every 25 steps while
   nothing is near. The next flight is a few steps through it, to be healed and come back, and what they killed stays dead. One who walks does so in every level of Hell from the
-  first visit on, and in any difficulty in the Durance of Hate down to its waypoint, as a new game brings the High Council back before its stairs.
+  first visit on, and in any difficulty in the Durance of Hate down to its waypoint, as a new game brings the High Council back before its stairs. The tome is filled for it in town, before a hunt for gold when that takes a third of the gold at most.
 - **The button held for a spell**: a skill that is cast and need not cool down is held down on the right button, so each cast follows the last at
   once, the aim following the target; War Cry too, though its build fights hand to hand. What is swung (Zeal, Bash) walks them into reach
   and is clicked.

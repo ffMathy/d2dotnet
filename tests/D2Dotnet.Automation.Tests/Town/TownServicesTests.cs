@@ -195,6 +195,16 @@ public sealed class TownServicesTests
     public void The_tome_is_kept_full_where_the_portal_is_brought_along(bool along, bool usedUp, int filledBelow, int goneForBelow, int filledTo) =>
         Assert.Equal((filledBelow, goneForBelow, filledTo), (RestockService.FilledBelow(along), RestockService.GoneForBelow(along), RestockService.FilledTo(along, usedUp)));
 
+    // (Eight portals, five of them opened in half a minute of the Jail, and none for the fight that ended the hunt; run4379 21:20:59, 28 December 2026.)
+    [Theory]
+    [InlineData(6500, 3, true, 17)]
+    [InlineData(6500, 8, true, 0)]
+    [InlineData(900, 3, true, 5)]
+    [InlineData(6500, 3, false, 5)]
+    [InlineData(6500, 4, false, 0)]
+    public void A_hunt_for_gold_sets_out_with_a_full_tome_where_the_portal_is_brought_along(int gold, int carried, bool along, int bought) =>
+        Assert.Equal(bought, RestockService.ForTheHunt(gold, carried, along));
+
     // (One potion in eight trips from Baal's throne room, all the gold kept for a repair just made: run4280 22:09:00, 27 December 2026.)
     [Theory]
     [InlineData(1, 0)]

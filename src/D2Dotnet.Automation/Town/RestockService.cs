@@ -79,12 +79,12 @@ public sealed partial class RestockService
         // and keys for locked chests.)
         if (_roles.Field.NoPotions)
         {
-            if ((_roles.Carried.TownPortals() < TownPortalsFew || KeysShort() || IdentifyScrolls() < 5) && await _shops.OpenPotionShopAsync(ui, ShopService.PotionVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false))
+            if ((TownPortalsForTheHunt() > 0 || KeysShort() || IdentifyScrolls() < 5) && await _shops.OpenPotionShopAsync(ui, ShopService.PotionVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 try
                 {
-                    if (_roles.Carried.TownPortals() < TownPortalsFew)
-                        await _shops.BuyAsync(ui, ItemId.ScrollOfTownPortal, TownPortalsLow - _roles.Carried.TownPortals(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    if (TownPortalsForTheHunt() is > 0 and var portals)
+                        await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), portals, cancellationToken).ConfigureAwait(false);
                     // Identify scrolls too: without them the tome ran empty, nothing found was identified, and nothing
                     // was sold (129 "Could not identify Amulet" in a night of farming).
                     if (Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) is { } idTome && (idTome.GetStat(StatId.Quantity) ?? 0) < 10)
@@ -602,6 +602,17 @@ public sealed partial class RestockService
         _portalsBought = now;
         return FilledTo(PortalAlong?.Invoke() == true, usedUp) - _roles.Carried.TownPortals();
     }
+
+    /// <summary>How many scrolls a hunt for gold sets out with more: a few trips' worth, or the whole tome where the portal is brought along and a third of the gold pays for it.</summary>
+    // (Filled to eight, and only below four, five portals were opened in the first half minute of the Jail in Hell and the last three kept for a flight: none stood by when
+    // a pack of archers shot the character to 42 %, and the game was left with the hunt; run4379 21:18:46-21:20:59, 28 December 2026.)
+    internal static int ForTheHunt(int gold, int carried, bool along) => carried >= GoneForBelow(along) ? 0
+        : along && ShopService.FillsTome(gold, TomeSize - carried, ScrollCosts) ? TomeSize - carried : TownPortalsLow - carried;
+
+    private int TownPortalsForTheHunt() => ForTheHunt(_shops.Purse(), _roles.Carried.TownPortals(), PortalAlong?.Invoke() == true);
+
+    // What a scroll costs in most towns (misc.txt), before a shop is open to ask.
+    private const int ScrollCosts = 100;
 
     // Fewer than this, and the character goes to the seller for them alone.
     private const int TownPortalsFew = 4;
