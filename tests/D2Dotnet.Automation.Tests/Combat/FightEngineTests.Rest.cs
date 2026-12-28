@@ -1758,6 +1758,18 @@ public sealed partial class FightEngineTests
         Assert.All(f.World.Monsters.Where(m => m.Id.Value >= 10), m => Assert.True(m.Position.DistanceTo(off) >= OutOfThePack.Clear));
     }
 
+    // (The Countess left to one who had died at Baal: run4305 04:05:05, 28 December 2026.)
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(null, true)]
+    [InlineData(false, true)]
+    public void No_boss_is_left_to_a_mercenary_who_died_in_another_level(bool? dead, bool fights)
+    {
+        var f = new Fixture();
+        var fight = new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), CharacterProfileProvider.Default, f.Reporter, f.Clock) { Kept = new() { MercenaryDead = dead } };
+        Assert.Equal(fights, fight.CanFight(f.Roles.Heart.Player()));
+    }
+
     // (Off nine Doom Knights and straight back in among them, four times in 7 s, 90 % to 19 %: run4035 22:49:01, 24 December 2026.)
     [GoldenFact]
     public async Task The_character_does_not_go_back_in_among_the_guards_the_mercenary_fights()

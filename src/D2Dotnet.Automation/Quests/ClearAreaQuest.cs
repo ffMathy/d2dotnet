@@ -62,6 +62,17 @@ public class ClearAreaQuest : QuestActivity
                 ? Activities.Readiness.PutOff($"the character cannot kill {boss} yet")
                 : base.Readiness(context);
 
+    // (The Countess, immune to cold and fire in Hell, gone to twice with the mercenary dead since Baal, 45 to 69 thousand gold short of them: six minutes, and the game left with
+    // half their life gone; run4305 04:01:54-04:08:11, 28 December 2026.)
+    /// <summary>As every quest with a boss; and for one the character cannot kill, a dead mercenary is brought back before it, their gold farmed first.</summary>
+    public override void BeforeTown()
+    {
+        base.BeforeTown();
+        if (_superUnique is { } boss && !Done() && Services.Profile.Immunity.Mercenary && Services.Acts.Mercenary is { MercenaryDead: not false } them
+            && !Services.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0) && Services.Acts.CannotKillBoss(_area, boss))
+            (them.NeededAgainstImmunes, them.BossNeedsThem) = (true, true);
+    }
+
     // The goal is met once the quest log has moved on to the reward (or the quest is done): QuestActivity's IsDone.
     // (The rule moved to D2Dotnet.Game.QuestStatusExtensions.IsGoalMet, stage 11.)
     private bool Done() => Services.QuestState(_quest).IsGoalMet();

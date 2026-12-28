@@ -579,7 +579,7 @@ internal sealed class BossRounds
                     // would bring them back the same.)
                     if (_monsters.IsImmuneEveryGame(_player.Player(), found))
                     {
-                        Log($"{name} resists every skill the character has in every game (mods [{string.Join(", ", found.Mods)}]), and their mercenary did not kill it.");
+                        Log($"{name} resists every skill the character has in every game (mods [{string.Join(", ", found.Mods)}]), and their mercenary {(mercenaryAtIt ? "did not kill it" : "is not there to kill it")}.");
                         return false;
                     }
 

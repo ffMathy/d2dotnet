@@ -83,7 +83,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **A mercenary who dies on the way through a level** is fetched as soon as no monster is near, when the character has their price
   three times over beside what repairs and potions cost: to town by portal, brought back, and back through the same portal, once in ten minutes at most.
 - **A mercenary whom a boss kills within two minutes** of being brought back is not worth farming gold for: the character tries the boss without them,
-  and brings them back when the gold is there anyway. For a boss that only the mercenary can hurt the gold is farmed all the same.
+  and brings them back when the gold is there anyway. For a boss that only the mercenary can hurt the gold is farmed all the same, and before the character sets out for one
+  (Hell's Countess for a Sorceress of cold and fire).
 - **What repairs and a belt of potions cost** is reckoned at the prices of the hardest difficulty the character plays, also while they farm gold in an easier
   one: the mercenary is brought back only with that much left over.
 - **Healing potions running out on the way through a level**, fewer in the belt and the bag than half of what the belt's healing columns hold:

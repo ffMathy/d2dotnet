@@ -621,6 +621,22 @@ public sealed class QuestShapesTests
         Assert.Equal(ReadinessKind.PutOff, tower.Readiness(context).Kind);
     }
 
+    // (Gone to the Countess of Hell twice with the mercenary dead since Baal; run4305 04:05:05 and 04:07:37, 28 December 2026.)
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, false)] // alive
+    [InlineData(true, false, false)] // the character's own skills kill the boss
+    public void Before_a_boss_the_character_cannot_kill_a_dead_mercenary_is_asked_for(bool dead, bool beyond, bool needed)
+    {
+        var (bot, services, _) = World();
+        bot.Profile = D2Dotnet.Automation.Characters.Profiles.FireSorceress;
+        bot.Mercenary.MercenaryDead = dead;
+        if (beyond)
+            bot.BossBeyond = AreaId.TowerCellarLevel5;
+        new D2Dotnet.Automation.Quests.Act1.ForgottenTower(services).BeforeTown();
+        Assert.Equal((needed, needed), (bot.Mercenary.BossNeedsThem, bot.Mercenary.NeededAgainstImmunes));
+    }
+
     [Fact]
     public async Task QuestActivity_keeps_its_items_then_runs_its_steps_with_the_old_defaults()
     {

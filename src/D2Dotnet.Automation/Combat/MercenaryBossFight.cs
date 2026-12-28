@@ -33,6 +33,9 @@ public sealed class MercenaryBossFight
     /// <summary>Leads the boss's guards that nothing of the character's hurts off it, for one who can hop; null: they are only kept clear of.</summary>
     public LeadOff? Lead { get; init; }
 
+    /// <summary>Whether they died before this level, as kept since: nobody is seen of them there, and no body (null: not kept).</summary>
+    public Town.MercenaryState? Kept { get; init; }
+
     /// <summary>The monsters the fights gave up on: none of them is fought as a guard while given up (null: none known).</summary>
     public TargetBlacklist? Blacklist { get; init; }
 
@@ -95,8 +98,9 @@ public sealed class MercenaryBossFight
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
-    // Their body, or their life read as none.
-    private bool MercenaryDead() => Mercenary() is null && (_reader.ReadCorpses().Any(m => m.IsMercenary) || _reader.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent == 0));
+    // Their body, their life read as none, or dead since another level.
+    // (Dead at Baal, and the Countess, half their life gone, left to them twice, "their mercenary fights it"; run4305 04:00:16, 04:05:05 and 04:07:37, 28 December 2026.)
+    private bool MercenaryDead() => Mercenary() is null && (Kept?.MercenaryDead == true || _reader.ReadCorpses().Any(m => m.IsMercenary) || _reader.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent == 0));
 
     /// <summary>True when their profile leaves what the character cannot hurt to the mercenary, and they are not seen dead (they may be a moment behind them).</summary>
     public bool CanFight(MainPlayer player)

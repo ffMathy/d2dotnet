@@ -1230,3 +1230,6 @@ D2Dotnet.Automation.Steps.IUnitTargeter.Holds.get -> bool
 D2Dotnet.Automation.Persistence.FoughtKinds.Expected(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters) -> double
 D2Dotnet.Automation.Quests.ActQuestRoles.ExpectedToTake.get -> System.Func<System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>!, double>?
 D2Dotnet.Automation.Quests.ActQuestRoles.ExpectedToTake.init -> void
+D2Dotnet.Automation.Combat.MercenaryBossFight.Kept.get -> D2Dotnet.Automation.Town.MercenaryState?
+D2Dotnet.Automation.Combat.MercenaryBossFight.Kept.init -> void
+override D2Dotnet.Automation.Quests.ClearAreaQuest.BeforeTown() -> void
