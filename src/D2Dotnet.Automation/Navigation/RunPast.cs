@@ -8,8 +8,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Navigation;
 
 /// <summary>
-/// The way through a level run past its monsters instead of fought through: where a boss that a new game brings back stands before it, each level gained counts for more than
-/// what stands in it. Only while the character is well and under no curse that doubles what strikes them; their town portal is brought along.
+/// The way through a level run past its monsters instead of fought through: where a boss that a new game brings back stands before it, or the character had to leave the game in
+/// it for their life, the way on counts for more than what stands in it. Only while the character is well and under no curse that doubles what strikes them; their town portal is brought along.
 /// </summary>
 // (On the way to the waypoint of the Durance's second level two champion Maulers were fought for 6 s some 45 steps from it, slower than the character by a third, and the game
 // was left at 45 % life with the way past the High Council to go again; run4365 18:06:14-18:06:20, and the same at 18:17:38, 28 December 2026.)
@@ -102,7 +102,7 @@ public sealed class RunPast
             || BlowsUp is { } blowsUp && Monsters?.Enemies(now.Position, AmongThem).Any(blowsUp) == true);
         if (!_where(from) || !Well())
             return false;
-        NavigationLog.Line(_logger, $"To {what} past what stands about, without a fight: what is beyond the boss counts more.");
+        NavigationLog.Line(_logger, $"To {what} past what stands about, without a fight: the way on counts for more.");
         var fought = new HashSet<UnitId>();
         while (Well() && until?.Invoke() != true)
         {

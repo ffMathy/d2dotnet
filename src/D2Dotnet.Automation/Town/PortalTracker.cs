@@ -70,6 +70,16 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <param name="area">The level.</param>
     public bool WasDrivenOutOf(AreaId area) => _drivenOutOf.Contains(area);
 
+    /// <summary>
+    /// Whether one who only passes through <paramref name="area"/>, to a way out of it or its waypoint, runs past what stands in it: a level behind a boss whom a new game brings
+    /// back (<see cref="BehindABoss"/>), and any the character had to leave the game in for their life.
+    /// </summary>
+    /// <param name="area">The level.</param>
+    // (With the waypoint of the Durance's second level theirs, no boss lay before it any more, and the character fought on through it: out of the game four times in four minutes,
+    // each on Undead Stygian Dolls blown up beside them; run through the visit before, two minutes in it cost nothing; run4370 19:02:24-19:04:30, run4371 19:06:10-19:10:07,
+    // 28 December 2026.)
+    public bool IsRunThrough(AreaId area) => IsBehindABoss(area) || WasDrivenOutOf(area);
+
     /// <summary>Whether there is a level the character's portal is brought along in (<see cref="WasDrivenOutOf"/>).</summary>
     public bool BroughtAlong => _drivenOutOf.Count > 0;
 

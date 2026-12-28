@@ -121,8 +121,13 @@ public sealed class RetreatTests
         await tracker.AfterEnteringAsync(default!);
         Assert.True(retreat.IsHitAndRun(AreaId.PalaceCellarLevel2));
         Assert.False(retreat.IsHitAndRun(AreaId.PalaceCellarLevel1));
+        // (And run through by one who only passes through it, as one behind a boss is; no other.)
+        Assert.True(tracker.IsRunThrough(AreaId.PalaceCellarLevel2));
+        Assert.False(tracker.IsRunThrough(AreaId.DuranceOfHateLevel1));
         tracker.BehindABoss(AreaId.DuranceOfHateLevel1);
         Assert.True(retreat.IsHitAndRun(AreaId.DuranceOfHateLevel1));
+        Assert.True(tracker.IsRunThrough(AreaId.DuranceOfHateLevel1));
+        Assert.False(tracker.IsBehindABoss(AreaId.PalaceCellarLevel2));
         tracker.DrivenOutOf(AreaId.LutGholein);
         Assert.False(retreat.IsHitAndRun(AreaId.LutGholein));
     }
