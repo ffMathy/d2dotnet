@@ -457,6 +457,49 @@ public sealed partial class InteractionTests
         Assert.Equal(goes, await trips.NoRoomForAsync(Ground(ItemId.DoubleAxe, "axe", 2, 3, quality)));
     }
 
+    // (A Field Plate with two sockets for the mercenary's Smoke left lying two minutes after a trip for a magic helm: run4342 12:22:30, 28 December 2026.)
+    [Theory]
+    [InlineData(ItemQuality.Set, true, true)]
+    [InlineData(ItemQuality.Unique, true, true)]
+    [InlineData(ItemQuality.Unique, false, false)]
+    [InlineData(ItemQuality.Rare, true, false)]
+    public async Task A_find_they_are_after_that_does_not_come_again_waits_for_no_five_minutes(ItemQuality quality, bool wished, bool goes)
+    {
+        var f = new Fixture();
+        f.Portals.Back = true;
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
+        {
+            Wishes = new WishesFor(i => wished && i.Class == ItemId.Amulet),
+        };
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        await trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare));
+        var calls = f.Portals.Calls.Count;
+        Assert.True(calls > 0);
+        var find = Ground(ItemId.Amulet, "amul", 1, 1, quality);
+        await trips.NoRoomForAsync(find);
+        Assert.Equal(goes, f.Portals.Calls.Count > calls);
+        Assert.Equal(!goes, f.TripLines.Lines.Any(l => l.Contains("Amulet: left lying for now", StringComparison.Ordinal)));
+        // (Once for each.)
+        calls = f.Portals.Calls.Count;
+        await trips.NoRoomForAsync(find);
+        Assert.Equal(calls, f.Portals.Calls.Count);
+    }
+
+    private sealed class WishesFor(Func<Item, bool> wanted) : IWishList
+    {
+        public Wish? For(Item item) => wanted(item) ? new Wish(WishKind.Supply, "looked for") : null;
+
+        public IReadOnlyDictionary<UnitId, Wish> Reasons => new Dictionary<UnitId, Wish>();
+
+        public IReadOnlyList<OpenWish> Open => [];
+
+        public int Needed(ItemId rune) => 0;
+
+        public void Refresh()
+        {
+        }
+    }
+
     [Fact]
     public async Task In_town_before_a_round_the_bag_is_emptied_when_room_runs_short_once_and_only_of_what_sells()
     {

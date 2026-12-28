@@ -632,7 +632,8 @@ when the monsters are no danger to the character.
   what it sells for itself, whatever else is carried), but not while a pack stands where the
   portal would be: the character kills it first, and then goes, sells and comes back through the same portal, whatever
   the sale brings. For a find that does not come again, or one the character is after, charms make way too: they wait in the stash
-  until the bag has room for them again.
+  until the bag has room for them again. Five minutes lie between two such trips, except for a rare rune and for a find the character is after
+  that does not come again (plain armour for a runeword, a unique or a set item): each of those is worth one at any time.
 - **What a boss dropped is fetched**, a quest's boss or one fought for their drop (the Countess): the monsters about it are fought first, and called to town the moment they fell, the character goes back for it in the same game, also when the boss died of its burns after the character had left. One out of sight with no body seen counts as alive: the character looks where it last stood, and fights on. A boss left with half of its life or less is finished before gold is farmed or a new game begun, for as long as it keeps that wound. Radament's
   Lair counts as done once their Book of Skill is read; with the book lost with an old game, Radament is killed once more for it.
 - **Room for a gift**: before the character asks for a quest's reward in town (Qual-Kehk's runes, Malah's scroll, Anya's rare item), the bag is

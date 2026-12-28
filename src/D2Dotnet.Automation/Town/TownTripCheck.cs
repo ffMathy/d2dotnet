@@ -126,7 +126,10 @@ public sealed partial class TownTripCheck
 
     private readonly HashSet<UnitId> _leftFor = [];
 
-    // The rare runes a trip was made for: one each.
+    // Those left lying for now, each told once.
+    private readonly HashSet<UnitId> _notNowFor = [];
+
+    // The rare runes, and the finds the character is after that do not come again, a trip was made for: one each.
     private readonly HashSet<(ItemId Class, Point Position)> _prizedTrips = [];
 
     // The finds the bag was laid out for.
@@ -248,10 +251,26 @@ public sealed partial class TownTripCheck
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
         // (Not with only what the last trip left: nothing would be sold and no room made. Run 2629, farming gold, when no
         // five minutes are kept between the trips: to town and back again and again for one Magic Crossbow.)
-        if (!_walk.Retreating && (prized || Now() > _nextSellingTrip || _field.NoPotions) && _portals.ScrollsCarried() > 0
-            && (prized || CarriedIds().Any(id => !_keptAtLastTrip.Contains(id))) && !WaitsForQuiet(item) && Pays(item))
+        // (Nor does a find the character is after wait for the five minutes, or for something new to sell: with one that does not come again, charms wait in the stash for it.
+        // A Field Plate with two sockets for the mercenary's Smoke, looked for all day, was left lying two minutes after a trip for a magic helm, and not a
+        // word said; run4342 12:22:30, 28 December 2026.)
+        var once = prized || ComesOnce(item) && Wishes?.For(item) is not null && !_prizedTrips.Contains((item.Class, item.Position));
+        var notNow = _walk.Retreating ? "the character is on the way out"
+            : _portals.ScrollsCarried() == 0 ? "no town portal is carried"
+            : once ? null
+            : Now() <= _nextSellingTrip && !_field.NoPotions ? "the last trip to sell was under five minutes ago"
+            : CarriedIds().All(_keptAtLastTrip.Contains) ? "nothing to sell came into the bag since the last trip"
+            : null;
+        if (notNow is not null)
         {
-            if (prized)
+            if (_notNowFor.Add(item.Id))
+                Log(_logger, $"No room for the {item.Quality} {item.Class}: left lying for now, {notNow}.");
+            return false;
+        }
+
+        if (!WaitsForQuiet(item) && Pays(item))
+        {
+            if (once)
                 _prizedTrips.Add((item.Class, item.Position));
             _nextSellingTrip = Now().AddMinutes(5);
             // To town to sell and straight back through the portal, picking up on where the character was (the old way, a town
@@ -483,6 +502,7 @@ public sealed partial class TownTripCheck
     {
         _keptAtLastTrip.Clear();
         _leftFor.Clear();
+        _notNowFor.Clear();
         _laidOutFor.Clear();
         _prizedTrips.Clear();
         _potionsGivenFor.Clear();
