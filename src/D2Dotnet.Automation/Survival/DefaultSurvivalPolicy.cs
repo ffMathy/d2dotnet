@@ -254,7 +254,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // (Not from one all but dead, while they live through the casts that finish it: to town at 56 % from Duriel at 0 %, back 80 s
         // later, and two Firestorms killed him, run3862 17:52:21 and 17:53:43; at 51 % losing 70 a second from him at 0 % again,
         // run3863 18:01:26, 22 December 2026. What the next second may take, a blow and all, is weighed below as ever.)
-        var finishing = bossLoss is not null && BossAllButDead(c) && LifeAfter(v, Seconds(LastCasts), Math.Max(threat.Loss, losing), best) > 0;
+        // (In any level: from Fangskin at 1 %, not in a boss's level of the options, for potions; the portal was too late, the game left, and the Claw Viper Temple with all its
+        // killed to be done again; run4330 09:31:56, 28 December 2026.)
+        var finishing = BossNear(c) is not null && BossAllButDead(c) && LifeAfter(v, Seconds(LastCasts), Math.Max(threat.Loss, losing), best) > 0;
         // Shut in by the boss's Bone Prison and struck there: no step aside is left, and what strikes goes on until it is over. Through the portal
         // between the bars while they live through the way, not when half their life is gone.
         // (Diablo's lightning in the prison, 90 % to 44 % within two seconds, and the game left with Diablo at 46 %; run3927 15:46:31, 23 December 2026.)
@@ -342,7 +344,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // (With their own portal standing in an act boss's level, any time: a walk into it, and back through it to wear them down.)
         // (With monsters round that portal it is no way home: clear of them another is opened, three times as long. At 41 % by the way to the standing one, seven of Baal's cold
         // mages round it, and 20 % as the other opened: out of the game, the wave's killed with it; run4303 03:29:55, 28 December 2026.)
-        if (v.NeededAllAlong > Math.Max(v.Working.Rate, best)
+        if (!finishing && v.NeededAllAlong > Math.Max(v.Working.Rate, best)
             && !InBelt(c, PotionType.Rejuvenation).Any() // (one heals at once: it is kept till the rule above drinks it)
             && (WayToStandingPortal(c) is not null && c.OwnPortalBeset()) is var beset
             && LifeAfter(v, (beset ? Seconds(_options.PortalTakes) : WayToTown(c)) + Seconds(_options.PortalSlack), threat.Loss, best) < threat.Blow)

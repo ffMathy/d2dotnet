@@ -534,6 +534,20 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.NotEqual(SurvivalAction.Continue, Policy.Evaluate(lair with { Life = 15 }).Action);
     }
 
+    // (Left for potions with Fangskin at 1 %, the whole temple to be done again: run4330 09:31:56, 28 December 2026.)
+    [Fact]
+    public void A_named_boss_all_but_dead_is_finished_in_any_level_before_the_trip_for_potions()
+    {
+        Monster Boss(int left) => Foe(3, MonsterType.SuperUnique, MonsterId.Zombie) with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * left / 100)]) };
+        var losing = Falling(InNightmare(Context(life: 43, belt: BeltOf(Greater), enemies: [.. Pack(4), Boss(1)])) with { TownPortals = 3 }, 12);
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(losing).Action);
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(losing with { Enemies = [.. Pack(4), Boss(10)] }).Action);
+        // One nearly dead that is no named boss keeps nobody there.
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(losing with { Enemies = [.. Pack(4), Boss(1) with { Type = MonsterType.Normal }] }).Action);
+        // Nor any at all with the next second their last.
+        Assert.NotEqual(SurvivalAction.Continue, Policy.Evaluate(losing with { Life = 15 }).Action);
+    }
+
     [Fact]
     public void In_a_boss_s_level_a_boss_near_sends_them_through_their_portal_by_how_far_it_is()
     {
