@@ -163,6 +163,22 @@ public sealed class RunewordsMadeTests
         Assert.Equal(["Hearth", "Spirit"], new[] { Made("Hearth", "crn", 3, GemSlot.Helm), Made("Spirit", "bsd", 4, GemSlot.Weapon) }
             .Select(i => Data.RunewordCatalog.MadeIn(i)?.Name));
 
+    // (Run4325 07:40:38, 28 December 2026: Delirium's shape on a Druid, every spell refused for half a minute in a fight.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Druid)]
+    [InlineData(CharacterClass.Amazon)]
+    public void A_runeword_that_takes_their_shape_is_not_made_for_one_who_fights_with_skills(CharacterClass characterClass)
+    {
+        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        var planned = Made("Delirium", "crn", 3, GemSlot.Helm);
+        Assert.True(gear.TakesTheirShape(planned));
+        Assert.True(gear.Score(planned, characterClass) < 0);
+        // As the game has it on the one worn.
+        Assert.True(gear.TakesTheirShape(new Item { Id = new UnitId(4), Stats = new StatList([new Stat(StatId.SkillOnGetHit, 1, (ushort)(((int)SkillId.DeleriumChange << 6) | 50))]) }));
+        Assert.False(gear.TakesTheirShape(Made("Hearth", "crn", 3, GemSlot.Helm)));
+        Assert.True(gear.MercenaryScore(planned) > 0);
+    }
+
     // ---- Fixture ----
 
     private static readonly Monster Guard = new()

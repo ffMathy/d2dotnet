@@ -489,6 +489,9 @@ public sealed partial class GearEvaluator : IItemEvaluator
         // rows at level 60, 8 potions at hand and 17 in the pack.)
         if (SlotOf(item) == GearSlot.Belt)
             extra += new Belt { Equipped = item.Class }.Rows * BeltRow;
+        // (The mercenary's needs name no skills.)
+        if (needs.Skills.Count > 0 && TakesTheirShape(item))
+            extra -= ShapeTaken;
         return extra;
     }
 

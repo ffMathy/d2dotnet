@@ -78,7 +78,10 @@ public sealed class RunewordCatalog(GameDatabase data)
         // (The same in every base: worked out once.)
         var added = _added.GetOrAdd((runeword, slot), _ => [.. data.StatsOf(runeword.Properties.Concat(runeword.Runes.SelectMany(r => data.Gems.TryGetValue(r, out var gem)
             ? slot == GemSlot.Weapon ? gem.Weapon : slot == GemSlot.Shield ? gem.Shield : gem.Helm
-            : [])))]);
+            : []))),
+            // (The chances to cast and the charges too, as the game has them on the one made: Delirium was planned with no word of the shape it takes, and is
+            // told from another word by them.)
+            .. runeword.Properties.SelectMany(p => PropertyStats.Of(data, p)).Where(s => s.Id is >= StatId.SkillOnAttack and <= StatId.SkillOnGetHit or StatId.ItemChargedSkill)]);
         var stats = @base.Stats.Where(s => s.Id != StatId.NumSockets).Concat(added)
             .GroupBy(s => (s.Id, s.Layer)).Select(g => new Stat(g.Key.Id, g.Sum(s => s.Value), g.Key.Layer)).ToList();
         // Enhanced defense on the base's defense (ac%: Stealth has none, Ancients' Pledge 50).
