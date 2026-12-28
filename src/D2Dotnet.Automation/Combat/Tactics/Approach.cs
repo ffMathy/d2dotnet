@@ -107,8 +107,8 @@ public sealed class Approach : IFightTactic
     private static readonly TimeSpan LostLately = TimeSpan.FromSeconds(3);
 
     /// <summary>
-    /// Whether the character goes in among <paramref name="others"/>, their skill cast from close by: companions hold them all, or they are ordinary ones and the character is
-    /// well, by what they have really taken of them, not by how many they are.
+    /// Whether the character goes in among <paramref name="others"/>, their skill cast from close by: companions hold them all, or they are ordinary ones, or companions hold most
+    /// of them, and the character is well, by what they have really taken of them, not by how many they are.
     /// </summary>
     // (Blood Raven in Hell among the dead the boss raises: "not walking into them" 60 times in 50 s and three waits of 2.5 s for ones that did not come, with full mana and never under 89 %
     // life; five Tornados at the boss, 83 % of its life left, run4312 05:28:46-05:29:36, 28 December 2026. A wind Druid is played from within the pack, Hurricane and the
@@ -116,8 +116,19 @@ public sealed class Approach : IFightTactic
     internal static bool GoesIn(MainPlayer player, int reach, IReadOnlyList<Monster> others, MonsterQueries monsters, Survival.VitalsHistory? vitals, DateTime now) =>
         CastReach.FromCloseBy(reach) && player.LifePercent is { } life && life > WalksInAbove
         && (monsters.AllHeld(others, player.Position)
-            || vitals is not null && life > WalksInWellAbove && vitals.HighestWithin(now, LostLately, life) - life <= LittleLost
-                && others.All(m => m.Type is MonsterType.Normal or MonsterType.Minion));
+            || LosesLittle(life, vitals, now) && (others.All(m => m.Type is MonsterType.Normal or MonsterType.Minion) || monsters.MostHeld(others, player.Position)));
+
+    /// <summary>
+    /// Whether the character fights on beside the companion who holds most of <paramref name="round"/>, champions and uniques among them too: their skill is cast from close by, and
+    /// they are well and lose little.
+    /// </summary>
+    // (Stormtree's pack in Hell's Flayer Jungle: at 97 % life Thornwyn stepped back 6 to 12 steps four times and gave up five targets, "not walking into them", four Tornados in 12 s,
+    // while six Thrashers killed the mercenary; then they all came at the character, 97 % to 58 %, and the game was left; run4346 13:11:54-13:12:15, 28 December 2026.)
+    internal static bool FightsBeside(MainPlayer player, int reach, IReadOnlyCollection<Monster> round, MonsterQueries monsters, Survival.VitalsHistory? vitals, DateTime now) =>
+        CastReach.FromCloseBy(reach) && player.LifePercent is { } life && LosesLittle(life, vitals, now) && monsters.MostHeld(round, player.Position);
+
+    private static bool LosesLittle(int life, Survival.VitalsHistory? vitals, DateTime now) =>
+        vitals is not null && life > WalksInWellAbove && vitals.HighestWithin(now, LostLately, life) - life <= LittleLost;
 
     private bool GoesIn(MainPlayer player, int reach, IReadOnlyList<Monster> others) =>
         GoesIn(player, reach, others, _monsters, Vitals, Clock?.Time.GetUtcNow().UtcDateTime ?? default);

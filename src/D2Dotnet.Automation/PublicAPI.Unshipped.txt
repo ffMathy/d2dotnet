@@ -604,6 +604,8 @@ D2Dotnet.Automation.Town.TownSeller.Upkeep.get -> System.Func<int>?
 D2Dotnet.Automation.Town.TownSeller.Upkeep.init -> void
 D2Dotnet.Automation.Combat.Kite.Walked.get -> D2Dotnet.Automation.World.WalkedGround?
 D2Dotnet.Automation.Combat.Kite.Walked.init -> void
+D2Dotnet.Automation.Combat.Kite.Vitals.get -> D2Dotnet.Automation.Survival.VitalsHistory?
+D2Dotnet.Automation.Combat.Kite.Vitals.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.Mercenary.get -> D2Dotnet.Automation.Town.MercenaryState?
 D2Dotnet.Automation.Quests.ActQuestRoles.Mercenary.init -> void
 D2Dotnet.Automation.Combat.ShareOfABossFirst

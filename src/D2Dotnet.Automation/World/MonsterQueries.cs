@@ -254,6 +254,12 @@ public sealed class MonsterQueries
         return monsters.All(m => holders.Any(h => h.DistanceTo(m.Position) <= Combat.SummonAtTheBoss.Beside && h.DistanceTo(m.Position) < from.DistanceTo(m.Position)));
     }
 
+    /// <summary>Whether half of <paramref name="monsters"/> or more are held (<see cref="AllHeld"/>): the fight is round a companion, not round the character. False for none.</summary>
+    /// <param name="monsters">The monsters asked about.</param>
+    /// <param name="from">Where the character stands.</param>
+    internal bool MostHeld(IReadOnlyCollection<Monster> monsters, Point from) =>
+        monsters.Count > 0 && 2 * monsters.Count(m => AllHeld([m], from)) >= monsters.Count;
+
     /// <summary>Whether <paramref name="monster"/> is walking or running now (the game's monster modes 2 and 15).</summary>
     public static bool OnTheMove(Monster monster)
     {

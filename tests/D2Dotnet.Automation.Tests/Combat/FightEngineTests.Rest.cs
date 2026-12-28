@@ -311,6 +311,56 @@ public sealed partial class FightEngineTests
         Assert.Equal(walks, f.Fight.Walks.Count > 0);
     }
 
+    // (Stormtree's pack killed the mercenary while the character kept back at 97 % life: run4346 13:11:54-13:12:06, 28 December 2026.)
+    [Theory]
+    [InlineData(7, 97, 97, true, true)]
+    [InlineData(10, 97, 97, true, true)] // any skill cast from close by
+    [InlineData(7, 97, 97, false, false)] // nobody holds any of them
+    [InlineData(7, 84, 100, true, false)] // they take a lot
+    [InlineData(15, 97, 97, true, false)] // cast from afar
+    public async Task One_who_casts_from_close_by_walks_in_beside_the_companion_who_holds_most_of_a_champion_s_pack(int reach, int life, int before, bool held, bool walks)
+    {
+        var f = new Fixture();
+        f.Movement.Blink = false;
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100)]) };
+        var vitals = new D2Dotnet.Automation.Survival.VitalsHistory();
+        vitals.Add(f.Now.AddSeconds(-1), before);
+        var at = f.Roles.Character.Position;
+        var target = Foe(1, new Point(at.X + 22, at.Y), MonsterId.BloodRaven, MonsterType.Unique);
+        f.World.Monsters.AddRange([target, Foe(2, new Point(at.X + 18, at.Y + 3), type: MonsterType.Champion), Foe(3, new Point(at.X + 17, at.Y - 2), type: MonsterType.Champion)]);
+        if (held)
+            f.World.Monsters.Add(Foe(4, new Point(at.X + 19, at.Y + 4), MonsterId.DruBear)); // (beside one of the two)
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Vitals = vitals, Clock = f.Clock };
+        for (var i = 0; i < 2 && f.Fight.Walks.Count == 0; i++)
+        {
+            f.Roles.Character = f.Roles.Character with { Position = new Point(at.X + 7, at.Y) };
+            await tactic.TryAsync(f.Context(target, reach: reach));
+        }
+
+        Assert.Equal(walks, f.Fight.Walks.Count > 0);
+    }
+
+    [Theory]
+    [InlineData(7, 97, true, false)]
+    [InlineData(10, 97, true, false)]
+    [InlineData(7, 97, false, true)] // nobody holds them
+    [InlineData(7, 60, true, true)] // not well
+    [InlineData(15, 97, true, true)] // cast from afar
+    public async Task On_foot_one_who_casts_from_close_by_does_not_step_back_from_those_a_companion_holds(int reach, int life, bool held, bool steps)
+    {
+        var f = new Fixture();
+        f.Movement.Blink = false;
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100)]) };
+        var kite = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock) { Vitals = new D2Dotnet.Automation.Survival.VitalsHistory() };
+        var at = f.Roles.Character.Position;
+        var target = Foe(1, new Point(at.X + 2, at.Y));
+        f.World.Monsters.AddRange([target, Foe(2, new Point(at.X + 2, at.Y + 2))]);
+        if (held)
+            f.World.Monsters.Add(Foe(3, new Point(at.X + 3, at.Y + 1), MonsterId.DruBear));
+        await kite.TryAsync(f.Context(target, reach: reach));
+        Assert.Equal(steps, f.Movement.Moves.Count > 0);
+    }
+
     // (The High Council let come for 26 s with three Tornados cast: run4081 11:02:58-11:03:20, 25 December 2026.)
     [GoldenTheory]
     [InlineData(80, true)]

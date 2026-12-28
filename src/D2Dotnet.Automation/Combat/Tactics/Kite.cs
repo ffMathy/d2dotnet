@@ -56,6 +56,9 @@ public sealed class Kite : IFightTactic
     /// <summary>What keeps the character at the landing until those running up are in a shot (null: the fight goes on at once).</summary>
     public LetRunnersCome? Runners { get; init; }
 
+    /// <summary>What the character's life did lately: by it one who casts from close by stays beside the companion who holds the pack (null: steps back all the same).</summary>
+    public Survival.VitalsHistory? Vitals { get; init; }
+
     // Ground the character came to no later than to where they stand: one step after another onto what the last had just reached led on.
     private Func<Point, bool>? BackAlong(MainPlayer player) =>
         Walked is { } walked && walked.Since(player.Area, player.Position) is { } here ? p => walked.Since(player.Area, p) is { } since && since <= here : null;
@@ -197,8 +200,10 @@ public sealed class Kite : IFightTactic
         // no spot to walk to was clear, and the character stood and cast, 100 % to 22 % in 2 s, with a landing clear of them all 23 steps off across the lava;
         // run4246 11:04:30-32, 27 December 2026.)
         var hardGuard = hard || canHop && closing.Any(m => m.Type == MonsterType.Minion && _monsters.StrikesHard(player, m));
-        var danger = hardGuard || canHop && closing.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique) || bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
-                     || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player)));
+        // (Nor on foot from those a companion holds most of, by one who casts from close by and is well: see Approach.FightsBeside.)
+        var stays = !canHop && Approach.FightsBeside(player, context.Reach, atArm.Concat(bossNear).Concat(closing).DistinctBy(m => m.Id).ToList(), _monsters, Vitals, Now());
+        var danger = !stays && (hardGuard || canHop && closing.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique) || bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
+                     || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player))));
         // (A unique that strikes hard, there before a hop begun now would be over: no short walk from it, no cast first, and no step that got them nowhere ends the hops. Hephasto
         // the Armorer ran up, the step back was a walk of 4, the next was given up for it, and one blow took 870 of 986; run4242 10:07:26-10:07:28, 27 December 2026.)
         var hardUnique = canHop && _monsters.HardUniqueWithin(player, 2 * cast);
