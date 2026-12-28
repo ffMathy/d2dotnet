@@ -650,17 +650,23 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// </summary>
     public void BossNext()
     {
+        _askedForBoss = false;
         if (!KnownDead() || State.NeededForBoss || UtcNow - _lastTripForBoss < WorthALife || Hired())
             return;
         var gold = _shops.Purse();
         if (gold < ResurrectionCostAtMost() + UpkeepKept() || !WorthForBoss())
         {
+            _askedForBoss = true;
             Log(_logger, $"A boss comes next, and the mercenary stays dead: up to {ResurrectionCostAtMost():N0} gold for them and {UpkeepKept():N0} for repairs and potions, of {gold:N0}.");
             return;
         }
 
         (State.NeededForBoss, _lastTripForBoss) = (true, UtcNow);
     }
+
+    // Whether a boss comes after this visit and the gold did not reach for the mercenary: asked again with what the visit's sale brings.
+    // (Refused at 29,983 gold on the way to Mephisto, and 43,002 more from three finds sold ten seconds later; run4353 14:20:25-14:20:36, 28 December 2026.)
+    private bool _askedForBoss;
 
     // Whether the town, asked for them for the boss, brings them back: no trip for a mercenary who then stays dead. (To town from Lord De Seis, their
     // seal just opened, "their resurrection is paid for", and there "the mercenary stays dead for now"; run4052 02:23:10-14, 25 December 2026.)

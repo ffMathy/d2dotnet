@@ -227,6 +227,27 @@ public sealed class ResurrectionTests : IDisposable
         Assert.False(town.Service.State.NeededForBoss);
     }
 
+    // (29,983 gold before the sale, 43,002 more from it, and to Mephisto alone: run4353 14:20:25-14:20:36, 28 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)] // no boss ahead: a short life is paid for no sooner for a sale
+    public async Task What_the_visit_s_sale_brings_pays_for_the_mercenary_before_a_boss(bool boss)
+    {
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true, Stash = 100 };
+        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var now = town.Clock.Time.GetUtcNow().UtcDateTime;
+        record.BroughtBack("Ayla", Difficulty.Normal, now.AddMinutes(-9));
+        record.Died("Ayla", Difficulty.Normal, now.AddMinutes(-2));
+        (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind) = (true, true);
+        if (boss)
+            town.Service.BossNext();
+        Assert.Equal(boss, await town.Service.HireMercenaryAsync(null!));
+        Assert.DoesNotContain(MonsterId.Greiz, town.Talks);
+        town.Stash = town.Service.ResurrectionCostAtMost();
+        await town.Service.HireWithSaleGoldAsync(null!);
+        Assert.Equal(boss, town.Talks.Contains(MonsterId.Greiz));
+    }
+
     // (The Durance of Hate walked into alone with 49,819 gold: run4082 11:10:22, 25 December 2026.)
     [Fact]
     public async Task Who_was_missed_on_a_try_that_drove_the_character_out_is_brought_back_for_the_next()
