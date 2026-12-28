@@ -49,6 +49,27 @@ public sealed partial class FightEngineTests
         Assert.Equal(stays ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(target)));
     }
 
+    // (Hopped back in within the second of stepping back, 75 times of 261 in forty runs; run4308 04:45:54, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(35, 2, 0.1, 100, true)]
+    [InlineData(35, 1, 0.1, 100, false)] // it stands: nothing is on its way
+    [InlineData(19, 2, 0.1, 100, false)] // in a shot from there
+    [InlineData(35, 2, 1.5, 100, false)] // long enough
+    [InlineData(35, 2, 0.1, 80, false)] // struck there
+    public async Task Stepped_back_from_one_running_up_the_character_lets_it_come_into_a_shot(int away, uint mode, double ago, int life, bool stays)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        StatList Life(int percent) => new([new Stat(StatId.Life, percent * 256), new Stat(StatId.MaxLife, 100 * 256)]);
+        f.Roles.Character = f.Roles.Character with { Stats = Life(100) };
+        var foe = Foe(1, new Point(100 + away, 100), kind: MonsterId.DoomKnight) with { Mode = mode };
+        f.World.Monsters.Add(foe);
+        var tactic = new LetRunnersCome(f.Monsters, f.Reporter, f.Clock);
+        tactic.SteppedBack(f.Roles.Character, new Point(100, 100), [Foe(1, new Point(140, 100), kind: MonsterId.DoomKnight) with { Mode = 2 }], 20);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(ago));
+        f.Roles.Character = f.Roles.Character with { Stats = Life(life) };
+        Assert.Equal(stays ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(foe)));
+    }
+
     [GoldenFact]
     public async Task One_that_raises_the_others_is_hopped_to_where_it_can_be_shot_clear_of_its_pack()
     {

@@ -1030,6 +1030,15 @@ D2Dotnet.Automation.Quests.QuestServices.SnatchAsync(D2Dotnet.ObjectId objectCla
 D2Dotnet.Automation.Quests.QuestServices.RoomForAsync(D2Dotnet.ItemId item, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Quests.ActQuestRoles.SizeOf.get -> System.Func<D2Dotnet.ItemId, (int Width, int Height)?>!
 D2Dotnet.Automation.Quests.ActQuestRoles.SizeOf.init -> void
+D2Dotnet.Automation.Combat.Kite.Runners.get -> D2Dotnet.Automation.Combat.LetRunnersCome?
+D2Dotnet.Automation.Combat.Kite.Runners.init -> void
+D2Dotnet.Automation.Combat.LetRunnersCome
+D2Dotnet.Automation.Combat.LetRunnersCome.LetRunnersCome(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Combat.LetRunnersCome.Order.get -> int
+D2Dotnet.Automation.Combat.LetRunnersCome.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
+D2Dotnet.Automation.Combat.LetRunnersCome.Steps.init -> void
+D2Dotnet.Automation.Combat.LetRunnersCome.SteppedBack(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Point landing, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! runners, int reach) -> void
+D2Dotnet.Automation.Combat.LetRunnersCome.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
 D2Dotnet.Automation.Combat.HealClear
 D2Dotnet.Automation.Combat.HealClear.HealClear(D2Dotnet.Automation.World.MonsterQueries! monsters, System.Func<System.DateTime>! hoppedAway, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock) -> void
 D2Dotnet.Automation.Combat.HealClear.Order.get -> int

@@ -53,6 +53,9 @@ public sealed class Kite : IFightTactic
     /// <summary>Where a cast of Teleport reaches in the window; null: anywhere within a hop.</summary>
     public TeleportPlanner? Casts { get; init; }
 
+    /// <summary>What keeps the character at the landing until those running up are in a shot (null: the fight goes on at once).</summary>
+    public LetRunnersCome? Runners { get; init; }
+
     // Ground the character came to no later than to where they stand: one step after another onto what the last had just reached led on.
     private Func<Point, bool>? BackAlong(MainPlayer player) =>
         Walked is { } walked && walked.Since(player.Area, player.Position) is { } here ? p => walked.Since(player.Area, p) is { } since && since <= here : null;
@@ -251,6 +254,8 @@ public sealed class Kite : IFightTactic
             var hopped = await _movement.MoveAsync(new MoveRequest(away[^1])
                 { CastTo = canHop ? away[^1] : away[Math.Min(away.Count - 1, 16)], Cast = hopOnly || away.Count - 1 > 4 && !RunsBack(player, away, near), Only = hopOnly ? MobilityKind.Blink : null, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
             Log($"Stepped back from {(drainerClose ? "a mana drainer" : string.Join(", ", atArm.Concat(bossNear).Concat(closing).Select(m => m.Class).Distinct()) + (closing.Count > 0 ? $" ({closing.Count} running up)" : ""))} (life {player.LifePercent}%, stamina {player.GetStat(StatId.Stamina) ?? 0}/{player.GetStat(StatId.MaxStamina) ?? 0}): {(hopOnly ? (int)session.KiteLength : away.Count - 1)} steps, {(hopped ? "teleported" : "walked")} to {away[^1]}, {near.Min(m => m.Position.DistanceTo(away[^1])):F0} from the nearest, in {stepWatch.ElapsedMilliseconds} ms, {(drainerClose ? session.DrainerKites : session.Kites)} this fight.");
+            if (hopped)
+                Runners?.SteppedBack(player, away[^1], closing, context.Reach);
             return TacticResult.Handled;
         }
 

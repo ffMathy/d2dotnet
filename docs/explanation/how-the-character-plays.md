@@ -261,7 +261,8 @@ when the monsters are no danger to the character.
   they stand. The character does not wait for a whole pack to arrive. With Teleport, or another hop, and two or more
   of them upon the character, that spot is the farthest from every monster within a hop that a shot still reaches from: a short hop costs the
   same cast, and has the pack back beside the character by the next. On foot, it is within a short run. While one hop costs a tenth of all their mana or more, a step back of up to eight steps is run instead. The step goes back over ground
-  the character has crossed when there is a clear spot there, not on into what is still unseen. Between two steps back the character casts once:
+  the character has crossed when there is a clear spot there, not on into what is still unseen. After a hop back from one that runs up, to where no shot
+  reaches it yet, the character stays there until it has come into one, for a second at most, and does not hop back in. Between two steps back the character casts once:
   a step, a cast, a step. From a boss that strikes hard (Hephasto the Armorer), and from a single one of its guards that does, the step is always a hop,
   when they have one, as far as from a pack and across lava or walls too. On foot, a boss that would be back beside the
   character before one cast is over (Duriel, Andariel) is not stepped back from: the character stands and casts, as every step would only
