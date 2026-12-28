@@ -183,6 +183,14 @@ public sealed class TownServicesTests
     public void A_whole_tome_of_scrolls_takes_a_third_of_the_gold_at_most(int gold, int scrolls, int price, bool filled) =>
         Assert.Equal(filled, ShopService.FillsTome(gold, scrolls, price));
 
+    // (Five portals opened in 20 s of the Durance, and none for the fight after; run4362 17:18:12-17:19:03, 28 December 2026.)
+    [Theory]
+    [InlineData(false, false, 8, 4, 8)]
+    [InlineData(false, true, 8, 4, 20)]
+    [InlineData(true, false, 16, 8, 20)]
+    public void The_tome_is_kept_full_where_the_portal_is_brought_along(bool along, bool usedUp, int filledBelow, int goneForBelow, int filledTo) =>
+        Assert.Equal((filledBelow, goneForBelow, filledTo), (RestockService.FilledBelow(along), RestockService.GoneForBelow(along), RestockService.FilledTo(along, usedUp)));
+
     // (One potion in eight trips from Baal's throne room, all the gold kept for a repair just made: run4280 22:09:00, 27 December 2026.)
     [Theory]
     [InlineData(1, 0)]

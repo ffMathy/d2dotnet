@@ -145,7 +145,7 @@ public sealed partial class RestockService
         var keysShort = KeysShort();
         // (A tome nearly empty is a reason to go by itself: in town for scrolls alone, to wake the Ancients anew with, the belt full, nothing was asked
         // of Malah and they were back at the altar with one; run4258 14:14:07, 27 December 2026.)
-        var scrollsShort = !tomes && _roles.Carried.TownPortals() < TownPortalsFew && ShopService.ScrollVendor(_roles.Town) == seller;
+        var scrollsShort = !tomes && _roles.Carried.TownPortals() < GoneForBelow(PortalAlong?.Invoke() == true) && ShopService.ScrollVendor(_roles.Town) == seller;
         // Farming gold fills the belt and buys nothing beside it (below), so nothing beside it is a reason to go. (Osmund was sent to
         // Lysander and Akara twice at each town stop for "2 spare, potions for the cube's rejuvenation" and bought none, up to 5 s each time;
         // run3907 10:05:53-10:05:57, 10:16:01-10:16:06, 23 December 2026.)
@@ -568,7 +568,21 @@ public sealed partial class RestockService
     }
 
     /// <summary>True when fewer town portals are carried than a trip may take: the tome is filled again below it.</summary>
-    internal bool TownPortalsShort() => _roles.Carried.TownPortals() < TownPortalsLow;
+    internal bool TownPortalsShort() => _roles.Carried.TownPortals() < FilledBelow(PortalAlong?.Invoke() == true);
+
+    /// <summary>Whether the character's town portal is brought along through a level they go to (<see cref="PortalTracker.BroughtAlong"/>): their tome is kept full then (null: never).</summary>
+    public Func<bool>? PortalAlong { get; init; }
+
+    /// <summary>With how many scrolls or more in the tome none are bought, and with how many the character goes to the seller for no other reason.</summary>
+    // (Brought along, a portal is opened every 25 to 40 steps. With gold kept for repairs six scrolls were bought, five were opened in 20 s of the Durance's second level, and
+    // the character left the game at 44 % with the last 81 steps behind and the three that are kept for a flight in the tome; run4362 17:18:05-17:19:03, 28 December 2026.)
+    internal static int FilledBelow(bool along) => along ? TomeSize - TownPortalsFew : TownPortalsLow;
+
+    /// <inheritdoc cref="FilledBelow"/>
+    internal static int GoneForBelow(bool along) => along ? TownPortalsLow : TownPortalsFew;
+
+    /// <summary>How many scrolls the tome is to hold when some are bought: a few trips' worth, or all it takes where it was used up at once or the portal is brought along.</summary>
+    internal static int FilledTo(bool along, bool usedUp) => along || usedUp ? TomeSize : TownPortalsLow;
 
     // Fewer than this, and the tome is filled again: a few trips back and forth at a boss.
     private const int TownPortalsLow = 8;
@@ -586,7 +600,7 @@ public sealed partial class RestockService
         var now = _clock.Time.GetUtcNow();
         var usedUp = _portalsBought is { } last && now - last < UsedUpWithin;
         _portalsBought = now;
-        return (usedUp ? TomeSize : TownPortalsLow) - _roles.Carried.TownPortals();
+        return FilledTo(PortalAlong?.Invoke() == true, usedUp) - _roles.Carried.TownPortals();
     }
 
     // Fewer than this, and the character goes to the seller for them alone.

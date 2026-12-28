@@ -1633,3 +1633,6 @@ D2Dotnet.Automation.Quests.ActQuestRoles.PortalTo.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.BehindABoss.get -> System.Action<D2Dotnet.AreaId>?
 D2Dotnet.Automation.Quests.ActQuestRoles.BehindABoss.init -> void
 D2Dotnet.Automation.Town.PortalTracker.BehindABoss(D2Dotnet.AreaId area) -> void
+D2Dotnet.Automation.Town.PortalTracker.BroughtAlong.get -> bool
+D2Dotnet.Automation.Town.RestockService.PortalAlong.get -> System.Func<bool>?
+D2Dotnet.Automation.Town.RestockService.PortalAlong.init -> void

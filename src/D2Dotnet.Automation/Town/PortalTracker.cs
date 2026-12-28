@@ -70,6 +70,9 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <param name="area">The level.</param>
     public bool WasDrivenOutOf(AreaId area) => _drivenOutOf.Contains(area);
 
+    /// <summary>Whether there is a level the character's portal is brought along in (<see cref="WasDrivenOutOf"/>).</summary>
+    public bool BroughtAlong => _drivenOutOf.Count > 0;
+
     /// <summary>Notes that the character left the game for their life in <paramref name="area"/>.</summary>
     /// <param name="area">The level.</param>
     // (Palace Cellar level 2 in Hell, two unique packs of archers and mages: out of the game six times in ten minutes, at 42 to 58 %, with some of them killed each
