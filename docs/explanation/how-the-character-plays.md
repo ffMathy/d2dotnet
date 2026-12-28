@@ -538,7 +538,8 @@ when the monsters are no danger to the character.
 - **Baal's throne room**: the character opens a town portal as they come in, before the first step, to go home by and come back. With more than three monsters in it that no skill of the character's hurts (Hell Witches for a cold
   Sorceress), or that heal back a third of what the character takes off them (Dark Lords), or whose blast as they die takes half the character's life
   (Undead Soul Killers in Hell), the waves are not begun: the character leaves for a new game, which draws other monsters for the room; so too with fewer that the mercenary cannot kill either; up to five
-  times in a row; then the room is fought as it is.
+  times in a row; then the room is fought as it is. The same goes for a room whose kinds, together, took more than six tenths of the character's life a fight whenever they were met before
+  (Black Souls beside Hell Witches for a Sorceress): the character remembers what each kind took of them.
 - **Diablo's seals in turn**: the seal whose boss only the mercenary can hurt comes first, the mercenary brought back in town for it before the character sets out, and again when they die in the fight, the boss keeping the life it lost; so does one whose modifiers make it immune in this game only, once another of them is dead; the others after it need them no more.
 - **A boss left to the mercenary**: its guards are led well off it at once, and as soon as they are two seconds' run from it the character is back right beside it, wherever it is by then: the mercenary comes out beside them and goes for the nearest,
   and they take a share of its life with Static Field before they return.

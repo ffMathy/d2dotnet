@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Game;
 using D2Dotnet.Extensions.DependencyInjection;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.DependencyInjection;
@@ -87,6 +88,11 @@ public sealed class PersistentStoresTests : IDisposable
         Assert.Null(Kinds().Measured(MonsterId.Fallen));
         Assert.Null(new FoughtKinds(_data, () => ("Testing", Difficulty.Nightmare)).Measured(MonsterId.Zombie));
         Assert.Null(new FoughtKinds(_data, () => null).Measured(MonsterId.Zombie));
+
+        // Expected of those standing somewhere: a pack of a kind as much as it took, one of the kind a quarter of it, one not known nothing.
+        static IEnumerable<Monster> Of(MonsterId kind, int many) => Enumerable.Range(1, many).Select(i => new Monster { Class = kind, Id = new UnitId((uint)i) });
+        Assert.Equal(220, Kinds().Expected(Of(MonsterId.BoneMage4, 9)), 3);
+        Assert.Equal(55, Kinds().Expected([.. Of(MonsterId.BoneMage4, 1), .. Of(MonsterId.Zombie, 9), .. Of(MonsterId.Fallen, 9)]), 3);
     }
 
     [Fact]

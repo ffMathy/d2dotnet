@@ -88,6 +88,14 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     /// <summary>Whether a new game is asked for its other monsters: so many <paramref name="immune"/> in the room, after <paramref name="tried"/> games left for it.</summary>
     internal static bool WantsOtherMonsters(int immune, int tried) => immune > MostImmune && tried < MostNewRooms;
 
+    /// <summary>Whether a new game is asked for as those in the room take more than <see cref="MostTaken"/> of all their life by what their kinds took before.</summary>
+    // (Of the 14 tries lost in the room before the waves on the night of 28 December 2026, Black Souls' lightning was in six, Dark Lords, Blood Lords, Hell Witches or Assailants in
+    // the others. By the packs fought before, of 1,010 life: Assailants 500, Dark Lords 491, Black Souls and Blood Lords 337, Hell Witches 331, Oblivion Knights 292, Serpent Magi
+    // 168, Doom Knights 80, Horadrim Ancients 68. A new game with other kinds takes a minute.)
+    internal static bool TooHard(double expected, double life, int tried) => life > 0 && expected > life * MostTaken && tried < MostNewRooms;
+
+    private const double MostTaken = 0.6;
+
     /// <summary>The waves and Baal through <paramref name="services"/>.</summary>
     public BaalWavesTactic(QuestServices services)
     {
@@ -199,11 +207,16 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         bool InTheRoom(Monster m) => m.Class != MonsterId.BaalThrone && (throne is not { } room || m.Position.DistanceTo(room) <= ThroneRoom);
         List<Monster> Unwanted() => bot.Player() is var me ? [.. _services.Enemies(me.Position, 80).Where(m => InTheRoom(m)
             && (_services.Acts.Monsters.IsImmune(me, m) || _services.Acts.Monsters.BlastTakesHalf(me, m) || _services.Acts.HealsItBack?.Invoke(me, m) == true))] : [];
-        bool OtherMonstersWanted() => !wavesBegun && WantsOtherMonsters(Unwanted().Count, _newRooms);
+        List<Monster> InRoom() => [.. _services.Enemies(bot.Player().Position, 80).Where(InTheRoom)];
+        bool TooHardHere() => _services.Acts.ExpectedToTake is { } takes && TooHard(takes(InRoom()), bot.Player().GetStat(StatId.MaxLife) ?? 0, _newRooms);
+        bool OtherMonstersWanted() => !wavesBegun && (WantsOtherMonsters(Unwanted().Count, _newRooms) || TooHardHere());
         void AskForOtherMonsters()
         {
             _newRooms++;
             var unwanted = Unwanted();
+            if (unwanted.Count <= MostImmune && _services.Acts.ExpectedToTake is { } takes && InRoom() is { Count: > 0 } there)
+                throw new TooDangerousException($"Those in Baal's throne room took {takes(there) / Math.Max(1, bot.Player().GetStat(StatId.MaxLife) ?? 0) * 100:F0}% of their life in fights before "
+                    + $"({string.Join(", ", there.Select(m => bot.NameOf(m.Class)).Distinct())}): a new game, for other monsters there.");
             throw new TooDangerousException($"{unwanted.Count} monsters in Baal's throne room that no skill of the character's hurts for good, or whose blast takes half their life ({string.Join(", ", unwanted.Select(m => bot.NameOf(m.Class)).Distinct())}): "
                 + "a new game, for other monsters there.");
         }

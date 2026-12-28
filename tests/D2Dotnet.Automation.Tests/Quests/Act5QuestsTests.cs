@@ -396,6 +396,15 @@ public sealed class Act5QuestsTests
     public void Another_game_is_asked_for_other_monsters_in_the_throne_room_a_few_times(int immune, int tried, bool asked) =>
         Assert.Equal(asked, BaalWavesTactic.WantsOtherMonsters(immune, tried));
 
+    // (Black Souls and Hell Witches beside a Sorceress of 1,010 life; run4292 to run4295, 28 December 2026.)
+    [Theory]
+    [InlineData(668, 1010, 0, true)]
+    [InlineData(540, 1010, 0, false)]
+    [InlineData(668, 1010, 5, false)]
+    [InlineData(668, 2000, 0, false)]
+    public void Another_game_is_asked_for_when_those_in_the_throne_room_took_most_of_a_life_before(double expected, double life, int tried, bool asked) =>
+        Assert.Equal(asked, BaalWavesTactic.TooHard(expected, life, tried));
+
     // ---- The Rite of Passage and the AncientsTactic ----
 
     [Fact]

@@ -191,6 +191,9 @@ public sealed class ActQuestRoles
     /// <summary>Whether a monster heals back so much of what the character takes off it that it hardly dies (null: never asked).</summary>
     public Func<MainPlayer, Monster, bool>? HealsItBack { get; init; }
 
+    /// <summary>What a fight with these takes of the character by what their kinds took before, in points of life (<see cref="Persistence.FoughtKinds.Expected"/>); null: not known.</summary>
+    public Func<IEnumerable<Monster>, double>? ExpectedToTake { get; init; }
+
     /// <summary>Their belt refilled from their bag while the character stands and waits (where no walk refills it); null without one.</summary>
     public D2Dotnet.Automation.Survival.IBeltRefill? Belt { get; init; }
 

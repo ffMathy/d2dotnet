@@ -56,6 +56,26 @@ public sealed class FoughtKinds(DataFolder folder, Func<(string Character, Diffi
                 : null;
     }
 
+    /// <summary>What <paramref name="kind"/> took of them a pack, on average, in points of life, once <see cref="FoughtPlaces.Tries"/> packs with it were fought; null before.</summary>
+    /// <param name="kind">The kind.</param>
+    internal double? TookAPack(MonsterId kind)
+    {
+        lock (_gate)
+            return Read() && _kinds.TryGetValue(kind, out var known) && known.Packs >= FoughtPlaces.Tries ? known.Took / known.Packs : null;
+    }
+
+    /// <summary>What a fight with <paramref name="monsters"/> takes of them by what each kind there took a pack before, in points of life (kinds not known yet: nothing).</summary>
+    /// <param name="monsters">Those standing there.</param>
+    // (Fewer than a pack of a kind takes as much less.)
+    public double Expected(IEnumerable<Monster> monsters)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        return monsters.GroupBy(m => m.Class).Sum(k => (TookAPack(k.Key) ?? 0) * Math.Min(1, k.Count() / APack));
+    }
+
+    // So many of a kind are a pack of it.
+    private const double APack = 4;
+
     private string Path() => folder.PathOf(StoreKey.ForCharacterDifficulty("fought-kinds", _whose!.Value.Character, _whose.Value.Difficulty), ".txt");
 
     private bool Read()
