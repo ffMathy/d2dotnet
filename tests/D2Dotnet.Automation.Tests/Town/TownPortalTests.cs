@@ -870,6 +870,12 @@ public sealed class TownPortalTests
         Assert.False(tracker.BossWaitsAt(AreaId.DurielsLair));
         tracker.CameOut(AreaId.DurielsLair, MonsterId.Duriel, 61);
         Assert.True(tracker.BossWaitsAt(AreaId.DurielsLair));
+
+        // In on foot: the next portal is another one.
+        tracker.WalksInstead();
+        Assert.False(tracker.BossWaitsAt(AreaId.DurielsLair));
+        tracker.CameOut(AreaId.DurielsLair, MonsterId.Duriel, 61);
+        Assert.False(tracker.BossWaitsAt(AreaId.DurielsLair));
     }
 
     [Theory]

@@ -164,7 +164,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (_tracker.BossWaitsAt(there) && _tracker.BesideBoss is { } waited)
         {
             Log(_logger, $"Not back to {there} through the town portal: {waited.Times} times in a row it opened beside {waited.Boss}, who waits at it; the way on foot.");
-            _tracker.Forget();
+            _tracker.WalksInstead();
             return false;
         }
 

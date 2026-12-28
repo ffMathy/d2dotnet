@@ -80,6 +80,15 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// </summary>
     public bool BossWaitsAt(AreaId area) => BesideBoss is { Times: >= 2 } b && b.Area == area;
 
+    /// <summary>The way on foot is taken instead of the portal the boss waits at: the next portal is another, opened elsewhere, and counts from none.</summary>
+    // (Andariel had stood at two arrivals; the character walked in, opened a portal by the door for a pair of gloves, and it was refused for those two, as was the
+    // next: 37 s and 55 s on foot; run4325 07:57:49 and 07:59:40, 28 December 2026.)
+    internal void WalksInstead()
+    {
+        Forget();
+        BesideBoss = null;
+    }
+
     /// <inheritdoc />
     /// <remarks>First of all (0): before the skill keys (100) and the corpse (200).</remarks>
     public int Order => 0;
