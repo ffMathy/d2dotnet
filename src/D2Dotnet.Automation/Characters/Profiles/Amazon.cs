@@ -88,6 +88,8 @@ public static partial class Profiles
                     new(SkillId.LightningFury, 9), new(SkillId.Pierce, 5), new(SkillId.Dodge, 1), new(SkillId.Avoid, 1), new(SkillId.Evade, 1),
                     new(SkillId.ChargedStrike, 19),
                     new(SkillId.LightningFury, 20), new(SkillId.ChargedStrike, 20), new(SkillId.LightningBolt, 20), new(SkillId.PowerStrike, 20),
+                    // Then Lightning Strike, the last synergy of both (skills.txt).
+                    new(SkillId.LightningStrike, 20),
                 ])
             {
                 // The Strength their gear asks at their stage of the game: the Sorceress's ramps from 50 (a Spirit Monarch's 156

@@ -88,6 +88,8 @@ public static partial class Profiles
                 [
                     new(SkillId.CorpseExplosion, 6), new(SkillId.ClayGolem, 1), new(SkillId.AmplifyDamage, 1), new(SkillId.IronMaiden, 1),
                     new(SkillId.BoneSpear, 20), new(SkillId.BonePrison, 20), new(SkillId.BoneWall, 20), new(SkillId.Teeth, 20),
+                    // Then Bone Spirit, the last of Bone Spear's synergies (Maxroll's Bone Spear Necromancer, read 28 December 2026).
+                    new(SkillId.BoneSpirit, 20),
                 ]),
         },
         // A magic immune (their Teeth and Bone Spear are magic): a corpse beside it blown up, Amplify Damage on it once a

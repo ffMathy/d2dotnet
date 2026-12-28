@@ -95,6 +95,8 @@ public static partial class Profiles
                     new(SkillId.WarCry, 2), new(SkillId.BattleOrders, 8), new(SkillId.BattleCommand, 2), new(SkillId.Leap, 1),
                     new(SkillId.IncreasedSpeed, 1), new(SkillId.NaturalResistance, 1), new(SkillId.Bash, 1), new(SkillId.BattleCry, 13),
                     new(SkillId.WarCry, 20), new(SkillId.BattleCry, 20), new(SkillId.Taunt, 20), new(SkillId.Howl, 20),
+                    // Then Battle Orders, the War Cry's synergies all full: life for them and the mercenary.
+                    new(SkillId.BattleOrders, 20),
                 ])
             {
                 // The Strength their gear asks at their stage of the game: the Sorceress's ramps from 43 (a Spirit Monarch's

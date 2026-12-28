@@ -103,6 +103,8 @@ public static partial class Profiles
                     new(SkillId.LightningSentry, 15), new(SkillId.DeathSentry, 9), new(SkillId.BurstOfSpeed, 3),
                     new(SkillId.CloakOfShadows, 1), new(SkillId.MindBlast, 1), new(SkillId.ChargedBoltSentry, 10),
                     new(SkillId.LightningSentry, 20), new(SkillId.ChargedBoltSentry, 20), new(SkillId.Fade, 1), new(SkillId.ShockWeb, 20), new(SkillId.FireBlast, 20),
+                    // Then Death Sentry, which Lightning Sentry's points feed (skills.txt).
+                    new(SkillId.DeathSentry, 20),
                 ])
             {
                 // The Strength their gear asks at their stage of the game: the Sorceress's ramps from 50 (a Spirit Monarch's 156

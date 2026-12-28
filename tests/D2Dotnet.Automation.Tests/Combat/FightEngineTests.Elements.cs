@@ -1422,6 +1422,18 @@ public sealed partial class FightEngineTests
         Assert.Same(Profiles.Hammerdin.Plan!.AfterRespec, Profiles.Hammerdin.Plan.ForGear(Difficulty.Normal));
     }
 
+    // (A Druid of level 77 had the plan's last point spent, and those of every level after it lay unspent; 28 December 2026.)
+    [Fact]
+    public void Every_build_s_plan_has_a_place_for_the_points_of_the_levels_of_Hell()
+    {
+        const int pointsAtLevel89 = 88 + 12;
+        foreach (var profile in Profiles.Builtin.Values.Where(p => p.Plan?.AfterRespec is not null).Append(Profiles.OrbFireSorceress))
+        {
+            var planned = profile.Plan!.AfterRespec!.Skills.GroupBy(s => s.Skill).Sum(s => s.Max(t => t.Level));
+            Assert.True(planned >= pointsAtLevel89, $"{profile.Build}: {planned} points planned.");
+        }
+    }
+
     // (Sereth's Nightmare reset given back with their points in place, 28 December 2026.)
     [Theory]
     [InlineData(20, false)]

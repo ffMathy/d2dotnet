@@ -75,6 +75,8 @@ public static partial class Profiles
                     new(SkillId.BlessedHammer, 2), new(SkillId.Concentration, 2), new(SkillId.Charge, 1), new(SkillId.Vigor, 2),
                     new(SkillId.BlessedAim, 8), new(SkillId.HolyShield, 1),
                     new(SkillId.BlessedHammer, 20), new(SkillId.Vigor, 20), new(SkillId.Concentration, 20), new(SkillId.BlessedAim, 20),
+                    // Then Resist Lightning (Maxroll's Blessed Hammer Paladin, read 28 December 2026).
+                    new(SkillId.ResistLightning, 20),
                 ])
             {
                 // The Strength their gear asks at their stage of the game: the Sorceress's ramps from 43 (the same shields

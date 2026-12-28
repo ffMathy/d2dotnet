@@ -110,6 +110,9 @@ public static partial class Profiles
                     new(SkillId.OakSage, 1), new(SkillId.Raven, 1), new(SkillId.SummonSpiritWolf, 1), new(SkillId.SummonDireWolf, 1), new(SkillId.SummonGrizzly, 1),
                     new(SkillId.CycloneArmor, 11),
                     new(SkillId.Tornado, 20), new(SkillId.Hurricane, 20), new(SkillId.CycloneArmor, 20), new(SkillId.Twister, 20),
+                    // Then the Oak Sage, for the life it gives the character and the mercenary (diablobytes.com's and d2emu.com's Wind Druid, read 28 December 2026: from level 77 on
+                    // every point lay unspent).
+                    new(SkillId.OakSage, 20),
                 ])
             {
                 // The Strength their gear asks at their stage of the game: the Sorceress's ramps from 50 (a Spirit Monarch's 156
