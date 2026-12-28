@@ -132,6 +132,23 @@ public sealed class RetreatTests
         Assert.False(retreat.IsHitAndRun(AreaId.LutGholein));
     }
 
+    // (Out of the game on the first visit to the Outer Steppes and the Jail in Hell, no portal in sight; run4376 20:19:27, run4377 20:35:43, 28 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Where_every_level_is_too_much_for_one_who_walks_their_portal_comes_along_from_the_first_visit_on(bool every)
+    {
+        var tracker = new PortalTracker { FromTheFirstVisit = () => every };
+
+        Assert.Equal(every, tracker.ComesAlong(AreaId.OuterSteppes));
+        Assert.Equal(every, tracker.BroughtAlong);
+        Assert.False(tracker.ComesAlong(AreaId.PandemoniumFortress));
+        // (Fought through all the same: only where the character was driven out is it run past.)
+        Assert.False(tracker.IsRunThrough(AreaId.OuterSteppes));
+        tracker.DrivenOutOf(AreaId.OuterSteppes);
+        Assert.True(tracker.ComesAlong(AreaId.OuterSteppes));
+    }
+
     [Fact]
     public async Task The_retreat_hands_its_token_to_the_portal_and_to_the_walk_home()
     {

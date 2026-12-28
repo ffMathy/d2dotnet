@@ -80,8 +80,20 @@ public sealed class PortalTracker : IGameLifecycleHandler
     // 28 December 2026.)
     public bool IsRunThrough(AreaId area) => IsBehindABoss(area) || WasDrivenOutOf(area);
 
-    /// <summary>Whether there is a level the character's portal is brought along in (<see cref="WasDrivenOutOf"/>).</summary>
-    public bool BroughtAlong => _drivenOutOf.Count > 0;
+    /// <summary>Whether the character's portal is brought along in every level from the first visit on: one who walks, in Hell; null: only where they were driven out.</summary>
+    // (Driven out of the Outer Steppes and twice of the Jail on the first visit since the bot started, "no portal of theirs in sight" each time, eleven killed for nothing in the first; run4376 20:19:27,
+    // run4377 20:35:43, run4378 20:37:08, 28 December 2026. Where they had been driven out before, the same blows were a walk through it, twice in a row; run4377 20:31:02, 20:33:21.)
+    public Func<bool>? FromTheFirstVisit { get; init; }
+
+    /// <summary>
+    /// Whether the character's town portal is brought along in <paramref name="area"/>, which is fought hit and run then: where they were driven out before (<see cref="WasDrivenOutOf"/>), or in
+    /// every level (<see cref="FromTheFirstVisit"/>).
+    /// </summary>
+    /// <param name="area">The level.</param>
+    public bool ComesAlong(AreaId area) => WasDrivenOutOf(area) || !area.IsTown() && FromTheFirstVisit?.Invoke() == true;
+
+    /// <summary>Whether there is a level the character's portal is brought along in (<see cref="ComesAlong"/>).</summary>
+    public bool BroughtAlong => _drivenOutOf.Count > 0 || FromTheFirstVisit?.Invoke() == true;
 
     /// <summary>Notes that the character left the game for their life in <paramref name="area"/>.</summary>
     /// <param name="area">The level.</param>

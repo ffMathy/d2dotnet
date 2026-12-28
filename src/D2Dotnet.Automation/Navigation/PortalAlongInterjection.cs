@@ -14,7 +14,7 @@ public sealed class PortalAlongInterjection : IInterjection
     private readonly IWalkState _walk;
 
     /// <summary>Brings the portal along by <paramref name="bring"/> in the levels <paramref name="drivenOutOf"/> names.</summary>
-    /// <param name="drivenOutOf">Whether the character was driven out of a level (<see cref="Town.PortalTracker.WasDrivenOutOf"/>).</param>
+    /// <param name="drivenOutOf">Whether the character was driven out of a level (<see cref="Town.PortalTracker.ComesAlong"/>: or their portal is brought along there anyway).</param>
     /// <param name="bring">Opens another portal once the last is some way behind and nothing is near (<see cref="Town.TownPortalService.BringPortalAlongAsync"/>).</param>
     /// <param name="player">The character.</param>
     /// <param name="walk">The retreat (none is opened while retreating).</param>

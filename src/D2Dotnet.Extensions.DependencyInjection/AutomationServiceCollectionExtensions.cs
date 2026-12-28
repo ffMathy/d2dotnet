@@ -166,7 +166,11 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(new ArrivalOptions());
         // The area of the town portal left standing in town (stage 69, step 13: was hand-built by Bot), forgotten with every
         // new game (the session's lifecycle handlers take it): one a process, as the bot's was.
-        services.TryAddSingleton<PortalTracker>();
+        // (Asked late: the map and the movement are made after it.)
+        services.TryAddSingleton(sp => new PortalTracker
+        {
+            FromTheFirstVisit = () => sp.Get<IActMap>().Act.Difficulty == Difficulty.Hell && !sp.Get<IMovement>().Can(MobilityKind.Blink),
+        });
         services.TryAddSingleton(sp => new D2Dotnet.Automation.Goals.GameWorthKeeping(sp.Get<PortalTracker>(), sp.Get<RetreatOptions>(),
             sp.Get<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>())
         {

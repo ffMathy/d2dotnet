@@ -69,7 +69,7 @@ public sealed partial class Retreat
     /// <summary>The level a boss is fought in with a town portal standing for it (<see cref="Town.PortalTracker.BossLevel"/>); null: only those of the options are fought so.</summary>
     public Func<AreaId?>? BossLevel { get; init; }
 
-    /// <summary>Whether the character had to leave the game for their life in a level (<see cref="Town.PortalTracker.WasDrivenOutOf"/>); null: not asked.</summary>
+    /// <summary>Whether the character had to leave the game for their life in a level (<see cref="Town.PortalTracker.ComesAlong"/>: or their portal is brought along there anyway); null: not asked.</summary>
     public Func<AreaId, bool>? WasDrivenOutOf { get; init; }
 
     /// <summary>
