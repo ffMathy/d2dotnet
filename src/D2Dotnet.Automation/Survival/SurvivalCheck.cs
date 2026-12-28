@@ -390,7 +390,10 @@ public sealed partial class SurvivalCheck
         if (decision.Emergency)
         {
             LogRejuvenation(_logger, life, mana, decision.Reason);
-            _drinker.Rejuvenated(now);
+            if (decision.Need == PotionType.Mana)
+                _drinker.RejuvenatedForMana(now);
+            else
+                _drinker.Rejuvenated(now);
         }
         else
         {

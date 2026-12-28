@@ -436,6 +436,27 @@ public sealed partial class InteractionTests
         Assert.True(await trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Unique)));
     }
 
+    // (A Bill with four sockets for the mercenary's Insight was left lying for a bag full of charms, which the trip itself parks; run4313 05:40:55, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(ItemQuality.Unique, true, true)]
+    [InlineData(ItemQuality.Unique, false, false)]
+    [InlineData(ItemQuality.Magic, true, false)]
+    public async Task Charms_that_can_wait_in_the_stash_do_not_keep_a_find_that_comes_once_lying(ItemQuality quality, bool roomInTheStash, bool goes)
+    {
+        var f = new Fixture();
+        f.Portals.Back = true;
+        var data = GoldenGame.Install!.Data;
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
+        {
+            Selling = new SellPolicy(data, new GearEvaluator(data, _ => null)) { Keeps = i => i.Class == ItemId.SmallCharm },
+            CanPark = _ => roomInTheStash,
+        };
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
+        Item amulet = new() { Id = new UnitId(902), Class = ItemId.Amulet, Quality = ItemQuality.Set, IsIdentified = true, Location = ItemLocation.Inventory };
+        f.Scene.Inventory = new Inventory { Items = [.. Fill().Take(39).Select(i => Carried(ItemId.SmallCharm, "scha", i.Position.X, i.Position.Y) with { Quality = ItemQuality.Magic, IsIdentified = true }), amulet] };
+        Assert.Equal(goes, await trips.NoRoomForAsync(Ground(ItemId.DoubleAxe, "axe", 2, 3, quality)));
+    }
+
     [Fact]
     public async Task In_town_before_a_round_the_bag_is_emptied_when_room_runs_short_once_and_only_of_what_sells()
     {

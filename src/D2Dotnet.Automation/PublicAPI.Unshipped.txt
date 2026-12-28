@@ -1252,3 +1252,6 @@ D2Dotnet.Automation.Combat.MercenaryBossFight.Kept.init -> void
 override D2Dotnet.Automation.Quests.ClearAreaQuest.BeforeTown() -> void
 D2Dotnet.Automation.Combat.Approach.Vitals.get -> D2Dotnet.Automation.Survival.VitalsHistory?
 D2Dotnet.Automation.Combat.Approach.Vitals.init -> void
+D2Dotnet.Automation.Town.StashService.CanPark(D2Dotnet.Game.Item! item) -> bool
+D2Dotnet.Automation.Town.TownTripCheck.CanPark.get -> System.Func<D2Dotnet.Game.Item!, bool>?
+D2Dotnet.Automation.Town.TownTripCheck.CanPark.init -> void

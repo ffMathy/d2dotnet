@@ -256,6 +256,14 @@ public sealed partial class StashService
         return i => _items.IsUpgrade(i, player, equipped) || mercenary is not null && _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears);
     }
 
+    /// <summary>Whether <paramref name="item"/> could wait in the stash for a while: it may leave the bag, and the stash has room for it.</summary>
+    /// <param name="item">What is carried.</param>
+    public bool CanPark(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return MayPark(item) && RoomFor(item, shared: true) is not null;
+    }
+
     // Not their tomes, their cube or a quest item: the character needs them out of town, and they are not theirs to lose in the stash.
     // (Nor what was just taken out to be sold: a Light Crossbow went back in, unsold, and was carried out again; run4274 20:06:21-20:06:29, 27 December 2026.)
     private bool MayPark(Item item) =>

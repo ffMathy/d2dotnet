@@ -328,6 +328,12 @@ public sealed class TownServicesTests
         Assert.Equal(PotionType.Healing, plan.LessDrunk);
         Assert.Equal(2, plan.BeltLayout().Count(t => t == PotionType.Mana));
         Assert.Null(plain.LessDrunk);
+        // A rejuvenation drunk for its mana says nothing of their life.
+        var now = new DateTime(2026, 12, 28, 5, 33, 1, DateTimeKind.Utc);
+        drinker.RejuvenatedForMana(now);
+        Assert.Equal((now, 0), (drinker.LastRejuvenation, drinker.RejuvenationsDrunkLately(now)));
+        drinker.Rejuvenated(now);
+        Assert.Equal(1, drinker.RejuvenationsDrunkLately(now));
 
         // A restart: a new plan over the same folder knows it from their first visit on, nothing drunk yet.
         var restarted = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { Folder = folder };

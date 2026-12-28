@@ -132,6 +132,11 @@ public sealed class PotionDrinker
     /// <summary>A mana potion was asked for at <paramref name="at"/> (another not in the next 3 s).</summary>
     public void ManaAsked(DateTime at) => LastMana = at;
 
+    /// <summary>A rejuvenation was drunk for its mana at <paramref name="at"/>: no sign of how hard their life was pressed (<see cref="RejuvenationsDrunkLately"/>).</summary>
+    // (One drunk at 100 % life for want of mana kept every healing potion from the mercenary for fifteen minutes: 31 % life, four of them in the belt and the character
+    // at 99 %; run4313 05:33:01 and 05:41:39-05:42:14, 28 December 2026.)
+    internal void RejuvenatedForMana(DateTime at) => (LastRejuvenation, LastPotion) = (at, at);
+
     /// <summary>A rejuvenation was drunk as a way out at <paramref name="at"/>.</summary>
     public void Rejuvenated(DateTime at)
     {

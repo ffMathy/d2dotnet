@@ -101,6 +101,9 @@ public sealed partial class TownTripCheck
     /// <summary>What the character wants now: worth a trip that makes any room for it. Null: the bases, unique and set items alone.</summary>
     public IWishList? Wishes { get; init; }
 
+    /// <summary>Whether something carried could wait in the stash for a while (<see cref="StashService.CanPark"/>), as the trip lets it for a find that does not come again; null: nothing could.</summary>
+    public Func<Item, bool>? CanPark { get; init; }
+
     /// <summary>Whether a portal opened here now would not be come back through (<see cref="TownPortalService.WayBackClosedHere"/>); null: never.</summary>
     public Func<bool>? WayBackClosed { get; init; }
 
@@ -152,7 +155,7 @@ public sealed partial class TownTripCheck
         if (_field.NoPotions && item.Quality is ItemQuality.Rare or ItemQuality.Crafted)
             worth += selling.WorthSelling([item with { Location = ItemLocation.Inventory }], _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]);
         if (ComesOnce(item) || Wishes?.For(item) is not null
-                ? worth > 0 || items.Any(i => i.Location == ItemLocation.Inventory && KeepPolicy.IsTreasure(i) && !selling.IsCharm(i))
+                ? worth > 0 || items.Any(i => i.Location == ItemLocation.Inventory && (KeepPolicy.IsTreasure(i) && !selling.IsCharm(i) || CanPark?.Invoke(i) == true && selling.IsCharm(i)))
                 : worth >= WorthATrip)
         {
             if (RoomAfter(selling, item, items))
@@ -175,7 +178,11 @@ public sealed partial class TownTripCheck
         var player = _player.Player();
         IReadOnlyList<Item> worn = [.. items.Where(i => i.Location == ItemLocation.Equipped)];
         // (Of what is never sold, the gems, runes, unique and set items and runewords go into the stash.)
-        bool Stays(Item i) => i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || i.IsQuestItem
+        // (And charms wait there for a find that does not come again, as the trip itself has them do (SellingTripCore): counted as staying, a Bill with four sockets for the mercenary's
+        // Insight was left lying in the Dark Wood while the character went to town for mana every other minute; run4313 05:40:55, 28 December 2026.)
+        var parks = CanPark is not null && (ComesOnce(find) || Wishes?.For(find) is not null);
+        bool Stays(Item i) => !(parks && selling.IsCharm(i) && CanPark!(i)) && KeptInBag(i);
+        bool KeptInBag(Item i) => i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || i.IsQuestItem
                               || i.IsPotion || i.IsAntidotePotion || i.IsThawingPotion || selling.Keeps?.Invoke(i) == true
                               || (!KeepPolicy.IsKept(i) && selling.IsCharm(i) && !selling.IsToSell(i with { IsIdentified = true }, player, worn));
         return Items.Packing.ItemPacking.RoomInBag([.. items.Where(i => i.Location == ItemLocation.Inventory && Stays(i))], find.Info?.InventoryWidth ?? 1, find.Info?.InventoryHeight ?? 1) is not null;
