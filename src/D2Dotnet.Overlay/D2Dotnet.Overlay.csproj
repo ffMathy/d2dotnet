@@ -2,7 +2,7 @@
   <!--
     The overlay over the game (.claude/rules/projects-and-layers.md; stage 68 of section 12.2): a layered, click-through
     window owned by the game's (LayeredOverlayWindow), drawn by the OverlayRenderer from a scene the contributors fill
-    each frame (WorldMarkers, ActQuests, EventFeed, CharacterPanel), fed by the automation's events and
+    each frame (WorldMarkers, ActQuests, MinimapComposer, CharacterPanel), fed by the automation's events and
     the game's state. Moved from the SampleBot's Overlay.cs.
   -->
   <PropertyGroup>
@@ -10,7 +10,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>D2Dotnet.Overlay</AssemblyName>
     <RootNamespace>D2Dotnet.Overlay</RootNamespace>
-    <Description>An overlay over Diablo II: Resurrected for D2Dotnet.Automation: what the bot does and why, the monsters near them, the act's quests and their character, drawn in a click-through window that never takes the focus; and beside it a minimap with the level, its monsters and the paths taken.</Description>
+    <Description>An overlay over Diablo II: Resurrected for D2Dotnet.Automation: what the bot does and why, the monsters near them, the act's quests, their character, and a minimap with the level, its monsters and the paths taken, drawn in a click-through window that never takes the focus.</Description>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
 

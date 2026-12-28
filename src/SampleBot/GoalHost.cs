@@ -64,7 +64,6 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
     {
         using var game = GameInstall.Open(options.InstallPath);
         using var log = new RunLog(Console.Out);
-        using var overlayEvents = new D2Dotnet.Overlay.Contributors.EventFeed(log.Events); // (the overlay's last events: the log's from here on)
         using var attached = GameAttachment.Attach(new() { InstanceName = "SampleBot", ReadOnly = options.Plan, Record = options.Record },
             game.Data, new(D2Dotnet.Automation.Persistence.DataFolder.DefaultPath()), log.Activity, log.Loggers);
         if (attached is null)
@@ -73,7 +72,6 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         // The composition root: the game's provider, made once the game is attached; each role is made on its first use.
         await using var provider = new ServiceCollection()
             .AddRunLog(log)
-            .AddSingleton(overlayEvents)
             .AddD2Dotnet(game)
             .AddSampleBot(options.HellRespec, options.ThisDifficultyOnly).LetThrough(options.Run?.StartsWith("quest ", StringComparison.Ordinal) == true ? options.Run[6..].Trim() : null) // (one asked for: no level gate)
             .AddAttachedGame(attached)

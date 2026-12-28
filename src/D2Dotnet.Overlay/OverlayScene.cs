@@ -10,7 +10,7 @@ namespace D2Dotnet.Overlay;
 /// </summary>
 public sealed class OverlayScene
 {
-    /// <summary>When the frame is drawn (UTC): the events' ages are counted from it.</summary>
+    /// <summary>When the frame is drawn (UTC).</summary>
     public DateTime Now { get; init; }
 
     /// <summary>The quest (or errand) the character is on, as its title; empty before the first.</summary>
@@ -40,6 +40,9 @@ public sealed class OverlayScene
     /// <summary>What the character has on them (worn, carried, in the belt) and the mercenary wears, or null when it was not read.</summary>
     public ItemsPanelModel? Items { get; set; }
 
+    /// <summary>The level's map with what is on it and the paths the character follows; null: no map is drawn.</summary>
+    internal Minimap.MinimapScene? Map { get; set; }
+
     /// <summary>What the character is after (the runewords, the gear), the one worth most first.</summary>
     public IReadOnlyList<WishGoal> Wishes { get; set; } = [];
 
@@ -61,24 +64,16 @@ public sealed class OverlayScene
     /// <summary>The act the character is in and its quests in order, done or not (the strip along the top).</summary>
     public ActQuestStrip? ActQuests { get; set; }
 
-    /// <summary>The last events worth a glance (kills, loot, potions, travel, trouble), newest last.</summary>
-    public IReadOnlyList<OverlayEvent> Events { get; set; } = [];
-
     /// <summary>
     /// True when this scene draws the same picture as <paramref name="other"/>: the overlay draws a frame again only when
-    /// something changed (as the SampleBot's overlay compared its lines, points and signature), or a second passed for
-    /// the events' ages.
+    /// something changed.
     /// </summary>
     public bool SameAs(OverlayScene? other) =>
         other is not null && Companions == other.Companions
         && Quest == other.Quest && Step == other.Step && Why == other.Why && Tasks.SequenceEqual(other.Tasks) && Rewards == other.Rewards && Equals(Character, other.Character)
         && Equals(Items, other.Items) && Wishes.SequenceEqual(other.Wishes) && Menus == other.Menus
         && Targets.SequenceEqual(other.Targets) && Vitals == other.Vitals && Me == other.Me
-        && Enemies.SequenceEqual(other.Enemies) && Signature() == other.Signature();
-
-    // (The old overlay's signature: the strip, the newest event and the count, and the oldest event's age in seconds.)
-    private string Signature() =>
-        $"{ActQuests?.Act}{string.Concat(ActQuests?.Done.Select(d => d ? '1' : '0') ?? [])}{(Events.Count > 0 ? Events[^1].At : default).Ticks}{Events.Count}{(int)(Now - (Events.Count > 0 ? Events[0].At : default)).TotalSeconds}";
+        && (Map?.SameAs(other.Map) ?? other.Map is null) && Enemies.SequenceEqual(other.Enemies) && Equals(ActQuests, other.ActQuests);
 }
 
 /// <summary>Their life and mana, in percent.</summary>
@@ -97,12 +92,6 @@ public sealed record ActQuestStrip(string Act, IReadOnlyList<bool> Done)
     /// <inheritdoc/>
     public override int GetHashCode() => HashCode.Combine(Act, Done.Count);
 }
-
-/// <summary>An event worth a glance at the bottom left: what happened, when, and its kind's colour.</summary>
-/// <param name="At">When it happened (UTC).</param>
-/// <param name="Text">What happened, in a few words.</param>
-/// <param name="Color">Its kind's colour (kills red, loot gold, travel teal...).</param>
-public sealed record OverlayEvent(DateTime At, string Text, System.Drawing.Color Color);
 
 /// <summary>Where the character aims an attack: a line from them to it, the skill's icon at its end.</summary>
 /// <param name="Kind">How the attack reaches: a bolt, a blow, a blast all round where it lands.</param>

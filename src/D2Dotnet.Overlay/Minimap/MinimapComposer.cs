@@ -6,54 +6,47 @@ using D2Dotnet.Maps;
 namespace D2Dotnet.Overlay.Minimap;
 
 /// <summary>
-/// Makes each frame of the minimap: the level the character is in, from the generated map; its exits, waypoint and shrines; every chest, shrine, portal, monster and townsman
+/// Fills the overlay's minimap (<see cref="OverlayScene.Map"/>): the level the character is in, from the generated map; its exits, waypoint and shrines; every chest, shrine, portal, monster and townsman
 /// the game holds in memory now, however far off; and the paths the character follows.
 /// </summary>
-internal sealed class MinimapComposer
+internal sealed class MinimapComposer : IOverlayContributor
 {
     // A shrine of the generated map and the same one read from the game stand within this many subtiles.
     private const int SameSpot = 3;
 
-    private readonly IGameState _state;
     private readonly Func<GeneratedAct?> _act;
     private readonly Func<uint?> _seed;
     private readonly IRouteSource? _routes;
     private readonly Localization? _names;
     private readonly TimeProvider _time;
+    // Ten times a second: the game itself moves its units 25 times a second.
+    private readonly Throttled<MinimapScene?> _scene = new(TimeSpan.FromMilliseconds(100), null);
     private GeneratedAct? _spentIn;
 
     // The shrines used in this map: the game forgets an object once the character is far from it, and the generated map does not know.
     private readonly HashSet<Point> _spent = [];
 
-    /// <summary>The minimap over <paramref name="state"/> (its own: each frame invalidates it).</summary>
-    /// <param name="state">The game, read afresh for each frame.</param>
+    /// <summary>The minimap of the level the character is in.</summary>
     /// <param name="act">The act's generated map; null: not made yet.</param>
     /// <param name="seed">The seed of the game the character is in: a map of another game is not drawn.</param>
     /// <param name="routes">The paths the character follows; null: none are drawn.</param>
     /// <param name="names">The levels' and monsters' names; null: none are written.</param>
     /// <param name="time">The clock the paths' ages are counted by.</param>
-    public MinimapComposer(IGameState state, Func<GeneratedAct?> act, Func<uint?> seed, IRouteSource? routes, Localization? names, TimeProvider time) =>
-        (_state, _act, _seed, _routes, _names, _time) = (state, act, seed, routes, names, time);
+    public MinimapComposer(Func<GeneratedAct?> act, Func<uint?> seed, IRouteSource? routes, Localization? names, TimeProvider time) =>
+        (_act, _seed, _routes, _names, _time) = (act, seed, routes, names, time);
 
-    /// <summary>One frame, read afresh; an empty one while no game is read.</summary>
-    public MinimapScene Compose()
+    /// <inheritdoc/>
+    public void Contribute(OverlayContext context)
     {
-        _state.Invalidate();
-        try
-        {
-            return Read();
-        }
-        catch (Exception error) when (error is not AutomationInterruptedException)
-        {
-            // (A read while the game loads: nothing this time.)
-            return new MinimapScene();
-        }
+        ArgumentNullException.ThrowIfNull(context);
+        context.Scene.Map = _scene.Get(context.Now, _ => Compose(context.State));
     }
 
-    private MinimapScene Read()
+    /// <summary>The minimap as <paramref name="state"/> has the game now; null while no character is read.</summary>
+    public MinimapScene? Compose(IGameState state)
     {
-        if ((_state is CachedGameState cached ? cached.PlayerOrNull : _state.Snapshot.Player) is not { } me)
-            return new MinimapScene();
+        if ((state is CachedGameState cached ? cached.PlayerOrNull : state.Snapshot.Player) is not { } me)
+            return null;
         var act = _act() is { } made && made.Seed == _seed() ? made : null;
         var level = act?.Find(me.Area) is { Collision: not null } found ? found : null;
         var routes = _routes?.Read();
@@ -66,11 +59,11 @@ internal sealed class MinimapComposer
             Me = me.Position,
             Walk = routes is null ? [] : ShownRoutes.Walk(routes, me.Position, now),
             Teleports = routes is null ? [] : ShownRoutes.Teleports(routes, me.Position, now),
-            Marks = [.. Marks(act, level).OrderBy(m => m.Kind)],
+            Marks = [.. Marks(state, act, level).OrderBy(m => m.Kind)],
         };
     }
 
-    private IEnumerable<MinimapMark> Marks(GeneratedAct? act, MapLevel? level)
+    private IEnumerable<MinimapMark> Marks(IGameState state, GeneratedAct? act, MapLevel? level)
     {
         if (!ReferenceEquals(act, _spentIn))
         {
@@ -78,7 +71,7 @@ internal sealed class MinimapComposer
             _spent.Clear();
         }
 
-        var objects = _state.Objects;
+        var objects = state.Objects;
         _spent.UnionWith(objects.Where(o => o.IsShrine && !o.IsSelectable).Select(o => o.Position));
         var shrines = objects.Where(o => o.IsShrine && o.IsSelectable).Select(o => o.Position).ToList();
         if (level is not null)
@@ -101,7 +94,7 @@ internal sealed class MinimapComposer
                 yield return new MinimapMark(MinimapKind.Chest, thing.Position);
         }
 
-        foreach (var monster in _state.Monsters)
+        foreach (var monster in state.Monsters)
         {
             if (Of(monster) is { } kind)
                 yield return new MinimapMark(kind, monster.Position, kind is MinimapKind.Unique or MinimapKind.Npc ? _names?[monster.Class] : null);

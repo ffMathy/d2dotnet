@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Maps;
 
 namespace D2Dotnet.Overlay.Minimap;
@@ -8,41 +9,42 @@ namespace D2Dotnet.Overlay.Minimap;
 /// <summary>Draws a <see cref="MinimapScene"/>: the map with the character in the middle, their paths and all that is marked on it.</summary>
 internal sealed class MinimapRenderer : IDisposable
 {
-    // How many subtiles one way and the other the window shows from top to bottom, at a zoom of 1.
-    private const float Shown = 260;
+    // How many subtiles one way and the other the map shows from top to bottom.
+    private const float Shown = 200;
 
-    private static readonly Color Dark = Color.FromArgb(11, 11, 16);
-    private readonly Dictionary<MapLevel, MinimapGround> _grounds = new(ReferenceEqualityComparer.Instance);
+    // (The game is seen through it.)
+    private static readonly Color Dark = Color.FromArgb(150, 11, 11, 16);
+    private readonly Dictionary<MapLevel, Task<MinimapGround>> _grounds = new(ReferenceEqualityComparer.Instance);
+    private readonly FontFamily? _text, _title;
 
-    /// <summary>How much closer than usual the map is seen: 1 as usual.</summary>
-    public float Zoom { get; set; } = 1;
+    /// <summary>A renderer that writes in <paramref name="text"/> and <paramref name="title"/> (Segoe UI and Georgia without).</summary>
+    public MinimapRenderer(FontFamily? text = null, FontFamily? title = null) => (_text, _title) = (text, title);
 
-    /// <summary>Draws <paramref name="scene"/> on <paramref name="g"/>, a surface of <paramref name="size"/>.</summary>
-    public void Draw(Graphics g, Size size, MinimapScene scene)
+    /// <summary>Done once every ground asked for so far is made: each is made off the drawing's thread, and drawn from the next frame on.</summary>
+    internal Task GroundsMade => Task.WhenAll(_grounds.Values);
+
+    /// <summary>Draws <paramref name="scene"/> on <paramref name="g"/>, a surface of <paramref name="size"/>, its marks and words <paramref name="unit"/> times their usual size.</summary>
+    public void Draw(Graphics g, Size size, MinimapScene scene, float unit)
     {
         g.Clear(Dark);
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-        var unit = Math.Max(1, size.Height / 480f);
-        if (scene.Me is { } me)
+        var me = scene.Me;
+        // From the ground's pictures to the map's pixels, the character in the middle.
+        var scale = size.Height / (Shown * MinimapGround.Scale / 2);
+        var middle = MinimapGround.Flat(me.X + 0.5, me.Y + 0.5);
+        PointF At(Point world)
         {
-            // From the ground's pictures to the window's pixels, the character in the middle.
-            var scale = size.Height / (Shown * MinimapGround.Scale / 2) * Zoom;
-            var middle = MinimapGround.Flat(me.X + 0.5, me.Y + 0.5);
-            PointF At(Point world)
-            {
-                var flat = MinimapGround.Flat(world.X + 0.5, world.Y + 0.5);
-                return new PointF((flat.X - middle.X) * scale + size.Width / 2f, (flat.Y - middle.Y) * scale + size.Height / 2f);
-            }
-
-            DrawGround(g, size, scene, middle, scale);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            DrawPaths(g, scene, At, unit);
-            foreach (var mark in scene.Marks)
-                DrawMark(g, mark.Kind, At(mark.At), unit);
-            DrawCharacter(g, At(me), unit);
-            DrawNames(g, size, scene, At, unit);
+            var flat = MinimapGround.Flat(world.X + 0.5, world.Y + 0.5);
+            return new PointF((flat.X - middle.X) * scale + size.Width / 2f, (flat.Y - middle.Y) * scale + size.Height / 2f);
         }
 
+        DrawGround(g, size, scene, middle, scale);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        DrawPaths(g, scene, At, unit);
+        foreach (var mark in scene.Marks)
+            DrawMark(g, mark.Kind, At(mark.At), unit);
+        DrawCharacter(g, At(me), unit);
+        DrawNames(g, size, scene, At, unit);
         DrawLegend(g, size, scene, unit);
         g.SmoothingMode = SmoothingMode.Default;
     }
@@ -55,7 +57,7 @@ internal sealed class MinimapRenderer : IDisposable
         // Only the levels in sight are kept: a picture is some 10 to 30 MB.
         foreach (var gone in _grounds.Keys.Where(k => !shown.Contains(k)).ToList())
         {
-            _grounds[gone].Dispose();
+            Drop(_grounds[gone]);
             _grounds.Remove(gone);
         }
 
@@ -65,9 +67,13 @@ internal sealed class MinimapRenderer : IDisposable
         dim.SetColorMatrix(new ColorMatrix { Matrix33 = 0.4f });
         foreach (var at in shown)
         {
-            if (!_grounds.TryGetValue(at, out var ground))
-                _grounds[at] = ground = MinimapGround.Of(at);
-            // Only the part in the window is drawn.
+            // (A wide level takes some tenths of a second: the overlay is not held up for it.)
+            if (!_grounds.TryGetValue(at, out var made))
+                _grounds[at] = made = DetachedStart.Run(() => Task.Run(() => MinimapGround.Of(at)));
+            if (!made.IsCompletedSuccessfully)
+                continue;
+            var ground = made.Result;
+            // Only the part in sight is drawn.
             var corner = ground.Corner;
             var left = middle.X - corner.X - size.Width / 2f / scale;
             var top = middle.Y - corner.Y - size.Height / 2f / scale;
@@ -175,9 +181,9 @@ internal sealed class MinimapRenderer : IDisposable
         Dot(g, at, 4 * unit, Color.FromArgb(235, 248, 255));
     }
 
-    private static void DrawNames(Graphics g, Size size, MinimapScene scene, Func<Point, PointF> at, float unit)
+    private void DrawNames(Graphics g, Size size, MinimapScene scene, Func<Point, PointF> at, float unit)
     {
-        using var font = new Font("Segoe UI", 9.5f * unit, GraphicsUnit.Pixel);
+        using var font = Small(unit);
         var written = new List<RectangleF>();
         // (The last mark is the one on top: its name first, and one that would cover it left out.)
         foreach (var mark in scene.Marks.Where(m => m.Name is not null).Reverse())
@@ -198,23 +204,31 @@ internal sealed class MinimapRenderer : IDisposable
     }
 
     // The level's name at the top, and at the bottom what each mark in sight means.
-    private static void DrawLegend(Graphics g, Size size, MinimapScene scene, float unit)
+    private void DrawLegend(Graphics g, Size size, MinimapScene scene, float unit)
     {
-        using var title = new Font("Georgia", 15 * unit, FontStyle.Bold, GraphicsUnit.Pixel);
-        using var font = new Font("Segoe UI", 9.5f * unit, GraphicsUnit.Pixel);
+        using var title = _title is null ? new Font("Georgia", 13 * unit, FontStyle.Bold, GraphicsUnit.Pixel) : new Font(_title, 13 * unit, GraphicsUnit.Pixel);
+        using var font = Small(unit);
         using var gold = new SolidBrush(Color.FromArgb(224, 184, 90));
         using var text = new SolidBrush(Color.FromArgb(205, 200, 190));
-        g.DrawString(scene.Me is null ? "Waiting for a game" : scene.Level is null ? $"{scene.Name}: its map is being made" : scene.Name, title, gold, 8 * unit, 6 * unit);
+        g.DrawString(scene.Level is null ? $"{scene.Name}: its map is being made" : scene.Name, title, gold, 8 * unit, 6 * unit);
         var x = 14 * unit;
         var y = size.Height - 14 * unit;
         foreach (var kind in scene.Marks.Select(m => m.Kind).Distinct())
         {
-            DrawMark(g, kind, new PointF(x, y), unit * 0.8f);
             var word = Word(kind);
+            // (What does not fit is left out: the marks nearest a fight are drawn largest anyway.)
+            if (x + 7 * unit + g.MeasureString(word, font).Width > size.Width)
+                break;
+            DrawMark(g, kind, new PointF(x, y), unit * 0.8f);
             g.DrawString(word, font, text, x + 7 * unit, y - 7 * unit);
             x += g.MeasureString(word, font).Width + 20 * unit;
         }
     }
+
+    private Font Small(float unit) => _text is null ? new Font("Segoe UI", 9.5f * unit, GraphicsUnit.Pixel) : new Font(_text, 10 * unit, GraphicsUnit.Pixel);
+
+    private static void Drop(Task<MinimapGround> ground) =>
+        ground.ContinueWith(made => made.Result.Dispose(), CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 
     private static string Word(MinimapKind kind) => kind switch
     {
@@ -227,7 +241,7 @@ internal sealed class MinimapRenderer : IDisposable
     public void Dispose()
     {
         foreach (var ground in _grounds.Values)
-            ground.Dispose();
+            Drop(ground);
         _grounds.Clear();
     }
 }

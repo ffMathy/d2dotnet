@@ -56,6 +56,5 @@ pointer: Windows itself scales both windows into a small one of the recorder's o
 3. **A clip needs the screen on.** With it off, Windows composes 4 pictures a second, whatever is asked for (`DwmFlush` then takes
    250 ms, else 7 to 17): enough for stills only. Wait for the screen; don't wake it.
 4. `enc.py` turns frames into a WebM through a headless Edge (`enc.html`), Pillow into the animated WebP of the README.
-5. `minimap-shot.ps1 <file.png>` pictures the minimap's window alone.
 
 Which picture is which, and when they are made again: `.claude/rules/docs-pictures.md`.

@@ -91,15 +91,12 @@ public sealed class TargetLinesTests
     }
 
     [Fact]
-    public void A_long_event_is_kept_whole_and_drawn_wrapped_with_the_lines_to_the_targets()
+    public void The_lines_to_the_targets_are_drawn()
     {
-        var died = "Died in the Throne of Destruction to Baal Subject 4 and its Venom Lords, their life gone in 0.8 s while the character cast a Meteor at the pack.";
-        Assert.Equal(died, EventFeed.AsEvent(died)?.Text);
         var scene = new OverlayScene
         {
             Now = T0,
             Me = (500, 300),
-            Events = [new OverlayEvent(T0, died, Color.White), new OverlayEvent(T0, "Killed Zombie", Color.Red)],
             Targets = [new OverlayTarget(AttackKind.Bolt, SkillId.FireBolt, (500, 300), (700, 300), null), new OverlayTarget(AttackKind.Area, SkillId.Meteor, (500, 300), (500, 450), null)],
         };
         using var renderer = new OverlayRenderer();

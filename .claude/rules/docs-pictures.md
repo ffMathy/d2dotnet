@@ -9,7 +9,7 @@ visual changes. Make a Claude rule for that part."
   running game is taken after the swap.
 - All the pictures are looked at then, not only the one of the part changed: one that no longer shows what the code draws is
   made again too.
-- A picture is of the real thing: the running game with the overlay on it (the trail), the minimap's own window, or the
+- A picture is of the real thing: the running game with the overlay on it (the trail), or the
   renderer's own output; never drawn or retouched by hand. It shows a telling moment, and no personal name or folder.
 - Each picture's text beside it (its alt text and caption) is read again against the new picture.
 - How each one is made is listed here, and a new picture adds its line:
@@ -18,7 +18,7 @@ visual changes. Make a Claude rule for that part."
 |---|---|
 | `cover.webp`, `social-card.png` | Drawn for the project, no screenshot: made again only when the project's look changes. |
 | `maps.webp` | Levels of a generated act, drawn with the way through them. |
-| `minimap.webp` | The minimap's own window (`PrintWindow` on it alone) while the bot plays. |
+| `minimap.webp` | A screenshot of the trail outside a town, the minimap on it. |
 | `town.webp` | A screenshot of the trail in a town, the overlay on it. |
 | `panels.webp` | The overlay's cards, cut from a screenshot of the trail. |
 | `fight.webm`, `fight.webp`, `fight-poster.webp` | A fight, from the trail or a recording of the game's window. |

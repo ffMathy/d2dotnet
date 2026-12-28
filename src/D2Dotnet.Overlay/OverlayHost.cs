@@ -1,6 +1,4 @@
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.World;
-using D2Dotnet.Overlay.Minimap;
 
 namespace D2Dotnet.Overlay;
 
@@ -37,9 +35,6 @@ public sealed class OverlayHost
     /// <summary>The game's own pictures of its panels, for the item view; null: plain frames.</summary>
     internal Data.InterfaceArt? Art { get; init; }
 
-    /// <summary>What the minimap shows; null: no minimap.</summary>
-    internal MinimapComposer? Minimap { get; init; }
-
     /// <summary>One frame's scene: the game read afresh, each contributor's part filled.</summary>
     public OverlayScene Compose()
     {
@@ -65,8 +60,7 @@ public sealed class OverlayHost
     /// Shows the overlay over the game window <paramref name="gameWindow"/> (on a thread of its own), in the game's own
     /// fonts when given: the text font (Formal436BT, data/hd/ui/fonts/formal436bt.ttf) and the title font (Exocet,
     /// exocetblizzardot-medium.otf). It closes with the game window. The user's pointer, which the game hides, is shown over
-    /// the game by a window of its own (<see cref="PointerWindow"/>). The minimap (the level's map, what is on it and the paths the
-    /// character follows) opens beside the game, in a window the user can move, size and close.
+    /// the game by a window of its own (<see cref="PointerWindow"/>).
     /// </summary>
     public void Start(nint gameWindow, byte[]? textFont = null, byte[]? titleFont = null)
     {
@@ -78,8 +72,6 @@ public sealed class OverlayHost
         });
         // (Ahead of the other threads: a move takes it a tenth of a millisecond, and on a busy machine 95 % of the moves were
         // shown within 1 to 3 ms so, within 2 to 13 ms without.)
-        if (Minimap is { } minimap)
-            Show("Minimap", () => MinimapWindow.Run(gameWindow, minimap.Compose, new DataFolder(DataFolder.DefaultPath()).PathOf("minimap-window.txt")));
         Show("Overlay pointer", () => PointerWindow.Run(gameWindow, Art, _time), ThreadPriority.Highest);
     }
 

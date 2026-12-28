@@ -22,8 +22,7 @@ public static class OverlayServiceCollectionExtensions
     /// (<see cref="GameReader"/>, <see cref="GameWindow"/>, <see cref="GameDatabase"/>) and the automation's
     /// (<see cref="IActivityReporter"/>, <see cref="IAutomationEvents"/>); the minimap's paths come from the
     /// <see cref="IRouteSource"/> registered, else from the automation's walk and teleports (<see cref="WalkRouteSource"/>)
-    /// where those are registered. What was registered first (an <see cref="EventFeed"/> made
-    /// early, to keep the lines logged before the game) is kept. Start it with <see cref="OverlayHost.Start"/>.
+    /// where those are registered. What was registered first is kept. Start it with <see cref="OverlayHost.Start"/>.
     /// </summary>
     public static IServiceCollection AddOverlay(this IServiceCollection services)
     {
@@ -33,7 +32,6 @@ public static class OverlayServiceCollectionExtensions
         // (Stage 69, step 3: the overlay's last frame is what the screenshots lay over the game's picture.)
         services.TryAddSingleton<IScreenshotLayer>(sp => sp.GetRequiredService<OverlayImageStore>());
         services.TryAddSingleton<IOverlayProjection>(sp => new GameWindowProjection(sp.GetRequiredService<GameWindow>()));
-        services.TryAddSingleton(sp => new EventFeed(sp.GetRequiredService<IAutomationEvents>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(sp => new CharacterPanel(sp.GetRequiredService<IActivityReporter>(), sp.GetRequiredService<IAutomationEvents>(),
             sp.GetService<GameDatabase>(), sp.GetService<GameReader>() is { } reader ? () => reader.ReadMapContext()?.Difficulty : null));
         services.TryAddSingleton(sp => new Possessions(sp.GetRequiredService<GameDatabase>(), Art(sp), [sp.GetRequiredService<Wishes>(), .. sp.GetServices<IItemNotes>()]));
@@ -48,20 +46,19 @@ public static class OverlayServiceCollectionExtensions
         services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<Wishes>());
         services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<TargetLines>());
         services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<ActQuests>());
-        services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<EventFeed>());
+        services.AddSingleton<IOverlayContributor>(Map);
         // The overlay's own game state: read afresh at each frame (its own generation), never the bot's cache.
         services.TryAddSingleton(sp => new OverlayHost(sp.GetServices<IOverlayContributor>(),
             new CachedGameState(sp.GetRequiredService<GameReader>(), new GameStateGeneration()),
-            sp.GetRequiredService<OverlayImageStore>(), sp.GetRequiredService<TimeProvider>()) { Art = sp.GetService<GameInstall>() is { } install ? new InterfaceArt(install.Files) : null, Minimap = Map(sp) });
+            sp.GetRequiredService<OverlayImageStore>(), sp.GetRequiredService<TimeProvider>()) { Art = sp.GetService<GameInstall>() is { } install ? new InterfaceArt(install.Files) : null });
         return services;
     }
 
-    // The minimap reads the game on its own thread, so it has a state of its own too.
     private static MinimapComposer Map(IServiceProvider sp)
     {
         var reader = sp.GetRequiredService<GameReader>();
         var acts = sp.GetService<IActMap>();
-        return new MinimapComposer(new CachedGameState(reader, new GameStateGeneration()), () => acts?.KnownAct, () => reader.ReadMapContext()?.Seed,
+        return new MinimapComposer(() => acts?.KnownAct, () => reader.ReadMapContext()?.Seed,
             Routes(sp), sp.GetService<GameDatabase>()?.Localization, sp.GetRequiredService<TimeProvider>());
     }
 

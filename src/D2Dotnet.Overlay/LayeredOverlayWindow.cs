@@ -95,7 +95,7 @@ internal sealed class LayeredOverlayWindow : Form
         Layer();
 
         var scene = _compose();
-        if (moved || !scene.SameAs(_scene))
+        if (moved || _renderer.IsMapUnfinished || !scene.SameAs(_scene))
         {
             _scene = scene;
             Render();

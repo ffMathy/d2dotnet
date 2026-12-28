@@ -1,7 +1,7 @@
 # Draw an overlay
 
 `D2Dotnet.Overlay` lays a window over the game and draws on it: what the bot does and why, the monsters near
-them, the act's quests. The level's map, with the ways the character takes, is in a window of its own beside it: the minimap. The window lets every click through, and the game is not touched.
+them, the act's quests, and the level's map with the ways the character takes. The window lets every click through, and the game is not touched.
 
 ![Lut Gholein with the overlay: the act's quests along the top, what the character does and why, their skills, their gear and their bag, as they sell at Fara's](images/town.webp)
 
@@ -20,9 +20,8 @@ Up close:
 
 ![The minimap: the level's floor and walls, the monsters, the exits and the way the character takes, the character in the middle](images/minimap.webp)
 
-The minimap opens with the overlay, beside the game where the screen has room and over its top right corner where it has
-not. It is a window as any other: move it, size it, minimise it or close it, and turn the wheel over it to come closer or go farther off.
-It opens again where it was left, and it never takes the focus from what you are doing.
+The minimap is in the top right corner of the game, see-through, with the skills and the gear under it. It makes way while a panel of
+the game's own, such as the inventory, is open there.
 
 - **The ground** is the whole level as the game's seed makes it, drawn before the character has seen any of it, with the outdoor
   levels that touch it dimmer round it.
@@ -50,7 +49,7 @@ adds a ring on every chest near them, and their gold to the step:
 
 ## Show it
 
-`AddOverlay` registers the overlay with its own seven contributors. Register yours after it, so that it adds to what they
+`AddOverlay` registers the overlay with its own contributors. Register yours after it, so that it adds to what they
 filled in:
 
 [!code-csharp[](samples/HowTo/Overlays.cs#Register)]
@@ -71,6 +70,5 @@ Without fonts given, it uses one of the system's; the SampleBot gives it the gam
 | `Wishes` | [`Wishes`](xref:D2Dotnet.Overlay.Contributors.Wishes) |
 | `Targets` | [`TargetLines`](xref:D2Dotnet.Overlay.Contributors.TargetLines): where the character aimed their last bolt, blow and area skill, from the [`AttackAimed`](xref:D2Dotnet.Automation.Diagnostics.AttackAimed) events, each drawn as a line from them with the skill's icon from the game ([`SkillArt`](xref:D2Dotnet.Data.SkillArt)) |
 | `ActQuests` | [`ActQuests`](xref:D2Dotnet.Overlay.Contributors.ActQuests) |
-| `Events` | [`EventFeed`](xref:D2Dotnet.Overlay.Contributors.EventFeed): the last events, each drawn whole, wrapped over as many lines as it needs, with no time |
 
 The [renderer](xref:D2Dotnet.Overlay.OverlayRenderer) draws these parts and no others.

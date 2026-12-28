@@ -44,6 +44,6 @@ background, while you keep your mouse and keyboard.
 | [`D2Dotnet.Automation`](explanation/layers.md) | The automation: five layers from reading the world to goals, every strategy a role you can replace. |
 | `D2Dotnet.Automation.Windows` | Input to the game as window messages and an in-game hook, never the real mouse or keyboard. |
 | `D2Dotnet.Extensions.DependencyInjection` | `AddD2Automation` and the other registrations. |
-| [`D2Dotnet.Overlay`](overlay.md) | The panel over the game: what the character does and why; and the minimap beside it. |
+| [`D2Dotnet.Overlay`](overlay.md) | The panel over the game: what the character does and why; and the minimap. |
 
 Every sample on this site is compiled with the library (`docs/samples` in the repository).

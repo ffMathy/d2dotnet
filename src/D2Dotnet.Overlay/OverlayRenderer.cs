@@ -12,8 +12,8 @@ namespace D2Dotnet.Overlay;
 /// Draws an <see cref="OverlayScene"/>, in the game's own fonts when given: the text font (Formal436BT,
 /// data/hd/ui/fonts/formal436bt.ttf) and the title font (Exocet, exocetblizzardot-medium.otf). The combined design
 /// (proposals A, B and C): a quest strip along the top, a small chip under it (the quest, the step, life and mana, the
-/// status), a halo round them (life and mana arcs, what the character does now above their head), the monsters near them marked, the
-/// last events at the bottom left. The skills stand at the right, their items and the
+/// status), a halo round them (life and mana arcs, what the character does now above their head), the monsters near them marked.
+/// The level's map is in the top right corner, the skills stand under it, their items and the
 /// mercenary's as the game's inventory has them where there is room, with the game's tooltip of the one the user's pointer is on.
 /// Where each card goes, and how large it is drawn, is the <see cref="OverlayLayout"/>'s: round the game's own interface at
 /// every size of the window.
@@ -82,8 +82,8 @@ public sealed partial class OverlayRenderer : IDisposable
         DrawStrip(g, layout, scene, gold);
         DrawTasks(g, layout, scene, gold);
         DrawChip(g, layout, scene, gold);
+        DrawMap(g, layout, scene, gold);
         DrawSkills(g, layout, scene, gold);
-        DrawEvents(g, layout, scene);
         // (Last: they take what room the others leave.)
         DrawItems(g, layout, scene, gold);
         g.Restore(state);
@@ -409,43 +409,6 @@ public sealed partial class OverlayRenderer : IDisposable
             g.DrawEllipse(mark, x - 7 * scale, y - 4 * scale, 14 * scale, 8 * scale);
     }
 
-    // The last few events, newest at the bottom, each with its kind's dot, whole: a long one wraps onto as many lines as it
-    // needs, never cut short, and no time is shown (the user's ask of 2026-12-15: "Make it support longer lines ... Don't
-    // show the timestamps ... allow text wrapping to multiple lines"). The newest are kept when they do not all fit.
-    private void DrawEvents(Graphics g, OverlayLayout layout, OverlayScene scene)
-    {
-        var events = scene.Events.Where(e => scene.Now - e.At < TimeSpan.FromMinutes(2)).ToArray();
-        const int width = OverlayLayout.CardWidth, row = 18, pad = 8, gap = 3;
-        // (The room of two lines each is kept, so the items do not move as events come and go.)
-        if (layout.Place(OverlaySide.Left, EventRows * row + 2 * pad, 2 * pad + row, fromBottom: true) is not { } room || events.Length == 0)
-            return;
-        var textWidth = width - 2 * pad - 14;
-        using var wrap = new StringFormat { Trimming = StringTrimming.None };
-        var heights = events.Select(e => Math.Max(row, (int)Math.Ceiling(g.MeasureString(OverlayText.Words(e.Text), _small, textWidth, wrap).Height))).ToArray();
-        var (first, used) = (events.Length, 0);
-        while (first > 0 && used + heights[first - 1] + (used > 0 ? gap : 0) <= room.Height - 2 * pad)
-            used += heights[--first] + (used > 0 ? gap : 0);
-        if (first == events.Length)
-            return;
-        var height = used + 2 * pad;
-        var box = room with { Y = room.Bottom - height, Height = height };
-        using var back = new SolidBrush(Color.FromArgb(95, 12, 10, 8));
-        g.FillRectangle(back, box);
-        var y = (float)box.Y + pad;
-        for (var i = first; i < events.Length; i++)
-        {
-            var (_, text, color) = events[i];
-            using var dot = new SolidBrush(color);
-            g.FillEllipse(dot, box.X + pad, y + 5, 8, 8);
-            using var ink = new SolidBrush(Color.FromArgb(235, color.R / 2 + 120, color.G / 2 + 120, color.B / 2 + 120));
-            g.DrawString(OverlayText.Words(text), _small, ink, new RectangleF(box.X + pad + 14, y, textWidth, heights[i]), wrap);
-            y += heights[i] + gap;
-        }
-    }
-
-    // The rows of the small font the events' card keeps room for: two for each event.
-    private const int EventRows = 2 * Contributors.EventFeed.Most;
-
     // A bar filled to the percent, its label and percent on it.
     private void Bar(Graphics g, int x, int y, int width, int height, int percent, Color fill, string label)
     {
@@ -465,6 +428,8 @@ public sealed partial class OverlayRenderer : IDisposable
     /// <summary>Lets the fonts go.</summary>
     public void Dispose()
     {
+        _map?.Dispose();
+        _mapPicture?.Dispose();
         DisposeItems();
         _title.Dispose();
         _font.Dispose();

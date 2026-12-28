@@ -55,12 +55,11 @@ it is the game's own, read from its files as it runs. Under a quest, the line of
 Jerhyn”), for every quest.
 
 Over the game itself: a line from them to each target the character aims at, one for their bolts, one for their blows and one for their
-area skills, with the skill's own icon from the game at its end; and their last events, kills,
-loot and potions, each told whole.
+area skills, with the skill's own icon from the game at its end.
 
 ![The minimap: the level's floor and walls, the monsters, the exits and the way the character takes](docs/images/minimap.webp)
 
-Beside the game, in a window of its own to move and size, the minimap: the whole level from the game's seed, its exits, waypoint,
+In the top right corner of the game, see-through, the minimap: the whole level from the game's seed, its exits, waypoint,
 shrines and chests, every monster as soon as it is read, the character in the middle, and the way they walk (white) or
 teleport (violet).
 

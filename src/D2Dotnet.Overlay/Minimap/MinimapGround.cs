@@ -6,7 +6,7 @@ using D2Dotnet.Maps;
 namespace D2Dotnet.Overlay.Minimap;
 
 /// <summary>
-/// A level's ground as a picture, seen as the game shows it (two wide to one high): the floor dark brown, a gold line along its walls, a glow that fades into the dark outside.
+/// A level's ground as a picture, seen as the game shows it (two wide to one high): the floor dark brown and a little see-through, for the game to show under it, a gold line along its walls, a glow that fades into the dark outside.
 /// Made once per level.
 /// </summary>
 internal sealed class MinimapGround : IDisposable
@@ -73,7 +73,7 @@ internal sealed class MinimapGround : IDisposable
 
         // (A faint grain, so a wide floor is not one flat patch.)
         var grain = (int)((uint)(x * 73856093 ^ y * 19349663) % 7);
-        return Color.FromArgb(58 + grain, 44 + grain, 32 + grain).ToArgb();
+        return Color.FromArgb(200, 58 + grain, 44 + grain, 32 + grain).ToArgb();
     }
 
     // How many subtiles each one is from the nearest that can be walked on: 0 on it, Glow + 1 for all farther off.

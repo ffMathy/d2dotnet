@@ -188,3 +188,28 @@ static D2Dotnet.Overlay.OverlayText.Task(string! task) -> string!
 *REMOVED*static D2Dotnet.Overlay.Contributors.MovementTrace.TeleportsShown(D2Dotnet.Overlay.RouteSnapshot! routes, D2Dotnet.Point me, System.DateTime now) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
 *REMOVED*static D2Dotnet.Overlay.Contributors.MovementTrace.WalkShown(D2Dotnet.Overlay.RouteSnapshot! routes, D2Dotnet.Point me, System.DateTime now) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
 *REMOVED*static readonly D2Dotnet.Overlay.Contributors.MovementTrace.Shown -> System.TimeSpan
+*REMOVED*D2Dotnet.Overlay.Contributors.EventFeed
+*REMOVED*D2Dotnet.Overlay.Contributors.EventFeed.Add(string! line) -> void
+*REMOVED*D2Dotnet.Overlay.Contributors.EventFeed.Contribute(D2Dotnet.Overlay.OverlayContext! context) -> void
+*REMOVED*D2Dotnet.Overlay.Contributors.EventFeed.Dispose() -> void
+*REMOVED*D2Dotnet.Overlay.Contributors.EventFeed.EventFeed(D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, System.TimeProvider? time = null) -> void
+*REMOVED*D2Dotnet.Overlay.Contributors.EventFeed.Recent() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.OverlayEvent!>!
+*REMOVED*D2Dotnet.Overlay.OverlayEvent
+*REMOVED*D2Dotnet.Overlay.OverlayEvent.<Clone>$() -> D2Dotnet.Overlay.OverlayEvent!
+*REMOVED*D2Dotnet.Overlay.OverlayEvent.At.get -> System.DateTime
+*REMOVED*D2Dotnet.Overlay.OverlayEvent.At.init -> void
+*REMOVED*D2Dotnet.Overlay.OverlayEvent.Color.get -> System.Drawing.Color
+*REMOVED*D2Dotnet.Overlay.OverlayEvent.Color.init -> void
+*REMOVED*D2Dotnet.Overlay.OverlayEvent.Deconstruct(out System.DateTime At, out string! Text, out System.Drawing.Color Color) -> void
+*REMOVED*D2Dotnet.Overlay.OverlayEvent.Equals(D2Dotnet.Overlay.OverlayEvent? other) -> bool
+*REMOVED*D2Dotnet.Overlay.OverlayEvent.OverlayEvent(System.DateTime At, string! Text, System.Drawing.Color Color) -> void
+*REMOVED*D2Dotnet.Overlay.OverlayEvent.Text.get -> string!
+*REMOVED*D2Dotnet.Overlay.OverlayEvent.Text.init -> void
+*REMOVED*D2Dotnet.Overlay.OverlayScene.Events.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.OverlayEvent!>!
+*REMOVED*override D2Dotnet.Overlay.OverlayEvent.Equals(object? obj) -> bool
+*REMOVED*override D2Dotnet.Overlay.OverlayEvent.GetHashCode() -> int
+*REMOVED*override D2Dotnet.Overlay.OverlayEvent.ToString() -> string!
+*REMOVED*static D2Dotnet.Overlay.Contributors.EventFeed.AsEvent(string! line) -> (string! Text, System.Drawing.Color Color)?
+*REMOVED*static D2Dotnet.Overlay.OverlayEvent.operator !=(D2Dotnet.Overlay.OverlayEvent? left, D2Dotnet.Overlay.OverlayEvent? right) -> bool
+*REMOVED*static D2Dotnet.Overlay.OverlayEvent.operator ==(D2Dotnet.Overlay.OverlayEvent? left, D2Dotnet.Overlay.OverlayEvent? right) -> bool
+*REMOVED*D2Dotnet.Overlay.OverlayScene.Events.set -> void

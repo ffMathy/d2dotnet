@@ -13,62 +13,13 @@ namespace D2Dotnet.Automation.Tests.Overlays;
 
 /// <summary>
 /// The overlay of stage 68 (.claude/rules/design.md): the contributors fill the scene as the SampleBot's Overlay and the
-/// Funcs GoalHost.Run.cs gave it did (the events from the log, the act's quests, their halo and the monsters near them, the
+/// Funcs GoalHost.Run.cs gave it did (the act's quests, their halo and the monsters near them, the
 /// panel), each frame reads the game afresh, a contributor that throws leaves only its part out, and a frame
 /// is drawn again only when the scene changed.
 /// </summary>
 public sealed class OverlayTests
 {
     private static readonly DateTime T0 = new(2026, 12, 11, 12, 0, 0, DateTimeKind.Utc);
-
-    // ---- EventFeed ----
-
-    [Theory]
-    [InlineData("DarkStalker 12: killed after 3 casts.", "Killed DarkStalker")]
-    [InlineData("Picked up GreaterHealingPotion.", "Picked up GreaterHealingPotion")]
-    [InlineData("Sold Short Sword for 35 gold.", "Sold Short Sword: 35 gold")]
-    [InlineData("Sold Magic Rondel for 10377 gold (whether it may go 13 ms, picked up 105 ms, 601 ms after the last sale's click).", "Sold Magic Rondel: 10377 gold")]
-    [InlineData("Sold Normal Key for 88 gold (picked up 96 ms), at click 2, 700 ms after the first.", "Sold Key: 88 gold")]
-    [InlineData("Identified Magic Helm, the tome taken again: its first click picked the item up: MaxLife=3.", "Identified Magic Helm")]
-    [InlineData("Identified Magic Rondel: MinDamage=15.", "Identified Magic Rondel")]
-    [InlineData("Opening a chest at the corner.", "Chest opened")]
-    [InlineData("Life at 40%: drinking from belt column 3.", "Potion: drinking from belt column 3")]
-    [InlineData("Teleported 3 times on the way to Akara.", "Teleported 3 times")]
-    [InlineData("Teleported once on the way to Akara.", "Teleported once")]
-    [InlineData("Stashed 3 items.", "Stashed 3 items")]
-    public void A_logged_line_is_an_event_of_its_kind(string line, string expected) =>
-        Assert.Equal(expected, EventFeed.AsEvent(line)?.Text);
-
-    [Theory]
-    [InlineData("Picked up Gold.")]
-    [InlineData("Walking to Akara.")]
-    public void The_rest_of_the_log_is_no_event(string line) => Assert.Null(EventFeed.AsEvent(line));
-
-    [Fact]
-    public void The_feed_keeps_the_five_newest_events_from_the_log_and_leaves_the_screenshots_out()
-    {
-        var bus = new AutomationEventBus();
-        var time = new FakeTimeProvider(T0);
-        using var feed = new EventFeed(bus, time);
-        for (var i = 1; i <= 7; i++)
-        {
-            bus.Publish(new LogWritten($"Stashed {i} items."));
-            time.Advance(TimeSpan.FromSeconds(1));
-        }
-
-        bus.Publish(new LogWritten("Screenshot: Stashed 99 items."));
-        var events = feed.Recent();
-        Assert.Equal(["Stashed 3 items", "Stashed 4 items", "Stashed 5 items", "Stashed 6 items", "Stashed 7 items"], events.Select(e => e.Text));
-        Assert.Equal(T0.AddSeconds(6), events[^1].At);
-        Assert.Equal(Color.FromArgb(160, 180, 230), events[^1].Color);
-
-        var scene = Compose(feed, new OverlayFakeState());
-        Assert.Equal(events, scene.Events);
-
-        feed.Dispose();
-        bus.Publish(new LogWritten("Stashed 8 items."));
-        Assert.Equal("Stashed 7 items", feed.Recent()[^1].Text);
-    }
 
     // ---- ActQuests ----
 
@@ -273,15 +224,19 @@ public sealed class OverlayTests
     // ---- The scene, the host, the registration ----
 
     [Fact]
-    public void A_frame_is_drawn_again_only_when_its_scene_changed_or_an_events_age_did()
+    public void A_frame_is_drawn_again_only_when_its_scene_changed()
     {
         OverlayScene Scene(DateTime now) => new()
         {
             Now = now, Quest = "Den of Evil", Step = "walking", Enemies = [(1, 2), (3, 4)],
-            ActQuests = new ActQuestStrip("Act 1", [true, false]), Events = [new OverlayEvent(T0, "Chest opened", Color.Gold)],
+            ActQuests = new ActQuestStrip("Act 1", [true, false]),
         };
         Assert.True(Scene(T0).SameAs(Scene(T0.AddMilliseconds(300))));
-        Assert.False(Scene(T0).SameAs(Scene(T0.AddSeconds(1))));
+        Assert.True(Scene(T0).SameAs(Scene(T0.AddSeconds(1))));
+        var walked = Scene(T0);
+        walked.Map = new MinimapScene { Me = new Point(1, 2) };
+        Assert.False(walked.SameAs(Scene(T0)));
+        Assert.False(Scene(T0).SameAs(walked));
         var other = Scene(T0);
         other.Enemies = [(1, 2)];
         Assert.False(Scene(T0).SameAs(other));
@@ -321,16 +276,6 @@ public sealed class OverlayTests
         Assert.Equal(7, services.Count(d => d.ServiceType == typeof(IOverlayContributor)));
         Assert.Contains(services, d => d.ServiceType == typeof(OverlayHost));
         Assert.Contains(services, d => d.ServiceType == typeof(OverlayImageStore));
-    }
-
-    [Fact]
-    public void An_early_feed_is_the_one_the_overlay_shows()
-    {
-        var bus = new AutomationEventBus();
-        using var early = new EventFeed(bus);
-        var services = new ServiceCollection().AddSingleton(early).AddOverlay();
-        Assert.Single(services, d => d.ServiceType == typeof(EventFeed));
-        Assert.Same(early, services.Single(d => d.ServiceType == typeof(EventFeed)).ImplementationInstance);
     }
 
     private static Monster Alive(MonsterId id, int x, int y) =>

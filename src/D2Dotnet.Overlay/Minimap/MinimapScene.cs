@@ -26,7 +26,7 @@ internal readonly record struct MinimapMark(MinimapKind Kind, Point At, string? 
 /// <summary>What one frame of the minimap shows, in world subtiles.</summary>
 internal sealed record MinimapScene
 {
-    /// <summary>The level the character is in; null: none known (no game, or its map not made yet).</summary>
+    /// <summary>The level the character is in; null: its map is not made yet.</summary>
     public MapLevel? Level { get; init; }
 
     /// <summary>The outdoor levels that border on it, drawn dimmer where they show.</summary>
@@ -36,7 +36,7 @@ internal sealed record MinimapScene
     public string Name { get; init; } = "";
 
     /// <summary>Where the character stands.</summary>
-    public Point? Me { get; init; }
+    public Point Me { get; init; }
 
     /// <summary>The path walked now, the destination last.</summary>
     public IReadOnlyList<Point> Walk { get; init; } = [];
