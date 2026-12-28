@@ -405,6 +405,14 @@ public sealed class Act5QuestsTests
     public void One_who_fights_from_afar_stops_at_the_doorway_with_the_throne_room_s_monsters_in_sight(bool fromAfar, bool begun, int y, bool stops) =>
         Assert.Equal(stops, BaalWavesTactic.StopsOnTheWayIn(fromAfar, begun, new Point(15090, y), [new Point(15092, 5055), new Point(15080, 5030)]));
 
+    // (From the corridor into the middle of the room in one hop of 39: run4299 02:39:54, 28 December 2026.)
+    [Theory]
+    [InlineData(5202, 5081)] // from the level's entrance: the doorway
+    [InlineData(5081, 5067)] // from there a step at a time
+    [InlineData(5052, 5043)] // to the waiting spot
+    public void The_way_into_the_throne_room_goes_to_the_doorway_first_and_then_a_short_step_at_a_time(int from, int to) =>
+        Assert.Equal(new Point(15092, to), BaalWavesTactic.NextStepIn(new Point(15090, 5011), new Point(15092, 5043), new Point(15092, from)));
+
     // (Black Souls and Hell Witches beside a Sorceress of 1,010 life; run4292 to run4295, 28 December 2026.)
     [Theory]
     [InlineData(668, 1010, 0, true)]
@@ -638,14 +646,15 @@ public sealed class Act5QuestsTests
 
         Assert.Equal(
         [
-            "ReturnThroughPortal WorldstoneChamber", "TravelTo ThroneOfDestruction", "OpenPortalHere", "WalkTo (1502, 1032) within 3", "FightNearbyWorth 40",
-            "Proof the waves beaten", "PickUpNearby 40", "UseObject BaalsPortal", "WaitForArea WorldstoneChamber 20", "ExploreLevel",
+            "ReturnThroughPortal WorldstoneChamber", "TravelTo ThroneOfDestruction", "OpenPortalHere", "WalkTo (1502, 1070) within 3", "FightNearbyWorth 40",
+            "WalkTo (1500, 1000) within 15", "Proof the waves beaten", "PickUpNearby 40", "UseObject BaalsPortal", "WaitForArea WorldstoneChamber 20", "ExploreLevel",
             "FightBoss Baal", "Proof Baal killed", "WalkTo (1100, 1000) within 6", "FightNearby 20", "PickUpNearby 30",
         ], bot.Calls);
         Assert.Equal(
         [
             "Eve of Destruction: to Baal's throne.", $"Eve of Destruction: Baal's throne at {Throne}.",
-"Baal killed.", "Looted Baal: nothing lay there.",
+            $"Eve of Destruction: no monster about and Baal not in sight; up to their throne at {Throne}.",
+            "Baal killed.", "Looted Baal: nothing lay there.",
             "Eve of Destruction: Baal is dead; waiting in the chamber while the worldstone breaks, for the quest to be counted.",
             "Act5EveOfDestruction: the goal is met.",
         ], log.Lines);
@@ -785,7 +794,7 @@ public sealed class Act5QuestsTests
         await Assert.ThrowsAsync<NavigationStuckException>(async () => await new BaalWavesTactic(services).FightAsync(EveOfDestruction.Baal(bot.Player())));
 
         // (Every 200 ms loop of twelve minutes walked to it again before.)
-        Assert.Single(bot.Calls, c => c == "WalkTo (1502, 1032) within 3");
+        Assert.Single(bot.Calls, c => c == "WalkTo (1502, 1070) within 3");
         Assert.Single(log.Lines, l => l.StartsWith("Eve of Destruction: the walk to their waiting spot", StringComparison.Ordinal) && l.Contains("not walked again from here", StringComparison.Ordinal));
     }
 

@@ -102,7 +102,21 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     private const int StopsAt = 32;
 
     // From the way in it fights those as far off as a cast and a step: farther ones are left to come, not gone after among the others.
-    private const int FightsAt = RangedPositioning.CastRange + 8, WholeRoom = 40;
+    private const int FightsAt = RangedPositioning.CastRange + 10, WholeRoom = 40;
+
+    // The room's doorway, south of the throne, and how far each step goes from there on. (The hop from the corridor went 39 steps, from where none of the room's was within StopsAt to
+    // the middle of Hell Witches, Dark Lords and Doom Knights: 42 % of the life left 14 s later; run4299 02:39:54-02:40:09, 28 December 2026.)
+    private const int Doorway = 70, StepIn = 14;
+
+    /// <summary>Where one who fights from afar goes next on the way to <paramref name="spot"/> before the waves: to the doorway first, then a short step at a time, to see who is there.</summary>
+    internal static Point NextStepIn(Point throne, Point spot, Point character)
+    {
+        if (character.DistanceTo(throne) > Doorway + AsideWithin)
+            return new Point(spot.X, throne.Y + Doorway);
+        var off = character.DistanceTo(spot);
+        return off <= StepIn ? spot
+            : new Point(character.X + (int)Math.Round((spot.X - character.X) * StepIn / off), character.Y + (int)Math.Round((spot.Y - character.Y) * StepIn / off));
+    }
 
     // With less mana than the first it is filled to the second at the level's entrance, before the way in: the way through the Keep takes most of it.
     private const int LittleMana = 70, ManaForTheRoom = 90;
@@ -289,7 +303,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             // the wave on them, the character never fought.
             // (Not again from where the last walk there ended short of it: that walk would end there again, and every
             // 200 ms loop would start it anew, the stop-and-start the AsideWithin above was for.)
-            if (throne is { } at && WaitsAt(at, afar) is var (waits, within) && _services.NearestWalkable(waits, 10) is { } aside
+            if (throne is { } at && WaitsAt(at, afar) is var (waits, within) && bot.Player().Position.DistanceTo(waits) is var toGo
+                && _services.NearestWalkable(afar && !wavesBegun && toGo > within ? NextStepIn(at, waits, bot.Player().Position) : waits, 10) is { } aside
                 && bot.Player().Position.DistanceTo(aside) > within && !(endedShort is { } end && bot.Player().Position.DistanceTo(end) <= 2)
                 && !_services.Enemies(bot.Player().Position, 20).Any(InTheRoom)
                 // (Nor while they stand between them and it, or on it: got clear of the Doom Knights 20 off, the character teleported
@@ -310,7 +325,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             }
             // A wave's leader (Baal Subject 1 to 5, super uniques) seen: the waves have begun.
             // (Their bodies too: Baal Subject 4 was fought and killed on the walk back from town, never seen alive here.)
-            if (bot.ReadMonsters().FirstOrDefault(m => m.Type == MonsterType.SuperUnique && bot.Player().Position.DistanceTo(m.Position) <= 60) is { } leader)
+            if (bot.ReadMonsters().FirstOrDefault(m => m.Type == MonsterType.SuperUnique && bot.Player().Position.DistanceTo(m.Position) <= 80) is { } leader)
             {
                 wavesBegun = true;
                 _newRooms = 0;
@@ -322,6 +337,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                     Log($"Eve of Destruction: {leader.Class} came out at {Math.Round(leader.Position.X - (double)t.X)} east, {Math.Round(leader.Position.Y - (double)t.Y)} south of the throne.");
                 }
             }
+            // (Asked once more, before a fight with them and not after it.)
+            if (OtherMonstersWanted())
+                AskForOtherMonsters();
             await _services.FightNearbyAsync(afar && !wavesBegun ? FightsAt : WholeRoom, Theirs(), cancellationToken: cancellationToken).ConfigureAwait(false);
             // The waves over (none about, Baal not in sight): up to their throne, where their portal is seen to be open. (It
             // is taken for open only from within 30 of it: after the fifth wave the character stood 40 off, waiting in silence.)
