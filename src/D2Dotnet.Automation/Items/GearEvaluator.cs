@@ -482,7 +482,9 @@ public sealed partial class GearEvaluator : IItemEvaluator
         // (Leaf, made, was not taken for an upgrade while its stats went unread; they are read now: a little only, and never more than
         // those stats are worth to them. Steel, all of it for one who swings, beat a Necromancer's wand and its 16 mana by this alone,
         // run3911 11:15:43, 23 December 2026.)
-        if (item.IsRuneword)
+        // (Not for the mercenary, whose needs name no skills: what a runeword does for them is its auras', counted by AurasWorth. By these 25 points alone a Stealth of 58
+        // defence, 86, took the place of an Iceblink of 256, 69, on a guard of Hell, dead again four times in half an hour; run4326 08:12:01, 28 December 2026.)
+        if (item.IsRuneword && needs.Skills.Count > 0)
             extra += IsGuidePick(item, needs) ? RunewordMore + GuidePick : Math.Clamp(GearValue.Alone(item, needs), 0, RunewordMore);
         // A belt's rows hold potions (a Sash 2, a Belt 3, a Plated Belt 4): four more at a key's press, each a good part of
         // their life or mana, against an affix's 60 life once. (At 10 a row a Light Belt of 83 life kept off every belt of four

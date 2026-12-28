@@ -344,6 +344,23 @@ public sealed class ItemsTests
         Assert.True(Gear().MercenaryScore(With(SkillId.Meditation, 12)) > Gear().MercenaryScore(With(little, level)) + 100);
     }
 
+    // (Thornwyn's guard of Hell was given a Stealth of 58 defence for an Iceblink of 256: run4326 08:12:01, 28 December 2026.)
+    [GoldenFact]
+    public void A_mercenary_is_not_given_a_runeword_for_being_one_in_place_of_the_defence_they_wear()
+    {
+        var gear = Gear();
+        gear.Difficulty = Difficulty.Hell;
+        // (Act 2's weights, as that run had them.)
+        gear.ResistWorthOf = _ => new ResistWorth(1.96, 0.88, 0.84, 0.52);
+        _ = gear.Needs(Character(CharacterClass.Druid, level: 63, strength: 113) with { Area = AreaId.LutGholein });
+        var guard = new Monster { Id = new UnitId(9), Class = MonsterId.Guard, Stats = new StatList([new Stat(StatId.Level, 63)]) };
+        Item Made(string code, params (StatId Id, int Value)[] stats) => Of(code) with { Stats = new StatList([.. stats.Select(s => new Stat(s.Id, s.Value))]) };
+        var stealth = Made("scl", (StatId.Dexterity, 6), (StatId.MaxStamina, 15), (StatId.ManaRecoveryBonus, 15), (StatId.Defense, 58), (StatId.MagicDamageReduction, 3), (StatId.PoisonResist, 30),
+            (StatId.FasterRunWalk, 25), (StatId.FasterHitRecovery, 25), (StatId.FasterCastRate, 25)) with { IsRuneword = true };
+        var iceblink = Made("spl", (StatId.Defense, 256), (StatId.MagicDamageReduction, 1), (StatId.ColdResist, 30), (StatId.FreezesTarget, 1));
+        Assert.True(gear.MercenaryScore(iceblink, guard) > gear.MercenaryScore(stealth, guard));
+    }
+
     // (An Insight foreseen 139 better than the mercenary's was sold once made: run4279 21:16:52, 27 December 2026.)
     [GoldenFact]
     public void A_runeword_is_foreseen_as_it_is_read_once_made_its_damage_in_the_weapon_s_own()
