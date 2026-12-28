@@ -307,7 +307,8 @@ when the monsters are no danger to the character.
   through before it is; it is fought only by one who cannot, or when it dies quickly.
 - **No cage left shut**: a cage of the captured soldiers whose door still stands is gone back to after the others, before the character reports to Qual-Kehk.
 - **A hop for their life lands at their portal**: with their own town portal standing one hop off in a boss's level and clear of the monsters, the character hops to it, so that the way home is one step
-  if life goes on falling. Beside it already, they step through.
+  if life goes on falling. Beside it already, they step through. A second hop within moments of the first is a way home instead: a portal opened at the next landing
+  clear of them, while little life is being lost.
 - **Nothing left to drink beside a boss**: the character hops clear once, and then goes home through the portal while there is time for it: the boss stays hurt.
 - **Hurt among monsters nothing of theirs hurts**: the character teleports out to the clearest spot there is, though none is far from them all.
 - **Healed before going back**: teleported clear for their life with a potion at work, the character stays out of reach, shooting only at what is in

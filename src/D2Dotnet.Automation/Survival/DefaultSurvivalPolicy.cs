@@ -230,7 +230,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             // Diablo's lost life given back; run3970 01:04:25, 24 December 2026.)
             var there = PortalClose(c) && WayToStandingPortal(c) is { } way && way < quit
                 ? Math.Max(leftWithoutPoison, LifeAfter(v with { Burst = 0 }, way, Math.Max(threat.Loss, v.Burst), best)) : leftWithoutPoison;
-            if (there >= kept && (leftAtQuit > 0 || there > leftWithoutPoison) || HomeInTime(c, v, losing, best))
+            if (there >= kept && (leftAtQuit > 0 || there > leftWithoutPoison) || HomeInTime(c, v, losing, best) || bossLoss is null && HopsHome(c, v, losing, best))
                 return null;
             // (One hop clear on the way, which is judged anew from its landing by what is lost there; a second would only take them from the portal that opens.)
             return Rejuvenate($"{what}, on the way to town")
@@ -312,6 +312,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
         if (leftAtQuit < threat.Blow)
         {
+            // (Not hop after hop from what comes up again each time, their life no higher for it: home from the next landing. Five hops within 4 s at 31 to 36 %, 14 to 48
+            // lost a second, where a portal takes 1.7, and the game left at the end of them; run4304 03:47:04-03:47:08, 28 December 2026.)
+            if (bossLoss is null && c.Now - c.Timers.LastHopAway < HopsInARow && HopsHome(c, v, losing, best))
+                return new SurvivalDecision(SurvivalAction.Retreat, $"{what}, hopped away from them a moment ago: to town to heal, by portal (what was killed stays dead).") { FleeToTown = true };
             if (HopAway(what) is { } away)
                 return away;
             // Their own portal standing a few steps or one teleport off in a boss's level, when the character lives till the character is through it: into
@@ -362,6 +366,16 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         !c.BurstersAbout && !c.BurstKills && !c.InHitAndRunLevel && c.TownPortals > 0 && !c.States.Any(DangerousCurses.Contains)
         && losing <= v.Max * LittleLost && c.EnemiesWithin(AboutCharacter).Count() <= FewAbout
         && LifeAfter(v with { Burst = 0 }, WayToTown(c), losing, best) >= Math.Max(v.Max * LeftAtHome, v.Hardest);
+
+    // Low, losing little, in a level where their portal is the way out, and one hop takes them clear of all: home by a portal opened there, not out of the game.
+    // (At 31 % losing 22 a second, two about, the landing there and 18 scrolls carried, "the portal would be too late", and Baal's throne room, nearly cleared, given up;
+    // run4304 03:47:08, 28 December 2026.)
+    private bool HopsHome(SurvivalContext c, VitalDemand v, double losing, double best) =>
+        c.InHitAndRunLevel && c.TownPortals > 0 && !c.BurstersAbout && !c.BurstKills && losing <= v.Max * LittleLost
+        && LifeAfter(v, Seconds(_options.PortalTakes), losing, best) >= v.Max * LeftAtHome && c.SafeLanding() is not null;
+
+    // Two hops away within this long of each other: the first did not get them out of it.
+    private static readonly TimeSpan HopsInARow = TimeSpan.FromSeconds(3);
 
     // (Proven with one to three about; ten or eighteen could take 18 % in the 1.7 s the portal needs, whatever they took so far.)
     private const int FewAbout = 3;

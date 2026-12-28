@@ -249,6 +249,22 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(Falling(ready with { Life = 35 }, 12)).Action);
     }
 
+    // (Out of the game at 31 % losing 22 a second, with a landing clear of them; run4304 03:47:08, 28 December 2026.)
+    [Theory]
+    [InlineData(true, 2, true)]
+    [InlineData(false, 2, false)] // no landing clear of them
+    [InlineData(true, 25, false)] // losing too much for the way
+    public void On_the_way_to_town_at_a_low_life_that_falls_slowly_the_portal_is_opened_from_a_clear_landing(bool landing, int losing, bool on)
+    {
+        var context = Falling(Context(life: 31, belt: BeltOf(Greater), enemies: Pack(2)) with
+        {
+            Difficulty = Difficulty.Hell, TownPortals = 3, InHitAndRunLevel = true, Retreating = true, SafeLanding = () => landing ? new Point(130, 130) : null,
+            Timers = new() { LastHopAway = Now.AddSeconds(-0.5) },
+        }, losing);
+        Assert.Equal(on, Policy.Evaluate(context).Action is not (SurvivalAction.LeaveGame or SurvivalAction.HopAway));
+        Assert.Equal(on, Policy.Evaluate(context with { Retreating = false }).FleeToTown);
+    }
+
     // (At 41 % by the way to the portal standing, seven cold mages round it, and 20 % as another opened; run4303 03:29:55, 28 December 2026.)
     [Theory]
     [InlineData(true)]

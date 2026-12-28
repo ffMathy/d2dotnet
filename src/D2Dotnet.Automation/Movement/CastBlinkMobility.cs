@@ -204,11 +204,13 @@ public abstract partial class CastBlinkMobility : IMobility
     public Task<bool> CastToAsync(Point point, bool quick = false, bool raw = false, bool fleeing = false,
         CancellationToken cancellationToken = default) => CastCore(point, quick, raw, fleeing, again: false, cancellationToken);
 
-    /// <summary>Whether a hop from <paramref name="start"/> at <paramref name="point"/> that ended at <paramref name="at"/> went elsewhere: far from the point and not half the way from the start.</summary>
+    /// <summary>Whether a hop from <paramref name="start"/> at <paramref name="point"/> that ended at <paramref name="at"/> went elsewhere: far from the point, and not nearer to it by half the way.</summary>
     // (At a monster beside them that the game had picked for one frame: two hops of 36 and 24 steps ended 4 and 7 steps from their start, taken for hops made; the second was the way
     // out of five Blood Lords and Burning Souls, 45 % to 18 % life in the second after; run4297 02:11:09 and 02:11:48, 28 December 2026.)
+    // (As far as the hop was to go, but another way: two of 12 and 20 steps ended 17 and 20 from their points, in among the Pit Lords they were cast to get out of, 51 % to 28 %
+    // life; run4304 03:47:05 and 03:47:07, 28 December 2026.)
     internal static bool WentElsewhere(Point start, Point point, Point at) =>
-        at.DistanceTo(point) > Astray && at.DistanceTo(start) < start.DistanceTo(point) / 2;
+        at.DistanceTo(point) > Astray && at.DistanceTo(point) > start.DistanceTo(point) / 2;
 
     // Again: the same hop once more, from where the first one ended, with nothing held as hovered whatever the game says is.
     private async Task<bool> CastCore(Point point, bool quick, bool raw, bool fleeing, bool again, CancellationToken cancellationToken)
@@ -279,6 +281,13 @@ public abstract partial class CastBlinkMobility : IMobility
         // (And still cooling, by the game's own word: the click would be lost.)
         if (Casts is { } casts && casts.Cooling(Skill))
             await _clock.UntilAsync(() => !casts.Cooling(Skill), MoveWait(quick), "TeleportTo.Cooling", cancellationToken).ConfigureAwait(false);
+
+        // (Moved meanwhile, by a blow or the end of the hop before: aimed anew, the cursor being where the point was from the spot before.)
+        if (!raw && _player.Player().Position is var stands && stands != start)
+        {
+            start = stands;
+            _aim.Aim(start, point, aimHeight: 0);
+        }
 
         // (The mana asked again after the waits, as the leap does: one that drains it may have taken it meanwhile, and a cast
         // with too little goes nowhere, "I need mana"; an Apparition drained a Barbarian's to 0 while their leap waited, run3691
