@@ -398,12 +398,11 @@ public sealed class Act5QuestsTests
 
     // (Into the middle of the room past the corridor's Blood Lords: run4297 02:10:12-02:10:19, 28 December 2026.)
     [Theory]
-    [InlineData(true, false, 5085, true)] // at the doorway, the room's first 30 off
-    [InlineData(true, false, 5120, false)] // still in the corridor
-    [InlineData(false, false, 5085, false)] // one who fights hand to hand goes in
-    [InlineData(true, true, 5085, false)] // the waves begun: to where they are waited for
-    public void One_who_fights_from_afar_stops_at_the_doorway_with_the_throne_room_s_monsters_in_sight(bool fromAfar, bool begun, int y, bool stops) =>
-        Assert.Equal(stops, BaalWavesTactic.StopsOnTheWayIn(fromAfar, begun, new Point(15090, y), [new Point(15092, 5055), new Point(15080, 5030)]));
+    [InlineData(true, 5085, true)] // at the doorway, the room's first 30 off
+    [InlineData(true, 5120, false)] // still in the corridor
+    [InlineData(false, 5085, false)] // one who fights hand to hand goes in
+    public void One_who_fights_from_afar_stops_at_the_doorway_with_the_throne_room_s_monsters_in_sight(bool fromAfar, int y, bool stops) =>
+        Assert.Equal(stops, BaalWavesTactic.StopsOnTheWayIn(fromAfar, new Point(15090, y), [new Point(15092, 5055), new Point(15080, 5030)]));
 
     // (From the corridor into the middle of the room in one hop of 39: run4299 02:39:54, 28 December 2026.)
     [Theory]

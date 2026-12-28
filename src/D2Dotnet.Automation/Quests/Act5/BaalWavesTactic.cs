@@ -108,7 +108,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // the middle of Hell Witches, Dark Lords and Doom Knights: 42 % of the life left 14 s later; run4299 02:39:54-02:40:09, 28 December 2026.)
     private const int Doorway = 70, StepIn = 14;
 
-    /// <summary>Where one who fights from afar goes next on the way to <paramref name="spot"/> before the waves: to the doorway first, then a short step at a time, to see who is there.</summary>
+    /// <summary>Where one who fights from afar goes next on the way to <paramref name="spot"/>: to the doorway first, then a short step at a time, to see who is there.</summary>
     internal static Point NextStepIn(Point throne, Point spot, Point character)
     {
         if (character.DistanceTo(throne) > Doorway + AsideWithin)
@@ -124,9 +124,11 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // Those who followed them in are fought where the character stands, though the room is not theirs.
     private const int Followed = 22;
 
-    /// <summary>Whether the way into the throne room ends here: one who fights from afar, no wave out yet, and the room's monsters in sight.</summary>
-    internal static bool StopsOnTheWayIn(bool fromAfar, bool wavesBegun, Point character, IEnumerable<Point> inTheRoom) =>
-        fromAfar && !wavesBegun && inTheRoom.Any(m => m.DistanceTo(character) <= StopsAt);
+    /// <summary>Whether the way into the throne room ends here: one who fights from afar, and the room's monsters, or a wave's, in sight.</summary>
+    // (A wave left standing too: back from town into the second, two hops to the waiting spot, 18 from it and 75 from their portal, 100 % to 34 % of the life in 7 s and the way home
+    // too long; run4299 02:51:59-02:52:07, 28 December 2026.)
+    internal static bool StopsOnTheWayIn(bool fromAfar, Point character, IEnumerable<Point> inTheRoom) =>
+        fromAfar && inTheRoom.Any(m => m.DistanceTo(character) <= StopsAt);
 
     /// <summary>The waves and Baal through <paramref name="services"/>.</summary>
     public BaalWavesTactic(QuestServices services)
@@ -266,7 +268,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         // Where the last walk to their waiting spot ended short of it.
         Point? endedShort = null;
         var afar = _services.Acts.Profile().Style.FightsFromAfar;
-        bool InSight() => afar && !wavesBegun && bot.Player().Position is var here && StopsOnTheWayIn(afar, wavesBegun, here, _services.Enemies(here, StopsAt).Where(InTheRoom).Select(m => m.Position));
+        bool InSight() => afar && bot.Player().Position is var here && StopsOnTheWayIn(afar, here, _services.Enemies(here, StopsAt).Where(InTheRoom).Select(m => m.Position));
         // The room's own, and before the waves those beside a character who fights from afar too: they came after it.
         Func<Monster, bool> Theirs() => afar && !wavesBegun && bot.Player().Position is var here ? m => InTheRoom(m) || m.Class != MonsterId.BaalThrone && m.Position.DistanceTo(here) <= Followed : InTheRoom;
         if (afar && !wavesBegun && bot.Player() is { ManaPercent: < LittleMana } low && throne is { } seat0 && low.Position.DistanceTo(seat0) > ThroneRoom + StopsAt)
@@ -304,7 +306,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             // (Not again from where the last walk there ended short of it: that walk would end there again, and every
             // 200 ms loop would start it anew, the stop-and-start the AsideWithin above was for.)
             if (throne is { } at && WaitsAt(at, afar) is var (waits, within) && bot.Player().Position.DistanceTo(waits) is var toGo
-                && _services.NearestWalkable(afar && !wavesBegun && toGo > within ? NextStepIn(at, waits, bot.Player().Position) : waits, 10) is { } aside
+                && _services.NearestWalkable(afar && toGo > within ? NextStepIn(at, waits, bot.Player().Position) : waits, 10) is { } aside
                 && bot.Player().Position.DistanceTo(aside) > within && !(endedShort is { } end && bot.Player().Position.DistanceTo(end) <= 2)
                 && !_services.Enemies(bot.Player().Position, 20).Any(InTheRoom)
                 // (Nor while they stand between them and it, or on it: got clear of the Doom Knights 20 off, the character teleported
