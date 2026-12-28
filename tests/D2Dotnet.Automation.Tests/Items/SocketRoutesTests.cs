@@ -128,6 +128,10 @@ public sealed class SocketRoutesTests
                 Assert.Null(planner.ForLarzuk()); // (the reward does not wait here)
                 Assert.Equal((new UnitId(42), Difficulty.Normal), (planner.ForLarzukBelow()?.Plan.Base.Id, planner.ForLarzukBelow()?.Where));
 
+                // One put away for want of room too.
+                game.Inventory = new Inventory { Items = [.. Owned(runes), Plain(code, 44) with { Location = ItemLocation.Stash }] };
+                Assert.Equal(new UnitId(44), planner.ForLarzukBelow()?.Plan.Base.Id);
+
                 // Not once it is given there.
                 rewards.Keep(Difficulty.Normal, []);
                 await using var after = Host(game, s => s.AddSingleton(rewards));

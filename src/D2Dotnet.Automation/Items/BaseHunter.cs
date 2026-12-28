@@ -298,7 +298,7 @@ public sealed partial class BaseHunter
                         .GroupBy(g => _rules.MercenarySlotOf(g, mercenary.Class)).SelectMany(s => s.OrderByDescending(g => _rules.MercenaryScore(g) ?? 0).Take(AffordableTries));
                 // A base for the best runeword their runes make, unless one as good is carried already.
                 // (A plain one too, while Larzuk's reward waits or the cube's recipe is at hand.)
-                var carriedPlan = CarriedPlan();
+                var ownedPlan = OwnedPlan();
                 var plain = goods.Where(RunewordPlanner.IsPlain).ToList();
                 var planned = _runewords.BestFor(plain);
                 foreach (var seen in plain.Where(g => _rules.SlotOf(g) != GearSlot.None))
@@ -313,7 +313,7 @@ public sealed partial class BaseHunter
                 phases.Ended("judged for the character, the mercenary and runewords");
                 _seen.Save();
                 phases.Ended("what was seen saved");
-                bought |= await BuyBaseAsync(ui, vendor, planned.Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1 && (Wishes is null || Wishes.For(p.Base) is not null)), cancellationToken).ConfigureAwait(false);
+                bought |= await BuyBaseAsync(ui, vendor, planned.Where(p => p.Gain >= ShopGain && p.Gain > ownedPlan + 1 && (Wishes is null || Wishes.For(p.Base) is not null)), cancellationToken).ConfigureAwait(false);
                 if (forBasesOnly)
                     continue;
 
@@ -501,8 +501,8 @@ public sealed partial class BaseHunter
     // (The biggest: the base asked for that takes the most room in the bag, the tallest of those as big.)
     internal (IReadOnlyList<RunewordPlan> All, IReadOnlyDictionary<MonsterId, IReadOnlyList<string>> Asked, Item? Biggest) RoundFor(IEnumerable<MonsterId> vendors, int gold, bool savingUp)
     {
-        var (carried, difficulty) = (CarriedPlan(), _rules.Difficulty);
-        bool Worth(RunewordPlan p) => p.Gain >= ShopGain && p.Gain > carried + 1;
+        var (owned, difficulty) = (OwnedPlan(), _rules.Difficulty);
+        bool Worth(RunewordPlan p) => p.Gain >= ShopGain && p.Gain > owned + 1;
         var all = _runewords.Wanted().Where(Worth).ToList();
         var asked = vendors.Distinct().Where(v => _seen.SellsPlain(v, difficulty)).ToList();
         var plans = _runewords.WantedAmong(asked.SelectMany(v => _data.ShopSupply.SoldBy(v, difficulty))).Where(Worth).ToList();
@@ -528,8 +528,10 @@ public sealed partial class BaseHunter
         return (all, round, biggest);
     }
 
-    // What the best base the character carries would give.
-    private double CarriedPlan() => _runewords.BestFor(Carried().Where(RunewordPlanner.IsPlain)).Max(p => (double?)p.Gain) ?? 0;
+    // What the best base the character has would give, carried or put away. (A Broad Sword for Spirit, put in the stash for want of room, and gold farmed in
+    // Nightmare for another from a shop; run4324 07:17:50-07:18:39, 28 December 2026.)
+    private double OwnedPlan() => _runewords.BestFor(_reader.ReadInventory().Items
+        .Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash && RunewordPlanner.IsPlain(i))).Max(p => (double?)p.Gain) ?? 0;
 
     // The town's vendors of weapons and armour: the smith, the potion seller (staves, wands and orbs: Akara, Ormus,
     // Jamella), Drognan (Lut Gholein's staves and orbs), and the gamblers' shops of plain gear (Elzix, Asheara, Anya).

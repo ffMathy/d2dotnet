@@ -623,7 +623,8 @@ when the monsters are no danger to the character.
 - **Room for a gift**: before the character asks for a quest's reward in town (Qual-Kehk's runes, Malah's scroll, Anya's rare item), the bag is
   laid out to take it, and sold and stashed empty first when that is not enough.
 - **Larzuk's sockets**: they wait until the character has a plain base that gets exactly the sockets of the best runeword their runes make. One put
-  away in the stash is taken out for it, and it goes to Larzuk before the Ancients are fought.
+  away in the stash is taken out for it, and it goes to Larzuk before the Ancients are fought. Where they wait in an easier difficulty, the character goes
+  there with it in a game of its own; while such a base is owned, no gold is farmed for another.
 - **Anya's name on an item**: the character hands Anya a rare, set or unique item they wear, never jewelry or one that bears a name already; with none
   worn, the reward waits until there is. A worn belt is never taken off for it: its potions would fill the bag.
 - **Nothing wanted is left in town**: an item the character wants but had no room for and put down there is fetched at the end of their next town visit, once the

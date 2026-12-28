@@ -291,6 +291,12 @@ public sealed partial class LowerDifficultyBases : IActivity
             var kind = _data.Items.Find(carried)?.Name?.Trim() ?? carried.ToString();
             Log(_logger, $"To {lower} with the {kind}: Larzuk's sockets wait there, and make it the base of {target.Runeword.Name} ({target.Kinds[carried]:+0}).");
             using var why = context.Reporter.Because($"Larzuk's sockets wait in {lower}, and the {kind} needs them for {target.Runeword.Name}");
+            if (!await InTheBagAsync(carried, cancellationToken).ConfigureAwait(false))
+            {
+                Log(_logger, $"The {kind} is not to be taken out of the stash: no trip to Larzuk.");
+                return;
+            }
+
             await ThereAndBackAsync(home, lower, () => LarzukAsync(carried, target, lower, cancellationToken), cancellationToken).ConfigureAwait(false);
             return;
         }
@@ -300,6 +306,17 @@ public sealed partial class LowerDifficultyBases : IActivity
                      + $"({string.Join(", ", target.Kinds.OrderByDescending(k => k.Value).Select(k => $"{_data.Items.Find(k.Key)?.Name?.Trim()} {k.Value:+0}"))}).");
         using var reason = context.Reporter.Because($"{home}'s shops have only magic gear, and {target.Runeword.Name} needs a plain base: {lower}'s shops have those");
         await ThereAndBackAsync(home, lower, () => ShopCore(target, lower, cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    // The base in the bag, out of the stash if it lies there, with what else is carried parked for its room.
+    private async Task<bool> InTheBagAsync(ItemId kind, CancellationToken cancellationToken)
+    {
+        bool Fits(Item i) => i.Class == kind && RunewordPlanner.IsPlain(i) && !i.IsSocketed;
+        if (Carried().Exists(Fits))
+            return true;
+        return _reader.ReadInventory().Items.FirstOrDefault(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && Fits(i)) is { } away
+            && await _roles.Bus.InvokeAsync<bool>(new ParkInStash([away], new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false)
+            && await _roles.Bus.InvokeAsync<bool>(new TakeFromStash([away], "for Larzuk's sockets"), cancellationToken).ConfigureAwait(false);
     }
 
     private Task ThereAndBackAsync(Difficulty home, Difficulty lower, Func<Task> there, CancellationToken cancellationToken) =>
@@ -312,6 +329,8 @@ public sealed partial class LowerDifficultyBases : IActivity
         if (!LarzukWaits())
         {
             Log(_logger, $"Larzuk's sockets do not wait in {difficulty} after all.");
+            // (That is kept now: where they wait besides is asked at once. Those of Nightmare waited behind an old note of Normal's, run4323 07:16:40.)
+            _larzukNext = DateTimeOffset.MinValue;
             return;
         }
 

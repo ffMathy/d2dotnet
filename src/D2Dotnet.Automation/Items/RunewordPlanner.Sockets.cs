@@ -47,7 +47,7 @@ public sealed partial class RunewordPlanner : ISocketBases
             return null;
         // (One in the stash too, taken out for it: a Bill for the mercenary's Insight lay there, put away to leave the bag room, and the reward waited on for one carried;
         // run4271 18:42:33-18:43:28, 27 December 2026.)
-        var best = CarriedForLarzuk() ?? BestForLarzuk(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash);
+        var best = OwnedForLarzuk();
         if (best is null && !_larzukLogged)
             Log(_logger, "Larzuk's sockets wait: the character has no plain base that gets exactly the sockets of the best runeword their runes make"
                          + (LarzukBest() is { } wanted ? $" ({wanted.Runeword.Name} in a {wanted.Base.Info?.Name ?? wanted.Base.Class.ToString()} would)." : "."));
@@ -55,14 +55,15 @@ public sealed partial class RunewordPlanner : ISocketBases
         return best?.Base;
     }
 
-    private RunewordPlan? CarriedForLarzuk() => BestForLarzuk(i => i.Location == ItemLocation.Inventory);
+    private RunewordPlan? OwnedForLarzuk() => BestForLarzuk(i => i.Location == ItemLocation.Inventory)
+        ?? BestForLarzuk(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash);
 
     private RunewordPlan? BestForLarzuk(Func<Item, bool> lies) => BestFor(_reader.ReadInventory().Items.Where(i => lies(i) && IsPlain(i)))
         .Where(p => p.Route == SocketRoute.Larzuk).MaxBy(p => p.Gain);
 
-    /// <summary>The base carried that Larzuk's sockets of an easier difficulty are for, and which one; null when they wait here, nowhere, or for a base.</summary>
+    /// <summary>The base, carried or else put away, that Larzuk's sockets of an easier difficulty are for, and which one; null when they wait here, nowhere, or for a base.</summary>
     internal (RunewordPlan Plan, Difficulty Where)? ForLarzukBelow() =>
-        Routes() is { Larzuk: false, Below: { } below } && CarriedForLarzuk() is { } plan ? (plan, below) : null;
+        Routes() is { Larzuk: false, Below: { } below } && OwnedForLarzuk() is { } plan ? (plan, below) : null;
 
     /// <summary>Whether Larzuk's sockets, the siege's reward, wait to be put in something, here or in an easier difficulty.</summary>
     internal bool LarzukWaits => Routes() is { Larzuk: true } or { Below: not null };

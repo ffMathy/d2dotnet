@@ -36,11 +36,11 @@ public sealed partial class BaseHunter
         (RunewordPlan Plan, int Gold)? best = null;
         if (_roles.Act.KnownAct is { } act && _reader.ReadInventory().Items.Any(KeepPolicy.IsRune))
         {
-            var carried = CarriedPlan();
+            var owned = OwnedPlan();
             var vendors = TownNpcs.All.Where(t => t.Town == _roles.Town || _waypoints.HasBeenInAct(t.Act, act.Act)).SelectMany(t => t.GearShops).Distinct().ToList();
             var rounds = HuntKey("base-hunt-rounds");
             best = _runewords.WantedAmong(vendors.SelectMany(v => _data.ShopSupply.SoldBy(v, _rules.Difficulty)))
-                .Where(p => !p.ForMercenary && p.Gain >= BasePrices.ClearlyBetter && p.Gain > carried + 1 && PriceAtMost(p) <= BasePrices.Worth(p.Gain)
+                .Where(p => !p.ForMercenary && p.Gain >= BasePrices.ClearlyBetter && p.Gain > owned + 1 && PriceAtMost(p) <= BasePrices.Worth(p.Gain)
                             && vendors.Where(v => CanHave(v, p)).Select(v => $"{v}: {Words(p)}").ToList() is { Count: > 0 } asks && _patience.Worth(rounds, asks, UtcNow))
                 .OrderByDescending(p => BasePrices.Worth(p.Gain) - PriceAtMost(p)).Select(p => ((RunewordPlan, int)?)(p, NeededFor(p))).FirstOrDefault();
         }
