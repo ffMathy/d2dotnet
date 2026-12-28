@@ -1624,3 +1624,6 @@ static D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder.FolderIn(D2Dot
 static D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder.Start(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Diagnostics.DataFolder! data, D2Dotnet.Automation.Diagnostics.ActivityLog! log) -> D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder!
 static D2Dotnet.Automation.Quests.Act1.Act1Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Learned.QuestProgress! progress, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
 static D2Dotnet.Automation.Quests.QuestCatalog.Build(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Learned.QuestProgress! progress, D2Dotnet.Automation.Items.IItemEvaluator! items, D2Dotnet.Automation.Movement.IMovement! movement, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>! mobilities) -> D2Dotnet.Automation.Quests.QuestCatalog!
+D2Dotnet.Automation.Combat.CastReach.ComesClose(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Combat.HazardService.ComesClose.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Combat.HazardService.ComesClose.init -> void

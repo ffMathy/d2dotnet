@@ -267,7 +267,7 @@ public sealed class FightEngine : IMonsterFight
             + (_attack.Selected is { } used ? $" with {used}" : "") + ", " +
             $"mana {startMana} -> {_player.Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%."
             // (Where the time went that brought no attack: four seconds each, ten times in Travincal, run3868, and the log named nothing.)
-            + ((outcome == "no shot" || session.Notable) && session.SpentSaid is { Length: > 0 } took ? $" Spent: {took}." : "")
+            + ((outcome == "no shot" || session.Notable || Slow(Now() - started, session.Attacks)) && session.SpentSaid is { Length: > 0 } took ? $" Spent: {took}." : "")
             // (The modes of one that hides under the water, to tell when it does.)
             + (first is { CanSubmerge: true } ? $" Modes seen: {string.Join(", ", session.ModesSeen)}." : ""));
         return outcome;
@@ -285,6 +285,9 @@ public sealed class FightEngine : IMonsterFight
     private const int WornDown = 10;
 
     // The rounds of a fight, a mark before each (see FightAsync); outcome says how it ended.
+    // Three seconds and more, with less than an attack in each: what else took the time is told.
+    private static bool Slow(TimeSpan took, int attacks) => took.TotalSeconds >= 3 && attacks < took.TotalSeconds;
+
     private async Task<string> RoundsAsync(UnitId id, Monster? first, string name, FightSession session, DateTime nextPicture,
         CancellationToken cancellationToken, bool aside)
     {

@@ -132,6 +132,28 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(target))); // (not again at once)
     }
 
+    // (A bear four times and the Oak Sage three in 15.9 s at the High Council, and no attack: run4357 15:49:08, 28 December 2026.)
+    [Theory]
+    [InlineData(0, 3, false)]
+    [InlineData(1, 3, false)]
+    [InlineData(2, 3, true)]
+    [InlineData(0, 9, true)] // (no attack to be made: not kept from it for good)
+    public async Task Attacks_come_between_two_summons_of_a_fight(int attacks, int seconds, bool again)
+    {
+        var f = new Fixture();
+        f.Roles.Character = With(f, (SkillId.ClayGolem, 1)) with { Class = CharacterClass.Necromancer };
+        var necro = Profiles.Generic(CharacterClass.Necromancer) with { Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem], Shields = true }] };
+        var boss = Foe(1, new Point(110, 100), MonsterId.Andariel, type: MonsterType.Unique);
+        f.World.Monsters.Add(boss);
+        var tactic = new SummonAtTheBoss(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+            new CharacterProfileProvider([necro]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
+        var fight = f.Context(boss);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(fight));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(seconds));
+        fight.Session.Attacks += attacks;
+        Assert.Equal(again ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(fight));
+    }
+
     // (Talic near the character, Korlic 19 off and shot at: run4116 22:16:49, 25 December 2026.)
     [Theory]
     [InlineData(MonsterId.AncientBarbarian3, 103, null, 2u, 2u)]

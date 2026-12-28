@@ -54,7 +54,7 @@ public sealed class LightningDodge : IFightTactic
         if (CastReach.FromCloseBy(context.Reach) && MonsterQueries.ShocksWhenHit(monster) && _hazards.ResistsLightning(context.Player))
             return TacticResult.Pass;
 
-        // Nor what is resisted, for one who fights at arm's length with monsters there (HazardService.FightsHere).
+        // Nor what is resisted, for one who can only fight from nearby, with monsters there (HazardService.FightsHere).
         if (_hazards.ResistsLightning(context.Player) && _hazards.FightsHere(context.Player))
             return TacticResult.Pass;
 

@@ -43,6 +43,10 @@ public sealed class CastReach
     /// <param name="reach">How far it reaches, in subtiles.</param>
     internal static bool FromCloseBy(int reach) => reach < FromAfar;
 
+    /// <summary>Whether what the character casts now reaches so short that they have to come close (a Druid's Tornado).</summary>
+    /// <param name="player">Them.</param>
+    public bool ComesClose(MainPlayer player) => FromCloseBy(For(player));
+
     /// <summary>How far the character casts at <paramref name="target"/> (or at all, when none) with the skill the character would use now.</summary>
     /// <param name="player">Them.</param>
     /// <param name="target">What the character casts at; null for their reach in general.</param>

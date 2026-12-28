@@ -170,7 +170,7 @@ when the monsters are no danger to the character.
   the boss they fight whenever none stands there, so that the boss strikes at the golem; of several bosses (the Ancients), beside one that
   strikes at the character, not the one shot at from afar. In a pack of three or
   more round them with no golem near, it is cast beside the nearest. A Necromancer lays Iron
-  Maiden on whoever the golem is to hold as well: the blows it lands come back on it.
+  Maiden on whoever the golem is to hold as well: the blows it lands come back on it. In a fight that strikes each summon down at once, two attacks come between one cast and the next.
 - **A pack walled in**: when three or more of a named monster's pack run up to a Necromancer, Bone Prison goes round the nearest that is not yet at arm's
   length, then round the next, one a second with spears in between: each has to break its bones before it strikes. Those that shoot are
   left out, as a wall does not stop their shots.
@@ -503,7 +503,8 @@ when the monsters are no danger to the character.
   once a tenth of their life has gone. A hydra or a trap beside the character is let shoot
   while the fight goes on, until it has taken a tenth of their life: its bolts come from afar as well. Then the character steps out beyond the
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
-  One who fights at arm's length and resists the fire (a stream breathed at them too) and the lightning by half or more stays and strikes with monsters beside them: walking off gives those the blows for nothing.
+  One who fights at arm's length, or casts from close by (a Druid's Tornado), and resists the fire (a stream breathed at them too) and the lightning by half or more
+  stays and fights with monsters beside them: walking off gives those the blows for nothing. From a hydra they go on to the monsters ahead, not away.
   What is about to come down is left before it does: a Meteor, a Blizzard, and the balls the siege's catapults throw, which lie for a second before they burst into spikes, bolts, fire or a cloud.
   With four or more monsters round them, one who teleports hops clear of those in the same cast, to the clearest spot there is.
 - **No corpse is stood beside in Nihlathak's sight**: they blow corpses up, each blast up to a fifth of the life the dead monster had. While they are about, the ground

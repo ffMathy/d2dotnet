@@ -303,6 +303,23 @@ public sealed partial class FightEngineTests
         Assert.Equal(leaves ? TacticResult.Handled : TacticResult.Pass, await new LightningDodge(hazards) { Profiles = hammers }.TryAsync(f.Context(foe)));
     }
 
+    // (A Druid whose Tornado reaches 7, out of the High Council's lightning and hydras for 15.9 s without an attack: run4357 15:49:08, 28 December 2026.)
+    [Theory]
+    [InlineData(true, 75, 6, false)]
+    [InlineData(true, 0, 6, true)]
+    [InlineData(true, 75, 20, true)]
+    [InlineData(false, 75, 6, true)] // (one who casts from afar leaves it)
+    public async Task One_who_has_to_come_close_to_cast_stays_through_lightning_they_resist(bool close, int resist, int off, bool leaves)
+    {
+        var f = new Fixture();
+        f.World.Missiles.Add(new Missile { Id = new UnitId(1), Name = "chargedbolt", Position = new Point(102, 100), Element = "ltng", Velocity = 20 });
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats, new Stat(StatId.LightningResist, resist)]) };
+        var hazards = new HazardService(f.Reader, f.Roles.Heart, f.Roles, f.Movement, f.Reporter, f.Clock) { Monsters = f.Monsters, ComesClose = _ => close };
+        var foe = Foe(9, new Point(100 + off, 100));
+        f.World.Monsters.Add(foe);
+        Assert.Equal(leaves ? TacticResult.Handled : TacticResult.Pass, await new LightningDodge(hazards).TryAsync(f.Context(foe)));
+    }
+
     [Fact]
     public async Task Fire_under_them_is_stepped_out_of_up_to_thirty_times_a_fight()
     {

@@ -41,6 +41,16 @@ public sealed class SummonAtTheBoss : IFightTactic
     internal static readonly TimeSpan AgainAfter = TimeSpan.FromSeconds(8);
     private const int Low = 40;
 
+    // The attacks made in a fight between two summons cast in it, while the character has the time to make them.
+    // (A bear cast at 49:09, :14, :17 and :23 and the Oak Sage at :04, :13 and :22, each struck down at once by the High Council, and not one attack
+    // in the 15.9 s; run4357, 28 December 2026. What the council dies of is the attacks.)
+    private const int AttacksBetween = 2;
+    private (FightSession Fight, int Attacks)? _summonedIn;
+
+    private bool AttacksAreDue(FightSession fight) =>
+        _summonedIn is { } at && ReferenceEquals(at.Fight, fight) && fight.Attacks < at.Attacks + AttacksBetween
+        && _time.GetUtcNow() - (_last > _calledAgain ? _last : _calledAgain) < AgainAfter;
+
     /// <summary>How near the boss (subtiles) a summon holds it.</summary>
     public const int Beside = 6;
 
@@ -78,6 +88,17 @@ public sealed class SummonAtTheBoss : IFightTactic
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
+        if (AttacksAreDue(context.Session))
+            return TacticResult.Pass;
+        var attacks = context.Session.Attacks;
+        var result = await SummonAsync(context, cancellationToken).ConfigureAwait(false);
+        if (result.Verdict == TacticVerdict.Handled)
+            _summonedIn = (context.Session, attacks);
+        return result;
+    }
+
+    private async ValueTask<TacticResult> SummonAsync(FightContext context, CancellationToken cancellationToken)
+    {
         if (await CallAgainAsync(context, cancellationToken).ConfigureAwait(false))
             return TacticResult.Handled;
         if (!IsBoss(context.Target))

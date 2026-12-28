@@ -161,6 +161,12 @@ public sealed class TakeCover : IFightTactic
         if (Profiles?.For(player).Style.FightsFromAfar == false
             && ComeAlong(player.Position, [.. near.Where(m => !_monsters.IsImmune(player, m) && !_shooters.Shoots(m, player.Area))]))
             return TacticResult.Pass;
+        // One who has to come close to cast, with one in reach they can hurt: the way out of the line gives up that shot, and those near come along.
+        // (Sixteen steps round a corner in 2.2 s from five of the High Council with one in a Tornado's reach, three seeing them again as they stood there;
+        // run4357 15:53:00-15:53:02, 28 December 2026.)
+        if (CastReach.FromCloseBy(context.Reach) && near.Any(m => m.Position.DistanceTo(player.Position) <= context.Reach && !_monsters.IsImmune(player, m)
+                && grid.IsLineClear(player.Position, m.Position)))
+            return TacticResult.Pass;
         if (Spot(grid, player.Position, shooters, near) is not { } cover)
         {
             if (Blinks is { } blinks && Landing(grid, player.Position, shooters, _monsters.Enemies(player.Position, Hop + Off).ToList(), to => blinks(player, to)) is { } landing)

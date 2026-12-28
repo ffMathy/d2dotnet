@@ -94,15 +94,26 @@ public sealed partial class HazardService
     internal bool ResistsLightning(MainPlayer player) => _price.ResistsLightning(player);
 
     /// <summary>
-    /// Whether the character stands in a fight at arm's length: one whose attacks reach no further, with a monster they can hurt within
-    /// <see cref="Beside"/>. Aimed bolts that they resist are no reason to leave it, as those who throw them strike all the way out and back in.
+    /// Whether the character stands in a fight they can only fight from nearby: one whose attacks reach no further (at arm's length, or a spell cast from
+    /// close by, <see cref="ComesClose"/>), with a monster they can hurt within <paramref name="within"/>. Aimed bolts that they resist are no reason
+    /// to leave it, as those who throw them strike all the way out and back in.
     /// </summary>
+    /// <param name="player">The character.</param>
+    /// <param name="within">How near the monster is.</param>
     // (Out of the High Council's hydras and lightning, both resisted at the cap, for 1.3 to 2 s at a time and some 20 steps, with seven of them
     // striking: no hammer in 2.6 s and one in 2.7 s, 97 % to 65 % and 100 % to 52 % life; run4135 02:00:51-54 and 02:01:24-27, 26 December 2026.)
-    internal bool FightsHere(MainPlayer player) => !_profiles.For(player).Style.FightsFromAfar
-        && Monsters?.Enemies(player.Position, Beside).Any(m => !Monsters.IsImmune(player, m)) == true;
+    // (And a Druid whose Tornado reaches 7, their fire resistance at the cap: out of the Council's hydras to 23 and 25 steps off, 8.1 s in one having taken 7 %
+    // of their life; no attack in 15.9 s, and some ten in 38 s; run4357 15:49:08-15:49:24 and 15:52:28-15:53:06, 28 December 2026.)
+    internal bool FightsHere(MainPlayer player, int within = Beside) => (!_profiles.For(player).Style.FightsFromAfar || ComesClose?.Invoke(player) == true)
+        && Monsters?.Enemies(player.Position, within).Any(m => !Monsters.IsImmune(player, m)) == true;
 
     private const int Beside = 10;
+
+    // A hydra shoots wherever they stand in its sight, so one who has to come close is out of it no sooner by leaving than by going on to those they fight.
+    private const int OnTheWayTo = 30;
+
+    /// <summary>Whether what the character casts now reaches so short that they have to come close (<see cref="CastReach.ComesClose"/>); null: never.</summary>
+    public Func<MainPlayer, bool>? ComesClose { get; init; }
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
@@ -209,7 +220,10 @@ public sealed partial class HazardService
         if (under is null || Now() < _through || !WorthLeaving(under, _standing?.Life, player.LifePercent)
             // (A stream breathed at them too: two steps out of a Venom Lord's fire at 75 % resistance, 1.2 s and no life lost by it, with four
             // striking within 5 and not a hammer thrown, 74 % to 47 %; run4141 03:23:52-54, 26 December 2026.)
-            || ((under.IsCorpse || ((under.Sight > 0 || under.Sweeps) && _price.ResistsFire(player))) && FightsHere(player)))
+            // (Not for a corpse, whose blast is no less from close by: a caster steps aside for it.)
+            || (under.IsCorpse && !_profiles.For(player).Style.FightsFromAfar && FightsHere(player))
+            || (under.Sight > 0 && _price.ResistsFire(player) && FightsHere(player, OnTheWayTo))
+            || (under.Sweeps && _price.ResistsFire(player) && FightsHere(player)))
             return false;
         // Back in the same patch the third time in a few seconds: what the character is after lies through it (the only way on, an item in
         // the flames). On through it then: in and out of it burns longer.

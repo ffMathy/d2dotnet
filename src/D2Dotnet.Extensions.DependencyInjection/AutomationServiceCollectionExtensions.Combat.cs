@@ -121,6 +121,7 @@ public static partial class AutomationServiceCollectionExtensions
             Difficulty = () => sp.Get<IActMap>().KnownAct?.Difficulty ?? Difficulty.Normal,
             HopIsDear = p => sp.Get<SkillMana>().IsDearHop(p, SkillId.Teleport),
             Casts = sp.Get<TeleportPlanner>(),
+            ComesClose = p => sp.Get<CastReach>().ComesClose(p),
         });
         // How far the character casts: the reach of the skill the character would use, from the game's tables (the attack asked late: it is made after the fight's parts).
         services.TryAddSingleton(sp =>
