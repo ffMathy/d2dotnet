@@ -358,7 +358,8 @@ when the monsters are no danger to the character.
 - **The golem first at a portal beside a boss**: a character with a summon that shields (the Necromancer's Clay Golem, the Druid's Grizzly) casts it beside the
   boss before anything else on coming out of a portal there, and before opening one, so the boss strikes at it meanwhile.
 - **Out of their sight before the next portal**: back through a portal in a boss's level among several that shoot, a character who fights from afar and can teleport hops
-  out of their lines first and opens the next portal there, so the way back after the next trip home does not come out among them again.
+  out of their lines first and opens the next portal there, so the way back after the next trip home does not come out among them again. Out among a pack, the hop goes as far
+  from it as any hop out of a pack, and once more before the next portal if some of it has followed.
 - **A town portal away from them**: with a pack or a boss round them, or anything at all within 13 for one who can hop, the character hops clear of them before the character opens a town
   portal, the one the character leaves standing as a way out before a boss fight too, so the character is not struck while it opens, and their way back through it does not come out among them again (they stand
   where the character left them while the character is in town). On the way out, a monster whose attacks reach past that distance anyway

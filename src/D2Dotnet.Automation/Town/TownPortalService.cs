@@ -690,8 +690,16 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     private async Task AnotherWayOutAsync(CancellationToken cancellationToken)
     {
         var player = Player();
-        if (_retreat.Options.HitAndRunAreas.Contains(player.Area) && OwnPortalHere(player, 12) is null && ScrollsCarried() > ScrollsKept)
-            await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false);
+        if (!_retreat.Options.HitAndRunAreas.Contains(player.Area) || OwnPortalHere(player, 12) is not null || ScrollsCarried() <= ScrollsKept)
+            return;
+        // (Clear of those that followed first, as before any portal, where that takes a hop: opened with Blood Lords 11 off, it stood among them; run4293 01:29:40, 28 December 2026.)
+        if (_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)))
+        {
+            await ClearOfPackCore("clear of them before the next way out", "Before the next way out", cancellationToken, leaving: true).ConfigureAwait(false);
+            player = Player();
+        }
+
+        await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false);
     }
 
     // How far behind their portal may stand, how clear it is to be round them to open another, and the scrolls not used for it.
@@ -700,6 +708,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // it was opened (PortalTracker.Opened): the game drops it from its objects a hop or two later, and the character opened 5 in 7 s
     // with it "out of sight" (run2780 10:18:43-10:18:50, run2781).
     private const int BroughtWithin = 3 * OneHop, ClearToOpen = 15, ScrollsKept = 3;
+
+    // Within how far of the portal come out of two monsters are a pack to be clear of by a whole hop: what runs up in the second the next portal takes.
+    private const int PackAbout = 25;
 
     private DateTime _bringNotBefore;
 
@@ -784,7 +795,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // 2 s, the portal then too late and the game left, their life at 32 %; run3778 12:22:42-12:22:43, 21 December 2026.)
         // (With a hop to make, one at arm's length is escaped however far it shoots: its blows are what a hop ends. Six of the High Council, whose hydras reach far, counted as
         // none to get clear of, and the portal was cast among them: 71 % of their life in 0.7 s and dead; run4229 07:06:50, 27 December 2026.)
-        var hops = leaving && _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true));
+        var blinks = _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true));
+        var hops = leaving && blinks;
         bool Escaped(Monster m) => !leaving || _roles.ReachOf(m) < _options.BossKeep || hops && m.Position.DistanceTo(player.Position) <= _options.PackRange;
         var bosses = _roles.Monsters.Enemies(player.Position, _options.BossRange).Where(m => (m.Type is MonsterType.Unique or MonsterType.SuperUnique || _options.AmbushBosses.Contains(m.Class)) && Escaped(m)).ToList();
         // (On the way out with a hop to make, all that a hop gets them clear of: it costs one cast, and the portal takes a second and more to open. Six of Pitspawn
@@ -824,7 +836,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // (On the way out with a hop to make: the farthest landing from where each of them will be by then, as the fight's hop out picks it, not the
         // nearest spot far enough from where they stand. Six steps off among Zealots, "teleported clear", and dead from 56 % before the portal
         // stood; run4215 03:46:38, 27 December 2026.)
-        var hop = hops
+        // (So too on coming out among a pack, not beside a boss alone, who is to stay in a shot's line: the nearest spot 12 clear of a unique Blood Lord's extra fast pack, and they
+        // were round the character within the second the new portal took, 100 % to 46 % and to 50 % in 2 s; run4293 01:29:40 and 01:30:01, 28 December 2026.)
+        var hop = hops || blinks && threats.Count(m => m.Position.DistanceTo(player.Position) <= PackAbout && !_options.AmbushBosses.Contains(m.Class)) >= 2
             ? Combat.OutOfThePack.LandingAhead(grid, player, threats, _roles.Monsters, p => _roles.Reaches(player.Position, p) && !HazardService.InFire(p, fire)) : null;
         var to = hop is { } landing ? [player.Position, landing]
                  : grid.FindPathTo(player.Position, p => Safe(p) && p.DistanceTo(player.Position) <= _options.MaxHop
