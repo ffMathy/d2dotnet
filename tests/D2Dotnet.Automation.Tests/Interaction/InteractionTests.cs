@@ -632,10 +632,12 @@ public sealed partial class InteractionTests
         var f = new Fixture();
         f.Portals.Back = f.Rules.PotionsOnly = true;
         var leavingLoses = false;
+        var hammerdin = D2Dotnet.Automation.Characters.Profiles.Hammerdin;
+        var profile = hammerdin with { Belt = hammerdin.Belt with { HealingColumns = 4 } };
         var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
         {
             FightLostByLeaving = () => leavingLoses,
-            Profile = () => D2Dotnet.Automation.Characters.Profiles.Hammerdin,
+            Profile = () => profile,
         };
         Item belt = new() { Id = new UnitId(70), Class = ItemId.Belt, Location = ItemLocation.Equipped };
         Inventory With(int potions, int gold) => new()
@@ -643,7 +645,7 @@ public sealed partial class InteractionTests
             Items = [belt, .. Enumerable.Range(0, potions).Select(i => Carried(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, i, 0))],
             Gold = gold,
         };
-        var least = 2 * With(0, 0).Belt.Rows / 2;
+        var least = 4 * With(0, 0).Belt.Rows / 2;
         f.Scene.Inventory = With(least, 5_000);
         Assert.False(trips.WantsPotionTrip());
         f.Scene.Inventory = With(least - 1, 100);
@@ -651,7 +653,7 @@ public sealed partial class InteractionTests
         // (With one left or none the monsters may be nearer.)
         f.Scene.Inventory = With(1, 5_000);
         Assert.Equal(TownErrandInterjection.QuietWithin / 2, trips.QuietForPotions());
-        Assert.False(trips.OutOfPotions());
+        Assert.True(trips.OutOfPotions());
         f.Scene.Inventory = With(0, 5_000);
         Assert.True(trips.OutOfPotions());
         // (Not from a fight that begins anew when it is left: run4274 19:59:23, 27 December 2026.)
@@ -668,6 +670,12 @@ public sealed partial class InteractionTests
         Assert.False(trips.WantsPotionTrip()); // (not again at once)
         f.Clock.Fake.Advance(TownTripCheck.PotionTripEvery);
         Assert.True(trips.WantsPotionTrip());
+        // (One that filled the belt bars none: run4289 00:55:37, 28 December 2026.)
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = With(least, 5_000);
+        Assert.True(await trips.PotionTripAsync());
+        Assert.False(trips.WantsPotionTrip());
+        f.Scene.Inventory = With(0, 5_000);
+        Assert.True(trips.OutOfPotions());
     }
 
     [Fact]

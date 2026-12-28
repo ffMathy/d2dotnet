@@ -413,6 +413,12 @@ public sealed class ShotsInFlight
         return DoneThere(monster) < 0.5;
     }
 
+    /// <summary>True when what is on its way takes half of what <paramref name="monster"/> has left or more, or its life is not known.</summary>
+    /// <param name="player">Them.</param>
+    /// <param name="monster">The monster, as read now.</param>
+    internal bool TakesMost(MainPlayer player, Monster monster) =>
+        _on.LifeLeft(player, monster) is not { } life || Coming(player, monster).Middle >= life / 2;
+
     /// <summary>True when what is on its way kills <paramref name="monster"/>: another shot at it would be wasted.</summary>
     /// <param name="player">Them.</param>
     /// <param name="monster">The monster, as read now.</param>

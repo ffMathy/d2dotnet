@@ -205,6 +205,28 @@ public sealed partial class FightEngineTests
         Assert.False(shots.Enough(f.Roles.Character, just));
     }
 
+    // (Two Oblivion Knights by turns, a tenth of either off each time: run4289 00:55:07, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(1.6, true)]
+    [InlineData(0.4, false)]
+    public async Task One_is_left_to_a_blast_for_the_others_only_when_it_takes_half_of_its_life_or_more(double ofIt, bool left)
+    {
+        var gun = Armed(CharacterClass.Sorceress, SkillId.FireBall);
+        var f = gun.F;
+        var at = new Point(115, 100);
+        // (As strong as it has to be for the blast to take that much of it.)
+        var one = Left(Foe(1, at, MonsterId.DoomKnight), 100);
+        var takes = gun.On.DamageTo(f.Roles.Character, SkillId.Meteor, one) / gun.On.LifeLeft(f.Roles.Character, one)!.Value;
+        one = Left(one, Math.Clamp((int)(100 * takes / ofIt), 1, 100));
+        var other = Left(Foe(2, new Point(100, 116), MonsterId.Skeleton), 100);
+        f.World.Monsters.AddRange([one, other]);
+        gun.Blasts.Cast(SkillId.Meteor, at);
+        var selector = new SummonersFirstSelector(f.Monsters) { Shots = gun.Shots, Blasts = gun.Blasts };
+        Assert.Equal(left ? other : one, selector.Next(f.Roles.Character, Open(), [one, other]));
+        Assert.Equal(left ? TacticResult.End("left for the others: a blast is on its way down on it") : TacticResult.Pass,
+            await new SummonerPriority(f.Monsters, f.Blacklist) { Blasts = gun.Blasts, Selector = selector }.TryAsync(f.Context(one)));
+    }
+
     [GoldenFact]
     public async Task With_enough_on_its_way_another_is_shot_at_and_with_none_about_the_character_waits_for_them()
     {

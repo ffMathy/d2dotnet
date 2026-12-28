@@ -87,7 +87,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **What repairs and a belt of potions cost** is reckoned at the prices of the hardest difficulty the character plays, also while they farm gold in an easier
   one: the mercenary is brought back only with that much left over.
 - **Healing potions running out on the way through a level**, fewer in the belt and the bag than half of what the belt's healing columns hold:
-  with no monster near and 500 gold at hand, the character goes to town by portal for more and back through the same one, once in three minutes at most.
+  with no monster near and 500 gold at hand, the character goes to town by portal for more and back through the same one; after a trip that brought too few, not again for three minutes.
+  In a fight, a boss's too, the character goes once at most one potion is left and no monster is within twelve steps.
 - **Monsters none of their skills hurts**, standing in the way with the mercenary dead: the character goes to town and brings the
   mercenary back, once in ten minutes at most and when the gold is there, and leaves those monsters to them. Not in the Chaos Sanctuary for one who
   can hop: they are led off the seals there, the mercenary is not waited for to kill them, and is brought back only for a seal boss that nothing else hurts.
@@ -215,7 +216,7 @@ when the monsters are no danger to the character.
   clear line: that one is fought first. For a character who swings, "in range" is a step or two away, not only the
   weapon's reach, when it is nearer than the one they were walking to. One who raises the dead, lays curses, heals the others or spreads an
   aura is never left for one that matters less: Radament is not left for the Burning Dead they raise.
-  Nor is one that raises the dead and heals fast (Baal's mummies) left for the others while a Meteor or a Blizzard falls on it, as most are. What only stands there (a barricade, a
+  Nor is one that raises the dead and heals fast (Baal's mummies) left for the others while a Meteor or a Blizzard falls on it, as those are that lose half of their life or more to it. What only stands there (a barricade, a
   siege's door) is fought after everything that can hurt them, and before it, after all the others, what the character hardly hurts: an ordinary
   monster that would take over half a minute or more than all their mana (Hell's Huntresses, immune to cold, for a Sorceress of Blizzard). Such ones
   are not cleared away before a boss either.

@@ -326,7 +326,7 @@ public sealed partial class TownTripCheck
     /// <summary>The gold, carried and in the stash, under which no trip is made for healing potions: some five of them.</summary>
     public const int GoldForPotions = 500;
 
-    /// <summary>The least time between two trips for healing potions: one that brought none is not made again at once.</summary>
+    /// <summary>The least time from a trip for healing potions that brought too few of them to the next: one that filled the belt may be followed by another at once.</summary>
     public static readonly TimeSpan PotionTripEvery = TimeSpan.FromMinutes(3);
 
     private DateTime _nextPotionTrip = DateTime.MinValue;
@@ -355,9 +355,12 @@ public sealed partial class TownTripCheck
         return HealingCarried(inventory) < Profile().Belt.HealingColumns * inventory.Belt.Rows / 2 && inventory.Gold + inventory.StashGold.Sum() >= GoldForPotions;
     }
 
-    /// <summary>Whether nothing is left to drink, belt and bag, and a trip for more may be made (<see cref="WantsPotionTrip"/>); in the <see cref="BossLevels"/> too.</summary>
+    /// <summary>Whether nothing or one potion is left to drink, belt and bag, and a trip for more may be made (<see cref="WantsPotionTrip"/>); in the <see cref="BossLevels"/> too.</summary>
     // (There the character goes home through the portal left standing, at a life that calls for it; it may stand far behind by then: 80 steps, in Travincal, run4217 04:15:20.)
-    public bool OutOfPotions() => WantsPotions() && HealingCarried(_reader.ReadInventory()) == 0;
+    // (The last one is what gets the character out alive, not one to fight on with: with one rejuvenation left, and a trip barred for three minutes after one that had
+    // filled the belt, the character fought three Oblivion Knights on in Baal's throne room for 76 s without a healing potion, monsters 15 and more off, and left the game
+    // at 23 %, the room all but cleared; run4289 00:54:20-00:55:37, 28 December 2026.)
+    public bool OutOfPotions() => WantsPotions() && HealingCarried(_reader.ReadInventory()) <= 1;
 
     /// <summary>
     /// How far off every monster has to be for a trip for healing potions: <see cref="Navigation.TownErrandInterjection.QuietWithin"/>, and half of it with one
@@ -376,7 +379,7 @@ public sealed partial class TownTripCheck
     // (Seven javelins in hand and three in the bag went into the Catacombs' champions: none left in the first fight, run4175 14:23:07-14:24:09, 26 December 2026. One fight in the Maggot Lair took 27 in 23 s, run4176 14:54:43-14:55:06.)
     public const int ThrowsForAFight = 30;
 
-    /// <summary>The least time between two trips for throws.</summary>
+    /// <summary>The least time from a trip for throws that brought too few of them to the next.</summary>
     public static readonly TimeSpan ThrowsTripEvery = TimeSpan.FromMinutes(3);
 
     private DateTime _nextThrowsTrip = DateTime.MinValue;
@@ -393,7 +396,10 @@ public sealed partial class TownTripCheck
         if (area == Town || !WantsThrowsTrip())
             return false;
         _nextThrowsTrip = Now() + ThrowsTripEvery;
-        return await ErrandAsync(area, $"{ThrowsCarried?.Invoke()} throws left", "the smith to fill them", "with their throws", cancellationToken).ConfigureAwait(false);
+        var back = await ErrandAsync(area, $"{ThrowsCarried?.Invoke()} throws left", "the smith to fill them", "with their throws", cancellationToken).ConfigureAwait(false);
+        if (back && ThrowsCarried?.Invoke() is not < ThrowsForAFight)
+            _nextThrowsTrip = DateTime.MinValue;
+        return back;
     }
 
     /// <summary>The healing and rejuvenation potions in the belt and the bag.</summary>
@@ -410,7 +416,13 @@ public sealed partial class TownTripCheck
         if (area == Town || !(WantsPotionTrip() || OutOfPotions()))
             return false;
         _nextPotionTrip = Now() + PotionTripEvery;
-        return await ErrandAsync(area, $"{HealingCarried(_reader.ReadInventory())} healing potions left", "healing potions", "with their potions", cancellationToken).ConfigureAwait(false);
+        var back = await ErrandAsync(area, $"{HealingCarried(_reader.ReadInventory())} healing potions left", "healing potions", "with their potions", cancellationToken).ConfigureAwait(false);
+        var barred = _nextPotionTrip;
+        _nextPotionTrip = DateTime.MinValue;
+        // (Still too few after it: another would bring no more.)
+        if (!back || WantsPotions())
+            _nextPotionTrip = barred;
+        return back;
     }
 
     // To town by a portal, the short visit there, and back through the same portal.

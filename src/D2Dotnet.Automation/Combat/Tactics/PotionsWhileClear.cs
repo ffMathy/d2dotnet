@@ -3,7 +3,7 @@ using D2Dotnet.Automation.World;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// The last healing potion drunk, belt and bag, in a fight that is not over: with no monster near for the moment (a hop has just taken the character clear) more are
+/// At most one healing or rejuvenation potion left, belt and bag, in a fight that is not over: with no monster near for the moment (a hop has just taken the character clear) more are
 /// fetched from town, and the character comes back through the same portal. What was killed stays dead, and a boss keeps its wounds.
 /// </summary>
 // (The errand of the way (TownErrandInterjection) is asked between two steps of a walk only: a minute into the fight with the High Council, the last of ten potions
@@ -20,7 +20,7 @@ public sealed class PotionsWhileClear : IFightTactic
 
     /// <summary>Fetches potions by <paramref name="trip"/>.</summary>
     /// <param name="monsters">The enemies about.</param>
-    /// <param name="outOfThem">Whether nothing is left to drink and a trip for more may be made.</param>
+    /// <param name="outOfThem">Whether hardly anything is left to drink and a trip for more may be made.</param>
     /// <param name="trip">To town and back; false when none was made.</param>
     public PotionsWhileClear(MonsterQueries monsters, Func<bool> outOfThem, Func<CancellationToken, Task<bool>> trip)
     {

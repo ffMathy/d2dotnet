@@ -79,6 +79,15 @@ public sealed class SummonersFirstSelector : ITargetSelector
     internal const int BlastComing = 20;
 
     /// <summary>
+    /// Whether one of <paramref name="blasts"/> falls on <paramref name="monster"/> and it is left to that for the others: when it takes half of the life it has left
+    /// or more, and not one that raises the others and heals fast (<see cref="MonsterQueries.FoughtToItsEnd"/>).
+    /// </summary>
+    // (Two Oblivion Knights in Baal's throne room shot at by turns, each left thirteen times for a Meteor that took a tenth of it: 30 s, neither dead, both shooting all the
+    // while; run4289 00:55:07-00:55:37, 28 December 2026.)
+    internal bool LeftToABlast(MainPlayer player, Monster monster, SkillCooldowns? blasts) =>
+        blasts?.SeenTo(monster.Position) == true && !_monsters.FoughtToItsEnd(monster) && Shots?.TakesMost(player, monster) != false;
+
+    /// <summary>
     /// True when <paramref name="monster"/> is passed over for now: a blast of theirs falls on it, or their shots on their way
     /// will kill it. <see cref="SummonerPriority"/> asks this too, so a fight is never left for one this would not pick.
     /// </summary>
@@ -88,7 +97,7 @@ public sealed class SummonersFirstSelector : ITargetSelector
         ArgumentNullException.ThrowIfNull(monster);
         // (One a Meteor of theirs falls on waits for it, the others go first meanwhile: never one that is at them.)
         // (Nor one that blows up: it runs on while the Meteor falls. Durance of Hate 1, 17:20:35: 78% to 32%.)
-        return !(_monsters.ExplodesOnDeath(monster) && monster.Position.DistanceTo(player.Position) <= BlastComing) && !_monsters.FoughtToItsEnd(monster) && Blasts?.SeenTo(monster.Position) == true
+        return !(_monsters.ExplodesOnDeath(monster) && monster.Position.DistanceTo(player.Position) <= BlastComing) && LeftToABlast(player, monster, Blasts)
                && monster.Position.DistanceTo(player.Position) > CloseBy || Shots?.Enough(player, monster) == true;
     }
 
