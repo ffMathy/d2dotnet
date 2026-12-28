@@ -262,12 +262,26 @@ public sealed class CouncilTactic : IBossTactic
             return hurt;
         }
 
+        // Along with the fight, while none of them is beside the character: opened for the first one seen, it stood 43 steps behind when four of them closed in, too far for a
+        // walker, and all that had been killed was back; run4355 14:35:09-14:37:49, 28 December 2026.
+        bool PortalBehind() => portal is { } stands && bot.Player().Position.DistanceTo(stands) > PortalWithin;
+        async Task PortalAlongAsync()
+        {
+            if (PortalBehind() && bot.Player().Position is var now && !bot.ReadMonsters().Any(m => IsCouncil(m) && m.Position.DistanceTo(now) <= Beside)
+                && await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
+                portal = bot.Player().Position;
+        }
+
+        // One who walks goes up to the next member no farther than that from it, and the next round opens it anew there: the way up and the fight at its end were one round,
+        // the portal 45 and 51 steps behind as five of them closed in; run4358 16:21:03-16:21:14 and 16:23:12, 28 December 2026.
+        var onFoot = bot.Acts.LeadOff?.Can() != true;
         var before = Fallen();
         // (The cap over all rounds: the whole council is nine, and a member read as fallen that was not keeps it finite.)
         for (int idle = 0, round = 0; idle < 6 && round < 30 && !until(); idle = Hurt() | Fallen() > before ? 0 : idle + 1, round++)
         {
             before = Fallen();
             var from = bot.Player().Position;
+            await PortalAlongAsync().ConfigureAwait(false);
             if (await LeftToTheMercenaryAsync(cancellationToken).ConfigureAwait(false))
                 continue;
             await bot.FightNearbyAsync(FightReach, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -277,11 +291,7 @@ public sealed class CouncilTactic : IBossTactic
                 await bot.PickUpAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             AskForMercenary(orb);
             await HealedAsync(cancellationToken).ConfigureAwait(false);
-            // (Along with the fight, while none of them is beside the character: opened for the first one seen, it stood 43 steps behind when four of them closed in, too far for a
-            // walker, and all that had been killed was back; run4355 14:35:09-14:37:49, 28 December 2026.)
-            if (portal is { } stands && bot.Player().Position is var now && now.DistanceTo(stands) > PortalWithin && !bot.ReadMonsters().Any(m => IsCouncil(m) && m.Position.DistanceTo(now) <= Beside)
-                && await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
-                portal = bot.Player().Position;
+            await PortalAlongAsync().ConfigureAwait(false);
             // The council members wander off the temple: the next one still standing (Next), the plain members too (the
             // quest wants every one of them dead: with only the three named ones sought, the character left the rest standing and went
             // between Travincal and Cain nineteen times in one game, Hell, 18 December 2026).
@@ -333,7 +343,7 @@ public sealed class CouncilTactic : IBossTactic
                 return here.DistanceTo(began) > 2 ? within : Math.Max(NearestWalk, Math.Min(within, (int)here.DistanceTo(member.Position) - 5));
             }
 
-            await bot.WalkAsync(member.Position, arriveWithin: Nearer(Within(idle), from), what: $"the {bot.NameOf(member.Class)}", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.WalkAsync(member.Position, arriveWithin: Nearer(Within(idle), from), until: () => onFoot && PortalBehind(), what: $"the {bot.NameOf(member.Class)}", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (!pickedUp && !CouncilNear())

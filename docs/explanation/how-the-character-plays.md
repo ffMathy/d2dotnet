@@ -345,7 +345,7 @@ when the monsters are no danger to the character.
 - **A portal standing for the long fights**: at each boss, those of the acts and those of the quests (Radament, the Countess, Izual, Hephasto, the High Council), the
   character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
   Low means that the hardest blow the boss dealt in the last seconds could not be taken once more on the way out.
-  One who walks opens it anew where the last is more than a short run away, and in the fight with the High Council as the fight moves on, while none of them is near.
+  One who walks opens it anew where the last is more than a short run away, and in the fight with the High Council as the fight moves on, while none of them is near; the walk up to the next of them stops for it.
 - **A portal along where they were driven out**: in a level the character had to leave the game in for their life, they open a town portal on arrival and another every 25 steps while
   nothing is near. The next flight is a few steps through it, to be healed and come back, and what they killed stays dead. One who walks does so from the start in the Durance of Hate
   down to its waypoint, as a new game brings the High Council back before its stairs.

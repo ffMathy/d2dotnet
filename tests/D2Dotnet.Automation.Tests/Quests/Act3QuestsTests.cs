@@ -199,6 +199,40 @@ public sealed class Act3QuestsTests
         Assert.Equal(portals, bot.Calls.Count(c => c == "OpenPortalHere"));
     }
 
+    // (The way up to them and the fight at its end were one round, the portal 45 and 51 steps behind: run4358 16:21:03 and 16:23:12, 28 December 2026.)
+    [Fact]
+    public async Task One_who_walks_opens_the_portal_anew_before_the_fight_at_the_end_of_the_way_up_to_the_next()
+    {
+        var (bot, services, _) = World(AreaId.Travincal);
+        CouncilWorld(bot);
+        bot.StandAt(new Point(1300, 1300));
+        var rounds = 0;
+        bot.OnFight = _ =>
+        {
+            rounds++;
+            if (rounds == 1)
+                bot.Put("Monsters", new List<Monster> { Unit(MonsterId.CouncilMember, new Point(1400, 1300), id: 21) });
+        };
+
+        // (The walk ends where it is told to: 30 of the 100 steps on.)
+        bot.OnWalk = () =>
+        {
+            if (rounds != 1)
+                return;
+            bot.StandAt(new Point(1320, 1300));
+            Assert.False(bot.WalkUntil!());
+            bot.StandAt(new Point(1330, 1300));
+            Assert.True(bot.WalkUntil!());
+        };
+
+        await new CouncilTactic(services).FightUntilAsync(() => rounds > 2);
+
+        var calls = bot.Calls.ToList();
+        var second = calls.LastIndexOf("OpenPortalHere");
+        Assert.True(second > calls.IndexOf("OpenPortalHere"), string.Join("; ", calls));
+        Assert.True(second < calls.LastIndexOf("FightNearby 40"), string.Join("; ", calls));
+    }
+
     // (All of Travincal was gone through for one last seen 16 steps away: run4026 21:07:12-21:09:30, 24 December 2026.)
     [Fact]
     public async Task A_council_member_out_of_sight_is_looked_for_where_it_was_last_seen()
