@@ -68,7 +68,7 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
         await bot.TravelAsync(AreaId.HallsOfVaught, cancellationToken).ConfigureAwait(false);
         if (bot.PresetPosition(ObjectId.NihlathakWildernessStartPositionName) is { } spot)
         {
-            await bot.WalkPastAsync(spot, arriveWithin: 20, until: () => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak), what: "Nihlathak's hall", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.WalkAsync(spot, arriveWithin: 20, until: () => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak), what: "Nihlathak's hall", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         else
         {

@@ -136,7 +136,7 @@ public sealed class SevenTombs : QuestActivity
     {
         var bot = Services;
         var orifice = bot.PresetPosition(ObjectId.HoradricOrifice) ?? throw new NavigationStuckException("This tomb has no orifice.");
-        await bot.WalkPastAsync(orifice, arriveWithin: 5, what: "the Orifice", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.WalkAsync(orifice, arriveWithin: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.FightRoundObjectAsync(20, cancellationToken).ConfigureAwait(false);
         bool used3 = default;
         used3 = await bot.UseObjectAsync(ObjectId.HoradricOrifice, until: Services.ImbuePanelOpen, cancellationToken: cancellationToken).ConfigureAwait(false);

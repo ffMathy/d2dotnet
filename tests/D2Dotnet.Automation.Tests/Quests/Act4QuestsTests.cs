@@ -23,9 +23,9 @@ public sealed partial class Act4QuestsTests
     private static readonly Point Forge = new(1300, 1300);
     private static readonly Point Star = new(1500, 1500);
 
-    // (A champion Flesh Spawner on the way fought for 25 s, and the game left; run4377 20:26:50-20:27:16, 28 December 2026.)
+    // (A run to where a boss has to be fought brings the crowd along; run4383 21:59:11-22:04:55, 28 December 2026.)
     [Fact]
-    public async Task In_a_level_that_is_run_through_a_boss_whose_place_is_known_is_run_to()
+    public async Task In_a_level_that_is_run_through_a_boss_is_not_run_to()
     {
         var (bot, _, _) = World();
         bot.MonsterPresets[MonsterId.Izual] = new Point(1300, 1200);
@@ -37,39 +37,8 @@ public sealed partial class Act4QuestsTests
 
         await new TheFallenAngel(bot.Services()).RunAsync(Context);
 
-        var run = Assert.Single(ran);
-        Assert.Equal((new Point(1300, 1200), false), (run.Target, run.Fight));
+        Assert.Empty(ran);
         Assert.Contains("FightBoss Izual", bot.Calls);
-    }
-
-    // (Every pack of the River of Flame fought on the way to the forge, driven out of it before; run4382 21:42:10-21:42:54, 28 December 2026.)
-    [Fact]
-    public async Task In_a_level_that_is_run_through_the_Hellforge_is_run_to_until_its_guard_is_in_sight()
-    {
-        var (bot, _, _) = World();
-        ForgeWorld(bot);
-        bot.OnTalk = npc =>
-        {
-            if (npc == MonsterId.DeckardCain4)
-                bot.Carry(ItemId.MephistosSoulstone);
-        };
-        bot.Put("MainPlayer", bot.Player() with { Stats = new StatList([new Stat(StatId.Life, 100 << 8), new Stat(StatId.MaxLife, 100 << 8)]) });
-        var guard = bot.ReadMonsters();
-        bot.Put("Monsters", new List<Monster>());
-        var ran = new List<(Point Target, bool Fight, bool Before, bool InSight)>();
-        bot.Past = new D2Dotnet.Automation.Navigation.RunPast(bot.Heart, RecordingBus.Of(command =>
-        {
-            if (command is not D2Dotnet.Automation.Navigation.WalkTo walk)
-                return;
-            var before = walk.Until!();
-            bot.Put("Monsters", guard);
-            ran.Add((walk.Target, walk.Fight, before, walk.Until!()));
-        }), _ => true, _ => Task.CompletedTask);
-
-        await new HellsForge(bot.Services()).RunAsync(Context);
-
-        Assert.Equal((Forge, false, false, true), Assert.Single(ran));
-        Assert.Contains("FightBoss Hephasto", bot.Calls);
     }
 
     [Fact]

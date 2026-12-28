@@ -99,7 +99,7 @@ public sealed class PrisonOfIce : QuestActivity
         q.Log($"Prison of Ice: Anya is placed at {anya}.");
         if (await bot.SnatchAsync(ObjectId.FrozenAnya, anya, "ice that holds Anya", until, cancellationToken: cancellationToken).ConfigureAwait(false))
             return true;
-        await bot.WalkPastAsync(anya, arriveWithin: 6, what: "Anya", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.WalkAsync(anya, arriveWithin: 6, what: "Anya", cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.FightRoundObjectAsync(25, cancellationToken).ConfigureAwait(false);
         // (The fight led the character away, 150 steps from Anya; clicked from where it ended, "No FrozenAnya in sight", the potion was carried home: run4255 13:19:56, 27 December 2026.)
         await bot.WalkAsync(anya, arriveWithin: 6, what: "Anya", cancellationToken: cancellationToken).ConfigureAwait(false);
