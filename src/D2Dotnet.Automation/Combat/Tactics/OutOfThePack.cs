@@ -304,6 +304,15 @@ public sealed class OutOfThePack : IFightTactic
         // after hop out of the Zealots landed in one of the Council's hydras, and the step out of it took them among others.)
         if (grid.Costs is { } costs && landings.Where(l => costs[l.At] <= 0).ToList() is { Count: > 0 } dry)
             landings = dry;
+        // (Out of a throng, to where few of it are: 13 clear of the nearest and in reach of it, landing after landing lay in the middle of Baal's throne room, 25 hops in 20 s
+        // among 35 monsters and all their mana, an attack to every third, and the empty corridor behind them; run4290 01:07:55-01:08:17, 28 December 2026.)
+        if (Throng(enemies, at) is >= Many and var here && landings.Count > 0)
+        {
+            var thinned = landings.Select(l => (Landing: l, About: Throng(enemies, l.At))).ToList();
+            var few = Math.Max(thinned.Min(l => l.About), here / 3);
+            landings = [.. thinned.Where(l => l.About <= few).Select(l => l.Landing)];
+        }
+
         if (reach is { } within && landings.Where(l => l.Off <= within).ToList() is { Count: > 0 } inReach)
             landings = inReach;
         landings = [.. landings.OrderByDescending(l => l.Off)];
@@ -325,6 +334,15 @@ public sealed class OutOfThePack : IFightTactic
         return Best(far) ?? Best(landings.Where(l => l.Off >= landings[0].Off * FarEnough).OrderByDescending(l => known?.Invoke(l.At) is not null).ThenByDescending(l => l.Off))
             ?? far.Take(40).Where(l => Sees(l.At)).Select(l => (Point?)l.At).FirstOrDefault() ?? far[0].At;
     }
+
+    /// <summary>From so many within <see cref="ThrongWithin"/> on, those about are a throng: no place to hop to, and one to be out of altogether.</summary>
+    internal const int Many = 8;
+
+    // About as far as they shoot and run in a cast or two.
+    private const int ThrongWithin = 22;
+
+    /// <summary>How many of <paramref name="enemies"/> are near enough to <paramref name="at"/> to be at the character within a cast or two.</summary>
+    internal static int Throng(IEnumerable<Point> enemies, Point at) => enemies.Count(e => e.DistanceTo(at) <= ThrongWithin);
 
     // How far from each that heals the others a landing is looked for first: three seconds of a Zakarum priest's run and more, and beyond their Blizzard's sight of the character.
     private const int HealersLeft = 32;

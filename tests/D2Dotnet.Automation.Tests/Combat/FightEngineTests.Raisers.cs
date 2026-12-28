@@ -229,6 +229,26 @@ public sealed partial class FightEngineTests
         Assert.Equal(fills ? 1 : 0, filled);
     }
 
+    // (Among 26 in Baal's throne room for a shot at an Oblivion Knight, then 25 hops in the middle of them: run4290 01:07:57, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(5, true)]
+    [InlineData(12, false)]
+    public void No_hop_into_a_throng_for_a_shot_at_one_and_out_of_one_to_where_few_of_it_are(int about, bool hops)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var knight = Foe(1, new Point(130, 100), kind: MonsterId.OblivionKnight);
+        // (Beside and behind it, none in the line.)
+        var pack = Enumerable.Range(0, about).Select(i => Foe((uint)(i + 2), new Point(132 + i % 3, 94 + i), kind: MonsterId.DoomKnight)).ToList();
+        f.World.Monsters.Add(knight);
+        f.World.Monsters.AddRange(pack);
+        Assert.Equal(hops, Raisers(f).Landing(f.Roles.Character, knight, f.Context(knight).Grid) is not null);
+
+        var all = f.World.Monsters.Select(m => m.Position).ToList();
+        var there = new Point(118, 100);
+        var landing = OutOfThePack.Landing(f.Context(knight).Grid, there, all, reach: 20)!.Value;
+        Assert.True(OutOfThePack.Throng(all, landing) <= Math.Max(4, about / 3));
+    }
+
     [GoldenFact]
     public async Task Another_fight_is_left_for_a_raiser_only_when_the_character_can_shoot_it_from_somewhere()
     {

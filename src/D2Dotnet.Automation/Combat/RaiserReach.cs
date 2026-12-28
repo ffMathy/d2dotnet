@@ -174,12 +174,16 @@ public sealed class RaiserReach
         var shooters = Shoots is { } shoots ? others.Append(raiser).Where(m => shoots(m, player.Area)).ToList() : [];
         int Seen(Point at) => shooters.Count(m => m.Position.DistanceTo(at) <= MonsterStrength.ShotReach && grid.IsLineClear(m.Position, at));
         var exposed = shooters.Count >= Shooters.Many ? Math.Max(Shooters.Many - 1, Seen(player.Position) - 1) : int.MaxValue;
+        // Nor into a throng, more of them about than where the character stands now. (From the doorway of Baal's throne room to the middle of it, among 26, for a shot
+        // at an Oblivion Knight; run4290 01:07:57, 28 December 2026. A boss's guards are led off it first: LeadOff.)
+        List<Point> stand = boss ? [] : [.. others.Select(o => o.Position)];
+        var crowd = Math.Max(OutOfThePack.Many - 1, OutOfThePack.Throng(stand, player.Position) + 2);
         // The costly tests (whether a cast lands there, the fire, the line) asked in that order until one passes, not of
         // every spot before the sort: 190 ms of the target's choice among 3 in Hell's Jail (run3589 23:04:00, "those to
         // kill first and whether the character reaches them").
         return inTurn.Where(p => _castReaches(player.Position, p) && !HazardService.InFire(p, fire) && Free(p, raiser, others, grid, far)
                 && (p.DistanceTo(raiser.Position) <= range || grid.IsLineClear(p, raiser.Position, stoppedBy))
-                && (exposed == int.MaxValue || Seen(p) <= exposed))
+                && (exposed == int.MaxValue || Seen(p) <= exposed) && OutOfThePack.Throng(stand, p) <= crowd)
             .Select(p => (Point?)p).FirstOrDefault();
     }
 

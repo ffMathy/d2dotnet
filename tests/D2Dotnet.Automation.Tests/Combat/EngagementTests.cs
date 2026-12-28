@@ -107,6 +107,8 @@ public class EngagementTests
         bool[] Wanted() => [.. new[] { Of(MonsterType.Normal), Of(MonsterType.Champion), Of(MonsterType.Unique), Of(MonsterType.Normal) with { Class = MonsterId.Andariel } }.Select(engagement.IsWanted)];
         Assert.Equal([false, true, true, true], Wanted());
         barbarian = barbarian with { Stats = ThreatAssessmentTests.Stats((StatId.Level, 30)) };
+        // (Asked afresh: a choice reads the character once for the moment, by the real clock.)
+        _field.OnlyWorth = engagement.WorthExperience(() => barbarian);
         Assert.Equal([true, true, true, true], Wanted());
     }
 
