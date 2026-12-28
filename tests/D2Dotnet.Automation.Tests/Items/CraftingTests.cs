@@ -328,13 +328,21 @@ public sealed class CraftingTests
         Assert.True(bank.Get<TownSeller>().HasLeftoversToIdentify());
     }
 
+    // (All of the dearest repair kept back with next to no wear, and the mercenary dead before the High Council: run4352 14:10:57, 28 December 2026.)
     [GoldenFact]
     public void Gold_is_short_below_what_a_town_visit_needs()
     {
         var bank = new Bank(Cube);
         bank.Get<RepairCosts>().Paid(500);
-        var needed = bank.Get<D2Dotnet.Automation.Town.Upkeep>().Gold();
-        Assert.True(needed >= 500);
+        int Needed(int durability)
+        {
+            var worn = Magic("rin", 20) with { Location = ItemLocation.Equipped, Stats = new StatList([new Stat(StatId.Durability, durability), new Stat(StatId.MaxDurability, 20)]) };
+            bank.Game.Inventory = bank.Game.Inventory with { Items = [worn] };
+            return bank.Get<D2Dotnet.Automation.Town.Upkeep>().Gold();
+        }
+
+        Assert.Equal(250, Needed(10) - Needed(20));
+        var needed = Needed(10);
         bank.Game.Inventory = bank.Game.Inventory with { Gold = needed - 1, StashGold = [] };
         Assert.True(bank.Get<TownSeller>().ShortOfGold());
         bank.Game.Inventory = bank.Game.Inventory with { Gold = needed };

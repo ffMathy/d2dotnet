@@ -650,9 +650,15 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// </summary>
     public void BossNext()
     {
-        if (!KnownDead() || State.NeededForBoss || UtcNow - _lastTripForBoss < WorthALife || Hired()
-            || _shops.Purse() < ResurrectionCostAtMost() + UpkeepKept() || !WorthForBoss())
+        if (!KnownDead() || State.NeededForBoss || UtcNow - _lastTripForBoss < WorthALife || Hired())
             return;
+        var gold = _shops.Purse();
+        if (gold < ResurrectionCostAtMost() + UpkeepKept() || !WorthForBoss())
+        {
+            Log(_logger, $"A boss comes next, and the mercenary stays dead: up to {ResurrectionCostAtMost():N0} gold for them and {UpkeepKept():N0} for repairs and potions, of {gold:N0}.");
+            return;
+        }
+
         (State.NeededForBoss, _lastTripForBoss) = (true, UtcNow);
     }
 

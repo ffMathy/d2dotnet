@@ -6,7 +6,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Town;
 
 /// <summary>
-/// What a town visit needs of their gold: the smith's reserve and a full belt of the potions their difficulty's shops sell. The
+/// What a town visit needs of their gold: a repair of the wear on their gear and a full belt of the potions their difficulty's shops sell. The
 /// one answer to "can the character afford to go on as the character is": gold below it buys them no potions, so nothing else (a mercenary brought
 /// back) may take them below it, and gold is farmed when the character is under it.
 /// </summary>
@@ -24,10 +24,12 @@ public sealed class Upkeep(IRestockPlan plan, GameReader reader, IActMap act, Re
     private Difficulty _hardest;
 
     /// <summary>
-    /// Their gold, carried and stashed, that a town visit needs: the repair reserve and a belt of potions, at the prices of the hardest
+    /// Their gold, carried and stashed, that a town visit needs: the repair of what is worn down now and a belt of potions, at the prices of the hardest
     /// difficulty the character has been in since the bot started, also while they farm in an easier one.
     /// </summary>
-    public int Gold() => (costs?.Reserve() ?? 0) + Beltful(reader.ReadInventory().Belt.Rows);
+    // (As much of the dearest repair as what is worn is worn down now, as the shops keep back for potions: 16,996 of it kept beside 12,000 for a belt one potion short left the
+    // mercenary dead before the High Council with 56,526 gold and their price 41,070; run4352 14:10:57, 28 December 2026.)
+    public int Gold() => reader.ReadInventory() is var held ? ShopService.KeptFor(costs?.Reserve() ?? 0, held.LowestDurability()) + Beltful(held.Belt.Rows) : 0;
 
     /// <summary>Their gold, carried and stashed, that buys the potions missing from the belt now; null where the potions have no price.</summary>
     internal int? ToFill() => reader.ReadInventory().Belt is var belt && Beltful(belt.Rows) is > 0 and var beltful ? ToFill(beltful, belt.Items.Count, belt.Rows * 4) : null;
