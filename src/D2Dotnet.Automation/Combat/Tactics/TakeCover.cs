@@ -238,6 +238,16 @@ public sealed class TakeCover : IFightTactic
         // (One close is the fight's own: a melee one round the corner is met by the tactics after this one.)
         if (_monsters.Enemies(player.Position, Clear).Any())
             return TacticResult.Pass;
+        // Seen again by as many as send them into cover: they came round, or the steps ended short of it. No cover any more, and no waiting under their shots.
+        // (Five Horror Archers in the Palace Cellar of Hell, "round a corner" 3 steps off in 0.1 s and in the open all the same: 3 s stood there, 85 % to 45 % life, and out of
+        // the game; run4331 09:44:26-09:44:30, 28 December 2026.)
+        if (IsBroken(grid, player.Position, [.. Shooting(player)]))
+        {
+            _until = DateTime.MinValue;
+            CombatLog.Line(_logger, $"No cover any more, {Shooters} or more that shoot see them again ({player.LifePercent}% life): fighting on.");
+            return TacticResult.Pass;
+        }
+
         // (Only one the fight would take: with three Dark Lords given up on in sight, the fourth, out of sight, was taken and left eight times in a second,
         // not a shot; run4282 23:03:25 and 23:03:41, 27 December 2026.)
         if (AnotherTarget.Instead(_monsters, Blacklist, player, context.Target, grid, context.Reach,
@@ -251,6 +261,10 @@ public sealed class TakeCover : IFightTactic
         await _clock.DelayAsync(Look, "TakeCover.Wait", cancellationToken: cancellationToken).ConfigureAwait(false);
         return TacticResult.Handled;
     }
+
+    /// <summary>Whether so many of <paramref name="shooters"/> have a clear line to <paramref name="at"/> that it is no cover.</summary>
+    internal static bool IsBroken(MapGrid grid, Point at, IReadOnlyCollection<Monster> shooters) =>
+        shooters.Where(m => grid.IsLineClear(m.Position, at)).Take(Shooters).Count() >= Shooters;
 
     /// <summary>
     /// Where a hop takes <paramref name="player"/> out of the line of those that shoot at them; null when fewer than two do, or no landing is out of their sight.

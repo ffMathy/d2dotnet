@@ -219,6 +219,10 @@ public sealed partial class FightEngineTests
         Assert.True(way[^1].X < 85 && archers.Count(m => grid.IsLineClear(m.Position, way[^1])) <= 1, $"to {way[^1]}");
         // Not by one that stands in the gap.
         Assert.Null(TakeCover.RoundACorner(grid, here, archers, [.. archers, Foe(9, new Point(86, 101))]));
+        // (Its end is cover while no more than two see it; where they stood never was: run4331 09:44:26, 28 December 2026.)
+        Assert.False(TakeCover.IsBroken(grid, way![^1], archers));
+        Assert.True(TakeCover.IsBroken(grid, here, archers));
+        Assert.False(TakeCover.IsBroken(grid, here, [.. archers.Take(2)]));
         Assert.Null(TakeCover.RoundACorner(Walled([]), here, archers, archers));
     }
 
