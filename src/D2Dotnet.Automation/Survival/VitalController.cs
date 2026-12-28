@@ -122,6 +122,7 @@ public sealed class VitalController
         ArgumentNullException.ThrowIfNull(readings);
         ArgumentNullException.ThrowIfNull(drunk);
         ArgumentOutOfRangeException.ThrowIfZero(readings.Count);
+        readings = OfTheWholeNow(readings);
         var drinks = new List<(DateTime Shows, PotionEffect Effect)>();
         foreach (var drink in drunk.OrderBy(d => d.At))
         {
@@ -179,6 +180,17 @@ public sealed class VitalController
             Working = work,
             Answer = answer,
         };
+    }
+
+    // The readings as shares of the whole there is now. All of their life changes under them (an Oak Sage dies, Battle Orders run out) and the
+    // game keeps the share: the points that go with it were struck off by nobody (LifeShares). Read as a loss they were 339 in 0.2 s in the
+    // middle of a fight; run4340 11:57:17 and 12:02:26, 28 December 2026.
+    private static IReadOnlyList<VitalReading> OfTheWholeNow(IReadOnlyList<VitalReading> readings)
+    {
+        var whole = readings[^1].Max;
+        return whole <= 0 || readings.All(r => r.Max <= 0 || Math.Abs(r.Max - whole) < 0.5)
+            ? readings
+            : [.. readings.Select(r => r.Max > 0 ? r with { Points = r.Points * whole / r.Max, Max = whole } : r)];
     }
 
     // The worst fall within a second, fading with its age over the memory given (null: not at all).

@@ -46,6 +46,20 @@ public sealed class VitalControllerTests
         Assert.True(demand.NeededAllAlong < 20);
     }
 
+    [Theory]
+    [InlineData(1529, 1034)] // the Oak Sage dies
+    [InlineData(1034, 1529)] // and is cast again
+    public void Life_that_goes_with_all_of_it_was_struck_off_by_nobody(double before, double after)
+    {
+        var readings = Enumerable.Range(0, 30).Select(i => new VitalReading(T0.AddSeconds(i / 10.0), 0.7 * (i < 20 ? before : after), i < 20 ? before : after, null)).ToList();
+        var demand = Follow(readings);
+        Assert.InRange(demand.Loss, 0, 1);
+        Assert.InRange(demand.Burst, 0, 1);
+        Assert.InRange(demand.Hardest, 0, 1);
+        readings.Add(readings[^1] with { At = T0.AddSeconds(3), Points = 0.4 * after });
+        Assert.Equal(0.3 * after, Follow(readings).Burst, 0);
+    }
+
     [Fact]
     public void A_burst_shows_at_once_and_fades()
     {

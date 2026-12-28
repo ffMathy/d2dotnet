@@ -218,6 +218,9 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     // How near a step's goal short of the path's end counts as reached.
     private const int ShortOfTheEnd = 4;
 
+    // The least share of their life that is a hit: under it, the game's rounding to whole points as all of the life changes.
+    private const double WholePoints = 0.002;
+
     // (Run with no panel of its own: the walk that follows a path tells its step.)
 
     // (A mark with no words of its own before each stride, where the run it is in may stop it.)
@@ -233,7 +236,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         while (last < path.Count - 1 && start.DistanceTo(path[last]) <= ShortOfTheEnd)
             last++;
         var goal = path[last];
-        var lifeAtStart = _player.Player().GetStat(StatId.Life) ?? 0;
+        var lifeAtStart = _player.Player().LifeShare();
         var (stepStart, stoodAt) = (Now(), start);
         // (The game's reads of the cursor and keys at the step's start: a stall logs them again, to see whether the game
         // still asks for the cursor.)
@@ -265,7 +268,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             // Hit on the way (life down, an enemy close): noted, and the walk fights back after this step. (The step goes
             // on: ending it at once, as progress, looped for ever without a move when nothing could be fought, a pack
             // behind a wall in Tal Rasha's tomb.)
-            if ((player.GetStat(StatId.Life) ?? 0) < lifeAtStart && _monsters.Enemies(player.Position, 12).Any())
+            if (player.LifeShare() < lifeAtStart - WholePoints && _monsters.Enemies(player.Position, 12).Any())
                 _walker.Value.NoteHitWhileWalking();
             // A monster to fight in range: the step ends there (counted as progress once the character has moved a little), not
             // walked to its end first (a second or two before the first cast).

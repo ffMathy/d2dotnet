@@ -210,6 +210,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         private readonly HashSet<UnitId> _killed = [];
         private HashSet<UnitId> _of = [];
         private Dictionary<UnitId, (Point At, int? SuperUnique)> _near = [];
+        private double _all = character.GetStat(StatId.MaxLife) ?? 0;
         private double _life = character.GetStat(StatId.Life) ?? 0, _lowest = character.GetStat(StatId.Life) ?? 0;
         private double _lost, _trickled, _hardest, _seconds, _nearSeconds, _armSeconds, _strikingSeconds;
         private int _blows, _hops, _largest;
@@ -268,7 +269,10 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
                 _hops++;
             _at = character.Position;
             var life = (double)(character.GetStat(StatId.Life) ?? 0);
-            var fell = _life - life;
+            // (All of their life changed, as an Oak Sage died or came: the game keeps the share, so what goes with it is no blow; LifeShares.)
+            var all = (double)(character.GetStat(StatId.MaxLife) ?? 0);
+            var fell = (_all > 0 && all > 0 ? _life * all / _all : _life) - life;
+            _all = all;
             (_life, _lowest) = (life, Math.Min(_lowest, life));
             if (fell <= 0)
                 return 0;

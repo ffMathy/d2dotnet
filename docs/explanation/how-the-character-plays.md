@@ -395,6 +395,7 @@ when the monsters are no danger to the character.
 
 - Their life is looked at every 50 ms, in every wait, by the heartbeat: potions by a controller that weighs what the character loses
   a second against what each potion gives, a rejuvenation in a burst (or before one: when monsters that blow up as they die stand near enough to take all the life left; what such a blast took is over with it, and no reason to leave), and town or a new game when nothing else saves them.
+  Life that goes because all of it shrinks (the Oak Sage that gave more of it dies) is no loss: nobody struck it off.
   Low but losing little, not cursed to take more and with no more than three about and none that blows up as it dies, the way out is the town portal and not a new game: what was killed stays dead.
   With the character's own portal a few steps off and no boss near, it is taken before a rejuvenation is drunk.
   A leaving decided for their life is called off at the game's menu only when the potions have brought them back to 60 % or more.

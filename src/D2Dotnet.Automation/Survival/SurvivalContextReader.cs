@@ -144,7 +144,7 @@ public sealed partial class SurvivalContextReader
             SafeLanding = () => Combat.OutOfThePack.BesidePortal(oneHopOff?.Position, player.Position, enemies) ?? SafeLanding?.Invoke(player, enemies),
             BurstKills = BurstKills(player, enemies),
             BurstersAbout = enemies.Any(m => m.Position.DistanceTo(player.Position) <= BurstsFrom && _monsters.CorpseBlowsUp(m)),
-            LastBlast = BlastSeen(Blasts.Look(now, (player.GetStat(StatId.Life) ?? 0) / (double)Math.Max(1, player.GetStat(StatId.MaxLife) ?? 1), player.Position, enemies, _monsters.DeathReaches)),
+            LastBlast = BlastSeen(Blasts.Look(now, player.LifeShare(), player.Position, enemies, _monsters.DeathReaches)),
             Belt = inventory.Belt,
             Carried = [.. inventory.Items.Where(i => i.Location == ItemLocation.Inventory)],
             HeldUp = HeldUp is { IsHeldUp: true } watch ? watch.Lately : TimeSpan.Zero,

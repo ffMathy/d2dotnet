@@ -41,6 +41,19 @@ public class PackLedgerTests
         Assert.InRange(double.Parse(kind.Groups[2].Value, CultureInfo.InvariantCulture) / double.Parse(kind.Groups[1].Value, CultureInfo.InvariantCulture), 0.25, 0.45);
     }
 
+    // (The Oak Sage dies: all of their life falls, the share stays, and nobody struck; run4340 11:57:17, 28 December 2026.)
+    [Fact]
+    public void Life_that_goes_as_all_of_it_shrinks_is_no_blow()
+    {
+        Beat(1500, Monsters(3, striking: 1), all: 1500);
+        Beat(1000, Monsters(3, striking: 1), all: 1000);
+        Beat(900, Monsters(3, striking: 1), all: 1000);
+        for (var i = 0; i < 20; i++)
+            Beat(900, []);
+
+        Assert.Contains("Was: 100 life", Assert.Single(_lines.Logged), StringComparison.Ordinal);
+    }
+
     // (The Grand Vizier of Chaos, killed by the stream sent at a guard; run3872, 22 December 2026.)
     [Fact]
     public void A_super_unique_that_falls_near_them_is_told_once_and_one_left_behind_is_not()
@@ -238,10 +251,10 @@ public class PackLedgerTests
         Assert.Single(_lines.All, l => l.StartsWith("Blown", StringComparison.Ordinal));
     }
 
-    private void Beat(int life, IReadOnlyList<Monster> monsters, int x = 100, AreaId area = AreaId.BloodMoor)
+    private void Beat(int life, IReadOnlyList<Monster> monsters, int x = 100, AreaId area = AreaId.BloodMoor, int all = 1000)
     {
         _now += TimeSpan.FromMilliseconds(100);
-        _ledger.Note(_now, new MainPlayer { Area = area, Position = new Point(x, 100), Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 1000)]) }, () => monsters);
+        _ledger.Note(_now, new MainPlayer { Area = area, Position = new Point(x, 100), Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, all)]) }, () => monsters);
     }
 
     private static Monster[] Monsters(int count, int striking) =>
