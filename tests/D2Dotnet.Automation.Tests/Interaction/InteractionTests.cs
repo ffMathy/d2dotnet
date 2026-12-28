@@ -1044,6 +1044,31 @@ public sealed partial class InteractionTests
         Assert.Equal([$"click Object:{(int)ObjectId.LargeChestRight} 100 at 102,100"], f.Navigation.Calls);
     }
 
+    // (A chest in the cell next door, clicked twice through the wall before the walk round to it: run4387 22:41:34, 28 December 2026.)
+    [Theory]
+    [InlineData(97, 104, true)] // a wall with a way round it
+    [InlineData(0, 200, false)] // one without: clicked from where the character stands, as what stands in a wall is
+    [InlineData(0, 0, false)]
+    public async Task An_object_behind_a_wall_is_walked_round_to_before_it_is_clicked(int top, int bottom, bool walked)
+    {
+        var cells = new ushort[200 * 200];
+        for (var y = top; y < bottom; y++)
+            cells[y * 200 + 101] = CollisionMap.BlockPlayer | CollisionMap.BlockSight | CollisionMap.MissileBarrier;
+        var f = new Fixture();
+        f.Movement.Grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.LargeChestRight, Position = new Point(102, 100), IsSelectable = true });
+        var (opened, walkedFirst) = (false, false);
+        f.Navigation.OnClick = _ =>
+        {
+            walkedFirst = f.Movement.Calls.Any(c => c.StartsWith("aim", StringComparison.Ordinal));
+            return opened = true;
+        };
+
+        await Record.ExceptionAsync(() => f.Objects.UseObjectAsync(ObjectId.LargeChestRight, until: () => opened));
+
+        Assert.Equal(walked, walkedFirst || !opened && f.Movement.Calls.Any(c => c.StartsWith("aim", StringComparison.Ordinal)));
+    }
+
     // (The portal to the Arcane Sanctuary: a click opens it, those while it opens are lost, and one more goes through it.)
     [Fact]
     public async Task A_portal_that_opens_on_the_click_is_clicked_again_once_it_is_open()

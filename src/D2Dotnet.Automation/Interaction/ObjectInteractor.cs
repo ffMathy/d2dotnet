@@ -398,13 +398,21 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     // Up to a walkable spot near it (a door's own spot counts as solid: a walk to it finds no path).
     private async Task UpToAsync(GameObject target, MainPlayer player, CancellationToken cancellationToken)
     {
-        if (player.Position.DistanceTo(target.Position) <= UpTo)
+        var grid = _grid.GridHere();
+        // (With no wall between: a chest five steps off in the cell next door was clicked twice for nothing, 3 s, before the walk round by the secret door; ten such in
+        // the Jail's levels, run4387 22:41:34-22:41:37, 28 December 2026. A door is a wall itself, and what stands in one has no open side: those are as near as they were.)
+        bool Open(Point p) => target.IsDoor || grid.IsLineClear(p, target.Position);
+        var near = player.Position.DistanceTo(target.Position) <= UpTo;
+        if (near && Open(player.Position))
             return;
         // (Near enough wherever a fight on the way has left the character: on a gate's other side, two steps from it, the walk went back for the spot it had
         // set out to, through the closed gate, 12 s of it; run4217 04:21:37-04:21:49, 27 December 2026.)
-        bool Beside() => Player().Position.DistanceTo(target.Position) <= AtIt;
-        var grid = _grid.GridHere();
-        if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= AtIt, maxLength: 300) is { Count: > 1 } way)
+        IReadOnlyList<Point>? Way(Func<Point, bool> at, float maxLength) => grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= AtIt && at(p), maxLength);
+        var open = Way(Open, near ? RoundAWall : FarOff);
+        if (open is null && near)
+            return;
+        bool Beside() => Player().Position is var here && here.DistanceTo(target.Position) <= AtIt && (open is null || Open(here));
+        if ((open ?? Way(_ => true, FarOff)) is { Count: > 1 } way)
             await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, Fight: !_walk.Retreating, Until: Beside), cancellationToken).ConfigureAwait(false);
         else if (player.Position.DistanceTo(target.Position) > 10)
             await _bus.InvokeAsync(new Navigation.WalkTo(grid, target.Position, ArriveWithin: AtIt, Fight: !_walk.Retreating), cancellationToken).ConfigureAwait(false);
@@ -412,6 +420,9 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
 
     // How near it a walk up to it ends.
     private const int AtIt = 4;
+
+    // How long a walk to it is looked for: to one far off, and round the wall to one just behind it.
+    private const float FarOff = 300, RoundAWall = 120;
 
     private async Task ToAnotherSideAsync(GameObject target, int which, CancellationToken cancellationToken)
     {

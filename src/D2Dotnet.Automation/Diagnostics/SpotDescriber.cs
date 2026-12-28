@@ -37,9 +37,9 @@ public sealed class SpotDescriber : ISpotDescriber
         try
         {
             // (Their mercenary follows them, so they stand by where the character goes: they name the spot only when nothing else there does.
-            // The walk up to Lam Esen's tome read "walking to their mercenary", 17 December 2026.)
+            // The walk up to Lam Esen's tome read "walking to their mercenary", 17 December 2026. Nor their summons: "walking to DruFenris" for a potion beside a wolf.)
             var monsters = reader.ReadMonsters().Where(m => m.Position.DistanceTo(at) <= 4).ToList();
-            if (monsters.Where(m => !m.IsMercenary).MinBy(m => m.Position.DistanceTo(at)) is { } who)
+            if (monsters.Where(m => !m.IsMercenary && !m.IsPet).MinBy(m => m.Position.DistanceTo(at)) is { } who)
                 return who.IsFriendlyNpc ? who.Class.ToString() : $"{(who.Type == MonsterType.Normal ? "" : who.Type + " ")}{who.Class}";
             if (reader.ReadObjects().Where(o => o.Position.DistanceTo(at) <= 4).MinBy(o => o.Position.DistanceTo(at)) is { } thing)
                 return Shown(names, thing.Class) is { } called ? $"the {called}" : "something in the way";
