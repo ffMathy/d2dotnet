@@ -8,4 +8,5 @@ a warp and where it leads, a map preset) and name that.
 What the user has decided about what it shows (28 December 2026):
 
 - The level's map is on the game, part of the overlay, never a window of its own.
+- The belt's potions are right over the game's own belt, in line with its columns, not among the cards at the side.
 - No list of the last events (kills, loot, potions): it was removed to make room, and is not brought back.

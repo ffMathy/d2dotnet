@@ -11,10 +11,10 @@ internal enum ItemPanel
     /// <summary>What the character wears: the game's slots, the empty ones too.</summary>
     Character,
 
-    /// <summary>What the character only carries: the inventory's grid.</summary>
+    /// <summary>What the character only carries: the inventory's grid, and the stash's one line under it.</summary>
     Bag,
 
-    /// <summary>Their belt, what the character holds, and the stash's one line.</summary>
+    /// <summary>The rows of their belt the game does not show, over the row it does, and what the character holds beside them.</summary>
     Belt,
 
     /// <summary>What the mercenary wears.</summary>
@@ -78,6 +78,10 @@ internal sealed class ItemsView
     private readonly List<ItemSpot> _spots = [];
     private readonly Dictionary<ItemPanel, Rectangle> _panels = [];
 
+    // The most rows of a belt over the one the game shows, and the room for them.
+    private const int HiddenRows = 3;
+    private Rectangle _belt;
+
     private ItemsView(float cell) => Cell = cell;
 
     /// <summary>The side of a cell, in the layout's units.</summary>
@@ -121,8 +125,7 @@ internal sealed class ItemsView
             if (items is not null)
             {
                 parts.Add((ItemPanel.Character, new Size(across, (int)Math.Ceiling(CharacterInGame.Height * view.Unit + view.Row))));
-                parts.Add((ItemPanel.Bag, new Size(across, (int)Math.Ceiling(BagInGame.Height * view.Unit + view.Row))));
-                parts.Add((ItemPanel.Belt, new Size(across, (int)Math.Ceiling(cell * Math.Max(1, items.BeltRows)))));
+                parts.Add((ItemPanel.Bag, new Size(across, (int)Math.Ceiling(BagInGame.Height * view.Unit + view.Row + (items.Stash.Count > 0 ? view.StashLine + 4 : 0)))));
                 if (items.HasMercenary)
                     parts.Add((ItemPanel.Mercenary, new Size(across, (int)Math.Ceiling(MercenaryInGame.Height * view.Unit + view.Row))));
             }
@@ -135,6 +138,15 @@ internal sealed class ItemsView
             {
                 if (box is { } at)
                     view._panels[panel] = at;
+            }
+
+            if (items is not null && (items.BeltRows > 1 || items.InHand is not null))
+            {
+                // (Beside the game's own belt, which shows the bottom row: always the same place, whatever else there is room for.)
+                var over = layout.OverBelt;
+                var held = (int)Math.Ceiling(2f * over.Height / HiddenRows) + 8;
+                view._panels[ItemPanel.Belt] = new Rectangle(over.X - held, over.Y, over.Width + held, over.Height);
+                view._belt = over;
             }
 
             view.Fill(items, rows);
@@ -159,12 +171,12 @@ internal sealed class ItemsView
     public RectangleF Cells(int x, int y, int width = 1, int height = 1) =>
         Place(ItemPanel.Bag, new RectangleF(Grid.X + x * GameCell, Grid.Y + y * GameCell, width * GameCell, height * GameCell));
 
-    /// <summary>A cell of the belt by the game's number for it: 0 to 3 the bottom row, 4 to 7 the one above it, and so on.</summary>
+    /// <summary>A cell over the game's belt by the game's number for it: 4 to 7 the row above the one the game shows (0 to 3), and so on.</summary>
     public RectangleF BeltCell(int place)
     {
         var (row, x) = Math.DivRem(place, BeltColumns);
-        var box = _panels[ItemPanel.Belt];
-        return new RectangleF(box.X + x * Cell, box.Bottom - (row + 1) * Cell, Cell, Cell);
+        var (width, height) = ((float)_belt.Width / BeltColumns, (float)_belt.Height / HiddenRows);
+        return new RectangleF(_belt.X + x * width, _belt.Bottom - row * height, width, height);
     }
 
     /// <summary>
@@ -192,6 +204,8 @@ internal sealed class ItemsView
 
     private float Unit => Cell / GameCell;
 
+    private float StashLine => Row + 6;
+
     private int WishWidth => (int)(230 * Zoom);
 
     private void Fill(ItemsPanelModel? items, IReadOnlyList<WishRow> rows)
@@ -200,30 +214,26 @@ internal sealed class ItemsView
         {
             if (_panels.ContainsKey(ItemPanel.Character))
                 _spots.AddRange(items.Worn.Where(i => Slots.ContainsKey(i.X)).Select(i => new ItemSpot(Place(ItemPanel.Character, Slots[i.X]), i, ItemPanel.Character)));
-            if (_panels.ContainsKey(ItemPanel.Bag))
+            if (_panels.TryGetValue(ItemPanel.Bag, out var bag))
+            {
                 _spots.AddRange(items.Carried.Select(i => new ItemSpot(Cells(i.X, i.Y, i.Width, i.Height), i, ItemPanel.Bag)));
+                if (items.Stash.Count > 0)
+                {
+                    Stash = new RectangleF(bag.X, bag.Bottom - StashLine, bag.Width, StashLine);
+                    _spots.Add(new ItemSpot(Stash, items.Stash, ItemPanel.Bag));
+                }
+            }
+
             if (_panels.ContainsKey(ItemPanel.Mercenary))
                 _spots.AddRange(items.Mercenary.Where(i => MercenarySlots.ContainsKey(i.X)).Select(i => new ItemSpot(Place(ItemPanel.Mercenary, MercenarySlots[i.X]), i, ItemPanel.Mercenary)));
             if (_panels.TryGetValue(ItemPanel.Belt, out var belt))
             {
-                _spots.AddRange(items.Belt.Select(i => new ItemSpot(BeltCell(i.X), i, ItemPanel.Belt)));
-                var right = belt.X + BeltColumns * Cell + 6;
-                var line = Math.Min(Row + 6, belt.Height);
+                _spots.AddRange(items.Belt.Where(i => i.X is >= BeltColumns and < BeltColumns * (HiddenRows + 1)).Select(i => new ItemSpot(BeltCell(i.X), i, ItemPanel.Belt)));
                 if (items.InHand is { } held)
                 {
-                    // (Above the stash's line, or beside it where the belt has too few rows.)
-                    var height = belt.Height > 2 * line ? belt.Height - line - 4 : belt.Height;
-                    var by = Math.Min(Cell, height / held.Height);
-                    InHand = new RectangleF(belt.Right - held.Width * by, belt.Y, held.Width * by, held.Height * by);
+                    var by = Math.Min((float)belt.Height / HiddenRows, (float)belt.Height / held.Height);
+                    InHand = new RectangleF(_belt.X - 8 - held.Width * by, belt.Bottom - held.Height * by, held.Width * by, held.Height * by);
                     _spots.Add(new ItemSpot(InHand, held, ItemPanel.Belt));
-                }
-
-                if (items.Stash.Count > 0)
-                {
-                    Stash = new RectangleF(right, belt.Bottom - line, belt.Right - right, line);
-                    if (Stash.IntersectsWith(InHand))
-                        Stash = Stash with { Width = InHand.X - 6 - right };
-                    _spots.Add(new ItemSpot(Stash, items.Stash, ItemPanel.Belt));
                 }
             }
         }

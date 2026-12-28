@@ -9,6 +9,9 @@ What the character is at, the quest and its tree of tasks, is a card of its own 
 the monster the character aims at; their life, their figures and what the character is after are on the left, and stay put while tasks begin and end.
 What the character is after shows each thing a goal takes once, with how many the character has ("3" beside a jewel, not three jewels).
 
+The game shows the bottom row of the belt; the potions in the rows above it are right over it, each in line with its column. What
+the character holds is beside them, and the stash's count of items is under the bag.
+
 The panel speaks of the character in neutral words, whatever the class: "the character", "they", "their" ("What the
 character is after", "Worn by them").
 

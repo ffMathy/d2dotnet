@@ -63,6 +63,9 @@ internal sealed class OverlayLayout
         Controls = Part(middle - 1476, GameHeight - 412, 2952, 412);
         // The buttons of points not spent and of the quest log over it (hudpanelhd): they come and go.
         PointButtons = Part(middle - 1060, GameHeight - 790, 2110, 380);
+        // Over the game's belt (hudpanelhd: its first cell at 262 from the middle, 125 from one to the next), between the globes, down to
+        // the experience bar: free, though within the box round the globes.
+        OverBelt = Part(middle + 249, GameHeight - 397, 500, 180);
         _taken.AddRange([Portraits, MonsterName, Controls, PointButtons]);
         // The game's name, the area and the difficulty at the top right while the map is shown (hudwarningshd).
         if (menus.MapShown)
@@ -103,6 +106,9 @@ internal sealed class OverlayLayout
 
     /// <summary>The globes, the skills and the belt.</summary>
     public Rectangle Controls { get; }
+
+    /// <summary>The room right over the game's belt, a column of it over each of the game's; within <see cref="Controls"/>, and clear of the globes.</summary>
+    public Rectangle OverBelt { get; }
 
     /// <summary>The buttons of unspent points and the quest log, over <see cref="Controls"/>.</summary>
     public Rectangle PointButtons { get; }

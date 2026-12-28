@@ -63,7 +63,7 @@ public sealed class ItemsViewTests
     }
 
     [Fact]
-    public void The_belt_fills_from_the_bottom_row_up_by_the_games_number_for_the_place()
+    public void The_rows_of_the_belt_the_game_does_not_show_go_up_from_the_one_it_does_a_column_over_each_of_its_own()
     {
         // (As in the game's memory: 0 to 15 across, never a second number.)
         var items = new ItemsPanelModel { BeltRows = 4, Belt = [.. Enumerable.Range(0, 16).Select(i => new ItemIcon(new ItemDescription { Name = $"{i}", Base = "Potion" }, null, i, 0, 1, 1))] };
@@ -75,10 +75,16 @@ public sealed class ItemsViewTests
             renderer.Draw(g, picture.Size, new OverlayScene { Now = T0, Items = items with { Stash = [new Supply("Perfect Ruby", 17)] } });
             var view = renderer.View!;
             var cells = view.Spots.Where(s => s.Subject is ItemIcon).Select(s => s.Box).ToList();
-            Assert.Equal(16, cells.Count);
-            for (var place = 0; place < 16; place++)
-                Assert.Equal((cells[0].X + place % 4 * view.Cell, cells[0].Y - place / 4 * view.Cell), (cells[place].X, cells[place].Y));
-            Assert.All(cells, c => Assert.False(c.IntersectsWith(view.Stash)));
+            Assert.Equal(12, cells.Count);
+            // (hudpanelhd's belt: its first cell from 262 to 360 right of the middle, 125 from one to the next, on a screen 2160 high.)
+            var (scale, pixel) = (OverlayLayout.Of(picture.Size).Scale, height / 2160.0);
+            for (var place = 0; place < 12; place++)
+            {
+                Assert.Equal(width / 2.0 + (311 + place % 4 * 125) * pixel, (cells[place].X + cells[place].Width / 2) * scale, 1.5);
+                Assert.Equal(cells[place % 4].Y - place / 4 * cells[0].Height, cells[place].Y, 0.01);
+            }
+
+            Assert.InRange(cells[0].Bottom * scale, height - 235 * pixel, height - 210 * pixel);
         }
     }
 
@@ -137,7 +143,7 @@ public sealed class ItemsViewTests
         var scene = Scene(2189, 1387, "none");
         scene.Items = scene.Items! with { Carried = [wand with { Picture = new ItemArt(GoldenGame.Install.Data, GoldenGame.Install.Files).Of(item) }] };
         renderer.Draw(g, picture.Size, scene);
-        renderer.Pointer = Centre(renderer.View!.Spots.Single(s => s.Panel == ItemPanel.Bag), 2189, 1387);
+        renderer.Pointer = Centre(renderer.View!.Spots.Single(s => s is { Panel: ItemPanel.Bag, Subject: ItemIcon }), 2189, 1387);
         renderer.Draw(g, picture.Size, scene);
         picture.Save(Path.Combine(folder, "items-2189x1387-the-games-wand.png"), ImageFormat.Png);
     }
@@ -185,7 +191,10 @@ public sealed class ItemsViewTests
     {
         var (layout, view, before) = View(width, height, open, OverlayItems.Model, OverlayItems.Wishes);
         var window = new Size(width, height);
-        Assert.All(view.Panels.Values, p => Assert.DoesNotContain(before, t => t.IntersectsWith(p)));
+        // (The belt's rows are where the game's own belt is, between the globes: in the box round them, and clear of the rest.)
+        Assert.All(view.Panels, p => Assert.DoesNotContain(before, t => t.IntersectsWith(p.Value) && !(p.Key == ItemPanel.Belt && t == layout.Controls)));
+        if (view.Panels.TryGetValue(ItemPanel.Belt, out var belt))
+            Assert.True(layout.Controls.Contains(belt), $"{belt} outside {layout.Controls}");
         Assert.All(view.Panels.Values, p => Assert.DoesNotContain(view.Panels.Values, o => o != p && o.IntersectsWith(p)));
         Assert.All(view.Panels.Values, p => Assert.True(p is { Left: >= 0, Top: >= 0 } && p.Right <= layout.Width && p.Bottom <= layout.Height, $"{p} outside {layout.Width}x{layout.Height}"));
         if (open == "none" && (width, height) is not (800, 600) and not (1024, 768))
@@ -218,7 +227,7 @@ public sealed class ItemsViewTests
             var (layout, view, _) = View(width, height, "none", OverlayItems.Model, OverlayItems.Wishes);
             var free = width == 1280 ? 0.33 : 0.5;
             var middle = Rectangle.FromLTRB((int)(layout.Width * (1 - free) / 2) + 1, 0, (int)(layout.Width * (1 + free) / 2) - 1, layout.Height);
-            Assert.All(view.Panels.Values, p => Assert.False(p.IntersectsWith(middle), $"{width}x{height}: {p} in {middle}"));
+            Assert.All(view.Panels.Where(p => p.Key != ItemPanel.Belt), p => Assert.False(p.Value.IntersectsWith(middle), $"{width}x{height}: {p} in {middle}"));
         }
     }
 
