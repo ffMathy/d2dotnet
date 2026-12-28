@@ -93,6 +93,15 @@ public sealed class TheGuardian : QuestActivity
     private async Task PastTheCouncilAsync(CancellationToken cancellationToken)
     {
         var bot = Services;
+        // (From the waypoint on as well: the second level is the way to Mephisto, not a level to clear, and their portal stands in the third from the first step in it, whose
+        // guards are three of the council's kind. Into it for the first time with none open, and out of the game at 58 % life, all of the second level to cross again; run4373
+        // 19:30:17-19:30:33, 28 December 2026.)
+        if (bot.Acts.LeadOff?.Can() != true)
+        {
+            bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel2);
+            bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel3);
+        }
+
         // (Nor from town with their portal standing below: home from the Durance to heal, and by the waypoint to Travincal among what was left of the council,
         // run4358 16:15:03-16:16:10, 28 December 2026.)
         if (bot.Player() is var me && (InTheDurance(me.Area) || bot.Acts.PortalTo() is { } there && InTheDurance(there) || bot.HasWaypoint(me, AreaId.DuranceOfHateLevel2)))
@@ -108,7 +117,6 @@ public sealed class TheGuardian : QuestActivity
         // (Travincal itself as well: run through from their portal, not stood in.)
         bot.Acts.BehindABoss?.Invoke(AreaId.Travincal);
         bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel1);
-        bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel2);
         double Off() => bot.PresetPosition(ObjectId.CompellingOrb) is { } orb ? bot.Player().Position.DistanceTo(orb) : double.PositiveInfinity;
         // (Not all of them have to fall: every visit took one of them with it and 7 to 10 s of the character's life, the stairs open all the while; run4360 16:38-16:44,
         // 28 December 2026. A run that fails ends as a fight does, by the portal behind.)

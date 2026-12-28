@@ -600,6 +600,10 @@ public sealed class Act3QuestsTests
         }
 
         var order = new[] { "TravelTo Travincal", "OpenPortalHere", "FightNearbyWorth 40", "TravelTo DuranceOfHateLevel3" }.Select(c => bot.Calls.ToList().IndexOf(c)).ToList();
+        // (Out of the game at 46 % life in the Durance with no portal in sight, and the council to fight again: run4358 16:18:38, 28 December 2026.)
+        string[] marked = ["BehindABoss DuranceOfHateLevel2", "BehindABoss DuranceOfHateLevel3"];
+        Assert.Equal(waypoint || portal ? marked : [.. marked, "BehindABoss Travincal", "BehindABoss DuranceOfHateLevel1"],
+            bot.Calls.Where(c => c.StartsWith("BehindABoss", StringComparison.Ordinal)));
         if (waypoint || portal)
         {
             Assert.Equal([-1, -1], order.Take(3).Where((_, i) => i != 1));
@@ -608,8 +612,6 @@ public sealed class Act3QuestsTests
 
         Assert.DoesNotContain(-1, order);
         Assert.Equal(order.Order(), order);
-        // (Out of the game at 46 % life in the Durance with no portal in sight, and the council to fight again: run4358 16:18:38, 28 December 2026.)
-        Assert.Equal(["BehindABoss Travincal", "BehindABoss DuranceOfHateLevel1", "BehindABoss DuranceOfHateLevel2"], bot.Calls.Where(c => c.StartsWith("BehindABoss", StringComparison.Ordinal)));
     }
 
     // (Every visit to the High Council took one of them, the stairs open all the while: run4360 16:38-16:44, 28 December 2026.)
@@ -770,7 +772,7 @@ public sealed class Act3QuestsTests
         Assert.Equal([MonsterId.DeckardCain3], quest.RewardGivers);
         await quest.RunAsync(Context);
 
-        Assert.Equal("TravelTo DuranceOfHateLevel3", bot.Calls[0]);
+        Assert.Equal(["BehindABoss DuranceOfHateLevel2", "BehindABoss DuranceOfHateLevel3", "TravelTo DuranceOfHateLevel3"], bot.Calls.Take(3));
         Assert.Contains("FightBoss Mephisto", bot.Calls);
         Assert.Contains("TalkTo DeckardCain3 6", bot.Calls);
         Assert.DoesNotContain(bot.Calls, c => c.StartsWith("TopUpMana", StringComparison.Ordinal) || c.StartsWith("MoveTo", StringComparison.Ordinal));
@@ -792,6 +794,7 @@ public sealed class Act3QuestsTests
 
         Assert.Equal(
         [
+            "BehindABoss DuranceOfHateLevel2", "BehindABoss DuranceOfHateLevel3", // (nothing to lead a pack off with in this world)
             "TravelTo DuranceOfHateLevel3", "WalkTo (17566, 8069) within 25", "TopUpMana 80", "WalkTo (17566, 8069) within 4",
             "MoveTo (17563, 8072)", "MoveTo (17575, 8086)", "MoveTo (17584, 8091)", "MoveTo (17600, 8095)", "MoveTo (17610, 8094)",
             "OpenPortalHere", "FightNearby 10", "MoveTo (17610, 8094)", "Proof Mephisto at the moat", "OpenPortalHere", "Fight 30 60",
