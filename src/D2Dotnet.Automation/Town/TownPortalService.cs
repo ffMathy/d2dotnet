@@ -684,7 +684,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return;
         // (One who walks needs it for the fight ahead, and opens it once that is in sight: through ground already cleared eight were opened in 28 s, half a second and a
         // scroll each; run4388 22:50:17-22:50:45, 28 December 2026.)
-        if (!hops && !_roles.Monsters.Enemies(player.Position, InSight).Any())
+        // (Nor for a straggler or two, who send nobody home: 19 opened in five minutes of Hell's Jail, fights of 0 to 1 % of a life; run4389 23:21-23:22, 28 December 2026.)
+        if (!hops && !WorthAWayOut([.. _roles.Monsters.Enemies(player.Position, InSight)]))
             return;
         // (How far the one left behind was, if it is seen at all: the game drops objects of rooms far off.)
         var behind = OwnPortalHere(player, int.MaxValue) is { } old ? $"{player.Position.DistanceTo(old.Position):F0} behind" : "out of sight";
@@ -692,6 +693,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false))
             _bringNotBefore = Now().AddSeconds(10);
     }
+
+    private static bool WorthAWayOut(IReadOnlyCollection<Monster> inSight) =>
+        inSight.Count >= APack || inSight.Any(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique);
 
     // Back among several that shoot, whom a level with nobody in it keeps where the character left them: out of their lines before the next way out is
     // opened, which the character then also comes back by. (Out beside three of Baal's cold mages, half a second spent opening it there, and at each of the next three
@@ -730,7 +734,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // Chaos Sanctuary (run2777, 09:04:06-09:05:22), each one closing the last. And the one left behind is measured where
     // it was opened (PortalTracker.Opened): the game drops it from its objects a hop or two later, and the character opened 5 in 7 s
     // with it "out of sight" (run2780 10:18:43-10:18:50, run2781).
-    private const int BroughtWithin = 3 * OneHop, OnFootWithin = 25, InSight = 45, ClearToOpen = 15, ScrollsKept = 3;
+    private const int BroughtWithin = 3 * OneHop, OnFootWithin = 25, InSight = 45, ClearToOpen = 15, ScrollsKept = 3, APack = 3;
 
     // Within how far of the portal come out of two monsters are a pack to be clear of by a whole hop: what runs up in the second the next portal takes.
     private const int PackAbout = 25;

@@ -361,7 +361,7 @@ public sealed class TownPortalTests
     [Fact]
     public async Task Their_portal_comes_along_in_a_boss_s_level_when_nothing_is_near_and_it_is_more_than_three_teleports_behind()
     {
-        async Task<bool> BroughtAsync(AreaId area, int behind, bool monster, int scrolls, bool onFoot = false, int away = 10)
+        async Task<bool> BroughtAsync(AreaId area, int behind, bool monster, int scrolls, bool onFoot = false, int away = 10, int pack = 3, MonsterType type = MonsterType.Normal)
         {
             var (service, _, game) = Make(hops: onFoot ? null : new Hopping());
             game.Player = FakeGame.Alive(area);
@@ -373,7 +373,7 @@ public sealed class TownPortalTests
             var at = game.Player.Position;
             game.Objects.Add(Portal(1, new Point(at.X - behind, at.Y), game.Player.Name));
             if (monster)
-                game.Monsters = [Monster(1, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + away, at.Y) }];
+                game.Monsters = [.. Enumerable.Range(1, pack).Select(n => Monster(n, MonsterId.Zombie, type) with { Position = new Point(at.X + away, at.Y) })];
             await service.BringPortalAlongAsync();
             return game.Objects.Single().Id == new UnitId(99);
         }
@@ -388,6 +388,9 @@ public sealed class TownPortalTests
         // On foot it is a way out only a run away, for the fight in sight: none through ground already cleared.
         Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 35));
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: false, scrolls: 10, onFoot: true));
+        // Nor for a straggler, unless it is a champion or a unique.
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 35, pack: 1));
+        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 35, pack: 1, type: MonsterType.Champion));
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 20, monster: true, scrolls: 10, onFoot: true, away: 35));
     }
 
