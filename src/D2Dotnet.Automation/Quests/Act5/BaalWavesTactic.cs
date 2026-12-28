@@ -187,6 +187,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         Point? throne = bot.UnitOf(MonsterId.BaalThrone)
             ?? bot.PresetMonster(MonsterId.BaalThrone);
         Log($"Eve of Destruction: Baal's throne at {throne?.ToString() ?? "no known spot"}.");
+        // The way out before the first step in, where nothing is near yet. (Hell Witches and Burning Souls round the second hop, 100 % to 19 % of the life in 22 s and no
+        // portal anywhere: out of the game, and the room to clear anew; run4289 00:49:08-00:49:32, 28 December 2026.)
+        await bot.OpenPortalHereAsync(cancellationToken).ConfigureAwait(false);
         if (throne is null)
             await bot.ExploreAsync(() => bot.UnitOf(MonsterId.BaalThrone) is not null, cancellationToken: cancellationToken).ConfigureAwait(false);
         // Only the monsters of the throne room, where the waves come out: the rest of the level is not worth the time (the

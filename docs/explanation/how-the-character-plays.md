@@ -532,7 +532,7 @@ when the monsters are no danger to the character.
   clear of them with a line on them, and fights from there.
 - **To Diablo's seals by teleport**: with the mana to hop on, the character goes from the entrance to each seal without a stop, round the packs
   where there is a way and past them where there is none, and fights what stands at the seal.
-- **Baal's throne room**: with more than three monsters in it that no skill of the character's hurts (Hell Witches for a cold
+- **Baal's throne room**: the character opens a town portal as they come in, before the first step, to go home by and come back. With more than three monsters in it that no skill of the character's hurts (Hell Witches for a cold
   Sorceress), or that heal back a third of what the character takes off them (Dark Lords), or whose blast as they die takes half the character's life
   (Undead Soul Killers in Hell), the waves are not begun: the character leaves for a new game, which draws other monsters for the room; so too with fewer that the mercenary cannot kill either; up to five
   times in a row; then the room is fought as it is.
