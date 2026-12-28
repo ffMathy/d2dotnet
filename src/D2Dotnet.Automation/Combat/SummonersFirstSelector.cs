@@ -70,6 +70,11 @@ public sealed class SummonersFirstSelector : ITargetSelector
         SecondsToKill is { } seconds && target.Type == MonsterType.SuperUnique && other.Type == MonsterType.SuperUnique
         && seconds(player, target) is > 0 and < double.PositiveInfinity and var one && seconds(player, other) >= one * MuchLonger;
 
+    // Down to this share of its life, and no farther off than a spell is cast from, one goes before those at full life: a shot or two take what it strikes with away.
+    // (Five of Baal's cold mages at 2, 5, 17, 28 and 37 % life, all of them shooting, and Static Field cast at the nearest, at 100 %: 73 % to 20 % of the character's life, and
+    // the wave lost with the game; run4303 03:38:00-03:38:07, 28 December 2026.)
+    private const int NearlyDead = 25, FinishedFrom = 20;
+
     // One this near is fought, whatever falls on it.
     internal const int CloseBy = 6;
 
@@ -143,8 +148,11 @@ public sealed class SummonersFirstSelector : ITargetSelector
                 + $"those that blow up {Ms(bursts):0} ms, those to kill first and whether the character reaches them {Ms(ranks):0} ms, the rest {Ms(rest):0} ms.");
         }
 
+        // (With another beside the character that one stays first: it strikes meanwhile.)
+        var pressed = keyed.Exists(k => k.Distance <= CloseBy && k.M.LifePercent > NearlyDead);
         return keyed.OrderBy(k => k.Last).ThenBy(k => k.Wait).ThenBy(k => k.Burst).ThenByDescending(k => k.Rank)
-            .ThenBy(k => k.Rank > 0 && _monsters.WoundedHealer(k.M) ? k.M.LifePercent : 100).ThenBy(k => k.Drain).ThenBy(k => k.Line).ThenBy(k => k.Distance)
+            .ThenBy(k => k.Rank > 0 && _monsters.WoundedHealer(k.M) ? k.M.LifePercent : 100).ThenBy(k => k.Drain).ThenBy(k => k.Line)
+            .ThenBy(k => !pressed && k.M.LifePercent <= NearlyDead && k.Distance <= FinishedFrom ? 0 : 1).ThenBy(k => k.Distance)
             .Select(k => k.M).FirstOrDefault();
     }
 }

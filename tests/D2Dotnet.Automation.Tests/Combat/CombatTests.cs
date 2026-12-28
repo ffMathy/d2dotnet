@@ -505,6 +505,20 @@ public sealed partial class CombatTests
     }
 
     // (Korlic, 78 s to kill and always the nearest, took most of the fight from Talic, 16 s; run4264 15:59:59, 27 December 2026.)
+    // (Run4303 03:38:00, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(18, 18, 9, true)] // nearly dead, in reach of a spell
+    [InlineData(60, 18, 9, false)] // not so near its end
+    [InlineData(18, 28, 9, false)] // too far for a spell from here
+    [InlineData(18, 18, 4, false)] // the other one beside the character
+    public void One_nearly_dead_goes_before_one_at_full_life(int life, int off, int other, bool first)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var dying = Foe(1, new Point(100 + off, 100), life: (Monster.FullLife * life + 99) / 100);
+        var whole = Foe(2, new Point(100, 100 + other), life: Monster.FullLife);
+        Assert.Equal(first ? dying.Id : whole.Id, new SummonersFirstSelector(f.Monsters).Next(f.Player, Open(), [whole, dying])?.Id);
+    }
+
     [Theory]
     [InlineData(MonsterType.SuperUnique, 78, true)] // much longer: the target is kept
     [InlineData(MonsterType.SuperUnique, 21, false)] // about as long: the one in reach
