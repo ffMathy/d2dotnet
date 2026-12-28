@@ -138,6 +138,13 @@ public sealed partial class TownTripCheck
     // Such a find does not come again at a shop's: a runeword's base, a unique or a set item.
     private bool ComesOnce(Item item) => item.Quality is ItemQuality.Unique or ItemQuality.Set || Selling?.IsBase(item) == true;
 
+    // In Hell, short of gold, a magic or rare find pays for a trip of its own, whenever the last one was: 508 magic ones sold for 6,743 each there and 119 rare ones for 12,874,
+    // a trip takes some 40 s, and a hunt for gold brings 2,000 to 7,000 a minute. (A magic Templar Coat was left beside the Countess with 30,000 gold held, half a minute after
+    // a trip, and the gold for the mercenary farmed for twenty minutes that night; run4392 00:39:11, 29 December 2026.)
+    private bool SellsForTheTrip(Item item) =>
+        item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Crafted && _act.KnownAct?.Difficulty == Difficulty.Hell
+        && _reader.ReadInventory() is var held && held.Gold + held.StashGold.Sum() < SellPolicy.SellingBelowGold;
+
     // The finds potions were given up for, and the most cells of such a find: a rune, a gem, a ring, a charm of any size.
     private readonly HashSet<UnitId> _potionsGivenFor = [];
     private const int SmallFind = 3;
@@ -156,7 +163,7 @@ public sealed partial class TownTripCheck
         // (After gold, a rare find is itself what the trip is made for: 256 of them sold for 10,700 gold each on the average, a trip takes 34 s, and the levels give some 1,200 a
         // minute. With the bag's last cells holding gems and a rune, worth nothing at a shop, four rare helms, shields and swords were left in five minutes; run4245
         // 10:48:59-10:51:27, 27 December 2026.)
-        if (_field.NoPotions && item.Quality is ItemQuality.Rare or ItemQuality.Crafted)
+        if (_field.NoPotions && item.Quality is ItemQuality.Rare or ItemQuality.Crafted || SellsForTheTrip(item))
             worth += selling.WorthSelling([item with { Location = ItemLocation.Inventory }], _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]);
         if (ComesOnce(item) || Wishes?.For(item) is not null
                 ? worth > 0 || items.Any(i => i.Location == ItemLocation.Inventory && (KeepPolicy.IsTreasure(i) && !selling.IsCharm(i) || CanPark?.Invoke(i) == true && selling.IsCharm(i)))
@@ -258,7 +265,7 @@ public sealed partial class TownTripCheck
         var notNow = _walk.Retreating ? "the character is on the way out"
             : _portals.ScrollsCarried() == 0 ? "no town portal is carried"
             : once ? null
-            : Now() <= _nextSellingTrip && !_field.NoPotions ? "the last trip to sell was under five minutes ago"
+            : Now() <= _nextSellingTrip && !_field.NoPotions && !SellsForTheTrip(item) ? "the last trip to sell was under five minutes ago"
             : CarriedIds().All(_keptAtLastTrip.Contains) ? "nothing to sell came into the bag since the last trip"
             : null;
         if (notNow is not null)

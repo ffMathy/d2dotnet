@@ -411,6 +411,29 @@ public sealed partial class InteractionTests
         Assert.Equal(goes, await trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, quality)));
     }
 
+    // (A magic Templar Coat left beside the Countess half a minute after a trip, 30,000 gold held: run4392 00:39:11, 29 December 2026.)
+    [GoldenTheory]
+    [InlineData(Difficulty.Hell, 30_000, true)]
+    [InlineData(Difficulty.Hell, 200_000, false)]
+    [InlineData(Difficulty.Nightmare, 30_000, false)]
+    public async Task In_Hell_short_of_gold_a_magic_find_pays_for_a_trip_whenever_the_last_one_was(Difficulty difficulty, int gold, bool goes)
+    {
+        var f = new Fixture();
+        f.Navigation.Act = new() { Levels = f.Navigation.Act.Levels, Difficulty = difficulty };
+        f.Portals.Back = true;
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory { Gold = gold };
+        var data = GoldenGame.Install!.Data;
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
+        {
+            Selling = new SellPolicy(data, new GearEvaluator(data, _ => null)),
+        };
+        // A trip for a rare rune first: the five minutes run.
+        f.Scene.Inventory = new Inventory { Items = Fill(), Gold = gold };
+        Assert.True(await trips.NoRoomForAsync(Ground(ItemId.FalRune, "r19", 1, 1, ItemQuality.Normal)));
+        f.Scene.Inventory = new Inventory { Items = [.. Fill().Select(i => i with { Id = new UnitId(i.Id.Value + 5000) })], Gold = gold };
+        Assert.Equal(goes, await trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Magic) with { Id = new UnitId(8000) }));
+    }
+
     // (39 cells of potions, charms, tomes and the cube, and a ring to sell, 23 s to town and back for a Double Axe there was no room for
     // after it either; run4018 18:59:53, 24 December 2026.)
     [Fact]
