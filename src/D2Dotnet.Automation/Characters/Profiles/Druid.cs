@@ -55,7 +55,10 @@ public static partial class Profiles
             // (run4079 10:02:49-10:03:02, 25 December 2026: driven out of the Halls of the Dead so). At bosses, a cast took 2.6 % of a life from 6,
             // 1.7 % from 7, 1.2 % from 8 and nothing from 9 or 10 (the Council, Mephisto; run4080-4086, the same day).
             new CombatPhase(SkillId.Tornado, new CombatStyle(CombatKind.Ranged, CastRange: 7, MissileHalfWidth: 0.75, MeleeIsFallback: true),
-                new SkillTable([SkillId.Tornado])),
+                // (Arctic Blast for what is immune to physical damage: from within its reach the Hurricane, 9 far, does most of it, some 700 cold every 20 frames at level 22 with
+                // Tornado and Twister behind it, by skills.txt. Four Ghosts of the tower, half resistant to cold, were run from as "immune" with the storm up, the mercenary
+                // left to them dead in 7 s, and the character driven to town; run4322 06:59:34-06:59:48, 28 December 2026.)
+                new SkillTable([SkillId.Tornado]) { Reserve = [SkillId.ArcticBlast] }),
         ],
         // Cyclone Armor (it soaks fire, cold and lightning damage) from their first point in it, after the respec.
         Buffs = [new BuffSpec(SkillId.CycloneArmor, StateId.CycloneArmor) { Soaks = (StatId.BoneArmor, StatId.BoneArmorMax) }],
@@ -119,8 +122,7 @@ public static partial class Profiles
                 GearStrengthCap = 156,
             },
         },
-        // A monster their element does not hurt (a fire immune to their leveling skills, a physical immune to Tornado): left to
-        // the mercenary (the guide's "skip").
+        // A monster none of their skills hurts (immune to fire or physical damage, and to cold): left to the mercenary (the guide's "skip").
         Immunity = new ImmunityFallback(Mercenary: true),
         // The Act 2 Might mercenary (offensive), as today's KindFor gave a Druid.
         Mercenary = new MercenaryPlan(MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, AreaId.LutGholein),
