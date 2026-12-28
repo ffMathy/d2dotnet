@@ -85,7 +85,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
 
     /// <summary>
     /// Notes that the way to <paramref name="area"/> leads past a boss whom a new game brings back: their portal comes along there from the first visit on, not
-    /// only once the character had to leave the game in it.
+    /// only once the character had to leave the game in it, and one who walks runs through it past the monsters.
     /// </summary>
     /// <param name="area">The level.</param>
     // (The High Council killed in eight minutes, and out of the game at 46 % life in the Durance's first level with no portal in sight: all of them to fight

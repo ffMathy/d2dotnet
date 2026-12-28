@@ -24,7 +24,7 @@ public sealed class StuckDoorsWarpsTests
     public void The_stuck_handlers_are_tried_door_hidden_wall_mercenary_side_step_give_up()
     {
         var f = new Fixture();
-        Assert.Equal([typeof(BreakableStuckHandler), typeof(DoorStuckHandler), typeof(HiddenWallStuckHandler), typeof(MercenaryInWayStuckHandler),
+        Assert.Equal([typeof(NoRoomStuckHandler), typeof(BreakableStuckHandler), typeof(DoorStuckHandler), typeof(HiddenWallStuckHandler), typeof(MercenaryInWayStuckHandler),
             typeof(SidestepStuckHandler), typeof(GiveUpStuckHandler)], f.Chain.Handlers.Select(h => h.GetType()).ToList());
     }
 
@@ -40,6 +40,24 @@ public sealed class StuckDoorsWarpsTests
         Assert.Equal(StuckResolution.NotMine, await f.Chain.ResolveAsync(new StuckContext(grid, session, PathAhead())));
         Assert.Empty(f.BlockedLines.Lines.Concat(f.WallLines.Lines).Concat(f.MercenaryLines.Lines).Concat(f.SideLines.Lines));
         Assert.True(grid.IsWalkable(new Point(103, 100)));
+    }
+
+    // (Diagonally past a chest's corner, three times 1.2 s at the same step: run4365 18:05:16-18:05:21, 28 December 2026.)
+    [Theory]
+    [InlineData(CollisionMap.Object, true)]
+    [InlineData((ushort)0x10, false)] // a door
+    public async Task A_step_beside_an_object_with_no_room_for_the_character_is_gone_round_at_the_first_failure(ushort beside, bool round)
+    {
+        var f = new Fixture();
+        var grid = Open();
+        var cells = new ushort[10 * 10];
+        cells[3 * 10 + 2] = beside; // (102, 103) in the room at (100, 100)
+        grid.Overlay(new Rect(100, 100, 10, 10), cells);
+        List<Point> path = [new(101, 101), new(102, 102), new(103, 103), new(104, 104), new(110, 110)];
+        var session = new WalkSession(path[^1], "the Chest") { Failures = 1 };
+        Assert.Equal(round ? StuckResolution.Handled : StuckResolution.NotMine, await f.Chain.ResolveAsync(new StuckContext(grid, session, path)));
+        Assert.Equal(!round, grid.IsWalkable(new Point(102, 102)));
+        Assert.True(grid.IsWalkable(new Point(101, 101)));
     }
 
     [Fact]
@@ -605,6 +623,7 @@ public sealed class StuckDoorsWarpsTests
             Doors = new DoorService(Movement.Heart, Movement, RecordingBus.Over(Navigation.Objects), reader, Clock, DoorLines);
             Chain = new StuckChain([
                 new GiveUpStuckHandler(Movement.Heart, Walk),
+                new NoRoomStuckHandler(Movement.Heart),
                 new SidestepStuckHandler(Movement.Heart, Walking, new Random(1), SideLines),
                 new HiddenWallStuckHandler(Movement.Heart, Walk, teleport ? [Teleport, Walking] : [Walking], WallLines),
                 new DoorStuckHandler(Doors, Movement.Heart, reader, BlockedLines),

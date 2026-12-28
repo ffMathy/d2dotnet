@@ -257,6 +257,8 @@ public sealed class CouncilTactic : IBossTactic
             if (until())
                 return;
             await bot.FightNearbyAsync(ApproachReach, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (At each: one of the council came out at the second, on a character at 76 % since the first; run4366 18:19:57-18:20:21.)
+            await HaleAsync(cancellationToken).ConfigureAwait(false);
         }
 
         await HaleAsync(cancellationToken).ConfigureAwait(false);

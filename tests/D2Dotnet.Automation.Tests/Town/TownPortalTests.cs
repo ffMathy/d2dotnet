@@ -209,15 +209,18 @@ public sealed class TownPortalTests
     }
 
     [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public async Task Beside_a_boss_alone_a_character_who_fights_at_arms_length_stays(bool atArmsLength, bool walksClear)
+    [InlineData(true, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)] // a level run through: on at once
+    public async Task Beside_a_boss_alone_a_character_who_fights_at_arms_length_or_runs_through_stays(bool atArmsLength, bool runsThrough, bool walksClear)
     {
         var (service, legacy, game) = Make();
         legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.DurielsLair, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
         game.Objects.Add(Portal(1, new Point(100, 104), "Ayla"));
         game.Monsters = [Monster(0, MonsterId.Duriel, MonsterType.Unique)];
         game.FightsBesideBosses = atArmsLength;
+        if (runsThrough)
+            service.Tracker.BehindABoss(AreaId.DurielsLair);
         service.Tracker.Remember(AreaId.DurielsLair);
         await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.DurielsLair), service, default);
         Assert.Equal(walksClear, legacy.Calls.Contains("proof: away from the portal"));

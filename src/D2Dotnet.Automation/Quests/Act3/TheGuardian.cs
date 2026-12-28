@@ -105,13 +105,17 @@ public sealed class TheGuardian : QuestActivity
         }
 
         // (Two levels down to the next waypoint, with the council at the start of them again in a new game.)
+        // (Travincal itself as well: run through from their portal, not stood in.)
+        bot.Acts.BehindABoss?.Invoke(AreaId.Travincal);
         bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel1);
         bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel2);
         double Off() => bot.PresetPosition(ObjectId.CompellingOrb) is { } orb ? bot.Player().Position.DistanceTo(orb) : double.PositiveInfinity;
         // (Not all of them have to fall: every visit took one of them with it and 7 to 10 s of the character's life, the stairs open all the while; run4360 16:38-16:44,
         // 28 December 2026. A run that fails ends as a fight does, by the portal behind.)
         bool CanRun() => Off() <= RunFrom && bot.Player() is var me && me.LifePercent >= RunAbove && !me.States.Any(DefaultSurvivalPolicy.DangerousCurses.Contains);
-        await _council.FightUntilAsync(() => Off() <= AtTheStairs && !_council.OneNear() || CanRun(), allDeadIsEnough: true, cancellationToken).ConfigureAwait(false);
+        // (Back through their portal by the stairs, healed: at once, not after a portal more.)
+        if (!CanRun())
+            await _council.FightUntilAsync(() => Off() <= AtTheStairs && !_council.OneNear() || CanRun(), allDeadIsEnough: true, cancellationToken).ConfigureAwait(false);
         if (!CanRun() || !_council.OneNear())
             return;
         QuestSteps.Log(bot.Logger, $"The stairs down {Off():0} off, at {bot.Player().LifePercent} % of their life: past the High Council without a fight.");

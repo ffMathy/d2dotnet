@@ -129,11 +129,8 @@ public sealed class WaypointTraveler : IWaypointActivation
         // (A run of its own: the step shown before it comes back after it.)
         (await Steps.RunForAsync(ct => ActivateWaypointCoreAsync(force, ct), cancellationToken: cancellationToken).ConfigureAwait(false)).Value!;
 
-    /// <summary>Whether the waypoint of the level the character stands in is run for past the monsters, not fought for (null: never).</summary>
-    public Func<MainPlayer, bool>? Runs { get; init; }
-
-    // Under this much of their life (percent) the run is over, and the way goes on with what follows fought.
-    private const int RunsAbove = 60;
+    /// <summary>Runs for the waypoint past the monsters where that is worth it (null: never).</summary>
+    public RunPast? Past { get; init; }
 
     private async Task<bool> ActivateWaypointCoreAsync(bool force, CancellationToken cancellationToken)
     {
@@ -143,15 +140,8 @@ public sealed class WaypointTraveler : IWaypointActivation
             return _registry.Has(Player(), player.Area);
 
         Log($"On the way to the {player.Area} waypoint, to activate it.");
-        // (Behind a boss a new game brings back, the waypoint ends all of that way for good: run for past what stands about, no fight but when it goes badly. On the way to the
-        // Durance's two champion Maulers were fought for 6 s some 45 steps from it, slower than the character by a third, and the game was left at 45 % life with the way
-        // past the High Council to go again; run4365 18:06:14-18:06:20, 28 December 2026.)
-        if (Runs?.Invoke(player) == true && player.LifePercent >= RunsAbove && !Town.HealInTownHandler.Cursed(player))
-        {
-            Log("Past what stands about, without a fight: the waypoint ends the way here for good.");
-            await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), spot, 6, Fight: false, Until: () => Player().LifePercent < RunsAbove, What: "the waypoint"), cancellationToken).ConfigureAwait(false);
-        }
-
+        if (Past is { } past)
+            await past.RunAsync(_grid.GridHere(), spot, 6, "the waypoint", cancellationToken: cancellationToken).ConfigureAwait(false);
         await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), spot, 6, Fight: true, What: "the waypoint"), cancellationToken).ConfigureAwait(false);
         var used = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint
             && await _bus.InvokeAsync<bool>(new Interaction.UseObject(waypoint, Until: () => _reader.ReadMenus().Waypoint), cancellationToken).ConfigureAwait(false);

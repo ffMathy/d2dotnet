@@ -699,6 +699,7 @@ public sealed class TravelerTests
         var walk = new RecordingWalk(() => false);
         await f.MakeWaypoints(runs: runs, walk: walk).ActivateWaypointHereAsync();
         Assert.Equal(fights, string.Join(' ', walk.Walks.Select(w => w.Fight)));
+        Assert.Equal(fights.StartsWith('F') ? 1 : 0, f.PortalsBrought); // (a way home along on the run)
     }
 
     [Fact]
@@ -904,8 +905,10 @@ public sealed class TravelerTests
 
         public ListLogger<TownPortalHomeLeg> PortalLines { get; } = new();
 
+        public int PortalsBrought { get; private set; }
+
         public WaypointTraveler MakeWaypoints(ListLogger<WaypointTraveler>? lines = null, bool runs = false, IWalker? walk = null) =>
-            new(Movement.Heart, Movement, Movement.Panels, Navigation, Navigation, RecordingBus.Over(Navigation.Objects, walk ?? Walker), Navigation.Dialogs, Navigation.Proof, World.Reader, Clock, Menu, Transitions, Registry, Memory, lines) { Runs = _ => runs };
+            new(Movement.Heart, Movement, Movement.Panels, Navigation, Navigation, RecordingBus.Over(Navigation.Objects, walk ?? Walker), Navigation.Dialogs, Navigation.Proof, World.Reader, Clock, Menu, Transitions, Registry, Memory, lines) { Past = new RunPast(Movement.Heart, RecordingBus.Over(Navigation.Objects, walk ?? Walker), _ => runs, _ => { PortalsBrought++; return Task.CompletedTask; }) };
 
         // A hop towards <paramref name="area"/> from where the character stands.
         public TravelState State(AreaId area) =>

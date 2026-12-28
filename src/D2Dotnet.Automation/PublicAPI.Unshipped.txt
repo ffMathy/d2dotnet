@@ -105,8 +105,17 @@ D2Dotnet.Automation.Combat.Approach.Profiles.init -> void
 D2Dotnet.Automation.Movement.LeapMobility.Shortcut(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point to, int walkSteps) -> D2Dotnet.Point?
 D2Dotnet.Automation.Navigation.Walker.Leap.get -> D2Dotnet.Automation.Movement.LeapMobility?
 D2Dotnet.Automation.Navigation.Walker.Leap.init -> void
-D2Dotnet.Automation.Navigation.WaypointTraveler.Runs.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
-D2Dotnet.Automation.Navigation.WaypointTraveler.Runs.init -> void
+D2Dotnet.Automation.Navigation.NoRoomStuckHandler
+D2Dotnet.Automation.Navigation.NoRoomStuckHandler.NoRoomStuckHandler(D2Dotnet.Automation.World.HeartbeatPlayer! player, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.NoRoomStuckHandler!>? logger = null) -> void
+D2Dotnet.Automation.Navigation.NoRoomStuckHandler.Order.get -> int
+D2Dotnet.Automation.Navigation.NoRoomStuckHandler.TryAsync(D2Dotnet.Automation.Navigation.StuckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.StuckResolution>!
+D2Dotnet.Automation.Navigation.RunPast
+D2Dotnet.Automation.Navigation.RunPast.RunAsync(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point target, int arriveWithin, string! what, System.Func<bool>? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.RunPast.RunPast(D2Dotnet.Automation.World.HeartbeatPlayer! player, Wolverine.IMessageBus! bus, System.Func<D2Dotnet.Game.MainPlayer!, bool>! where, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! bringPortal, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.RunPast!>? logger = null) -> void
+D2Dotnet.Automation.Navigation.WarpTraveler.Past.get -> D2Dotnet.Automation.Navigation.RunPast?
+D2Dotnet.Automation.Navigation.WarpTraveler.Past.init -> void
+D2Dotnet.Automation.Navigation.WaypointTraveler.Past.get -> D2Dotnet.Automation.Navigation.RunPast?
+D2Dotnet.Automation.Navigation.WaypointTraveler.Past.init -> void
 D2Dotnet.Automation.Navigation.WaypointTraveler.WaypointLevelTowards(D2Dotnet.AreaId area) -> D2Dotnet.AreaId?
 D2Dotnet.Automation.Navigation.RouteLeg.Waypoints.get -> D2Dotnet.Automation.Navigation.WaypointTraveler?
 D2Dotnet.Automation.Navigation.RouteLeg.Waypoints.init -> void

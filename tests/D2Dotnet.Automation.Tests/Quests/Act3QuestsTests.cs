@@ -609,7 +609,7 @@ public sealed class Act3QuestsTests
         Assert.DoesNotContain(-1, order);
         Assert.Equal(order.Order(), order);
         // (Out of the game at 46 % life in the Durance with no portal in sight, and the council to fight again: run4358 16:18:38, 28 December 2026.)
-        Assert.Equal(["BehindABoss DuranceOfHateLevel1", "BehindABoss DuranceOfHateLevel2"], bot.Calls.Where(c => c.StartsWith("BehindABoss", StringComparison.Ordinal)));
+        Assert.Equal(["BehindABoss Travincal", "BehindABoss DuranceOfHateLevel1", "BehindABoss DuranceOfHateLevel2"], bot.Calls.Where(c => c.StartsWith("BehindABoss", StringComparison.Ordinal)));
     }
 
     // (Every visit to the High Council took one of them, the stairs open all the while: run4360 16:38-16:44, 28 December 2026.)
@@ -645,7 +645,7 @@ public sealed class Act3QuestsTests
     // (Up to the council at 80 % life, and driven out 15 s later: run4365 17:59:13-17:59:30, 28 December 2026.)
     [Theory]
     [InlineData(80, true, 1)]
-    [InlineData(80, false, 1)] // none in the belt: on as they are
+    [InlineData(80, false, 2)] // none in the belt, looked for at the stop and at its end: on as they are
     [InlineData(95, true, 0)]
     public async Task Their_life_is_drunk_up_before_the_council_is_gone_near_to(int life, bool potion, int drunk)
     {

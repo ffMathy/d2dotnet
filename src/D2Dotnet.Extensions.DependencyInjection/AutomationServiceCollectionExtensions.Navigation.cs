@@ -149,13 +149,16 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<IAreaTransitionWaiter, AreaTransitionWaiter>();
         services.TryAddRole<IWaypointRegistry, WaypointRegistry>();
         services.TryAddRole<ICinematics, Cinematics>();
+        // The levels behind a boss run through. (One who hops passes what stands in them as it is.)
+        services.TryAddSingleton(sp => new RunPast(sp.Get<HeartbeatPlayer>(), sp.Get<IMessageBus>(),
+            player => sp.Get<PortalTracker>().IsBehindABoss(player.Area) && !sp.Get<IMovement>().Can(MobilityKind.Blink),
+            ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct), sp.Log<RunPast>()));
         // The waypoints: activated on the way, taken towards where the character goes.
         services.TryAddSingleton(sp => new WaypointTraveler(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<PanelCloser>(), sp.Get<IActMap>(), sp.Get<IWalkState>(),
             sp.Get<IMessageBus>(), sp.Late<INpcDialogOpener>(), sp.Get<ProofTrail>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IWaypointMenu>(),
             sp.Get<IAreaTransitionWaiter>(), sp.Get<IWaypointRegistry>(), sp.Get<NavigationMemory>(), sp.Log<WaypointTraveler>())
             {
-                // (One who hops passes them as it is.)
-                Runs = player => sp.Get<PortalTracker>().IsBehindABoss(player.Area) && !sp.Get<IMovement>().Can(MobilityKind.Blink),
+                Past = sp.Get<RunPast>(),
                 Steps = sp.Get<StepScope>(), Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization,
             });
         services.TryAddRole<IWaypointActivation, WaypointTraveler>();
@@ -188,7 +191,7 @@ public static partial class AutomationServiceCollectionExtensions
                     sp.Get<IAreaTransitionWaiter>(), sp.Get<IPlayerGrid>(), sp.Get<IGameClock>(), sp.Log<CoverWarpObstacle>()),
                 new StandingOnWarpObstacle(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMessageBus>(), sp.Log<StandingOnWarpObstacle>()),
                 new PortalOverWarpObstacle(sp.Get<GameReader>(), sp.Log<PortalOverWarpObstacle>()),
-            ], sp.Log<WarpTraveler>()) { Steps = sp.Get<StepScope>() });
+            ], sp.Log<WarpTraveler>()) { Steps = sp.Get<StepScope>(), Past = sp.Get<RunPast>() });
         // The walks over the borders between levels that touch.
         services.TryAddSingleton(sp => new SeamCrosser(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IMessageBus>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<SeamCrosser>()) { Steps = sp.Get<StepScope>() });
         // The exploring of a level, room by room.
@@ -252,6 +255,7 @@ public static partial class AutomationServiceCollectionExtensions
         new DoorStuckHandler(sp.Get<DoorService>(), sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Log<DoorStuckHandler>()),
         new HiddenWallStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenshots>(), sp.Get<IReadOnlyList<IMobility>>(), sp.Log<HiddenWallStuckHandler>()),
         new MercenaryInWayStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Get<IStraightWalk>(), sp.Get<IGameClock>(), sp.Log<MercenaryInWayStuckHandler>()),
+        new NoRoomStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Log<NoRoomStuckHandler>()),
         new SidestepStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<IStraightWalk>(), logger: sp.Log<SidestepStuckHandler>()),
         new GiveUpStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenshots>()),
     ]);

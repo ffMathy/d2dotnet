@@ -29,7 +29,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   breaks it before they are back (or beside those that would not follow) and leaves the game; from the next one on the stairs stand open, and the character goes
   down them past the Council without a fight, until the waypoint below is there to take. One who walks and has to start a new game on the way down fights the Council
   there again as for the flail, a town portal standing, so that those killed stay dead over a flight home, and runs for the stairs without waiting for the last of them
-  once they are near, with little of their life gone and no curse on: before going near them, with nothing else about, the character drinks their life up again. The first waypoint beyond them is run for the same way, past the monsters rather than through them. With a portal standing further down, the way back is through it.
+  once they are near, with little of their life gone and no curse on: before going near them, with nothing else about, the character drinks their life up again. The levels beyond them are run through the same way, past the monsters rather than through them, up to the first waypoint, with a town portal opened again every so often. Back through that portal the character runs on at once, whoever stands round it. With a portal standing further down, the way back is through it.
 - **Levelling** where a minute gives them the most experience of the places safe for them: each area ranked by what its
   kills give by the game's tables, the trip there and the new game included. Where an area's ordinary monsters give them
   nothing the character passes them by for its champions, uniques and bosses. Once they can be reached, **Baal's waves** are them

@@ -204,9 +204,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // Out among a pack that waits at the portal: clear of them, at once. (Never back through it: their own portal closes
         // as the character comes back by it, diablowiki's Portals; a second was spent looking for it among 9 monsters, and in each of
         // the four times on record none stood there.)
-        await ClearOfPortalArrivalAsync(cancellationToken).ConfigureAwait(false);
-        await OutOfTheirSightAsync(cancellationToken).ConfigureAwait(false);
-        await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
+        await CameThroughAsync(there, cancellationToken).ConfigureAwait(false);
         return true;
     }
 
@@ -783,10 +781,24 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.TownPortal, () => _reader.ReadMainPlayer() is { } p && p.Area == area), cancellationToken).ConfigureAwait(false))
             return false;
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        await ClearOfPortalArrivalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await CameThroughAsync(area, cancellationToken).ConfigureAwait(false);
+        return Player().Area == area;
+    }
+
+    // Just come through their portal: clear of who waits at it, and another way out opened.
+    private async Task CameThroughAsync(AreaId area, CancellationToken cancellationToken)
+    {
+        // (A level run through on foot: on at once, away from whoever stands there. A bear called beside one of the High Council and a walk clear of it took two seconds, and
+        // two of its blows, cursed, all but 28 % of their life, 51 steps from the stairs they had come for; run4366 18:21:57-18:22:00, 28 December 2026.)
+        if (_tracker.IsBehindABoss(area) && !_movement.Can(MobilityKind.Blink, new MoveContext(Player(), Fleeing: true)))
+        {
+            _arrivedAt = Now();
+            return;
+        }
+
+        await ClearOfPortalArrivalAsync(cancellationToken).ConfigureAwait(false);
         await OutOfTheirSightAsync(cancellationToken).ConfigureAwait(false);
         await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
-        return Player().Area == area;
     }
 
     /// <summary>

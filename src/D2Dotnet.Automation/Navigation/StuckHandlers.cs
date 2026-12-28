@@ -65,7 +65,7 @@ public sealed class StuckContext
 }
 
 /// <summary>
-/// One way out of a stall, tried in <see cref="Order"/>: BreakableStuckHandler, DoorStuckHandler, HiddenWallStuckHandler (only with Teleport and
+/// One way out of a stall, tried in <see cref="Order"/>: NoRoomStuckHandler, BreakableStuckHandler, DoorStuckHandler, HiddenWallStuckHandler (only with Teleport and
 /// the mana for it), MercenaryInWayStuckHandler (keeps its 800 ms on purpose), SidestepStuckHandler, GiveUpStuckHandler (Stuck).
 /// </summary>
 /// <remarks>
@@ -407,6 +407,50 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
                 .OrderBy(p => -p.DistanceTo(ahead)))
             .FirstOrDefault();
     }
+}
+
+/// <summary>
+/// The next steps lie right beside an object, with no room for the character, who takes up the subtiles round them too: blocked on the map at the first failed step, and the
+/// walk goes round them.
+/// </summary>
+// (A path is of single subtiles, a character five. Beside a chest they had just opened the way to its gold led diagonally past its corner: 4 s of three stalls at the same step
+// before the side step; run4365 18:05:16-18:05:21, 28 December 2026.)
+public sealed class NoRoomStuckHandler : IStuckHandler
+{
+    private readonly HeartbeatPlayer _player;
+    private readonly ILogger _logger;
+
+    // How many steps ahead are looked at.
+    private const int Ahead = 4;
+
+    /// <summary>A handler for the character <paramref name="player"/> reads.</summary>
+    public NoRoomStuckHandler(HeartbeatPlayer player, ILogger<NoRoomStuckHandler>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        _player = player;
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <inheritdoc />
+    public int Order => 50;
+
+    /// <inheritdoc />
+    public Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var here = _player.Player().Position;
+        // (Not the way's own end: nothing leads round that.)
+        var tight = context.Path.SkipLast(1).Where(p => p != here && p.DistanceTo(here) <= Ahead && BesideAnObject(context.Grid, p)).ToList();
+        if (tight.Count == 0)
+            return Task.FromResult(StuckResolution.NotMine);
+        tight.ForEach(p => context.Grid.Block(p));
+        NavigationLog.Line(_logger, $"No room for the character at {string.Join(", ", tight)}: going round.");
+        return Task.FromResult(StuckResolution.Handled);
+    }
+
+    // (Only an object as the game's own collision holds it: a door shut has a flag of its own, and is opened.)
+    private static bool BesideAnObject(MapGrid grid, Point p) =>
+        new[] { p with { X = p.X - 1 }, p with { X = p.X + 1 }, p with { Y = p.Y - 1 }, p with { Y = p.Y + 1 } }.Any(n => (grid.LiveFlags(n) & CollisionMap.Object) > 0);
 }
 
 /// <summary>
