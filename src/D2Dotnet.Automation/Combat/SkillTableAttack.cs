@@ -472,12 +472,15 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             Shots?.Aimed(_player.Player(), chosen, aim, lead?.At ?? aim.Position, starts: true);
             // What a burst at a boss came to: the casts the mana says went, and what the character was doing at each look.
             // (Diablo lost 190 life, one Bone Spear, a second of attacking where a cast takes 0.6 s; run3928 16:08-16:09, 23 December 2026.)
-            var looked = target.Type is MonsterType.Unique ? new BurstLook(manaBefore) : null;
+            // (And one that took nothing off any other: two Bone Archers of the Jail in Hell stood through eight bursts of Tornado each, eleven and twelve seconds
+            // under the pack's arrows, and nothing told whether they missed or were shrugged off; run4379 21:20:26-21:20:49, 28 December 2026.)
+            var looked = new BurstLook(manaBefore);
             using var told = new Released(() =>
             {
-                if (looked is not null)
-                    Log($"{chosen} at {target.Class}: {looked.Casts} casts in {(Now() - deadline).TotalMilliseconds + 900:F0} ms, {(lead is null ? "at it" : "led")}, {aim.Position.DistanceTo(player.Position):F0} away, its life "
-                        + $"{target.LifePercent}% -> {_reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id)?.LifePercent ?? 0}%; {looked}.");
+                var after = _reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id);
+                if (target.Type is MonsterType.Unique || after is not null && after.LifePercent >= target.LifePercent)
+                    Log($"{chosen} at {target.Class}: {looked.Casts} casts in {(Now() - deadline).TotalMilliseconds + 900:F0} ms, {(lead is null ? "at it" : "led")}, {aim.Position.DistanceTo(player.Position):F0} away, gone {after?.Position.DistanceTo(aim.Position) ?? 0:F0} from there since, its life "
+                        + $"{target.LifePercent}% -> {after?.LifePercent ?? 0}%; {looked}.");
             });
             while (true)
             {
@@ -495,7 +498,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 // (Stage 50: a skill with a cooldown (Abyss) is cast once: the burst ends, and the next chooses another
                 // until it is over; the cast's animation is under way meanwhile, the next burst's first clicks wait it out.)
                 var me = _player.Player();
-                looked?.Add(me);
+                looked.Add(me);
                 if (Casts.CooldownOf(chosen) > TimeSpan.Zero)
                 {
                     // (Clicked on until their mana says it went: one click alone, during the cast before, was lost.)
