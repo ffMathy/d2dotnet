@@ -242,7 +242,7 @@ public sealed class WarpTraveler
                 && (WarpStand.PathTo(grid, Player().Position, warp.Position, 5, 7, maxLength: 300, also: p => Untried(p) && (!failedHere || WarpStand.Reaches(grid, p, warp.Position)))
                     ?? grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) <= 3 && Untried(p), maxLength: 300)) is { Count: > 1 } way)
             {
-                await WayIn(warp.Position, destination, cancellationToken).ConfigureAwait(false);
+                await WayIn(warp.Position, destination, fight, cancellationToken).ConfigureAwait(false);
                 await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, fight, What: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
                 if (Player().Area != start)
                 {
@@ -257,7 +257,7 @@ public sealed class WarpTraveler
             // in a row, each time to town and back by waypoint (run3623, 19 December 2026).
             if (Player().Position.DistanceTo(warp.Position) > FarFromWarp)
             {
-                await WayIn(warp.Position, destination, cancellationToken).ConfigureAwait(false);
+                await WayIn(warp.Position, destination, fight, cancellationToken).ConfigureAwait(false);
                 await _bus.InvokeAsync(new Navigation.WalkTo(grid, warp.Position, ArriveWithin: 6, fight, What: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
                 if (Player().Area != start)
                 {
@@ -270,7 +270,7 @@ public sealed class WarpTraveler
                     continue;
             }
 
-            await WayIn(warp.Position, destination, cancellationToken).ConfigureAwait(false);
+            await WayIn(warp.Position, destination, fight, cancellationToken).ConfigureAwait(false);
 
             // (Stage 31: a lever that opens the way, a trap door or stairs over it, their standing on it and a town portal
             // on it are the obstacle handlers, tried here in that order.)
@@ -339,9 +339,9 @@ public sealed class WarpTraveler
 
     // What guards the way in fought first; then the way taken, whatever is foreseen of what is left (the user, 17 December
     // 2026: "we should never chicken out just based on predictions"; the character leaves on what is taken from them, not on a forecast).
-    private async Task WayIn(Point warp, AreaId destination, CancellationToken cancellationToken = default)
+    private async Task WayIn(Point warp, AreaId destination, bool fight, CancellationToken cancellationToken = default)
     {
-        if (await _around.ClearWayInAsync(warp, cancellationToken).ConfigureAwait(false) is { Grade: ThreatGrade.Deadly } guarded)
+        if (await _around.ClearWayInAsync(warp, fight, cancellationToken).ConfigureAwait(false) is { Grade: ThreatGrade.Deadly } guarded)
             NavigationLog.Line(_logger, $"The way into {destination} is still guarded ({guarded.Reason}): taking it all the same.");
     }
 

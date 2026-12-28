@@ -32,6 +32,23 @@ public sealed class GuardedWayInTests
         Assert.All(judge.Asked, a => Assert.Equal((stairs, ThreatStay.Passing), a));
     }
 
+    // (The High Council by the Durance's stairs, run for at full life and fought instead: run4362 17:15:30-42, 28 December 2026.)
+    [Theory]
+    [InlineData(true, 4)]
+    [InlineData(false, 0)]
+    public async Task On_a_journey_without_a_fight_one_who_walks_goes_past_what_guards_it(bool fight, int fights)
+    {
+        var (world, errands) = (new MoveWorld(), new WalkErrands());
+        var fought = 0;
+        errands.OnFight = _ => fought++;
+        var around = new AroundClearer(errands, world.Heart, new Lazy<IFieldUpkeep>(world), world.Monsters, RecordingBus.Over(errands))
+        {
+            Engagement = new Engagement(new Judge(() => ThreatGrade.Deadly), world.Monsters, new FieldMode(), errands),
+        };
+        Assert.Equal(ThreatGrade.Deadly, (await around.ClearWayInAsync(new Point(world.At.X + 20, world.At.Y), fight, CancellationToken.None)).Grade);
+        Assert.Equal(fights, fought);
+    }
+
     private sealed class Judge(Func<ThreatGrade> grade) : IThreatAssessment
     {
         public List<(Point, ThreatStay)> Asked { get; } = [];

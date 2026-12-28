@@ -65,11 +65,14 @@ public sealed class AroundClearer
     // (A way in is a landing too. Travincal, Nightmare, 2026-12-14, 19:22:39: the stairs clicked with the council round them, 220%
     // of their life by the assessment's own word, and the character died between the click and the stairs.)
     // (A mark before each fight with what guards the way in.)
-    public async Task<ThreatReport> ClearWayInAsync(Point spot, CancellationToken cancellationToken = default) =>
-        // (A run of its own: the step shown before it comes back after it.)
-        (await Steps.RunForAsync(ct => ClearWayInCoreAsync(spot, ct), cancellationToken: cancellationToken).ConfigureAwait(false)).Value!;
+    public Task<ThreatReport> ClearWayInAsync(Point spot, CancellationToken cancellationToken = default) => ClearWayInAsync(spot, fight: true, cancellationToken);
 
-    private async Task<ThreatReport> ClearWayInCoreAsync(Point spot, CancellationToken cancellationToken)
+    /// <summary>As <see cref="ClearWayInAsync(Point, CancellationToken)"/>; without <paramref name="fight"/> its guards are led off it at most, by one who can, and not fought.</summary>
+    internal async Task<ThreatReport> ClearWayInAsync(Point spot, bool fight, CancellationToken cancellationToken) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        (await Steps.RunForAsync(ct => ClearWayInCoreAsync(spot, fight, ct), cancellationToken: cancellationToken).ConfigureAwait(false)).Value!;
+
+    private async Task<ThreatReport> ClearWayInCoreAsync(Point spot, bool fight, CancellationToken cancellationToken)
     {
         if (Engagement is not { } engagement || _walk.Retreating)
             return ThreatReport.None;
@@ -88,6 +91,10 @@ public sealed class AroundClearer
                     || lead.Value.JustLedOff(spot) && _player.Player().Position.DistanceTo(spot) <= BesideIt))
                 return engagement.At(_player.Player(), spot, RoundWayIn, ThreatStay.Passing);
 
+            // (On foot, on a journey without a fight, the stairs are what the run is for: 39 steps from the Durance's at full life the character stopped to fight the High
+            // Council that guards them, and went home at 57 % 12 s later; run4362 17:15:30-42, 28 December 2026.)
+            if (!fight && LeadOff?.Value.Can() != true)
+                return there;
             using (Steps.Task("fighting what guards the way in"))
                 await _bus.InvokeAsync(new Combat.ClearAround(Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn)), cancellationToken).ConfigureAwait(false);
         }
