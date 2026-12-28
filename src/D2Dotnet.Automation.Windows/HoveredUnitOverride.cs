@@ -25,7 +25,9 @@ public sealed class HoveredUnitOverride : IDisposable
     private volatile byte[]? _record;
     private volatile bool _stopped;
     private int _none;
-    private static readonly byte[] Nothing = new byte[12];
+
+    // The hovered unit's record with none in it.
+    private readonly byte[] _nothing = new byte[12];
 
     public HoveredUnitOverride(IProcessMemoryWriter memory, nuint address, IGameClock clock)
     {
@@ -125,7 +127,7 @@ public sealed class HoveredUnitOverride : IDisposable
     {
         while (!_stopped)
         {
-            if ((HoldsNone ? Nothing : _record) is { } record)
+            if ((HoldsNone ? _nothing : _record) is { } record)
             {
                 try
                 {

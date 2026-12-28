@@ -86,7 +86,7 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
         var writer = DetachedStart.Run(() => Task.Factory.StartNew(() =>
         {
             while (!stop.IsCancellationRequested)
-                _memory.Write(_hoverAddress, _override is { IsValueCreated: true, Value.HoldsNone: true } ? Nothing : record);
+                _memory.Write(_hoverAddress, _override is { IsValueCreated: true, Value.HoldsNone: true } ? _nothing : record);
         }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default));
         try
         {
@@ -150,7 +150,7 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
 
     // The clicks through memory under way, each writing its unit as hovered; and the record with none.
     private int _interacting;
-    private static readonly byte[] Nothing = new byte[12];
+    private readonly byte[] _nothing = new byte[12];
 
     /// <summary>Stops the hover's writer, if it was started.</summary>
     public void Dispose()
