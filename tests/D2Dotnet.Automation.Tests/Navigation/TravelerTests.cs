@@ -509,7 +509,7 @@ public sealed class TravelerTests
     }
 
     [Fact]
-    public void A_waypoint_that_failed_or_leads_to_a_stuck_warp_is_not_taken()
+    public void A_waypoint_that_failed_is_not_taken_nor_one_that_leads_to_a_stuck_warp_while_another_leads_round_it()
     {
         var f = new Fixture();
         f.Movement.Area = AreaId.RogueEncampment;
@@ -517,8 +517,22 @@ public sealed class TravelerTests
         f.Memory.FailedWaypoints.Add(AreaId.DarkWood);
         Assert.Equal(new WaypointChoice(AreaId.ColdPlains, 3, 5), f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
         f.Memory.FailedWaypoints.Clear();
+        // (Every way leads through it: the shortest. The Durance's own waypoint, not Travincal's; run4370 19:04:37, 28 December 2026.)
         f.Memory.StuckWarps.Add((7, AreaId.DarkWood, AreaId.BlackMarsh));
-        Assert.Equal(new WaypointChoice(AreaId.ColdPlains, 3, 5), f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
+        Assert.Equal(new WaypointChoice(AreaId.DarkWood, 1, 5), f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
+    }
+
+    [Theory]
+    [InlineData(false, AreaId.BlackMarsh, 1)]
+    [InlineData(true, AreaId.ColdPlains, 2)]
+    public void Past_a_stuck_warp_the_waypoint_on_its_other_side_is_taken(bool stuck, AreaId from, int left)
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Registry.Areas.UnionWith([AreaId.ColdPlains, AreaId.BlackMarsh]);
+        if (stuck)
+            f.Memory.StuckWarps.Add((7, AreaId.BlackMarsh, AreaId.DarkWood));
+        Assert.Equal(new WaypointChoice(from, left, 4), f.Waypoints.WaypointTowards(AreaId.DarkWood));
     }
 
     [Fact]

@@ -204,11 +204,14 @@ public sealed class WaypointTraveler : IWaypointActivation
     {
         var act = _act.Act;
         return player.AvailableWaypoints.Concat(_registry.Known(player)).Distinct()
-            .Where(w => w != from && act.Find(w) is not null && !_memory.FailedWaypoints.Contains(w)
-                && !(act.FindRoute(w, area) is { Count: > 0 } way && _memory.StuckWarps.Contains((act.Seed, w, way[0].To.Id))))
-            .Select(w => (Area: w, Left: act.FindRoute(w, area)?.Count ?? int.MaxValue))
-            .Where(w => w.Left != int.MaxValue)
-            .OrderBy(w => w.Left)
+            .Where(w => w != from && act.Find(w) is not null && !_memory.FailedWaypoints.Contains(w))
+            .Select(w => (Area: w, Way: act.FindRoute(w, area)))
+            .Where(w => w.Way is not null)
+            // (One whose way leads through a warp the character got stuck before, only where every other's does as well: with the Durance's second level's stairs down given up
+            // once, among monsters, Travincal's was taken instead of its own, through the High Council and both levels to the same stairs; run4370 19:04:37, 28 December 2026.)
+            .OrderBy(w => w.Way!.Any(step => _memory.StuckWarps.Contains((act.Seed, step.From.Id, step.To.Id))))
+            .ThenBy(w => w.Way!.Count)
+            .Select(w => (w.Area, Left: w.Way!.Count))
             .FirstOrDefault();
     }
 
