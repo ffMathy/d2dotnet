@@ -99,7 +99,7 @@ public sealed partial class StashService
         return Fits(Bag(), incoming);
     }
 
-    /// <summary>Whether gold is hunted now: room for a weapon as big as they come is kept in the bag for its finds, charms parked for it (null: never).</summary>
+    /// <summary>Whether gold is hunted now: room for two weapons as big as they come is kept in the bag for its finds, charms parked for it (null: never).</summary>
     // (24 cells of charms beside the cube, the tomes, the key and the potions: eight rares left lying in twenty minutes and 21,000 gold made; with 19 cells none in the two
     // hunts before, 48,000 and 39,000 between two looks at the bag; run4268 18:04:32, run4269 18:14:29 and run4273 19:20:49-19:40:35, 27 December 2026.)
     public Func<bool>? HuntsGold { get; init; }
@@ -113,13 +113,21 @@ public sealed partial class StashService
     {
         (int, int) Now() => (Bag().Count, _reader.ReadInventory().Items.Count(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash));
         // (What is about to be sold leaves its room then.)
-        if (!Fits([.. Bag().Where(i => !ToSell.Contains(i.Id))], [Find]) && _noRoomFor != Now())
-            _noRoomFor = await ParkForAsync([Find], new HashSet<UnitId>(), cancellationToken).ConfigureAwait(false) ? null : Now();
+        var stays = Bag().Where(i => !ToSell.Contains(i.Id)).ToList();
+        if (Fits(stays, Finds) || _noRoomFor == Now())
+            return;
+        // (One where even all that may go leaves no room for two.)
+        IReadOnlyList<Item> asked = ToPark(stays, Finds, MayPark, Fits) is null ? [Find] : Finds;
+        _noRoomFor = await ParkForAsync(asked, new HashSet<UnitId>(), cancellationToken).ConfigureAwait(false) ? null : Now();
     }
+
+    // Two of them: with one the first took it, and the rest lay. (A War Hat in the first half minute, and nine minutes of the Jail with every magic item left lying: 1,000 gold a
+    // minute, where 19 cells free made twice that; run4314 05:47:43-05:56:33, 28 December 2026.)
+    private static IReadOnlyList<Item> Finds => [Find, Find];
 
     /// <summary>
     /// What is parked (<see cref="ParkForAsync"/>) carried again, the biggest first, as far as the bag has room; what has
-    /// none waits parked for the next call. While <see cref="HuntsGold"/>, room for a find is kept, and made.
+    /// none waits parked for the next call. While <see cref="HuntsGold"/>, room for two finds is kept, and made.
     /// </summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
     internal async Task ReturnParkedAsync(CancellationToken cancellationToken = default)
@@ -127,7 +135,7 @@ public sealed partial class StashService
         var hunts = HuntsGold?.Invoke() == true;
         if (hunts)
             await KeepRoomForFindsAsync(cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<Item> spare = hunts ? [Find] : [];
+        IReadOnlyList<Item> spare = hunts ? Finds : [];
         var character = _roles.Player.Player().Name;
         if (Parked.Of(character).Count == 0)
             return;
