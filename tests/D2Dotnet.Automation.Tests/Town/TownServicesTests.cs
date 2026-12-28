@@ -232,6 +232,16 @@ public sealed class TownServicesTests
         Assert.Equal((healingLess, manaLess), RestockService.SparesForTheCube((8, 0), (8, mana), cells, back));
 
     [Theory]
+    [InlineData(4, 40000, 0, 4000, 4)]
+    // A third of what is left each time, and nothing of what the next visit needs.
+    [InlineData(4, 20000, 0, 4000, 3)]
+    [InlineData(4, 40000, 33000, 4000, 1)]
+    [InlineData(4, 11000, 0, 4000, 0)]
+    [InlineData(0, 40000, 0, 4000, 0)]
+    public void As_many_gems_are_fetched_at_once_as_there_is_gold_for_the_potions(int wanted, int purse, int kept, int price, int brews) =>
+        Assert.Equal(brews, RestockService.BrewsAffordable(wanted, purse, kept, price));
+
+    [Theory]
     [InlineData(4, 3, 1, 3)] // (two mana potions carried: all three healing ones fit)
     [InlineData(6, 3, 3, 3)]
     [InlineData(5, 3, 3, 2)]

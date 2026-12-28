@@ -690,8 +690,40 @@ public sealed partial class RestockService
     // The cells one rejuvenation's potions and gem take.
     private const int CellsARejuvenation = CubeRecipes.RejuvenationHealingPotions + CubeRecipes.RejuvenationManaPotions + 1;
 
-    // While rejuvenations are short and there are gems: room made for the potions, the cheapest bought, one brewed (or as many as there is room for), and
-    // what was parked carried again. For a third of the gold at most, as the potions' kind is chosen (StrongestFor).
+    // How many can be brewed one after another, each for a third of the gold then left at most.
+    internal static int BrewsAffordable(int wanted, int purse, int kept, int price)
+    {
+        var brews = 0;
+        for (; brews < wanted && GoldForTheCube(purse, kept) >= Math.Max(1, price); brews++)
+            purse -= price;
+        return brews;
+    }
+
+    // At the stash once, for all that will be brewed: room made for the potions of one and every gem, and the gems taken out. False with no room for one.
+    // (The gem of each fetched after its potions were bought: from the stash to Akara and back for every single one, 06:36 to 07:24 for two of them, run4323,
+    // 28 December 2026. The cube opens wherever the character stands: beside the seller too.)
+    private async Task<bool> GemsForTheCubeAsync(int brews, Action parking, CancellationToken cancellationToken)
+    {
+        const int potions = CubeRecipes.RejuvenationHealingPotions + CubeRecipes.RejuvenationManaPotions;
+        var gems = ProfileRestockPlan.RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Take(brews).ToList();
+        var stacked = gems.Where(g => g.Location == ItemLocation.StackedStash).ToList();
+        var keep = gems.Where(g => g.Location == ItemLocation.Inventory).Select(g => g.Id).ToHashSet();
+        if (InventoryRoom.FreeCellsOf(Carried()) < potions + stacked.Count)
+        {
+            parking();
+            if (!await ParkForPotionsAsync(potions + stacked.Count, keep, cancellationToken).ConfigureAwait(false)
+                && (stacked.Count < 2 || !await ParkForPotionsAsync(CellsARejuvenation, keep, cancellationToken).ConfigureAwait(false)))
+                return false;
+        }
+
+        var room = Math.Max(0, InventoryRoom.FreeCellsOf(Carried()) - potions);
+        if (stacked.Count > 0 && room > 0)
+            await _bus.InvokeAsync<bool>(new TakeFromStash([.. stacked.Take(room)], "for a rejuvenation potion"), cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    // While rejuvenations are short and there are gems: room made for the potions and the gems taken out, then beside the seller the cheapest potions bought and
+    // brewed, one rejuvenation after another (or as many as there is room for), and what was parked carried again. For a third of the gold at most, as the potions' kind is chosen (StrongestFor).
     // (Charms on 24 of the bag's 40 cells, and 133 visits of one day told "0 healing and 0 mana potions", with 16 standard gems in the stash: the Ancients
     // of Hell were met without a single one, where a full one gives at once what three Super Healing Potions give in half a minute; run4258, 27 December 2026.)
     private async Task BuyForTheCubeAsync(GameUi ui, CancellationToken cancellationToken)
@@ -700,6 +732,10 @@ public sealed partial class RestockService
         var parked = false;
         try
         {
+            if (_roles.Field.NoPotions || _roles.Player.Player().Area != _roles.Town || !_plan.WantsCubeRejuvenation(toBuy: false)
+                || BrewsAffordable(_plan.Rejuvenations - _plan.RejuvenationsCarried(), _shops.Purse(), GoldKept?.Invoke() ?? 0, _cubePrice ?? CubePriceAtMost) is not (> 0 and var brews)
+                || !await GemsForTheCubeAsync(brews, () => parked = true, cancellationToken).ConfigureAwait(false))
+                return;
             for (var round = 0; round < ProfileRestockPlan.Rejuvenations && !_roles.Field.NoPotions && _roles.Player.Player().Area == _roles.Town
                                 && _plan.WantsCubeRejuvenation(toBuy: false); round++)
             {
@@ -707,8 +743,11 @@ public sealed partial class RestockService
                 var before = _plan.RejuvenationsCarried();
                 if (GoldForTheCube(_shops.Purse(), GoldKept?.Invoke() ?? 0) < (_cubePrice ?? CubePriceAtMost))
                     return;
+                // (With its gem in the bag, one takes the cells of its potions alone.)
+                var gems = ProfileRestockPlan.RejuvenationGems(Carried(), SocketBases).Count;
+                var free = InventoryRoom.FreeCellsOf(Carried());
                 var missing = Math.Min(_plan.Rejuvenations - before, ProfileRestockPlan.RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Count);
-                var fits = Math.Min(missing, InventoryRoom.FreeCellsOf(Carried()) / CellsARejuvenation);
+                var fits = gems > 0 ? Math.Min(Math.Min(missing, gems), free / (CellsARejuvenation - 1)) : Math.Min(missing, free / CellsARejuvenation);
                 if (fits < 1)
                 {
                     parked = true;

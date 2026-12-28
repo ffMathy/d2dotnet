@@ -96,6 +96,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **Rejuvenation potions from the Horadric Cube** are made only of potions beyond the trip's own: the belt and the spares in the
   bag are filled first, and the cheapest that are left go into the cube. While fewer than four are carried and there are gems, the potions
   for them are bought for a third of the gold at most, and not with what the next visit to town needs unless a boss waits, with charms parked in the stash for the while when the bag has no room.
+  The gems are taken from the stash for all of them at once, and the potions bought and brewed one rejuvenation after another beside the seller.
   Below eight standard gems, three flawed ones make the next in the cube, but for the colours kept for sockets and crafts.
 - **Gold** when the character is broke or saving for something named (their mercenary first of all, but not at a price of more than 10,000 for one who lived less than ten minutes the last time in this act: that one comes back once the gold is there, unless a boss waits that only they can hurt): a gold hunt that stops for
   champions, uniques and chests only, where the monsters are at least five levels below the character in Normal and twelve in
