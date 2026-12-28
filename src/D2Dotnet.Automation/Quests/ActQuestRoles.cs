@@ -170,6 +170,9 @@ public sealed class ActQuestRoles
     /// <summary>What still stands about an object that calls a boss led off it before it is opened (null: opened among them).</summary>
     public Combat.LeadOff? LeadOff { get; init; }
 
+    /// <summary>The way to a spot run past what stands about, in a level that is run through; null: every way is fought for.</summary>
+    public Navigation.RunPast? Past { get; init; }
+
     /// <summary>What a moment beside an object with monsters about it would cost (null: not known, they are led off it or fought).</summary>
     public Combat.Engagement? Engagement { get; init; }
 

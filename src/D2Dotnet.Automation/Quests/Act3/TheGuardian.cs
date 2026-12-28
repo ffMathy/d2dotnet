@@ -237,6 +237,9 @@ public sealed class HellGate : QuestActivity
         // Up to it until in sight (walking onto it takes them through: the act's closing cinematic then plays).
         if (bot.PresetPosition(ObjectId.HellGate) is { } gate)
         {
+            // (Run to, for one who walks: five of the council's kind fought on the way, cursed, and one blow of 52 % of their life; run4375 20:01:50-20:02:02, 28 December 2026.)
+            if (bot.Acts.Past is { } past)
+                await past.RunAsync(bot.Grid.GridHere(), gate, 8, "the Hell Gate", () => Elsewhere() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), cancellationToken).ConfigureAwait(false);
             await bot.WalkAsync(gate, arriveWithin: 8, until: () => Elsewhere() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), what: "the Hell Gate", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         // The gate stands (open, mode 2) once Mephisto is dead, also in a later game after the quest is done (run3396: their

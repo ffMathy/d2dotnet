@@ -164,11 +164,14 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         new(Reader, Heart, this, this, this, this, this, this, this, this, this, this, this, this, this, this, Trail, Clock,
             new ActQuestRoles(Database, this, () => Profile,
                 new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => this)),
-                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SecondsToKill = (_, m) => KillTakes(m), PortalTo = () => PortalTo, BehindABoss = area => Calls.Add($"BehindABoss {area}"), Drink = (kind, _) => { Calls.Add($"Drink {kind}"); return Task.FromResult(OnDrink?.Invoke() == true); }, Mercenary = Mercenary, BringBackMercenary = () => BringBack, SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Rewards = new WaitingRewards(Reader), LeadOff = Lead, Engagement = Danger, SizeOf = item => Sizes.TryGetValue(item, out var size) ? size : null, CannotKillIn = area => Beyond.GetValueOrDefault(area, []), CannotKillBoss = (area, _) => BossBeyond == area, KilledHere = (area, kind) => Killed.Contains((area, kind)), SuperUniqueKilled = SuperUniquesKilled.Contains },
+                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { Past = Past, SecondsToKill = (_, m) => KillTakes(m), PortalTo = () => PortalTo, BehindABoss = area => Calls.Add($"BehindABoss {area}"), Drink = (kind, _) => { Calls.Add($"Drink {kind}"); return Task.FromResult(OnDrink?.Invoke() == true); }, Mercenary = Mercenary, BringBackMercenary = () => BringBack, SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Rewards = new WaitingRewards(Reader), LeadOff = Lead, Engagement = Danger, SizeOf = item => Sizes.TryGetValue(item, out var size) ? size : null, CannotKillIn = area => Beyond.GetValueOrDefault(area, []), CannotKillBoss = (area, _) => BossBeyond == area, KilledHere = (area, kind) => Killed.Contains((area, kind)), SuperUniqueKilled = SuperUniquesKilled.Contains },
             equipment ? new EquipmentService(Heart, this) : null, logger);
 
     /// <summary>The save the game holds ready; null: none.</summary>
     public CharacterSave? Save { get; set; }
+
+    /// <summary>The run past what stands about; null: every way is fought for.</summary>
+    public D2Dotnet.Automation.Navigation.RunPast? Past { get; set; }
 
     /// <summary>The level their town portal stands in; null: none stands.</summary>
     public AreaId? PortalTo { get; set; }

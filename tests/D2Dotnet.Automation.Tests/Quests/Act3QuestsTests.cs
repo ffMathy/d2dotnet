@@ -908,6 +908,24 @@ public sealed class Act3QuestsTests
         Assert.False(ended);
     }
 
+    // (Fought for among five of the council's kind, and out of the game at 16 % life; run4375 20:01:50-20:02:02, 28 December 2026.)
+    [Fact]
+    public async Task One_who_walks_runs_to_the_Hell_Gate_past_what_stands_about()
+    {
+        var (bot, _, _) = World(AreaId.KurastDocks);
+        bot.Presets[ObjectId.HellGate] = new Point(1400, 1400);
+        bot.PortalsTo[ObjectId.HellGate] = AreaId.PandemoniumFortress;
+        bot.Put("MainPlayer", bot.Player() with { Stats = new StatList([new Stat(StatId.Life, 100 << 8), new Stat(StatId.MaxLife, 100 << 8)]) });
+        var ran = new List<D2Dotnet.Automation.Navigation.WalkTo>();
+        bot.Past = new D2Dotnet.Automation.Navigation.RunPast(bot.Heart, RecordingBus.Of(command => ran.AddRange(command is D2Dotnet.Automation.Navigation.WalkTo walk ? [walk] : [])), _ => true, _ => Task.CompletedTask);
+
+        await new HellGate(bot.Services()).RunAsync(Context);
+
+        var run = Assert.Single(ran);
+        Assert.Equal((new Point(1400, 1400), false), (run.Target, run.Fight));
+        Assert.Contains("UseObject HellGate", bot.Calls);
+    }
+
     [Fact]
     public async Task A_Hell_Gate_that_does_not_take_them_is_stuck()
     {
