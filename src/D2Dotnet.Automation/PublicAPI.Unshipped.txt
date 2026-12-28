@@ -1197,6 +1197,9 @@ D2Dotnet.Automation.Combat.LureUnderTheBlast.TryAsync(D2Dotnet.Automation.Combat
 D2Dotnet.Automation.Town.StashService.Folder.get -> D2Dotnet.Automation.Persistence.DataFolder?
 D2Dotnet.Automation.Town.StashService.Folder.init -> void
 D2Dotnet.Automation.Items.SellPolicy.CharmsToCarry(D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Town.StashService.ParkedOf(D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Items.OutfitPlanner.Parked.get -> System.Func<D2Dotnet.Game.MainPlayer!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!>?
+D2Dotnet.Automation.Items.OutfitPlanner.Parked.init -> void
 D2Dotnet.Automation.Town.StashService.CharmsToCarry.get -> System.Func<D2Dotnet.Game.MainPlayer!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!>?
 D2Dotnet.Automation.Town.StashService.CharmsToCarry.init -> void
 D2Dotnet.Automation.Town.CarryBestCharms

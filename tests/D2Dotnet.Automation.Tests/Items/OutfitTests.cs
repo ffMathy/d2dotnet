@@ -189,13 +189,26 @@ public sealed class OutfitTests
         Assert.True(outfits.AddsForMercenary([Made("Insight", "pax", 5, 4, GemSlot.Weapon)], guard, character, []).Gain > 100);
     }
 
+    // (Two armours changed back and forth at each visit to town, as two Grand Charms were parked and carried again; run4309 05:01:05 and 05:03:01, 28 December 2026.)
+    [GoldenFact]
+    public void A_charm_parked_for_a_while_counts_as_carried()
+    {
+        var character = Character(CharacterClass.Sorceress, 65, 85);
+        var helm = Piece("cap", 1, (StatId.MaxLife, 10));
+        var charm = Piece("cm3", 2, (StatId.LightningResist, 14));
+        var stashed = charm with { Location = ItemLocation.Stash };
+        var carried = Outfits(character).Best(character, [helm, charm]).Worth;
+        Assert.Equal(carried, Outfits(character, (_, items) => [.. items.Where(i => i.Id == charm.Id)]).Best(character, [helm, stashed]).Worth, 3);
+        Assert.NotEqual(carried, Outfits(character).Best(character, [helm, stashed]).Worth, 3);
+    }
+
     // ---- Fixture ----
 
-    private static OutfitPlanner Outfits(MainPlayer character)
+    private static OutfitPlanner Outfits(MainPlayer character, Func<MainPlayer, IReadOnlyList<Item>, IReadOnlyList<Item>>? parked = null)
     {
         var gear = GearEvaluator.FromProfiles(Data, new CharacterProfileProvider([Profiles.FireSorceress]));
         gear.Difficulty = Difficulty.Nightmare;
-        return new OutfitPlanner(new ItemsGame { Player = character }.Reader, Data, gear, new CharacterProfileProvider([Profiles.FireSorceress]), () => character, TimeProvider.System);
+        return new OutfitPlanner(new ItemsGame { Player = character }.Reader, Data, gear, new CharacterProfileProvider([Profiles.FireSorceress]), () => character, TimeProvider.System) { Parked = parked };
     }
 
     private static MainPlayer Character(CharacterClass characterClass, int level, int strength) => new()

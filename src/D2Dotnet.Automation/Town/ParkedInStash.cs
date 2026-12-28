@@ -12,20 +12,33 @@ internal sealed class ParkedInStash(DataFolder? folder)
 {
     private (string Of, List<string> Items)? _known;
 
+    // (Asked by their play and by the overlay's thread.)
+    private readonly Lock _lock = new();
+
     // What of theirs is parked.
-    public IReadOnlyList<string> Of(string character) => Read(character);
+    public IReadOnlyList<string> Of(string character)
+    {
+        lock (_lock)
+            return [.. Read(character)];
+    }
 
     public void Add(string character, Item item)
     {
-        Read(character).Add(RunewordPlanner.Fingerprint(item));
-        Save(character);
+        lock (_lock)
+        {
+            Read(character).Add(RunewordPlanner.Fingerprint(item));
+            Save(character);
+        }
     }
 
     // One such item is parked no more.
     public void Remove(string character, string item)
     {
-        if (Read(character).Remove(item))
-            Save(character);
+        lock (_lock)
+        {
+            if (Read(character).Remove(item))
+                Save(character);
+        }
     }
 
     private List<string> Read(string character)

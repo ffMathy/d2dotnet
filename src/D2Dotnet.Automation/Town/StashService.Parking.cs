@@ -16,6 +16,28 @@ public sealed partial class StashService
 
     private ParkedInStash Parked => _parkedInStash ??= new ParkedInStash(Folder);
 
+    /// <summary>Which of <paramref name="items"/> lie in the stash for a while only, to be carried again.</summary>
+    /// <param name="player">Whose they are.</param>
+    /// <param name="items">All the character owns.</param>
+    public IReadOnlyList<Item> ParkedOf(MainPlayer player, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(items);
+        var parked = Parked.Of(player.Name);
+        if (parked.Count == 0)
+            return [];
+        // (Two alike are two.)
+        var found = new List<Item>();
+        foreach (var item in items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash))
+        {
+            var print = RunewordPlanner.Fingerprint(item);
+            if (found.Count(f => RunewordPlanner.Fingerprint(f) == print) < parked.Count(p => p == print))
+                found.Add(item);
+        }
+
+        return found;
+    }
+
     /// <summary>The folder that keeps what is parked in the stash across restarts; null: known for this run alone.</summary>
     public Persistence.DataFolder? Folder { get; init; }
 

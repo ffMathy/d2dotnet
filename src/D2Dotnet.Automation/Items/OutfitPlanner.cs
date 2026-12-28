@@ -132,6 +132,11 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
     /// <summary>What the game would not let them or the mercenary wear (forgotten with the bot by default).</summary>
     public RefusedGear Refusals { get; init; } = new();
 
+    /// <summary>Which of the items lie in the stash for a while only, to be carried again: their charms count as carried (null: none does).</summary>
+    // (Smoke and an Enlightenment each better than the other, by 18 and by 12, and changed at three visits to town in a row: two Grand Charms parked for room at the one were carried
+    // at the next, and the character's lightning resistance was at its cap with them; run4309 04:57:20, 05:01:05 and 05:03:01, 28 December 2026.)
+    public Func<MainPlayer, IReadOnlyList<Item>, IReadOnlyList<Item>>? Parked { get; init; }
+
     // The character and their items, read again after a fifth of a second: the sale asks about every item carried, one after another.
     private (MainPlayer Player, IReadOnlyList<Item> Items) Now()
     {

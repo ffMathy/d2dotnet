@@ -567,7 +567,7 @@ when the monsters are no danger to the character.
 ## What the character wears and keeps
 
 - **One judge of "better"**: the outfit planner weighs whole outfits (one hand and a shield against two hands, their charms
-  counted) for them and their mercenary; what the character keeps, sells, buys, gambles and crafts all asks it. On a trip to an easier difficulty, for gold or a plain base,
+  counted, also those parked in the stash for a while to make room) for them and their mercenary; what the character keeps, sells, buys, gambles and crafts all asks it. On a trip to an easier difficulty, for gold or a plain base,
   gear is still weighed for the harder one the character goes back to, whose monsters and whose penalty on resistances it has to serve.
 - A character whose attack asks a kind of weapon (an Amazon's javelins or bow, an Assassin's claws) and who owns none they can wear buys one from the town's
   smith; when that smith has none, as Charsi in Nightmare may not, they make a short trip to a smith of an easier difficulty who has one in every game.

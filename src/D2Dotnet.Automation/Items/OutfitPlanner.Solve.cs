@@ -36,8 +36,10 @@ public sealed partial class OutfitPlanner
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(items);
         var hands = _profiles.For(player).Hands;
-        var charms = items.Where(i => i.Location == ItemLocation.Inventory && i.IsIdentified && i.TypeCode is { } type && _data.IsItemType(type, "char")).ToList();
-        int Own(StatId stat) => (player.BaseStats.GetValue(stat) ?? 0) + charms.Sum(c => c.GetStat(stat) ?? 0);
+        var charms = items.Where(i => i.Location == ItemLocation.Inventory).Concat(Parked?.Invoke(player, items) ?? [])
+            .Where(i => i.IsIdentified && i.TypeCode is { } type && _data.IsItemType(type, "char")).ToList();
+        // (What a piece asks is met by the charms in the bag now, not by a parked one.)
+        int Own(StatId stat) => (player.BaseStats.GetValue(stat) ?? 0) + charms.Where(c => c.Location == ItemLocation.Inventory).Sum(c => c.GetStat(stat) ?? 0);
         var needs = _gear.Needs(player);
         var wanted = WeaponSkills.Shootable(_data, _gear.WeaponsWanted(player), items);
         // (No points for a weapon their attack cannot be cast with: one the character can hold as they are at the most.)
