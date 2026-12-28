@@ -410,8 +410,9 @@ public sealed partial class LowerDifficultyBases : IActivity
                     foreach (var good in Choose(_data, target, goods, ShopItemLevel(difficulty, act, level), ways))
                     {
                         _runewords.RememberSockets(good);
-                        if (InventoryRoom.Fits(Carried(), good.Info?.InventoryWidth ?? 1, good.Info?.InventoryHeight ?? 1)
-                            && await _shops.BuyThisAsync(ui, good, budget, cancellationToken).ConfigureAwait(false))
+                        if (!InventoryRoom.Fits(Carried(), good.Info?.InventoryWidth ?? 1, good.Info?.InventoryHeight ?? 1))
+                            Log(_logger, $"No room in the bag for the {good.Info?.Name?.Trim()} of {target.Runeword.Name}: not bought.");
+                        else if (await _shops.BuyThisAsync(ui, good, budget, cancellationToken).ConfigureAwait(false))
                             bought.Add(good.Class);
                     }
                 }

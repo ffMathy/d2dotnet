@@ -61,7 +61,7 @@ public sealed partial class ItemMover
     }
 
     /// <summary>
-    /// The bag laid out so that the block for a big item (<see cref="InventoryRoom.HasReserve"/>) is free, where moving things does it: before
+    /// The bag laid out so that the block for a big item (<see cref="InventoryRoom.HasReserve"/>) is free, or the biggest one moving things can make: before
     /// a shop's goods are weighed, each of which is passed over when it fits nowhere.
     /// </summary>
     /// <param name="ui">The panels' clicks.</param>
@@ -70,8 +70,8 @@ public sealed partial class ItemMover
     // passed over at Hratli's and at Asheara's without a word; Ysmira, run3991 10:30:14 and 10:30:33, 24 December 2026.)
     public async Task ReserveInBagAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
-        if (!InventoryRoom.HasReserve(Carried()))
-            await RoomInBagAsync(ui, InventoryRoom.ReserveWidth, InventoryRoom.ReserveHeight, cancellationToken).ConfigureAwait(false);
+        if (InventoryRoom.BiggestBlock(Carried()) is { } block)
+            await RoomInBagAsync(ui, block.Width, block.Height, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The moves made in the open bag; false when one did not go as it should (nothing is held then).</summary>

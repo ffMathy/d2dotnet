@@ -354,6 +354,18 @@ public sealed class StashPackingTests
     }
 
     [Fact]
+    public void With_no_place_for_a_big_weapon_the_bag_is_laid_out_for_an_armour()
+    {
+        // Every cell of the bag but six in two places: two charms of three cells between them lie in the way of a 2 by 3.
+        Item Charm(uint id, int x, int y, string code) => Of(code, id) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(x, y) };
+        List<Item> bag = [.. Enumerable.Range(0, 10).Where(x => x is not (3 or 6)).Select(x => Charm((uint)x + 1, x, 0, "cm3")),
+            .. Enumerable.Range(0, 10).Select(x => Charm((uint)x + 20, x, 3, "cm1"))];
+        Assert.False(InventoryRoom.Fits(bag, 2, 3));
+        Assert.Equal((2, 3), InventoryRoom.BiggestBlock(bag));
+        Assert.Null(InventoryRoom.BiggestBlock([.. bag, Charm(40, 3, 0, "cm3"), Charm(41, 6, 0, "cm3")]));
+    }
+
+    [Fact]
     public void Two_of_a_ring_are_kept_and_the_worst_of_three_is_not()
     {
         var rings = new[] { 5, 9, 7 }.Select((v, i) => Unique("rin", (uint)i + 1, 0, 0, ItemLocation.Stash, new Stat(StatId.MaxMana, v)) with { FileIndex = 20_000 }).ToList();

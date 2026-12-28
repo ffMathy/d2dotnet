@@ -590,7 +590,7 @@ when the monsters are no danger to the character.
 - Runewords from the runes the character has, with bases bought or hunted (a plain one that Larzuk gives exactly the sockets is picked up too,
   and taken to them in a short game when their reward still waits in an easier difficulty). When every shop of the difficulty has only magic gear, a plain base for the
   character's or the mercenary's best runeword is bought in the nearest easier difficulty that sells plain gear, Normal for a character in Hell, and given its sockets there:
-  by Larzuk, or in the Horadric Cube with two runes and a perfect gem when that gives the right number at least every second time. The guides' picks for their build first (Stealth, Lore,
+  by Larzuk, or in the Horadric Cube with two runes and a perfect gem when that gives the right number at least every second time. At a shop the bag is laid out for the biggest thing it can take. The guides' picks for their build first (Stealth, Lore,
   Spirit for a Sorceress; each class's from its levelling guides), and none whose stats do nothing for the build (Steel for a caster), and none in a weapon their attack cannot be used with (a wand for a javelin Amazon). Runes a better runeword needs are kept for it, none go into a
   weapon only a stand-in mercenary can use (a Rogue's bow while the build waits for its Act 2 guard), and a
   base a shop sells far better is waited for, each for an hour at most: then what the character can make now is made. A runeword of runes the

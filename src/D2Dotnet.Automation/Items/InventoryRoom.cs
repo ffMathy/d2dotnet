@@ -22,6 +22,20 @@ public static class InventoryRoom
     public static bool HasReserve(IReadOnlyList<Item> carried) => Fits(carried, ReserveWidth, ReserveHeight);
 
     /// <summary>
+    /// The biggest block the bag can have for a shop's goods, laid out anew where that takes it: a big weapon's, else a body armour's, else a helm's; null when
+    /// not even that.
+    /// </summary>
+    internal static (int Width, int Height)? BiggestBlock(IReadOnlyList<Item> carried)
+    {
+        // (Only the first was tried: two charms parked for a Quilted Armor with the two sockets of the mercenary's Smoke left no 2 by 4, so nothing was moved, no 2 by 3 lay
+        // in one piece, and the armour was passed over without a word at Charsi's; run4338 11:26:54, 28 December 2026.)
+        foreach (var (width, height) in ((int, int)[])[(ReserveWidth, ReserveHeight), (2, 3), (2, 2)])
+            if (Fits(carried, width, height) || Packing.ItemPacking.RoomInBag(carried, width, height) is not null)
+                return (width, height);
+        return null;
+    }
+
+    /// <summary>
     /// True when an item of the size fits somewhere among the carried items and leaves the free block for a really big
     /// item (<see cref="ReserveWidth"/> by <see cref="ReserveHeight"/>).
     /// </summary>
