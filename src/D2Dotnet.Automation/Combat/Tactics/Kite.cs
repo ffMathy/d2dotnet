@@ -114,8 +114,12 @@ public sealed class Kite : IFightTactic
         var (player, monster) = (context.Player, context.Target);
         var (id, name) = (session.Id, session.Name);
         // (The boss beside them alone, and their next casts kill it: cast.)
-        if (NearlyDead?.Invoke(player, monster) == true && !_monsters.Enemies(player.Position, 4).Any(m => m.Id != monster.Id))
+        if (NearlyDead?.Invoke(player, monster) == true && !_monsters.AtArmsLength(player.Position).Any(m => m.Id != monster.Id))
+        {
+            Stands(player, () => $"{monster.Class} {monster.Id.Value} dies of what is on its way");
             return TacticResult.Pass;
+        }
+
         // A monster at arm's length hits every second while the target is cast at (and a bolt cast past it may hit
         // it instead): it goes first.
         // A monster at arm's length: step back out of reach first (a few times a fight), then deal with it.
@@ -141,7 +145,9 @@ public sealed class Kite : IFightTactic
         // meanwhile; standing by it afterwards, 3 % of its life a second; run4087 12:03:05-12:03:15, 25 December 2026.)
         bool Outruns(Monster m) => !canHop && (m.Type is MonsterType.Unique or MonsterType.SuperUnique) && (context.Reach < BossKeep || _monsters.KeepsUp(m, player));
         var bossNear = _monsters.Enemies(player.Position, 7).Where(m => (m.Type is MonsterType.Unique or MonsterType.SuperUnique) && !Outruns(m)).ToList();
-        var atArm = _monsters.Enemies(player.Position, 4).Where(m => !Outruns(m)).ToList();
+        // (Each by its own reach: two Blood Lords 6 and 8 off, striking and so not running up, were no danger, and the character cast Static Field at them from 67 % life to their
+        // death 3 s later; run4302 03:23:34-03:23:38, 28 December 2026.)
+        var atArm = _monsters.AtArmsLength(player.Position).Where(m => !Outruns(m)).ToList();
         // On its way and at arm's length within two of their casts (what it runs in them, by its pace): as good as there. Four
         // Thrashers walked up from 13 off while the character stood and cast at one, and took them from 91% to 57% in a second once all
         // were beside them (Upper Kurast, 17 December 2026, 20:28:19); a step back while they come keeps them off.
@@ -248,12 +254,32 @@ public sealed class Kite : IFightTactic
             return TacticResult.Handled;
         }
 
+        Stands(player, () => !danger ? $"no danger ({atArm.Count} at arm's length, {closing.Count} running up)"
+            : session.Kites >= kiteLimit ? $"{session.Kites} steps back made this fight already"
+            : !rested ? "no attack made since the last step back"
+            : "no spot to step back to");
         return TacticResult.Pass;
     }
 
-    /// <summary>Whether <paramref name="monster"/> is on its way and at arm's length within two of the character's casts: as good as there, though more than 4 off now.</summary>
+    // Why the character stands with one that strikes hard close by: told once a second. (Two Blood Lords 6 and 8 off, a Blizzard cast at one of them 3 off, and no step back in 3 s: 692 of
+    // 1,036 life gone in the last of them, and nothing in the log to say why; run4302 03:23:34-03:23:38, 28 December 2026.)
+    private void Stands(MainPlayer player, Func<string> why)
+    {
+        if (player.LifePercent >= 90 || Now() - _toldWhy < TimeSpan.FromSeconds(1))
+            return;
+        var close = _monsters.Enemies(player.Position, 8).Where(m => _monsters.StrikesHard(player, m)).ToList();
+        if (close.Count == 0)
+            return;
+        _toldWhy = Now();
+        Log($"Not stepped back at {player.LifePercent}% life from {string.Join(", ", close.Select(m => $"{m.Class} {m.Position.DistanceTo(player.Position):0} off (mode {m.Mode})"))}: {why()}.");
+    }
+
+    private DateTime _toldWhy;
+
+    /// <summary>Whether <paramref name="monster"/> is on its way and at arm's length within two of the character's casts: as good as there, though farther off now.</summary>
     internal static bool RunsUp(MonsterQueries monsters, MainPlayer player, Monster monster) =>
-        monster.Position.DistanceTo(player.Position) is > 4 and var off && MonsterQueries.OnTheMove(monster) && off - monsters.Comes(monster, 2 * player.CastingFrames / 25.0) <= 4;
+        monster.Position.DistanceTo(player.Position) is var off && monsters.StrikesFrom(monster) is var from && off > from && MonsterQueries.OnTheMove(monster)
+        && off - monsters.Comes(monster, 2 * player.CastingFrames / 25.0) <= from;
 
     // With a hop, from two or more: the landing every hop out has (OutOfThePack.LandingAhead), the farthest from them all that a shot still
     // reaches from, with a clear shot at the target first. The nearest spot 8 clear, a walker's, costs the same cast and has them beside the

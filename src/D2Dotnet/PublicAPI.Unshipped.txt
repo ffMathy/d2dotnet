@@ -1,5 +1,7 @@
 D2Dotnet.Data.MonsterInfo.BlowsUpCorpses.get -> int
 D2Dotnet.Data.MonsterInfo.BlowsUpCorpses.init -> void
+D2Dotnet.Data.MonsterMight.LongArm.get -> int
+D2Dotnet.Data.MonsterMight.LongArm.init -> void
 D2Dotnet.Data.MonsterMight.StrikesAround.get -> int
 D2Dotnet.Data.MonsterMight.StrikesAround.init -> void
 D2Dotnet.Data.SkillTrait.WeaponShare.get -> double

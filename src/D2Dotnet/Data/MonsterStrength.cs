@@ -68,6 +68,10 @@ public sealed record MonsterMight(int Level, double Life, double Speed, int Reac
     // (Thresh Socket in Hell's Arreat Plateau, 14 off: 487 of 1,036 life in one blow, twice; run4247 11:40:30 and run4248 11:45:18, 27 December 2026.)
     public int StrikesAround { get; init; }
 
+    /// <summary>How much farther than another's its swing reaches, by the weapon it holds, in subtiles (monstats2.txt's <c>MeleeRng</c>); 0 for most.</summary>
+    // (A Blood Lord's 4: it strikes from 6 and 7 off, where it was taken neither for at arm's length nor for running up; run4302 03:23:34-03:23:38, 28 December 2026.)
+    public int LongArm { get; init; }
+
     /// <summary>What its Amplify Damage or Decrepify takes off their physical resistance, in points; 0 when it casts neither.</summary>
     public int LowersPhysical { get; init; }
 
@@ -141,6 +145,9 @@ public sealed class MonsterStrength
 
     private const double FramesPerSecond = 25;
 
+    // The MeleeRng of a kind that swings nothing.
+    private const int NoSwing = 255;
+
     // How often a stream hits in one blow: some 15 frames of it, 4 between two hits.
     private const double StreamHits = 4;
 
@@ -204,6 +211,7 @@ public sealed class MonsterStrength
         private readonly ExcelTable _areas;
         private readonly Dictionary<string, MonsterId> _codes;
         private readonly ExcelTable _monsters, _levels, _skills, _missiles;
+        private readonly Dictionary<string, int> _longArms = new(StringComparer.OrdinalIgnoreCase);
         private readonly int[] _constants;
         private readonly (int Unique, int Champion, int SkillLevels)[] _bonuses;
         private readonly Dictionary<MonsterId, int> _rows = [];
@@ -230,6 +238,15 @@ public sealed class MonsterStrength
             _codes = data.Monsters.GroupBy(m => m.Code, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
             (_monsters, _levels, _skills, _missiles) =
                 (data.GetRequiredTable("monstats"), data.GetRequiredTable("monlvl"), data.GetRequiredTable("skills"), data.GetRequiredTable("missiles"));
+            if (data.GetTable("monstats2") is { } bodies)
+            {
+                for (var row = 0; row < bodies.RowCount; row++)
+                {
+                    if (bodies.GetInt32(row, "MeleeRng") is > 0 and < NoSwing and var longer)
+                        _longArms[bodies.GetString(row, "Id")] = longer;
+                }
+            }
+
             var mods = data.GetRequiredTable("monumod");
             _constants = [.. Enumerable.Range(0, mods.RowCount).Select(r => mods.GetInt32(r, "constants"))];
             var difficulties = data.GetRequiredTable("difficultylevels");
@@ -346,6 +363,7 @@ public sealed class MonsterStrength
                 Ai = Text("AI"),
                 PoisonPerSecond = poison,
                 PauseFrames = Math.Max(0, Cell("aidel")),
+                LongArm = _longArms.GetValueOrDefault(Text("MonStatsEx")),
                 StrikesAround = Enumerable.Range(1, 8).Where(n => Text($"Sk{n}mode") is "A1" or "A2").Select(n => ShakesWithin(Text($"Skill{n}"))).DefaultIfEmpty(0).Max(),
                 Moves = MovesOf(row, d, blows.Count > 0 ? blows.ToImmutable() : [], element),
                 LowersPhysical = curses.Select(c => c.Name is "Amplify Damage" or "Decrepify" && _skillRows.TryGetValue(c.Name, out var curse)

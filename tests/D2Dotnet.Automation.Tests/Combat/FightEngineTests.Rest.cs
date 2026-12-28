@@ -924,6 +924,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(steps ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(guard)));
     }
 
+    // (Two Blood Lords 6 and 8 off, one of them striking: no step back, and the character dead 3 s later; run4302 03:23:34-03:23:38, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.BloodLord6, true)] // its weapon reaches four farther
+    [InlineData(MonsterId.Zombie, false)] // out of its reach
+    public async Task Two_that_strike_from_farther_off_are_stepped_back_from_too(MonsterId kind, bool steps)
+    {
+        const uint striking = 5;
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = true;
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        var near = Foe(1, new Point(106, 100), kind: kind) with { Mode = striking };
+        f.World.Monsters.Add(near);
+        f.World.Monsters.Add(Foe(2, new Point(100, 107), kind: kind) with { Mode = striking });
+        Assert.Equal(steps ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(near)));
+    }
+
     // (A Doom Knight of Lord De Seis's ran up on their platform with lava round it, no spot to walk to, and no hop was looked for: 100 % to 22 % in 2 s; run4246 11:04:30,
     // 27 December 2026.)
     [GoldenFact]

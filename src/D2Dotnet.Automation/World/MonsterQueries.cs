@@ -49,7 +49,7 @@ public sealed class MonsterQueries
     {
         ArgumentNullException.ThrowIfNull(player);
         var cursed = player.States.Any(Survival.DefaultSurvivalPolicy.DangerousCurses.Contains);
-        return Enemies(player.Position, 30).Any(m => (m.Type is MonsterType.Unique or MonsterType.SuperUnique || Survival.DefaultSurvivalPolicy.ActBosses.Contains(m.Class) ? BossStrikes : cursed ? 3 : -1) is var from
+        return Enemies(player.Position, 30).Any(m => (m.Type is MonsterType.Unique or MonsterType.SuperUnique || Survival.DefaultSurvivalPolicy.ActBosses.Contains(m.Class) ? BossStrikes : cursed ? StrikesFrom(m, 3) : -1) is var from
             && from > 0 && m.Position.DistanceTo(player.Position) - Comes(m, seconds) <= from);
     }
 
@@ -61,7 +61,7 @@ public sealed class MonsterQueries
     {
         ArgumentNullException.ThrowIfNull(player);
         var hard = Enemies(player.Position, BossStrikes).Where(m => m.Type is MonsterType.Minion or MonsterType.Unique or MonsterType.SuperUnique && StrikesHard(player, m)).ToList();
-        return hard.Count >= 2 || hard.Any(m => m.Type == MonsterType.Minion && m.Position.DistanceTo(player.Position) <= ArmsLength);
+        return hard.Count >= 2 || hard.Any(m => m.Type == MonsterType.Minion && m.Position.DistanceTo(player.Position) <= StrikesFrom(m));
     }
 
     /// <summary>
@@ -77,6 +77,31 @@ public sealed class MonsterQueries
 
     // From how near any monster strikes, in subtiles.
     private const int ArmsLength = 4;
+
+    /// <summary>
+    /// From how near <paramref name="monster"/> strikes with what it holds, in subtiles: <paramref name="arm"/>, and what its weapon reaches farther by the game's tables
+    /// (<see cref="MonsterMight.LongArm"/>).
+    /// </summary>
+    internal int StrikesFrom(Monster monster, int arm = ArmsLength)
+    {
+        if (_noTables)
+            return arm;
+        try
+        {
+            return arm + (_strength.Of(monster.Class, Difficulty.Normal, 0, MonsterType.Normal)?.LongArm ?? 0);
+        }
+        catch (FileNotFoundException)
+        {
+            _noTables = true;
+            return arm;
+        }
+    }
+
+    /// <summary>The enemies near enough to <paramref name="at"/> to strike whoever stands there, each by its own reach (<see cref="StrikesFrom"/>).</summary>
+    internal IEnumerable<Monster> AtArmsLength(Point at, int arm = ArmsLength) => Enemies(at, arm + LongestArm).Where(m => m.Position.DistanceTo(at) <= StrikesFrom(m, arm));
+
+    // The longest reach beyond an arm's in the game's tables (the Siege Beasts').
+    private const int LongestArm = 6;
 
     /// <summary>How near a unique monster or a boss strikes from, in subtiles.</summary>
     internal const int BossStrikes = 6;

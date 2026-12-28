@@ -252,7 +252,8 @@ when the monsters are no danger to the character.
   does not count: another is laid in its place.
 - **A step back before they are on them**: two or more monsters beside them, a boss or a champion, or, with a hop, a boss running up
   or one of its guards whose blow takes a tenth of their life, and the character steps back to a
-  spot with a clear shot. Monsters still running up count as beside them once they would be by the end of their next two
+  spot with a clear shot. Beside them is as near as each kind strikes from, by the game's tables: a Blood Lord's weapon
+  reaches twice as far as a Zombie's fists. Monsters still running up count as beside them once they would be by the end of their next two
   casts, by how fast each kind runs (a run of casts ends for it, with the one under way, as it does for a pack that gathers round them), and the character steps back clear of where they will be by their next cast, not only of where
   they stand. The character does not wait for a whole pack to arrive. With Teleport, or another hop, and two or more
   of them upon the character, that spot is the farthest from every monster within a hop that a shot still reaches from: a short hop costs the

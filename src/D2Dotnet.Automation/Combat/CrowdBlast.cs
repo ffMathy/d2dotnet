@@ -259,7 +259,7 @@ public sealed class CrowdBlast : IAttackTactics
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(enemies);
         return enemies.Where(m => m.Position.DistanceTo(player.Position) is var off
-            && (off <= _options.AtArmsLength || off <= _options.Near && _motion.ComesCloser(m, player.Position)));
+            && (off <= _monsters.StrikesFrom(m, _options.AtArmsLength) || off <= _options.Near && _motion.ComesCloser(m, player.Position)));
     }
 
     private bool Hurts(MainPlayer player, SkillId skill, Monster monster) =>
@@ -339,13 +339,13 @@ public sealed class CrowdBlast : IAttackTactics
         var about = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary)
             .Where(m => _motion.ComesCloser(m, player.Position) && !_monsters.ExplodesOnDeath(m) && !_monsters.IsImmune(player, m)).ToList();
         // (Not with one at them already: the cast holds them among them, the hop out waiting on it.)
-        if (about.Count == 0 || landing.DistanceTo(player.Position) > _options.Reach || _monsters.Enemies(player.Position, _options.AtArmsLength).Any()
+        if (about.Count == 0 || landing.DistanceTo(player.Position) > _options.Reach || _monsters.AtArmsLength(player.Position, _options.AtArmsLength).Any()
             // (Nor with one on its way whose blow lands before the cast and the hop are over: a Blizzard first with Geleb Flamefinger ten steps off, extra strong, the
             // character cursed, and one blow took 771 of their 979 life; run4221 05:19:32, 27 December 2026.)
             || _monsters.HeavyBlowWithin(player, player.CastingFrames / 25.0 + HopTakes)
             // (Nor with two or more at arm's length by the time the hop begins: their blows break it off. A Meteor first with two Urdars running up, the hop out took 1.3 s, 88 %
             // to 47 %; run4243 10:09:55-57, 27 December 2026. Of 1,249 steps back by a hop, those with a blast first took 731 ms, the others 359. The blast follows the landing.)
-            || about.Count(m => m.Position.DistanceTo(player.Position) - _monsters.Comes(m, player.CastingFrames / 25.0) <= _options.AtArmsLength) >= 2
+            || about.Count(m => m.Position.DistanceTo(player.Position) - _monsters.Comes(m, player.CastingFrames / 25.0) <= _monsters.StrikesFrom(m, _options.AtArmsLength)) >= 2
             || Blast(player, about) is not { } skill || Line?.Open(skill, player.Position, landing) == false
             // (The hop's mana kept: a blast's worth more left after it, a Meteor's 30-odd against a Teleport's 24.)
             || (player.GetStat(StatId.Mana) ?? 0) < 2 * _mana.ManaCostOf(player, skill))
@@ -387,7 +387,7 @@ public sealed class CrowdBlast : IAttackTactics
             return null;
         // (Nor with one on its way whose blow lands before the cast and the next hop are over, as before a hop: a Meteor first with Hephasto, extra fast and strong, running up
         // from 20 off, 94 % to 34 % in one blow; run4244 10:15:59-10:16:00, 27 December 2026.)
-        if (_monsters.Enemies(player.Position, _options.AtArmsLength).Any() || _monsters.HeavyBlowWithin(player, player.CastingFrames / 25.0 + HopTakes))
+        if (_monsters.AtArmsLength(player.Position, _options.AtArmsLength).Any() || _monsters.HeavyBlowWithin(player, player.CastingFrames / 25.0 + HopTakes))
         {
             Landings.FollowedUp();
             return null;
