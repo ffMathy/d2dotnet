@@ -178,3 +178,13 @@ const D2Dotnet.Overlay.OverlayRenderer.MostLevels = 10 -> int
 D2Dotnet.Overlay.OverlayScene.Tasks.get -> System.Collections.Generic.IReadOnlyList<string!>!
 D2Dotnet.Overlay.OverlayScene.Tasks.set -> void
 static D2Dotnet.Overlay.OverlayText.Task(string! task) -> string!
+*REMOVED*D2Dotnet.Overlay.Contributors.MovementTrace
+*REMOVED*D2Dotnet.Overlay.Contributors.MovementTrace.Contribute(D2Dotnet.Overlay.OverlayContext! context) -> void
+*REMOVED*D2Dotnet.Overlay.Contributors.MovementTrace.MovementTrace(D2Dotnet.Overlay.IRouteSource! routes, D2Dotnet.Overlay.IOverlayProjection! projection) -> void
+*REMOVED*D2Dotnet.Overlay.OverlayScene.Route.get -> System.Collections.Generic.IReadOnlyList<(int X, int Y)>!
+*REMOVED*D2Dotnet.Overlay.OverlayScene.Route.set -> void
+*REMOVED*D2Dotnet.Overlay.OverlayScene.Teleports.get -> System.Collections.Generic.IReadOnlyList<(int X, int Y)>!
+*REMOVED*D2Dotnet.Overlay.OverlayScene.Teleports.set -> void
+*REMOVED*static D2Dotnet.Overlay.Contributors.MovementTrace.TeleportsShown(D2Dotnet.Overlay.RouteSnapshot! routes, D2Dotnet.Point me, System.DateTime now) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
+*REMOVED*static D2Dotnet.Overlay.Contributors.MovementTrace.WalkShown(D2Dotnet.Overlay.RouteSnapshot! routes, D2Dotnet.Point me, System.DateTime now) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
+*REMOVED*static readonly D2Dotnet.Overlay.Contributors.MovementTrace.Shown -> System.TimeSpan

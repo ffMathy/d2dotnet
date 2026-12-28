@@ -154,10 +154,10 @@
       keywords: save d2s d2i read write modify edit character stash gold quest reset respec skill points checksum format
     - name: Draw an overlay
       href: overlay.md
-      description: Your own marks and panels over the game.
+      description: The minimap, and your own marks and panels over the game.
       related: samplebot/README.md, memory.md
       types: IOverlayContributor, OverlayHost, OverlayContext, OverlayScene
-      keywords: draw overlay panel window hud show on screen
+      keywords: draw overlay panel window hud show on screen minimap map
 - name: Design
   description: The decisions behind the library.
   part: How it works

@@ -153,7 +153,6 @@ public sealed class OverlayLayoutTests
             Vitals = new OverlayVitals(82, 64), Me = character, Menus = menus, Rewards = "Rewards waiting: Larzuk's sockets",
             ActQuests = new ActQuestStrip("Act 4", [true, true, false]),
             Enemies = [(character.X + 120, character.Y - 60), (character.X + 160, character.Y - 20)],
-            Route = Enumerable.Range(0, 14).Select(i => (character.X + i * 14, character.Y - i * 8)).ToList(),
             Events = Enumerable.Range(0, 5).Select(i => new OverlayEvent(now.AddSeconds(i * 9 - 45), "Killed StormCaster", Color.FromArgb(230, 110, 90))).ToList(),
             Character = new CharacterPanelModel
             {

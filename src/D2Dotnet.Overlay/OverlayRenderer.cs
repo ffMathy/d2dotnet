@@ -13,7 +13,7 @@ namespace D2Dotnet.Overlay;
 /// data/hd/ui/fonts/formal436bt.ttf) and the title font (Exocet, exocetblizzardot-medium.otf). The combined design
 /// (proposals A, B and C): a quest strip along the top, a small chip under it (the quest, the step, life and mana, the
 /// status), a halo round them (life and mana arcs, what the character does now above their head), the monsters near them marked, the
-/// last events at the bottom left, and the path as a trail of rings. The skills stand at the right, their items and the
+/// last events at the bottom left. The skills stand at the right, their items and the
 /// mercenary's as the game's inventory has them where there is room, with the game's tooltip of the one the user's pointer is on.
 /// Where each card goes, and how large it is drawn, is the <see cref="OverlayLayout"/>'s: round the game's own interface at
 /// every size of the window.
@@ -73,8 +73,6 @@ public sealed partial class OverlayRenderer : IDisposable
         var gold = Color.FromArgb(224, 184, 90);
         // What marks the world is drawn at the world's scale, the cards at the layout's.
         var world = (float)(size.Height / OverlayLayout.DesignHeight);
-        DrawRoute(g, scene, world);
-        DrawTeleports(g, scene, world);
         DrawEnemies(g, scene, world);
         DrawTargets(g, scene, world);
         var layout = OverlayLayout.Of(size, scene.Menus, scene.Me is { } me ? new Point(me.X, me.Y) : null, scene.Companions);
@@ -462,49 +460,6 @@ public sealed partial class OverlayRenderer : IDisposable
         g.DrawString(label, font, text, x + 4, y);
         var percentText = $"{percent}%";
         g.DrawString(percentText, font, text, x + width - g.MeasureString(percentText, font).Width - 3, y);
-    }
-
-    // Where the character is headed: a small gold ring every third step of the path (three subtiles apart), the destination an
-    // X; the rings fade towards the end so the way reads as a trail.
-    private static void DrawRoute(Graphics g, OverlayScene scene, float s)
-    {
-        var route = scene.Route;
-        if (route.Count < 2)
-            return;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        for (var i = 3; i < route.Count - 1; i += 3)
-        {
-            var alpha = 220 - 120 * i / route.Count;
-            using var ring = new Pen(Color.FromArgb(alpha, 225, 190, 90), 2f * s);
-            g.DrawEllipse(ring, route[i].X - 5 * s, route[i].Y - 3 * s, 10 * s, 6 * s);
-        }
-
-        var (ex, ey) = route[^1];
-        using var cross = new Pen(Color.FromArgb(235, 240, 200, 80), 3f * s);
-        g.DrawLine(cross, ex - 8 * s, ey - 8 * s, ex + 8 * s, ey + 8 * s);
-        g.DrawLine(cross, ex - 8 * s, ey + 8 * s, ex + 8 * s, ey - 8 * s);
-        g.SmoothingMode = SmoothingMode.Default;
-    }
-
-    // The teleport path: violet lines from them through each landing, a diamond at each, the last one larger.
-    private static void DrawTeleports(Graphics g, OverlayScene scene, float scale)
-    {
-        var teleports = scene.Teleports;
-        if (teleports.Count < 2)
-            return;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        using var line = new Pen(Color.FromArgb(200, 170, 120, 255), 2f * scale) { DashStyle = DashStyle.Dash };
-        using var mark = new Pen(Color.FromArgb(235, 200, 160, 255), 2.5f * scale);
-        for (var i = 1; i < teleports.Count; i++)
-        {
-            var (ax, ay) = teleports[i - 1];
-            var (bx, by) = teleports[i];
-            g.DrawLine(line, ax, ay, bx, by);
-            var r = (i == teleports.Count - 1 ? 9 : 6) * scale;
-            g.DrawPolygon(mark, [new PointF(bx, by - r), new PointF(bx + r, by), new PointF(bx, by + r), new PointF(bx - r, by)]);
-        }
-
-        g.SmoothingMode = SmoothingMode.Default;
     }
 
     /// <summary>Lets the fonts go.</summary>

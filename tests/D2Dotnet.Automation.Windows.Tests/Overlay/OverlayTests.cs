@@ -4,6 +4,7 @@ using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Overlay;
 using D2Dotnet.Overlay.Contributors;
+using D2Dotnet.Overlay.Minimap;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Point = D2Dotnet.Point;
@@ -13,7 +14,7 @@ namespace D2Dotnet.Automation.Tests.Overlays;
 /// <summary>
 /// The overlay of stage 68 (.claude/rules/design.md): the contributors fill the scene as the SampleBot's Overlay and the
 /// Funcs GoalHost.Run.cs gave it did (the events from the log, the act's quests, their halo and the monsters near them, the
-/// paths, the panel), each frame reads the game afresh, a contributor that throws leaves only its part out, and a frame
+/// panel), each frame reads the game afresh, a contributor that throws leaves only its part out, and a frame
 /// is drawn again only when the scene changed.
 /// </summary>
 public sealed class OverlayTests
@@ -140,17 +141,17 @@ public sealed class OverlayTests
         Assert.Single(Compose(markers, state, T0.AddMilliseconds(100)).Enemies);
     }
 
-    // ---- MovementTrace ----
+    // ---- The minimap's paths ----
 
     [Fact]
     public void The_walk_is_shown_from_the_step_nearest_them_for_3_seconds_or_while_the_character_walks()
     {
         IReadOnlyList<Point> path = [new(0, 0), new(5, 0), new(10, 0), new(15, 0)];
         var routes = new RouteSnapshot(path, T0, null, [], default);
-        Assert.Equal([new Point(10, 0), new Point(15, 0)], MovementTrace.WalkShown(routes, new Point(9, 1), T0.AddSeconds(2)));
-        Assert.Null(MovementTrace.WalkShown(routes, new Point(9, 1), T0.AddSeconds(4)));
-        Assert.NotNull(MovementTrace.WalkShown(routes with { WalkingTo = new Point(15, 0) }, new Point(9, 1), T0.AddSeconds(60)));
-        Assert.Null(MovementTrace.WalkShown(routes with { Walk = [new Point(1, 1)] }, new Point(9, 1), T0));
+        Assert.Equal([new Point(10, 0), new Point(15, 0)], ShownRoutes.Walk(routes, new Point(9, 1), T0.AddSeconds(2)));
+        Assert.Empty(ShownRoutes.Walk(routes, new Point(9, 1), T0.AddSeconds(4)));
+        Assert.NotEmpty(ShownRoutes.Walk(routes with { WalkingTo = new Point(15, 0) }, new Point(9, 1), T0.AddSeconds(60)));
+        Assert.Empty(ShownRoutes.Walk(routes with { Walk = [new Point(1, 1)] }, new Point(9, 1), T0));
     }
 
     [Fact]
@@ -158,20 +159,10 @@ public sealed class OverlayTests
     {
         IReadOnlyList<Point> hops = [new(0, 0), new(20, 0), new(40, 0)];
         var routes = new RouteSnapshot([], default, null, hops, T0);
-        Assert.Equal([new Point(3, 3), new Point(20, 0), new Point(40, 0)], MovementTrace.TeleportsShown(routes, new Point(3, 3), T0.AddSeconds(1)));
-        Assert.Null(MovementTrace.TeleportsShown(routes, new Point(3, 3), T0.AddSeconds(5)));
-        Assert.NotNull(MovementTrace.TeleportsShown(routes with { WalkingTo = new Point(50, 0) }, new Point(3, 3), T0.AddSeconds(5)));
-        Assert.Null(MovementTrace.TeleportsShown(routes with { WalkingTo = new Point(60, 0) }, new Point(3, 3), T0.AddSeconds(5)));
-    }
-
-    [Fact]
-    public void The_paths_are_placed_in_the_overlays_pixels_and_none_without_them()
-    {
-        var routes = new FixedRoutes(new RouteSnapshot([new(100, 100), new(101, 100), new(102, 100)], T0, null, [], default));
-        var trace = new MovementTrace(routes, new FlatProjection());
-        var state = new OverlayFakeState { Snapshot = new GameSnapshot { Player = new MainPlayer { Position = new Point(100, 100) } } };
-        Assert.Equal([(500, 300), (510, 300), (520, 300)], Compose(trace, state).Route);
-        Assert.Empty(Compose(trace, new OverlayFakeState()).Route);
+        Assert.Equal([new Point(3, 3), new Point(20, 0), new Point(40, 0)], ShownRoutes.Teleports(routes, new Point(3, 3), T0.AddSeconds(1)));
+        Assert.Empty(ShownRoutes.Teleports(routes, new Point(3, 3), T0.AddSeconds(5)));
+        Assert.NotEmpty(ShownRoutes.Teleports(routes with { WalkingTo = new Point(50, 0) }, new Point(3, 3), T0.AddSeconds(5)));
+        Assert.Empty(ShownRoutes.Teleports(routes with { WalkingTo = new Point(60, 0) }, new Point(3, 3), T0.AddSeconds(5)));
     }
 
     // ---- CharacterPanel ----
@@ -282,13 +273,13 @@ public sealed class OverlayTests
     {
         OverlayScene Scene(DateTime now) => new()
         {
-            Now = now, Quest = "Den of Evil", Step = "walking", Route = [(1, 2), (3, 4)],
+            Now = now, Quest = "Den of Evil", Step = "walking", Enemies = [(1, 2), (3, 4)],
             ActQuests = new ActQuestStrip("Act 1", [true, false]), Events = [new OverlayEvent(T0, "Chest opened", Color.Gold)],
         };
         Assert.True(Scene(T0).SameAs(Scene(T0.AddMilliseconds(300))));
         Assert.False(Scene(T0).SameAs(Scene(T0.AddSeconds(1))));
         var other = Scene(T0);
-        other.Route = [(1, 2)];
+        other.Enemies = [(1, 2)];
         Assert.False(Scene(T0).SameAs(other));
         var done = Scene(T0);
         done.ActQuests = new ActQuestStrip("Act 1", [true, true]);
@@ -320,10 +311,10 @@ public sealed class OverlayTests
     }
 
     [Fact]
-    public void AddOverlay_registers_the_eight_contributors_and_the_host()
+    public void AddOverlay_registers_the_seven_contributors_and_the_host()
     {
         var services = new ServiceCollection().AddOverlay();
-        Assert.Equal(8, services.Count(d => d.ServiceType == typeof(IOverlayContributor)));
+        Assert.Equal(7, services.Count(d => d.ServiceType == typeof(IOverlayContributor)));
         Assert.Contains(services, d => d.ServiceType == typeof(OverlayHost));
         Assert.Contains(services, d => d.ServiceType == typeof(OverlayImageStore));
     }
@@ -354,11 +345,6 @@ public sealed class OverlayTests
         public (int X, int Y) ToClient(Point player, Point target) => (500 + 10 * (target.X - player.X), 300 + 10 * (target.Y - player.Y));
 
         public int ClientHeight => 600;
-    }
-
-    private sealed class FixedRoutes(RouteSnapshot routes) : IRouteSource
-    {
-        public RouteSnapshot Read() => routes;
     }
 
     private sealed class Throwing : IOverlayContributor

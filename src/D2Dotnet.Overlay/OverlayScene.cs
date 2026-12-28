@@ -55,12 +55,6 @@ public sealed class OverlayScene
     /// <summary>The monsters near them (a small red ring on each).</summary>
     public IReadOnlyList<(int X, int Y)> Enemies { get; set; } = [];
 
-    /// <summary>The path the character walks now, from the step nearest them, the destination last.</summary>
-    public IReadOnlyList<(int X, int Y)> Route { get; set; } = [];
-
-    /// <summary>The teleport path the character follows now: where the character stands, then each landing.</summary>
-    public IReadOnlyList<(int X, int Y)> Teleports { get; set; } = [];
-
     /// <summary>Where the character aims their attacks now, one of each kind (a line from them to each, its skill's icon at its end).</summary>
     public IReadOnlyList<OverlayTarget> Targets { get; set; } = [];
 
@@ -79,7 +73,7 @@ public sealed class OverlayScene
         other is not null && Companions == other.Companions
         && Quest == other.Quest && Step == other.Step && Why == other.Why && Tasks.SequenceEqual(other.Tasks) && Rewards == other.Rewards && Equals(Character, other.Character)
         && Equals(Items, other.Items) && Wishes.SequenceEqual(other.Wishes) && Menus == other.Menus
-        && Route.SequenceEqual(other.Route) && Teleports.SequenceEqual(other.Teleports) && Targets.SequenceEqual(other.Targets) && Vitals == other.Vitals && Me == other.Me
+        && Targets.SequenceEqual(other.Targets) && Vitals == other.Vitals && Me == other.Me
         && Enemies.SequenceEqual(other.Enemies) && Signature() == other.Signature();
 
     // (The old overlay's signature: the strip, the newest event and the count, and the oldest event's age in seconds.)

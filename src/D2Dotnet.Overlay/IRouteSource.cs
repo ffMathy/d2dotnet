@@ -1,7 +1,7 @@
 namespace D2Dotnet.Overlay;
 
 /// <summary>
-/// The paths the character follows, for <see cref="Contributors.MovementTrace"/>: the walk's (the library's <c>WalkMobility</c>
+/// The paths the character follows, drawn on the minimap: the walk's (the library's <c>WalkMobility</c>
 /// and <c>Walker</c>) and the teleports' (<c>TeleportPlanner</c>), which live as long as their game.
 /// </summary>
 public interface IRouteSource

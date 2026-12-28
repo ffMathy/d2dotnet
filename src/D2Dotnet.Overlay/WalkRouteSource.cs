@@ -4,7 +4,7 @@ using D2Dotnet.Automation.Navigation;
 namespace D2Dotnet.Overlay;
 
 /// <summary>
-/// The paths the overlay draws, over the library's movement: the walk's (<see cref="WalkMobility.Route"/>, and where the
+/// The paths the minimap draws, over the library's movement: the walk's (<see cref="WalkMobility.Route"/>, and where the
 /// <see cref="Walker"/> is taking them) and the teleports' (<see cref="TeleportPlanner.Route"/>).
 /// </summary>
 /// <remarks>
