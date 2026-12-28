@@ -52,4 +52,25 @@ public sealed class RunPastTests
         // (The portal at each stretch's start is brought along by its own rule; the one before the fight is what counts here.)
         Assert.Equal(does, string.Join(' ', done.Where((d, i) => d != "portal" || i + 1 < done.Count && done[i + 1] == "fight")));
     }
+
+    // (Back through their portal among eleven, cursed at once, and fought with: dead in 6 s; run4367 18:38:29-18:38:35, 28 December 2026.)
+    [Theory]
+    [InlineData(0, 100, true, false)] // cursed with nobody near: fought for
+    [InlineData(4, 100, true, true)] // among them: on
+    [InlineData(4, 40, true, false)] // hurt
+    [InlineData(4, 100, false, true)]
+    public async Task Among_a_pack_a_curse_does_not_stop_the_run(int beside, int life, bool cursed, bool runs)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false, Life = life, States = cursed ? [StateId.AmplifyDamage] : [] };
+        world.More.AddRange(Enumerable.Range(0, beside).Select(i => new Monster
+        {
+            Id = new UnitId((uint)(20 + i)), Class = MonsterId.Zombie, Position = new Point(58, 98 + i),
+            Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        }));
+        var walks = 0;
+        var run = new RunPast(world.Heart, RecordingBus.Of(command => walks += command is WalkTo ? 1 : 0), _ => true, _ => Task.CompletedTask) { Monsters = world.Monsters };
+
+        Assert.Equal(runs, await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));
+        Assert.Equal(runs ? 1 : 0, walks);
+    }
 }

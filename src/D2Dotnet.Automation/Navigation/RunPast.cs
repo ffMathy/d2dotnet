@@ -26,6 +26,9 @@ public sealed class RunPast
     private const int Beside = 5;
     private const int Pack = 3;
 
+    // Within this of so many the character is among them.
+    private const int AmongThem = 8;
+
     private readonly HeartbeatPlayer _player;
     private readonly Wolverine.IMessageBus _bus;
     private readonly Func<MainPlayer, bool> _where;
@@ -84,7 +87,10 @@ public sealed class RunPast
     {
         ArgumentNullException.ThrowIfNull(grid);
         var from = _player.Player();
-        bool Well() => _player.Player() is var now && now.LifePercent >= Above && !Town.HealInTownHandler.Cursed(now);
+        // (Cursed among a pack at arm's length, on all the same: a fight there is the worst of it. Back through their portal among eleven, cursed in the first second and no run for
+        // it: 100 % to dead in 6 s, a doll blown up beside them for 700 of 1078; run4367 18:38:29-18:38:35, 28 December 2026.)
+        bool Well() => _player.Player() is var now && now.LifePercent >= Above
+            && (!Town.HealInTownHandler.Cursed(now) || Monsters?.Enemies(now.Position, AmongThem).Take(Pack).Count() == Pack);
         if (!_where(from) || !Well())
             return false;
         NavigationLog.Line(_logger, $"To {what} past what stands about, without a fight: what is beyond the boss counts more.");

@@ -256,7 +256,11 @@ public sealed class CouncilTactic : IBossTactic
             // (Asked here too: one of the council who comes out and falls at the stop has been seen.)
             if (until())
                 return;
-            await bot.FightNearbyAsync(ApproachReach, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Until what is waited for holds there too: 54 off the open stairs at 88 to 93 % of their life for ten seconds, three of the council coming, and fought on;
+            // run4367 18:34:32-18:34:51, 28 December 2026.)
+            await bot.FightNearbyAsync(ApproachReach, _ => !until(), cancellationToken).ConfigureAwait(false);
+            if (until())
+                return;
             // (At each: one of the council came out at the second, on a character at 76 % since the first; run4366 18:19:57-18:20:21.)
             await HaleAsync(cancellationToken).ConfigureAwait(false);
         }

@@ -104,7 +104,7 @@ public sealed class Act3QuestsTests
             // (Stopped at the temple's edge once they are in sight, never walked on in among them: 17 December 2026.)
             "KeepQuestItem KhalimsFlail", "TravelTo Travincal",
             // (What stands before the temple first: 27 December 2026. The walk of this world ends at the orb, past the second stop.)
-            "WalkTo (1300, 1300) within 110", "FightNearby 35",
+            "WalkTo (1300, 1300) within 110", "FightNearbyWorth 35",
             "WalkTo (1300, 1300) within 40", "OpenPortalHere",
             "FightNearbyWorth 40", "PickUpNearby 30", "PickUpNearby 40", "Proof got Khalim's Flail",
         ], bot.Calls);
@@ -669,6 +669,25 @@ public sealed class Act3QuestsTests
         await new CouncilTactic(services).FightUntilAsync(() => bot.HasItem(ItemId.KhalimsFlail), allDeadIsEnough: true, default);
 
         Assert.Equal(drunk, bot.Calls.Count(c => c == "Drink Healing"));
+    }
+
+    // (54 off the open stairs, well, in a fight of the approach that asked nothing: run4367 18:34:32-18:34:51, 28 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_fight_on_the_way_to_the_council_ends_as_soon_as_what_is_waited_for_holds(bool holds)
+    {
+        var (bot, services, _) = World(AreaId.Travincal);
+        CouncilWorld(bot);
+        bot.Put("Monsters", new List<Monster> { Unit(MonsterId.CouncilMember, new Point(1330, 1330), MonsterType.SuperUnique, id: 21) });
+        bot.Put("MainPlayer", bot.Player() with { Position = new Point(1500, 1300) });
+        var near = false;
+        bot.OnFightWorth = _ => near = holds;
+
+        await new CouncilTactic(services).FightUntilAsync(() => near, allDeadIsEnough: true, default);
+
+        Assert.Contains("FightNearbyWorth 35", bot.Calls);
+        Assert.Equal(!holds, bot.Calls.Contains("WalkTo (1300, 1300) within 40"));
     }
 
     [Fact]
