@@ -54,6 +54,16 @@ public sealed partial class GameWindowAim : IScreenAim, IAimCalibration
     /// <inheritdoc/>
     public (int X, int Y) Aim(Point player, Point target, int aimHeight)
     {
+        // (With the hook the game is told the cursor wherever the spot is, off the window too, and makes the right spot of it: brought halfway there, ten hops of 21 to 24 steps
+        // landed 9 to 17 short, "out of the line of 13" at Baal's mummies among them, and a blast laid that far off fell halfway; run4296, 28 December 2026.)
+        if (_targeter is MemoryUnitTargeter)
+        {
+            var spot = InReach(player, target, at => _window.ToScreen(player, at, aimHeight) is var on && (!_window.IsInside(on) || _window.IsClickable(on)));
+            var told = _window.ToScreen(player, spot, aimHeight);
+            _input.AimAtWorld(told);
+            return told;
+        }
+
         var screen = _window.ToScreen(player, target, aimHeight);
         if (!_window.IsClickable(screen))
         {
@@ -63,13 +73,24 @@ public sealed partial class GameWindowAim : IScreenAim, IAimCalibration
                 return Aim(player, halfway, aimHeight);
         }
 
-        // (With the hook a cast at a unit goes at the hovered unit the bot holds, and one at the ground at the cursor the
+        // (With the hook, above, a cast at a unit goes at the hovered unit the bot holds, and one at the ground at the cursor the
         // game is told: its press and release can go together. Without it, the game has to see the unit there.)
-        if (_targeter is MemoryUnitTargeter)
-            _input.AimAtWorld(screen);
-        else
-            _input.AimAt(screen);
+        _input.AimAt(screen);
         return screen;
+    }
+
+    // The target itself when it can be aimed at, else (the bottom panel or a button lies over it) the farthest spot on the way to it that can; the target with none.
+    internal static Point InReach(Point player, Point target, Func<Point, bool> open)
+    {
+        var steps = (int)Math.Ceiling(player.DistanceTo(target));
+        for (var left = steps; left > 0; left--)
+        {
+            var at = new Point((int)Math.Round(player.X + (target.X - player.X) * (double)left / steps), (int)Math.Round(player.Y + (target.Y - player.Y) * (double)left / steps));
+            if (open(at))
+                return at;
+        }
+
+        return target;
     }
 
     /// <inheritdoc/>

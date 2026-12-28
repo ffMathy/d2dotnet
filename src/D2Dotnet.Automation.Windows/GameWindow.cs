@@ -128,6 +128,13 @@ public sealed partial class GameWindow : D2Dotnet.Automation.Steps.IClientArea
                 (point.X - x - width / 2.0) * 2160 / height, (point.Y - y - height / 2.0) * 2160 / height, width / 2.0 * 2160 / height);
     }
 
+    /// <summary>True when the screen point is in the client area, wherever in it: also on the bottom panel, a button or the edge.</summary>
+    internal bool IsInside((int X, int Y) point)
+    {
+        var (x, y, width, height) = ClientArea();
+        return point.X >= x && point.X < x + width && point.Y >= y && point.Y < y + height;
+    }
+
     [LoggerMessage(Level = LogLevel.Information, Message = "The game window was minimized: restoring it.")]
     private static partial void LogRestoring(ILogger logger);
 }
