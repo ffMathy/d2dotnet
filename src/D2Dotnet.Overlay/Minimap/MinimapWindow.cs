@@ -39,6 +39,14 @@ internal sealed class MinimapWindow : Form
         _timer.Start();
     }
 
+    /// <summary>Shows the minimap on this thread until its window or the game's closes.</summary>
+    public static void Run(nint game, Func<MinimapScene> compose, string? placeFile)
+    {
+        // Drawn in the screen's own pixels: a window of a process that knows no scaling is magnified by Windows, its text blurred.
+        SetThreadDpiAwarenessContext(PerMonitor);
+        Application.Run(new MinimapWindow(game, compose, placeFile));
+    }
+
     protected override bool ShowWithoutActivation => true;
 
     protected override CreateParams CreateParams
@@ -170,6 +178,12 @@ internal sealed class MinimapWindow : Form
     {
         public int Left, Top, Right, Bottom;
     }
+
+    // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2.
+    private const nint PerMonitor = -4;
+
+    [DllImport("user32.dll")]
+    private static extern nint SetThreadDpiAwarenessContext(nint context);
 
     [DllImport("user32.dll")]
     private static extern bool IsWindow(nint window);

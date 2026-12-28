@@ -164,7 +164,7 @@
   items:
     - name: The library's design
       href: design.md
-      description: The decisions behind files, maps and memory.
-      related: maps.md, memory.md
+      description: The architecture in diagrams, and the decisions behind it.
+      related: explanation/layers.md, explanation/safe-points-and-interrupts.md, maps.md, memory.md
 - name: API reference
   href: api/

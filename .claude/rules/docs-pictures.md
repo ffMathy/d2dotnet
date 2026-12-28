@@ -16,8 +16,12 @@ visual changes. Make a Claude rule for that part."
 
 | Picture | Made by |
 |---|---|
-| `docs/images/maps.webp` | Levels of a generated act, drawn with the way through them. |
-| `docs/images/panels.webp` | A screenshot of the trail, with the overlay on it. |
-| `docs/images/minimap.webp` | The minimap's window while the bot plays. |
+| `cover.webp`, `social-card.png` | Drawn for the project, no screenshot: made again only when the project's look changes. |
+| `maps.webp` | Levels of a generated act, drawn with the way through them. |
+| `minimap.webp` | The minimap's own window (`PrintWindow` on it alone) while the bot plays. |
+| `town.webp` | A screenshot of the trail in a town, the overlay on it. |
+| `panels.webp` | The overlay's cards, cut from a screenshot of the trail. |
+| `fight.webm`, `fight.webp`, `fight-poster.webp` | A fight, from the trail or a recording of the game's window. |
+| `runeword.webm`, `runeword.webp`, `runeword-poster.webp` | A runeword made at the stash, from the same. |
 
 - Old pictures are deleted when nothing shows them any more.

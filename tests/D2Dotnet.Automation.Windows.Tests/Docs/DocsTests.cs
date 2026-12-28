@@ -169,6 +169,37 @@ public sealed partial class DocsTests
         Assert.Empty(named.Except(known));
     }
 
+    // (A diagram's links are the page's own addresses, .html: the site's build reads none of them.)
+    [Fact]
+    public void Every_link_in_a_diagram_leads_to_a_page_a_heading_or_a_public_type()
+    {
+        var pages = new Dictionary<string, string> { ["samplebot/README.html"] = "../src/SampleBot/README.md", ["game-files/README.html"] = "../src/D2Dotnet/Files/README.md" };
+        var sources = Directory.EnumerateFiles(Path.Combine(ArchitectureRule.RepositoryRoot(), "src"), "*.cs", SearchOption.AllDirectories).Where(f => !BuildOutput(f)).Select(Read).ToList();
+        var types = sources.SelectMany(s => Declared.Matches(s).Select(m => $"{Namespace.Match(s).Groups[1].Value}.{m.Groups[1].Value}")).ToHashSet();
+        var namespaces = sources.Select(s => Namespace.Match(s).Groups[1].Value).ToHashSet();
+        var links = 0;
+        foreach (var article in Articles())
+        {
+            foreach (Match link in Diagram.Matches(Read(article)).SelectMany(d => DiagramLink.Matches(d.Groups[1].Value)))
+            {
+                links++;
+                var parts = link.Groups[1].Value.Split('#');
+                if (parts[0].Split("api/") is [_, var api])
+                {
+                    Assert.True(types.Contains(api[..^".html".Length]) || namespaces.Contains(api[..^".html".Length]), $"{Path.GetFileName(article)}: no type {api}.");
+                    continue;
+                }
+
+                var file = parts[0].Length == 0 ? article : Path.Combine(Path.GetDirectoryName(article)!, pages.GetValueOrDefault(parts[0], Path.ChangeExtension(parts[0], ".md")));
+                Assert.True(File.Exists(file), $"{Path.GetFileName(article)}: no page {parts[0]}.");
+                if (parts.Length > 1)
+                    Assert.Contains(Read(file).Split('\n'), h => h.StartsWith('#') && h.TrimStart('#', ' ').ToLowerInvariant().Replace(' ', '-') == parts[1]);
+            }
+        }
+
+        Assert.True(links > 40, $"Only {links} links in the diagrams.");
+    }
+
     // (The sidebar, the home page, "All pages" and the search know a page by its line in docs/toc.yml alone.)
     [Fact]
     public void Every_page_is_listed_once_with_a_line_that_says_what_it_is_for()
@@ -292,6 +323,12 @@ public sealed partial class DocsTests
 
     [GeneratedRegex("^```mermaid\n(.*?)^```", RegexOptions.Multiline | RegexOptions.Singleline)]
     private static partial Regex Diagram { get; }
+
+    [GeneratedRegex("^ *click \\w+ \"([^\"]+)\"", RegexOptions.Multiline)]
+    private static partial Regex DiagramLink { get; }
+
+    [GeneratedRegex(@"^namespace ([\w.]+)", RegexOptions.Multiline)]
+    private static partial Regex Namespace { get; }
 
     // A word of two humps or more: a type's, or an Add...'s, in the diagram.
     [GeneratedRegex(@"\b[A-Z][a-z0-9]*(?:[A-Z][a-z0-9]+)+\b")]

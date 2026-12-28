@@ -115,6 +115,8 @@ article .alert-danger h5 { color: var(--re); }
 article .alert p:last-child { margin: 0; }
 article .mermaid { margin: 0 0 18px; overflow-x: auto; background: var(--pan); border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; }
 article .mermaid svg { stroke: none; fill: currentColor; stroke-width: 1; max-width: 100%; height: auto; }
+article .mermaid a .nodeLabel, article .mermaid a .nodeLabel p { text-decoration: underline; text-decoration-color: var(--go); text-underline-offset: 3px; }
+article .mermaid a:hover .nodeLabel, article .mermaid a:focus-visible .nodeLabel { color: var(--go) !important; }
 article .code-action { color: var(--mu); }
 
 /* An API page. */

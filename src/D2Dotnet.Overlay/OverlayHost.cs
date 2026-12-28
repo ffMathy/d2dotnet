@@ -79,7 +79,7 @@ public sealed class OverlayHost
         // (Ahead of the other threads: a move takes it a tenth of a millisecond, and on a busy machine 95 % of the moves were
         // shown within 1 to 3 ms so, within 2 to 13 ms without.)
         if (Minimap is { } minimap)
-            Show("Minimap", () => System.Windows.Forms.Application.Run(new MinimapWindow(gameWindow, minimap.Compose, new DataFolder(DataFolder.DefaultPath()).PathOf("minimap-window.txt"))));
+            Show("Minimap", () => MinimapWindow.Run(gameWindow, minimap.Compose, new DataFolder(DataFolder.DefaultPath()).PathOf("minimap-window.txt")));
         Show("Overlay pointer", () => PointerWindow.Run(gameWindow, Art, _time), ThreadPriority.Highest);
     }
 
