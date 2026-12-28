@@ -28,6 +28,9 @@ public sealed class SkillMana
         (_data, _mobilities, _profileOf) = (data, mobilities, profileOf);
     }
 
+    /// <summary>The level <paramref name="skill"/> works at for <paramref name="player"/>, what the gear adds included.</summary>
+    internal int LevelOf(MainPlayer player, SkillId skill) => SkillLevels.Total(_data, player, skill);
+
     /// <summary>The mana a hop leaves for the fight: what their profile's reserved spells cost (see <see cref="CanCast"/>).</summary>
     /// <param name="player">Them.</param>
     public double MobilityReserveOf(MainPlayer player)

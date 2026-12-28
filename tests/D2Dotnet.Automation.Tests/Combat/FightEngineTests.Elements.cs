@@ -62,6 +62,34 @@ public sealed partial class FightEngineTests
         Assert.True(Wants());
     }
 
+    // The game lets a wolf stand for each level of the skill, three dire wolves and five spirit wolves at most; each kind beside the others, and the bear alone is put in a boss's face.
+    [Theory]
+    [InlineData(1, 1, 1)]
+    [InlineData(2, 2, 2)]
+    [InlineData(5, 3, 5)]
+    public void Wolves_are_called_as_many_as_the_skill_s_level_lets_stand_beside_the_bear(int level, int dire, int spirit)
+    {
+        var f = new Fixture();
+        f.Roles.Character = With(f, (SkillId.SummonGrizzly, 1), (SkillId.SummonDireWolf, level), (SkillId.SummonSpiritWolf, level)) with { Class = CharacterClass.Druid };
+        var summons = new ProfileSummons(f.Reader, f.Monsters, f.Roles.Heart, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+            profiles: new CharacterProfileProvider([Profiles.WindDruid]));
+        bool Wants(int bears, int dires, int spirits)
+        {
+            f.World.Monsters.Clear();
+            var id = 7;
+            foreach (var (kind, many) in new[] { (MonsterId.DruBear, bears), (MonsterId.DruFenris, dires), (MonsterId.DruSpiritWolf, spirits) })
+                f.World.Monsters.AddRange(Enumerable.Range(0, many).Select(i => Foe((uint)id++, new Point(103 + i, 100), kind)));
+            return summons.Wants(f.Roles.Character, BuffMoment.Lapsed);
+        }
+
+        Assert.False(Wants(1, dire, spirit));
+        Assert.True(Wants(0, dire, spirit));
+        Assert.True(Wants(1, dire - 1, spirit));
+        Assert.True(Wants(1, dire, spirit - 1));
+        Assert.Equal(SkillId.SummonGrizzly, Profiles.WindDruid.ShieldOf(f.Roles.Character)?.Skill);
+        Assert.Equal(SkillId.SummonSpiritWolf, Profiles.WindDruid.ShieldOf(With(f, (SkillId.SummonSpiritWolf, 1)))?.Skill);
+    }
+
     // (By the edge of the ice, five casts of each for nothing: run4087 12:22:10, 25 December 2026.)
     [Fact]
     public void A_summon_is_put_on_floor_beside_the_character()

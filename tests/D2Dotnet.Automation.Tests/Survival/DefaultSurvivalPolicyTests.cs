@@ -273,7 +273,9 @@ public sealed class DefaultSurvivalPolicyTests
         {
             Difficulty = Difficulty.Hell, States = [StateId.AmplifyDamage], TownPortals = 14, Timers = new() { LastRejuvenation = Now.AddSeconds(-1) },
         };
-        Assert.True(Policy.Evaluate(context).FleeToTown);
+        var home = Policy.Evaluate(context);
+        Assert.True(home.FleeToTown);
+        Assert.Contains("a rejuvenation just drunk", home.Reason, StringComparison.Ordinal);
         Assert.False(Policy.Evaluate(context with { TownPortals = 0 }).FleeToTown);
     }
 

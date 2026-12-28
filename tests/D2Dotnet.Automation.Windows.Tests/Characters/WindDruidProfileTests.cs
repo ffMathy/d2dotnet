@@ -46,8 +46,8 @@ public sealed class WindDruidProfileTests
         Assert.Equal(("Wind Druid", CharacterClass.Druid), (Druid.Build, Druid.Class));
         Assert.False(Druid.Preview);
         Assert.Empty(Druid.Auras);
-        // The Oak Sage's life, and the Grizzly to hold what runs at them.
-        Assert.Equal([SkillId.OakSage, SkillId.SummonGrizzly], Druid.Summons.Select(s => s.Skill));
+        // The Oak Sage's life, and the Grizzly and the wolves to hold what runs at them: as many as the game lets stand.
+        Assert.Equal([(SkillId.OakSage, 1), (SkillId.SummonGrizzly, 1), (SkillId.SummonDireWolf, 3), (SkillId.SummonSpiritWolf, 5)], Druid.Summons.Select(s => (s.Skill, s.Count)));
         Assert.Equal([MonsterId.OakSage, MonsterId.DruBear, MonsterId.DruFenris, MonsterId.DruSpiritWolf], Druid.Summons.SelectMany(s => s.Units));
         Assert.Null(Druid.CorpseFollowUp);
         Assert.True(NewBuilds.Has(CharacterClass.Druid));

@@ -71,9 +71,12 @@ public static partial class Profiles
         Summons =
         [
             new SummonSpec(SkillId.OakSage) { Units = [MonsterId.OakSage], InFight = true },
-            // (Until the Grizzly's point, a wolf in its place.)
-            new SummonSpec(SkillId.SummonGrizzly)
-                { OrElse = [SkillId.SummonDireWolf, SkillId.SummonSpiritWolf], Units = [MonsterId.DruBear, MonsterId.DruFenris, MonsterId.DruSpiritWolf], Shields = true },
+            new SummonSpec(SkillId.SummonGrizzly) { Units = [MonsterId.DruBear], Shields = true },
+            // The wolves beside the Grizzly, more bodies between the character and a pack: each is a kind of its own in pettype.txt, none shares a group with another, and skills.txt lets
+            // three dire wolves and five spirit wolves stand, one a level. (All together since patch 2.4: wowhead's Summoner Druid, DiabloBytes' Summon Druid. Only the bear stood in the
+            // River of Flame, and eleven to twenty-four struck the character: 100 to 19 % of life in 3 s; run4384 22:12:20-22:12:24, run4385 22:19:22, 28 December 2026.)
+            new SummonSpec(SkillId.SummonDireWolf, Count: 3) { Units = [MonsterId.DruFenris], Shields = true },
+            new SummonSpec(SkillId.SummonSpiritWolf, Count: 5) { Units = [MonsterId.DruSpiritWolf], Shields = true },
         ],
         Plan = new BuildPlan(
             // Strength as the gear asks (15 is their start); to 25 with the points of 12 and 13, to 43 from 22 (the guide's 18

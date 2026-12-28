@@ -358,7 +358,7 @@ public sealed record BuffSpec(SkillId Skill, StateId State, int From = 1)
 
 /// <summary>A summon kept up: cast again while fewer than <paramref name="Count"/> stand, from a level on.</summary>
 /// <param name="Skill">The skill cast.</param>
-/// <param name="Count">How many are kept.</param>
+/// <param name="Count">How many are kept, at most one for each level the skill works at.</param>
 /// <param name="From">The level from which it is cast.</param>
 public sealed record SummonSpec(SkillId Skill, int Count = 1, int From = 1)
 {
@@ -477,6 +477,10 @@ public sealed record CharacterProfile
 
     /// <summary>The summons the character keeps up.</summary>
     public IReadOnlyList<SummonSpec> Summons { get; init; } = [];
+
+    /// <summary>The summon <paramref name="player"/> puts beside a foe to hold it: the first that shields of which the character has the skill; null: none.</summary>
+    internal SummonSpec? ShieldOf(D2Dotnet.Game.MainPlayer player) =>
+        Summons.Where(s => s.Shields && player.Level >= s.From).Select(s => s.AsLearned(player)).FirstOrDefault(s => s is not null);
 
     /// <summary>Their mercenary.</summary>
     public required MercenaryPlan Mercenary { get; init; }

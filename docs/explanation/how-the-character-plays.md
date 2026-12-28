@@ -388,8 +388,8 @@ when the monsters are no danger to the character.
 - **The belt runs dry in a fight**: with the last healing, rejuvenation or (for a build that lives on it) mana potion drunk and more in
   the bag, up to three are moved into the belt there and then, a rejuvenation first; one that fights from afar hops away first from a boss about to strike. A rejuvenation picked up while the belt holds none goes
   into it as soon as no monster is within twelve steps; when other potions hold its column, those are drunk to make room.
-- **Companions kept up**: a wind Druid keeps an Oak Sage, whose spirit gives the character and the mercenary more life, and a Grizzly,
-  which holds what runs at them (a wolf until the character has the Grizzly); each is cast again once it dies, when nothing is near, on floor beside the character. The Oak Sage
+- **Companions kept up**: a wind Druid keeps an Oak Sage, whose spirit gives the character and the mercenary more life, and a Grizzly
+  with up to three dire wolves and five spirit wolves beside it, as many as the levels of their skills let stand, which hold what runs at them; each is cast again once it dies, when nothing is near, on floor beside the character. The Oak Sage
   is called again in the middle of a fight too, for the life it gives, unless the character's own is low.
 - **The golem first at a portal beside a boss**: a character with a summon that shields (the Necromancer's Clay Golem, the Druid's Grizzly) casts it beside the
   boss before anything else on coming out of a portal there, and before opening one, so the boss strikes at it meanwhile.

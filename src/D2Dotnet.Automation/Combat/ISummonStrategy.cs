@@ -154,7 +154,8 @@ public sealed class ProfileSummons : ISummonStrategy
         var monsters = _reader.ReadMonsters();
         var behind = profile.Summons.ToDictionary(s => s, s => Behind(s, player, monsters));
         return [.. Due(profile, player, monsters, _monsters.Enemies(player.Position, QuietRadius).Any(), moment, s => CanCastNow(player, s))
-            .Select(d => d with { Missing = d.Missing - (moment == BuffMoment.BeforeBoss ? 0 : behind.Where(b => b.Key.Units.SequenceEqual(d.Spec.Units)).Sum(b => b.Value)) })
+            // (The game lets one stand for each level the skill works at, up to the count: skills.txt's petmax, "min(lvl,par3)" of the wolves.)
+            .Select(d => d with { Missing = d.Missing - Math.Max(0, d.Spec.Count - Math.Max(1, _mana.LevelOf(player, d.Spec.Skill))) - (moment == BuffMoment.BeforeBoss ? 0 : behind.Where(b => b.Key.Units.SequenceEqual(d.Spec.Units)).Sum(b => b.Value)) })
             .Where(d => d.Missing > 0)];
     }
 
@@ -203,6 +204,9 @@ public sealed class ProfileSummons : ISummonStrategy
                 for (var n = 0; n < missing; n++)
                 {
                     var me = _player.Player();
+                    // (A pack of eight takes seconds to call: not on while something comes.)
+                    if (n > 0 && moment != BuffMoment.BeforeBoss && _monsters.Enemies(me.Position, QuietRadius).Any())
+                        break;
                     if (!CanCastNow(me, spec.Skill) || !await _cast.AtSpotAsync(me, SpotBeside(Grid?.Invoke(), me.Position), spec.Skill, "ProfileSummons.Maintain", ct).ConfigureAwait(false))
                         break;
                     done++;
@@ -211,7 +215,7 @@ public sealed class ProfileSummons : ISummonStrategy
 
             // (Its mana or its key gone meanwhile: nothing was cast.)
             if (done > 0)
-                CombatLog.Line(_logger, $"{name} cast ({missing} missing{(moment == BuffMoment.BeforeBoss ? ", before the boss" : "")}).");
+                CombatLog.Line(_logger, $"{name} cast {(done > 1 ? $"{done} times " : "")}({missing} missing{(moment == BuffMoment.BeforeBoss ? ", before the boss" : "")}).");
         }
     }
 
