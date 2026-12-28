@@ -46,8 +46,9 @@ public sealed class LevellingFundsFarmingTests
     [InlineData(Difficulty.Normal, 17, 21, false)]
     [InlineData(Difficulty.Nightmare, 49, 58, false)]
     [InlineData(Difficulty.Nightmare, 43, 58, true)]
-    [InlineData(Difficulty.Hell, 80, 85, false)]
-    public void Gold_is_farmed_closer_to_their_level_in_normal(Difficulty difficulty, int monsterLevel, int level, bool easy) =>
+    [InlineData(Difficulty.Hell, 71, 76, true)]
+    [InlineData(Difficulty.Hell, 80, 76, false)]
+    public void Gold_is_farmed_closer_to_their_level_in_normal_and_in_hell(Difficulty difficulty, int monsterLevel, int level, bool easy) =>
         Assert.Equal(easy, new GoldFarmOptions().IsEasy(difficulty, monsterLevel, level));
 
     private static readonly DateTimeOffset Noon = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
@@ -1306,14 +1307,25 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [GoldenFact]
-    public async Task Where_no_spot_of_hell_is_easy_the_gold_is_farmed_in_nightmare_at_once_and_the_character_comes_back()
+    public async Task In_hell_gold_is_farmed_in_hell_and_in_nightmare_only_once_hell_threw_the_character_out_twice_for_nothing()
     {
         var bot = new FakeFarming { GoldHeld = 0, Me = Character(62), Act = new GeneratedAct { Act = ActId.Act2, Difficulty = Difficulty.Hell } };
         bot.ActsBeenIn.UnionWith([ActId.Act2]);
         var funds = new FundsRequests();
         var run = bot.GoldFarm(GoldenGame.Install!.Data, funds);
         Assert.False(run.IsDone(Context()));
-        bot.OnExplore = () => bot.GoldHeld += funds.Target / 2;
+        // Level 62, every spot of Hell above it: its lowest all the same, twice.
+        bot.CutShort = true;
+        for (var round = 0; round < 2; round++)
+        {
+            bot.Log.Clear();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => run.RunAsync(Context()));
+            Assert.DoesNotContain("new game on Nightmare", bot.Log);
+            Assert.Contains("travel JailLevel1", bot.Log);
+        }
+
+        (bot.CutShort, bot.OnExplore) = (false, () => bot.GoldHeld += funds.Target / 2);
+        bot.Log.Clear();
         await run.RunAsync(Context());
         Assert.Equal("new game on Nightmare", bot.Log[0]);
         Assert.Equal("new game on Hell", bot.Log[^1]);
@@ -1326,8 +1338,8 @@ public sealed class LevellingFundsFarmingTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => run.RunAsync(Context()));
         Assert.Equal("new game on Nightmare", bot.Log[0]);
         Assert.Equal("new game on Hell", bot.Log[^1]);
-        // At 90 Hell's lowest is easy.
-        (bot.Me, bot.CutShort, bot.GoldHeld) = (Character(90), false, 0);
+        // (A new level: Hell again.)
+        (bot.Me, bot.CutShort, bot.GoldHeld) = (Character(76), false, 0);
         Assert.False(run.IsDone(Context()));
         bot.Log.Clear();
         await run.RunAsync(Context());

@@ -54,9 +54,19 @@ public sealed class GoldFarmOptions
     // run3870 19:54:48, 22 December 2026. The Catacombs paid some 300 a minute over 22 hunts, the tombs 740 over three.)
     public int BelowCharacterInNormal { get; set; } = 5;
 
+    /// <summary>The same in Hell, whose easiest monsters are of level 71: none above the character's own level.</summary>
+    // (The user, 28 December 2026: "Why is the druid looking for gold in Nightmare when Hell difficulty is available?" With 12, nobody under level 83 farmed in Hell, whatever they had
+    // beaten there. A Sorceress of level 75 to 78 made some 2,800 gold a minute in Hell's Jail over 22 hunts and some 2,900 in Nightmare over 20: runs 4229 to 4301.)
+    public int BelowCharacterInHell { get; set; }
+
     /// <summary>True when a spot with monsters of <paramref name="monsterLevel"/> is easy for a character of <paramref name="level"/>.</summary>
     internal bool IsEasy(Difficulty difficulty, int monsterLevel, int level) =>
-        monsterLevel <= level - (difficulty == Difficulty.Normal ? BelowCharacterInNormal : BelowCharacter);
+        monsterLevel <= level - difficulty switch
+        {
+            Difficulty.Normal => BelowCharacterInNormal,
+            Difficulty.Hell => BelowCharacterInHell,
+            _ => BelowCharacter,
+        };
 
     /// <summary>Rounds in a row that earned too little (<see cref="EarnsAtLeast"/>) after which a spot is passed over for an easier one.</summary>
     public int PoorRounds { get; set; } = 2;
@@ -107,7 +117,7 @@ public sealed class GoldFarmOptions
 /// <see cref="GoldFarmOptions.FromLevel"/>, or a purchase asked for through <see cref="IFundsRequests"/>, the guide's
 /// farming spots of their difficulty are cleared (their loot picked up and sold) until the character has the target. Nothing else goes
 /// on meanwhile: broke, the character cannot repair or buy potions (a broken shield, an empty belt, 17 gold). The spot is the
-/// guides' one with the highest monster level the character can clear (their level less <see cref="GoldFarmOptions.BelowCharacter"/>, in Normal <see cref="GoldFarmOptions.BelowCharacterInNormal"/>), the lowest when none is: items and gold
+/// guides' one with the highest monster level the character can clear (their level less <see cref="GoldFarmOptions.BelowCharacter"/>, in Normal <see cref="GoldFarmOptions.BelowCharacterInNormal"/>, in Hell <see cref="GoldFarmOptions.BelowCharacterInHell"/>), the lowest when none is: items and gold
 /// drops grow with the monster level, and selling items is the guides' main source of gold (Touch, Tap, Play, "How to
 /// Farm Gold"). A spot that does not pay (rounds in a row cut short that earned nothing) is passed over for the next
 /// easier one until the character levels: what the character can clear depends on their gear, their mercenary and their potions, not on the
@@ -273,20 +283,16 @@ public sealed partial class GoldFarmRun : IFundsActivity
         }
     }
 
-    // The difficulty below, when no spot of this one is easy for the character (outside Hell: and the lowest was cut short round after round), and one down there is easy.
+    // The difficulty below, only once the spot gone to in this one was cut short round after round for nothing, and one down there is easy.
     // (Hell's lowest spot, the Jail at monster level 71, seven rounds in a row for a Sorceress of level 62, five of them out within half a minute with less gold
-    // than before, and none of Hell is easy before level 83. Nightmare's Pit, Mausoleum
-    // and Jail paid 4,400 to 5,000 a minute; run4194 23:26:57-23:36:22, 26 December 2026.)
+    // than before; run4194 23:26:57-23:36:22, 26 December 2026. Never on the levels alone: what a round brings tells it.)
     private Difficulty? Below()
     {
         var here = _roles.Act.Act.Difficulty;
         if (here == Difficulty.Normal || KeepsGame?.Invoke() == true)
             return null;
         var level = _player.Player().Level;
-        // (From Hell at once, without the rounds cut short first: 69 of the Jail by a Sorceress of level 62 to 76 paid 2,811 gold a minute, 21 of them nothing, with
-        // three deaths; runs 4190 to 4239, 27 December 2026. From Nightmare not: Normal pays some 700.)
-        if (here == Difficulty.Hell ? _options.Spots[here].Any(s => _options.IsEasy(here, MonsterLevel(s[0]), level) && _poorRounds.GetValueOrDefault((here, s[0])) < _options.PoorRounds)
-            : _poorRounds.GetValueOrDefault((here, SpotsBestFirst()[0][0])) < _options.PoorRounds)
+        if (_poorRounds.GetValueOrDefault((here, SpotsBestFirst()[0][0])) < _options.PoorRounds)
             return null;
         return _options.Spots[here - 1].Any(s => _options.IsEasy(here - 1, _data.Levels.Find(s[0])?.MonsterLevelIn(here - 1) ?? 0, level)) ? here - 1 : null;
     }
@@ -294,7 +300,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
     // Round after round in the difficulty below, until the gold is there or a round brings next to nothing, and back.
     private Task RoundsBelow(Difficulty lower, CancellationToken cancellationToken)
     {
-        Log(_logger, $"No spot of {_roles.Act.Act.Difficulty} is easy for the character yet: the gold is farmed in {lower}.");
+        Log(_logger, $"Every spot of {_roles.Act.Act.Difficulty} threw the character out for nothing: the gold is farmed in {lower}.");
         return _roles.NewGames.ThereAndBackAsync(_roles.Reader, _roles.Steps, _roles.Act.Act.Difficulty, lower, async () =>
         {
             int before;
