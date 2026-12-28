@@ -12,11 +12,12 @@ public sealed class RunPastTests
 {
     // (A unique Mauler and seven of its pack across the Durance's one corridor; run4366 18:27:07-18:27:10, 28 December 2026.)
     [Theory]
-    [InlineData(8, 0, ThreatGrade.Danger, "walk portal fight walk")]
-    [InlineData(8, 0, ThreatGrade.Nuisance, "walk")] // no danger to them: past them
-    [InlineData(8, 12, ThreatGrade.Danger, "walk")] // beside the way: round them
-    [InlineData(2, 0, ThreatGrade.Danger, "walk")] // two do not fill it
-    public async Task A_dangerous_pack_that_fills_the_way_is_fought_from_afar_beside_a_portal_and_the_run_goes_on(int pack, int aside, ThreatGrade grade, string does)
+    [InlineData(8, 0, ThreatGrade.Danger, false, "walk portal fight walk")]
+    [InlineData(8, 0, ThreatGrade.Nuisance, false, "walk")] // no danger to them: past them
+    [InlineData(8, 12, ThreatGrade.Danger, false, "walk")] // beside the way: round them
+    [InlineData(2, 0, ThreatGrade.Danger, false, "walk")] // two do not fill it
+    [InlineData(8, 0, ThreatGrade.Danger, true, "walk")] // they blow up as they die: never stopped for
+    public async Task A_dangerous_pack_that_fills_the_way_is_fought_from_afar_beside_a_portal_and_the_run_goes_on(int pack, int aside, ThreatGrade grade, bool blowUp, string does)
     {
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
         world.More.AddRange(Enumerable.Range(0, pack).Select(i => new Monster
@@ -46,7 +47,7 @@ public sealed class RunPastTests
         {
             done.Add("portal");
             return Task.CompletedTask;
-        }) { Monsters = world.Monsters, Threats = new EngagementTests.Says(() => grade), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))] };
+        }) { Monsters = world.Monsters, BlowsUp = _ => blowUp, Threats = new EngagementTests.Says(() => grade), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))] };
 
         Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));
         // (The portal at each stretch's start is brought along by its own rule; the one before the fight is what counts here.)
@@ -55,11 +56,13 @@ public sealed class RunPastTests
 
     // (Back through their portal among eleven, cursed at once, and fought with: dead in 6 s; run4367 18:38:29-18:38:35, 28 December 2026.)
     [Theory]
-    [InlineData(0, 100, true, false)] // cursed with nobody near: fought for
-    [InlineData(4, 100, true, true)] // among them: on
-    [InlineData(4, 40, true, false)] // hurt
-    [InlineData(4, 100, false, true)]
-    public async Task Among_a_pack_a_curse_does_not_stop_the_run(int beside, int life, bool cursed, bool runs)
+    [InlineData(0, 100, true, false, false)] // cursed with nobody near: fought for
+    [InlineData(4, 100, true, false, true)] // among them: on
+    [InlineData(4, 40, true, false, false)] // hurt
+    [InlineData(4, 100, false, false, true)]
+    [InlineData(1, 40, true, true, true)] // one that blows up as it dies, near: on, however hurt
+    [InlineData(0, 40, false, true, false)]
+    public async Task Among_a_pack_a_curse_does_not_stop_the_run(int beside, int life, bool cursed, bool blowUp, bool runs)
     {
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false, Life = life, States = cursed ? [StateId.AmplifyDamage] : [] };
         world.More.AddRange(Enumerable.Range(0, beside).Select(i => new Monster
@@ -68,7 +71,7 @@ public sealed class RunPastTests
             Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
         }));
         var walks = 0;
-        var run = new RunPast(world.Heart, RecordingBus.Of(command => walks += command is WalkTo ? 1 : 0), _ => true, _ => Task.CompletedTask) { Monsters = world.Monsters };
+        var run = new RunPast(world.Heart, RecordingBus.Of(command => walks += command is WalkTo ? 1 : 0), _ => true, _ => Task.CompletedTask) { Monsters = world.Monsters, BlowsUp = _ => blowUp };
 
         Assert.Equal(runs, await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));
         Assert.Equal(runs ? 1 : 0, walks);

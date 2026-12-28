@@ -153,7 +153,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new RunPast(sp.Get<HeartbeatPlayer>(), sp.Get<IMessageBus>(),
             player => sp.Get<PortalTracker>().IsBehindABoss(player.Area) && !sp.Get<IMovement>().Can(MobilityKind.Blink),
             ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct), sp.Log<RunPast>())
-            { Monsters = sp.Get<MonsterQueries>(), Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route });
+            { Monsters = sp.Get<MonsterQueries>(), BlowsUp = sp.Get<MonsterQueries>().ExplodesOnDeath, Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route });
         // The waypoints: activated on the way, taken towards where the character goes.
         services.TryAddSingleton(sp => new WaypointTraveler(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<PanelCloser>(), sp.Get<IActMap>(), sp.Get<IWalkState>(),
             sp.Get<IMessageBus>(), sp.Late<INpcDialogOpener>(), sp.Get<ProofTrail>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IWaypointMenu>(),

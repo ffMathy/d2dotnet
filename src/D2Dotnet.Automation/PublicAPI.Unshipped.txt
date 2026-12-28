@@ -110,6 +110,8 @@ D2Dotnet.Automation.Navigation.NoRoomStuckHandler.NoRoomStuckHandler(D2Dotnet.Au
 D2Dotnet.Automation.Navigation.NoRoomStuckHandler.Order.get -> int
 D2Dotnet.Automation.Navigation.NoRoomStuckHandler.TryAsync(D2Dotnet.Automation.Navigation.StuckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.StuckResolution>!
 D2Dotnet.Automation.Navigation.RunPast
+D2Dotnet.Automation.Navigation.RunPast.BlowsUp.get -> System.Func<D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Navigation.RunPast.BlowsUp.init -> void
 D2Dotnet.Automation.Navigation.RunPast.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
 D2Dotnet.Automation.Navigation.RunPast.Monsters.init -> void
 D2Dotnet.Automation.Navigation.RunPast.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?

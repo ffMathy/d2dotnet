@@ -57,6 +57,14 @@ public sealed class RunPast
     /// <summary>The way the character walks now, from them on (<see cref="Movement.WalkMobility.Route"/>); null: nothing stands in the way of a run.</summary>
     public Func<IReadOnlyList<Point>>? Way { get; init; }
 
+    /// <summary>
+    /// Whether a monster blows up as it dies, at what stands beside it: never stopped for, and with one near the run goes on however hurt the character is; null: none does.
+    /// </summary>
+    // (Undead Stygian Dolls run twice as fast as the character, so one shot dies beside them: 410 of 1078 life at once, 584 and 700 under a curse, and the game left or the
+    // character dead each time the run ended in a fight with them; run past, some thirty monsters with dolls among them took nothing in a minute; run4367 18:38:35, 18:41:43,
+    // run4368 18:44:01, 18:45:37-18:46:40, 18:47:45, 28 December 2026.)
+    public Func<Monster, bool>? BlowsUp { get; init; }
+
     /// <summary>What a pack in the way is to them; null: nothing stands in the way of a run.</summary>
     public IThreatAssessment? Threats { get; init; }
 
@@ -67,7 +75,7 @@ public sealed class RunPast
         if (Way?.Invoke() is not { Count: > 0 } way || Monsters is null || Threats is null)
             return [];
         var me = _player.Player();
-        var near = Monsters.Enemies(me.Position, Ahead).Where(m => !fought.Contains(m.Id)).ToList();
+        var near = Monsters.Enemies(me.Position, Ahead).Where(m => !fought.Contains(m.Id) && BlowsUp?.Invoke(m) != true).ToList();
         if (near.Count < Pack)
             return [];
         var at = Enumerable.Range(0, way.Count).MinBy(i => way[i].DistanceTo(me.Position));
@@ -89,8 +97,9 @@ public sealed class RunPast
         var from = _player.Player();
         // (Cursed among a pack at arm's length, on all the same: a fight there is the worst of it. Back through their portal among eleven, cursed in the first second and no run for
         // it: 100 % to dead in 6 s, a doll blown up beside them for 700 of 1078; run4367 18:38:29-18:38:35, 28 December 2026.)
-        bool Well() => _player.Player() is var now && now.LifePercent >= Above
-            && (!Town.HealInTownHandler.Cursed(now) || Monsters?.Enemies(now.Position, AmongThem).Take(Pack).Count() == Pack);
+        bool Well() => _player.Player() is var now && (now.LifePercent >= Above
+                && (!Town.HealInTownHandler.Cursed(now) || Monsters?.Enemies(now.Position, AmongThem).Take(Pack).Count() == Pack)
+            || BlowsUp is { } blowsUp && Monsters?.Enemies(now.Position, AmongThem).Any(blowsUp) == true);
         if (!_where(from) || !Well())
             return false;
         NavigationLog.Line(_logger, $"To {what} past what stands about, without a fight: what is beyond the boss counts more.");
@@ -107,7 +116,7 @@ public sealed class RunPast
             {
                 var ids = filling.Select(m => m.Id).ToHashSet();
                 fought.UnionWith(ids); // (once: whoever is left after it is run past)
-                NavigationLog.Line(_logger, $"{filling.Count} fill the way to {what}, {filling[0].Class} among them: fought from here, the portal beside the character.");
+                NavigationLog.Line(_logger, $"{filling.Count} fill the way to {what}, {filling[0].Class} among them: fought from here.");
                 await _bringPortal(cancellationToken).ConfigureAwait(false);
                 await _bus.InvokeAsync(new Combat.ClearAround(Ahead, m => ids.Contains(m.Id)), cancellationToken).ConfigureAwait(false);
                 if (_player.Player().Area != from.Area)
