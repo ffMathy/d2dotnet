@@ -504,7 +504,7 @@ when the monsters are no danger to the character.
   broken off for town**: the Countess runs and the trips to an easier difficulty's shops (for a plain base, which only shops with goods below item level 25 have) wait
   until Diablo is dead, and gold is farmed in levels not yet emptied in that game while there are any, harder ones too then, up to the character's own level.
   With too little gold to fill the belt and less than half a belt of potions it is farmed in that same game too, for the potions alone, rather than going back to a
-  seal boss, or to the quest, with an empty belt.
+  seal boss, a wave of Baal's or the quest with an empty belt; with every such level emptied, a full belt's price is enough.
   A seal boss left hurt has its life back after some five minutes with nobody there: for four, gold is farmed only until the mercenary is paid for; after that,
   and before the first fight, until the stash holds the price of the next resurrection too.
   Monsters by a seal that the character cannot hurt are led off by one who can hop; the mercenary fights them only for one who cannot, and at most three.

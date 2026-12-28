@@ -45,7 +45,8 @@ internal static class SampleBotServices
             sp.GetRequiredService<IWaypointRegistry>(), sp.GetRequiredService<Wolverine.IMessageBus>(), sp.GetRequiredService<FarmingMode>(), sp.GetRequiredService<GameDatabase>(),
             sp.GetRequiredService<IFundsRequests>(),
             new GoldFarmOptions { StartBelow = GoldStartBelow, StopAt = GoldFarmOptions.DefaultStopAt, FromLevel = GoldFromLevel }, sp.GetService<ILogger<GoldFarmRun>>()) { Hunt = sp.GetRequiredService<D2Dotnet.Automation.Survival.GoldHunt>(), Upkeep = sp.GetRequiredService<D2Dotnet.Automation.Town.Upkeep>(), Events = sp.GetRequiredService<D2Dotnet.Automation.Diagnostics.IAutomationEvents>(),
-                KeepsGame = () => sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().KeepsGame || sp.GetRequiredService<GameWorthKeeping>().QuestWaits,
+                KeepsGame = () => sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().KeepsGame || sp.GetRequiredService<GameWorthKeeping>().QuestWaits
+                    || sp.GetRequiredService<D2Dotnet.Automation.Quests.QuestServices>().BaalWaves.BegunAt is not null,
                 Hurries = () => sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().HurtBossWaits(sp.GetRequiredService<IGameClock>().Time.GetUtcNow().UtcDateTime),
                 BossWaits = () => sp.GetRequiredService<D2Dotnet.Automation.Town.MercenaryState>() is { BossNeedsThem: true, MercenaryDead: true } is var onlyMercenaryHurts
                     && (sp.GetRequiredService<GameWorthKeeping>().BossBeforeGold(onlyMercenaryHurts)

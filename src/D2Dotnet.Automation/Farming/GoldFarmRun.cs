@@ -221,6 +221,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
         // character stood before it without mana or healing, 94 % to 31 % of their life in 2 s, two bosses' deaths lost with the game; run4063 05:42:09-05:44:09,
         // 25 December 2026.)
         var upkeep = Upkeep?.Gold() ?? 0;
+        var bossFirst = false;
         if (!_funds.Farming && BossWaits?.Invoke() == true)
         {
             // (Nor with the gold that fills the belt: seven potions in it before the shop and 10,469 gold, 4,800 of which filled it five seconds later, and the character
@@ -231,12 +232,13 @@ public sealed partial class GoldFarmRun : IFundsActivity
             // (Not with half a belt of them. For the potions alone, whatever else waits for gold. Mephisto left at 70 % with the portal beside them and the belt just filled, 14,150 gold, and
             // the character off to the Jail for the mercenary's 161,420; run4238 09:06:22, 27 December 2026.)
             _funds.Withdraw();
+            bossFirst = true;
         }
 
         // Broke: what the character pays for then is the repairs and potions.
         // (Under their upkeep the shops sell them no potions: run 3552, 2,752 gold in Hell, farming only under 1,000, and an empty belt.)
         if (!_funds.Farming && _funds.Open is null && gold < Math.Max(_options.StartBelow, upkeep))
-            _funds.Request(Math.Max(_options.StopAt, 2 * upkeep), "repairs and potions");
+            _funds.Request(bossFirst ? Math.Max(_options.StartBelow, upkeep) : Math.Max(_options.StopAt, 2 * upkeep), "repairs and potions");
         if (_funds.Open is not null && !Enough(gold))
         {
             _funds.BeginFarming();
@@ -370,9 +372,12 @@ public sealed partial class GoldFarmRun : IFundsActivity
     // True once their gold is what is farmed for.
     private bool Enough() => Enough(Gold());
 
-    // (The purchase alone, when something waits that is lost with time, or when more would take a new game that loses what is done in this one.)
+    // (The purchase alone, when something waits that is lost with time, a boss is to be gone back to, or more would take a new game that loses what is done in this one; and then a
+    // full belt is enough. The Jail emptied for 38,670 of 38,838 gold, and Baal's second wave, down to its cold mages, lost with a new game; run4301 03:20:51, 28 December 2026.)
     private bool Enough(int gold) => gold >= _funds.Target
-        || _funds is IFundsGoal { Goal: { } goal } && gold >= goal.Needed && (Hurries?.Invoke() == true || KeepsGame?.Invoke() == true && !FullSpotLeft());
+        || _funds is IFundsGoal { Goal: { } goal } && (KeepsGame?.Invoke() == true) is var keeps
+            && (gold >= goal.Needed && (Hurries?.Invoke() == true || BossWaits?.Invoke() == true || keeps && !FullSpotLeft())
+                || keeps && !FullSpotLeft() && gold >= _options.StartBelow && Upkeep?.ToFill() is { } belt && gold >= belt);
 
     // Whether a spot is left that was not emptied in this game.
     private bool FullSpotLeft() => Hunt is { } hunt && SpotsBestFirst().Any(s => Full(s, hunt.IsEmpty));

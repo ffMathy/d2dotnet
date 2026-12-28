@@ -1220,6 +1220,22 @@ public sealed class LevellingFundsFarmingTests
         Assert.Equal("repairs and potions", funds.Goal?.ForWhat);
     }
 
+    // (Baal's second wave down to its cold mages, and three times what was asked for farmed for; run4301 03:11:56-03:20:51, 28 December 2026.)
+    [Fact]
+    public void With_a_boss_to_go_back_to_a_hunt_under_way_ends_once_the_purchase_is_paid_for()
+    {
+        var bot = new FakeFarming { GoldHeld = 3_300, Me = Character(27) };
+        var funds = new FundsRequests(0) { Held = () => (bot.GoldHeld, 10_000_000) };
+        var waits = false;
+        var run = bot.GoldFarm(new GameDatabase(new NoFiles()), funds, bossWaits: () => waits);
+        funds.Request(9_554, "a mercenary");
+        Assert.False(run.IsDone(Context()));
+        waits = true;
+        Assert.False(run.IsDone(Context()));
+        bot.GoldHeld = 9_554;
+        Assert.True(run.IsDone(Context()));
+    }
+
     [Fact]
     public void While_a_hurt_boss_waits_gold_is_farmed_only_until_the_purchase_is_paid_for()
     {
