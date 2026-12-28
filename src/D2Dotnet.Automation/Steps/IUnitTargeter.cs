@@ -59,4 +59,10 @@ public interface IUnitTargeter
     /// game picks the hovered unit from the cursor alone).
     /// </summary>
     IDisposable? HoldNone() => null;
+
+    /// <summary>
+    /// Whether a unit is held as hovered now, or about to be: a cast at the ground made meanwhile (a hop away in the middle of an attack) goes at it unless
+    /// <see cref="HoldNone"/> is held over it. False without the hook.
+    /// </summary>
+    bool Holds => false;
 }

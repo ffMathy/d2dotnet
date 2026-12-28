@@ -80,12 +80,13 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
         // after the click (a busy pool), and the click would then go at whatever is under the cursor. The writes again
         // and again go on a thread of their own for the same reason.
         _memory.Write(_hoverAddress, record);
+        Interlocked.Increment(ref _interacting);
         using var stop = new CancellationTokenSource();
         // (Off the flow, stage 60: the writer never takes the bot's safe point.)
         var writer = DetachedStart.Run(() => Task.Factory.StartNew(() =>
         {
             while (!stop.IsCancellationRequested)
-                _memory.Write(_hoverAddress, record);
+                _memory.Write(_hoverAddress, _override is { IsValueCreated: true, Value.HoldsNone: true } ? Nothing : record);
         }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default));
         try
         {
@@ -106,6 +107,7 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
         {
             await stop.CancelAsync().ConfigureAwait(false);
             await writer.ConfigureAwait(false);
+            Interlocked.Decrement(ref _interacting);
         }
 
         return true;
@@ -142,6 +144,13 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
 
     /// <inheritdoc/>
     public IDisposable HoldNone() => Override.HoldingNone();
+
+    /// <inheritdoc/>
+    public bool Holds => Volatile.Read(ref _interacting) > 0 || _override is { IsValueCreated: true, Value.Holds: true };
+
+    // The clicks through memory under way, each writing its unit as hovered; and the record with none.
+    private int _interacting;
+    private static readonly byte[] Nothing = new byte[12];
 
     /// <summary>Stops the hover's writer, if it was started.</summary>
     public void Dispose()

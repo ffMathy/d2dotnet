@@ -85,6 +85,9 @@ public sealed partial class LeapMobility : IMobility
     /// <summary>As <see cref="CastBlinkMobility.HoverNone"/>.</summary>
     public Func<IDisposable?>? HoverNone { get; init; }
 
+    /// <summary>As <see cref="CastBlinkMobility.UnitHeld"/>.</summary>
+    public Func<bool>? UnitHeld { get; init; }
+
     /// <inheritdoc/>
     public MobilityKind Kind => MobilityKind.Dash;
 
@@ -229,7 +232,7 @@ public sealed partial class LeapMobility : IMobility
         // need mana", a second lost in the lightning; an Apparition, run3691 01:43:49.)
         if (!_mana.CanCast(_player.Player(), SkillId.Leap, fleeing: true))
             return false;
-        using var none = HoverNone is { } hold && (hoveredAtCast = Hovered?.Invoke()) is not null ? hold() : null;
+        using var none = HoverNone is { } hold && ((hoveredAtCast = Hovered?.Invoke()) is not null || UnitHeld?.Invoke() == true) ? hold() : null;
         if (HoverNone is not null && none is null && hoveredAtCast is not null)
             hoveredAtCast = await GroundCasts.UntilNoMonsterHoveredAsync(Hovered!, _clock, "LeapTo.Hover", cancellationToken).ConfigureAwait(false);
         var modeAtCast = _player.Player().Mode;

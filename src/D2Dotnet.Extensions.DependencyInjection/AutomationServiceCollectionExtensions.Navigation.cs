@@ -38,6 +38,9 @@ public static partial class AutomationServiceCollectionExtensions
     // A hop goes at the ground, whatever is under the cursor (no targeter registered: waited off).
     private static Func<IDisposable?> HoverNone(IServiceProvider sp) => () => sp.GetService<IUnitTargeter>()?.HoldNone();
 
+    // And not at the unit an attack or a click it came in the middle of holds.
+    private static Func<bool> UnitHeld(IServiceProvider sp) => () => sp.GetService<IUnitTargeter>()?.Holds == true;
+
     private static IServiceCollection AddMovementAndNavigation(this IServiceCollection services)
     {
         // Whether the character has the mana for a skill, and what it costs.
@@ -48,7 +51,7 @@ public static partial class AutomationServiceCollectionExtensions
         // Teleport: the cast, each hop of a trip timed.
         services.TryAddSingleton(sp => new TeleportMobility(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(),
             sp.Get<AreaArrivalGuard>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<CastTiming>(),
-            sp.Log<TeleportMobility>()) { WayOpen = (from, to) => !WallsStopTeleport(sp) || (sp.Get<IPlayerGrid>().KnownGrid ?? sp.Get<IPlayerGrid>().GridHere()).IsLineClear(from, to), HoverNone = HoverNone(sp), Cooldowns = sp.Get<SkillCooldowns>().CooldownOf, Casts = sp.Get<SkillCooldowns>(), ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp) });
+            sp.Log<TeleportMobility>()) { WayOpen = (from, to) => !WallsStopTeleport(sp) || (sp.Get<IPlayerGrid>().KnownGrid ?? sp.Get<IPlayerGrid>().GridHere()).IsLineClear(from, to), HoverNone = HoverNone(sp), UnitHeld = UnitHeld(sp), Cooldowns = sp.Get<SkillCooldowns>().CooldownOf, Casts = sp.Get<SkillCooldowns>(), ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp) });
         // On foot: along a path, or straight at a spot.
         services.TryAddSingleton(sp => new WalkMobility(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenAim>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(),
             sp.Late<Walker>(), sp.Late<IFieldUpkeep>(), sp.Get<AreaArrivalGuard>(), sp.Get<IStallWatch>(), sp.Get<PanelCloser>(), sp.Get<IGameInput>(), sp.ReadKeys(),
@@ -64,7 +67,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<AreaArrivalGuard>(), sp.Get<IPlayerGrid>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Log<LeapMobility>())
         {
             Hovered = sp.Get<GameReader>().ReadHover,
-            HoverNone = HoverNone(sp),
+            HoverNone = HoverNone(sp), UnitHeld = UnitHeld(sp),
             Landings = sp.Get<BlinkLandings>(),
             BeforeHop = BlastAhead(sp),
             ClearLanding = (from, to) => sp.Get<HazardService>().ClearLanding(to, p => p.DistanceTo(from) <= to.DistanceTo(from) && sp.Get<IPlayerGrid>().GridHere().IsWalkClear(from, p)),
@@ -73,7 +76,7 @@ public static partial class AutomationServiceCollectionExtensions
         // skill.
         services.TryAddSingleton(sp => new BladeWarpMobility(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(),
             sp.Get<AreaArrivalGuard>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<CastTiming>(),
-            sp.Get<WeaponSkills>().CanCast, sp.Log<BladeWarpMobility>()) { WayOpen = (from, to) => (sp.Get<IPlayerGrid>().KnownGrid ?? sp.Get<IPlayerGrid>().GridHere()).IsLineClear(from, to), HoverNone = HoverNone(sp), Cooldowns = sp.Get<SkillCooldowns>().CooldownOf, Casts = sp.Get<SkillCooldowns>(), ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp),
+            sp.Get<WeaponSkills>().CanCast, sp.Log<BladeWarpMobility>()) { WayOpen = (from, to) => (sp.Get<IPlayerGrid>().KnownGrid ?? sp.Get<IPlayerGrid>().GridHere()).IsLineClear(from, to), HoverNone = HoverNone(sp), UnitHeld = UnitHeld(sp), Cooldowns = sp.Get<SkillCooldowns>().CooldownOf, Casts = sp.Get<SkillCooldowns>(), ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp),
                 FlightTime = (skill, distance) => sp.Get<CastReach>().FlightTime(skill, distance) });
         // Their ways of moving (stage 41: the one list the movement, the hidden wall's handler and the keys bound read):
         // Teleport and the walk; since stage 46 Leap too (a Barbarian's: none can use it without the skill, and a skill the character

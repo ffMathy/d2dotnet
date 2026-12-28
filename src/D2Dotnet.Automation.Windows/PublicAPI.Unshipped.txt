@@ -33,3 +33,6 @@ D2Dotnet.Automation.Windows.WindowMessageInput.HoldRight() -> System.IDisposable
 D2Dotnet.Automation.Windows.WindowMessageInput.HoldLeft(System.TimeSpan length) -> void
 D2Dotnet.Automation.Windows.HoveredUnitOverride.HoldingNone() -> System.IDisposable!
 D2Dotnet.Automation.Windows.MemoryUnitTargeter.HoldNone() -> System.IDisposable!
+D2Dotnet.Automation.Windows.HoveredUnitOverride.Holds.get -> bool
+D2Dotnet.Automation.Windows.HoveredUnitOverride.HoldsNone.get -> bool
+D2Dotnet.Automation.Windows.MemoryUnitTargeter.Holds.get -> bool

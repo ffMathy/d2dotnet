@@ -173,13 +173,16 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
     // ---- The mobilities over this world ----
 
     public TeleportMobility Teleport(ISkillCaster caster, IGameInput input, GameReader reader, IGameClock clock, ILogger<TeleportMobility>? logger = null) =>
-        new(Heart, ManaRule, SkillKeys, this, Arrival, caster, input, reader, clock, new CastTiming(), logger) { HoverNone = HoverNone };
+        new(Heart, ManaRule, SkillKeys, this, Arrival, caster, input, reader, clock, new CastTiming(), logger) { HoverNone = HoverNone, UnitHeld = UnitHeld };
 
     /// <summary>What the cursor is on, as the game reads it.</summary>
     public HoveredUnit? Hover { get; set; }
 
     /// <summary>Holds nothing as hovered (null: no targeter does), given to the teleports made from then on.</summary>
     public Func<IDisposable?>? HoverNone { get; set; }
+
+    /// <summary>Whether an attack holds a unit as hovered, given to the teleports made from then on.</summary>
+    public Func<bool>? UnitHeld { get; set; }
 
     /// <summary>How long the blade of a warp flies, given to the warps made from then on (null: no time).</summary>
     public Func<SkillId, double, TimeSpan>? BladeFlight { get; set; }

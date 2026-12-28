@@ -413,6 +413,26 @@ public sealed class MovementTests
         Assert.Equal(hovered && hook ? 1 : 0, held);
     }
 
+    // (In the middle of an attack whose hold was not written yet: a hop out of Baal's second wave went among its mummies, run4294 01:45:47, 28 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_hop_in_the_middle_of_an_attack_goes_at_the_ground_and_not_at_the_monster_the_attack_holds(bool attacking)
+    {
+        var held = 0;
+        var world = new MoveWorld { UnitHeld = () => attacking && held == 0 };
+        world.HoverNone = () =>
+        {
+            held++;
+            return new CancellationTokenSource();
+        };
+        var input = new Input();
+        var teleport = world.Teleport(new Caster(), input, Reads.Reader(world), new FakeClock());
+        input.OnRightClick = () => world.At = attacking && held == 0 ? new Point(80, 100) : new Point(120, 100);
+        Assert.True(await teleport.TeleportToAsync(new Point(120, 100)));
+        Assert.Equal((new Point(120, 100), attacking ? 1 : 0), (world.At, held));
+    }
+
     // (Held as hovering nothing, and the game had picked the monster again between two writes: run4215 03:46:37, 27 December 2026.)
     [Fact]
     public async Task A_hop_that_went_at_the_monster_under_the_cursor_all_the_same_is_cast_again()

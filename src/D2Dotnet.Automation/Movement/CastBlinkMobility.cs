@@ -87,6 +87,12 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <summary>Holds no unit as hovered while a blink is cast (<see cref="Steps.IUnitTargeter.HoldNone"/>); null, or null from it: the cursor's is waited off.</summary>
     public Func<IDisposable?>? HoverNone { get; init; }
 
+    /// <summary>Whether a unit is held as hovered, by an attack or a click the blink came in the middle of (<see cref="Steps.IUnitTargeter.Holds"/>); null: never.</summary>
+    public Func<bool>? UnitHeld { get; init; }
+
+    // A landing this far from its point went elsewhere (the game moves one a few steps at most, to where there is room).
+    private const int Astray = 8;
+
     /// <summary>The skill cast.</summary>
     public abstract SkillId Skill { get; }
 
@@ -274,7 +280,9 @@ public abstract partial class CastBlinkMobility : IMobility
         // (In a pack the cursor is always on one of them: waited off for two frames in vain, the cast went at that monster and moved the character
         // nowhere, the cast lost: 15 of the 64 hops that failed in runs 4000 to 4033, among them the hop away at 54 % that ended the try at Lord
         // De Seis, run4033 22:36:56, 24 December 2026. Held as hovering nothing until the character has moved.)
-        using var none = HoverNone is { } hold && (hovered = _reader.ReadHover()) is not null ? hold() : null;
+        // (Nor at one held as hovered by the attack the hop came in the middle of, its hold not written yet as the hover was read: a hop out of Baal's second wave at 58 %
+        // went among its mummies, 32 % a second later; run4294 01:45:47, 28 December 2026.)
+        using var none = HoverNone is { } hold && ((hovered = _reader.ReadHover()) is not null || UnitHeld?.Invoke() == true) ? hold() : null;
         if (HoverNone is not null && none is null && hovered is not null)
             hovered = await GroundCasts.UntilNoMonsterHoveredAsync(_reader.ReadHover, _clock, "TeleportTo.Hover", cancellationToken).ConfigureAwait(false);
 
@@ -309,6 +317,9 @@ public abstract partial class CastBlinkMobility : IMobility
                 || now.Position.DistanceTo(start) >= start.DistanceTo(point) / 2 && now.Position.DistanceTo(point) < start.DistanceTo(point))
             {
                 Landings?.Landed(now.Position);
+                // (Told: where it went instead is what shows a cast that went at a monster.)
+                if (now.Position.DistanceTo(point) is > Astray and var off)
+                    Log(_logger, $"{Name} landed {off:0} off its point: from {start} at {point}, to {now.Position}{(none is null ? "" : ", held as hovering nothing")}.");
                 // (A fifth of the Blade Warps move nobody, 902 to 3,546 on 26 December 2026, over ground the map holds open: where those that go went
                 // from and to is what tells them apart.)
                 if (Cooldown > TimeSpan.Zero)

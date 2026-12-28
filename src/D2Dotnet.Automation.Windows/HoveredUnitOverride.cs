@@ -24,6 +24,8 @@ public sealed class HoveredUnitOverride : IDisposable
     private readonly Thread _writer;
     private volatile byte[]? _record;
     private volatile bool _stopped;
+    private int _none;
+    private static readonly byte[] Nothing = new byte[12];
 
     public HoveredUnitOverride(IProcessMemoryWriter memory, nuint address, IGameClock clock)
     {
@@ -77,11 +79,41 @@ public sealed class HoveredUnitOverride : IDisposable
         return new Releaser(this);
     }
 
-    /// <summary>A scope in which no unit is hovered (the record's flag off), whatever is under the cursor: a cast goes at the ground there.</summary>
+    /// <summary>A scope in which no unit is hovered (the record's flag off), whatever is under the cursor or held already (held again at its end): a cast goes at the ground there.</summary>
     public IDisposable HoldingNone()
     {
-        Hold(new byte[12]);
-        return new Releaser(this);
+        Interlocked.Increment(ref _none);
+        var none = new NoneReleaser(this);
+        var held = false;
+        try
+        {
+            _clock.Sleep(TimeSpan.FromMilliseconds(20), "HoverOverride.Hold");
+            held = true;
+        }
+        finally
+        {
+            if (!held)
+                none.Dispose();
+        }
+
+        return none;
+    }
+
+    /// <summary>True while a unit is held as hovered, written yet or not.</summary>
+    public bool Holds => _record is not null;
+
+    /// <summary>True inside a <see cref="HoldingNone"/>: whoever else writes the record writes nothing hovered too.</summary>
+    public bool HoldsNone => Volatile.Read(ref _none) > 0;
+
+    private sealed class NoneReleaser(HoveredUnitOverride owner) : IDisposable
+    {
+        private int _over;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _over, 1) == 0)
+                Interlocked.Decrement(ref owner._none);
+        }
     }
 
     private sealed class Releaser(HoveredUnitOverride owner) : IDisposable
@@ -93,7 +125,7 @@ public sealed class HoveredUnitOverride : IDisposable
     {
         while (!_stopped)
         {
-            if (_record is { } record)
+            if ((HoldsNone ? Nothing : _record) is { } record)
             {
                 try
                 {

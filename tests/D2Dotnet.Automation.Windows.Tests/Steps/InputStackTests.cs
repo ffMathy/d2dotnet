@@ -74,6 +74,32 @@ public sealed class InputStackTests
         Assert.Equal(written, memory.Count);
     }
 
+    // (A hop in the middle of an attack: nothing hovered while it is cast, the attack's target again after it.)
+    [Fact]
+    public void Nothing_held_as_hovered_goes_over_the_unit_an_attack_holds_and_gives_it_back()
+    {
+        var memory = new LastWrite();
+        using var hovered = new HoveredUnitOverride(memory, 0x1000, new GameClock(TimeProvider.System));
+        using (hovered.Holding(UnitType.Monster, new UnitId(77)))
+        {
+            Assert.True(hovered.Holds);
+            using (hovered.HoldingNone())
+                Assert.True(SpinWait.SpinUntil(() => memory.Unit == 0, 1000));
+            Assert.True(SpinWait.SpinUntil(() => memory.Unit == 77, 1000));
+        }
+
+        Assert.False(hovered.Holds);
+    }
+
+    private sealed class LastWrite : IProcessMemoryWriter
+    {
+        private uint _unit = uint.MaxValue;
+
+        public uint Unit => Volatile.Read(ref _unit);
+
+        public void Write(nuint address, byte[] data) => Volatile.Write(ref _unit, BitConverter.ToUInt32(data, 8));
+    }
+
     private sealed class CountedWrites : IProcessMemoryWriter
     {
         private int _count;
