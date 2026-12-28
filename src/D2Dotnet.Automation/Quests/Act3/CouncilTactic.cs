@@ -287,7 +287,7 @@ public sealed class CouncilTactic : IBossTactic
             if (await LeftToTheMercenaryAsync(cancellationToken).ConfigureAwait(false))
                 continue;
             // (On foot no other is begun once the portal is due.)
-            await bot.FightNearbyAsync(FightReach, onFoot ? _ => !PortalIsDue() : null, cancellationToken).ConfigureAwait(false);
+            await bot.FightNearbyAsync(FightReach, onFoot ? _ => !PortalIsDue() && !until() : null, cancellationToken).ConfigureAwait(false);
             // (Not with one of them near: a second of weighing what lay about in a hydra's fire, cursed; run4230 07:32:22-24, 27 December 2026. It is picked up
             // once none is in sight.)
             if (!CouncilNear())
@@ -346,7 +346,7 @@ public sealed class CouncilTactic : IBossTactic
                 return here.DistanceTo(began) > 2 ? within : Math.Max(NearestWalk, Math.Min(within, (int)here.DistanceTo(member.Position) - 5));
             }
 
-            await bot.WalkAsync(member.Position, arriveWithin: Nearer(Within(idle), from), until: () => onFoot && PortalBehind(), what: $"the {bot.NameOf(member.Class)}", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.WalkAsync(member.Position, arriveWithin: Nearer(Within(idle), from), until: () => onFoot && (PortalBehind() || until()), what: $"the {bot.NameOf(member.Class)}", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (!pickedUp && !CouncilNear())

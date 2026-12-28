@@ -248,11 +248,11 @@ public sealed class Act3QuestsTests
         {
             if (bot.Worth is not { } worthIt || asked)
                 return;
-            asked = true;
             bot.StandAt(new Point(at, 1300));
             var next = Unit(MonsterId.CouncilMember, new Point(member, 1300), id: 21);
             bot.Put("Monsters", new List<Monster> { next });
             Assert.Equal(worth, worthIt(next));
+            asked = true;
         };
 
         await new CouncilTactic(services).FightUntilAsync(() => asked);
@@ -584,6 +584,36 @@ public sealed class Act3QuestsTests
         Assert.Equal(order.Order(), order);
         // (Out of the game at 46 % life in the Durance with no portal in sight, and the council to fight again: run4358 16:18:38, 28 December 2026.)
         Assert.Equal(["BehindABoss DuranceOfHateLevel1", "BehindABoss DuranceOfHateLevel2"], bot.Calls.Where(c => c.StartsWith("BehindABoss", StringComparison.Ordinal)));
+    }
+
+    // (Every visit to the High Council took one of them, the stairs open all the while: run4360 16:38-16:44, 28 December 2026.)
+    [Theory]
+    [InlineData(25, 100, false, true)]
+    [InlineData(25, 60, false, false)] // too little life for it
+    [InlineData(25, 100, true, false)] // cursed: every blow twice as hard
+    [InlineData(80, 100, false, true)] // from the temple's edge, walked up to first
+    public async Task One_who_walks_runs_for_the_open_stairs_past_the_council_when_near_them_and_hale(int off, int life, bool cursed, bool runs)
+    {
+        var (bot, services, _) = World(AreaId.Travincal);
+        CouncilWorld(bot);
+        bot.Put("MainPlayer", bot.Player() with
+        {
+            Position = new Point(1300 + off, 1300),
+            Stats = new StatList([new Stat(StatId.Life, life << 8), new Stat(StatId.MaxLife, 100 << 8)]),
+            States = cursed ? [StateId.AmplifyDamage] : [],
+        });
+
+        try
+        {
+            await new TheGuardian(services, Moat(services, bot)).RunAsync(Context);
+        }
+        catch (NavigationStuckException)
+        {
+            // (No Mephisto in this world: the way down is what is looked at.)
+        }
+
+        Assert.Equal(runs, !bot.Calls.Contains("FightNearbyWorth 40"));
+        Assert.Equal(runs, bot.Calls.Contains("TravelTo DuranceOfHateLevel1"));
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -25,6 +26,10 @@ public sealed class TheGuardian : QuestActivity
 
     // How near the orb, beside the stairs down, the character stands with none of the council near to be past them.
     private const int AtTheStairs = 12;
+
+    // From how near the orb one who walks runs for the stairs with the council about, the temple's edge, and at what life at least: the last two or three seconds of it are
+    // under their blows. (At the edge the character stood four seconds at 100 % and waited for them to come, and lost it all fighting them; run4360 16:46:42-57.)
+    private const int RunFrom = 42, RunAbove = 85;
 
     /// <summary>The quest through <paramref name="services"/>, the moat trick by <paramref name="moat"/>.</summary>
     public TheGuardian(QuestServices services, MephistoMoatTactic moat)
@@ -101,8 +106,15 @@ public sealed class TheGuardian : QuestActivity
         // (Two levels down to the next waypoint, with the council at the start of them again in a new game.)
         bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel1);
         bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel2);
-        bool Past() => bot.Player().Position is var here && bot.PresetPosition(ObjectId.CompellingOrb) is { } orb && here.DistanceTo(orb) <= AtTheStairs && !_council.OneNear();
-        await _council.FightUntilAsync(Past, allDeadIsEnough: true, cancellationToken).ConfigureAwait(false);
+        double Off() => bot.PresetPosition(ObjectId.CompellingOrb) is { } orb ? bot.Player().Position.DistanceTo(orb) : double.PositiveInfinity;
+        // (Not all of them have to fall: every visit took one of them with it and 7 to 10 s of the character's life, the stairs open all the while; run4360 16:38-16:44,
+        // 28 December 2026. A run that fails ends as a fight does, by the portal behind.)
+        bool CanRun() => Off() <= RunFrom && bot.Player() is var me && me.LifePercent >= RunAbove && !me.States.Any(DefaultSurvivalPolicy.DangerousCurses.Contains);
+        await _council.FightUntilAsync(() => Off() <= AtTheStairs && !_council.OneNear() || CanRun(), allDeadIsEnough: true, cancellationToken).ConfigureAwait(false);
+        if (!CanRun() || !_council.OneNear())
+            return;
+        QuestSteps.Log(bot.Logger, $"The stairs down {Off():0} off, at {bot.Player().LifePercent} % of their life: past the High Council without a fight.");
+        await bot.Bus.InvokeAsync(new Navigation.TravelTo(AreaId.DuranceOfHateLevel1, Fight: false), cancellationToken).ConfigureAwait(false);
     }
 
     private static bool InTheDurance(AreaId area) => area is AreaId.DuranceOfHateLevel1 or AreaId.DuranceOfHateLevel2 or AreaId.DuranceOfHateLevel3;
