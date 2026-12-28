@@ -603,6 +603,32 @@ public sealed partial class CombatTests
         Assert.Equal(2, asked);
     }
 
+    // (One swarm of Black Locusts, 25 s of stepping back from it at full life; run4328 08:43:10-08:43:35, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(1, 100, false)]
+    [InlineData(3, 95, false)]
+    [InlineData(1, 90, true)] // (it takes life)
+    [InlineData(4, 100, true)] // (a pack)
+    public async Task A_few_immunes_that_take_no_life_are_not_got_clear_of(int immunes, int life, bool clear)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, life * 256), new Stat(StatId.MaxLife, 100 * 256)]) };
+        for (var i = 1u; i <= immunes; i++)
+        {
+            f.World.Monsters.Add(Foe(i, new Point(103, 98 + (int)i)));
+            f.Roles.Unhurt.Add(new UnitId(i));
+        }
+
+        var vitals = new D2Dotnet.Automation.Survival.VitalsHistory();
+        vitals.Add(f.Clock.Fake.GetUtcNow().UtcDateTime - TimeSpan.FromSeconds(2), 100);
+        var log = new D2Dotnet.Automation.Tests.Movement.ListLogger<AreaClearer>();
+        await new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter)
+        {
+            Vitals = vitals, Clock = f.Clock, Movement = f.Movement, Logger = log,
+        }.FightNearbyAsync(20);
+        Assert.Equal(clear, log.Lines.Any(l => l.Contains("Got clear of", StringComparison.Ordinal)));
+    }
+
     // (WorldKillers of the River of Flame, picked again and again while the mana to hop on was back; run3994 11:12:11, 24 December 2026.)
     [GoldenFact]
     public async Task Nothing_more_is_fought_once_the_fights_are_to_be_left_not_even_what_goes_first()

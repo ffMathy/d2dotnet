@@ -94,11 +94,15 @@ public sealed class AreaClearer : INearbyFight
 
     // The nearest of those given up on that the character can hurt and has a line to, while they lose life.
     private Monster? StruckBy(MainPlayer player, D2Dotnet.Maps.MapGrid grid, IEnumerable<Monster> about) =>
-        Vitals is { } vitals && Clock is { } clock && player.LifePercent is { } life
-        && vitals.HighestWithin(clock.Time.GetUtcNow().UtcDateTime, StruckWithin, life) - life >= Struck
+        Vitals is not null && Clock is not null && IsStruck(player)
             ? about.Where(m => player.Position.DistanceTo(m.Position) <= RangedPositioning.CastRange && !_monsters.IsImmune(player, m) && grid.IsLineClear(player.Position, m.Position))
                 .OrderBy(m => player.Position.DistanceTo(m.Position)).FirstOrDefault(m => _blacklist.TakeUpForStriking(m.Id))
             : null;
+
+    // Whether the character has lost life of late that says so; true when that is not known.
+    private bool IsStruck(MainPlayer player) =>
+        Vitals is not { } vitals || Clock is not { } clock || player.LifePercent is not { } life
+        || vitals.HighestWithin(clock.Time.GetUtcNow().UtcDateTime, StruckWithin, life) - life >= Struck;
 
     // The life, in percent, that is lost within a time to say that the character is being struck.
     private const int Struck = 8;
@@ -344,7 +348,11 @@ public sealed class AreaClearer : INearbyFight
         // Lair, its Burning Dead mages immune to fire: a hop on, a hop back to get clear, and on again, until the mana was out and the
         // character stood among fourteen, driven out three times; run4015 18:36:30-18:36:59 and 18:38:53-18:39:12, 24 December 2026.)
         if (Movement is not { } movement || player.Area.IsTown()
-            || !_monsters.Enemies(player.Position, ImmuneClose).Any(m => _monsters.IsImmune(player, m) && worth?.Invoke(m) != false))
+            || _monsters.Enemies(player.Position, ImmuneClose).Count(m => _monsters.IsImmune(player, m) && worth?.Invoke(m) != false) is not (> 0 and var immunes))
+            return false;
+        // (Nor of a few that take nothing off the character: past them and on. One swarm of Black Locusts followed Thornwyn through the Maggot Lair, seven times 20
+        // steps back from it in 25 s at 100 % life, and the way on begun anew each time; run4328 08:43:10-08:43:35, 28 December 2026.)
+        if (immunes < OutOfThePack.Pack && !IsStruck(player))
             return false;
         // (Said only with such a one near: the panel said it over Fetishes a Fire Ball had just killed, each time a fight was over.)
         await Steps.MarkAsync("getting clear of monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
