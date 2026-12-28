@@ -146,6 +146,20 @@ public sealed class MercenaryTenderTests
         Assert.Contains(f.Lines, l => l.Contains("14%: gave them a RejuvenationPotion", StringComparison.Ordinal));
     }
 
+    /// <summary>Run4319, 06:27:35: three of four full ones in 16 seconds, and the character with none five minutes later.</summary>
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(3, 1)]
+    public void The_second_last_rejuvenation_stays_for_a_character_who_needed_them_lately(int rejuvenations, int given)
+    {
+        var f = new Fixture { Healings = 0, Rejuvenations = rejuvenations, OwnLife = 100, Reserve = D2Dotnet.Automation.Town.ProfileRestockPlan.Rejuvenations + 1 };
+        f.Mercenary(life: 80);
+        f.Tend();
+        f.Mercenary(life: 16);
+        f.Tend();
+        Assert.Equal(given, f.Input.Keys.Count);
+    }
+
     /// <summary>Run3984, 09:01:30: one healing potion left in the belt and nine in the bag, the character at 89% life, and they got nothing.</summary>
     [Theory]
     [InlineData(1, 9, 89, 1)]

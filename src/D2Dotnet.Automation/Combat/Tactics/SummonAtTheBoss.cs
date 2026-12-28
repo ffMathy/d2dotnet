@@ -13,7 +13,8 @@ namespace D2Dotnet.Automation.Combat;
 /// <summary>
 /// A summon that shields (<see cref="SummonSpec.Shields"/>) cast right beside the boss fought whenever none of it stands there: the boss
 /// strikes at it, not at the character. Of several bosses, those near the character. The game keeps one, so the one left behind comes with the cast. In a pack without a boss
-/// it is cast at the nearest of them as soon as none stands by the character.
+/// it is cast at the nearest of them as soon as none stands by the character. Also one worth an attack's time (<see cref="SummonSpec.InFight"/>), beside the character
+/// once it has died.
 /// </summary>
 // (Osmund's Clay Golem stood with Andariel's guards, alive and out of sight, while Andariel came for the character: 84 % of their life to
 // 51 % in 5 s, four casts thrown and driven to town; run3902 08:48:49-08:48:57, 23 December 2026. The guide: "Summon Clay Golems close to
@@ -30,10 +31,15 @@ public sealed class SummonAtTheBoss : IFightTactic
     private readonly TimeProvider _time;
     private readonly StepScope _steps;
     private readonly ILogger _logger;
-    private DateTimeOffset _last = DateTimeOffset.MinValue;
+    private DateTimeOffset _last = DateTimeOffset.MinValue, _calledAgain = DateTimeOffset.MinValue;
 
     /// <summary>The least time between two casts: a cap on the cast itself and the summon's rising, before which it is not read beside the boss.</summary>
     public static readonly TimeSpan Every = TimeSpan.FromSeconds(2);
+
+    // A summon with no arm to it, called again in a fight: not more often than this (a cap: among many that shoot it may die at once, each time), and
+    // not with the character's life below Low, when each moment goes to the blow or the way out.
+    internal static readonly TimeSpan AgainAfter = TimeSpan.FromSeconds(8);
+    private const int Low = 40;
 
     /// <summary>How near the boss (subtiles) a summon holds it.</summary>
     public const int Beside = 6;
@@ -72,6 +78,8 @@ public sealed class SummonAtTheBoss : IFightTactic
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
+        if (await CallAgainAsync(context, cancellationToken).ConfigureAwait(false))
+            return TacticResult.Handled;
         if (!IsBoss(context.Target))
             return await HoldThePackAsync(context, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
         var pressing = Pressing(_reader, context, IsBoss);
@@ -120,6 +128,25 @@ public sealed class SummonAtTheBoss : IFightTactic
     }
 
     private static bool IsBoss(Monster monster) => monster.Type is MonsterType.Unique or MonsterType.SuperUnique;
+
+    // One worth an attack's time that stands nowhere about the character: called at their side.
+    private async Task<bool> CallAgainAsync(FightContext context, CancellationToken cancellationToken)
+    {
+        var player = context.Player;
+        if (player.LifePercent is < Low || _time.GetUtcNow() - _calledAgain < AgainAfter)
+            return false;
+        var due = ProfileSummons.Due(_profiles.For(player), player, _reader.ReadMonsters(), enemyNear: true, BuffMoment.BeforeBoss,
+            s => _mana.CanCast(player, s) && _cast.CanSelect(player, s));
+        if (due.FirstOrDefault(d => d.Spec.InFight).Spec is not { } spec)
+            return false;
+        _calledAgain = _time.GetUtcNow();
+        var name = SkillWords.Of(spec.Skill);
+        await _steps.MarkAsync($"calling {name} again", cancellationToken).ConfigureAwait(false);
+        if (!await _cast.AtSpotAsync(player, ProfileSummons.SpotBeside(context.Grid, player.Position), spec.Skill, "SummonAtTheBoss.CallAgain", cancellationToken).ConfigureAwait(false))
+            return false;
+        CombatLog.Line(_logger, $"{name} cast again in the fight ({player.LifePercent}% life).");
+        return true;
+    }
 
     private async Task<bool> HoldThePackAsync(FightContext context, CancellationToken cancellationToken)
     {

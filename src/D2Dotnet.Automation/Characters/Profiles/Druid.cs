@@ -67,7 +67,7 @@ public static partial class Profiles
         // dead twice in the Durance of Hate, run4080 10:42:15 and 10:48:36, 25 December 2026.)
         Summons =
         [
-            new SummonSpec(SkillId.OakSage) { Units = [MonsterId.OakSage] },
+            new SummonSpec(SkillId.OakSage) { Units = [MonsterId.OakSage], InFight = true },
             // (Until the Grizzly's point, a wolf in its place.)
             new SummonSpec(SkillId.SummonGrizzly)
                 { OrElse = [SkillId.SummonDireWolf, SkillId.SummonSpiritWolf], Units = [MonsterId.DruBear, MonsterId.DruFenris, MonsterId.DruSpiritWolf], Shields = true },

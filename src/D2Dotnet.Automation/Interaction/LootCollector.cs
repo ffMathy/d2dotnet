@@ -402,7 +402,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                     return givenUp;
                 measured = Now();
                 var now = Left(Player().Position);
-                ways.Add($"{now:F0}");
+                ways.Add(double.IsInfinity(now) ? "too far round" : $"{now:F0}");
                 // (The walk keeps clear of monsters rather than fight them: with a pack running at the character it led off, away from the item and
                 // the pack both, 8 steps to it and 40 four seconds later, with not a shot; run4110 18:45:33-18:45:41, 25 December 2026. Over at
                 // once, and the pack is fought.)
@@ -426,7 +426,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             if (Player().Position.DistanceTo(item.Position) > 3 && givenUp && !wanted)
             {
                 _unreachableItems.Add(item.Id);
-                _proof.Failure($"Could not reach the {item.Class} at {item.Position}: no nearer to it for {NoNearerFor.TotalSeconds:F0} s, {Left(Player().Position):F0} steps left at {Player().Position}, {nearest:F0} at the least (second by second: {string.Join(", ", ways)}). Left lying.");
+                _proof.Failure($"Could not reach the {item.Class} at {item.Position}: no nearer to it for {NoNearerFor.TotalSeconds:F0} s, {(Left(Player().Position) is var left && double.IsInfinity(left) ? "a way too long" : $"{left:F0} steps")} left at {Player().Position}, {nearest:F0} at the least (second by second: {string.Join(", ", ways)}). Left lying.");
                 return true;
             }
         }

@@ -186,7 +186,10 @@ public sealed partial class MercenaryTender
         // mercenary, the last two at 67 and 31 %, and two seconds later the character left the game with none in the belt; run4272 18:58:20-18:59:00, 27 December 2026.)
         if (life >= 50 || outpaced || theCharacterNeedsThem)
             healingKept = Math.Max(healingKept, _plan.BeltLayout().Count(c => c == PotionType.Healing) * BeltRows / 2 - (theCharacterNeedsThem ? 0 : spare));
-        var rejuvenation = (life < 25 || pack >= Pack) && !theCharacterNeedsThem && rejuvenations > kept
+        // (The second last too stays for a character who has needed them lately: three full ones of four in 16 seconds at 21, 23 and 16 % went to the mercenary by the Black
+        // Marsh, and five minutes later the character left the tower at 47 % with none; run4319 06:27:19-06:27:35 and 06:32:46, 28 December 2026.)
+        var neededLately = _plan.Rejuvenations > Town.ProfileRestockPlan.Rejuvenations;
+        var rejuvenation = (life < 25 || pack >= Pack) && !theCharacterNeedsThem && rejuvenations > (neededLately ? KeptForCharacter : kept)
             ? belt.FindPotion(PotionType.Rejuvenation, largest: false) : null;
         var potion = rejuvenation ?? (healing > healingKept ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null);
         if (potion is null || _keys().UseBelt[potion.Position.X].VirtualKey() is not { } key)

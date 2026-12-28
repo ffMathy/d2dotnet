@@ -380,6 +380,11 @@ public sealed record SummonSpec(SkillId Skill, int Count = 1, int From = 1)
     /// </summary>
     public bool Shields { get; init; }
 
+    /// <summary>True for a summon worth an attack's time in a fight: called again there too once it has died (the Oak Sage's life), not only when nothing is near.</summary>
+    // (The Oak Sage dead as eight Dark Archers shot, 779 life instead of 1,091 for the whole of the fight, and the game left at 47 %; run4319 06:32:28-06:32:46,
+    // 28 December 2026. Maxroll's Wind Druid calls it again whenever it dies.)
+    public bool InFight { get; init; }
+
     /// <summary>The skill and the ones cast instead of it, in order.</summary>
     public IEnumerable<SkillId> AllSkills => OrElse.Prepend(Skill);
 }

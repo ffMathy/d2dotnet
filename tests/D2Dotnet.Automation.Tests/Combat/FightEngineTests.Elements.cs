@@ -110,6 +110,28 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Normal, golem: null, others: 1));
     }
 
+    // (The Oak Sage dead for the whole of a fight with eight archers: run4319 06:32:28, 28 December 2026.)
+    [Theory]
+    [InlineData(true, false, 100, true)]
+    [InlineData(true, true, 100, false)] // (it stands)
+    [InlineData(true, false, 30, false)] // (their life low: each moment for the blow or the way out)
+    [InlineData(false, false, 100, false)] // (one kept up only between fights)
+    public async Task A_summon_worth_an_attack_s_time_is_called_again_in_a_fight(bool inFight, bool stands, int life, bool called)
+    {
+        var f = new Fixture();
+        var druidIs = With(f, (SkillId.OakSage, 1)) with { Class = CharacterClass.Druid };
+        f.Roles.Character = druidIs with { Stats = new StatList([.. druidIs.Stats.Where(s => s.Id != StatId.Life), new Stat(StatId.Life, life)]) };
+        var druid = Profiles.Generic(CharacterClass.Druid) with { Summons = [new SummonSpec(SkillId.OakSage) { Units = [MonsterId.OakSage], InFight = inFight }] };
+        var target = Foe(1, new Point(106, 100), MonsterId.Zombie);
+        f.World.Monsters.Add(target);
+        if (stands)
+            f.World.Monsters.Add(Foe(7, new Point(102, 100), MonsterId.OakSage));
+        var tactic = new SummonAtTheBoss(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+            new CharacterProfileProvider([druid]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
+        Assert.Equal(called ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(target))); // (not again at once)
+    }
+
     // (Talic near the character, Korlic 19 off and shot at: run4116 22:16:49, 25 December 2026.)
     [Theory]
     [InlineData(MonsterId.AncientBarbarian3, 103, null, 2u, 2u)]
