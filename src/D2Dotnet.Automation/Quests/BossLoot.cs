@@ -200,7 +200,8 @@ public sealed class BossLoot(QuestServices services)
         var carried = services.ReadItems().Where(i => i.Location != ItemLocation.Ground).ToList();
         var still = Lying(drop.At);
         var come = carried.Where(i => !had.Contains(i.Id) && !lay.Any(l => l.Id == i.Id)).ToList();
-        bool Taken(Item i) => carried.Any(c => c.Id == i.Id)
+        // (Gold goes into the purse and is never seen among what is carried: every heap picked up at Mephisto was told as left; run4373 19:39:35, 28 December 2026.)
+        bool Taken(Item i) => carried.Any(c => c.Id == i.Id) || i.Class == ItemId.Gold && !still.Any(s => Same(s, i))
             || !still.Any(s => Same(s, i)) && come.FirstOrDefault(c => (c.Class, c.Quality) == (i.Class, i.Quality)) is { } under && come.Remove(under);
         var taken = lay.Where(Taken).ToList();
         var left = lay.Count - taken.Count;

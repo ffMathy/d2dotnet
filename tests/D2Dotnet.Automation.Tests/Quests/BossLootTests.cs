@@ -132,6 +132,7 @@ public sealed class BossLootTests
         var (bot, services, log) = World();
         bot.DropOnGround(ItemId.Cudgel, Fell);
         bot.DropOnGround(ItemId.BattleSword, new Point(Fell.X + 1, Fell.Y));
+        bot.DropOnGround(ItemId.Gold, new Point(Fell.X + 2, Fell.Y)); // (into the purse: gone from the ground and nowhere among what is carried)
         bot.OnWalk = () => bot.SetItemsTo(
         [
             new() { Id = new UnitId(901), Class = ItemId.Cudgel, Location = ItemLocation.Inventory },
@@ -141,7 +142,7 @@ public sealed class BossLootTests
 
         await services.BossLoot.TakeAsync(new OwedDrop("Diablo", AreaId.PlainsOfDespair, Fell));
 
-        Assert.Contains("Looted Diablo: 1 thing taken (Cudgel), 1 left (BattleSword).", log.Lines);
+        Assert.Contains("Looted Diablo: 2 things taken (Cudgel, Gold), 1 left (BattleSword).", log.Lines);
     }
 
     [Fact]
