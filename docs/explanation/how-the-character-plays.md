@@ -350,8 +350,8 @@ when the monsters are no danger to the character.
   One who walks opens it anew where the last is more than a short run away, and in the fight with the High Council as the fight moves on, while none of them is near; the walk up to the next of them stops for it, and no other fight is begun before it stands.
 - **Run past where they were driven out**: a level the character had to leave the game in for their life is run through from then on as those beyond the High
   Council are, past the monsters to the way out or the waypoint. To what they came to fight, such as Hephasto at the Hellforge, they fight their way, as a run would bring the crowd along. (One who teleports hops past them anyway.)
-- **A portal along where they were driven out**: in a level the character had to leave the game in for their life, they open a town portal on arrival and another every 25 steps while
-  nothing is near. The next flight is a few steps through it, to be healed and come back, and what they killed stays dead. One who walks does so in every level of Hell from the
+- **A portal along where they were driven out**: in a level the character had to leave the game in for their life, they open a town portal on arrival and another once 25 steps on, as
+  soon as monsters are in sight and none is near. The next flight is a few steps through it, to be healed and come back, and what they killed stays dead. One who walks does so in every level of Hell from the
   first visit on, and in any difficulty in the Durance of Hate down to its waypoint, as a new game brings the High Council back before its stairs. The tome is filled for it in town, before a hunt for gold when that takes a third of the gold at most.
 - **The button held for a spell**: a skill that is cast and need not cool down is held down on the right button, so each cast follows the last at
   once, the aim following the target; War Cry too, though its build fights hand to hand. What is swung (Zeal, Bash) walks them into reach

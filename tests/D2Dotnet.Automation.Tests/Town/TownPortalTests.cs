@@ -361,7 +361,7 @@ public sealed class TownPortalTests
     [Fact]
     public async Task Their_portal_comes_along_in_a_boss_s_level_when_nothing_is_near_and_it_is_more_than_three_teleports_behind()
     {
-        async Task<bool> BroughtAsync(AreaId area, int behind, bool monster, int scrolls, bool onFoot = false)
+        async Task<bool> BroughtAsync(AreaId area, int behind, bool monster, int scrolls, bool onFoot = false, int away = 10)
         {
             var (service, _, game) = Make(hops: onFoot ? null : new Hopping());
             game.Player = FakeGame.Alive(area);
@@ -373,7 +373,7 @@ public sealed class TownPortalTests
             var at = game.Player.Position;
             game.Objects.Add(Portal(1, new Point(at.X - behind, at.Y), game.Player.Name));
             if (monster)
-                game.Monsters = [Monster(1, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + 10, at.Y) }];
+                game.Monsters = [Monster(1, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + away, at.Y) }];
             await service.BringPortalAlongAsync();
             return game.Objects.Single().Id == new UnitId(99);
         }
@@ -385,9 +385,10 @@ public sealed class TownPortalTests
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: true, scrolls: 10));
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: false, scrolls: 3));
         Assert.False(await BroughtAsync(AreaId.BlackMarsh, 130, monster: false, scrolls: 10));
-        // On foot it is a way out only a run away.
-        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: false, scrolls: 10, onFoot: true));
-        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 20, monster: false, scrolls: 10, onFoot: true));
+        // On foot it is a way out only a run away, for the fight in sight: none through ground already cleared.
+        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 35));
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: false, scrolls: 10, onFoot: true));
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 20, monster: true, scrolls: 10, onFoot: true, away: 35));
     }
 
     // (43 steps behind a walker among four of the High Council: run4355 14:37:49, 28 December 2026.)
