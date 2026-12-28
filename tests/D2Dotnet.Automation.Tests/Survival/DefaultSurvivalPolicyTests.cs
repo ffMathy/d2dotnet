@@ -321,16 +321,17 @@ public sealed class DefaultSurvivalPolicyTests
         // (Runs 2777 and 2778: out of the game at 30-50 %, cursed among six Oblivion Knights, their belt full of potions.)
         var safe = new Point(Here.X - 30, Here.Y);
         var cursed = InNightmare(Context(life: 33, belt: BeltOf(Greater), enemies: Pack(6, 8), @class: who)) with { States = [StateId.AmplifyDamage], TownPortals = 5 };
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(cursed).Action);
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(cursed).Action);
         var hop = Policy.Evaluate(cursed with { SafeLanding = () => safe });
         Assert.Equal(SurvivalAction.HopAway, hop.Action);
         Assert.Equal(safe, hop.Landing);
         // No potion left to drink there: the hop all the same, as leaving brings the level back (run3534 12:37:23); none
-        // landing clear: out.
+        // landing clear: home by portal, as nothing is really being lost; with no scroll, out.
         Assert.Equal(SurvivalAction.HopAway, Policy.Evaluate(cursed with { SafeLanding = () => safe, Belt = new Belt() }).Action);
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(cursed with { Belt = new Belt() }).Action);
-        // On the way to town too, once: a second hop would take them from the portal that opens (run4228 06:30:13, 27 December 2026).
-        var leaving = cursed with { SafeLanding = () => safe, Retreating = true };
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(cursed with { Belt = new Belt() }).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(cursed with { Belt = new Belt(), TownPortals = 0 }).Action);
+        // On the way to town too when the portal would be too late, once: a second hop would take them from the portal that opens (run4228 06:30:13, 27 December 2026).
+        var leaving = Falling(cursed, 15) with { SafeLanding = () => safe, Retreating = true };
         Assert.Equal(SurvivalAction.HopAway, Policy.Evaluate(leaving).Action);
         Assert.NotEqual(SurvivalAction.HopAway, Policy.Evaluate(leaving with { Timers = new SurvivalTimers { LastLandedClear = Now.AddSeconds(-1) } }).Action);
     }
@@ -374,6 +375,24 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(blast with { BurstKills = true }).Action);
     }
 
+    // What is really lost decides, not the blow a curse or a crowd is taken to bring.
+    // (At 45 % losing 197 of 1560 a second, cursed among six, 16 scrolls carried, the game left and what was killed on the way to the Hellforge with it: run4382 21:41:23;
+    // at 70 % losing 306 among eleven, run4360 16:46:57; 28 December 2026.)
+    [Theory]
+    [InlineData(CharacterClass.Druid, 45, 12, true)]
+    [InlineData(CharacterClass.Sorceress, 70, 20, true)]
+    [InlineData(CharacterClass.Paladin, 45, 25, false)] // not alive long enough for a portal to open
+    public void Cursed_among_many_the_character_goes_home_by_portal_while_what_is_really_lost_leaves_the_time(CharacterClass who, int life, int losing, bool home)
+    {
+        var cursed = Falling(Context(life: life, belt: BeltOf(Greater), enemies: Pack(6, 6), @class: who), losing) with
+        {
+            Difficulty = Difficulty.Hell, States = [StateId.AmplifyDamage], TownPortals = 16,
+        };
+        Assert.Equal(home ? SurvivalAction.Retreat : SurvivalAction.LeaveGame, Policy.Evaluate(cursed).Action);
+        Assert.Equal(home, Policy.Evaluate(cursed with { Retreating = true }).Action is not SurvivalAction.LeaveGame);
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(cursed with { TownPortals = 0 }).Action);
+    }
+
     // (The game left at 23 %, losing 45 of 971 a second among three Cadavers, 14 undead Stygian Dolls killed on the way back with it:
     // run4136 02:17:29, 26 December 2026.)
     [Theory]
@@ -388,7 +407,7 @@ public sealed class DefaultSurvivalPolicyTests
         // On the way there it is not given up for the game's menu either.
         Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(At(20, 4) with { Retreating = true }).Action);
         // More than a few about, one beside them that blows up, a loss that would not leave the time, or no scroll: out of the game, as ever.
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(At(23, 4) with { Enemies = Pack(4, 4) }).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(At(19, 4) with { Enemies = Pack(4, 4) }).Action);
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(At(23, 4) with { BurstersAbout = true }).Action);
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(At(23, 14)).Action);
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(At(23, 4) with { TownPortals = 0 }).Action);

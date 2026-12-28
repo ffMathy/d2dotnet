@@ -379,7 +379,16 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     // 45 with three, what a blast took over with it; the last 90 s and 14 undead Stygian Dolls into the level, all of them back in the next
     // game; run4134 01:57:02, run4135 02:09:19 and run4136 02:17:29, 26 December 2026.)
     // (Not cursed by what multiplies the next blow, nor in a boss's level, where a new portal was too long at 24 % among nine.)
+    // Or higher, and losing much, cursed or among many as may be: what is really lost, the worst second of late for as long as the portal takes, leaves them a good share of their life
+    // as it stands, and more than the hardest blow seen. Judged again on the way, and the game left then if it gets worse.
+    // (At 45 % losing 197 a second, 16 scrolls carried, the game was left for a blow of 44 % it was only taken to bring, and with it all that was killed on the way to the Hellforge; run4382
+    // 21:41:23; so were nine more that day, at 56 to 71 %, 28 December 2026.)
     private bool HomeInTime(SurvivalContext c, VitalDemand v, double losing, double best) =>
+        HomeInTimeAsLittleIsLost(c, v, losing, best)
+        || !c.BurstersAbout && !c.BurstKills && !c.InHitAndRunLevel && c.TownPortals > 0
+        && LifeAfter(v, WayToTown(c), losing, best) >= Math.Max(v.Max * LeftAmongMany, v.Hardest);
+
+    private bool HomeInTimeAsLittleIsLost(SurvivalContext c, VitalDemand v, double losing, double best) =>
         !c.BurstersAbout && !c.BurstKills && !c.InHitAndRunLevel && c.TownPortals > 0 && !c.States.Any(DangerousCurses.Contains)
         && losing <= v.Max * LittleLost && c.EnemiesWithin(AboutCharacter).Count() <= FewAbout
         && LifeAfter(v with { Burst = 0 }, WayToTown(c), losing, best) >= Math.Max(v.Max * LeftAtHome, v.Hardest);
@@ -402,6 +411,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // The share of all their life lost a second that counts as little, and the least share left when the portal is through.
     private const double LittleLost = 0.06, LeftAtHome = 0.12;
+
+    // The same when much is lost, or many are about.
+    private const double LeftAmongMany = 0.2;
 
     // Their life after that long: what the potions at work and the best one in the belt give by then, less what the character loses: what
     // was measured, what monsters are taken to do before they did it, or one more second like the worst of late.
