@@ -98,6 +98,9 @@ public sealed class TheGuardian : QuestActivity
             return;
         }
 
+        // (Two levels down to the next waypoint, with the council at the start of them again in a new game.)
+        bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel1);
+        bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel2);
         bool Past() => bot.Player().Position is var here && bot.PresetPosition(ObjectId.CompellingOrb) is { } orb && here.DistanceTo(orb) <= AtTheStairs && !_council.OneNear();
         await _council.FightUntilAsync(Past, allDeadIsEnough: true, cancellationToken).ConfigureAwait(false);
     }

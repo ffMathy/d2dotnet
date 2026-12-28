@@ -64,7 +64,8 @@ public sealed class PortalTracker : IGameLifecycleHandler
 
     /// <summary>
     /// Whether the character had to leave the game for their life in <paramref name="area"/> since the bot started: fought hit and run from then on, their portal brought
-    /// along (<see cref="TownPortalService.BringPortalAlongAsync"/>), so that the next flight is a walk through it and what was killed stays dead.
+    /// along (<see cref="TownPortalService.BringPortalAlongAsync"/>), so that the next flight is a walk through it and what was killed stays dead. So too in one behind
+    /// a boss whom a new game brings back (<see cref="BehindABoss"/>).
     /// </summary>
     /// <param name="area">The level.</param>
     public bool WasDrivenOutOf(AreaId area) => _drivenOutOf.Contains(area);
@@ -78,6 +79,15 @@ public sealed class PortalTracker : IGameLifecycleHandler
         if (!area.IsTown())
             _drivenOutOf.Add(area);
     }
+
+    /// <summary>
+    /// Notes that the way to <paramref name="area"/> leads past a boss whom a new game brings back: their portal comes along there from the first visit on, not
+    /// only once the character had to leave the game in it.
+    /// </summary>
+    /// <param name="area">The level.</param>
+    // (The High Council killed in eight minutes, and out of the game at 46 % life in the Durance's first level with no portal in sight: all of them to fight
+    // again; run4358 16:10:39-16:18:38, 28 December 2026.)
+    public void BehindABoss(AreaId area) => _drivenOutOf.Add(area);
 
     /// <summary>Forgets the way back through the town portal (taken, or it leads somewhere too dangerous).</summary>
     public void Forget() => (Area, CameOutAt, QuestWaits) = (null, null, false);

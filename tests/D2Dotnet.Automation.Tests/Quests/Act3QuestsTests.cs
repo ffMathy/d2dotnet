@@ -521,6 +521,8 @@ public sealed class Act3QuestsTests
 
         Assert.DoesNotContain(-1, order);
         Assert.Equal(order.Order(), order);
+        // (Out of the game at 46 % life in the Durance with no portal in sight, and the council to fight again: run4358 16:18:38, 28 December 2026.)
+        Assert.Equal(["BehindABoss DuranceOfHateLevel1", "BehindABoss DuranceOfHateLevel2"], bot.Calls.Where(c => c.StartsWith("BehindABoss", StringComparison.Ordinal)));
     }
 
     [Fact]

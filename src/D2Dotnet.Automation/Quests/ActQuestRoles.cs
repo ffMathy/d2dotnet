@@ -212,6 +212,9 @@ public sealed class ActQuestRoles
     /// <summary>The level their town portal stands in, open to go back through (<see cref="Town.PortalTracker.Area"/>); null: none stands.</summary>
     public Func<AreaId?> PortalTo { get; init; } = static () => null;
 
+    /// <summary>Told each level whose way leads past a boss that a new game brings back (<see cref="Town.PortalTracker.BehindABoss"/>); null: nobody is.</summary>
+    public Action<AreaId>? BehindABoss { get; init; }
+
     /// <summary>One monster fought by its unit.</summary>
     public IMonsterFight MonsterFight { get; }
 
