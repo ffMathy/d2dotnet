@@ -508,6 +508,31 @@ public sealed class ItemsTests
         Assert.Equal("Magic items are left lying now, the bag is nearly full: only gold, rare, set and unique items, and what the character needs.", Assert.Single(said.Lines));
     }
 
+    // (The bot started anew with the mercenary dead planned nothing for them, and the trip for their Smoke's armour was not made; run4341 12:09:29, 28 December 2026.)
+    [GoldenFact]
+    public void A_dead_mercenary_still_wants_their_runeword_after_a_restart()
+    {
+        var (_, sockets, game) = Planner(InsightRunes);
+        game.Player = Character(CharacterClass.Sorceress, level: 59, strength: 30) with { Name = "Ysmira" };
+        var gear = new GearEvaluator(Data, c => c == CharacterClass.Sorceress ? [(SkillId.FireBall, 20), (SkillId.FireBolt, 20)] : null);
+        var folder = Directory.CreateTempSubdirectory("d2dotnet-mercenary");
+        try
+        {
+            RunewordPlanner Started() => new(game.Reader, Data, gear, sockets, () => game.Player!, new EverLater()) { Store = new D2Dotnet.Automation.Persistence.JsonFileStore(new D2Dotnet.Automation.Persistence.DataFolder(folder.FullName), Persistence.StoreTestJson.Default) };
+            game.Monsters = [Guard];
+            Assert.Equal(true, Started().BestFor(Base("vou", 4))?.ForMercenary);
+            game.Monsters = [];
+            // (What they wear not read: nothing is known of what it would be better than.)
+            Assert.NotEqual(true, Started().BestFor(Base("vou", 4))?.ForMercenary);
+            game.Inventory = new Inventory { Items = [.. InsightRunes, Base("cap", 0) with { Id = new UnitId(41), Location = ItemLocation.Mercenary }] };
+            Assert.Equal(true, Started().BestFor(Base("vou", 4))?.ForMercenary);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     // (A Rogue until Act 2 is reached, a guard planned: the runes wait for the guard's polearm, run4075 08:51:42, 25 December 2026.)
     [GoldenTheory]
     [InlineData(MonsterId.Guard, false)]

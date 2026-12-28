@@ -339,7 +339,7 @@ public sealed class StashPackingTests
     }
 
     // (None the character can wear, now or soon: kept for what it is worth.)
-    [Fact]
+    [GoldenFact]
     public async Task Of_two_copies_of_a_unique_the_one_with_the_worse_rolls_is_sold_also_from_a_shared_page()
     {
         Item Copy(uint id, int defense, ItemLocation location, byte page, bool ethereal = false) =>
@@ -353,7 +353,7 @@ public sealed class StashPackingTests
         Assert.Equal(ItemLocation.Stash, bank.Where(better.Id));
     }
 
-    [Fact]
+    [GoldenFact]
     public void With_no_place_for_a_big_weapon_the_bag_is_laid_out_for_an_armour()
     {
         // Every cell of the bag but six in two places: two charms of three cells between them lie in the way of a 2 by 3.
@@ -365,7 +365,7 @@ public sealed class StashPackingTests
         Assert.Null(InventoryRoom.BiggestBlock([.. bag, Charm(40, 3, 0, "cm3"), Charm(41, 6, 0, "cm3")]));
     }
 
-    [Fact]
+    [GoldenFact]
     public void Two_of_a_ring_are_kept_and_the_worst_of_three_is_not()
     {
         var rings = new[] { 5, 9, 7 }.Select((v, i) => Unique("rin", (uint)i + 1, 0, 0, ItemLocation.Stash, new Stat(StatId.MaxMana, v)) with { FileIndex = 20_000 }).ToList();

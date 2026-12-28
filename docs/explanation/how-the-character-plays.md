@@ -91,6 +91,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **Healing potions running out on the way through a level**, fewer in the belt and the bag than half of what the belt's healing columns hold:
   with no monster near and 500 gold at hand, the character goes to town by portal for more and back through the same one; after a trip that brought too few, not again for three minutes.
   In a fight, a boss's too, the character goes once at most one potion is left and no monster is within twelve steps.
+- **A dead mercenary's gear is still worked on**: what they lack (a runeword, the plain armour for it) is wished for, bought and picked up while they are dead, also after the bot was
+  started again.
 - **Monsters none of their skills hurts**, standing in the way with the mercenary dead: the character goes to town and brings the
   mercenary back, once in ten minutes at most and when the gold is there, and leaves those monsters to them. Not in the Chaos Sanctuary for one who
   can hop: they are led off the seals there, the mercenary is not waited for to kill them, and is brought back only for a seal boss that nothing else hurts.

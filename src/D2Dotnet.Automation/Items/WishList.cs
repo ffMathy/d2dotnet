@@ -59,7 +59,6 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     private readonly ConcurrentDictionary<UnitId, Wish> _reasons = new();
     private readonly Dictionary<Asked, Wish?> _answers = [];
     private (int Stamp, DateTimeOffset At)? _answered;
-    private (string Of, Monster Mercenary, IReadOnlyList<Item> Wears)? _mercenary;
     private IReadOnlyList<RunewordPlan>? _ownBases;
     private IReadOnlyList<RunewordPlan> _aimed = [];
     private volatile IReadOnlyList<OpenWish> _open = [];
@@ -172,11 +171,8 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     {
         var items = _of.Reader.ReadInventory().Items;
         var character = _of.Player();
-        var wears = items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
         // (Dead or out of sight, the mercenary still wants what they wanted: their body is gone from memory, and what they wear with it.)
-        if (_of.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is { } alive)
-            _mercenary = (character.Name, alive, wears);
-        var them = _mercenary is { } known && known.Of == character.Name ? known : default;
+        (Monster? Mercenary, IReadOnlyList<Item> Wears) them = _of.Runewords.MercenaryOf(character.Name, items);
         var stamp = new HashCode();
         // (By id: the order they are read in is no change.)
         foreach (var i in items.OrderBy(i => i.Id.Value))

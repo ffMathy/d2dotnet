@@ -328,7 +328,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     private Worn WornOf(Inventory inventory)
     {
         var player = _player();
-        var (mercenary, wears) = ReadMercenary(player, inventory);
+        var (mercenary, wears) = MercenaryOf(player.Name, inventory.Items);
         var equipped = Outfits?.Best(player, inventory.Items).Pieces.ToList() ?? inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         IReadOnlyList<Item> gives = [.. equipped, .. inventory.Items.Where(i => i.Location == ItemLocation.Inventory && i.IsIdentified && i.TypeCode is { } type && _data.IsItemType(type, "char"))];
         var hands = _gear.HoldsTwoHanded(equipped)
@@ -345,17 +345,65 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         };
     }
 
-    // Their mercenary and what they wear; dead or out of sight, as they were last seen in this run. (Dead, their runewords were
+    // Their mercenary and what they wear; dead or out of sight, as they were last seen, in the run before too. (Dead, their runewords were
     // planned for nobody: a base for their Insight was left lying on the way to the gold of their resurrection. Their body is gone
     // from the game's memory soon after, and what they wear with it.)
-    private (Monster? Mercenary, List<Item> Wears) ReadMercenary(MainPlayer player, Inventory inventory)
+    // (And across a restart: the bot started anew with them dead planned nothing for them, so no trip for the armour of their Smoke was made, and without
+    // it they were not worth their price; run4341 12:09:29-12:09:57, 28 December 2026. What they wear is read then: the game keeps it, in town at least.)
+    internal (Monster? Mercenary, List<Item> Wears) MercenaryOf(string? character, IEnumerable<Item> items)
     {
+        var name = character ?? "";
         if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is { } alive)
-            _lastMercenary = (player.Name, alive, inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList());
-        return _lastMercenary is { } last && last.Of == player.Name ? (last.Mercenary, last.Wears) : (null, []);
+        {
+            _lastMercenary = (name, alive, items.Where(i => i.Location == ItemLocation.Mercenary).ToList());
+            Keep(name, alive);
+        }
+
+        if (_lastMercenary is { } last && last.Of == name)
+            return (last.Mercenary, last.Wears);
+        if (KeptOf(name) is not { } kept || !kept.TryGetValue(nameof(Monster.Class), out var kind) || items.Where(i => i.Location == ItemLocation.Mercenary).ToList() is not { Count: > 0 } wears)
+            return (null, []);
+        return (new Monster { Class = (MonsterId)kind, Stats = new StatList([.. WearingStats.Where(s => kept.ContainsKey(s.ToString())).Select(s => new Stat(s, kept[s.ToString()]))]) }, wears);
     }
 
     private (string Of, Monster Mercenary, List<Item> Wears)? _lastMercenary;
+
+    /// <summary>Where the mercenary as last seen alive is kept between runs of the bot (a dead one cannot be seen); null: this run only.</summary>
+    public Persistence.IPersistentStore? Store { get; init; }
+
+    // What tells whether a thing can be worn by them.
+    private static StatId[] WearingStats => [StatId.Level, StatId.Strength, StatId.Dexterity];
+
+    // The mercenary as last seen alive, by name of what is kept (their class and WearingStats); read once for each character.
+    private (string Of, Dictionary<string, int>? Mercenary)? _kept;
+
+    private static Persistence.StoreKey MercenaryKey(string character) => Persistence.StoreKey.ForCharacter("mercenary-seen", character);
+
+    private Dictionary<string, int>? KeptOf(string character)
+    {
+        if (Store is null || character.Length == 0)
+            return null;
+        if (_kept is not { } kept || kept.Of != character)
+            _kept = kept = (character, Store.Get<Dictionary<string, int>>(MercenaryKey(character)));
+        return kept.Mercenary;
+    }
+
+    private void Keep(string character, Monster alive)
+    {
+        if (Store is null || character.Length == 0)
+            return;
+        var mercenary = new Dictionary<string, int> { [nameof(Monster.Class)] = (int)alive.Class };
+        foreach (var stat in WearingStats)
+        {
+            if (alive.GetStat(stat) is { } value)
+                mercenary[stat.ToString()] = value;
+        }
+
+        if (KeptOf(character) is { } kept && kept.Count == mercenary.Count && mercenary.All(m => kept.TryGetValue(m.Key, out var was) && was == m.Value))
+            return;
+        _kept = (character, mercenary);
+        Store.Set(MercenaryKey(character), mercenary);
+    }
 
     private RunewordPlan? BestFor(Item @base, IReadOnlyDictionary<ItemId, int> owned, Worn worn, IReadOnlyList<RunewordInfo>? makeable = null)
     {

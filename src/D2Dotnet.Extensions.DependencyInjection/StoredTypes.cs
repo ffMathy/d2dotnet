@@ -6,4 +6,5 @@ namespace D2Dotnet.Extensions.DependencyInjection;
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(bool?))]
 [JsonSerializable(typeof(long?))]
+[JsonSerializable(typeof(Dictionary<string, int>))]
 internal sealed partial class StoredTypes : JsonSerializerContext;
