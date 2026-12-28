@@ -739,6 +739,22 @@ public sealed partial class InteractionTests
         Assert.Equal(["Picked up StaffOfKings.", "Picked up Gold."], f.LootLines.Lines);
     }
 
+    // (The Scroll of Inifuss left lying beside the character for a minute, the bag full and no monster about: run4317 06:17:57-06:18:57, 28 December 2026.)
+    [Theory]
+    [InlineData(ItemId.ScrollOfInifuss, 2, 2)]
+    [InlineData(ItemId.HoradricStaff, 1, 4)]
+    public async Task Room_is_made_for_a_quest_item_at_once_no_trip_to_town_asked_for_first(ItemId quest, int width, int height)
+    {
+        var f = new Fixture();
+        var item = Ground(quest, ItemTypeCode.Quest, width, height) with { Id = new UnitId(72), Position = new Point(102, 101) };
+        f.Scene.Inventory = new Inventory { Items = [.. Fill(), item] };
+        // (Nothing the character may drop makes it here: only then the trip to town.)
+        f.Portals.Back = true;
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory { Items = [item] };
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Equal($"make room {width}x{height} (kept too)", f.Rules.Calls.FirstOrDefault());
+    }
+
     [Fact]
     public async Task The_quest_s_own_item_is_fetched_from_far_off_other_loot_is_not()
     {

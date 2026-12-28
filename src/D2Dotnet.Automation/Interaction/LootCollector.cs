@@ -311,7 +311,9 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (The character gave up the
                 // shot at a pack in the Chaos Sanctuary so as not to walk into it, then went for the potion under it: 50% life
                 // and home by portal.) A quest's item is fetched all the same.
-                if (!QuestItems.Contains(i.Class) && !KeepPolicy.IsPrized(i) && !(beset ? i.IsQuestItem : await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false)))
+                // (Nor is one asked about: room is made for it as it is picked up. With no monster about and a full bag the Scroll of Inifuss "needed room", the trip to
+                // town for it was refused for the one just made, and the character stood beside it for a minute until the bot stopped; run4317 06:17:57-06:18:57, 28 December 2026.)
+                if (!IsFetched(i) && (beset || !await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false)))
                     continue;
                 if (_walk.Retreating || IsFetched(i) || !Beset(player, i.Position))
                 {
