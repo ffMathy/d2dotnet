@@ -153,7 +153,11 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new WaypointTraveler(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<PanelCloser>(), sp.Get<IActMap>(), sp.Get<IWalkState>(),
             sp.Get<IMessageBus>(), sp.Late<INpcDialogOpener>(), sp.Get<ProofTrail>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IWaypointMenu>(),
             sp.Get<IAreaTransitionWaiter>(), sp.Get<IWaypointRegistry>(), sp.Get<NavigationMemory>(), sp.Log<WaypointTraveler>())
-            { Steps = sp.Get<StepScope>(), Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization });
+            {
+                // (One who hops passes them as it is.)
+                Runs = player => sp.Get<PortalTracker>().IsBehindABoss(player.Area) && !sp.Get<IMovement>().Can(MobilityKind.Blink),
+                Steps = sp.Get<StepScope>(), Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization,
+            });
         services.TryAddRole<IWaypointActivation, WaypointTraveler>();
 
         // The journeys from level to level and act to act, by the first leg of a hop that takes them on.

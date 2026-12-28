@@ -682,6 +682,25 @@ public sealed class TravelerTests
         Assert.False(await f.Waypoints.UseWaypointAsync(AreaId.BloodMoor));
     }
 
+    // (Champion Maulers fought on the way to the Durance's second level's, and the way past the High Council to go again; run4365 18:06:14-18:06:20, 28 December 2026.)
+    [Theory]
+    [InlineData(true, 100, false, "False True")]
+    [InlineData(true, 40, false, "True")] // hurt: fought for
+    [InlineData(true, 100, true, "True")] // cursed
+    [InlineData(false, 100, false, "True")]
+    public async Task The_first_waypoint_behind_a_boss_is_run_for_past_the_monsters(bool runs, int life, bool cursed, string fights)
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.ColdPlains;
+        f.Movement.At = new Point(65, 5);
+        f.Movement.Life = life;
+        f.Movement.States = cursed ? [StateId.AmplifyDamage] : [];
+        f.World.Objects.Add(Waypoint());
+        var walk = new RecordingWalk(() => false);
+        await f.MakeWaypoints(runs: runs, walk: walk).ActivateWaypointHereAsync();
+        Assert.Equal(fights, string.Join(' ', walk.Walks.Select(w => w.Fight)));
+    }
+
     [Fact]
     public async Task A_waypoint_passed_is_activated_once_and_recorded()
     {
@@ -885,8 +904,8 @@ public sealed class TravelerTests
 
         public ListLogger<TownPortalHomeLeg> PortalLines { get; } = new();
 
-        public WaypointTraveler MakeWaypoints(ListLogger<WaypointTraveler>? lines = null) =>
-            new(Movement.Heart, Movement, Movement.Panels, Navigation, Navigation, RecordingBus.Over(Navigation.Objects, Walker), Navigation.Dialogs, Navigation.Proof, World.Reader, Clock, Menu, Transitions, Registry, Memory, lines);
+        public WaypointTraveler MakeWaypoints(ListLogger<WaypointTraveler>? lines = null, bool runs = false, IWalker? walk = null) =>
+            new(Movement.Heart, Movement, Movement.Panels, Navigation, Navigation, RecordingBus.Over(Navigation.Objects, walk ?? Walker), Navigation.Dialogs, Navigation.Proof, World.Reader, Clock, Menu, Transitions, Registry, Memory, lines) { Runs = _ => runs };
 
         // A hop towards <paramref name="area"/> from where the character stands.
         public TravelState State(AreaId area) =>

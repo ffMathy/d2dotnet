@@ -249,6 +249,20 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(Falling(ready with { Life = 35 }, 12)).Action);
     }
 
+    // (87 % after two rejuvenations, stood on among champion Maulers till the third was gone and the game left; run4365 17:57:05-17:57:09, 28 December 2026.)
+    [Theory]
+    [InlineData(1, 25, 3, true)]
+    [InlineData(1, 25, 0, false)] // no scroll
+    [InlineData(1, 1, 3, false)] // the potion over time makes the loss good
+    [InlineData(1, 12, 3, false)] // it lasts long enough to win with
+    [InlineData(20, 25, 3, false)] // drunk long ago
+    public void The_life_a_rejuvenation_gave_is_for_the_way_home_when_the_loss_goes_on(int secondsAgo, int losing, int scrolls, bool home)
+    {
+        var context = Falling(InNightmare(Context(life: 65, belt: BeltOf(Greater, Rejuvenation), enemies: Pack(5))) with { TownPortals = scrolls }, losing);
+        context = context with { Timers = new() { LastRejuvenation = Now.AddSeconds(-secondsAgo) } };
+        Assert.Equal(home, Policy.Evaluate(context).FleeToTown);
+    }
+
     // (Out of the game at 31 % losing 22 a second, with a landing clear of them; run4304 03:47:08, 28 December 2026.)
     [Theory]
     [InlineData(true, 2, true)]

@@ -194,6 +194,31 @@ public sealed class CouncilTactic : IBossTactic
             await _services.Clock.UntilAsync(() => !Heals(), HealsAtMost, "CouncilTactic.Healed", cancellationToken).ConfigureAwait(false);
     }
 
+    // The life with which the council is gone near to, and a cap on the wait for it: what two of the strongest potions, one after the other, are at work.
+    private const int Hale = 90;
+    private static readonly TimeSpan HaleAtMost = TimeSpan.FromSeconds(12);
+
+    // What stood before the temple dead and nothing near: their life drunk up again before the council is, who give no time for it.
+    // (Up to them at 80 % after the Zealots before the temple: too little to run past them for the stairs, so they were fought, and the game was left 15 s later;
+    // run4365 17:59:13-17:59:30, 28 December 2026.)
+    private async Task HaleAsync(CancellationToken cancellationToken)
+    {
+        var (bot, began) = (_services, _services.Clock.Time.GetTimestamp());
+        bool Quiet() => bot.Player() is var me && me.LifePercent < Hale && !bot.ReadMonsters().Any(m => m.IsEnemy && m.Position.DistanceTo(me.Position) <= ApproachReach);
+        TimeSpan Left() => HaleAtMost - bot.Clock.Time.GetElapsedTime(began);
+        while (Quiet() && Left() > TimeSpan.Zero)
+        {
+            if (!bot.Player().HasState(StateId.HealthPotion))
+            {
+                if (bot.Acts.Drink is not { } drink || !await drink(PotionType.Healing, cancellationToken).ConfigureAwait(false))
+                    return;
+                await bot.Clock.UntilAsync(() => !Quiet() || bot.Player().HasState(StateId.HealthPotion), GameFrames.ClickTaken, "CouncilTactic.Drunk", cancellationToken).ConfigureAwait(false);
+            }
+
+            await bot.Clock.UntilAsync(() => !Quiet() || !bot.Player().HasState(StateId.HealthPotion), Left(), "CouncilTactic.Hale", cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>
     /// The High Council round the temple at Travincal fought, the nearest member still standing next, picking up what
     /// they drop, until <paramref name="until"/> holds or none is in sight.
@@ -234,6 +259,7 @@ public sealed class CouncilTactic : IBossTactic
             await bot.FightNearbyAsync(ApproachReach, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
+        await HaleAsync(cancellationToken).ConfigureAwait(false);
         await bot.WalkAsync(orb, arriveWithin: SeenFrom, until: CouncilNear, what: "the edge of the temple", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!CouncilNear())
             await bot.WalkAsync(orb, arriveWithin: 10, until: CouncilNear, what: "the Compelling Orb", cancellationToken: cancellationToken).ConfigureAwait(false);

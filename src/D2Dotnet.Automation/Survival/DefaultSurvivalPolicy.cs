@@ -340,6 +340,19 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             return new SurvivalDecision(SurvivalAction.LeaveGame, $"{what}, {Healing(v, best)}{Rejuvenations(c)}.");
         }
 
+        // A rejuvenation just drunk, and what made it needed goes on faster than any potion over time heals: the life it gave is for the way home, not to be
+        // lost where the character stands with the next one after it.
+        // (Three champion Maulers and Dark Lords in the Durance of Hate: 94 % to 43 % in 2 s, 87 % again after two rejuvenations, 45 % a second later, 59 % after the third, and
+        // the game left with 16 scrolls carried, all that was killed back; run4365 17:57:05-17:57:09, 28 December 2026.)
+        if (bossLoss is null && !finishing && c.Now - c.Timers.LastRejuvenation <= RejuvenatedOfLate && v.Loss > Math.Max(v.Working.Rate, best)
+            && (PortalClose(c) || c.TownPortals > 0)
+            && LifeAfter(v with { Burst = 0 }, WayToTown(c), threat.Loss, best) >= threat.Blow
+            && LifeAfter(v with { Burst = 0 }, 2 * WayToTown(c), 0, best) < threat.Blow) // (not when it lasts for as long again: most such fights are won with it)
+        {
+            var why = $"{what}, a rejuvenation just drunk and {Healing(v, best)}";
+            return HopAway(why) ?? new SurvivalDecision(SurvivalAction.Retreat, $"{why}: to town to heal, while it lasts.") { FleeToTown = true };
+        }
+
         // The potions do not keep up, and have not for a second: to town by portal while there is the time for it, healed there
         // and back through it, so what was killed stays dead (leaving the game brings the whole level back, and the next try
         // meets the same pack). Not twice within a minute: then on till the game has to be left.
@@ -377,6 +390,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     private bool HopsHome(SurvivalContext c, VitalDemand v, double losing, double best) =>
         c.InHitAndRunLevel && c.TownPortals > 0 && !c.BurstersAbout && !c.BurstKills && losing <= v.Max * LittleLost
         && LifeAfter(v, Seconds(_options.PortalTakes), losing, best) >= v.Max * LeftAtHome && c.SafeLanding() is not null;
+
+    // How long after a rejuvenation the life it gave is still what the character stands on.
+    private static readonly TimeSpan RejuvenatedOfLate = TimeSpan.FromSeconds(3);
 
     // Two hops away within this long of each other: the first did not get them out of it.
     private static readonly TimeSpan HopsInARow = TimeSpan.FromSeconds(3);

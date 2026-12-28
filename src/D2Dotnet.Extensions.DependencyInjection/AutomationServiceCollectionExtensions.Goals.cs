@@ -70,7 +70,7 @@ public static partial class AutomationServiceCollectionExtensions
                         SecondsToKill = sp.Get<IThreatAssessment>() is ThreatAssessment threat ? threat.SecondsToKill : null,
                         TownHasMana = () => sp.Get<RestockService>().HasRoomForMana(),
                         LeadOff = sp.Get<LeadOff>(), Engagement = sp.Get<Engagement>(), Owed = sp.Get<OwedLoot>(), Bus = sp.Get<IMessageBus>(), HealsItBack = (me, m) => sp.Get<SkillOnTarget>().HealsItBack(me, m, sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(me).Skills.Attacks), ExpectedToTake = sp.Get<FoughtKinds>().Expected, Precast = sp.Get<AreaPrecast>(), Belt = sp.Get<IBeltRefill>(), Held = sp.Get<HeldGround>(), CorpsesReady = sp.Get<CorpseExplosionFollowUp>().Ready, Reporter = sp.GetService<IActivityReporter>(),
-                        Rewards = sp.Get<WaitingRewards>(), PortalTo = () => sp.Get<PortalTracker>().Area, BehindABoss = sp.Get<PortalTracker>().BehindABoss,
+                        Rewards = sp.Get<WaitingRewards>(), PortalTo = () => sp.Get<PortalTracker>().Area, BehindABoss = sp.Get<PortalTracker>().BehindABoss, Drink = sp.Get<PotionDrinker>().DrinkAsync,
                     },
                 sp.Get<EquipmentService>(), sp.Log<QuestActivity>()) { Steps = sp.Get<StepScope>(), Names = sp.Get<GameDatabase>().Localization, Sightings = sp.Get<MonsterSightings>() };
         });

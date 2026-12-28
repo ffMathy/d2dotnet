@@ -164,7 +164,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         new(Reader, Heart, this, this, this, this, this, this, this, this, this, this, this, this, this, this, Trail, Clock,
             new ActQuestRoles(Database, this, () => Profile,
                 new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => this)),
-                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SecondsToKill = (_, m) => KillTakes(m), PortalTo = () => PortalTo, BehindABoss = area => Calls.Add($"BehindABoss {area}"), Mercenary = Mercenary, BringBackMercenary = () => BringBack, SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Rewards = new WaitingRewards(Reader), LeadOff = Lead, Engagement = Danger, SizeOf = item => Sizes.TryGetValue(item, out var size) ? size : null, CannotKillIn = area => Beyond.GetValueOrDefault(area, []), CannotKillBoss = (area, _) => BossBeyond == area, KilledHere = (area, kind) => Killed.Contains((area, kind)), SuperUniqueKilled = SuperUniquesKilled.Contains },
+                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SecondsToKill = (_, m) => KillTakes(m), PortalTo = () => PortalTo, BehindABoss = area => Calls.Add($"BehindABoss {area}"), Drink = (kind, _) => { Calls.Add($"Drink {kind}"); return Task.FromResult(OnDrink?.Invoke() == true); }, Mercenary = Mercenary, BringBackMercenary = () => BringBack, SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Rewards = new WaitingRewards(Reader), LeadOff = Lead, Engagement = Danger, SizeOf = item => Sizes.TryGetValue(item, out var size) ? size : null, CannotKillIn = area => Beyond.GetValueOrDefault(area, []), CannotKillBoss = (area, _) => BossBeyond == area, KilledHere = (area, kind) => Killed.Contains((area, kind)), SuperUniqueKilled = SuperUniquesKilled.Contains },
             equipment ? new EquipmentService(Heart, this) : null, logger);
 
     /// <summary>The save the game holds ready; null: none.</summary>
@@ -805,6 +805,9 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     // ---- Act 3 (stage 56) ----
 
     /// <summary>What a mana top-up does (the potions drunk, their mana up).</summary>
+    /// <summary>What a potion drunk ahead of a fight does; false or null: none in the belt.</summary>
+    public Func<bool>? OnDrink { get; set; }
+
     public Action<int>? OnTopUpMana { get; set; }
 
     /// <summary>What a right click on an item of the inventory does (the Potion of Life drunk: gone).</summary>

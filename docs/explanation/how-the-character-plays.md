@@ -29,7 +29,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   breaks it before they are back (or beside those that would not follow) and leaves the game; from the next one on the stairs stand open, and the character goes
   down them past the Council without a fight, until the waypoint below is there to take. One who walks and has to start a new game on the way down fights the Council
   there again as for the flail, a town portal standing, so that those killed stay dead over a flight home, and runs for the stairs without waiting for the last of them
-  once they are near, with little of their life gone and no curse on. With a portal standing further down, the way back is through it.
+  once they are near, with little of their life gone and no curse on: before going near them, with nothing else about, the character drinks their life up again. The first waypoint beyond them is run for the same way, past the monsters rather than through them. With a portal standing further down, the way back is through it.
 - **Levelling** where a minute gives them the most experience of the places safe for them: each area ranked by what its
   kills give by the game's tables, the trip there and the new game included. Where an area's ordinary monsters give them
   nothing the character passes them by for its champions, uniques and bosses. Once they can be reached, **Baal's waves** are them
@@ -415,7 +415,8 @@ when the monsters are no danger to the character.
   Driven home twice in one game by monsters that burn their mana and hardly take harm from them (a wind Druid by Hell's Dark Shapes), the character begins a new game, which draws other
   monsters for the level, instead of going back to the same ones; never with a boss under way.
   Low but losing little, not cursed to take more and with no more than three about and none that blows up as it dies, the way out is the town portal and not a new game: what was killed stays dead.
-  With the character's own portal a few steps off and no boss near, it is taken before a rejuvenation is drunk.
+  With the character's own portal a few steps off and no boss near, it is taken before a rejuvenation is drunk. When the monsters go on taking more than the healing potions give
+  after a rejuvenation was drunk, so fast that it would soon be gone, the life it gave is used to get home by portal, not to stand there until the last one is gone.
   One hard blow after seconds without a scratch is taken for that and not for what every second brings: the character walks to their own portal when they would live through one more.
   A leaving decided for their life is called off at the game's menu only when the potions have brought them back to 60 % or more.
   A potion goes at once, beside a cast under way, as a player drinks while casting: it never waits for a click to end

@@ -105,6 +105,8 @@ D2Dotnet.Automation.Combat.Approach.Profiles.init -> void
 D2Dotnet.Automation.Movement.LeapMobility.Shortcut(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point to, int walkSteps) -> D2Dotnet.Point?
 D2Dotnet.Automation.Navigation.Walker.Leap.get -> D2Dotnet.Automation.Movement.LeapMobility?
 D2Dotnet.Automation.Navigation.Walker.Leap.init -> void
+D2Dotnet.Automation.Navigation.WaypointTraveler.Runs.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Navigation.WaypointTraveler.Runs.init -> void
 D2Dotnet.Automation.Navigation.WaypointTraveler.WaypointLevelTowards(D2Dotnet.AreaId area) -> D2Dotnet.AreaId?
 D2Dotnet.Automation.Navigation.RouteLeg.Waypoints.get -> D2Dotnet.Automation.Navigation.WaypointTraveler?
 D2Dotnet.Automation.Navigation.RouteLeg.Waypoints.init -> void
@@ -1642,3 +1644,5 @@ D2Dotnet.Automation.Town.TownTripCheck.PortalBeside.init -> void
 D2Dotnet.Automation.Town.TownTripCheck.WantsCurseTrip() -> bool
 static readonly D2Dotnet.Automation.Town.TownTripCheck.CurseTripEvery -> System.TimeSpan
 D2Dotnet.Automation.Town.PortalTracker.IsBehindABoss(D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Quests.ActQuestRoles.Drink.get -> System.Func<D2Dotnet.Game.PotionType, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
+D2Dotnet.Automation.Quests.ActQuestRoles.Drink.init -> void

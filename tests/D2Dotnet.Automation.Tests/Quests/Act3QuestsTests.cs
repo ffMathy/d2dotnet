@@ -642,6 +642,35 @@ public sealed class Act3QuestsTests
         Assert.Equal(runs, bot.Calls.Contains("TravelTo DuranceOfHateLevel1"));
     }
 
+    // (Up to the council at 80 % life, and driven out 15 s later: run4365 17:59:13-17:59:30, 28 December 2026.)
+    [Theory]
+    [InlineData(80, true, 1)]
+    [InlineData(80, false, 1)] // none in the belt: on as they are
+    [InlineData(95, true, 0)]
+    public async Task Their_life_is_drunk_up_before_the_council_is_gone_near_to(int life, bool potion, int drunk)
+    {
+        var (bot, services, _) = World(AreaId.Travincal);
+        CouncilWorld(bot);
+        // (They stand on the temple's far side: not near to yet from where the approach ends.)
+        bot.Put("Monsters", new List<Monster> { Unit(MonsterId.CouncilMember, new Point(1330, 1330), MonsterType.SuperUnique, id: 21) });
+        bot.Put("MainPlayer", bot.Player() with { Position = new Point(1500, 1300) });
+        void Life(int percent) => bot.Put("MainPlayer", bot.Player() with
+        {
+            Stats = new StatList([new Stat(StatId.Life, percent << 8), new Stat(StatId.MaxLife, 100 << 8)]),
+        });
+        Life(life);
+        bot.OnDrink = () =>
+        {
+            if (potion)
+                Life(100);
+            return potion;
+        };
+
+        await new CouncilTactic(services).FightUntilAsync(() => bot.HasItem(ItemId.KhalimsFlail), allDeadIsEnough: true, default);
+
+        Assert.Equal(drunk, bot.Calls.Count(c => c == "Drink Healing"));
+    }
+
     [Fact]
     public void The_Blackened_Temple_waits_behind_the_orb_while_one_of_the_named_three_is_beyond_the_character()
     {
