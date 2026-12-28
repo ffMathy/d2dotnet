@@ -254,6 +254,8 @@ public sealed class FightEngine : IMonsterFight
         }
 
         // (One of the kind killed: it can be hit here after all.)
+        if (outcome == "killed")
+            _monsters.Sightings?.Killed(id, Now());
         if (outcome == "killed" && first is not null)
         {
             _blacklist.NoteKilled(_player.Player().Area, first);

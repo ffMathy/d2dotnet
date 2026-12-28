@@ -112,6 +112,9 @@ public sealed class LineOfSight : IFightTactic
     // 09:22:24-26; two Hollow Ones, 09:15:48-50; 23 December 2026).
     private (Point Here, double Crowd, DateTime At)? _noneCame;
 
+    /// <summary>Whether one that raises the others is walked to round the wall all the same (<see cref="RaiserReach.WalksTo"/>); null: never.</summary>
+    public RaiserReach? Raisers { get; init; }
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
@@ -177,7 +180,7 @@ public sealed class LineOfSight : IFightTactic
         // (A few that only shoot are no crowd to keep out of: round the wall to them. Three holds of 4 s one after the other at two
         // Bone Archers in the Jail, full life and mana, and not one came round, run3853 16:06:10-22, 22 December 2026.)
         if (_monsters.Crowding(ahead, id) is { Count: > 0 } crowd && Shooters?.ToWalkUpTo(monster, crowd, player.Area, context.Reach) != true
-            && !Approach.GoesIn(player, context.Reach, crowd, _monsters, Vitals, Clock?.Time.GetUtcNow().UtcDateTime ?? default))
+            && !Approach.GoesIn(player, context.Reach, crowd, _monsters, Vitals, Clock?.Time.GetUtcNow().UtcDateTime ?? default) && Raisers?.WalksTo(player, monster, grid) != true)
         {
             // Held where the character is, for them to come round into their line; given up only when they do not. (Not for
             // those that only shoot: they never come. Nor for a crowd none of whom the character can hurt: fifteen Doom Knights were let come round for 3.4 s for a

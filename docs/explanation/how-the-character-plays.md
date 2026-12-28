@@ -174,6 +174,8 @@ when the monsters are no danger to the character.
   length, then round the next, one a second with spears in between: each has to break its bones before it strikes. Those that shoot are
   left out, as a wall does not stop their shots.
 - Raisers and summoners first, then those that curse them (the Oblivion Knights), those that heal the others (the Zakarum priests, the Council) and aura enchanted bosses (a Conviction aura takes 80 off each of their resistances), from a little further than the rest when the character can shoot them from here or a hop away, and whatever else the character passes by, but not one their shots on their way already kill; with one behind its pack or a wall, the character hops to where the character can shoot it, but not into the line of three or more that shoot; a boss's guards fought until they stop coming, unless some breed more and their fights leave them no fewer: then the boss themselves; one that blows up shot on its way to them.
+  A character without a hop goes on foot to one that raises the others once something killed has been raised and had to be killed again: over a short way
+  past none of the others, while the character is well, and not where one of them blows up as it dies.
   They go first of those there is reason to fight, and are no reason to fight themselves: on the way through a level, one that lays eggs or raises others
   is left behind once nothing where the character lands is a danger.
   A unique one of these healers, or one of its guard (the High Council), down to 45 % of its life is finished before anything else, as the others heal it again,

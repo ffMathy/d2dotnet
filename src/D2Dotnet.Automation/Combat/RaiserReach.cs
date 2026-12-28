@@ -56,7 +56,7 @@ public sealed class RaiserReach
         var reachTook = watch.Elapsed.TotalMilliseconds;
         var reaches = Free(player.Position, raiser, Others(player, raiser, reach), grid, reach);
         var freeTook = watch.Elapsed.TotalMilliseconds - reachTook;
-        reaches = reaches || Landing(player, raiser, grid, reach, any: true) is not null;
+        reaches = reaches || Landing(player, raiser, grid, reach, any: true) is not null || WalksTo(player, raiser, grid);
         if (watch.Elapsed.TotalMilliseconds > 20 && Log is { } log)
             log($"Slow: whether the character reaches {raiser.Class} took {watch.Elapsed.TotalMilliseconds:F0} ms: their reach {reachTook:F0} ms, the line {freeTook:F0} ms, a landing {watch.Elapsed.TotalMilliseconds - reachTook - freeTook:F0} ms.");
         if (generation is { } then)
@@ -67,6 +67,41 @@ public sealed class RaiserReach
         }
 
         return reaches;
+    }
+
+    // On foot to one that raises the others: no farther off than this, above this much life (percent), no more than this much of it lost in the last seconds, and with none
+    // of the others within so many steps of the way.
+    private const int WalkAtMost = 24, WalksAbove = 60, LittleLost = 10, OffTheWay = 2;
+    private static readonly TimeSpan LostLately = TimeSpan.FromSeconds(3);
+
+    /// <summary>What the character's life did lately: by it one without a hop goes on foot to one that raises the others (null: never).</summary>
+    public Survival.VitalsHistory? Vitals { get; init; }
+
+    /// <summary>
+    /// Whether one who has no hop goes on foot to <paramref name="raiser"/>, though others stand about it: what the character killed was raised and had to be killed again
+    /// (<see cref="MonsterSightings.RaisedLately"/>), a short way leads there past none of the others, none of them blows up, and the character is well.
+    /// </summary>
+    /// <param name="player">The character.</param>
+    /// <param name="raiser">The one that raises the others.</param>
+    /// <param name="grid">The ground here.</param>
+    // (Three Preserved Dead killed nine times over in Hell's Sewers, 90 s and the better part of a belt, two champion Horadrim Ancients raising them all the while from behind them, neither
+    // shot at once until then; a hop was the only way to a raiser. run4347 13:26:54-13:28:25, 28 December 2026.)
+    public bool WalksTo(MainPlayer player, Monster raiser, MapGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(raiser);
+        ArgumentNullException.ThrowIfNull(grid);
+        if (Time is not { } time || Vitals is not { } vitals || player.LifePercent is not { } life || life <= WalksAbove
+            || _monsters.Sightings?.RaisedLately(time.GetUtcNow().UtcDateTime) != true || !(_monsters.MakerRank(raiser) > 0 || _monsters.IsSummoner(raiser))
+            || player.Position.DistanceTo(raiser.Position) > WalkAtMost || _canHop(player)
+            || vitals.HighestWithin(time.GetUtcNow().UtcDateTime, LostLately, life) - life > LittleLost
+            || grid.FindPath(player.Position, raiser.Position) is not { Count: > 1 and <= WalkAtMost + Clear } way)
+            return false;
+        // (The way to close by it, also for one who casts from farther off: those between the two would take the shot.)
+        var near = Math.Min(ReachAt(player, raiser), Clear);
+        var walked = way.TakeWhile(p => p.DistanceTo(raiser.Position) > near).ToList();
+        return Others(player, raiser, 0).All(o => !_monsters.ExplodesOnDeath(o)
+            && (o.Position.DistanceTo(player.Position) <= OffTheWay || walked.All(p => p.DistanceTo(o.Position) > OffTheWay)));
     }
 
     private readonly Dictionary<UnitId, (long Generation, Point At, Point Raiser, long When, bool Reaches)> _known = [];

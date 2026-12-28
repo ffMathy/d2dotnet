@@ -140,6 +140,21 @@ public sealed class Approach : IFightTactic
     /// <summary>What the character's life did lately: by it one who casts from close by walks in among a pack (null: only among those a companion holds).</summary>
     public Survival.VitalsHistory? Vitals { get; init; }
 
+    /// <summary>Whether one that raises the others is walked to all the same (<see cref="RaiserReach.WalksTo"/>); null: never.</summary>
+    public RaiserReach? Raisers { get; init; }
+
+    private UnitId? _raiser;
+
+    private bool ToARaiser(MainPlayer player, Monster monster, Maps.MapGrid grid)
+    {
+        if (Raisers?.WalksTo(player, monster, grid) != true)
+            return false;
+        if (_raiser != monster.Id)
+            Log($"To {monster.Class} {monster.Id.Value} on foot, {player.Position.DistanceTo(monster.Position):F0} off: it raises what the character kills.");
+        _raiser = monster.Id;
+        return true;
+    }
+
     // From so near the spot to stand on is walked to straight, in subtiles.
     private const double StraightToTheSpot = 10;
 
@@ -251,7 +266,7 @@ public sealed class Approach : IFightTactic
             if (Profiles?.For(player).Style.FightsFromAfar != false && _monsters.Crowding(closer, id) is { Count: > 0 } others
                 && !(castRange <= CastReach.Least && others.Count < Survival.DefaultSurvivalPolicy.DryAmongPack && others.All(m => m.Type == MonsterType.Normal))
                 && Shooters?.ToWalkUpTo(monster, others, player.Area, castRange) != true
-                && !GoesIn(player, castRange, others))
+                && !GoesIn(player, castRange, others) && !ToARaiser(player, monster, grid))
             {
                 // A spot in range and clear of them instead, once a target: the High Council stood together behind the
                 // hydras, every way closer led into them, and each was given up unshot, 70 s and not one killed, six times

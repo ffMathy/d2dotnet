@@ -20,6 +20,15 @@ D2Dotnet.Automation.Combat.SummonersFirstSelector.Logger.get -> Microsoft.Extens
 D2Dotnet.Automation.Combat.SummonersFirstSelector.Logger.init -> void
 static D2Dotnet.Automation.Combat.OutOfThePack.LandingAhead(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! enemies, D2Dotnet.Automation.World.MonsterQueries! monsters, System.Func<D2Dotnet.Point, bool>? reached = null, System.Func<D2Dotnet.Point, int?>? known = null, int clear = 13, int? reach = null) -> D2Dotnet.Point?
 D2Dotnet.Automation.Combat.RaiserReach.ForgetGame() -> void
+D2Dotnet.Automation.Combat.RaiserReach.Vitals.get -> D2Dotnet.Automation.Survival.VitalsHistory?
+D2Dotnet.Automation.Combat.RaiserReach.Vitals.init -> void
+D2Dotnet.Automation.Combat.RaiserReach.WalksTo(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! raiser, D2Dotnet.Maps.MapGrid! grid) -> bool
+D2Dotnet.Automation.Combat.Approach.Raisers.get -> D2Dotnet.Automation.Combat.RaiserReach?
+D2Dotnet.Automation.Combat.Approach.Raisers.init -> void
+D2Dotnet.Automation.Combat.LineOfSight.Raisers.get -> D2Dotnet.Automation.Combat.RaiserReach?
+D2Dotnet.Automation.Combat.LineOfSight.Raisers.init -> void
+D2Dotnet.Automation.World.MonsterSightings.Killed(D2Dotnet.Game.UnitId id, System.DateTime now) -> void
+D2Dotnet.Automation.World.MonsterSightings.RaisedLately(System.DateTime now) -> bool
 D2Dotnet.Automation.Combat.RaiserReach.Generation.get -> D2Dotnet.Automation.World.GameStateGeneration?
 D2Dotnet.Automation.Combat.RaiserReach.Generation.init -> void
 D2Dotnet.Automation.Combat.RaiserReach.Log.get -> System.Action<string!>?

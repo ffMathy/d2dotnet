@@ -41,10 +41,37 @@ public sealed class MonsterSightings
             _seen.Remove(id);
     }
 
+    /// <summary>The character killed one; the same one killed before was raised in between.</summary>
+    /// <param name="id">Which.</param>
+    /// <param name="now">The time.</param>
+    public void Killed(UnitId id, DateTime now)
+    {
+        lock (_gate)
+            if (!_killed.Add(id))
+                _raisedAt = now;
+    }
+
+    /// <summary>Whether one killed before had to be killed again within the last half minute: somebody near raises them, and killing them alone never ends.</summary>
+    /// <param name="now">The time.</param>
+    public bool RaisedLately(DateTime now)
+    {
+        lock (_gate)
+            return _raisedAt is { } at && now - at <= Lately;
+    }
+
+    private static readonly TimeSpan Lately = TimeSpan.FromSeconds(30);
+
+    private readonly HashSet<UnitId> _killed = [];
+    private DateTime? _raisedAt;
+
     /// <summary>A new game: its unit ids are other monsters.</summary>
     public void ForgetGame()
     {
         lock (_gate)
+        {
             _seen.Clear();
+            _killed.Clear();
+            _raisedAt = null;
+        }
     }
 }

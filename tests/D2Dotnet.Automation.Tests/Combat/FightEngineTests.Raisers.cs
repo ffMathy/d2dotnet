@@ -104,6 +104,38 @@ public sealed partial class FightEngineTests
         Assert.Equal(lands, reach.Landing(f.Roles.Character, raiser, f.Roles.GridHere()) is not null);
     }
 
+    // (Three Preserved Dead killed nine times over, two Horadrim Ancients raising them from behind them: run4347 13:26:54-13:28:25, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.HoradrimAncient, 2, 75, 75, false, MonsterId.PreservedDead, 6, true)]
+    [InlineData(MonsterId.Unraveler, 2, 75, 75, false, MonsterId.BurningDead, 6, true)] // whoever raises them
+    [InlineData(MonsterId.HoradrimAncient, 1, 75, 75, false, MonsterId.PreservedDead, 6, false)] // none of them raised yet
+    [InlineData(MonsterId.HoradrimAncient, 2, 50, 50, false, MonsterId.PreservedDead, 6, false)] // not well
+    [InlineData(MonsterId.HoradrimAncient, 2, 75, 95, false, MonsterId.PreservedDead, 6, false)] // losing much
+    [InlineData(MonsterId.HoradrimAncient, 2, 75, 75, true, MonsterId.PreservedDead, 6, false)] // a hop is there: that one
+    [InlineData(MonsterId.HoradrimAncient, 2, 75, 75, false, MonsterId.UndeadSoulKiller, 6, false)] // one that blows up
+    [InlineData(MonsterId.HoradrimAncient, 2, 75, 75, false, MonsterId.PreservedDead, 0, false)] // one on the way
+    [InlineData(MonsterId.PreservedDead, 2, 75, 75, false, MonsterId.PreservedDead, 6, false)] // it raises nobody
+    public void On_foot_one_that_raises_what_was_killed_is_walked_to(MonsterId kind, int kills, int life, int before, bool hops, MonsterId other, int beside, bool walks)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100)]) };
+        var at = f.Roles.Character.Position;
+        var raiser = Foe(1, new Point(at.X + 18, at.Y), kind);
+        f.World.Monsters.AddRange([raiser, Foe(2, new Point(at.X + 3, at.Y + beside), other)]);
+        var sightings = new D2Dotnet.Automation.World.MonsterSightings();
+        var monsters = new D2Dotnet.Automation.World.MonsterQueries(f.Reader, f.Data, f.Roles, new Lazy<D2Dotnet.Automation.World.IHurtCheck>(() => f.Roles)) { Sightings = sightings };
+        for (var i = 0; i < kills; i++)
+            sightings.Killed(new UnitId(7), f.Now);
+        var vitals = new D2Dotnet.Automation.Survival.VitalsHistory();
+        vitals.Add(f.Now.AddSeconds(-1), before);
+        var reach = new RaiserReach(monsters, f.Hazards, _ => hops, (_, _) => true) { Time = f.Clock.Time, Vitals = vitals };
+
+        Assert.Equal(walks, reach.WalksTo(f.Roles.Character, raiser, f.Roles.GridHere()));
+        // A new game's monsters are others.
+        sightings.ForgetGame();
+        Assert.False(reach.WalksTo(f.Roles.Character, raiser, f.Roles.GridHere()));
+    }
+
     [GoldenFact]
     public async Task One_that_curses_them_is_hopped_to_as_one_that_raises_the_others_is()
     {
