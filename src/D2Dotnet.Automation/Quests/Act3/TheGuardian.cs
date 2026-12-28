@@ -96,11 +96,7 @@ public sealed class TheGuardian : QuestActivity
         // (From the waypoint on as well: the second level is the way to Mephisto, not a level to clear, and their portal stands in the third from the first step in it, whose
         // guards are three of the council's kind. Into it for the first time with none open, and out of the game at 58 % life, all of the second level to cross again; run4373
         // 19:30:17-19:30:33, 28 December 2026.)
-        if (bot.Acts.LeadOff?.Can() != true)
-        {
-            bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel2);
-            bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel3);
-        }
+        RunThroughTheDurance(bot);
 
         // (Nor from town with their portal standing below: home from the Durance to heal, and by the waypoint to Travincal among what was left of the council,
         // run4358 16:15:03-16:16:10, 28 December 2026.)
@@ -128,6 +124,15 @@ public sealed class TheGuardian : QuestActivity
             return;
         QuestSteps.Log(bot.Logger, $"The stairs down {Off():0} off, at {bot.Player().LifePercent} % of their life: past the High Council without a fight.");
         await bot.Bus.InvokeAsync(new Navigation.TravelTo(AreaId.DuranceOfHateLevel1, Fight: false), cancellationToken).ConfigureAwait(false);
+    }
+
+    // For one who walks: past what stands in the last two levels, a portal along with them.
+    internal static void RunThroughTheDurance(QuestServices bot)
+    {
+        if (bot.Acts.LeadOff?.Can() == true)
+            return;
+        bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel2);
+        bot.Acts.BehindABoss?.Invoke(AreaId.DuranceOfHateLevel3);
     }
 
     private static bool InTheDurance(AreaId area) => area is AreaId.DuranceOfHateLevel1 or AreaId.DuranceOfHateLevel2 or AreaId.DuranceOfHateLevel3;
@@ -217,6 +222,8 @@ public sealed class HellGate : QuestActivity
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("To the Pandemonium Fortress through the Hell Gate.");
+        // (In a later game than Mephisto's end the levels before the gate are full again, and nothing in them is what the character came for.)
+        TheGuardian.RunThroughTheDurance(bot);
         await bot.TravelAsync(AreaId.DuranceOfHateLevel3, cancellationToken).ConfigureAwait(false);
         // (Through only on a read of another area or the loading screen: a read that found no player counted as through, and
         // the character pressed Space for a cinematic in Durance 3 until the stuck watch stopped them, 18 December 2026.)

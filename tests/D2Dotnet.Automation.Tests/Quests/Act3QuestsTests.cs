@@ -872,6 +872,8 @@ public sealed class Act3QuestsTests
 
         Assert.Equal(
         [
+            // (Past what stands on the way, not through it: the levels are full again in a later game than Mephisto's end.)
+            "BehindABoss DuranceOfHateLevel2", "BehindABoss DuranceOfHateLevel3",
             "TravelTo DuranceOfHateLevel3", "WalkTo (1400, 1400) within 8", "UseObject HellGate", "WaitThroughCinematic PandemoniumFortress 300",
             "WaitForArea PandemoniumFortress 20", "Proof in the Pandemonium Fortress",
         ], bot.Calls);
@@ -915,7 +917,7 @@ public sealed class Act3QuestsTests
 
         Assert.Equal("The Hell Gate could not be taken: none open where the character stands.", stuck.Message);
         // (No gate placed: no walk, the click tried; no cinematic waited for when the character did not go through.)
-        Assert.Equal(["TravelTo DuranceOfHateLevel3", "UseObject HellGate"], bot.Calls);
+        Assert.Equal(["BehindABoss DuranceOfHateLevel2", "BehindABoss DuranceOfHateLevel3", "TravelTo DuranceOfHateLevel3", "UseObject HellGate"], bot.Calls);
     }
 
     [Fact]

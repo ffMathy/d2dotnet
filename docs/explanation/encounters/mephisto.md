@@ -46,7 +46,8 @@ asks this one itself, before it travels.
 ## The Hell Gate in a later game
 
 The bridge rises and the red portal to Act 4 opens when Mephisto dies; once the quest is done it stands open in later games
-too. [`HellGate`](xref:D2Dotnet.Automation.Quests.Act3.HellGate) walks to it and clicks it. Should no gate be there, it kills
+too. [`HellGate`](xref:D2Dotnet.Automation.Quests.Act3.HellGate) walks to it, past what
+stands on the way rather than through it for a character who cannot hop, and clicks it. Should no gate be there, it kills
 them first (the same fight, the moat trick first). The character is counted through only when the game reads them in another area or
 shows the loading screen, and only then waits for the act's closing cinematic; with no gate taken the character is stuck, and the
 errand is tried again.

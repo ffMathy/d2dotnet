@@ -27,13 +27,15 @@ public sealed class GameWorthKeeping(PortalTracker portal, RetreatOptions retrea
     public Func<bool>? HurtBossLeft { get; init; }
 
     /// <summary>
-    /// Whether a boss, or a quest broken off for town whose portal stands, is gone back to before gold is farmed: one that waits, unless what is left is only for the mercenary to hurt and they are dead. One the character
+    /// Whether a boss, the open Hell Gate, or a quest broken off for town whose portal stands, is gone back to before gold is farmed: one that waits, unless what is left is only for the mercenary to hurt and they are dead. One the character
     /// has taken to half of their life or less is the character's to finish, whatever else was left standing for the mercenary.
     /// </summary>
     /// <param name="onlyMercenaryHurts">Whether something is left that only the mercenary hurts, and they are dead.</param>
     // (Duriel left at 14 % with the portal beside them, and the character off to the Jail for the mercenary's price: a pack immune to cold in the field had
     // been left for the mercenary; run4205 01:53:35-01:54:08, 27 December 2026.)
-    public bool BossBeforeGold(bool onlyMercenaryHurts) => HurtBossLeft?.Invoke() == true || WavesUnderWay?.Invoke() == true || ((BossWaits || QuestWaits) && !onlyMercenaryHurts);
+    // (Nor with the Hell Gate open before the character: 954 gold short for the mercenary, off to Nightmare for it 34 s after Mephisto fell, and two levels of the Durance to
+    // cross again for the gate; run4373 19:39:35, 28 December 2026.)
+    public bool BossBeforeGold(bool onlyMercenaryHurts) => HellGateWaits || HurtBossLeft?.Invoke() == true || WavesUnderWay?.Invoke() == true || ((BossWaits || QuestWaits) && !onlyMercenaryHurts);
 
     /// <summary>True while the portal stands that leads back to a quest broken off for town.</summary>
     public bool QuestWaits => portal.QuestWaits;

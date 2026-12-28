@@ -1021,7 +1021,8 @@ public sealed partial class Act4QuestsTests
         var worth = new D2Dotnet.Automation.Goals.GameWorthKeeping(new D2Dotnet.Automation.Town.PortalTracker(),
             new D2Dotnet.Automation.Survival.RetreatOptions(), new ChaosSanctuaryProgress())
             { MephistoDead = () => dead, PandemoniumFortressReached = () => beenThere };
-        Assert.Equal(kept, worth.Now);
+        // (Nor is gold farmed first: off to Nightmare for the mercenary's price 34 s after Mephisto fell; run4373 19:39:35, 28 December 2026.)
+        Assert.Equal((kept, kept), (worth.Now, worth.BossBeforeGold(onlyMercenaryHurts: false)));
     }
 
     // (Off for gold with the second of Baal's waves half beaten, the portal back given up: run4286 00:21:43, 28 December 2026.)
