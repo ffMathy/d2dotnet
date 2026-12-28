@@ -656,7 +656,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// </summary>
     public async Task<bool> OpenPortalHereAsync(CancellationToken cancellationToken = default)
     {
-        if (OwnPortalHere(Player(), 60) is not null)
+        // (On foot one 43 steps off was too far with four of the High Council beside the character; run4355 14:37:49, 28 December 2026.)
+        if (Player() is var here && OwnPortalHere(here, _movement.Can(MobilityKind.Blink, new MoveContext(here, Fleeing: true)) ? 60 : OnFootWithin) is not null)
             return true;
         // Clear of a pack first, as before a town trip: the cast and the portal's coming stand them still for half a second and
         // more. (At the Chaos Sanctuary's entrance the character opened it beside four Doom Knights on the stairs, and 3 s later stood

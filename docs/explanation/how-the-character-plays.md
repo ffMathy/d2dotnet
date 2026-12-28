@@ -344,6 +344,7 @@ when the monsters are no danger to the character.
   (of whatever stands at arm's length, also what shoots farther than the hop).
 - **A portal standing for the long fights**: at each boss, those of the acts and those of the quests (Radament, the Countess, Izual, Hephasto, the High Council), the
   character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
+  One who walks opens it anew where the last is more than a short run away, and in the fight with the High Council as the fight moves on, while none of them is near.
 - **A portal along where they were driven out**: in a level the character had to leave the game in for their life, they open a town portal on arrival and another every 25 steps while
   nothing is near. The next flight is a few steps through it, to be healed and come back, and what they killed stays dead.
   Low means that the hardest blow the boss dealt in the last seconds could not be taken once more on the way out.

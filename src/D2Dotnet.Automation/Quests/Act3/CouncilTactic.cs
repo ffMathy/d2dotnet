@@ -164,6 +164,9 @@ public sealed class CouncilTactic : IBossTactic
         return Within(RangedPositioning.CastRange, inLine: true);
     }
 
+    // How far the fight goes from where the last portal was asked for before another is: what a walker still gets back to.
+    private const int PortalWithin = 25;
+
     // The life with which the character walks up to the next member, how near a monster ends the wait for it, and a cap, for a potion that heals no faster than what still falls.
     private const int Healed = 70, Beside = 12;
     private static readonly TimeSpan HealsAtMost = TimeSpan.FromSeconds(4);
@@ -221,8 +224,13 @@ public sealed class CouncilTactic : IBossTactic
         await bot.WalkAsync(orb, arriveWithin: SeenFrom, until: CouncilNear, what: "the edge of the temple", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!CouncilNear())
             await bot.WalkAsync(orb, arriveWithin: 10, until: CouncilNear, what: "the Compelling Orb", cancellationToken: cancellationToken).ConfigureAwait(false);
+        Point? portal = null;
         if (CouncilNear() && await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
             QuestSteps.Log(_services.Logger, "The High Council near: a town portal left standing for the fight.");
+            portal = bot.Player().Position;
+        }
+
         var pickedUp = false;
         // Six rounds in a row with no member falling or hurt end it (one wandered where the character does not reach); a round in which one
         // falls or loses life does not count, so the whole council is fought in one go. (Six rounds in all ended the fight with members
@@ -269,6 +277,11 @@ public sealed class CouncilTactic : IBossTactic
                 await bot.PickUpAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             AskForMercenary(orb);
             await HealedAsync(cancellationToken).ConfigureAwait(false);
+            // (Along with the fight, while none of them is beside the character: opened for the first one seen, it stood 43 steps behind when four of them closed in, too far for a
+            // walker, and all that had been killed was back; run4355 14:35:09-14:37:49, 28 December 2026.)
+            if (portal is { } stands && bot.Player().Position is var now && now.DistanceTo(stands) > PortalWithin && !bot.ReadMonsters().Any(m => IsCouncil(m) && m.Position.DistanceTo(now) <= Beside)
+                && await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
+                portal = bot.Player().Position;
             // The council members wander off the temple: the next one still standing (Next), the plain members too (the
             // quest wants every one of them dead: with only the three named ones sought, the character left the rest standing and went
             // between Travincal and Cain nineteen times in one game, Hell, 18 December 2026).

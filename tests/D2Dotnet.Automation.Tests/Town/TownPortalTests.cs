@@ -372,6 +372,28 @@ public sealed class TownPortalTests
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 20, monster: false, scrolls: 10, onFoot: true));
     }
 
+    // (43 steps behind a walker among four of the High Council: run4355 14:37:49, 28 December 2026.)
+    [Theory]
+    [InlineData(true, 43, true)]
+    [InlineData(true, 20, false)]
+    [InlineData(false, 43, false)]
+    public async Task A_portal_to_stand_for_a_fight_is_opened_anew_where_the_last_is_farther_than_a_walker_gets_back_to(bool onFoot, int behind, bool anew)
+    {
+        var (service, _, game) = Make(hops: onFoot ? null : new Hopping());
+        game.Player = FakeGame.Alive(AreaId.Travincal);
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        var at = game.Player.Position;
+        game.Objects.Add(Portal(1, new Point(at.X - behind, at.Y), game.Player.Name));
+
+        Assert.True(await service.OpenPortalHereAsync());
+
+        Assert.Equal(new UnitId(anew ? 99u : 1u), game.Objects.Single().Id);
+    }
+
     [Fact]
     public async Task The_portal_the_character_left_behind_counts_where_it_was_opened_when_the_game_no_longer_shows_it()
     {

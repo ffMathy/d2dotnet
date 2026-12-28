@@ -175,6 +175,30 @@ public sealed class Act3QuestsTests
         Assert.Equal((needed, needed), (bot.Mercenary.BossNeedsThem, bot.Mercenary.NeededAgainstImmunes));
     }
 
+    // (Opened for the first one seen, it stood 43 steps behind when four of them closed in: run4355 14:35:09-14:37:49, 28 December 2026.)
+    [Theory]
+    [InlineData(40, 1400, 2)]
+    [InlineData(10, 1400, 1)]
+    [InlineData(40, 1345, 1)] // one of them beside the character
+    public async Task The_portal_comes_along_with_the_fight_while_none_of_the_council_is_beside_the_character(int on, int member, int portals)
+    {
+        var (bot, services, _) = World(AreaId.Travincal);
+        CouncilWorld(bot);
+        bot.StandAt(new Point(1300, 1300));
+        var rounds = 0;
+        bot.OnFight = _ =>
+        {
+            if (rounds++ > 0)
+                return;
+            bot.StandAt(new Point(1300 + on, 1300));
+            bot.Put("Monsters", new List<Monster> { Unit(MonsterId.CouncilMember, new Point(member, 1300), id: 21) });
+        };
+
+        await new CouncilTactic(services).FightUntilAsync(() => rounds > 1);
+
+        Assert.Equal(portals, bot.Calls.Count(c => c == "OpenPortalHere"));
+    }
+
     // (All of Travincal was gone through for one last seen 16 steps away: run4026 21:07:12-21:09:30, 24 December 2026.)
     [Fact]
     public async Task A_council_member_out_of_sight_is_looked_for_where_it_was_last_seen()
