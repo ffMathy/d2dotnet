@@ -51,7 +51,9 @@ public sealed class LightningDodge : IFightTactic
         // Nor the few bolts one throws when hit, for one who casts from close by and resists lightning: every cast lets some loose, and the way out
         // of them leads to where the cast does not reach. (Fifteen dodges in 54 s of the Ancients, ten casts between them; run4090
         // 12:53:20-12:54:14, 25 December 2026.)
-        if (CastReach.FromCloseBy(context.Reach) && MonsterQueries.ShocksWhenHit(monster) && _hazards.ResistsLightning(context.Player))
+        // (A quarter resisted is enough for sparks: at 48 % six ways out of them in 36 s among Infector of Souls and eleven Venom Lords, some 20 casts in that time, and the last
+        // of them 12 steps off the portal, where the character died; run4390 00:10:40-00:11:10, 29 December 2026.)
+        if (CastReach.FromCloseBy(context.Reach) && MonsterQueries.ShocksWhenHit(monster) && _hazards.StandsSparks(context.Player))
             return TacticResult.Pass;
 
         // Nor what is resisted, for one who can only fight from nearby, with monsters there (HazardService.FightsHere).

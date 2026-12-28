@@ -93,6 +93,8 @@ public sealed partial class HazardService
 
     internal bool ResistsLightning(MainPlayer player) => _price.ResistsLightning(player);
 
+    internal bool StandsSparks(MainPlayer player) => _price.StandsSparks(player);
+
     /// <summary>
     /// Whether the character stands in a fight they can only fight from nearby: one whose attacks reach no further (at arm's length, or a spell cast from
     /// close by, <see cref="ComesClose"/>), with a monster they can hurt within <paramref name="within"/>. Aimed bolts that they resist are no reason

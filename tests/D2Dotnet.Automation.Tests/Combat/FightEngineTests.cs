@@ -306,6 +306,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(leaves ? TacticResult.Handled : TacticResult.Pass, await new LightningDodge(hazards) { Profiles = hammers }.TryAsync(f.Context(foe)));
     }
 
+    // (At 48 % six ways out of the sparks of Infector's Venom Lords in 36 s: run4390 00:10:40, 29 December 2026.)
+    [Theory]
+    [InlineData(7, 48, MonsterMod.LightningEnchanted, false)]
+    [InlineData(7, 10, MonsterMod.LightningEnchanted, true)]
+    [InlineData(7, 48, MonsterMod.ColdEnchanted, true)] // (no sparks: what comes is a caster's bolt)
+    [InlineData(25, 48, MonsterMod.LightningEnchanted, true)] // (one who casts from afar has no need to stand there)
+    public async Task One_who_casts_from_close_by_stands_the_sparks_of_a_lightning_enchanted_one(int reach, int resist, MonsterMod mod, bool leaves)
+    {
+        var f = new Fixture();
+        f.World.Missiles.Add(new Missile { Id = new UnitId(1), Name = "lightunique", Position = new Point(102, 100), Element = "ltng", Velocity = 20 });
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats, new Stat(StatId.LightningResist, resist)]) };
+        var foe = Foe(9, new Point(106, 100), type: MonsterType.Minion, mods: [(int)mod]);
+        f.World.Monsters.Add(foe);
+        Assert.Equal(leaves ? TacticResult.Handled : TacticResult.Pass, await new LightningDodge(f.Hazards).TryAsync(f.Context(foe, reach)));
+    }
+
     // (A Druid whose Tornado reaches 7, out of the High Council's lightning and hydras for 15.9 s without an attack: run4357 15:49:08, 28 December 2026.)
     [Theory]
     [InlineData(true, 75, 6, false)]

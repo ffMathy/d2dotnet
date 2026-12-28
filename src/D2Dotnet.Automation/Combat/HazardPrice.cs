@@ -37,6 +37,9 @@ internal sealed class HazardPrice(Func<Difficulty> difficulty)
     /// <summary>Whether the character's resistance takes at least half off lightning.</summary>
     public bool ResistsLightning(MainPlayer character) => Through(StatId.LightningResist, character) <= 0.5;
 
+    /// <summary>Whether the character's resistance takes a quarter at least off lightning: enough for the sparks a lightning enchanted one throws when hit, not for a beam.</summary>
+    public bool StandsSparks(MainPlayer character) => Through(StatId.LightningResist, character) <= 0.75;
+
     /// <summary>Whether the character's resistance takes at least half off fire.</summary>
     public bool ResistsFire(MainPlayer character) => Through(StatId.FireResist, character) <= 0.5;
 
