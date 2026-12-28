@@ -444,6 +444,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// <remarks>Without the game's tables; the instance's <see cref="ResurrectionCostAtMost()"/> reads them (<see cref="Hirelings.ResurrectionCostAtMost"/>).</remarks>
     public static int ResurrectionCostAtMost(int level) => Math.Min(level * level / 2 * 15, 50_000);
 
+    /// <summary>Whether a runeword better than what they wear lies ready for them: a short life without it is not held against them; null: never.</summary>
+    public Func<bool>? RunewordWaits { get; set; }
+
     /// <summary>Whether a trip to town now would undo the boss fight under way (the Ancients, whole again once the summit is left): no trip for them then; null: never.</summary>
     public Func<bool>? FightLostByLeaving { get; init; }
 
@@ -503,6 +506,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // Ysmira's stayed dead twice for it, run3983 08:34:31 and 08:37:31, 24 December 2026.)
         || (State.MissedOnTheWay && gold >= ResurrectionCostAtMost() + UpkeepKept() && !NoHelpHere(life))
         || (DiedUnarmed() && gold >= ResurrectionCostAtMost() + ForPotions)
+        // (Nor does one in worse armour: Thornwyn's lived four minutes among the Flayers of Hell, their Smoke was made then, 50 to every resistance, and they stayed dead
+        // with 100,919 gold and up to 37,800 of it their price; run4345 12:51:03-12:51:50, 28 December 2026.)
+        || (gold >= GoldForThem() && RunewordWaits?.Invoke() == true)
         || (gold >= ResurrectionCostAtMost() + GoldForThem() && !(NoHelpHere(life) && UtcNow - died < WorthALife));
 
     // Whether the dead one's gear is there to see, and no weapon in it.

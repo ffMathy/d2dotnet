@@ -22,6 +22,14 @@ public sealed partial class RunewordPlanner
     // In the bag or on any page of the stash. (A broken one is repaired, not made again; an ethereal one cannot be.)
     private static bool LiesReady(Item item) => item.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube;
 
+    /// <summary>Whether a runeword better than what the mercenary wears lies ready for them, also while they are dead.</summary>
+    public bool RunewordWaitsForMercenary()
+    {
+        var items = _reader.ReadInventory().Items;
+        var (mercenary, wears) = MercenaryOf(_reader.ReadMainPlayer()?.Name, items);
+        return mercenary is not null && items.Any(i => i.IsRuneword && !KeepPolicy.IsBroken(i) && LiesReady(i) && _gear.IsMercenaryUpgrade(i, mercenary, wears));
+    }
+
     private List<MadeRuneword> MadeFor(IEnumerable<Item> items, Func<Item, GearSlot> slotOf, Func<Item, bool> takesBoth) =>
         [.. items.Where(i => i.IsRuneword && !(i.IsEthereal && KeepPolicy.IsBroken(i)))
             .Select(i => _data.RunewordCatalog.MadeIn(i) is { } made ? new MadeRuneword(made, slotOf(i), takesBoth(i)) : null)

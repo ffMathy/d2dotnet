@@ -96,6 +96,18 @@ public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
                 throw new NavigationStuckException("The Horadric Cube did not open again after emptying it.");
         }
 
+        // All of them there before the first goes in: a Leather Armor went into the cube before the rune that was missing, and stayed in it, out of the bag, as the
+        // bot went on without it (run4344 12:36:36, 28 December 2026).
+        var there = Carried();
+        foreach (var input in missing ?? inputs)
+            if (there.FindIndex(i => input.Is(i)) is var at && at >= 0)
+                there.RemoveAt(at);
+            else
+            {
+                _roles.Panels.ClosePanels();
+                throw new NavigationStuckException($"No {input.Name} in the inventory.");
+            }
+
         // Packed column by column, the biggest first.
         var cubeGrid = panel.EmptyGrid();
         foreach (var left in missing is null ? [] : InCube())

@@ -533,6 +533,23 @@ public sealed class ItemsTests
         }
     }
 
+    [GoldenFact]
+    public void A_runeword_made_waits_for_a_dead_mercenary_until_they_wear_as_good()
+    {
+        var (planner, _, game) = Planner(InsightRunes);
+        game.Player = Character(CharacterClass.Sorceress, level: 59, strength: 30);
+        game.Monsters = [Guard];
+        Assert.False(planner.RunewordWaitsForMercenary());
+        game.Monsters = [];
+        var insight = Base("vou", 4) with { Id = new UnitId(42), Location = ItemLocation.Stash, IsRuneword = true };
+        game.Inventory = new Inventory { Items = [insight] };
+        Assert.True(planner.RunewordWaitsForMercenary());
+        game.Inventory = new Inventory { Items = [insight with { IsRuneword = false }] };
+        Assert.False(planner.RunewordWaitsForMercenary());
+        game.Inventory = new Inventory { Items = [insight with { Location = ItemLocation.Mercenary }] };
+        Assert.False(planner.RunewordWaitsForMercenary());
+    }
+
     // (A Rogue until Act 2 is reached, a guard planned: the runes wait for the guard's polearm, run4075 08:51:42, 25 December 2026.)
     [GoldenTheory]
     [InlineData(MonsterId.Guard, false)]

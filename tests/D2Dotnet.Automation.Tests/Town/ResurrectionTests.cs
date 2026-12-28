@@ -186,6 +186,23 @@ public sealed class ResurrectionTests : IDisposable
         Assert.False(town.Service.WorthBringingBack(100));
     }
 
+    // (Their Smoke made while they were dead, and they stayed dead for their last short life without it; run4345 12:51:50, 28 December 2026.)
+    [Theory]
+    [InlineData(60_000, true, true)]
+    [InlineData(60_000, false, false)]
+    [InlineData(100, true, false)] // their price is not there
+    public void Who_lived_briefly_is_brought_back_for_the_runeword_made_since(int gold, bool waits, bool back)
+    {
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, _folder) { TheirGear = true };
+        var record = new MercenaryDeathRecord(new DataFolder(_folder));
+        var now = town.Clock.Time.GetUtcNow().UtcDateTime;
+        record.BroughtBack("Ayla", Difficulty.Normal, now.AddSeconds(-100));
+        record.Died("Ayla", Difficulty.Normal, now.AddSeconds(-20));
+        (town.Service.State.MercenaryDead, town.Service.State.DiedIn, town.Service.State.RightMercenaryKind) = (true, ActId.Act2, true);
+        town.Service.RunewordWaits = () => waits;
+        Assert.Equal(back, town.Service.WorthBringingBack(gold));
+    }
+
     // (Left dead in town with 57,026 gold, and fetched from the Countess's door 85 s later: run4191 22:47:22, 26 December 2026.)
     [Theory]
     [InlineData(60_000, true, true)]

@@ -68,7 +68,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   way, in Act 1 too. The hirer's list names each one's skill: the one wanted is taken, and with none of that kind on it the
   character keeps the mercenary, whose gear is taken off only once the list has one, and the gold, and looks again after half an hour, a new game or not. One brought back in town is given what waited for them in the stash.
   One with no weapon is bought the best the town's smith sells that they can use, for 1,000 gold or a third of the
-  character's, whichever is more; how briefly they lived without one is not held against bringing them back.
+  character's, whichever is more; how briefly they lived without one is not held against bringing them back, nor how briefly
+  they lived before a runeword better than what they wear was made for them.
 - **Their mercenary or one of the townsfolk in the way**, in a doorway for example: the character steps back for them to follow or walk on, then
   goes on.
 - **A rare rune is never left on the ground**: a Fal Rune or any above it is fetched from up to 60 steps off, before any other loot and with monsters about too, unless
