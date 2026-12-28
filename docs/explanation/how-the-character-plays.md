@@ -294,7 +294,7 @@ when the monsters are no danger to the character.
   spot is clear of that does the character take the clearest of where they stand. Nor does the character dodge a bolt of lightning into a pack: the step or hop aside ends
   more than 8 from the other monsters, or where fewer than three stand, else the character stays. With three or more about to throw the next, or one near whose blow is heavy,
   the hop out of it goes as far as any hop out of a pack. Out of a throng of eight or more it goes to where few of them are, back the way the character came if it can,
-  and the character does not hop into such a throng for a shot at one of it.
+  and the character does not hop into such a throng for a shot at one of it. A hop back that keeps the nearest in reach goes where the fewest others are about, not past them.
 - **A guarded spot from as far as the character sees its guard**: on the way to a place a boss guards (the Hellforge, the Tree of
   Inifuss, the Cairn Stones) the character stops as soon as the boss is in sight, and the fight starts from there, not on the spot
   among their pack.

@@ -262,10 +262,15 @@ public sealed class Kite : IFightTactic
     // (While a hop is dear, only from a pack: from fewer a short step back is run.)
     private Point? HopClear(FightContext context, MainPlayer player, IReadOnlyList<Monster> near, int from, bool strikesHard, bool canHop, bool danger, IReadOnlyList<Point> fire)
     {
-        if (!canHop || !danger || !strikesHard && from < (HopIsDear?.Invoke(player) == true ? OutOfThePack.Pack : 2))
-            return null;
         Func<Point, int?>? known = Walked is { } walked ? p => walked.Since(player.Area, p) : null;
         bool Lands(Point p) => Casts?.Reaches(player.Position, p) != false && fire.All(f => p.DistanceTo(f) >= 5);
+        // (Out of a throng, from whomever, to where few of it are, not to where the target can be shot from: that is in the middle of it. Seven steps back of a hop from the
+        // doorway of Baal's throne room to the throne itself, 22 of them about, one of them killed; run4292 01:21:51-01:22:04, 28 December 2026.)
+        if (canHop && OutOfThePack.Throng(near.Select(m => m.Position), player.Position) >= OutOfThePack.Many
+            && OutOfThePack.LandingAhead(context.Grid, player, near, _monsters, Lands, known) is { } outOfIt)
+            return outOfIt;
+        if (!canHop || !danger || !strikesHard && from < (HopIsDear?.Invoke(player) == true ? OutOfThePack.Pack : 2))
+            return null;
         return OutOfThePack.LandingAhead(context.Grid, player, near, _monsters,
                    p => Lands(p) && context.Grid.IsLineClear(p, context.Target.Position, RangedPositioning.MissileHalfWidth), known, reach: context.Reach)
                ?? OutOfThePack.LandingAhead(context.Grid, player, near, _monsters, Lands, known, reach: context.Reach)

@@ -306,15 +306,24 @@ public sealed class OutOfThePack : IFightTactic
             landings = dry;
         // (Out of a throng, to where few of it are: 13 clear of the nearest and in reach of it, landing after landing lay in the middle of Baal's throne room, 25 hops in 20 s
         // among 35 monsters and all their mana, an attack to every third, and the empty corridor behind them; run4290 01:07:55-01:08:17, 28 December 2026.)
-        if (Throng(enemies, at) is >= Many and var here && landings.Count > 0)
+        // (Their reach is not asked for then: what is in reach of a throng is in the throng's.)
+        var here = Throng(enemies, at);
+        if (here >= Many && landings.Count > 0)
         {
             var thinned = landings.Select(l => (Landing: l, About: Throng(enemies, l.At))).ToList();
             var few = Math.Max(thinned.Min(l => l.About), here / 3);
             landings = [.. thinned.Where(l => l.About <= few).Select(l => l.Landing)];
         }
 
-        if (reach is { } within && landings.Where(l => l.Off <= within).ToList() is { Count: > 0 } inReach)
-            landings = inReach;
+        if (here < Many && reach is { } within && landings.Where(l => l.Off <= within).ToList() is { Count: > 0 } inReach)
+        {
+            // (And of those in reach, the ones with the fewest of them about: back from two Blood Lords running up, the hop went past the Hell Witches behind them, 17 from the
+            // nearest and in the sight of four, 84 % to 15 % in 3 s; run4292 01:20:46-01:20:49, 28 December 2026.)
+            var counted = inReach.Select(l => (Landing: l, About: Throng(enemies, l.At))).ToList();
+            var fewest = counted.Min(l => l.About) + 1;
+            landings = [.. counted.Where(l => l.About <= fewest).Select(l => l.Landing)];
+        }
+
         landings = [.. landings.OrderByDescending(l => l.Off)];
         if (landings.Count == 0)
             return null;

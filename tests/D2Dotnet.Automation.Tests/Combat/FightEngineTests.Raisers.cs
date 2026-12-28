@@ -249,6 +249,16 @@ public sealed partial class FightEngineTests
         Assert.True(OutOfThePack.Throng(all, landing) <= Math.Max(4, about / 3));
     }
 
+    // (Past four Hell Witches from two Blood Lords: run4292 01:20:46, 28 December 2026.)
+    [Fact]
+    public void A_hop_back_from_those_running_up_goes_away_from_the_shooters_behind_them_not_past_them()
+    {
+        Point me = new(100, 100);
+        List<Point> enemies = [new(108, 99), new(108, 101), new(116, 92), new(116, 97), new(116, 103), new(116, 108)];
+        var to = OutOfThePack.Landing(new Fixture().Context(Foe(1, enemies[0])).Grid, me, enemies, reach: 20)!.Value;
+        Assert.True(to.X < me.X, $"{to}");
+    }
+
     [GoldenFact]
     public async Task Another_fight_is_left_for_a_raiser_only_when_the_character_can_shoot_it_from_somewhere()
     {
