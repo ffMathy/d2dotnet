@@ -75,6 +75,10 @@ public sealed partial class TownSeller
     public static bool RunewordOfNoUse(bool canWear, bool upgrade, bool? mercenaryUpgrade) =>
         mercenaryUpgrade != true && (!canWear || (!upgrade && mercenaryUpgrade == false));
 
+    // Whether a carried item goes at the next vendor: on no wish of theirs, and known for what it is.
+    internal static bool IsSold(Item item, IWishList wishes) => item.Class != ItemId.Gold && wishes.For(item) is null
+        && (item.IsIdentified || item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted));
+
     /// <summary>
     /// Sells the carried items that are not kept, worn, supplies or upgrades, at the town's vendor: picks each up and
     /// drops it on the shop.
@@ -88,8 +92,7 @@ public sealed partial class TownSeller
         // (What is kept, and how much of it, is the wish list's: the spare potions and thawing potions of the plan, a stack of
         // keys, the gems for the cube, the best base for each runeword, gear for them and the mercenary. All else is sold: the
         // loot, the loose scrolls beside their tome, a runeword neither can use, a treasure a better one replaced in the stash.)
-        var toSell = Carried().Where(i => i.Class != ItemId.Gold && _wishes.For(i) is null
-                && (i.IsIdentified || i.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted) || _stash.ToSell.Contains(i.Id))).ToList();
+        var toSell = Carried().Where(i => IsSold(i, _wishes) || i.Class != ItemId.Gold && _wishes.For(i) is null && _stash.ToSell.Contains(i.Id)).ToList();
         var purse = _reader.ReadInventory();
         if (IdentifyService.SoldUnread(Carried().Where(i => _wishes.For(i) is null && toSell.All(t => t.Id != i.Id)), _identifier.CanIdentify(),
                 purse.Gold + purse.StashGold.Sum(), TomePrice) is { } unread)

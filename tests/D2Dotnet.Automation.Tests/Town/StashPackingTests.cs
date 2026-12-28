@@ -210,19 +210,54 @@ public sealed class StashPackingTests
         Assert.All(charms, c => Assert.Equal(ItemLocation.Inventory, bank.Where(c.Id))); // (its own room is the finds' once it is sold)
     }
 
+    // (An Arbalest, a Tulwar and a Grand Charm brought home to be sold were parked in a full stash: run4336 10:46:27, 28 December 2026.)
+    [GoldenTheory]
+    [InlineData(true, false)] // sold next: its room is the finds'
+    [InlineData(false, true)] // not known for what it is: it stays theirs, and something makes room
+    public async Task While_gold_is_hunted_the_loot_about_to_be_sold_makes_the_room_itself(bool identified, bool parked)
+    {
+        var charms = Charms(6);
+        var loot = Unique("plt", 7, 7, 0, ItemLocation.Inventory) with { Quality = ItemQuality.Magic, IsIdentified = identified };
+        var bank = new Bank([.. charms, loot]);
+        var (stash, funds) = (bank.Get<StashService>(), bank.Get<IFundsRequests>());
+        funds.Request(5000, "a test");
+        funds.BeginFarming();
+        await stash.ReturnParkedAsync();
+        Assert.Equal(parked, bank.Game.Inventory.Items.Any(i => i.Location == ItemLocation.Stash));
+    }
+
+    // (Twelve pieces of loot parked in a full stash and never sold: run4337 10:56:24, 28 December 2026.)
+    [GoldenFact]
+    public async Task Parked_loot_of_no_use_comes_out_for_the_next_sale_and_the_charms_stay_parked()
+    {
+        var charms = Enumerable.Range(0, 6).Select(i => Of("cm3", 300 + (uint)i) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(i, 0) }).ToList();
+        var loot = Unique("plt", 7, 7, 0, ItemLocation.Inventory) with { Quality = ItemQuality.Magic };
+        var bank = new Bank([.. charms, loot]);
+        var (stash, funds) = (bank.Get<StashService>(), bank.Get<IFundsRequests>());
+        Assert.True(await stash.ParkForAsync([Unique("bar", 8, 0, 0, ItemLocation.Stash), Unique("bar", 9, 0, 0, ItemLocation.Stash)], charms.Take(5).Select(c => c.Id).ToHashSet()));
+        Assert.Equal(ItemLocation.Stash, bank.Where(loot.Id));
+        funds.Request(5000, "a test");
+        funds.BeginFarming();
+        await stash.StoreTreasuresAsync();
+        Assert.Equal(ItemLocation.Inventory, bank.Where(loot.Id));
+        Assert.Contains(loot.Id, stash.ToSell);
+        Assert.All(charms, c => Assert.DoesNotContain(c.Id, stash.ToSell));
+    }
+
     // (24 cells of charms, and eight rares left lying in one hunt for gold: run4273 19:20:49-19:40:35, 27 December 2026.)
     [GoldenFact]
     public async Task While_gold_is_hunted_charms_make_room_for_two_finds_and_are_carried_again_after()
     {
-        var charms = Enumerable.Range(0, 10).Select(i => Of("cm3", 300 + (uint)i) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(i, 0) }).ToList();
-        var bank = new Bank([.. charms]);
+        var charms = Charms(6);
+        Item Tool(string code, uint id, int x, int y) => Of(code, id) with { Location = ItemLocation.Inventory, Position = new Point(x, y) };
+        var bank = new Bank([.. charms, Tool("box", 20, 8, 0), Tool("tbk", 21, 8, 2), Tool("ibk", 22, 9, 2)]);
         var (stash, funds) = (bank.Get<StashService>(), bank.Get<IFundsRequests>());
         funds.Request(5000, "a test");
         funds.BeginFarming();
         await stash.ReturnParkedAsync();
         Assert.True(InventoryRoom.FitsLaidOut([.. bank.Game.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory)], [Unique("bar", 7, 0, 0, ItemLocation.Stash), Unique("bar", 8, 0, 0, ItemLocation.Stash)]));
         var parked = charms.Count(c => bank.Where(c.Id) == ItemLocation.Stash);
-        Assert.InRange(parked, 3, 5);
+        Assert.InRange(parked, 2, 3);
         await stash.ReturnParkedAsync(); // (another visit of the hunt: they stay)
         Assert.Equal(parked, charms.Count(c => bank.Where(c.Id) == ItemLocation.Stash));
 
@@ -292,6 +327,10 @@ public sealed class StashPackingTests
         await bank.Get<StashService>().TakeUpgradesAsync();
         Assert.Equal(ItemLocation.Inventory, bank.Where(toWear.Id));
     }
+
+    // Grand charms worth carrying, side by side.
+    private static List<Item> Charms(int count) => [.. Enumerable.Range(0, count).Select(i => Of("cm3", 300 + (uint)i, new Stat(StatId.MaxLife, 40))
+        with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(i, 0) })];
 
     private static Item Of(string code, uint id, params Stat[] stats)
     {

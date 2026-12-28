@@ -22,6 +22,8 @@ public sealed partial class StashService
     internal async Task StoreTreasuresAsync(CancellationToken cancellationToken = default)
     {
         await StoreAsync(bases: false, new HashSet<UnitId>(), also: null, cancellationToken).ConfigureAwait(false);
+        // (The parked loot before a treasure: it leaves the same room.)
+        await SellParkedLootAsync(cancellationToken).ConfigureAwait(false);
         await KeepParkingRoomAsync(cancellationToken).ConfigureAwait(false);
         // (What was parked for a swap is carried again once what came off is stored.)
         await ReturnParkedAsync(cancellationToken).ConfigureAwait(false);

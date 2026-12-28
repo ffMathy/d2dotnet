@@ -49,11 +49,18 @@ public sealed partial class StashService
     /// <param name="incoming">What is to come into the bag, together.</param>
     /// <param name="keep">What stays in the bag in any case.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    internal async Task<bool> ParkForAsync(IReadOnlyList<Item> incoming, IReadOnlySet<UnitId> keep, CancellationToken cancellationToken = default)
+    internal Task<bool> ParkForAsync(IReadOnlyList<Item> incoming, IReadOnlySet<UnitId> keep, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(incoming);
         ArgumentNullException.ThrowIfNull(keep);
-        var bag = Bag();
+        return MakeRoomAsync(incoming, keep, _ => false, cancellationToken);
+    }
+
+    // As above, with what `leaves` names counted out of the bag: it goes before they come.
+    private async Task<bool> MakeRoomAsync(IReadOnlyList<Item> incoming, IReadOnlySet<UnitId> keep, Func<Item, bool> leaves, CancellationToken cancellationToken)
+    {
+        List<Item> Staying() => [.. Bag().Where(i => !leaves(i))];
+        var bag = Staying();
         if (Fits(bag, incoming))
             return true;
         // (What the character or the mercenary puts on next only when the rest is not enough: Malice in a Pike, just made for the mercenary, was the biggest and went into
@@ -78,12 +85,12 @@ public sealed partial class StashService
             return false;
         Log(_logger, $"The {Named(park)} parked in the stash for a while: room in the bag for the {Named(incoming)}.");
         var shown = 0;
-        while (Next(Bag()) is [var item, ..])
+        while (Next(Staying()) is [var item, ..])
         {
             if (RoomFor(item, shared: true) is not { } room)
             {
                 noPlace.Add(item.Id);
-                Log(_logger, $"No room in the stash to park the {WantedGuard.NameOf(item)}{(Next(Bag()) is null ? ", nor for enough of the smaller things" : ": smaller things instead")}.");
+                Log(_logger, $"No room in the stash to park the {WantedGuard.NameOf(item)}{(Next(Staying()) is null ? ", nor for enough of the smaller things" : ": smaller things instead")}.");
                 continue;
             }
 
@@ -96,7 +103,7 @@ public sealed partial class StashService
 
         _roles.Panels.ClosePanels();
         await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        return Fits(Bag(), incoming);
+        return Fits(Staying(), incoming);
     }
 
     /// <summary>Whether gold is hunted now: room for two weapons as big as they come is kept in the bag for its finds, charms parked for it (null: never).</summary>
@@ -112,18 +119,49 @@ public sealed partial class StashService
     private async Task KeepRoomForFindsAsync(CancellationToken cancellationToken)
     {
         (int, int) Now() => (Bag().Count, _reader.ReadInventory().Items.Count(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash));
-        // (What is about to be sold leaves its room then.)
-        var stays = Bag().Where(i => !ToSell.Contains(i.Id)).ToList();
+        // (What is about to be sold leaves its room then: the loot of the hunt as much as what came out of the stash for it. An Arbalest, a Tulwar and a Grand Charm carried
+        // home to be sold were parked instead, and two uniques taken out and sold to keep the stash room for them; run4336 10:46:27-10:46:36, 28 December 2026.)
+        bool Leaves(Item i) => ToSell.Contains(i.Id) || Wishes is { } wishes && TownSeller.IsSold(i, wishes);
+        var stays = Bag().Where(i => !Leaves(i)).ToList();
         if (Fits(stays, Finds) || _noRoomFor == Now())
             return;
         // (One where even all that may go leaves no room for two.)
         IReadOnlyList<Item> asked = ToPark(stays, Finds, MayPark, Fits) is null ? [Find] : Finds;
-        _noRoomFor = await ParkForAsync(asked, new HashSet<UnitId>(), cancellationToken).ConfigureAwait(false) ? null : Now();
+        _noRoomFor = await MakeRoomAsync(asked, new HashSet<UnitId>(), Leaves, cancellationToken).ConfigureAwait(false) ? null : Now();
     }
 
     // Two of them: with one the first took it, and the rest lay. (A War Hat in the first half minute, and nine minutes of the Jail with every magic item left lying: 1,000 gold a
     // minute, where 19 cells free made twice that; run4314 05:47:43-05:56:33, 28 December 2026.)
     private static IReadOnlyList<Item> Finds => [Find, Find];
+
+    // Gear parked with the rest and wanted for nothing, taken out for the sale that follows, as much as the bag has room for. (Twelve pieces of a hunt's loot waited in the
+    // stash "to be carried again", never in the bag when the character stood at a shop, and uniques were sold for the room they took; run4337 10:56:24, 28 December 2026.)
+    // (Not the charms: which of them are worth carrying is judged with those carried.)
+    private async Task SellParkedLootAsync(CancellationToken cancellationToken)
+    {
+        if (Wishes is not { } wishes)
+            return;
+        var player = _roles.Player.Player();
+        var bag = Bag();
+        var going = new List<Item>();
+        foreach (var item in ParkedOf(player, _reader.ReadInventory().Items)
+                     .Where(i => !_items.IsCharm(i) && !KeepPolicy.IsSupply(i) && TownSeller.IsSold(i, wishes)).OrderByDescending(Cells))
+        {
+            if (Fits(bag, [.. going, item]))
+                going.Add(item);
+        }
+
+        if (going.Count == 0)
+            return;
+        Log(_logger, $"The {Named(going)} parked in the stash, of no use to them: taken out to be sold.");
+        await TakeAsync(going, "parked, to be sold", cancellationToken).ConfigureAwait(false);
+        var carried = Bag();
+        foreach (var item in going.Where(g => carried.Exists(c => c.Id == g.Id)))
+        {
+            Parked.Remove(player.Name, RunewordPlanner.Fingerprint(item));
+            ToSell.Add(item.Id);
+        }
+    }
 
     /// <summary>
     /// What is parked (<see cref="ParkForAsync"/>) carried again, the biggest first, as far as the bag has room; what has
