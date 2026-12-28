@@ -1100,7 +1100,10 @@ virtual D2Dotnet.Automation.Quests.QuestActivity.HasBoss.get -> bool
 override D2Dotnet.Automation.Quests.ClearAreaQuest.HasBoss.get -> bool
 override D2Dotnet.Automation.Quests.Act2.SevenTombs.HasBoss.get -> bool
 override D2Dotnet.Automation.Quests.Act2.TheSummoner.HasBoss.get -> bool
+override D2Dotnet.Automation.Quests.Act1.ToolsOfTheTrade.HasBoss.get -> bool
 override D2Dotnet.Automation.Quests.Act3.BlackenedTemple.HasBoss.get -> bool
+override D2Dotnet.Automation.Quests.Act3.KhalimsFlail.HasBoss.get -> bool
+override D2Dotnet.Automation.Quests.Act4.HellsForge.HasBoss.get -> bool
 override D2Dotnet.Automation.Quests.Act3.TheGuardian.HasBoss.get -> bool
 override D2Dotnet.Automation.Quests.Act5.BetrayalOfHarrogath.HasBoss.get -> bool
 override D2Dotnet.Automation.Quests.Act5.EveOfDestruction.HasBoss.get -> bool

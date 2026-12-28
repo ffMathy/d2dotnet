@@ -25,6 +25,10 @@ public sealed class ToolsOfTheTrade(QuestServices services) : QuestActivity(serv
     /// <inheritdoc/>
     public override QuestId Quest => QuestId.Act1ToolsOfTheTrade;
 
+    // (The Smith, who guards the Malus.)
+    /// <inheritdoc/>
+    public override bool HasBoss => true;
+
     /// <inheritdoc/>
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.HoradricMalus];
 

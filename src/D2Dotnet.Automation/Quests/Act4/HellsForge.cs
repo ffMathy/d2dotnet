@@ -32,6 +32,10 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
     /// <inheritdoc/>
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.DeckardCain4];
 
+    // (Hephasto.)
+    /// <inheritdoc/>
+    public override bool HasBoss => true;
+
     /// <inheritdoc/>
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.MephistosSoulstone, ItemId.HellforgeHammer];
 

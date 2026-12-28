@@ -64,6 +64,15 @@ public sealed class ErrandTests
         Assert.Equal(3, rig.Act4.Count(a => a.IsErrand));
     }
 
+    // (Khalim's Flail said nothing of the High Council, and the mercenary stayed dead in town before it: run4351 13:53:57, 28 December 2026.)
+    [Fact]
+    public void A_quest_that_ends_in_a_boss_says_so_before_the_town_visit()
+    {
+        Assert.Equal([typeof(KhalimsFlail), typeof(BlackenedTemple), typeof(TheGuardian)], Act3().Where(q => q.HasBoss).Select(q => q.GetType()));
+        Assert.True(new HellsForge(Services()).HasBoss);
+        Assert.True(new Automation.Quests.Act1.ToolsOfTheTrade(Services()).HasBoss);
+    }
+
     private static QuestServices Services() => new FakeQuestBot(AreaId.PandemoniumFortress) { Act = ActId.Act4 }.Services(new ListLogger());
 
     private static IReadOnlyList<QuestActivity> Act3() => Act3Quests.All(Services(), new Wearable(), new Act3QuestsTests.Mover(new FakeQuestBot(AreaId.KurastDocks)), []);

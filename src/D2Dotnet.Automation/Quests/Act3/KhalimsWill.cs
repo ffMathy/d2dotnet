@@ -115,6 +115,11 @@ public sealed class KhalimsFlail : QuestActivity
     /// <inheritdoc/>
     protected override int LogLineShown => 3;
 
+    // (The High Council met alone, driven out on the way there four times in seven minutes, with 60,000 gold and up to 39,960 of it the mercenary's price: "they lived less than
+    // 10 minutes the last time"; run4351 13:53:57-14:02:32, 28 December 2026.)
+    /// <inheritdoc/>
+    public override bool HasBoss => true;
+
     /// <inheritdoc/>
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.KhalimsFlail];
 
