@@ -21,6 +21,11 @@ public sealed class RunPast
     // How far the character runs before the portal is brought along again.
     private const int Stretch = 40;
 
+    // How far along the way ahead, and how far to its sides, a pack that fills it is looked for, and how many make one: they are fought from there, a portal beside the character.
+    private const int Ahead = 25;
+    private const int Beside = 5;
+    private const int Pack = 3;
+
     private readonly HeartbeatPlayer _player;
     private readonly Wolverine.IMessageBus _bus;
     private readonly Func<MainPlayer, bool> _where;
@@ -43,6 +48,31 @@ public sealed class RunPast
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>The enemies near; null: nothing stands in the way of a run.</summary>
+    public MonsterQueries? Monsters { get; init; }
+
+    /// <summary>The way the character walks now, from them on (<see cref="Movement.WalkMobility.Route"/>); null: nothing stands in the way of a run.</summary>
+    public Func<IReadOnlyList<Point>>? Way { get; init; }
+
+    /// <summary>What a pack in the way is to them; null: nothing stands in the way of a run.</summary>
+    public IThreatAssessment? Threats { get; init; }
+
+    // Those who fill the way ahead and are a danger to them. (A unique Mauler with seven of its pack across the one corridor of the Durance's second level: run into, stunned, and 91 % of
+    // their life to 23 % in 2 s, no portal in sight; run4366 18:27:07-18:27:10, 28 December 2026.)
+    private List<Monster> InTheWay(HashSet<UnitId> fought)
+    {
+        if (Way?.Invoke() is not { Count: > 0 } way || Monsters is null || Threats is null)
+            return [];
+        var me = _player.Player();
+        var near = Monsters.Enemies(me.Position, Ahead).Where(m => !fought.Contains(m.Id)).ToList();
+        if (near.Count < Pack)
+            return [];
+        var at = Enumerable.Range(0, way.Count).MinBy(i => way[i].DistanceTo(me.Position));
+        var ahead = way.Skip(at).Take(Ahead).ToList();
+        var filling = near.Where(m => ahead.Any(p => p.DistanceTo(m.Position) <= Beside)).ToList();
+        return filling.Count >= Pack && Threats.Assess(me, me.Position, filling, ThreatStay.Working).IsDanger ? filling : [];
+    }
+
     /// <summary>Runs to within <paramref name="arriveWithin"/> of <paramref name="target"/>, or until <paramref name="until"/> holds: true when the character is there, still well.</summary>
     /// <param name="grid">The level's walkable grid.</param>
     /// <param name="target">Where to.</param>
@@ -58,12 +88,27 @@ public sealed class RunPast
         if (!_where(from) || !Well())
             return false;
         NavigationLog.Line(_logger, $"To {what} past what stands about, without a fight: what is beyond the boss counts more.");
+        var fought = new HashSet<UnitId>();
         while (Well() && until?.Invoke() != true)
         {
             await _bringPortal(cancellationToken).ConfigureAwait(false);
             var began = _player.Player().Position;
+            List<Monster> filling = [];
             await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: false,
-                Until: () => !Well() || until?.Invoke() == true || _player.Player().Position.DistanceTo(began) >= Stretch, What: what), cancellationToken).ConfigureAwait(false);
+                Until: () => !Well() || until?.Invoke() == true || _player.Player().Position.DistanceTo(began) >= Stretch || (filling = InTheWay(fought)).Count > 0,
+                What: what), cancellationToken).ConfigureAwait(false);
+            if (filling.Count > 0 && Well())
+            {
+                var ids = filling.Select(m => m.Id).ToHashSet();
+                fought.UnionWith(ids); // (once: whoever is left after it is run past)
+                NavigationLog.Line(_logger, $"{filling.Count} fill the way to {what}, {filling[0].Class} among them: fought from here, the portal beside the character.");
+                await _bringPortal(cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Combat.ClearAround(Ahead, m => ids.Contains(m.Id)), cancellationToken).ConfigureAwait(false);
+                if (_player.Player().Area != from.Area)
+                    break;
+                continue;
+            }
+
             if (_player.Player() is var now && (now.Area != from.Area || now.Position.DistanceTo(began) < Stretch))
                 break; // (there, or a walk that ended for a reason of its own)
         }

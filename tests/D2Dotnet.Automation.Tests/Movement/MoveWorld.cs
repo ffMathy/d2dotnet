@@ -63,6 +63,9 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
 
     public Point At { get; set; } = new(100, 100);
 
+    /// <summary>Monsters beside those the world has of its own.</summary>
+    public List<Monster> More { get; } = [];
+
     public AreaId Area { get; set; } = AreaId.BloodMoor;
 
     /// <summary>The mana for a cast with the fight's reserve kept.</summary>
@@ -267,7 +270,7 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
     {
         private List<Monster> Monsters()
         {
-            var all = new List<Monster>();
+            var all = new List<Monster>(world.More);
             if (!world.Enemy)
                 return all;
             all.Add(Zombie(7, world.EnemyAway));

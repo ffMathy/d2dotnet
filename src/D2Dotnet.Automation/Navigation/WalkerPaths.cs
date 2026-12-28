@@ -59,6 +59,20 @@ public sealed partial class Walker
         return (blocking.Count, clear ? around : null);
     }
 
+    /// <summary>
+    /// How much a subtile near <paramref name="stunners"/> costs any walk: up to 6 for one next to one of them, nothing from 8 away, and at most 12 for a pack, so that a way
+    /// some steps longer keeps out of their reach, and one much longer is not taken for them.
+    /// </summary>
+    // (The user, 28 December 2026: "Maybe stunners should penalize the pathfinding a bit, both for teleport and walking paths." Eight Maulers in the Durance's second level held the
+    // character until 91 % of their life was 23 %; run4366 18:27:07-18:27:10.)
+    internal static float Stunning(Point p, IReadOnlyList<Point> stunners)
+    {
+        var cost = 0f;
+        foreach (var m in stunners)
+            cost += Math.Max(0, 8 - (float)p.DistanceTo(m)) * 0.75f;
+        return Math.Min(12, cost);
+    }
+
     /// <summary>How much a subtile near <paramref name="monsters"/> costs on a retreat: up to 60 for one next to a monster, nothing from 15 away.</summary>
     public static float Danger(Point p, IReadOnlyList<Point> monsters)
     {

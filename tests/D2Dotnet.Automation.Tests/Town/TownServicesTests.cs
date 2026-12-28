@@ -138,6 +138,10 @@ public sealed class TownServicesTests
     {
         var monsters = GoldenGame.Install!.Data.Monsters;
         Assert.True(monsters.Find(MonsterId.Mephisto)!.CastsCold);
+        // (Who stuns: by Smite, by the blow's own element; a Zealot does not.)
+        Assert.True(monsters.Find(MonsterId.Mauler)!.Stuns);
+        Assert.True(monsters.Find(MonsterId.Duriel)!.Stuns);
+        Assert.All(monsters.Where(m => m.Code.StartsWith("zealot", StringComparison.Ordinal)), m => Assert.False(m.Stuns));
         Assert.All(monsters.Where(m => m.Code.StartsWith("cantor", StringComparison.Ordinal)), m => Assert.True(m.CastsCold));
         Assert.All(monsters.Where(m => m.Code.StartsWith("zealot", StringComparison.Ordinal)), m => Assert.False(m.CastsCold));
     }

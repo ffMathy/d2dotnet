@@ -128,6 +128,24 @@ public sealed class MonsterQueries
         }
     }
 
+    /// <summary>Whether the blows of <paramref name="monster"/>'s kind stun (<see cref="MonsterInfo.Stuns"/>): one held by them is reached by all the others.</summary>
+    /// <param name="monster">The monster.</param>
+    public bool Stuns(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        if (_noTables)
+            return false;
+        try
+        {
+            return _data.Monsters.Find(monster.Class)?.Stuns == true;
+        }
+        catch (FileNotFoundException)
+        {
+            _noTables = true;
+            return false;
+        }
+    }
+
     /// <summary>Told of a kind that has landed a hard blow on the character: it strikes hard from now on, whatever the tables say of it.</summary>
     /// <param name="kind">The kind.</param>
     public void HitHard(MonsterId kind) => _hitHard.TryAdd(kind, true);

@@ -288,12 +288,13 @@ public static partial class AutomationServiceCollectionExtensions
                     && (sp.Get<TeleportMobility>().Has(character) ? WallsStopTeleport(sp) : sp.Get<BladeWarpMobility>().Has(character)),
                 (from, to) => sp.Get<BladeWarpMobility>().WayOpen?.Invoke(from, to) != false, sp.Get<GameStateGeneration>()).Open,
             // (The enemies within two screens of them, each with how far it comes in one cast of theirs (its pace from the tables,
-            // their faster cast rate's frames): each landing weighed by those that can be near it as the character lands.)
+            // their faster cast rate's frames): each landing weighed by those that can be near it as the character lands; one that stuns counts for two.)
             Enemies = () =>
             {
                 var character = sp.GetRequiredService<HeartbeatPlayer>().Player();
                 var monsters = sp.GetRequiredService<MonsterQueries>();
-                return [.. monsters.Enemies(character.Position, 80).Select(m => (m.Position, monsters.Comes(m, character.CastingFrames / 25.0)))];
+                return [.. monsters.Enemies(character.Position, 80)
+                    .SelectMany(m => Enumerable.Repeat((m.Position, monsters.Comes(m, character.CastingFrames / 25.0)), monsters.Stuns(m) ? 2 : 1))];
             },
         });
 

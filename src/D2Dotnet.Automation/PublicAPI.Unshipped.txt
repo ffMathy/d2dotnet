@@ -110,6 +110,13 @@ D2Dotnet.Automation.Navigation.NoRoomStuckHandler.NoRoomStuckHandler(D2Dotnet.Au
 D2Dotnet.Automation.Navigation.NoRoomStuckHandler.Order.get -> int
 D2Dotnet.Automation.Navigation.NoRoomStuckHandler.TryAsync(D2Dotnet.Automation.Navigation.StuckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.StuckResolution>!
 D2Dotnet.Automation.Navigation.RunPast
+D2Dotnet.Automation.Navigation.RunPast.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
+D2Dotnet.Automation.Navigation.RunPast.Monsters.init -> void
+D2Dotnet.Automation.Navigation.RunPast.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
+D2Dotnet.Automation.Navigation.RunPast.Way.get -> System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>?
+D2Dotnet.Automation.Navigation.RunPast.Way.init -> void
+D2Dotnet.Automation.World.MonsterQueries.Stuns(D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Navigation.RunPast.Threats.init -> void
 D2Dotnet.Automation.Navigation.RunPast.RunAsync(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point target, int arriveWithin, string! what, System.Func<bool>? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Navigation.RunPast.RunPast(D2Dotnet.Automation.World.HeartbeatPlayer! player, Wolverine.IMessageBus! bus, System.Func<D2Dotnet.Game.MainPlayer!, bool>! where, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! bringPortal, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.RunPast!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.WarpTraveler.Past.get -> D2Dotnet.Automation.Navigation.RunPast?

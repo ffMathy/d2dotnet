@@ -34,6 +34,8 @@ D2Dotnet.Data.MonsterStrength.AlwaysIn(D2Dotnet.AreaId area, D2Dotnet.Difficulty
 D2Dotnet.Maps.MapGrid.Reaches(D2Dotnet.Point from, D2Dotnet.Point to, double within, float maxLength) -> bool
 D2Dotnet.Data.MonsterInfo.HealsPerSecond.get -> double
 D2Dotnet.Data.MonsterInfo.HealsPerSecond.init -> void
+D2Dotnet.Data.MonsterInfo.Stuns.get -> bool
+D2Dotnet.Data.MonsterInfo.Stuns.init -> void
 D2Dotnet.Data.MonsterInfo.CastsCold.get -> bool
 D2Dotnet.Data.MonsterInfo.CastsCold.init -> void
 D2Dotnet.Data.ShopSupply.AlwaysHas(D2Dotnet.Game.MonsterId vendor, D2Dotnet.ItemId kind) -> bool

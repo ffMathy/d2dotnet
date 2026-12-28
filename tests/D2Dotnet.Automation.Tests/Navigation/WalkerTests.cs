@@ -695,6 +695,10 @@ public sealed class WalkerTests
     public void Danger_is_up_to_60_next_to_a_monster_and_nothing_from_15()
     {
         Assert.Equal(60f, Walker.Danger(new Point(0, 0), [new Point(0, 0)]));
+        // (Near one that stuns, any walk: less, and never more than a pack's worth.)
+        Assert.Equal(6f, Walker.Stunning(new Point(0, 0), [new Point(0, 0)]));
+        Assert.Equal(0f, Walker.Stunning(new Point(0, 0), [new Point(8, 0)]));
+        Assert.Equal(12f, Walker.Stunning(new Point(0, 0), [.. Enumerable.Repeat(new Point(1, 0), 8)]));
         Assert.Equal(0f, Walker.Danger(new Point(0, 0), [new Point(15, 0)]));
         Assert.Equal(40f + 20f, Walker.Danger(new Point(0, 0), [new Point(5, 0), new Point(10, 0)]));
     }

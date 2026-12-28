@@ -141,6 +141,9 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     /// <summary>True when one of its skills or its shots does cold damage (a Zakarum priest's Blizzard, a Bone Mage's bolt, Mephisto's): not a mere cold blow.</summary>
     public bool CastsCold { get; init; }
 
+    /// <summary>True when its blows stun: a <c>stun</c> element of its own (a Thorned Hulk's, a yeti's, Duriel's) or a skill that stuns (a Mauler's Smite).</summary>
+    public bool Stuns { get; init; }
+
     /// <summary>
     /// The longest poison of its hits, in frames (25 a second), in Normal, Nightmare and Hell: the <c>El1Dur</c> to <c>El3Dur</c>
     /// columns of a <c>pois</c> element, and their <c>(N)</c> and <c>(H)</c>; 0 where it poisons not.

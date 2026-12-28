@@ -1,0 +1,55 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Tests.Combat;
+using D2Dotnet.Automation.Tests.Movement;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Navigation;
+
+/// <summary>A level run through past its monsters: round them, not into those who fill the way.</summary>
+public sealed class RunPastTests
+{
+    // (A unique Mauler and seven of its pack across the Durance's one corridor; run4366 18:27:07-18:27:10, 28 December 2026.)
+    [Theory]
+    [InlineData(8, 0, ThreatGrade.Danger, "walk portal fight walk")]
+    [InlineData(8, 0, ThreatGrade.Nuisance, "walk")] // no danger to them: past them
+    [InlineData(8, 12, ThreatGrade.Danger, "walk")] // beside the way: round them
+    [InlineData(2, 0, ThreatGrade.Danger, "walk")] // two do not fill it
+    public async Task A_dangerous_pack_that_fills_the_way_is_fought_from_afar_beside_a_portal_and_the_run_goes_on(int pack, int aside, ThreatGrade grade, string does)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        world.More.AddRange(Enumerable.Range(0, pack).Select(i => new Monster
+        {
+            Id = new UnitId((uint)(20 + i)), Class = MonsterId.Mauler, Position = new Point(80 + i % 3, 100 + aside + i / 3),
+            Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        }));
+        var done = new List<string>();
+        var bus = RecordingBus.Of(command =>
+        {
+            switch (command)
+            {
+                case WalkTo walk:
+                    done.Add("walk");
+                    // (Stopped short where the run says so, else there.)
+                    if (walk.Until?.Invoke() != true)
+                        world.At = new Point(world.At.X + 30, 100);
+                    break;
+                case ClearAround clear:
+                    done.Add("fight");
+                    Assert.All(world.More, m => Assert.True(clear.Worth!(m)));
+                    world.More.Clear();
+                    break;
+            }
+        });
+        var run = new RunPast(world.Heart, bus, _ => true, _ =>
+        {
+            done.Add("portal");
+            return Task.CompletedTask;
+        }) { Monsters = world.Monsters, Threats = new EngagementTests.Says(() => grade), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))] };
+
+        Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));
+        // (The portal at each stretch's start is brought along by its own rule; the one before the fight is what counts here.)
+        Assert.Equal(does, string.Join(' ', done.Where((d, i) => d != "portal" || i + 1 < done.Count && done[i + 1] == "fight")));
+    }
+}

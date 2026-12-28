@@ -465,6 +465,7 @@ public sealed partial class GameDatabase
         // Succubus witch's Amplify Damage and Weaken.)
         var cursing = CursingSkills();
         var chilling = ColdSkills();
+        var stunning = StunningSkills();
         var regenerates = t.GetColumnIndex("DamageRegen");
         // (What a monster's blows fire: a Bone Mage's bolt, a frost archer's arrow, no skill but the blow itself with the element of El1Type. Baal's second
         // wave in Hell is eleven of them, taken for no cold casters: run4281 22:36:16, 27 December 2026.)
@@ -496,6 +497,7 @@ public sealed partial class GameDatabase
                 Poisons = elements.Any(c => t.GetString(r, c) == "pois"),
                 CastsCold = skills.Any(c => chilling.Contains(t.GetString(r, c)))
                     || fires.Any(c => t.GetString(r, c).Length > 0) && elements.Any(c => t.GetString(r, c) is "cold" or "frze"),
+                Stuns = elements.Any(c => t.GetString(r, c) == "stun") || skills.Any(c => stunning.Contains(t.GetString(r, c))),
                 PoisonFrames = new PoisonFrames(PoisonIn(""), PoisonIn("(N)"), PoisonIn("(H)")),
                 Resistances = ReadResistances(t, r, ""),
                 ResistancesNightmare = ReadResistances(t, r, "(N)"),
@@ -507,6 +509,18 @@ public sealed partial class GameDatabase
         int Rank(MonsterInfo m, HashSet<string> met) =>
             !m.IsSummoner || !met.Add(m.Code) ? 0 : 1 + (byCode.TryGetValue(m.Spawn, out var made) ? Rank(made, met) : 0);
         return new GameTable<MonsterId, MonsterInfo>(records.Select(m => m with { MakerRank = Rank(m, new HashSet<string>(StringComparer.OrdinalIgnoreCase)) }), m => m.Id);
+    }
+
+    // The skills whose blow stuns: the element stun, or Smite's own way of striking (srvdofunc 150), which no element tells of.
+    private HashSet<string> StunningSkills()
+    {
+        const int smites = 150;
+        if (GetTable("skills") is not { } skills || skills.FindColumn("skill") is not (>= 0 and var skill))
+            return new HashSet<string>(StringComparer.Ordinal);
+        var (element, does) = (skills.FindColumn("EType"), skills.FindColumn("srvdofunc"));
+        return Enumerable.Range(0, skills.RowCount)
+            .Where(row => element >= 0 && skills.GetString(row, element) == "stun" || does >= 0 && skills.GetInt32(row, does) == smites)
+            .Select(row => skills.GetString(row, skill)).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
     // The skills that do cold damage: their own element, or that of a missile of theirs or of what it breaks into (MonBlizzard's own row and

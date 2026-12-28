@@ -29,7 +29,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   breaks it before they are back (or beside those that would not follow) and leaves the game; from the next one on the stairs stand open, and the character goes
   down them past the Council without a fight, until the waypoint below is there to take. One who walks and has to start a new game on the way down fights the Council
   there again as for the flail, a town portal standing, so that those killed stay dead over a flight home, and runs for the stairs without waiting for the last of them
-  once they are near, with little of their life gone and no curse on: before going near them, with nothing else about, the character drinks their life up again. The levels beyond them are run through the same way, past the monsters rather than through them, up to the first waypoint, with a town portal opened again every so often. Back through that portal the character runs on at once, whoever stands round it. With a portal standing further down, the way back is through it.
+  once they are near, with little of their life gone and no curse on: before going near them, with nothing else about, the character drinks their life up again. The levels beyond them are run through the same way, past the monsters rather than through them, up to the first waypoint, with a town portal opened again every so often. Back through that portal the character runs on at once, whoever stands round it. A dangerous pack that fills the way ahead is not run into: it is fought from a distance, with a portal beside the character. With a portal standing further down, the way back is through it.
 - **Levelling** where a minute gives them the most experience of the places safe for them: each area ranked by what its
   kills give by the game's tables, the trip there and the new game included. Where an area's ordinary monsters give them
   nothing the character passes them by for its champions, uniques and bosses. Once they can be reached, **Baal's waves** are them
@@ -199,7 +199,7 @@ when the monsters are no danger to the character.
   fire is run too, while their life is not low. The mana potions go into the fights.
 - **Teleporting round packs**: every landing on their way costs more for each monster the character knows of near it, so their
   teleports go round a pack when the way round is a few hops at most, and the way is planned again as soon as more come
-  into sight ahead. Each monster is weighed where it can be by the time the character lands, by how fast it is: a fast one, such as
+  into sight ahead. A monster whose blows stun counts for two of the others, and on foot too the way keeps some steps away from it, for whoever is held by one is reached by all. Each monster is weighed where it can be by the time the character lands, by how fast it is: a fast one, such as
   Travincal's Zealots, keeps their landings further off than a slow one, and the character does not hop on when they would be at the
   next landing as the character gets there. Where they stand at the very spot the character is going to, no way leads round them: they are
   fought from a hop away. On their way to something, be it another level or a quest's spot in this one, a landing among them is hopped to all the same when
