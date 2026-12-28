@@ -65,9 +65,6 @@ public sealed partial class BeltStocker
     internal async Task TopUpPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
-        // The belt as it came back: what the character drank shares its columns between healing and mana (IBeltUse).
-        if ((_plan as IBeltUse)?.Observe(_reader.ReadInventory().Belt) is { } learned)
-            Log(_logger, learned);
         // A column of a kind beyond the layout's drunk empty first, so the potions bought have their place.
         await FreeBeltForHealingAsync(cancellationToken).ConfigureAwait(false);
         // (Paid from the stash's gold too: no trip to the stash for it.)
@@ -91,6 +88,11 @@ public sealed partial class BeltStocker
     /// <param name="cancellationToken">Ends the waits early.</param>
     internal async Task FreeBeltForHealingAsync(CancellationToken cancellationToken = default)
     {
+        // The belt as it came back: what the character drank shares its columns between healing and mana (IBeltUse).
+        // (Here, for every visit: a whole one buys without TopUpPotions, and learned nothing. Thornwyn drank 33 mana potions and 10 healing ones, the rejuvenations' column taken
+        // from mana all the while by what was learned three days before, and was in town for mana four times in ten minutes; run4312-4313 05:18-05:33, 28 December 2026.)
+        if ((_plan as IBeltUse)?.Observe(_reader.ReadInventory().Belt) is { } learned)
+            Log(_logger, learned);
         var told = -1;
         for (var round = 0; round < 8; round++)
         {

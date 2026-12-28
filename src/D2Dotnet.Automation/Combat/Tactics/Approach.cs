@@ -101,6 +101,30 @@ public sealed class Approach : IFightTactic
     // Above this much life (percent) one who casts from close by walks in to those the mercenary or a summon holds.
     internal const int WalksInAbove = 50;
 
+    // Above this much life (percent), and with no more than this much of it lost in the last seconds, one who casts from close by walks in among ordinary monsters nobody holds too.
+    private const int WalksInWellAbove = 80;
+    private const int LittleLost = 10;
+    private static readonly TimeSpan LostLately = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// Whether the character goes in among <paramref name="others"/>, their skill cast from close by: companions hold them all, or they are ordinary ones and the character is
+    /// well, by what they have really taken of them, not by how many they are.
+    /// </summary>
+    // (Blood Raven in Hell among the dead the boss raises: "not walking into them" 60 times in 50 s and three waits of 2.5 s for ones that did not come, with full mana and never under 89 %
+    // life; five Tornados at the boss, 83 % of its life left, run4312 05:28:46-05:29:36, 28 December 2026. A wind Druid is played from within the pack, Hurricane and the
+    // Tornados round them: gamerguides.com and diablobytes.com, Wind Druid.)
+    internal static bool GoesIn(MainPlayer player, int reach, IReadOnlyList<Monster> others, MonsterQueries monsters, Survival.VitalsHistory? vitals, DateTime now) =>
+        CastReach.FromCloseBy(reach) && player.LifePercent is { } life && life > WalksInAbove
+        && (monsters.AllHeld(others, player.Position)
+            || vitals is not null && life > WalksInWellAbove && vitals.HighestWithin(now, LostLately, life) - life <= LittleLost
+                && others.All(m => m.Type is MonsterType.Normal or MonsterType.Minion));
+
+    private bool GoesIn(MainPlayer player, int reach, IReadOnlyList<Monster> others) =>
+        GoesIn(player, reach, others, _monsters, Vitals, Clock?.Time.GetUtcNow().UtcDateTime ?? default);
+
+    /// <summary>What the character's life did lately: by it one who casts from close by walks in among a pack (null: only among those a companion holds).</summary>
+    public Survival.VitalsHistory? Vitals { get; init; }
+
     // From so near the spot to stand on is walked to straight, in subtiles.
     private const double StraightToTheSpot = 10;
 
@@ -150,7 +174,7 @@ public sealed class Approach : IFightTactic
             var pack = PackComing(player, monster, session);
             if (Clock is not null && (Motion?.ComesCloser(monster, player.Position) == true
                     && session.LetComeFrames < (Profiles?.For(player).Style.FightsFromAfar == false ? GameFrames.PerSecond / 5 : OneLetCome)
-                || pack && session.LetComeFrames < PackLetCome && !_monsters.Enemies(player.Position, castRange).Any()))
+                || pack && session.LetComeFrames < (GoesIn(player, castRange, []) ? OneLetCome : PackLetCome) && !_monsters.Enemies(player.Position, castRange).Any()))
             {
                 // Shot at meanwhile when the shot gets there and the mana is not short: a wind Druid, whose Tornado is cast from within 8, let the High
                 // Council come for 26 s with three casts and nearly all their mana, the mercenary killed 10 to 15 off (run4081
@@ -210,7 +234,7 @@ public sealed class Approach : IFightTactic
             if (Profiles?.For(player).Style.FightsFromAfar != false && _monsters.Crowding(closer, id) is { Count: > 0 } others
                 && !(castRange <= CastReach.Least && others.Count < Survival.DefaultSurvivalPolicy.DryAmongPack && others.All(m => m.Type == MonsterType.Normal))
                 && Shooters?.ToWalkUpTo(monster, others, player.Area, castRange) != true
-                && !(CastReach.FromCloseBy(castRange) && player.LifePercent > WalksInAbove && _monsters.AllHeld(others, player.Position)))
+                && !GoesIn(player, castRange, others))
             {
                 // A spot in range and clear of them instead, once a target: the High Council stood together behind the
                 // hydras, every way closer led into them, and each was given up unshot, 70 s and not one killed, six times

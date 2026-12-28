@@ -284,6 +284,33 @@ public sealed partial class FightEngineTests
         Assert.Equal(walks, f.Fight.Walks.Count > 0);
     }
 
+    // (What Blood Raven raises, not walked into 60 times with never under 89 % life: run4312 05:28:46-05:29:36, 28 December 2026.)
+    [Theory]
+    [InlineData(7, 95, 95, MonsterType.Normal, true)]
+    [InlineData(7, 85, 100, MonsterType.Normal, false)] // 15 % lost in the last seconds
+    [InlineData(7, 70, 70, MonsterType.Normal, false)] // not well
+    [InlineData(7, 95, 95, MonsterType.Champion, false)]
+    [InlineData(15, 95, 95, MonsterType.Normal, false)] // cast from afar: no need to go in
+    public async Task One_who_casts_from_close_by_walks_in_among_ordinary_ones_while_they_take_little(int reach, int life, int before, MonsterType others, bool walks)
+    {
+        var f = new Fixture();
+        f.Movement.Blink = false;
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100)]) };
+        var vitals = new D2Dotnet.Automation.Survival.VitalsHistory();
+        vitals.Add(f.Now.AddSeconds(-1), before);
+        var at = f.Roles.Character.Position;
+        var target = Foe(1, new Point(at.X + 22, at.Y), MonsterId.BloodRaven, MonsterType.Unique);
+        f.World.Monsters.AddRange([target, Foe(2, new Point(at.X + 18, at.Y + 3), type: others), Foe(3, new Point(at.X + 17, at.Y - 2), type: others)]);
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Vitals = vitals, Clock = f.Clock };
+        for (var i = 0; i < 2 && f.Fight.Walks.Count == 0; i++)
+        {
+            f.Roles.Character = f.Roles.Character with { Position = new Point(at.X + 7, at.Y) };
+            await tactic.TryAsync(f.Context(target, reach: reach));
+        }
+
+        Assert.Equal(walks, f.Fight.Walks.Count > 0);
+    }
+
     // (The High Council let come for 26 s with three Tornados cast: run4081 11:02:58-11:03:20, 25 December 2026.)
     [GoldenTheory]
     [InlineData(80, true)]

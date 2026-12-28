@@ -1250,3 +1250,5 @@ D2Dotnet.Automation.Quests.ActQuestRoles.ExpectedToTake.init -> void
 D2Dotnet.Automation.Combat.MercenaryBossFight.Kept.get -> D2Dotnet.Automation.Town.MercenaryState?
 D2Dotnet.Automation.Combat.MercenaryBossFight.Kept.init -> void
 override D2Dotnet.Automation.Quests.ClearAreaQuest.BeforeTown() -> void
+D2Dotnet.Automation.Combat.Approach.Vitals.get -> D2Dotnet.Automation.Survival.VitalsHistory?
+D2Dotnet.Automation.Combat.Approach.Vitals.init -> void
