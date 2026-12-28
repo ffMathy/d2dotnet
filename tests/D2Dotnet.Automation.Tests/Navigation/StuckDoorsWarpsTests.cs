@@ -448,6 +448,31 @@ public sealed class StuckDoorsWarpsTests
         Assert.False(seams.IsWalkable(new RouteStep(c, d, [])));
     }
 
+    // (The Outer Steppes fought through again after they had driven the character out; run4377 20:24:28-20:26:29, 28 December 2026.)
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task The_border_of_a_level_run_through_is_run_to_past_what_stands_about(bool runThrough, bool fought)
+    {
+        var f = new Fixture();
+        var (a, b) = (Level(AreaId.BloodMoor, 0), Level(AreaId.ColdPlains, 10));
+        f.Navigation.Act = new GeneratedAct { Seed = 9, Levels = [a, b] };
+        (f.Movement.At, f.Movement.Area, f.Movement.Enemy) = (new Point(20, 25), AreaId.BloodMoor, false);
+        var walks = new List<WalkTo>();
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is not WalkTo walk || walk.Until?.Invoke() == true)
+                return;
+            walks.Add(walk);
+            (f.Movement.At, f.Movement.Area) = (walk.Target, AreaId.ColdPlains);
+        });
+        var past = new RunPast(f.Movement.Heart, bus, _ => runThrough, _ => Task.CompletedTask);
+
+        await new SeamCrosser(f.Movement.Heart, f.Navigation, bus, f.Transitions) { Past = past }.CrossAsync(new RouteStep(a, b, []), fight: true);
+
+        Assert.Equal(fought, Assert.Single(walks).Fight);
+    }
+
     [Fact]
     public void A_rooms_middle_is_in_subtiles_from_the_levels_corner()
     {

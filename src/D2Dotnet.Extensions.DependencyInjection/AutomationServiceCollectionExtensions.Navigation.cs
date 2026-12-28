@@ -194,7 +194,7 @@ public static partial class AutomationServiceCollectionExtensions
                 new PortalOverWarpObstacle(sp.Get<GameReader>(), sp.Log<PortalOverWarpObstacle>()),
             ], sp.Log<WarpTraveler>()) { Steps = sp.Get<StepScope>(), Past = sp.Get<RunPast>() });
         // The walks over the borders between levels that touch.
-        services.TryAddSingleton(sp => new SeamCrosser(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IMessageBus>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<SeamCrosser>()) { Steps = sp.Get<StepScope>() });
+        services.TryAddSingleton(sp => new SeamCrosser(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IMessageBus>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<SeamCrosser>()) { Steps = sp.Get<StepScope>(), Past = sp.Get<RunPast>() });
         // The exploring of a level, room by room.
         services.TryAddSingleton(sp => new LevelExplorer(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IActMap>(), sp.Late<IMercenaryKindCheck>(),
             sp.Late<TownTripCheck>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<LevelExplorer>())

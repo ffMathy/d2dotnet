@@ -121,6 +121,8 @@ D2Dotnet.Automation.World.MonsterQueries.Stuns(D2Dotnet.Game.Monster! monster) -
 D2Dotnet.Automation.Navigation.RunPast.Threats.init -> void
 D2Dotnet.Automation.Navigation.RunPast.RunAsync(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point target, int arriveWithin, string! what, System.Func<bool>? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Navigation.RunPast.RunPast(D2Dotnet.Automation.World.HeartbeatPlayer! player, Wolverine.IMessageBus! bus, System.Func<D2Dotnet.Game.MainPlayer!, bool>! where, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! bringPortal, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.RunPast!>? logger = null) -> void
+D2Dotnet.Automation.Navigation.SeamCrosser.Past.get -> D2Dotnet.Automation.Navigation.RunPast?
+D2Dotnet.Automation.Navigation.SeamCrosser.Past.init -> void
 D2Dotnet.Automation.Navigation.WarpTraveler.Past.get -> D2Dotnet.Automation.Navigation.RunPast?
 D2Dotnet.Automation.Navigation.WarpTraveler.Past.init -> void
 D2Dotnet.Automation.Navigation.WaypointTraveler.Past.get -> D2Dotnet.Automation.Navigation.RunPast?

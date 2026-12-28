@@ -25,6 +25,9 @@ public sealed class SeamCrosser
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
+    /// <summary>Runs over the border past the monsters where that is worth it (null: never).</summary>
+    public RunPast? Past { get; init; }
+
     private readonly HeartbeatPlayer _player;
     private readonly IActMap _act;
     private readonly Wolverine.IMessageBus _bus;
@@ -107,6 +110,10 @@ public sealed class SeamCrosser
         if (path is null)
             throw new NavigationStuckException($"No way from {Player().Position} into {step.To.Id}.");
         var inside = path[^1];
+        // (Driven out of the Outer Steppes in Hell, and fought through them again for two minutes, the mercenary worn down on the way, as only warps and waypoints were run to; run4377
+        // 20:24:28-20:26:29, 28 December 2026.)
+        if (fight && Past is { } past && await past.RunAsync(grid, inside, 4, step.To.Id.ToString(), () => Player().Area == step.To.Id, cancellationToken).ConfigureAwait(false))
+            fight = false;
         await _bus.InvokeAsync(new Navigation.WalkTo(grid, inside, ArriveWithin: 4, fight, Until: () => Player().Area == step.To.Id), cancellationToken).ConfigureAwait(false);
         if (Player().Area != step.To.Id && !await _transitions.WaitForAreaAsync(step.To.Id, seconds: 3, cancellationToken).ConfigureAwait(false))
         {

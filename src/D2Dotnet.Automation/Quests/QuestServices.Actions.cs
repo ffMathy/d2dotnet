@@ -150,14 +150,20 @@ public sealed partial class QuestServices
     /// <summary>How far from the spot it guards a boss stands (<see cref="WalkToGuardedAsync"/>).</summary>
     public const int GuardReach = 25;
 
-    /// <summary>Goes to <paramref name="target"/> by whatever way there is (<see cref="Navigation.GoTo"/>).</summary>
+    /// <summary>Goes to <paramref name="target"/> by whatever way there is (<see cref="Navigation.GoTo"/>), run past what stands about in a level that is run through.</summary>
     /// <param name="target">Where to.</param>
     /// <param name="arriveWithin">How near is there.</param>
     /// <param name="what">What the character goes to, for the panel.</param>
     /// <param name="until">Ends the way once it holds.</param>
     /// <param name="cancellationToken">Stops it.</param>
-    public Task GoToAsync(Point target, int arriveWithin, string what, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
-        Bus.InvokeAsync(new Navigation.GoTo(target, arriveWithin, what, until), cancellationToken);
+    // (On the way to Izual a champion Flesh Spawner, slower than the character and two thirds of what strikes it lost on it, was fought for 25 s, and the game left at half their life
+    // with it half alive; run4377 20:26:50-20:27:16, 28 December 2026.)
+    public async Task GoToAsync(Point target, int arriveWithin, string what, Func<bool>? until = null, CancellationToken cancellationToken = default)
+    {
+        if (Acts.Past is { } past)
+            await past.RunAsync(Grid.GridHere(), target, arriveWithin, what, until, cancellationToken).ConfigureAwait(false);
+        await Bus.InvokeAsync(new Navigation.GoTo(target, arriveWithin, what, until), cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>Activates the level's waypoint (<see cref="Navigation.ActivateWaypoint"/>); true when it is on record afterwards.</summary>
     /// <param name="force">Whether one already on record is clicked again.</param>

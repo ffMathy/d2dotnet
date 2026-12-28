@@ -23,6 +23,25 @@ public sealed partial class Act4QuestsTests
     private static readonly Point Forge = new(1300, 1300);
     private static readonly Point Star = new(1500, 1500);
 
+    // (A champion Flesh Spawner on the way fought for 25 s, and the game left; run4377 20:26:50-20:27:16, 28 December 2026.)
+    [Fact]
+    public async Task In_a_level_that_is_run_through_a_boss_whose_place_is_known_is_run_to()
+    {
+        var (bot, _, _) = World();
+        bot.MonsterPresets[MonsterId.Izual] = new Point(1300, 1200);
+        bot.Put("MainPlayer", bot.Player() with { Stats = new StatList([new Stat(StatId.Life, 100 << 8), new Stat(StatId.MaxLife, 100 << 8)]) });
+        var ran = new List<D2Dotnet.Automation.Navigation.WalkTo>();
+        bot.Past = new D2Dotnet.Automation.Navigation.RunPast(bot.Heart, RecordingBus.Of(command => ran.AddRange(command is D2Dotnet.Automation.Navigation.WalkTo walk ? [walk] : [])), _ => true, _ => Task.CompletedTask);
+        bot.OnGoTo = () => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Izual, new Point(1305, 1200)) });
+        bot.OnTalk = npc => bot.SetQuest(QuestId.Act4TheFallenAngel, npc == MonsterId.Tyrael2 ? QuestStatus.RewardPending : QuestStatus.None);
+
+        await new TheFallenAngel(bot.Services()).RunAsync(Context);
+
+        var run = Assert.Single(ran);
+        Assert.Equal((new Point(1300, 1200), false), (run.Target, run.Fight));
+        Assert.Contains("FightBoss Izual", bot.Calls);
+    }
+
     [Fact]
     public async Task Izual_is_found_where_the_plains_place_them_and_Tyrael_told()
     {
