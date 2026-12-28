@@ -68,6 +68,21 @@ public static class KeepPolicy
         return item.Quality is ItemQuality.Unique or ItemQuality.Set;
     }
 
+    /// <summary>
+    /// The worse copies among <paramref name="items"/> of one and the same unique or set item, the worst first: the copy with the best rolls is not among them, nor the
+    /// second of a ring, as two are worn. An ethereal one and one that is not are two things: a mercenary's and a character's.
+    /// </summary>
+    internal static IReadOnlyList<Item> WorseCopies(IEnumerable<Item> items) =>
+        [.. items.Where(i => IsTreasure(i) && i.IsIdentified && !i.IsRuneword).GroupBy(i => (i.Quality, i.FileIndex, i.IsEthereal)).Where(g => g.Count() > 1)
+            .SelectMany(g => ByRolls([.. g]).SkipLast(g.First().Class == ItemId.Ring ? 2 : 1))];
+
+    // The copies of one item, the worst rolls first: each stat as a part of the best copy's, added up. What wears off is no roll.
+    private static IEnumerable<Item> ByRolls(IReadOnlyList<Item> copies)
+    {
+        var best = copies.SelectMany(c => c.Stats).GroupBy(s => (s.Id, s.Layer)).ToDictionary(g => g.Key, g => g.Max(s => Math.Abs((double)s.Value)));
+        return copies.OrderBy(c => c.Stats.Where(s => s.Id is not (StatId.Durability or StatId.Quantity) && best[(s.Id, s.Layer)] > 0).Sum(s => s.Value / best[(s.Id, s.Layer)]));
+    }
+
     /// <summary>A rune: always picked up and kept (runewords: Tir and Ral for a Sorceress's Leaf).</summary>
     public static bool IsRune(Item item) => RunewordCatalog.IsRune(item); // (stage 12: the library's)
 

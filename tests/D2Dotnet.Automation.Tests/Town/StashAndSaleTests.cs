@@ -245,8 +245,8 @@ public sealed class StashAndSaleTests
     private static Item Worn(string code, int resist = 40) => Of(code, 8, new Stat(StatId.Durability, 11), new Stat(StatId.MaxDurability, 18), new Stat(StatId.Defense, 8),
         new Stat(StatId.LightningResist, code == "crn" ? resist : 0), new Stat(StatId.AllSkills, code == "crn" ? 3 : 0)) with { Location = ItemLocation.Equipped };
 
-    // Twenty-five unique caps of 2 by 2, all 100 cells.
+    // Twenty-five different unique caps of 2 by 2, all 100 cells.
     private static IEnumerable<Item> Full(ItemLocation location, byte page) => Enumerable.Range(0, 25).Select(i =>
         Of("cap", 1000 + (uint)page * 100 + (uint)i, new(StatId.Durability, 12), new(StatId.MaxDurability, 12), new(StatId.Defense, 3))
-            with { Quality = ItemQuality.Unique, Location = location, Page = page, Position = new Point(i % 5 * 2, i / 5 * 2) });
+            with { Quality = ItemQuality.Unique, FileIndex = 10_000 + page * 100 + i, Location = location, Page = page, Position = new Point(i % 5 * 2, i / 5 * 2) });
 }

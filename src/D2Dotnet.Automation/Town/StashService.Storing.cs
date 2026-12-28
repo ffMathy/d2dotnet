@@ -24,6 +24,7 @@ public sealed partial class StashService
         await StoreAsync(bases: false, new HashSet<UnitId>(), also: null, cancellationToken).ConfigureAwait(false);
         // (The parked loot before a treasure: it leaves the same room.)
         await SellParkedLootAsync(cancellationToken).ConfigureAwait(false);
+        await SellWorseCopiesAsync(cancellationToken).ConfigureAwait(false);
         await KeepParkingRoomAsync(cancellationToken).ConfigureAwait(false);
         // (What was parked for a swap is carried again once what came off is stored.)
         await ReturnParkedAsync(cancellationToken).ConfigureAwait(false);
@@ -252,6 +253,33 @@ public sealed partial class StashService
         return Enumerable.Range(0, inventory.SharedStashPages + 1).Sum(p => ItemGrid.Stash(OnPage(p, inventory)).FreeCells);
     }
 
+    // The worse copy of a unique or set item there are two of, on their own page or a shared one, taken out for this visit's sale, unless something wants it. (Eight such pairs took the
+    // room of finds; the user, 28 December 2026: "selling worse duplicates is fine".)
+    private async Task SellWorseCopiesAsync(CancellationToken cancellationToken)
+    {
+        var inventory = _reader.ReadInventory();
+        var bag = Bag();
+        var going = new List<Item>();
+        foreach (var item in KeepPolicy.WorseCopies(Enumerable.Range(0, inventory.SharedStashPages + 1).SelectMany(p => OnPage(p, inventory))).Where(IsUnwanted))
+        {
+            if (Fits(bag, [.. going, item]))
+                going.Add(item);
+        }
+
+        if (going.Count == 0)
+            return;
+        Log(_logger, $"The {string.Join(" and the ", going.Select(WantedGuard.NameOf))}: the stash has a better one of the same, taken out to be sold.");
+        await TakeToSellAsync(going, "to be sold, a better one is kept", cancellationToken).ConfigureAwait(false);
+    }
+
+    // Taken into the bag and marked for this visit's sale.
+    private async Task TakeToSellAsync(IReadOnlyList<Item> going, string why, CancellationToken cancellationToken)
+    {
+        await TakeAsync(going, why, cancellationToken).ConfigureAwait(false);
+        var carried = Bag().Select(i => i.Id).ToHashSet();
+        ToSell.UnionWith(going.Select(g => g.Id).Where(carried.Contains));
+    }
+
     // While the stash has less than ParkingReserve free, the treasures of no use to them on their own page that are worth least
     // for their cells taken out, to be sold in this visit. (What others of the account put on the shared pages is not theirs.)
     private async Task KeepParkingRoomAsync(CancellationToken cancellationToken)
@@ -273,9 +301,7 @@ public sealed partial class StashService
         if (going.Count == 0)
             return;
         Log(_logger, $"The stash keeps {ParkingReserve} cells free to park in: the {string.Join(" and the ", going.Select(WantedGuard.NameOf))}, of no use to them and worth least, taken out to be sold.");
-        await TakeAsync(going, "to be sold, for room to park in", cancellationToken).ConfigureAwait(false);
-        var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id).ToHashSet();
-        ToSell.UnionWith(going.Select(g => g.Id).Where(carried.Contains));
+        await TakeToSellAsync(going, "to be sold, for room to park in", cancellationToken).ConfigureAwait(false);
     }
 
     private static int Cells(Item item) => ItemGrid.SizeOf(item) is var (width, height) ? width * height : 1;

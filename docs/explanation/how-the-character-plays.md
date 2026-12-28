@@ -608,6 +608,8 @@ when the monsters are no danger to the character.
   wants, which is sold; when the bag has no room to take that one out first, the character lays the better one on it, the game
   hands it up, and it goes into the bag where the better one lay. When nothing there gives it a place either, one nobody wants is sold
   once the other loot is, not carried on.
+- **One of each**: of two copies of the same unique or set item in the stash the one with the better rolls is kept and the other sold, unless the character or
+  the mercenary has a use for it. Two of a ring are kept, as two are worn, and an ethereal copy beside one that is not.
 - **Room kept to park in**: the stash keeps nine cells free, for what the character parks to make room in their bag (the potions
   and gem of the cube's rejuvenations). A unique or set item of no use to them never takes them; while they are not free,
   the ones of no use worth least on their own page are taken out and sold at that visit.

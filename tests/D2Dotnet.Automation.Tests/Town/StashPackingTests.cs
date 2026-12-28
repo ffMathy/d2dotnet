@@ -339,9 +339,31 @@ public sealed class StashPackingTests
     }
 
     // (None the character can wear, now or soon: kept for what it is worth.)
+    [Fact]
+    public async Task Of_two_copies_of_a_unique_the_one_with_the_worse_rolls_is_sold_also_from_a_shared_page()
+    {
+        Item Copy(uint id, int defense, ItemLocation location, byte page, bool ethereal = false) =>
+            Unique("cap", id, 0, 0, location, new Stat(StatId.Defense, defense)) with { FileIndex = 20_000, Page = page, IsEthereal = ethereal };
+        var (better, worse, ethereal) = (Copy(1, 30, ItemLocation.Stash, 0), Copy(2, 20, ItemLocation.SharedStash, 1), Copy(3, 10, ItemLocation.SharedStash, 2, ethereal: true));
+        var bank = new Bank([better, worse, ethereal]);
+        var stash = bank.Get<StashService>();
+        await stash.StoreTreasuresAsync();
+        Assert.Equal([worse.Id], stash.ToSell);
+        Assert.Equal(ItemLocation.Inventory, bank.Where(worse.Id));
+        Assert.Equal(ItemLocation.Stash, bank.Where(better.Id));
+    }
+
+    [Fact]
+    public void Two_of_a_ring_are_kept_and_the_worst_of_three_is_not()
+    {
+        var rings = new[] { 5, 9, 7 }.Select((v, i) => Unique("rin", (uint)i + 1, 0, 0, ItemLocation.Stash, new Stat(StatId.MaxMana, v)) with { FileIndex = 20_000 }).ToList();
+        Assert.Empty(KeepPolicy.WorseCopies(rings.Take(2)));
+        Assert.Equal([rings[0]], KeepPolicy.WorseCopies(rings));
+    }
+
     private static Item Unique(string code, uint id, int x, int y, ItemLocation location, params Stat[] more) =>
         Of(code, id, [new(StatId.LevelRequire, 90), new(StatId.Durability, 24), new(StatId.MaxDurability, 24), .. more.Any(s => s.Id == StatId.Defense) ? more : [new Stat(StatId.Defense, 3), .. more]])
-            with { Quality = ItemQuality.Unique, Location = location, Position = new Point(x, y) };
+            with { Quality = ItemQuality.Unique, FileIndex = 10_000 + (int)id, Location = location, Position = new Point(x, y) };
 
     // Twenty-five unique caps of 2 by 2, all 100 cells.
     private static IEnumerable<Item> Full(ItemLocation location, byte page) => Enumerable.Range(0, 25).Select(i =>

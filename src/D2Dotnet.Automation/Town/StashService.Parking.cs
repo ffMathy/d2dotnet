@@ -154,13 +154,9 @@ public sealed partial class StashService
         if (going.Count == 0)
             return;
         Log(_logger, $"The {Named(going)} parked in the stash, of no use to them: taken out to be sold.");
-        await TakeAsync(going, "parked, to be sold", cancellationToken).ConfigureAwait(false);
-        var carried = Bag();
-        foreach (var item in going.Where(g => carried.Exists(c => c.Id == g.Id)))
-        {
+        await TakeToSellAsync(going, "parked, to be sold", cancellationToken).ConfigureAwait(false);
+        foreach (var item in going.Where(g => ToSell.Contains(g.Id)))
             Parked.Remove(player.Name, RunewordPlanner.Fingerprint(item));
-            ToSell.Add(item.Id);
-        }
     }
 
     /// <summary>
