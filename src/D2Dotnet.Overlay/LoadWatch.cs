@@ -2,8 +2,7 @@ namespace D2Dotnet.Overlay;
 
 /// <summary>
 /// Whether the game is loading an area. Its loading flag alone does not say so: the game sets it for a moment at each
-/// teleport too, and a panel that believed it called the level the character played in "loading" (14 December 2026, in the Durance of
-/// Hate). A load is the flag up without a break for <see cref="Least"/> while the character stays where the character is: the loads of that
+/// teleport too, and an overlay that believed it would flicker at each (14 December 2026, in the Durance of Hate). A load is the flag up without a break for <see cref="Least"/> while the character stays where the character is: the loads of that
 /// day's runs took 2 to 13 seconds, and a teleport moves them at once.
 /// </summary>
 internal sealed class LoadWatch

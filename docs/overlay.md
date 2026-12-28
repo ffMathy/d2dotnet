@@ -15,6 +15,8 @@ the character holds is beside them, and the stash's count of items is under the 
 The panel speaks of the character in neutral words, whatever the class: "the character", "they", "their" ("What the
 character is after", "Worn by them").
 
+While the game loads, and between two games, the overlay hides; it is back with the character.
+
 Up close:
 
 ![The overlay's panels: what the character does and why, their life and resistances, their skills, what they and the mercenary wear, their bag, the belt with the rows the game does not show, what they are after, and the map](images/panels.webp)
@@ -45,7 +47,7 @@ adds a ring on every chest near them, and their gold to the step:
 
 [!code-csharp[](samples/HowTo/Overlays.cs#Contributor)]
 
-- `context.State` is the game read afresh for the frame, and `context.Player` is null while a game loads.
+- `context.State` is the game read afresh for the frame. No contributor is asked while the game loads; `context.Player` can still be null for a moment as a load begins.
 - Points are in the game window's pixels. [`IOverlayProjection`](xref:D2Dotnet.Overlay.IOverlayProjection) turns a place in
   the world into one.
 - A contributor that throws is left out of that frame only.

@@ -13,6 +13,9 @@ public sealed class OverlayScene
     /// <summary>When the frame is drawn (UTC).</summary>
     public DateTime Now { get; init; }
 
+    /// <summary>Whether the game loads, or no character is in a game: nothing is shown over it.</summary>
+    internal bool Loading { get; set; }
+
     /// <summary>The quest (or errand) the character is on, as its title; empty before the first.</summary>
     public string Quest { get; set; } = "";
 
@@ -69,7 +72,7 @@ public sealed class OverlayScene
     /// something changed.
     /// </summary>
     public bool SameAs(OverlayScene? other) =>
-        other is not null && Companions == other.Companions
+        other is not null && Loading == other.Loading && Companions == other.Companions
         && Quest == other.Quest && Step == other.Step && Why == other.Why && Tasks.SequenceEqual(other.Tasks) && Rewards == other.Rewards && Equals(Character, other.Character)
         && Equals(Items, other.Items) && Wishes.SequenceEqual(other.Wishes) && Menus == other.Menus
         && Targets.SequenceEqual(other.Targets) && Vitals == other.Vitals && Me == other.Me

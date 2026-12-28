@@ -33,18 +33,15 @@ public static class OverlayText
     }
 
     /// <summary>
-    /// What is true now, when the game says more than the step does: the game loading, them dead, or a menu open at the end
+    /// What is true now, when the game says more than the step does: them dead, or a menu open at the end
     /// of a walk whose step still names the walk ("walking to Fara (finding the path)" with their shop open: "trading with Fara").
     /// </summary>
     /// <param name="step">The step reported.</param>
     /// <param name="menus">The game's menus now.</param>
-    /// <param name="loading">Whether an area is loading (<see cref="LoadWatch"/>; the menus' own flag is also up at a teleport).</param>
     /// <param name="dead">Whether the character lies dead.</param>
-    public static string Now(string step, OpenMenus menus, bool loading, bool dead)
+    public static string Now(string step, OpenMenus menus, bool dead)
     {
         ArgumentNullException.ThrowIfNull(step);
-        if (loading)
-            return "waiting for the game to load";
         if (dead)
             return "dead: back to town next";
         if (!Regex.IsMatch(step, "^(walking|opening|clicking|going up to|coming at) "))

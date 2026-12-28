@@ -83,6 +83,16 @@ internal sealed class LayeredOverlayWindow : Form
             return;
         }
 
+        // (Gone while the game loads, and from the screenshots too.)
+        var scene = _compose();
+        if (scene.Loading)
+        {
+            if (Visible)
+                Hide();
+            (_scene, _images.Latest) = (null, null);
+            return;
+        }
+
         GetClientRect(_game, out var rect);
         var origin = new PointI();
         ClientToScreen(_game, ref origin);
@@ -93,8 +103,6 @@ internal sealed class LayeredOverlayWindow : Form
         if (!Visible)
             Show();
         Layer();
-
-        var scene = _compose();
         if (moved || _renderer.IsMapUnfinished || !scene.SameAs(_scene))
         {
             _scene = scene;

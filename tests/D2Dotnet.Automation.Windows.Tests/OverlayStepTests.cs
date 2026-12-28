@@ -41,7 +41,6 @@ public sealed class OverlayStepTests
     [InlineData("walking to where DeckardCain2 stands", "NpcInteract", "talking to DeckardCain")]
     [InlineData("walking to the Bank (finding the path)", "Stash", "at the stash")]
     [InlineData("walking to the Act2Waypoint", "Waypoint", "at the waypoint")]
-    [InlineData("walking to the Act2Waypoint", "Loading", "waiting for the game to load")]
     [InlineData("fighting SandRaer 154", "Dead", "dead: back to town next")]
     [InlineData("walking to Fara (finding the path)", "", "walking to Fara (finding the path)")]
     [InlineData("away from the portal", "NpcShop", "away from the portal")]
@@ -49,7 +48,7 @@ public sealed class OverlayStepTests
         Assert.Equal(expected, D2Dotnet.Overlay.OverlayText.Now(step, new OpenMenus
         {
             NpcShop = open == "NpcShop", NpcInteract = open is "NpcInteract" or "NpcShop", Stash = open == "Stash", Waypoint = open == "Waypoint",
-        }, loading: open == "Loading", dead: open == "Dead"));
+        }, dead: open == "Dead"));
 
     [Theory]
     // The last events (bottom left) name the game's things as words too.

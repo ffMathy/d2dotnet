@@ -144,23 +144,40 @@ public sealed class OverlayTests
         Assert.Equal([$"Level 12 Sorceress · {1500:N0} gold", "RogueEncampment"], scene.Character!.Facts);
     }
 
+    // (The user, 28 December 2026: "When the game is loading, the UI should hide itself.")
     [Fact]
-    public void The_area_stays_through_a_teleport_and_is_loading_only_while_one_loads()
+    public void The_overlay_hides_while_the_game_loads_and_stays_through_a_teleport()
     {
-        using var panel = new CharacterPanel(new ActivityReporter(), new AutomationEventBus());
-        string Where(bool flag, int x, int ms) => Compose(panel, new OverlayFakeState
+        var state = new OverlayFakeState();
+        var time = new FakeTimeProvider(T0);
+        var host = new OverlayHost([new Stepping()], state, new OverlayImageStore(), time);
+        // (Shown: the contributors asked, and the scene not the empty one of a load.)
+        bool Shown(bool flag, int? x, int ms)
         {
-            Snapshot = new GameSnapshot { Player = new MainPlayer { Area = AreaId.DuranceOfHateLevel2, Position = new Point(x, 100), Stats = new StatList([new Stat(StatId.Level, 66)]) }, Menus = new OpenMenus { LoadingScreen = flag } },
-        }, T0.AddMilliseconds(ms)).Character!.Facts[1];
+            state.Snapshot = new GameSnapshot
+            {
+                Player = x is { } at ? new MainPlayer { Area = AreaId.DuranceOfHateLevel2, Position = new Point(at, 100) } : null,
+                Menus = new OpenMenus { LoadingScreen = flag },
+            };
+            time.SetUtcNow(T0.AddMilliseconds(ms));
+            var scene = host.Compose();
+            Assert.Equal(scene.Loading ? "" : "stepping", scene.Step);
+            return !scene.Loading;
+        }
+
         // Teleport after teleport, the flag seen up at each.
         for (var hop = 0; hop < 8; hop++)
-            Assert.Equal("DuranceOfHateLevel2", Where(true, 100 + 20 * hop, 300 * hop));
-        Assert.Equal("DuranceOfHateLevel2", Where(false, 240, 2400));
-        // A warp: the flag up and the character where the character was.
-        Assert.Equal("DuranceOfHateLevel2", Where(true, 240, 2500));
-        Assert.Equal("loading", Where(true, 240, 3000));
-        Assert.Equal("loading", Where(true, 240, 4500));
-        Assert.Equal("DuranceOfHateLevel2", Where(false, 900, 4600));
+            Assert.True(Shown(true, 100 + 20 * hop, 300 * hop));
+        Assert.True(Shown(false, 240, 2400));
+        // A warp: the flag up and the character where they were.
+        Assert.True(Shown(true, 240, 2500));
+        Assert.False(Shown(true, 240, 3000));
+        Assert.False(Shown(true, 240, 4500));
+        Assert.True(Shown(false, 900, 4600));
+        // Between two games: no character in one.
+        Assert.True(Shown(false, null, 5000));
+        Assert.False(Shown(false, null, 5500));
+        Assert.True(Shown(false, 300, 6000));
     }
 
     [Fact]
@@ -207,7 +224,6 @@ public sealed class OverlayTests
         Assert.Equal(["Level 54 Sorceress · 10 gold", "Act3 · KurastDocks"], model.Facts);
         Assert.Equal("Nightmare · Act3 · KurastDocks", (model with { Difficulty = Difficulty.Nightmare }).Facts[1]);
         Assert.NotEqual(model, model with { Difficulty = Difficulty.Hell });
-        Assert.Equal("loading", (model with { Area = AreaId.None, Act = null }).Facts[1]);
         // (What their character screen shows: the penalty off, then the cap of 75 and what items raise it by.)
         Assert.Equal((75, 41, -20, 80), (GearValue.ShownResist(145, 0, Difficulty.Nightmare), GearValue.ShownResist(81, 0, Difficulty.Nightmare),
             GearValue.ShownResist(80, 0, Difficulty.Hell), GearValue.ShownResist(200, 5, Difficulty.Hell)));

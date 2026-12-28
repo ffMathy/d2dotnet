@@ -60,7 +60,7 @@ public sealed record CharacterPanelModel
     public IReadOnlyList<string> Facts =>
     [
         $"Level {Level} {Class} · {Gold:N0} gold",
-        $"{(Difficulty is { } d ? $"{d} · " : "")}{(Act is { } a ? $"{a} · " : "")}{(Area == AreaId.None ? "loading" : Area.ToString())}",
+        $"{(Difficulty is { } d ? $"{d} · " : "")}{(Act is { } a ? $"{a} · " : "")}{Area}",
     ];
 
     /// <summary>The four attributes in the character screen's order: Strength, Dexterity, Vitality, Energy.</summary>

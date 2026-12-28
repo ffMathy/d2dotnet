@@ -16,6 +16,7 @@ public sealed class OverlayHost
     private readonly IGameState _state;
     private readonly OverlayImageStore _images;
     private readonly TimeProvider _time;
+    private readonly LoadWatch _loads = new();
 
     /// <summary>
     /// The overlay of <paramref name="contributors"/>, over <paramref name="state"/> (the overlay's own: each frame
@@ -35,12 +36,19 @@ public sealed class OverlayHost
     /// <summary>The game's own pictures of its panels, for the item view; null: plain frames.</summary>
     internal Data.InterfaceArt? Art { get; init; }
 
-    /// <summary>One frame's scene: the game read afresh, each contributor's part filled.</summary>
+    /// <summary>One frame's scene: the game read afresh, each contributor's part filled; an empty one, not shown, while the game loads or no character is in a game.</summary>
     public OverlayScene Compose()
     {
         _state.Invalidate();
         var scene = new OverlayScene { Now = _time.GetUtcNow().UtcDateTime };
         var context = new OverlayContext(_state, scene);
+        // (The user, 28 December 2026: "When the game is loading, the UI should hide itself.")
+        if (IsLoading(context))
+        {
+            scene.Loading = true;
+            return scene;
+        }
+
         foreach (var contributor in _contributors)
         {
             try
@@ -54,6 +62,23 @@ public sealed class OverlayHost
         }
 
         return scene;
+    }
+
+    private bool IsLoading(OverlayContext context)
+    {
+        Point? at = null;
+        var flag = true;
+        try
+        {
+            at = context.Player?.Position;
+            flag = at is null || _state.Menus.LoadingScreen;
+        }
+        catch (Exception error) when (error is not AutomationInterruptedException)
+        {
+            // (Nothing to be read: the game loads.)
+        }
+
+        return _loads.IsLoading(flag, at, context.Now);
     }
 
     /// <summary>
