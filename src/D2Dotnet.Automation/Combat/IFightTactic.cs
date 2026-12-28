@@ -253,6 +253,9 @@ public sealed class FightSession
     /// <summary>How many of the game's frames the target was let come into range, in this fight.</summary>
     public int LetComeFrames { get; set; }
 
+    // When it was last let come: the frames since then count, however few looks were taken in them.
+    internal DateTimeOffset? LastLetCome { get; set; }
+
     /// <summary>Whether the character has gone once to a spot clear of a crowd to shoot it from (<c>Approach</c>).</summary>
     public bool SpotTried { get; set; }
 

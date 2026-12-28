@@ -992,7 +992,13 @@ public sealed partial class FightEngineTests
         Assert.Equal(1, context.Session.LetComeFrames);
         Assert.Empty(f.Fight.Walks);
 
-        context.Session.LetComeFrames = D2Dotnet.Automation.World.GameFrames.PerSecond / ofASecond;
+        // (By the clock: a look that took the whole of it is all of it.)
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.04 / ofASecond));
+        target = Foe(1, new Point(122, 100));
+        motion.Read([target]);
+        context = new FightContext(context.Session, context.Player, target, f.Roles.GridHere) { Reach = context.Reach };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        Assert.True(context.Session.LetComeFrames >= D2Dotnet.Automation.World.GameFrames.PerSecond / ofASecond, $"{context.Session.LetComeFrames} frames counted");
         motion.Read([target]);
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
         Assert.Single(f.Fight.Walks);

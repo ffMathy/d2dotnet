@@ -214,7 +214,11 @@ public sealed class Approach : IFightTactic
                 if (player.ManaPercent >= ManaToSpare && Shots?.GetsTo(player, monster, grid, _monsters) == true)
                     return TacticResult.Pass;
 
-                session.LetComeFrames++;
+                // (By the clock, not by looks: twelve looks were to be half a second and took 2.5, some 200 ms each, 16 times in twenty minutes of Hell's Jail; run4389 23:37:24-23:37:30,
+                // 28 December 2026.)
+                var looked = Clock.Time.GetUtcNow();
+                session.LetComeFrames += session.LastLetCome is { } last && looked - last < TimeSpan.FromSeconds(1) ? Math.Max(1, (int)((looked - last).TotalSeconds * GameFrames.PerSecond)) : 1;
+                session.LastLetCome = looked;
                 await Steps.MarkAsync($"letting {session.Said} come into range", cancellationToken).ConfigureAwait(false);
                 // (A frame of the game, and the fight looks again.)
                 await Clock.DelayAsync(GameFrames.One, "Approach.LetItCome", cancellationToken).ConfigureAwait(false);
