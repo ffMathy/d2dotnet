@@ -328,6 +328,32 @@ public sealed class TownServicesTests
     }
 
     /// <summary>
+    /// The visits weighed together: one fight that burned the mana does not take a healing column from a character who drinks healing all day, and a mana potion
+    /// now and then does not keep two columns for mana. (run4393 00:45:09: one healing column beside two of mana, 296 healing potions drunk to 58 of mana.)
+    /// </summary>
+    [Theory]
+    [InlineData(CharacterClass.Druid, 2, 0, "Healing Healing Healing Mana")]
+    [InlineData(CharacterClass.Sorceress, 3, 1, "Healing Healing Mana Mana")]
+    public void One_fight_that_burned_the_mana_does_not_turn_the_belt_round(CharacterClass characterClass, int healingEachVisit, int manaEachVisit, string layout)
+    {
+        var (plan, _, _) = Plan(characterClass, AreaId.PandemoniumFortress);
+        var rows = new Belt { Equipped = ItemId.Belt }.Rows;
+        Belt Back(int healingDrunk, int manaDrunk) => new()
+        {
+            Equipped = ItemId.Belt,
+            Items = [.. Enumerable.Range(manaDrunk, 2 * rows - manaDrunk).Select(s => InBelt(ItemId.SuperManaPotion, ItemTypeCode.ManaPotion, s / 2 * 4 + 2 + s % 2)),
+                .. Enumerable.Range(healingDrunk, 2 * rows - healingDrunk).Select(s => InBelt(ItemId.SuperHealingPotion, ItemTypeCode.HealingPotion, s / 2 * 4 + s % 2))],
+        };
+        for (var visit = 0; visit < 6; visit++)
+            plan.Observe(Back(healingEachVisit, manaEachVisit));
+        Assert.Equal(PotionType.Mana, plan.LessDrunk);
+        Assert.Equal(layout, string.Join(" ", plan.BeltLayout()));
+        if (manaEachVisit > 0)
+            plan.Observe(Back(0, rows));
+        Assert.Equal(PotionType.Mana, plan.LessDrunk);
+    }
+
+    /// <summary>
     /// What the character drank, not how full the belt comes back, says which kind gives a column to rejuvenations: a belt refilled
     /// from the bag on the way comes back full of mana after a trip of drinking it (run3644, 17:09 to 17:13: a Warlock with one
     /// column of mana at 1 to 7 % mana through the Ancients' Way).

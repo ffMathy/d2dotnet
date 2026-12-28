@@ -371,6 +371,12 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     /// </summary>
     public PotionDrinker? Drinker { get; init; }
 
+    // The share of its columns drunk of each kind over the visits so far, each visit weighing Fading of the one after it. (One trip alone decided: five Ghosts burned a
+    // Druid's mana, no healing was drunk in it, and the rejuvenations took a healing column from then on, one of healing beside two of mana, with 296 healing potions drunk
+    // to 58 of mana in the 25 runs before; run4393 00:45:09, 29 December 2026.)
+    private (double Healing, double Mana) _drunk;
+    private const double Fading = 0.8;
+
     // The drinker's count at the last visit.
     private (int Healing, int Mana) _drunkBefore;
 
@@ -379,7 +385,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     {
         var character = _player.Player().Name;
         if (_learnedFor is not null && _learnedFor != character)
-            (ManaColumnsSpared, LessDrunk) = (0, null);
+            (ManaColumnsSpared, LessDrunk, _drunk) = (0, null, default);
         _learnedFor = character;
     }
 
@@ -422,12 +428,23 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         else
             (mana, healing) = (belt.Items.Count(i => i.IsManaPotion), belt.Items.Count(i => i.IsHealingPotion));
         // (The kind more of which came back is the one a rejuvenation column is taken from.)
-        if (manaPlanned > 0 && healingPlanned > 0 && mana * healingPlanned != healing * manaPlanned)
-            LessDrunk = mana * healingPlanned > healing * manaPlanned ? PotionType.Mana : PotionType.Healing;
+        if (manaPlanned > 0 && healingPlanned > 0)
+        {
+            _drunk = (_drunk.Healing * Fading + 1 - Math.Min(1, (double)healing / healingPlanned), _drunk.Mana * Fading + 1 - Math.Min(1, (double)mana / manaPlanned));
+            if (Math.Abs(_drunk.Mana - _drunk.Healing) > 0.001)
+                LessDrunk = _drunk.Mana < _drunk.Healing ? PotionType.Mana : PotionType.Healing;
+        }
+
         if (manaPlanned > 0 && mana >= manaPlanned && healing * 2 <= healingPlanned && ManaColumnsSpared < Profile().Belt.ManaColumns - 1)
         {
             ManaColumnsSpared++;
             return $"The belt came back with its {mana} mana potions untouched and {healing} of {healingPlanned} healing ones: a mana column becomes a healing one.";
+        }
+        // (And so with a mana potion drunk now and then: over the visits, not one alone.)
+        else if (mana * 2 >= manaPlanned && _drunk.Healing >= 1 && _drunk.Mana * 4 <= _drunk.Healing && ManaColumnsSpared < Profile().Belt.ManaColumns - 1)
+        {
+            ManaColumnsSpared++;
+            return "The character drank four times as much of their healing columns as of their mana ones over the last visits: a mana column becomes a healing one.";
         }
         else if (ManaColumnsSpared > 0 && mana * 2 < manaPlanned)
         {
@@ -449,7 +466,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     /// <summary>
     /// The layout with a column for rejuvenation potions, taken from <paramref name="lessDrunk"/> when it has two columns or
-    /// more (the kind more of which came back to town last time), else as <see cref="WithRejuvenations(IReadOnlyList{PotionType})"/>.
+    /// more (the kind less of which the character drank over the last visits), else as <see cref="WithRejuvenations(IReadOnlyList{PotionType})"/>.
     /// </summary>
     // (Mana's column given up on a tie left a Warlock one column of mana in the Chaos Sanctuary: four potions gone by 15:32,
     // then a minute at 0 to 5 % mana with no shot, and out of the game, run3638, 19 December 2026. What the character drinks decides.)
@@ -468,7 +485,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     }
 
     /// <summary>
-    /// The potion kind more of which came back to town in the belt last time, its share of its columns (<see cref="Observe"/>);
+    /// The potion kind the character drank less of over the last visits to town, by its share of its columns (<see cref="Observe"/>);
     /// null until a trip has shown one. Kept as <see cref="ManaColumnsSpared"/> is.
     /// </summary>
     public PotionType? LessDrunk { get; private set; }

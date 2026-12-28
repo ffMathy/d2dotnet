@@ -442,7 +442,8 @@ when the monsters are no danger to the character.
   alone would not tell, as it is topped up from the bag on the way). When the character drank no mana while their healing ran out, one
   of their mana columns holds healing potions from then on (one mana column always stays); when the character drinks most of their mana,
   it holds mana again. A column for rejuvenation potions is taken from the kind the character drank less of, so a caster whose mana
-  runs dry keeps both their mana columns. What the belt has learned so holds for as long as the bot runs. Healing potions picked up into a mana column are drunk in town, where potions are
+  runs dry keeps both their mana columns. The visits are weighed together, the last ones most: a mana potion now and then keeps no second column, and one fight that
+  burned the mana does not turn the belt round. What the belt has learned so holds for as long as the bot runs. Healing potions picked up into a mana column are drunk in town, where potions are
   cheap, whenever the empty columns are too few for the kinds that lack one, so their mana potions always have their columns.
   A build with an attack that costs no mana (a Paladin's Sacrifice beside Zeal) carries one column of mana potions and none
   in the bag, the rest healing.
