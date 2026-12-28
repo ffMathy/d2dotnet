@@ -301,7 +301,7 @@ public sealed partial class QuestSteps
     private async Task DoClearAround(int radius, int arriveWithin, CancellationToken cancellationToken)
     {
         var (_, placed, spot) = Located();
-        await _bot.WalkAsync(spot, arriveWithin, what: $"the {_bot.NameOf(placed)}", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bot.WalkPastAsync(spot, arriveWithin, what: $"the {_bot.NameOf(placed)}", cancellationToken: cancellationToken).ConfigureAwait(false);
         await _bot.FightRoundObjectAsync(radius, cancellationToken).ConfigureAwait(false);
         _cleared = true;
     }
@@ -423,7 +423,7 @@ public sealed partial class QuestSteps
             var next = left.MinBy(s => here.DistanceTo(s.Spot));
             left.Remove(next);
             Log(_logger, $"{_name}: to {next.Object}.");
-            await _bot.WalkAsync(next.Spot, o.ArriveWithin, what: $"the {_bot.NameOf(next.Object)}", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bot.WalkPastAsync(next.Spot, o.ArriveWithin, what: $"the {_bot.NameOf(next.Object)}", cancellationToken: cancellationToken).ConfigureAwait(false);
             if (OverTheEdge())
                 continue;
             await _bot.FightRoundObjectAsync(o.ClearRadius, cancellationToken).ConfigureAwait(false);
@@ -540,7 +540,7 @@ public sealed partial class QuestSteps
             return;
         if (_bot.PresetPosition(portal) is { } spot)
         {
-            await _bot.WalkAsync(spot, arriveWithin: 6, what: $"the {_bot.NameOf(portal)} to {_bot.NameOf(to)}", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bot.WalkPastAsync(spot, arriveWithin: 6, what: $"the {_bot.NameOf(portal)} to {_bot.NameOf(to)}", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         bool used = default;

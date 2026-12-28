@@ -267,7 +267,7 @@ public sealed class SearchForCain : QuestActivity
         var used2 = await bot.SnatchAsync(ObjectId.CainGibbet, cage, "cage Cain hangs in", Done, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!used2)
         {
-            await bot.WalkAsync(cage, arriveWithin: 8, what: "Cain's cage", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.WalkPastAsync(cage, arriveWithin: 8, what: "Cain's cage", cancellationToken: cancellationToken).ConfigureAwait(false);
             await bot.FightRoundObjectAsync(25, cancellationToken).ConfigureAwait(false);
             used2 = await bot.UseObjectAsync(ObjectId.CainGibbet, until: Done, cancellationToken: cancellationToken).ConfigureAwait(false);
         }

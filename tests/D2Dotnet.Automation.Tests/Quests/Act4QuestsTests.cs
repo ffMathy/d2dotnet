@@ -42,6 +42,36 @@ public sealed partial class Act4QuestsTests
         Assert.Contains("FightBoss Izual", bot.Calls);
     }
 
+    // (Every pack of the River of Flame fought on the way to the forge, driven out of it before; run4382 21:42:10-21:42:54, 28 December 2026.)
+    [Fact]
+    public async Task In_a_level_that_is_run_through_the_Hellforge_is_run_to_until_its_guard_is_in_sight()
+    {
+        var (bot, _, _) = World();
+        ForgeWorld(bot);
+        bot.OnTalk = npc =>
+        {
+            if (npc == MonsterId.DeckardCain4)
+                bot.Carry(ItemId.MephistosSoulstone);
+        };
+        bot.Put("MainPlayer", bot.Player() with { Stats = new StatList([new Stat(StatId.Life, 100 << 8), new Stat(StatId.MaxLife, 100 << 8)]) });
+        var guard = bot.ReadMonsters();
+        bot.Put("Monsters", new List<Monster>());
+        var ran = new List<(Point Target, bool Fight, bool Before, bool InSight)>();
+        bot.Past = new D2Dotnet.Automation.Navigation.RunPast(bot.Heart, RecordingBus.Of(command =>
+        {
+            if (command is not D2Dotnet.Automation.Navigation.WalkTo walk)
+                return;
+            var before = walk.Until!();
+            bot.Put("Monsters", guard);
+            ran.Add((walk.Target, walk.Fight, before, walk.Until!()));
+        }), _ => true, _ => Task.CompletedTask);
+
+        await new HellsForge(bot.Services()).RunAsync(Context);
+
+        Assert.Equal((Forge, false, false, true), Assert.Single(ran));
+        Assert.Contains("FightBoss Hephasto", bot.Calls);
+    }
+
     [Fact]
     public async Task Izual_is_found_where_the_plains_place_them_and_Tyrael_told()
     {

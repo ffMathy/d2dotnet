@@ -50,7 +50,7 @@ public sealed partial class QuestServices
     {
         bool GuardInSight() => ReadMonsters().Any(m => m.IsEnemy && m.Type is MonsterType.Unique or MonsterType.SuperUnique
             && m.Position.DistanceTo(spot) <= GuardReach);
-        return WalkAsync(spot, arriveWithin, GuardInSight, what, cancellationToken);
+        return WalkPastAsync(spot, arriveWithin, what, GuardInSight, cancellationToken);
     }
 
     /// <summary>
@@ -160,9 +160,27 @@ public sealed partial class QuestServices
     // with it half alive; run4377 20:26:50-20:27:16, 28 December 2026.)
     public async Task GoToAsync(Point target, int arriveWithin, string what, Func<bool>? until = null, CancellationToken cancellationToken = default)
     {
+        await RunPastAsync(target, arriveWithin, what, until, cancellationToken).ConfigureAwait(false);
+        await Bus.InvokeAsync(new Navigation.GoTo(target, arriveWithin, what, until), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary><see cref="WalkAsync"/> to a quest's place, run past what stands about in a level that is run through.</summary>
+    /// <param name="spot">The place.</param>
+    /// <param name="arriveWithin">How near is there.</param>
+    /// <param name="what">What the character walks to, for the panel.</param>
+    /// <param name="until">Ends the way once it holds.</param>
+    /// <param name="cancellationToken">Stops it.</param>
+    // (To the Hellforge every pack of the River of Flame was fought, the character driven out of it before and the level one to run through; run4382 21:42:10-21:42:54, 28 December 2026.)
+    internal async Task WalkPastAsync(Point spot, int arriveWithin, string what, Func<bool>? until = null, CancellationToken cancellationToken = default)
+    {
+        await RunPastAsync(spot, arriveWithin, what, until, cancellationToken).ConfigureAwait(false);
+        await WalkAsync(spot, arriveWithin, until, what, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task RunPastAsync(Point target, int arriveWithin, string what, Func<bool>? until, CancellationToken cancellationToken)
+    {
         if (Acts.Past is { } past)
             await past.RunAsync(Grid.GridHere(), target, arriveWithin, what, until, cancellationToken).ConfigureAwait(false);
-        await Bus.InvokeAsync(new Navigation.GoTo(target, arriveWithin, what, until), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Activates the level's waypoint (<see cref="Navigation.ActivateWaypoint"/>); true when it is on record afterwards.</summary>

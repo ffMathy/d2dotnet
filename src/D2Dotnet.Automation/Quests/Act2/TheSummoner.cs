@@ -47,7 +47,7 @@ public static class ArcaneSanctuary
         await bot.ActivateWaypointAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var journal = bot.PresetPosition(ObjectId.YetAnotherTome) ?? throw new NavigationStuckException("The Arcane Sanctuary has no journal.");
         QuestSteps.Log(services.Logger, $"To Horazon's Journal at {journal}.");
-        await bot.WalkAsync(journal, arriveWithin: 12, what: "Horazon's Journal", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.WalkPastAsync(journal, arriveWithin: 12, what: "Horazon's Journal", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (killSummoner && bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.Summoner && m.IsEnemy) is { } summoner)
         {
             QuestSteps.Log(services.Logger, "The Summoner found.");
