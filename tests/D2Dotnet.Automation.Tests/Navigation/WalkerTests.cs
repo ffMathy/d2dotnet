@@ -692,15 +692,36 @@ public sealed class WalkerTests
     // ---- The danger cost and the monsters on the way ----
 
     [Fact]
-    public void Danger_is_up_to_60_next_to_a_monster_and_nothing_from_15()
+    public void Danger_is_up_to_3_next_to_a_monster_nothing_from_10_and_at_most_15_for_a_pack()
     {
-        Assert.Equal(60f, Walker.Danger(new Point(0, 0), [new Point(0, 0)]));
+        Assert.Equal(3f, Walker.Danger(new Point(0, 0), [new Point(0, 0)]), 3);
         // (Near one that stuns, any walk: less, and never more than a pack's worth.)
         Assert.Equal(6f, Walker.Stunning(new Point(0, 0), [new Point(0, 0)]));
         Assert.Equal(0f, Walker.Stunning(new Point(0, 0), [new Point(8, 0)]));
         Assert.Equal(12f, Walker.Stunning(new Point(0, 0), [.. Enumerable.Repeat(new Point(1, 0), 8)]));
-        Assert.Equal(0f, Walker.Danger(new Point(0, 0), [new Point(15, 0)]));
-        Assert.Equal(40f + 20f, Walker.Danger(new Point(0, 0), [new Point(5, 0), new Point(10, 0)]));
+        Assert.Equal(0f, Walker.Danger(new Point(0, 0), [new Point(10, 0)]));
+        Assert.Equal(1.5f + 0.6f, Walker.Danger(new Point(0, 0), [new Point(5, 0), new Point(8, 0)]), 3);
+        Assert.Equal(15f, Walker.Danger(new Point(0, 0), [.. Enumerable.Repeat(new Point(1, 0), 8)]));
+    }
+
+    // (27 s round the temple from the High Council, 60 steps from the stairs; run4369 18:54:31, 28 December 2026.)
+    [Theory]
+    [InlineData(1, 60, false)] // one beside the only short way: past it, not a hundred steps round
+    [InlineData(8, 20, true)] // a pack in it, and a way round close by: round them
+    public void A_walk_without_a_fight_goes_round_a_monster_for_some_steps_and_not_for_a_hundred(int monsters, int gap, bool round)
+    {
+        // A wall along the way, open at the start's own height, where the monsters stand, and some steps to the side.
+        var grid = MoveWorld.OpenGrid();
+        for (var y = 0; y < 200; y++)
+        {
+            if (Math.Abs(y - 100) > 2 && Math.Abs(y - 100 - gap) > 2)
+                grid.Block(new Point(100, y), radius: 0);
+        }
+
+        var pack = Enumerable.Range(0, monsters).Select(i => new Point(100 + i % 3, 99 + i / 3)).ToList();
+        var way = grid.FindPath(new Point(80, 100), new Point(120, 100), p => Walker.Danger(p, pack));
+
+        Assert.Equal(round, Assert.IsAssignableFrom<IReadOnlyList<Point>>(way).Any(p => p.Y > 100 + gap - 4));
     }
 
     [Fact]

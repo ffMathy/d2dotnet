@@ -73,18 +73,19 @@ public sealed partial class Walker
         return Math.Min(12, cost);
     }
 
-    /// <summary>How much a subtile near <paramref name="monsters"/> costs on a retreat: up to 60 for one next to a monster, nothing from 15 away.</summary>
+    /// <summary>
+    /// How much a subtile near <paramref name="monsters"/> costs a walk without a fight: up to 3 for one next to a monster, nothing from 10 away, and at most 15 for a pack: right
+    /// past one is worth some thirty steps of a way round, through a pack one of some two hundred.
+    /// </summary>
+    // (One monster beside the way was worth nine hundred steps, a hundred seconds of running: with the High Council after the character, 60 steps from the open stairs, the way was
+    // sent from one side of the temple to the other for 27 s until they were caught; the same stairs were reached in 5 to 13 s with none in between; run4369 18:54:31-18:54:58,
+    // 28 December 2026.)
     public static float Danger(Point p, IReadOnlyList<Point> monsters)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         var cost = 0f;
         foreach (var m in monsters)
-        {
-            var d = (float)p.DistanceTo(m);
-            if (d < 15)
-                cost += (15 - d) * 4;
-        }
-
-        return cost;
+            cost += Math.Max(0, 10 - (float)p.DistanceTo(m)) * 0.3f;
+        return Math.Min(15, cost);
     }
 }
