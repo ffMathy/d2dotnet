@@ -158,6 +158,20 @@ public sealed class ResurrectionTests
         Assert.Equal(back, town.Talks.Contains(MonsterId.Greiz));
     }
 
+    // (Alive as the bot started, dead 2 minutes later, and 35,475 gold for 33 seconds more: run4450 18:20:30-18:22:15, 29 December 2026.)
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(15, true)] // a life that paid for itself
+    [InlineData(null, true)] // never seen alive: as before
+    public void Who_was_alive_as_the_bot_started_has_lived_since_then(int? minutes, bool back)
+    {
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true };
+        var now = town.Clock.Time.GetUtcNow().UtcDateTime;
+        (town.Service.State.MercenaryDead, town.Service.State.DiedIn, town.Service.State.RightMercenaryKind) = (true, ActId.Act2, true);
+        (town.Service.State.AliveSince, town.Service.State.MercenaryDiedAt) = (minutes is { } m ? now.AddMinutes(-m) : null, now);
+        Assert.Equal(back, town.Service.WorthBringingBack(town.Service.ResurrectionCostAtMost()));
+    }
+
     // (Ysmira's Guard, 103 seconds in the Sewers with nothing in their hands: left dead at two visits, so never armed; run3983 08:34:31, 24 December 2026.)
     [Fact]
     public void Who_fell_at_once_without_a_weapon_is_brought_back_to_be_given_one()

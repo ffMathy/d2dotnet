@@ -172,7 +172,8 @@ public sealed class RunPastTests
             Monsters = world.Queries(hurts), Threats = new EngagementTests.Says(() => ThreatGrade.Nuisance), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
         };
 
-        Assert.True(await run.RunAsync(lane ? WalkerTests.Corridor(99, 101) : MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way down"));
+        // (Ended on its way, it is no way run: told as one, the rest was walked with nobody fought, 30 Flayers behind them at its end; run4450 18:19:27-18:20:04, 29 December 2026.)
+        Assert.Equal(dies || !lane || !hurts, await run.RunAsync(lane ? WalkerTests.Corridor(99, 101) : MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way down"));
         Assert.Equal(does, string.Join(' ', done));
     }
 
@@ -222,7 +223,17 @@ public sealed class RunPastTests
             Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
         }));
         var walks = 0;
-        var run = new RunPast(world.Heart, RecordingBus.Of(command => walks += command is WalkTo ? 1 : 0), _ => true, _ => Task.CompletedTask) { Monsters = world.Monsters, BlowsUp = _ => blowUp };
+        var run = new RunPast(world.Heart, RecordingBus.Of(command =>
+            {
+                if (command is not WalkTo)
+                    return;
+                walks++;
+                // (There, those about them still beside them.)
+                world.At = new Point(90, 100);
+                var after = world.More.Select(m => m with { Position = new Point(m.Position.X + 30, m.Position.Y) }).ToList();
+                world.More.Clear();
+                world.More.AddRange(after);
+            }), _ => true, _ => Task.CompletedTask) { Monsters = world.Monsters, BlowsUp = _ => blowUp };
 
         Assert.Equal(runs, await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));
         Assert.Equal(runs ? 1 : 0, walks);

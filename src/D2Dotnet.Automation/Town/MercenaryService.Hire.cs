@@ -77,9 +77,7 @@ public sealed partial class MercenaryService
 
     private async Task<bool> HireMercenaryCore(GameUi ui, CancellationToken cancellationToken)
     {
-        var (character, difficulty) = (_roles.Player.Player().Name, _roles.Act.Act.Difficulty);
-        if (KnownDead())
-            Deaths?.Died(character, difficulty, State.MercenaryDiedAt ?? UtcNow);
+        LastLife(); // (noted as they are found dead)
         return await SeeToMercenary(ui, cancellationToken).ConfigureAwait(false);
     }
 

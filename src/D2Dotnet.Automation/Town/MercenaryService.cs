@@ -66,6 +66,9 @@ public class MercenaryState
     /// <summary>The act they died in (null: not seen).</summary>
     internal ActId? DiedIn { get; set; }
 
+    /// <summary>Since when they are seen alive, for one who was so before the bot started (null: not seen alive).</summary>
+    internal DateTime? AliveSince { get; set; }
+
     /// <summary>
     /// Whether, with them dead, the character has had to leave a monster that none of their skills hurt: they are worth bringing back however
     /// short their last life was. Cleared once they are back.
@@ -504,7 +507,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // three, down to 11,032 gold and off to farm for potions, and no line of the log said which of these paid: run4447 17:52:16-17:59:19, 29 December 2026.)
     private string? WhyWorthTheirPrice(int gold)
     {
-        var life = Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty);
+        var life = LastLife();
         if (State.NeededAgainstImmunes)
             return "needed against what nothing else hurts";
         if (State.NeededForBoss && !NoHelpHere(life))
@@ -535,6 +538,21 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         return gold >= ResurrectionCostAtMost() + GoldForThem() && !(NoHelpHere(life) && UtcNow - died < WorthALife) ? "the gold for another after this one is there" : null;
     }
 
+    // Their last life, its end noted when they are known to be dead. One who was alive as the bot started has lived since they were first seen so: a life of
+    // no known beginning was none at all, and its end no reason to look at the price. (Brought back by the run before, dead 2 minutes into this one, and 35,475 gold paid for
+    // the next life of 33 seconds: "no death of theirs known"; run4450 18:20:30-18:22:15, 29 December 2026.)
+    private (DateTime Back, DateTime? Died)? LastLife()
+    {
+        if (Deaths is not { } deaths)
+            return null;
+        var (character, difficulty) = (_roles.Player.Player().Name, _roles.Act.Act.Difficulty);
+        if (deaths.LastLife(character, difficulty) is null && State.AliveSince is { } since)
+            deaths.BroughtBack(character, difficulty, since);
+        if (KnownDead())
+            deaths.Died(character, difficulty, State.MercenaryDiedAt ?? UtcNow);
+        return deaths.LastLife(character, difficulty);
+    }
+
     // Whether the dead one's gear is there to see, and no weapon in it.
     private bool DiedUnarmed()
     {
@@ -561,14 +579,14 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // (Nothing of a boss, that is: one of the High Council hopped past on the way to Mephisto, whom the character hurts, was enough to ask for 63,240 gold; run4238
     // 09:03:40, 27 December 2026.)
     private bool FellAtOnceHere() => !State.BossNeedsThem && (State.DiedIn is not { } act || act == _roles.Player.Player().Area.GetAct())
-        && Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is { Died: { } died } life && UtcNow - died < ForgottenAfter && DiedAtOnce(life);
+        && LastLife() is { Died: { } died } life && UtcNow - died < ForgottenAfter && DiedAtOnce(life);
 
     // Whether their last life, in this act, was over before the farming for it had been earned back, and their price is more than that long a farming earns: brought
     // back with the gold there, never farmed for. (However long ago: an hour after a life of some minutes among the Ancients of Hell their 43,320 gold were farmed for,
     // three times what was missing, 85 minutes at the 1,000 a minute Nightmare's tombs gave net; run4261 14:56:42, 27 December 2026.)
     private bool NotWorthFarming() => !State.BossNeedsThem && !State.NeededAgainstImmunes && ResurrectionCostAtMost() > EarnedInALife
         && (State.DiedIn is not { } act || act == _roles.Player.Player().Area.GetAct())
-        && LivedShortOrUnseen(Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty));
+        && LivedShortOrUnseen(LastLife());
 
     // (One whose life was not seen, the bot started since: no life that paid is known, and a dear price is no bet to farm for. Brought back for 40,000 gold and dead three minutes
     // later in the Durance of Hate, the bot started anew, and 107,769 gold were farmed for the next life with Mephisto to be gone to; run4364 17:39:54, 28 December 2026.)

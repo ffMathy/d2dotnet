@@ -297,9 +297,13 @@ public sealed class RunPast
         }
 
         // (Ended without a word, a run could not be told from one that was never begun; run4375 19:59:36, 28 December 2026.)
-        if (_player.Player() is var last && last.Area == from.Area && last.Position.DistanceTo(target) > arriveWithin)
+        // (Nor is one that ended on its way a way run, however well the character is: told as one, the rest was walked with nobody fought, blinded or fled from. Kessra went on
+        // through the Flayer Jungle at 100 % life for half a minute, one Flayer about as the run ended, 30 of them at the end, home at 57 %; eight such ends in six runs of the bot,
+        // run4450 18:19:27-18:20:04, 29 December 2026.)
+        var there = until?.Invoke() == true;
+        if (_player.Player() is var last && !(there |= last.Area != from.Area || last.Position.DistanceTo(target) <= arriveWithin))
             NavigationLog.Line(_logger, $"The run to {what} ended {last.Position.DistanceTo(target):0} from it: {last.LifePercent} % life, {(Town.HealInTownHandler.Cursed(last) ? "cursed, " : "")}"
                 + $"{Monsters?.Enemies(last.Position, Ahead).Count() ?? 0} monsters within {Ahead}.");
-        return Well();
+        return there && Well();
     }
 }
