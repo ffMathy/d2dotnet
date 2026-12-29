@@ -138,6 +138,7 @@ public static partial class AutomationServiceCollectionExtensions
             Engagement = sp.Get<Engagement>(),
             HopIsDear = (character, hop) => sp.Get<SkillMana>().IsDearHop(character, hop),
             Leap = sp.Get<LeapMobility>(),
+            BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackForTheWay(),
         });
         services.TryAddRole<IWalker, Walker>();
 

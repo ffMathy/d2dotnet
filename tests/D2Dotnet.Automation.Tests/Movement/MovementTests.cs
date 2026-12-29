@@ -1150,6 +1150,7 @@ public sealed class MovementTests
         Assert.False(await walk.FollowPathAsync(path, 20));
         Assert.Equal(0x20, input.Keys[^1]);
         Assert.StartsWith("Walk stalled at", log.Lines[^2], StringComparison.Ordinal);
+        Assert.Contains("monsters within 5: Zombie 7 mode 1 at 2,-1,", log.Lines[^2], StringComparison.Ordinal);
         Assert.Equal("Walk stalled: the input watched.", log.Lines[^1]);
         Assert.Contains("watch input", legacy.Calls);
     }
@@ -1652,6 +1653,7 @@ public sealed class MovementTests
             "Hover" => legacy.Hover,
             "Menus" => default(OpenMenus),
             "Objects" => (object)new List<GameObject>(),
+            "Monsters" => new List<Monster> { new() { Id = new UnitId(7), Class = MonsterId.Zombie, Position = new Point(102, 99), Mode = 1 } },
             "IsInGame" or "PlayerInWorld" => true,
             _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
         })!;

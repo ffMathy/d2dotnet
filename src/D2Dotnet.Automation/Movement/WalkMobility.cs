@@ -307,7 +307,9 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                 // (Why the character stood: logged to find the cause of these stalls.)
                 Log(_logger, $"Walk stalled at {player.Position} (mode {player.Mode}) aiming at {AimAlong(path, at, last, player.Position)}: "
                     + $"walkable {_grid.GridHere().IsWalkable(AimAlong(path, at, last, player.Position))}, panel {panel}, "
-                    + $"monsters within 3: {_monsters.Enemies(player.Position, 3).Count()}, objects within 3: "
+                    // (Every unit about, an enemy or not: eight seconds pressed against a lane the only way rule did not take for shut, and the character shut in 5 off
+                    // their portal; run4436 14:34:45-14:35:19, 29 December 2026.)
+                    + $"monsters within 5: {string.Join("/", _reader.ReadMonsters().Where(m => m.Position.DistanceTo(player.Position) <= 5).Select(m => $"{m.Class} {m.Id.Value} mode {m.Mode} at {m.Position.X - player.Position.X},{m.Position.Y - player.Position.Y}"))}, objects within 3: "
                     + $"{string.Join("/", _reader.ReadObjects().Where(o => o.Position.DistanceTo(player.Position) <= 3).Select(o => o.Class))}, "
                     + $"the game's flags on the way: {_grid.StallFlags(player.Position, AimAlong(path, at, last, player.Position))}.");
                 Log(_logger, $"Walk stalled: {stallInput(player)}.");

@@ -187,6 +187,9 @@ public sealed partial class Walker : IWalker
     /// <summary>Whether a hop is dear for the character (<see cref="Combat.SkillMana.IsDearHop"/>): from a nearly full orb only then. Null: never.</summary>
     public Func<MainPlayer, SkillId, bool>? HopIsDear { get; init; }
 
+    /// <summary>Why the character goes to town for their dead mercenary when the only way on is held by what none of their skills hurts (<c>MercenaryService.BringBackForTheWay</c>); null: never.</summary>
+    public Func<string?>? BringBack { get; init; }
+
     /// <summary>What the dangerous ground near them costs a path, as <see cref="Combat.HazardService.Costs"/> gives it; null: not looked at.</summary>
     public Func<MainPlayer, GroundCosts?>? Costs { get; init; }
 
@@ -517,7 +520,12 @@ public sealed partial class Walker : IWalker
                         Log($"The way to {target} is walled off by {blocked.Count} monsters{(blocked.Around is null ? "" : ", and the way round leads back")}: fighting through.");
                         await _bus.InvokeAsync(new Combat.ClearAround(12, PassingBy ? static _ => true : null), cancellationToken).ConfigureAwait(false);
                         if (HeldForGood(fightThrough, immunesMet, HeldByImmunes(path).Seen, held))
+                        {
+                            if (BringBack?.Invoke() is { } why)
+                                throw new NeedTownException($"{why}; {seen} monsters none of their skills hurts hold the only way on") { Errand = true };
                             throw new Combat.TooDangerousException($"{seen} monsters none of their skills hurts hold the only way on, and there is no mercenary to kill them: a new game has others there.");
+                        }
+
                         continue;
                     }
                 }

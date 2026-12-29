@@ -706,14 +706,28 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // 24 December 2026.)
     private const int SmallChange = 3;
 
-    private string? BringBack(string without)
+    /// <summary>
+    /// Why the character goes to town for their dead mercenary with the only way on held by what none of their skills hurts; null when they live or wait for gold. However lately
+    /// they were brought back: the alternative is a new game, at whose start they are paid for all the same, and all that was killed on the way lives again.
+    /// </summary>
+    // (Three levels of the Maggot Lair cleared, a unique Scarab at 24 % life before the Staff of Kings' chest, the portal standing and 87,811 gold there: a new game, and 31,680
+    // for the mercenary in its town; run4436 14:42:56-14:43:38, 29 December 2026.)
+    public string? BringBackForTheWay()
+    {
+        if (BringBack("on", however: true) is not { } why)
+            return null;
+        State.NeededAgainstImmunes = true;
+        return why;
+    }
+
+    private string? BringBack(string without, bool however = false)
     {
         // (With the upkeep kept, and not within WorthALife of their last resurrection, a trip for a boss or not: Sereth paid
         // 5,070 for them at a town visit at 05:46:47, they died as they came out of their portal 8 from Diablo, the character paid 5,070 again
         // at 05:47:26, and was sent gold farming for repairs and potions, run3764, 21 December 2026.)
         if (!KnownDead() || Hired() || _shops.Purse() < ResurrectionCostAtMost() + UpkeepKept())
             return null;
-        if (UtcNow - _lastTripForBoss < WorthALife)
+        if (!however && UtcNow - _lastTripForBoss < WorthALife)
         {
             Log(_logger, $"Their mercenary died again since they were brought back {(UtcNow - _lastTripForBoss).TotalMinutes:F0} min ago: {without} without them.");
             return null;
