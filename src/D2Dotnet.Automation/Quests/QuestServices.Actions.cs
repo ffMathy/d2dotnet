@@ -46,12 +46,25 @@ public sealed partial class QuestServices
     /// <param name="arriveWithin">How near is there when no guard is seen on the way.</param>
     /// <param name="what">What the character walks to, for the panel.</param>
     /// <param name="cancellationToken">Stops it.</param>
-    public Task WalkToGuardedAsync(Point spot, int arriveWithin, string what, CancellationToken cancellationToken = default)
+    // (The level's waypoint first, where it lies well on the way and is not theirs yet: driven out of the game short of the spot, they start from it the next time. Five tries at Hell's
+    // Forge ended among the Urdars and Maw Fiends of the first hundred steps, the River of Flame's waypoint 430 steps on and 154 from the forge never asked for; run4473 23:46-23:49,
+    // 29 December 2026.)
+    public async Task WalkToGuardedAsync(Point spot, int arriveWithin, string what, CancellationToken cancellationToken = default)
     {
+        var player = Player();
+        if (!HasWaypoint(player, player.Area) && GameObject.Waypoints.Select(w => PresetPosition(w)).FirstOrDefault(w => w is not null) is { } waypoint
+            && IsWellOnTheWay(player.Position, waypoint, spot))
+            await ActivateWaypointAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         bool GuardInSight() => ReadMonsters().Any(m => m.IsEnemy && m.Type is MonsterType.Unique or MonsterType.SuperUnique
             && m.Position.DistanceTo(spot) <= GuardReach);
-        return WalkAsync(spot, arriveWithin, GuardInSight, what, cancellationToken);
+        await WalkAsync(spot, arriveWithin, GuardInSight, what, cancellationToken).ConfigureAwait(false);
     }
+
+    // How much nearer a waypoint must lie to the spot than the character (subtiles) to be worth taking first: some four screens of monsters less in the next try.
+    private const int WellOnTheWay = 100;
+
+    /// <summary>Whether <paramref name="waypoint"/> lies well on the way from <paramref name="from"/> to <paramref name="spot"/>.</summary>
+    internal static bool IsWellOnTheWay(Point from, Point waypoint, Point spot) => from.DistanceTo(spot) - waypoint.DistanceTo(spot) >= WellOnTheWay;
 
     /// <summary>
     /// Uses an object that monsters stand about without a fight for it, where the character can teleport: straight there, those about it led off

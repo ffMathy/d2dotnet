@@ -174,11 +174,15 @@ public sealed record GameObject
     public bool IsShrine => Shrine is { } shrine && shrine.IsDefined();
 
     /// <summary>A waypoint.</summary>
-    public bool IsWaypoint => Class is ObjectId.WaypointPortal or ObjectId.Act1WildernessWaypoint or ObjectId.Act2Waypoint
-        or ObjectId.Act3TownWaypoint or ObjectId.PandamoniumFortressWaypoint or ObjectId.Act2CellerWaypoint
-        or ObjectId.Act2SewerWaypoint or ObjectId.Act3TravincalWaypoint or ObjectId.ValleyWaypoint or ObjectId.WorldstoneWaypoint
-        or ObjectId.ExpansionWildernessWaypoint or ObjectId.IceCaveWaypoint or ObjectId.TempleWaypoint
-        or ObjectId.InnerHellWaypoint or ObjectId.WaypointH or ObjectId.ExpansionWaypoint;
+    public bool IsWaypoint => Waypoints.Contains(Class);
+
+    /// <summary>The objects that are waypoints, by the look each kind of level gives them.</summary>
+    public static FrozenSet<ObjectId> Waypoints { get; } = new[]
+    {
+        ObjectId.WaypointPortal, ObjectId.Act1WildernessWaypoint, ObjectId.Act2Waypoint, ObjectId.Act3TownWaypoint, ObjectId.PandamoniumFortressWaypoint,
+        ObjectId.Act2CellerWaypoint, ObjectId.Act2SewerWaypoint, ObjectId.Act3TravincalWaypoint, ObjectId.ValleyWaypoint, ObjectId.WorldstoneWaypoint,
+        ObjectId.ExpansionWildernessWaypoint, ObjectId.IceCaveWaypoint, ObjectId.TempleWaypoint, ObjectId.InnerHellWaypoint, ObjectId.WaypointH, ObjectId.ExpansionWaypoint,
+    }.ToFrozenSet();
 
     /// <summary>A (blue) town portal.</summary>
     public bool IsPortal => Class == ObjectId.TownPortal;

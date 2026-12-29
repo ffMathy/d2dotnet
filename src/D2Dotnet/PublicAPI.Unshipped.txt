@@ -49,3 +49,4 @@ D2Dotnet.Data.SkillGifts.SkillGifts(D2Dotnet.Data.GameDatabase! data) -> void
 D2Dotnet.Game.PotionType.Stamina = 5 -> D2Dotnet.Game.PotionType
 D2Dotnet.Game.Item.IsStaminaPotion.get -> bool
 D2Dotnet.Memory.GameReader.ReadIntroducedActs() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.ActId>!
+static D2Dotnet.Game.GameObject.Waypoints.get -> System.Collections.Frozen.FrozenSet<D2Dotnet.ObjectId>!

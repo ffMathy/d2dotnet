@@ -32,6 +32,25 @@ public sealed partial class Act4QuestsTests
         Assert.Equal(["FightNearby 30", "TopUpMana 50", "MakeRoom 4x2", "StrikeObject HellForge"], bot.Calls.Skip(from + 1).Take(4));
     }
 
+    // (The River of Flame's waypoint, 430 steps on and 154 from the forge, never asked for in five tries that ended short of it; run4473 23:46-23:49, 29 December 2026.)
+    [Theory]
+    [InlineData(1200, false, true)]
+    [InlineData(1200, true, false)] // theirs already
+    [InlineData(4000, false, false)] // farther from the forge than they are
+    public async Task The_level_s_waypoint_is_taken_first_where_it_lies_well_on_the_way_to_the_forge(int at, bool theirs, bool taken)
+    {
+        var (bot, services, _) = World();
+        ForgeWorld(bot);
+        bot.Carry(ItemId.MephistosSoulstone);
+        bot.Presets[ObjectId.WaypointH] = new Point(at, at);
+        if (theirs)
+            bot.Have.Add(AreaId.RiverOfFlame);
+
+        await new HellsForge(services).RunAsync(Context);
+
+        Assert.Equal(taken, bot.Calls.Contains("ActivateWaypointHere") || bot.Calls.Contains("ActivateWaypoint"));
+    }
+
     [Fact]
     public async Task Hurt_the_character_heals_before_the_forge_is_smashed_not_after()
     {
