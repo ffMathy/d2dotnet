@@ -98,14 +98,16 @@ public static partial class Profiles
                 // From the respec: Lightning Sentry 15 (its most at 38; Fire Blast, Shock Web and Charged Bolt Sentry on the way), Death
                 // Sentry 9 (its most), Burst of Speed 3 (Claw Mastery on the way), Cloak of Shadows and Mind Blast 1 (Psychic
                 // Hammer on the way), the rest of the 42 into Charged Bolt Sentry (9); then Lightning Sentry and Charged Bolt
-                // Sentry maxed, Fade's point for Hell, Fire Blast maxed (for what is immune to lightning), then Shock Web.
+                // Sentry maxed, Fade's point for Hell, Shock Web and Death Sentry maxed, and Fire Blast last (for what is immune to lightning).
+                // (The order of Maxroll's Lightning Sentry guide and SegmentNext's Lightning Trapsin, both read 29 December 2026: Fire Blast is the fifth to be
+                // maxed, and no guide gives up Shock Web's points for it. Before, it came ahead of those two.)
                 Skills:
                 [
                     new(SkillId.LightningSentry, 15), new(SkillId.DeathSentry, 9), new(SkillId.BurstOfSpeed, 3),
                     new(SkillId.CloakOfShadows, 1), new(SkillId.MindBlast, 1), new(SkillId.ChargedBoltSentry, 10),
-                    new(SkillId.LightningSentry, 20), new(SkillId.ChargedBoltSentry, 20), new(SkillId.Fade, 1), new(SkillId.FireBlast, 20), new(SkillId.ShockWeb, 20),
+                    new(SkillId.LightningSentry, 20), new(SkillId.ChargedBoltSentry, 20), new(SkillId.Fade, 1), new(SkillId.ShockWeb, 20),
                     // Then Death Sentry, which Lightning Sentry's points feed (skills.txt).
-                    new(SkillId.DeathSentry, 20),
+                    new(SkillId.DeathSentry, 20), new(SkillId.FireBlast, 20),
                 ])
             {
                 // The Strength their gear asks at their stage of the game: the Sorceress's ramps from 50 (a Spirit Monarch's 156

@@ -315,6 +315,9 @@ public sealed class TrapsinProfileTests
         Assert.Equal(10, At(39, SkillId.ChargedBoltSentry));
         Assert.Equal(16, At(40, SkillId.LightningSentry));
         Assert.Equal(0, left[40]);
+        // In Hell the guides' order: the sentries, Shock Web, Death Sentry, and Fire Blast last (Maxroll, SegmentNext).
+        var hell = Assassin.Plan!.AfterRespec!.Skills.Select(t => t.Skill).ToList();
+        Assert.Equal([SkillId.ShockWeb, SkillId.DeathSentry, SkillId.FireBlast], hell.TakeLast(3));
     }
 
     [GoldenFact]
