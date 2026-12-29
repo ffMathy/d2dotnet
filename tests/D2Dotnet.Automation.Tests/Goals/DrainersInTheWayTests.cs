@@ -19,6 +19,32 @@ public sealed class DrainersInTheWayTests
         Assert.True(way.Count(1, AreaId.FlayerDungeonLevel1, Drainers));
     }
 
+    // (The Palace Cellar's Dune Beasts: run4439 15:15:48-15:17:58, 29 December 2026.)
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 3)] // the mercenary may kill some yet
+    public void The_same_pack_none_of_their_skills_hurts_drives_them_home_so_often_and_no_more(bool mercenaryDead, int flights)
+    {
+        var way = New();
+        way.Count(1, AreaId.PalaceCellarLevel1, []);
+        for (var flight = 1; flight <= flights; flight++)
+            Assert.Equal(flight == flights, way.CountPack(AreaId.PalaceCellarLevel1, Ids(1, 5), mercenaryDead));
+        way.Count(2, AreaId.PalaceCellarLevel1, []); // (a new game: ids mean others there)
+        Assert.False(way.CountPack(AreaId.PalaceCellarLevel1, Ids(1, 5), mercenaryDead));
+    }
+
+    [Fact]
+    public void A_pack_that_is_being_killed_or_another_one_is_gone_back_to()
+    {
+        var way = New();
+        way.Count(1, AreaId.MaggotLairLevel3, []);
+        Assert.False(way.CountPack(AreaId.MaggotLairLevel3, Ids(1, 5), true));
+        Assert.False(way.CountPack(AreaId.MaggotLairLevel3, Ids(4, 2), true)); // two left of them
+        Assert.False(way.CountPack(AreaId.MaggotLairLevel3, Ids(10, 4), true)); // others
+    }
+
+    private static UnitId[] Ids(int first, int count) => [.. Enumerable.Range(first, count).Select(i => new UnitId((uint)i))];
+
     [Fact]
     public void A_flight_from_others_does_not_count_and_a_new_game_begins_anew()
     {

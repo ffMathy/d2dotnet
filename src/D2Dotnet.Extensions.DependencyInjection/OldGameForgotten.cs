@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Navigation;
@@ -58,6 +59,7 @@ internal sealed class OldGameForgotten(IServiceProvider services) : IGameLifecyc
         services.GetRequiredService<QuestServices>().BaalWaves.ForgetGame();
         services.GetRequiredService<BaseHunter>().ForgetGame();
         services.GetRequiredService<RestockService>().ForgetGame();
+        services.GetRequiredService<DrainersInTheWay>().ForgetGame();
         return default;
     }
 }

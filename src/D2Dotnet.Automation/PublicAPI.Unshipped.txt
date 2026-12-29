@@ -1771,3 +1771,6 @@ D2Dotnet.Automation.Navigation.Walker.BringBack.get -> System.Func<string?>?
 D2Dotnet.Automation.Navigation.Walker.BringBack.init -> void
 D2Dotnet.Automation.Navigation.RunPast.MercenaryLives.get -> System.Func<bool>?
 D2Dotnet.Automation.Navigation.RunPast.MercenaryLives.init -> void
+D2Dotnet.Automation.Goals.DrainersInTheWay.MercenaryDead.get -> System.Func<bool>?
+D2Dotnet.Automation.Goals.DrainersInTheWay.MercenaryDead.init -> void
+D2Dotnet.Automation.Goals.DrainersInTheWay.ForgetGame() -> void

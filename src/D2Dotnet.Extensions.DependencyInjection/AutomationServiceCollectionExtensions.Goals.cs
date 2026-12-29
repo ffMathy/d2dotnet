@@ -173,6 +173,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new DrainersInTheWay(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IThreatAssessment>(), sp.Get<IActMap>())
         {
             BossWaits = () => sp.Get<GameWorthKeeping>().BossWaits || sp.Get<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().KeepsGame,
+            MercenaryDead = () => sp.Get<D2Dotnet.Automation.Town.MercenaryState>().MercenaryDead == true,
         });
         services.TryAddSingleton(sp => Goals.CompleteEachDifficulty(QuestScope.AllQuests, sp.Get<QuestCatalog>(), sp.GetServices<PlacedActivity>()));
         services.TryAddSingleton(sp =>

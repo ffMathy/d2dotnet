@@ -448,6 +448,7 @@ when the monsters are no danger to the character.
   Life that goes because all of it shrinks (the Oak Sage that gave more of it dies) is no loss: nobody struck it off.
   Driven home twice in one game by monsters that burn their mana and hardly take harm from them (a wind Druid by Hell's Dark Shapes), the character begins a new game, which draws other
   monsters for the level, instead of going back to the same ones; never with a boss under way.
+  The same goes for a pack of three or more that none of their skills hurts, the same ones still standing: at the second flight home from it with the mercenary dead, else at the third.
   Low but losing little, not cursed to take more and with no more than three about and none that blows up as it dies, the way out is the town portal and not a new game: what was killed stays dead.
   With the character's own portal a few steps off and no boss near, it is taken before a rejuvenation is drunk. When the monsters go on taking more than the healing potions give
   after a rejuvenation was drunk, so fast that it would soon be gone, the life it gave is used to get home by portal, not to stand there until the last one is gone.
