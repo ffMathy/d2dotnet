@@ -25,6 +25,20 @@ public sealed class CastReachTests
         Assert.Equal(12, CastReach.Of(ball, 12));
     }
 
+    // (Diablo's beam goes past one at arm's length: a third of a Druid's life in 3 s from 5 to 7 off, next to nothing from 2 to 3; run4395 02:07-02:14, 29 December 2026.)
+    [Theory]
+    [InlineData(CharacterClass.Druid, MonsterId.Diablo, true)]
+    [InlineData(CharacterClass.Druid, MonsterId.Mephisto, false)]
+    [InlineData(CharacterClass.Sorceress, MonsterId.Diablo, false)]
+    public void One_who_casts_from_close_by_goes_in_under_the_beam_of_Diablo(CharacterClass who, MonsterId boss, bool goesIn)
+    {
+        var reach = new CastReach(CharacterProfileProvider.Default, () => throw new InvalidOperationException("No table is read here."), () => null);
+        var player = new MainPlayer { Class = who, IsMainPlayer = true, Name = "Ayla", BaseStats = new StatList([new Stat(StatId.Level, 79)]) };
+        var whole = reach.For(player);
+        Assert.Equal(goesIn ? 4 : whole, reach.For(player, new Monster { Id = new UnitId(1), Class = boss, Type = MonsterType.Unique }));
+        Assert.True(whole > 4);
+    }
+
     [GoldenFact]
     public void Every_classes_skills_reach_from_the_games_own_missiles()
     {

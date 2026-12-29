@@ -517,6 +517,7 @@ when the monsters are no danger to the character.
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
   One who fights at arm's length, or casts from close by (a Druid's Tornado), and resists the fire (a stream breathed at them too) and the lightning by half or more
   stays and fights with monsters beside them: walking off gives those the blows for nothing. From a hydra they go on to the monsters ahead, not away.
+  Before Diablo both go right up to them, whatever the spell's reach: the beam of red lightning goes past one at arm's length.
   What is about to come down is left before it does: a Meteor, a Blizzard, and the balls the siege's catapults throw, which lie for a second before they burst into spikes, bolts, fire or a cloud.
   With four or more monsters round them, one who teleports hops clear of those in the same cast, to the clearest spot there is.
 - **No corpse is stood beside in Nihlathak's sight**: they blow corpses up, each blast up to a fifth of the life the dead monster had. While they are about, the ground

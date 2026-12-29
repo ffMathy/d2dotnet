@@ -282,6 +282,8 @@ public sealed partial class FightEngineTests
         var boss = f.Context(Foe(9, new Point(108, 100), MonsterId.Diablo, MonsterType.Unique));
         Assert.Equal(TacticResult.Pass, await new LightningDodge(f.Hazards) { Profiles = hammers }.TryAsync(boss));
         Assert.Empty(f.Movement.Escapes);
+        // Nor does one whose spell reaches a few steps only leave it.
+        Assert.Equal(TacticResult.Pass, await new LightningDodge(f.Hazards).TryAsync(f.Context(Foe(9, new Point(108, 100), MonsterId.Diablo, MonsterType.Unique), 4)));
         // One who shoots leaves its way, and so does the other out of a plain monster's.
         Assert.Equal(TacticResult.Handled, await new LightningDodge(f.Hazards).TryAsync(boss));
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(30));

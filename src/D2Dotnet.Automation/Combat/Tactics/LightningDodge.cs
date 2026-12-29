@@ -42,7 +42,8 @@ public sealed class LightningDodge : IFightTactic
         // it is thrown and back in through it. (Diablo: some 40 life a second in 15 s beside them, 100 to 220 a second dodging to 12 off and
         // walking in again, five rounds and hardly a hammer thrown, run3966 00:24-00:25 and run3967 00:34-00:35, 24 December 2026. The beam
         // does not touch one at melee range since the expansion: diablo2.diablowiki.net/Diablo.)
-        if (monster.Type is MonsterType.Unique or MonsterType.SuperUnique && Profiles?.For(context.Player).Style.FightsFromAfar == false
+        // (So is one whose spell reaches a few steps only: CastReach.GoesInside.)
+        if (monster.Type is MonsterType.Unique or MonsterType.SuperUnique && (Profiles?.For(context.Player).Style.FightsFromAfar == false || CastReach.GoesInside(context.Reach, monster))
             && context.Player.Position.DistanceTo(monster.Position) <= InRatherThanOut)
         {
             return TacticResult.Pass;

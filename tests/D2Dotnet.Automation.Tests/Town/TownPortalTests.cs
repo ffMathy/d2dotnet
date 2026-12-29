@@ -265,6 +265,23 @@ public sealed class TownPortalTests
         Assert.Equal(remembered ? game.Player.Position : null, service.Tracker.CameOutAt);
     }
 
+    // (Among eleven of the Chaos Sanctuary's at the portal, and back among them twice more, once out at 16 % life: run4395 01:55:50-01:56:21, 29 December 2026.)
+    [Fact]
+    public async Task A_pack_that_drives_the_character_straight_out_again_closes_the_portal_whatever_life_they_leave_with()
+    {
+        var (service, legacy, game) = Make();
+        game.WaypointNear = true;
+        game.Objects.Add(Portal(1, new Point(100, 104), "Ayla"));
+        service.Tracker.Remember(AreaId.BlackMarsh);
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh), service, default));
+        game.Objects.Clear();
+        game.Objects.Add(Portal(2, new Point(game.Player!.Position.X + 3, game.Player.Position.Y), game.Player.Name));
+        game.Monsters = Enumerable.Range(0, 8).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
+        legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Null(service.Tracker.Area);
+    }
+
     // (The Durance of Hate behind the High Council, whose nearest waypoint is Travincal's; run4363 17:31:50, 28 December 2026.)
     [Fact]
     public async Task A_level_behind_a_boss_is_come_back_to_through_the_portal_whoever_stands_round_it_and_before_gold_is_farmed()

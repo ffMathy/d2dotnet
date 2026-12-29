@@ -53,6 +53,25 @@ public sealed class CastReach
     public int For(MainPlayer player, Monster? target = null)
     {
         ArgumentNullException.ThrowIfNull(player);
+        var reach = Whole(player, target);
+        return GoesInside(reach, target) ? Math.Min(reach, InsideTheBeam) : reach;
+    }
+
+    // From so near, in subtiles, the character stands inside the beam of one that breathes lightning.
+    private const int InsideTheBeam = 4;
+
+    /// <summary>
+    /// Whether <paramref name="target"/> breathes a beam of lightning that goes past one at arm's length, and the skill the character casts reaches so short that they stand in it
+    /// anywhere else: they go in under it and cast from there.
+    /// </summary>
+    // (A wind Druid and Diablo in Hell: from 2 to 3 away 35 % of its life in 9.3 s, the character still at 62 %; from 5 to 7 away 4 % in 7.2 s and 7 % in 3 s, and the beam took a third to a
+    // half of the character's life within 3 s in nine rounds of ten; run4395 02:07:29-02:13:52, 29 December 2026. That it does not touch one at melee range:
+    // diablo2.diablowiki.net/Diablo.)
+    internal static bool GoesInside(int reach, Monster? target) =>
+        FromCloseBy(reach) && target?.Class is MonsterId.Diablo or MonsterId.DiabloClone or MonsterId.UberDiablo;
+
+    private int Whole(MainPlayer player, Monster? target)
+    {
         var style = _profiles.For(player).Style;
         var cap = style.CastRange;
         // With no skill to cast (their mana out) and a weapon that fights without one here, the character swings: a swing's reach, not

@@ -253,7 +253,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // such a boss does to them while the character takes it. It costs a walk, and the boss keeps what they lost.
         // (Not from one all but dead, while they live through the casts that finish it: to town at 56 % from Duriel at 0 %, back 80 s
         // later, and two Firestorms killed him, run3862 17:52:21 and 17:53:43; at 51 % losing 70 a second from him at 0 % again,
-        // run3863 18:01:26, 22 December 2026. What the next second may take, a blow and all, is weighed below as ever.)
+        // run3863 18:01:26, 22 December 2026.)
         // (In any level: from Fangskin at 1 %, not in a boss's level of the options, for potions; the portal was too late, the game left, and the Claw Viper Temple with all its
         // killed to be done again; run4330 09:31:56, 28 December 2026.)
         // (Or by how fast it has been dying, when that is hardly longer than leaving the game takes, and the character lives through it at the worst second of late:
@@ -315,7 +315,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
                 return drink;
         }
 
-        if (!dying && leftAtQuit < threat.Blow)
+        // (Nor from a boss all but dead, while the character lives through the casts that finish it, and through a blow meanwhile: Diablo at 1 %, the character at 55 % losing 413 a second, all five seals open, and the
+        // game left; run4395 02:13:52, 29 December 2026.)
+        if (!dying && !(finishing && v.Points > threat.Blow) && leftAtQuit < threat.Blow)
         {
             // (Not hop after hop from what comes up again each time, their life no higher for it: home from the next landing. Five hops within 4 s at 31 to 36 %, 14 to 48
             // lost a second, where a portal takes 1.7, and the game left at the end of them; run4304 03:47:04-03:47:08, 28 December 2026.)

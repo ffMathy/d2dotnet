@@ -207,6 +207,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // Out among a pack that waits at the portal: clear of them, at once. (Never back through it: their own portal closes
         // as the character comes back by it, diablowiki's Portals; a second was spent looking for it among 9 monsters, and in each of
         // the four times on record none stood there.)
+        _cameBackAt = Now();
         await CameThroughAsync(there, cancellationToken).ConfigureAwait(false);
         return true;
     }
@@ -229,6 +230,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             Log(_logger, "Shut in by a Bone Prison: a town portal opened between its bars.");
         if ((caged ? within : OwnPortalHere(here, 12) ?? OwnPortalOneHopOff(here)) is { } standing && PortalToTake(here, standing, book is not null) is { } besetThere)
         {
+            var leftAt = Now();
             await Steps.MarkAsync("into their standing town portal", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"To their town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
             if (here.Position.DistanceTo(standing.Position) > 8)
@@ -238,7 +240,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 // (Where in town it stands, as for one opened anew: without it the way back was "none in sight", and Duriel was gone to
                 // by the waypoint and the tomb, 50 s each time; run3906 09:55:22-09:57:47, 23 December 2026.)
                 await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                Leave(here.Area, besetThere, Beaten(here), Player() is { } home && home.Area == Town ? home.Position : null);
+                Leave(here.Area, besetThere, Beaten(here) || Beaten(Player()) || DrivenStraightOut(leftAt), Player() is { } home && home.Area == Town ? home.Position : null);
                 return true;
             }
 
@@ -309,7 +311,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!opened)
             return false;
 
-        var (beset, beaten) = (BesetAt(Player().Position), Beaten(Player()));
+        var (beset, beaten) = (BesetAt(Player().Position), Beaten(Player()) || DrivenStraightOut(Now()));
         await Steps.MarkAsync("through the town portal", cancellationToken).ConfigureAwait(false);
         if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, stepAside: true, cancellationToken).ConfigureAwait(false))
         {
@@ -319,7 +321,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Player().Area == Town)
-            Leave(from, beset, beaten, Player().Position);
+            Leave(from, beset, beaten || Beaten(Player()), Player().Position);
         return Player().Area == Town;
     }
 
@@ -416,6 +418,16 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // (Nor where that way leads past a boss, alive again or alive still: seven of fifteen Maulers and dolls dead by the Durance's second level, the portal given up for the way "from the
     // waypoint", which is Travincal's, past the High Council; run4363 17:31:50, 28 December 2026.)
     private bool ClosedBy(AreaId area, int beset, bool beaten) => beaten && beset >= Crowd && !_tracker.IsBehindABoss(area) && (_roles.Clearing() || _roles.WaypointNear(area));
+
+    // Whether the character leaves almost as soon as they came back by the portal: a pack stands at it, and stands there again the next time.
+    // (Among eleven of the Chaos Sanctuary's, champions with them: left after 2 s at 74 %, back among them and out at 16 %, and back among them a third time; run4395
+    // 01:55:50-01:56:21, 29 December 2026.)
+    private bool DrivenStraightOut(DateTime leaving) => _cameBackAt is { } back && leaving - back < StraightOut;
+
+    // (Shorter than a fight that got anywhere: a pack of a dozen takes the character half a minute.)
+    private static readonly TimeSpan StraightOut = TimeSpan.FromSeconds(5);
+
+    private DateTime? _cameBackAt;
 
     // Whether those they stand before have truly taken of their life, and are not only reckoned to.
     private bool Beaten(MainPlayer here) => (here.LifePercent ?? 0) < _options.WayBackClosedUnder;

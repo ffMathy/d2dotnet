@@ -581,6 +581,11 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(lair with { Enemies = [Boss(10)] }).Action);
         // Not with too little life for the second they take.
         Assert.NotEqual(SurvivalAction.Continue, Policy.Evaluate(lair with { Life = 15 }).Action);
+        // Nor is the game left before it, much as they lose, with the portal too far.
+        // (Diablo at 1 %, the character at 55 % losing 413 a second: run4395 02:13:52, 29 December 2026.)
+        var struck = Falling(lair with { OwnPortalDistance = null }, 35);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(struck with { Enemies = [Boss(10)] }).Action);
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(struck).Action);
     }
 
     // (Hephasto at 7 %, dying at 6 % a second, and the game left at 47 % life after one double blow: run4389 23:11:57, 28 December 2026.)
