@@ -90,6 +90,21 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(2, new Point(102, 100))))));
     }
 
+    // (Four Soul Killers round the character, each given up in turn at a third of its life: run4453 19:27:24, 29 December 2026.)
+    [Theory]
+    [InlineData(80, 60, 30, 3)] // the one hurt most, not the first read
+    [InlineData(20, 60, 30, 0)] // the target itself: its own attack's
+    [InlineData(30, 60, 30, 0)] // as hurt as the other: no change of mind
+    public async Task Of_those_at_arm_s_length_the_one_hurt_most_is_hit_until_it_is_dead(int target, int first, int second, int hit)
+    {
+        var f = new Fixture();
+        var attack = new KeptAttack();
+        Monster At(uint id, int x, int y, int percent) => Foe(id, new Point(x, y), life: Monster.FullLife * percent / 100);
+        f.World.Monsters.AddRange([At(1, 102, 100, target), At(2, 101, 101, first), At(3, 100, 102, second)]);
+        Assert.Equal(hit > 0 ? TacticResult.Handled : TacticResult.Pass, await new ArmsLengthAttacker(f.Monsters, attack, f.Clock).TryAsync(f.Context(f.World.Monsters[0])));
+        Assert.Equal(hit > 0 ? [$"attack {hit}"] : [], attack.Attacks);
+    }
+
     // (Shot dead at 2 paces, 270 life each: run4084 11:22:30, 25 December 2026.)
     [GoldenFact]
     public async Task One_that_blows_up_is_not_shot_at_arm_s_length_while_the_target_is_further()
@@ -471,7 +486,8 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture();
         var attack = new KeptAttack();
-        var target = Foe(1, new Point(102, 100));
+        var target = Foe(1, new Point(102, 100), life: Monster.FullLife);
+        // (The other hurt more: as hurt as the target, the fight stays with the target.)
         f.World.Monsters.AddRange([target, Foe(2, new Point(100, 102))]);
         Assert.Equal(TacticResult.Handled, (await new ArmsLengthAttacker(f.Monsters, attack, f.Clock).TryAsync(f.Context(target))));
         Assert.Equal(["attack 2"], attack.Attacks);

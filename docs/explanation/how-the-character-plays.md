@@ -273,7 +273,7 @@ when the monsters are no danger to the character.
   When the traps take nothing from it there for four seconds, they lay them anew from another side of it, or walk round to a clear line if a wall stands between, and at once when the traps came to stand where they do not see it: no more are laid there.
 - **A trap beside the one fought**: traps shoot at whoever is nearest to them. Beside a monster the traps do nothing to, they are laid where the one fought stands nearer, and laid anew there when it loses no life. When the monster the character fights loses no life for a second though all the traps
   stand, and none stands beside it, one more goes there, in the oldest's place.
-- **Blowing up the dead**: as soon as monsters lie dead with others round them, a trap Assassin lays a Death Sentry by them, beside the Lightning Sentries.
+- **Blowing up the dead**: as soon as monsters lie dead with others round them, a trap Assassin lays a Death Sentry by them, beside the Lightning Sentries and ahead of any shot at one near them.
   Each corpse it blows up takes 40 to 80 % of the dead one's life off those near it, half as fire and half as plain force, so it also hurts
   monsters immune to lightning, and shortens the wait while the mercenary fights those.
 - **Fire for what lightning does not hurt**: a trap Assassin's last points go into Fire Blast, once the sentries, Shock Web and Death Sentry are full; the sentries' points

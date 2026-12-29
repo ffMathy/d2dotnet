@@ -59,9 +59,6 @@ public sealed class LayTraps : IFightTactic
     // the game; run4102 16:54:14-16:54:16, 25 December 2026.)
     public MonsterQueries? Monsters { get; init; }
 
-    /// <summary>The trap that blows up the dead, laid beside the others as soon as there are any (none: not laid).</summary>
-    public DeathTraps? ByTheDead { get; init; }
-
     /// <inheritdoc/>
     public int Order => 1650;
 
@@ -84,14 +81,6 @@ public sealed class LayTraps : IFightTactic
         if (profile.Style.Kind != CombatKind.Trapper)
             return TacticResult.Pass;
         var (player, target, session) = (context.Player, context.Target, context.Session);
-        if (ByTheDead is { } dead && await dead.LayAsync(player, cancellationToken).ConfigureAwait(false))
-        {
-            session.FirstCast ??= (_clock.Time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
-            session.Attacks++;
-            session.MovesWithoutAttack = 0;
-            return TacticResult.Handled;
-        }
-
         if (TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0
                 && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } trap)
             return TacticResult.Pass;

@@ -372,6 +372,7 @@ public static partial class AutomationServiceCollectionExtensions
             new ForCombatKinds(new BackToTheWall(monsters, movement, reporter, clock, sp.Log<BackToTheWall>()) { Steps = sp.Get<StepScope>() }, profiles, CombatKind.Melee),
             new ShareOfABossFirst(sp.Get<LifeShare>(), monsters, clock) { Vitals = sp.Get<VitalsHistory>(), Shooters = shooters },
             new ShareOfLifeCast(sp.Get<LifeShare>(), clock) { Monsters = monsters },
+            new BlowUpTheDead(sp.Get<DeathTraps>(), clock),
             new ArmsLengthAttacker(monsters, attack, clock),
             new ForCombatKinds(new ClearLine(monsters, positioning, attack, walking, reporter, clock, sp.Log<ClearLine>())
             {
@@ -379,7 +380,7 @@ public static partial class AutomationServiceCollectionExtensions
             }, profiles, ForCombatKinds.RangedKinds),
             new NoDamageReposition(monsters, walking, reporter, clock, sp.Log<NoDamageReposition>()) { Steps = sp.Get<StepScope>(), GroundStops = sp.Get<SkillTableAttack>().GroundStops, ShotsStopped = sp.Get<ShotsInFlight>().StoppedShort },
             new CasterMeleeGiveUp(monsters, attack, acts, sp.Log<CasterMeleeGiveUp>(), profiles) { Weapons = sp.Get<WeaponSkills>(), ChanceToHit = (player, monster) => sp.Get<SkillOnTarget>().ChanceToHit(player, monster) },
-            new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles) { Steps = sp.Get<StepScope>(), Monsters = monsters, ByTheDead = sp.Get<DeathTraps>() },
+            new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles) { Steps = sp.Get<StepScope>(), Monsters = monsters },
             new EnoughOnItsWay(sp.Get<ShotsInFlight>(), monsters, sp.Get<TargetBlacklist>(), clock),
             new AttackTarget(attack, reporter, clock) { Steps = sp.Get<StepScope>() },
         ];

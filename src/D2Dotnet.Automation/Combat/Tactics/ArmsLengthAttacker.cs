@@ -36,7 +36,11 @@ public sealed class ArmsLengthAttacker : IFightTactic
         var session = context.Session;
         var (player, monster) = (context.Player, context.Target);
         // (Not one that none of their attacks hurts: a fire sorceress swung their staff at Nightmare's Doom Knights, 100 fire resistance.)
-        if (_monsters.Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id && !_monsters.IsImmune(player, m)) is { } close)
+        // (Of several the one hurt most, as PressingAttacker has it, the target among them, and none that blows up as it dies: nine shots of twelve seconds at whichever of
+        // four Soul Killers was read first, the target given up at 57 %, the next at 38 % and the next at 36 %; run4453 19:27:24-19:28:16, 29 December 2026.)
+        if (_monsters.Enemies(player.Position, 3).Where(m => m.Id != monster.Id && !_monsters.IsImmune(player, m) && !_monsters.ExplodesOnDeath(m))
+                .MinBy(m => m.LifePercent ?? 100) is { } close
+            && !(player.Position.DistanceTo(monster.Position) <= 3 && !_monsters.IsImmune(player, monster) && (monster.LifePercent ?? 100) <= (close.LifePercent ?? 100)))
         {
             session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
             await _attack.AttackAsync(player, close, cancellationToken: cancellationToken).ConfigureAwait(false);
