@@ -346,6 +346,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             return Revival.Back;
         }
 
+        var why = WhyWorthTheirPrice(_shops.Purse()) ?? "asked for";
         for (var withAllGold = false; ; withAllGold = true)
         {
             foreach (var row in rows)
@@ -364,7 +365,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                     State.RightMercenaryKind = null;
                     (State.MercenaryDead, State.MercenaryDiedAt) = (false, null);
                     Deaths?.BroughtBack(_roles.Player.Player().Name, _roles.Act.Act.Difficulty, UtcNow);
-                    Log(_logger, $"Resurrected the mercenary at {reviver}, with its gear, for {ResurrectionCostAtMost()} gold at most, {paid} of it gone from what the character carries and the stash so far (the menu's row {row + 1}).");
+                    Log(_logger, $"Resurrected the mercenary at {reviver}, with its gear, for {ResurrectionCostAtMost()} gold at most, {paid} of it gone from what the character carries and the stash so far (the menu's row {row + 1}): {why}.");
                     _lastTripForBoss = UtcNow;
                     _roles.Proof.Proof("resurrected the mercenary");
                     MercenaryBought();
@@ -497,24 +498,42 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     public bool WorthBringingBack(int gold) =>
         !(State.KeptForImmune && !State.NeededAgainstImmunes && gold < 2 * ResurrectionCostAtMost()) && WorthTheirPrice(gold);
 
-    private bool WorthTheirPrice(int gold) =>
-        State.NeededAgainstImmunes || (State.NeededForBoss && !NoHelpHere(Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty)))
+    private bool WorthTheirPrice(int gold) => WhyWorthTheirPrice(gold) is not null;
+
+    // Why a dead one is brought back with this much gold, for the log; null: they stay dead. (Four resurrections at 36,750 gold in seven minutes, each life under
+    // three, down to 11,032 gold and off to farm for potions, and no line of the log said which of these paid: run4447 17:52:16-17:59:19, 29 December 2026.)
+    private string? WhyWorthTheirPrice(int gold)
+    {
+        var life = Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty);
+        if (State.NeededAgainstImmunes)
+            return "needed against what nothing else hurts";
+        if (State.NeededForBoss && !NoHelpHere(life))
+            return "a boss is next";
         // (One of the wrong kind, dead, with the gold for the swap after: brought back, so that their gear comes off for the
         // next one, not lost with them. Sereth's Defiance guard died at 06:44 with a Bardiche, a Blood Helm and a set Chain
         // Mail, and stayed dead with 14,470 gold: "they lived less than 10 minutes"; run3766, 21 December 2026. One of no known
         // kind too, in gear, with that gold: brought back, their kind is seen.)
-        || (KnownKind() == false || KnownKind() is null && _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary))
-           && gold >= ResurrectionCostAtMost() + SwapGold()
-        || Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is not { Died: { } died } life
-        || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter
+        if ((KnownKind() == false || KnownKind() is null && _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary))
+            && gold >= ResurrectionCostAtMost() + SwapGold())
+            return KnownKind() == false ? "of the wrong kind, their gear wanted for the next" : "in gear, their kind not seen yet";
+        if (life is not { Died: { } died } last)
+            return "no death of theirs known";
+        if (died - last.Back >= WorthALife)
+            return $"their last life was {(died - last.Back).TotalMinutes:0} minutes";
+        if (UtcNow - died >= ForgottenAfter)
+            return "their last death is an hour ago";
         // (A short life with nothing in their hands says nothing of the next one: they are given a weapon in the same visit, GearShopper.
         // Ysmira's stayed dead twice for it, run3983 08:34:31 and 08:37:31, 24 December 2026.)
-        || (State.MissedOnTheWay && gold >= ResurrectionCostAtMost() + UpkeepKept() && !NoHelpHere(life))
-        || (DiedUnarmed() && gold >= ResurrectionCostAtMost() + ForPotions)
+        if (State.MissedOnTheWay && gold >= ResurrectionCostAtMost() + UpkeepKept() && !NoHelpHere(life))
+            return "missed on a try that drove the character out";
+        if (DiedUnarmed() && gold >= ResurrectionCostAtMost() + ForPotions)
+            return "they died without a weapon";
         // (Nor does one in worse armour: Thornwyn's lived four minutes among the Flayers of Hell, their Smoke was made then, 50 to every resistance, and they stayed dead
         // with 100,919 gold and up to 37,800 of it their price; run4345 12:51:03-12:51:50, 28 December 2026.)
-        || (gold >= GoldForThem() && RunewordWaits?.Invoke() == true)
-        || (gold >= ResurrectionCostAtMost() + GoldForThem() && !(NoHelpHere(life) && UtcNow - died < WorthALife));
+        if (gold >= GoldForThem() && RunewordWaits?.Invoke() == true)
+            return "a runeword lies ready for them";
+        return gold >= ResurrectionCostAtMost() + GoldForThem() && !(NoHelpHere(life) && UtcNow - died < WorthALife) ? "the gold for another after this one is there" : null;
+    }
 
     // Whether the dead one's gear is there to see, and no weapon in it.
     private bool DiedUnarmed()
