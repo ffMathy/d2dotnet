@@ -93,6 +93,7 @@ public class ClearAreaQuest : QuestActivity
         var name = boss?.ToString() ?? superUnique;
         q.Log($"{id}: to {area}{(name is not null ? $" for {name}" : "")}.");
         await bot.TravelAsync(area, cancellationToken).ConfigureAwait(false);
+        var leftAlive = false;
         if (name is not null)
         {
             // Explore until the boss is in sight, then fight it. A super unique of a common class (the Countess, a Dark
@@ -108,11 +109,12 @@ public class ClearAreaQuest : QuestActivity
                 q.Log($"Warning: no super unique named {superUnique} in superuniques.txt: any super unique counts as the boss.");
             bool IsBoss(Monster m) => m.IsEnemy && (boss is { } target ? m.Class == target
                 : m.Type == MonsterType.SuperUnique && (!known || Named(m)));
+            bool BossInSight() => bot.ReadMonsters().Any(IsBoss);
             // Where the level places the boss (Izual): straight there, by teleport past the packs, not room by room.
             if (boss is { } placed && bot.PresetMonster(placed) is { } lair)
             {
                 q.Log($"{name} is placed at {lair}: going there.");
-                await bot.GoToAsync(lair, arriveWithin: 20, name, until: () => bot.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await bot.GoToAsync(lair, arriveWithin: 20, name, until: BossInSight, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // A super unique the level places (Shenk at the Bloody Foothills' far end, never seen in two explorations of
@@ -124,15 +126,16 @@ public class ClearAreaQuest : QuestActivity
                 && presets.Where(p => p.ClassId == data.Monsters.Count + su.Index).Select(p => (Point?)p.Position).FirstOrDefault() is { } at)
             {
                 q.Log($"{name} is placed at {at}: going there.");
-                await bot.GoToAsync(at, arriveWithin: 20, name, until: () => bot.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await bot.GoToAsync(at, arriveWithin: 20, name, until: BossInSight, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             else if (superUnique is not null)
             {
                 q.Log($"{name}: no preset places it (super unique presets here: {string.Join(", ", presets.Where(p => p.ClassId >= data.Monsters.Count).Select(p => p.ClassId - data.Monsters.Count))}).");
             }
 
-            await bot.ExploreAsync(() => bot.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.KillBossAsync(IsBoss, name, cancellationToken).ConfigureAwait(false);
+            await bot.ExploreAsync(BossInSight, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var seen = BossInSight();
+            leftAlive = !await bot.KillBossAsync(IsBoss, name, cancellationToken).ConfigureAwait(false) && seen;
         }
         else
         {
@@ -153,7 +156,11 @@ public class ClearAreaQuest : QuestActivity
         // A boss killed, or nowhere in the level, and the giver told: this game has none left to count, however often the level is searched.
         // (The game forgot Radament's quest between two games and did not count the kill after it; the character searched the emptied sewers five
         // times more, run4161 11:00-11:10, 26 December 2026.)
-        if (name is not null && told && !Done())
+        // (Not one left alive: this game has the boss, with the life already taken off it. Blood Raven at 52 % was exchanged for a new one at full life; run4414 09:34:48,
+        // 29 December 2026.)
+        if (leftAlive && !Done())
+            q.Log($"{name} is still alive: back to them in this game.");
+        else if (name is not null && told && !Done())
         {
             q.Log($"{name} is not to be had again in this game: a new one, where they stand again.");
             await bot.NewGameAsync(cancellationToken).ConfigureAwait(false);

@@ -82,6 +82,22 @@ public sealed class Act1QuestsTests
         Assert.Equal("Act1SistersBurialGrounds: to BurialGrounds for BloodRaven.", log.Lines[0]);
     }
 
+    // (Blood Raven left at 52 % of their life was exchanged for a new one: run4414 09:34:48, 29 December 2026.)
+    [Fact]
+    public async Task A_boss_left_alive_is_gone_back_to_in_the_same_game()
+    {
+        var (bot, services, _) = World();
+        var raven = Boss(MonsterId.BloodRaven, new Point(1310, 1200));
+        bot.MonsterPresets[MonsterId.BloodRaven] = new Point(1300, 1200);
+        bot.OnGoTo = () => bot.Put("Monsters", new List<Monster> { raven });
+        bot.Undying.Add(raven.Id);
+
+        await new SistersBurialGrounds(services).RunAsync(Context);
+
+        Assert.Contains("FightBoss BloodRaven", bot.Calls);
+        Assert.DoesNotContain("NewGame", bot.Calls);
+    }
+
     [Fact]
     public async Task A_quest_log_that_does_not_move_on_is_said()
     {
