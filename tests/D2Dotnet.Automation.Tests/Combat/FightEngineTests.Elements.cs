@@ -156,8 +156,12 @@ public sealed partial class FightEngineTests
             f.World.Monsters.Add(Foe(7, new Point(102, 100), MonsterId.OakSage));
         var tactic = new SummonAtTheBoss(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
             new CharacterProfileProvider([druid]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
-        Assert.Equal(called ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(target)));
-        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(target))); // (not again at once)
+        var fight = f.Context(target);
+        Assert.Equal(called ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(fight));
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(fight)); // (not again at once)
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(3));
+        fight.Session.Attacks += 2;
+        Assert.Equal(called ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(fight)); // (dead again: after two attacks, run4400 03:46:25)
     }
 
     // (A bear four times and the Oak Sage three in 15.9 s at the High Council, and no attack: run4357 15:49:08, 28 December 2026.)

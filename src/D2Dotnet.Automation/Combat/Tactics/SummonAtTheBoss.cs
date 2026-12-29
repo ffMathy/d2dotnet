@@ -36,9 +36,13 @@ public sealed class SummonAtTheBoss : IFightTactic
     /// <summary>The least time between two casts: a cap on the cast itself and the summon's rising, before which it is not read beside the boss.</summary>
     public static readonly TimeSpan Every = TimeSpan.FromSeconds(2);
 
-    // A summon with no arm to it, called again in a fight: not more often than this (a cap: among many that shoot it may die at once, each time), and
-    // not with the character's life below Low, when each moment goes to the blow or the way out.
+    // How long the attacks owed between two summons are waited for: with none to be made (a target out of reach) the character is not kept from a summon for good.
     internal static readonly TimeSpan AgainAfter = TimeSpan.FromSeconds(8);
+
+    // A summon with no arm to it is not called again with the character's life below this, when each moment goes to the blow or the way out.
+    // (Else as soon as it is gone and the attacks between are made: the game keeps the share of their life as the whole of it changes, so an Oak Sage back is worth some
+    // seventy in the hundred of the life there is, more than any potion. Eight seconds from the last call it was, the spirit dead for the last 1.6 s of them among five Venom
+    // Lords, the bear and the armour cast in its place, and two blows took half of what was left; run4400 03:46:25, 29 December 2026.)
     private const int Low = 40;
 
     // The attacks made in a fight between two summons cast in it, while the character has the time to make them.
@@ -154,7 +158,7 @@ public sealed class SummonAtTheBoss : IFightTactic
     private async Task<bool> CallAgainAsync(FightContext context, CancellationToken cancellationToken)
     {
         var player = context.Player;
-        if (player.LifePercent is < Low || _time.GetUtcNow() - _calledAgain < AgainAfter)
+        if (player.LifePercent is < Low || _time.GetUtcNow() - _calledAgain < Every)
             return false;
         var due = ProfileSummons.Due(_profiles.For(player), player, _reader.ReadMonsters(), enemyNear: true, BuffMoment.BeforeBoss,
             s => _mana.CanCast(player, s) && _cast.CanSelect(player, s));

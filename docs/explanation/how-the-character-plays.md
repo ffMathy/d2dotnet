@@ -391,7 +391,7 @@ when the monsters are no danger to the character.
   into it as soon as no monster is within twelve steps; when other potions hold its column, those are drunk to make room.
 - **Companions kept up**: a wind Druid keeps an Oak Sage, whose spirit gives the character and the mercenary more life, and a Grizzly
   with up to three dire wolves and five spirit wolves beside it, as many as the levels of their skills let stand, which hold what runs at them; each is cast again once it dies, when nothing is near, on floor beside the character. The Oak Sage
-  is called again in the middle of a fight too, for the life it gives, unless the character's own is low.
+  is called again in the middle of a fight too, as soon as it is gone and two attacks after the last summon, for the life it gives, unless the character's own is low.
 - **The golem first at a portal beside a boss**: a character with a summon that shields (the Necromancer's Clay Golem, the Druid's Grizzly) casts it beside the
   boss before anything else on coming out of a portal there, and before opening one, so the boss strikes at it meanwhile.
 - **Out of their sight before the next portal**: back through a portal in a boss's level among several that shoot, a character who fights from afar and can teleport hops
