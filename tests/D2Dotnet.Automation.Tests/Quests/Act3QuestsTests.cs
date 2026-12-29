@@ -729,6 +729,32 @@ public sealed class Act3QuestsTests
         Assert.Equal(!runUp, bot.Calls.Contains("FightNearbyWorth 35"));
     }
 
+    // (Stopped for ten Zealots 75 off the temple, on the way to where the run past the council begins: run4461 21:20:00-21:21:13, 29 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_last_steps_to_the_temple_are_run_too_by_one_who_only_wants_the_stairs(bool runUp)
+    {
+        var (bot, _, log) = World(AreaId.Travincal);
+        CouncilWorld(bot);
+        bot.Put("MainPlayer", bot.Player() with
+        {
+            Position = new Point(1370, 1300),
+            Stats = new StatList([new Stat(StatId.Life, 100 << 8), new Stat(StatId.MaxLife, 100 << 8)]),
+        });
+        var there = false;
+        bot.Past = new D2Dotnet.Automation.Navigation.RunPast(bot.Heart, RecordingBus.Of(command =>
+        {
+            if (command is D2Dotnet.Automation.Navigation.WalkTo { Fight: false })
+                there = true;
+        }), _ => true, _ => Task.CompletedTask);
+
+        await new CouncilTactic(bot.Services(log)).FightUntilAsync(() => there || bot.HasItem(ItemId.KhalimsFlail), allDeadIsEnough: true, runUp, default);
+
+        Assert.Equal(runUp, there);
+        Assert.Equal(!runUp, bot.Calls.Contains("FightNearbyWorth 40"));
+    }
+
     // (54 off the open stairs, well, in a fight of the approach that asked nothing: run4367 18:34:32-18:34:51, 28 December 2026.)
     [Theory]
     [InlineData(true)]

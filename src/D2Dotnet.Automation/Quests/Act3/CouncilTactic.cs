@@ -282,6 +282,15 @@ public sealed class CouncilTactic : IBossTactic
         }
 
         await HaleAsync(cancellationToken).ConfigureAwait(false);
+        // (One who only wants to be past them runs these last steps too, to where the run for the stairs or the orb is begun: walked, they were stopped for the ten Zealots, their
+        // Heirophants and a Night Lord at the gate 75 off, 100 % of their life to 55 %, 67 % and 56 %, three visits in a row; run4461 21:20:00-21:21:13, 29 December 2026.)
+        if (runUp && bot.Acts.Past is { } past && bot.Player().Position.DistanceTo(orb) > RunFrom)
+        {
+            await past.RunAsync(bot.Grid.GridHere(), orb, SeenFrom, "the temple's edge", until, cancellationToken).ConfigureAwait(false);
+            if (until())
+                return;
+        }
+
         await bot.WalkAsync(orb, arriveWithin: SeenFrom, until: CouncilNear, what: "the edge of the temple", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!CouncilNear())
             await bot.WalkAsync(orb, arriveWithin: 10, until: CouncilNear, what: "the Compelling Orb", cancellationToken: cancellationToken).ConfigureAwait(false);
