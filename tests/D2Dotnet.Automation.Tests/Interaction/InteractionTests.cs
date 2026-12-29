@@ -1310,6 +1310,27 @@ public sealed partial class InteractionTests
         Assert.InRange((f.Clock.Time.GetUtcNow() - began).TotalMilliseconds, 0, 200);
     }
 
+    // (Fara, 4,1 away and not walked up to: 4 s on a click not taken; run4439 15:28:00-15:28:04, 29 December 2026.)
+    [Fact]
+    public async Task A_click_not_taken_from_where_the_character_need_not_walk_up_is_known_at_once()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Movement.Mode = 1;
+        f.Scene.Monsters.Add(new Monster { Id = new UnitId(110), Class = MonsterId.Akara, Position = new Point(104, 101) });
+        var clicks = 0;
+        f.Navigation.OnClick = _ =>
+        {
+            if (++clicks == 2)
+                f.Scene.Menus = f.Scene.Menus with { NpcInteract = true };
+            return true;
+        };
+        var began = f.Clock.Time.GetUtcNow();
+        Assert.True(await f.Npcs.OpenDialogAsync(MonsterId.Akara));
+        Assert.Equal(2, clicks);
+        Assert.InRange((f.Clock.Time.GetUtcNow() - began).TotalMilliseconds, 0, 1000);
+    }
+
     // (Anya, run4144 04:24:52-53, 26 December 2026: the speech's panel still up as the click that ended it was looked at, and the next click shut the menu.)
     [Fact]
     public async Task A_speech_on_its_way_out_is_not_clicked_again()

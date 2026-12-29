@@ -262,7 +262,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
             // one after a failed try.
             var grid = _grid.GridHere();
             var here = Player().Position;
-            if (!spoke && (here.DistanceTo(who.Position) > 5 || !grid.IsLineClear(here, who.Position) || attempt > 0))
+            if (!spoke && (here.DistanceTo(who.Position) > Beside || !grid.IsLineClear(here, who.Position) || attempt > 0))
             {
                 await Steps.MarkAsync(attempt == 0 ? $"going up to {npc}" : $"coming at {npc} from another side", cancellationToken).ConfigureAwait(false);
                 var tried = attempt;
@@ -348,7 +348,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                             stood = Now();
                     }
                     if (me.IsIdle && Now() - (speechIsEnough ? clickedAt : stood) > (speechIsEnough ? SpeechAfter : NotTakenAfter)
-                        && me.Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position) <= 4)
+                        && me.Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position) <= Beside)
                     {
                         spoke = true;
                         break;
@@ -425,6 +425,11 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
     // How many speeches are clicked away before each counts as a try: a cap, for one that never ends. (Two in a row were seen at most.)
     private const int MostSpeeches = 4;
+
+    // Near enough to an NPC to talk from where the character stands: not walked up to them first, and a click that does nothing there was not taken.
+    // (The second was 4 before: clicked from 4,1 away, Fara after two speeches of theirs, a click not taken was waited on for the whole 4 s; run4439 15:28:00-15:28:04,
+    // 29 December 2026.)
+    private const double Beside = 5;
 
     // A click on an NPC not taken: the character has neither moved nor got the menu after this. In reach the menu comes a server
     // frame after the click (single player: the client's packet read the next frame, the answer the one after), out of
