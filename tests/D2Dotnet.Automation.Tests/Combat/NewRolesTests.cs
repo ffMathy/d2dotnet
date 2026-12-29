@@ -195,6 +195,13 @@ public sealed class NewRolesTests
         var walled = Walled(120, 122, flags: 0xFFFF);
         Assert.Equal([1u], TrapPlacement.Seeing([Sentry(1, spot), Sentry(2, new Point(125, 100))], target, walled).Select(t => t.Id.Value));
         Assert.Equal(2, TrapPlacement.Seeing([Sentry(1, spot), Sentry(2, new Point(125, 100))], target, null).Count);
+        // Where the target is nearest it, not a Sand Warrior no lightning hurts (run4431 13:32:13, 29 December 2026).
+        Assert.Equal(spot, TrapPlacement.AwayFromUnhurt(spot, Character, target, Open(), 15, [new Point(120, 100)]));
+        Point[] warriors = [new(106, 100), new(108, 102)];
+        var away = Assert.NotNull(TrapPlacement.AwayFromUnhurt(spot, Character, target, Open(), 15, warriors));
+        Assert.All(warriors, w => Assert.True(w.DistanceTo(away) > target.DistanceTo(away)));
+        Assert.Null(TrapPlacement.AwayFromUnhurt(spot, Character, target, Open(), 15, [target])); // (on top of it: no such spot)
+        Assert.Equal(1, TrapPlacement.Wasted([Sentry(1, spot), Sentry(2, away)], target, warriors));
         // The first trap of the table the character can lay.
         Assert.Equal(SkillId.DeathSentry, TrapPlacement.SkillFrom([SkillId.FireBlast, SkillId.LightningSentry, SkillId.DeathSentry], s => s != SkillId.LightningSentry));
         Assert.Null(TrapPlacement.SkillFrom([SkillId.FireBlast], _ => true));

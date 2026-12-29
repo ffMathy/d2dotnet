@@ -268,7 +268,7 @@ when the monsters are no danger to the character.
 - **Traps past a crowd**: when a crowd stands on the way to a boss, a trapper throws the traps as far towards it as they can, and the traps, which see
   25 steps, shoot from there. A trapper does not walk round a monster in between for a clear shot: the traps have their own.
   Behind a wall or a fence, they throw the traps beside its end, where those see past it, also when they land a step off.
-- **A trap beside the one fought**: traps shoot at whoever is nearest to them. When the monster the character fights loses no life for a second though all the traps
+- **A trap beside the one fought**: traps shoot at whoever is nearest to them. Beside a monster the traps do nothing to, they are laid where the one fought stands nearer, and laid anew there when it loses no life. When the monster the character fights loses no life for a second though all the traps
   stand, and none stands beside it, one more goes there, in the oldest's place.
 - **Blowing up the dead**: as soon as monsters lie dead with others round them, a trap Assassin lays a Death Sentry by them, beside the Lightning Sentries.
   Each corpse it blows up takes 40 to 80 % of the dead one's life off those near it, half as fire and half as plain force, so it also hurts

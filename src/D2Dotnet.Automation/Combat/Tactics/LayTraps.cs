@@ -97,6 +97,11 @@ public sealed class LayTraps : IFightTactic
             || (TrapPlacement.Spot(player.Position, target.Position, context.Grid, profile.Style.CastRange, TrapPlacement.Reach(_reader.Database, trap))
                 ?? TrapPlacement.Spot(player.Position, target.Position, context.Grid)) is not { } spot)
             return TacticResult.Pass;
+        // (Where the target is nearest the traps, not one their fire does nothing to.)
+        IReadOnlyList<Point> unhurt = Monsters is { } about
+            ? [.. about.Enemies(target.Position, TrapPlacement.SpotRadius + TrapPlacement.FromTarget).Where(m => m.Id != target.Id && about.IsImmune(player, m)).Select(m => m.Position)] : [];
+        var away = unhurt.Count == 0 ? null : TrapPlacement.AwayFromUnhurt(spot, player.Position, target.Position, context.Grid, profile.Style.CastRange, unhurt);
+        spot = away ?? spot;
         // (Stage 49: as many as their style lays at a spot, the trap Assassin's two Wake of Fire traps.)
         var traps = _reader.ReadTraps();
         // Those just thrown count too until they stand: a trap is a missile that lands before its unit is there, so the
@@ -119,6 +124,9 @@ public sealed class LayTraps : IFightTactic
         session.TrapsUnhurt = missing == 0 && inFlight <= 0 && life >= session.TrapsUnhurt.Life ? (life, session.TrapsUnhurt.Looks + 1) : (life, 0);
         if (TrapPlacement.OneBeside(session.TrapsUnhurt.Looks, spot, target.Position, seeing))
             missing = 1;
+        // (And those that shoot at one beside it their fire does nothing to laid anew, where there is a spot for it.)
+        if (session.TrapsUnhurt.Looks >= TrapPlacement.Unhurt && away is not null)
+            missing = Math.Max(missing, TrapPlacement.Wasted(seeing, target.Position, unhurt));
         var name = SkillWords.Of(trap);
         // (Said once a stretch: four traps a step from a Sand Maggot of no lightning resistance did it nothing for 9 s, and why is not known; run4426 12:36:53-12:37:02, 29 December 2026.)
         if (session.TrapsUnhurt.Looks == TrapPlacement.Unhurt)

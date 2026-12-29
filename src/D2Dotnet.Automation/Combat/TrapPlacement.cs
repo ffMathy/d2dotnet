@@ -105,6 +105,30 @@ public static class TrapPlacement
         return nearest;
     }
 
+    // Whether a trap there shoots at the target sooner than at any of those its fire does nothing to: a trap shoots at whoever stands nearest it.
+    private static bool ShootsAtIt(Point at, Point target, IEnumerable<Point> unhurt, int margin) =>
+        unhurt.All(p => p.DistanceTo(at) >= at.DistanceTo(target) + margin);
+
+    // The spot, or where one a trap thrown to has the target nearest and none of those its fire does nothing to (a step to spare, as it lands on one beside it as often): the
+    // nearest to the target there is; null when there is none.
+    // (A swarm of Black Locusts among Sand Warriors, whom no lightning hurts, in the Maggot Lair: five traps laid 2.2 from the swarm and 2.0 from a warrior, 12 s and not a point
+    // of life lost; run4431 13:32:13-13:32:25, 29 December 2026.)
+    internal static Point? AwayFromUnhurt(Point spot, Point character, Point target, MapGrid grid, int farthest, IReadOnlyList<Point> unhurt)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        if (ShootsAtIt(spot, target, unhurt, 1))
+            return spot;
+        return (from dx in Enumerable.Range(-FromTarget, 2 * FromTarget + 1)
+                from dy in Enumerable.Range(-FromTarget, 2 * FromTarget + 1)
+                let at = new Point(target.X + dx, target.Y + dy)
+                where ShootsAtIt(at, target, unhurt, 1) && at.DistanceTo(character) <= farthest && grid.IsWalkable(at) && grid.IsLineClear(character, at) && Sees(grid, at, target)
+                orderby at.DistanceTo(target), at.DistanceTo(character)
+                select (Point?)at).FirstOrDefault();
+    }
+
+    // How many of the traps shoot at one their fire does nothing to, nearer them than the target.
+    internal static int Wasted(IEnumerable<Monster> traps, Point target, IReadOnlyList<Point> unhurt) => traps.Count(t => !ShootsAtIt(t.Position, target, unhurt, 0));
+
     // The looks (LayTraps.Wait) at a target that loses no life before a trap goes beside it: over a second, longer than any trap takes between two shots.
     internal const int Unhurt = 8;
 
