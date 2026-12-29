@@ -643,22 +643,46 @@ public sealed class MonsterQueries
     internal static bool FireEnchantedUnique(Monster monster) => monster.Type != MonsterType.Minion && monster.Mods.Contains((int)MonsterMod.FireEnchanted);
 
     /// <summary>
-    /// The monsters the character can hurt that are round their mercenary, when the mercenary is below half their life among two or more
-    /// and near the character: helped first, before anything is picked up or walked on to. Empty: the mercenary needs no help.
+    /// The monsters the character can hurt that are on their mercenary, near the character, when the mercenary is losing to them (<see cref="LosesTo"/>):
+    /// helped first, before anything is picked up or walked on to. Empty: the mercenary needs no help.
     /// </summary>
     // (What was no danger to the character counted as none at all: with a dozen monsters on the mercenary, 43% to 8% in 1.3 s, the character,
     // at full life, went to pick up a Studded Leather; run3984 09:01:28 in the Rocky Waste, 24 December 2026.)
     internal IReadOnlyList<Monster> OnTheMercenary(MainPlayer player)
     {
-        if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary) is not { LifePercent: > 0 and < MercenaryInNeed } mercenary
+        if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary) is not { LifePercent: > 0 and < NeedByElites and var life } mercenary
             || mercenary.Position.DistanceTo(player.Position) > MercenaryBeside)
             return [];
-        var round = Enemies(mercenary.Position, MercenaryReached).Where(m => !IsImmune(player, m)).ToList();
-        return round.Count >= MercenaryPack ? round : [];
+        var on = Enemies(mercenary.Position, MonsterStrength.ShotReach).Where(m => !IsImmune(player, m) && (m.Position.DistanceTo(mercenary.Position) <= MercenaryReached || ShootsFar(m))).ToList();
+        return LosesTo(life, on.Count, on.Exists(m => m.IsElite)) ? on : [];
     }
 
-    // (Below half their life, what is round them wins; one monster alone is theirs to kill. As near as the character's shots reach.)
-    private const int MercenaryInNeed = 50, MercenaryBeside = 25, MercenaryReached = 8, MercenaryPack = 2;
+    /// <summary>
+    /// Whether the mercenary at <paramref name="life"/> per cent loses to so many <paramref name="on"/> them: below half their life to two or more, and below three quarters already
+    /// where one of them is a champion, a unique or its minion, be it alone.
+    /// </summary>
+    // (Two Quill Rats, extra strong, lightning enchanted, a unique and its minion, shot the mercenary from more than 8 off: 60 % to dead in 2.8 s, 9 s after 21,060 gold had
+    // brought them back, the character meanwhile making room in the bag for a Poleaxe; run4414 09:16:55-09:16:58, 29 December 2026.)
+    internal static bool LosesTo(int life, int on, bool elite) => elite ? on > 0 && life < NeedByElites : on >= MercenaryPack && life < MercenaryInNeed;
+
+    // (Below half their life, what is round them wins; one ordinary monster alone is theirs to kill. As near as the character's shots reach.)
+    private const int MercenaryInNeed = 50, NeedByElites = 75, MercenaryBeside = 25, MercenaryReached = 8, MercenaryPack = 2;
+
+    // One that hits from afar by the game's tables (Quill Rats, archers, mages).
+    private bool ShootsFar(Monster monster)
+    {
+        if (_noTables)
+            return false;
+        try
+        {
+            return _strength.Of(monster.Class, Difficulty.Normal, 0, MonsterType.Normal)?.Reach > MonsterStrength.SwingReach;
+        }
+        catch (FileNotFoundException)
+        {
+            _noTables = true;
+            return false;
+        }
+    }
 
     // Those on the run to blow up at them, from as far off as they need a second and a half from.
     // (Durance of Hate, 14 December 2026: at 23:54:39 the character hopped clear of two undead Stygian Dolls, one was 19 off; nothing within

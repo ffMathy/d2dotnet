@@ -149,7 +149,7 @@ the mercenary potions from the belt when the mercenary's life falls: the mercena
 While the mercenary has more than half their life, or loses it faster than a potion gives it back, half of the belt's healing potions stay for the character; so they do whatever the mercenary's life, unless it is below a quarter with the character's own safe, while the character has needed rejuvenation potions for their life lately (one drunk for its mana does not count).
 In a fight the belt is filled from the bag once a column of healing potions or less is left and every monster is far off, not only when the last one is drunk. The last healing potions of the belt are kept for the character, unless the bag holds more to refill it with, or a rejuvenation
 potion is there for them. A mercenary below half their
-life with two or more monsters on them is helped first: the character fights those monsters before opening a chest, picking anything up or walking on, also
+life with two or more monsters on them, those that shoot them from afar included, or below three quarters with a champion or a unique monster's pack on them, is helped first: the character fights those monsters before opening a chest, picking anything up or walking on, also
 when the monsters are no danger to the character.
 
 ## How the character fights

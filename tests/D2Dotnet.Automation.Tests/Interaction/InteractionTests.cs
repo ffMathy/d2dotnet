@@ -1592,6 +1592,18 @@ public sealed partial class InteractionTests
         Assert.Equal(clicks > 0, f.Navigation.Calls.Any(c => c.StartsWith("click Item", StringComparison.Ordinal)));
     }
 
+    // (Two extra strong Quill Rats from afar, 60 % to dead in 2.8 s: run4414 09:16:55, 29 December 2026.)
+    [Theory]
+    [InlineData(60, 2, true, true)]
+    [InlineData(60, 1, true, true)]
+    [InlineData(80, 2, true, false)]
+    [InlineData(60, 5, false, false)]
+    [InlineData(40, 2, false, true)]
+    [InlineData(40, 1, false, false)]
+    [InlineData(40, 0, false, false)]
+    public void A_mercenary_loses_to_a_pack_below_half_their_life_and_to_an_elite_below_three_quarters(int life, int on, bool elite, bool loses) =>
+        Assert.Equal(loses, D2Dotnet.Automation.World.MonsterQueries.LosesTo(life, on, elite));
+
     // (At full life the character picked up a Studded Leather while a dozen monsters took the mercenary from 43% to 8%: run3984 09:01:28, 24 December 2026.)
     [Theory]
     [InlineData(40, 0)]
