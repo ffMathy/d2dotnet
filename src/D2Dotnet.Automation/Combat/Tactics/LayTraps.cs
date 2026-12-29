@@ -101,7 +101,7 @@ public sealed class LayTraps : IFightTactic
         bool Hurt(Monster m) => Monsters is not { } known || !known.IsImmune(player, m) && (resisted is not { } stat || known.Resistance(player, m, stat) < 95);
         if (Monsters is { } them && !Hurt(target) && !them.IsImmune(player, target)
             && profile.Skills.InReserve(s => player.Skills.TryGetValue(s, out var p) ? p.Learned : 0).Any(s => _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)))
-            return TacticResult.Pass;
+            return await ForThoseAboutAsync(context, trap, traps, Hurt, now, cancellationToken).ConfigureAwait(false);
         // (Where the target is nearest the traps, not one their fire does nothing to.)
         IReadOnlyList<Point> unhurt = Monsters is { } about
             ? [.. about.Enemies(target.Position, TrapPlacement.SpotRadius + TrapPlacement.FromTarget).Where(m => m.Id != target.Id && !Hurt(m)).Select(m => m.Position)] : [];
@@ -196,6 +196,42 @@ public sealed class LayTraps : IFightTactic
             await _clock.DelayAsync(Wait, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
+        session.FirstCast ??= (_clock.Time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
+        session.Attacks++;
+        session.MovesWithoutAttack = 0;
+        return TacticResult.Handled;
+    }
+
+    // How often in one fight with a monster the traps do nothing to they are laid for the others: those walk off, and the monster is fought too.
+    private const int ForOthers = 3;
+
+    // The target is one the traps do nothing to, others about it are not: with no trap at work on any of them, the traps go down for the nearest first.
+    // (Six seconds among thirteen at Travincal, not a trap laid, as the one fought was a Temple Guard, immune to lightning: 94 % to 36 % of Kessra's life and out of the game;
+    // run4457 20:31:33-20:31:39, 29 December 2026.)
+    private async ValueTask<TacticResult> ForThoseAboutAsync(FightContext context, SkillId trap, IReadOnlyList<Monster> traps, Func<Monster, bool> hurt, DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var (player, session, style) = (context.Player, context.Session, _profiles.For(context.Player).Style);
+        var reach = TrapPlacement.Reach(_reader.Database, trap);
+        if (session.TrapsForOthers >= ForOthers || _thrown.Any(t => now - t.At <= Landing))
+            return TacticResult.Pass;
+        var others = Monsters!.Enemies(player.Position, style.CastRange + TrapPlacement.SpotRadius).Where(m => m.Id != context.Target.Id && hurt(m))
+            .OrderBy(m => m.Position.DistanceTo(player.Position)).ToList();
+        if (others.Count == 0 || others.Any(m => TrapPlacement.Seeing(traps, m.Position, context.Grid).Any(t => t.Position.DistanceTo(m.Position) <= reach))
+            || TrapPlacement.Spot(player.Position, others[0].Position, context.Grid, style.CastRange, reach) is not { } spot)
+            return TacticResult.Pass;
+        await Steps.MarkAsync($"laying {SkillWords.Of(trap)} traps for those about {session.Said}", cancellationToken).ConfigureAwait(false);
+        var (laid, hemmedIn, count) = (0, HemmedIn(player), Math.Clamp(style.Traps, 1, TrapPlacement.MaxTraps));
+        if (_mana.ManaCostOf(player, trap) is > 0 and var cost)
+            count = Math.Min(count, (int)Math.Floor((player.GetStat(StatId.Mana) ?? 0) / cost));
+        while (laid < count && (laid == 0 || hemmedIn || !HemmedIn(player))
+            && await _cast.AtSpotAsync(player, spot, trap, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false))
+            laid++;
+        if (laid == 0)
+            return TacticResult.Pass;
+        session.TrapsForOthers++;
+        _thrown.Add((now, others[0].Id, spot, laid));
+        CombatLog.Line(_logger, $"{session.Name} {session.Id.Value} is not hurt by their traps: {laid} laid for the {others.Count} about it that are, by {others[0].Class} {others[0].Id.Value}.");
         session.FirstCast ??= (_clock.Time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
         session.Attacks++;
         session.MovesWithoutAttack = 0;

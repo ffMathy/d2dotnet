@@ -1281,6 +1281,12 @@ public sealed partial class FightEngineTests
         var traps = new LayTraps(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock), f.Clock, f.Reporter, f.Lines, profiles)
             { Monsters = new MonsterQueries(f.Reader, GoldenGame.Install!.Data, f.Roles, new Lazy<IHurtCheck>(() => attack)) };
         Assert.Equal(thrown ? TacticResult.Pass : TacticResult.Handled, await traps.TryAsync(f.Context(target)));
+        if (!thrown)
+            return;
+        // (One beside it that they do hurt: laid for that one first, and not again while those are in the air; run4457 20:31:33, 29 December 2026.)
+        f.World.Monsters.Add(Foe(2, new Point(108, 102)) with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100)]) });
+        Assert.Equal(TacticResult.Handled, await traps.TryAsync(f.Context(target)));
+        Assert.Equal(TacticResult.Pass, await traps.TryAsync(f.Context(target)));
     }
 
     // (Brakka at Blood Raven, out of War Cry's mana with 56 Bashes' worth in a full pool and so no spare potions; run4145 04:40, 26 December 2026.)
