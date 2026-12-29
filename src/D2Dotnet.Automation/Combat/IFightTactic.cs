@@ -179,6 +179,9 @@ public sealed class FightSession
     /// <summary>The target's life at the last look beside standing traps, and the looks since it last fell (<c>LayTraps</c>).</summary>
     internal (int Life, int Looks) TrapsUnhurt { get; set; }
 
+    /// <summary>The target's life when it last fell beside traps that see it, since when it has not, and whether that is too long: their shots do not get to it.</summary>
+    internal (int Life, DateTime Since, bool TooLong)? TrapsInVain { get; set; }
+
     /// <summary>Moves for a shot since the last attack.</summary>
     public int MovesWithoutAttack { get; set; }
 

@@ -25,7 +25,7 @@ public interface IWaitReason
 /// <param name="character">Them as the memory has them; null when the character is not read.</param>
 /// <param name="logger">The log lines.</param>
 public sealed partial class SafePlacePolicy(IRequiredLevelPolicy inner, IPlaceDanger danger, Func<Difficulty> difficulty, Func<MainPlayer?> character, ILogger<SafePlacePolicy>? logger = null)
-    : IRequiredLevelPolicy
+    : IRequiredLevelPolicy, ICountsTries
 {
     private readonly IRequiredLevelPolicy _inner = inner ?? throw new ArgumentNullException(nameof(inner));
     private readonly IPlaceDanger _danger = danger ?? throw new ArgumentNullException(nameof(danger));
@@ -55,6 +55,8 @@ public sealed partial class SafePlacePolicy(IRequiredLevelPolicy inner, IPlaceDa
 
     /// <inheritdoc/>
     public void Record(IActivity activity, TryOutcome outcome) => _inner.Record(activity, outcome);
+
+    int ICountsTries.DrivenOut(IActivity activity) => (_inner as ICountsTries)?.DrivenOut(activity) ?? 0;
 
     private static string Named(Element element) => element.ToString().ToLowerInvariant();
 

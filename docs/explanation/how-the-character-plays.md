@@ -42,7 +42,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   act boss, and only after more than five tries that end in flight or death does the character level for it
   (a trip to town for mana or to heal is no such try while the monsters killed before it stay dead): a level above the
   one the character was first beaten at, and a level more for every third flight or second beating by the boss after that. Before
-  any levelling the character does the other quests of the act that need nothing of that one (the Tainted Sun while the Staff of Kings is too hard). The
+  any levelling, and once driven out of a quest twice, the character does the other quests of the act that need nothing of that one (the Tainted Sun while the Staff of Kings is too hard). The
   tries are counted for each line of the quest's log: the game writes that line from the quest's state and the quest
   items the character carries, both read from memory, so Khalim's Eye, Brain, Heart and Flail (one quest in the game) count apart,
   and a quest whose log has moved on starts counting again. The steps of one quest count apart too (the Horadric Cube and the
@@ -270,6 +270,7 @@ when the monsters are no danger to the character.
 - **Traps past a crowd**: when a crowd stands on the way to a boss, a trapper throws the traps as far towards it as they can, and the traps, which see
   25 steps, shoot from there. A trapper does not walk round a monster in between for a clear shot: the traps have their own.
   Behind a wall or a fence, they throw the traps beside its end, where those see past it, also when they land a step off.
+  When the traps take nothing from it there for four seconds, they walk round to a clear line.
 - **A trap beside the one fought**: traps shoot at whoever is nearest to them. Beside a monster the traps do nothing to, they are laid where the one fought stands nearer, and laid anew there when it loses no life. When the monster the character fights loses no life for a second though all the traps
   stand, and none stands beside it, one more goes there, in the oldest's place.
 - **Blowing up the dead**: as soon as monsters lie dead with others round them, a trap Assassin lays a Death Sentry by them, beside the Lightning Sentries.

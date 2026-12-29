@@ -210,8 +210,12 @@ public sealed class GoalRunnerTests
         public void Screenshot(string reason) => log.Add($"screenshot {reason}");
     }
 
-    private sealed class FakeLevels(List<string> log) : IRequiredLevelPolicy
+    private sealed class FakeLevels(List<string> log) : IRequiredLevelPolicy, ICountsTries
     {
+        public Dictionary<IActivity, int> Failed { get; } = [];
+
+        public int DrivenOut(IActivity activity) => Failed.GetValueOrDefault(activity);
+
         public Dictionary<IActivity, int> Asked { get; } = [];
 
         public int RequiredLevel(IActivity activity, ActivityContext context) => Asked.TryGetValue(activity, out var asked) ? asked : activity.MinimumLevel(context);
@@ -262,10 +266,12 @@ public sealed class GoalRunnerTests
 
     // (Levelling for the Staff of Kings with the Tainted Sun untouched: run4435, 29 December 2026.)
     [Theory]
-    [InlineData(12, 1, "Tainted Sun")] // too hard now: the one that needs nothing of it
-    [InlineData(10, 1, "The Staff of Kings")] // not too hard: in their order
-    [InlineData(12, 12, "The Staff of Kings")] // both too hard: levelling for the first
-    public void Another_quest_of_the_act_that_needs_nothing_of_one_too_hard_comes_before_levelling_for_it(int staffAsks, int sunAsks, string next)
+    [InlineData(12, 1, 0, 0, "Tainted Sun")] // too hard now: the one that needs nothing of it
+    [InlineData(10, 1, 1, 0, "The Staff of Kings")] // not too hard: in their order
+    [InlineData(12, 12, 0, 0, "The Staff of Kings")] // both too hard: levelling for the first
+    [InlineData(1, 1, 2, 1, "Tainted Sun")] // driven out twice: the other meanwhile
+    [InlineData(1, 1, 2, 2, "The Staff of Kings")] // of both as often: the first again
+    public void Another_quest_of_the_act_that_needs_nothing_of_one_too_hard_comes_before_levelling_for_it(int staffAsks, int sunAsks, int staffFailed, int sunFailed, string next)
     {
         var rig = new Rig();
         var services = new Quests.FakeQuestBot(AreaId.LutGholein).Services(new Quests.ListLogger());
@@ -273,6 +279,7 @@ public sealed class GoalRunnerTests
         // (The tombs want the staff first: never before it.)
         var tombs = new D2Dotnet.Automation.Quests.Act2.HoradricStaff(services);
         (rig.Levels.Asked[staff], rig.Levels.Asked[sun]) = (staffAsks, sunAsks);
+        (rig.Levels.Failed[staff], rig.Levels.Failed[sun]) = (staffFailed, sunFailed);
         var choice = rig.Runner.Next(new FakeGoal(staff, tombs, sun), rig.Context);
         Assert.Contains(next, choice!.Activity.Title, StringComparison.Ordinal);
         Assert.Equal(next == "Tainted Sun", choice.Reason.Contains("too hard at level 10", StringComparison.Ordinal));

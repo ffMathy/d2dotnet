@@ -128,6 +128,11 @@ public sealed class LayTraps : IFightTactic
         // 29 December 2026.)
         var life = target.LifePercent ?? 100;
         session.TrapsUnhurt = missing == 0 && inFlight <= 0 && life >= session.TrapsUnhurt.Life ? (life, session.TrapsUnhurt.Looks + 1) : (life, 0);
+        // (Whatever is laid meanwhile. One round a corner is walked to then: LineOfSight.)
+        var vain = session.TrapsInVain;
+        session.TrapsInVain = TrapPlacement.InVain(vain, life, standing > 0, now);
+        if (session.TrapsInVain is { TooLong: true } && vain is not { TooLong: true })
+            CombatLog.Line(_logger, $"The traps take nothing from {session.Name} {session.Id.Value} in {TrapPlacement.InVainAfter.TotalSeconds:F0} s: round to a clear line, if there is a wall between.");
         if (TrapPlacement.OneBeside(session.TrapsUnhurt.Looks, spot, target.Position, seeing))
             missing = 1;
         // (And those that shoot at one beside it their fire does nothing to laid anew, where there is a spot for it.)

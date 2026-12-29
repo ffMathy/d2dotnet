@@ -132,6 +132,17 @@ public static class TrapPlacement
     // The looks (LayTraps.Wait) at a target that loses no life before a trap goes beside it: over a second, longer than any trap takes between two shots.
     internal const int Unhurt = 8;
 
+    // Traps that see a target on the map and take nothing from it for so long do not get to it from there: four sentries need a second or two for a hit.
+    // (Three Rock Worms round a corner of the Maggot Lair, the traps 4 to 9 off with a clear line on the map: 30 s of traps at each and not a point of life; from in front of it the
+    // same worm fell in 5 s; run4436 14:31:57-14:33:37, 29 December 2026.)
+    internal static readonly TimeSpan InVainAfter = TimeSpan.FromSeconds(4);
+
+    internal static (int Life, DateTime Since, bool TooLong) InVain((int Life, DateTime Since, bool TooLong)? before, int life, bool seen, DateTime now) =>
+        before is not { } was || life < was.Life ? (life, now, false)
+            : was.TooLong ? was
+            : !seen ? (was.Life, now, false)
+            : was with { TooLong = now - was.Since >= InVainAfter };
+
     // Whether one more trap goes to the spot though none is missing: the target lost no life at so many looks, and no trap that sees it stands beside it.
     internal static bool OneBeside(int looksUnhurt, Point spot, Point target, IEnumerable<Monster> seeing) =>
         looksUnhurt >= Unhurt && spot.DistanceTo(target) <= SpotRadius && seeing.All(t => t.Position.DistanceTo(target) > SpotRadius);

@@ -80,23 +80,30 @@ public sealed partial class GoalRunner
         return _selector.Next(candidates, context) is { } next ? BeforeLevelling(next, candidates, context) : null;
     }
 
-    // One that asks for more levels than the character has, their tries at it having failed, comes after the others of its act that need nothing of it: they give
+    // Driven out of one so often, another open quest of the act is tried first.
+    private const int TurnsToAnother = 2;
+
+    private int DrivenOut(IActivity activity) => (_levels as ICountsTries)?.DrivenOut(activity) ?? 0;
+
+    // One the character was driven out of twice, or that asks for more levels than they have, comes after the others of its act that need nothing of it: they give
     // the same experience and get the game on.
-    // (Kessra at the Staff of Kings, the Maggot Lair full of what no trap hurts, with the Tainted Sun untouched and levelling next: run4425-4435, 29 December 2026.)
+    // (Kessra at the Staff of Kings, the Maggot Lair full of what no trap hurts, a mercenary lost at each try, with the Tainted Sun untouched: run4425-4435, 29 December 2026.)
     private ActivityChoice BeforeLevelling(ActivityChoice next, IReadOnlyList<IActivity> candidates, ActivityContext context)
     {
         if (next.Activity is not Quests.QuestActivity { IsErrand: false } hard)
             return next;
         var level = _preparation.Level();
-        if (level >= _levels.RequiredLevel(hard, context))
+        var (drivenOut, tooLow) = (DrivenOut(hard), level < _levels.RequiredLevel(hard, context));
+        if (!tooLow && drivenOut < TurnsToAnother)
             return next;
         var other = candidates.OfType<Quests.QuestActivity>().FirstOrDefault(q => !ReferenceEquals(q, hard) && q.NeedsNoOther && q.Quest.Act() == hard.Quest.Act()
-            && !q.IsDone(context) && q.Readiness(context).IsReady && level >= _levels.RequiredLevel(q, context));
+            && !q.IsDone(context) && q.Readiness(context).IsReady && level >= _levels.RequiredLevel(q, context)
+            && (tooLow || DrivenOut(q) < drivenOut));
         if (other is null)
             return next;
         var why = $"{hard.Title} proved too hard at level {level}; {other.Title} needs nothing of it";
         if (_saidBefore != why)
-            Log(_logger, $"{_saidBefore = why}: that first, before levelling.");
+            Log(_logger, $"{_saidBefore = why}: that first.");
         return new ActivityChoice(other, why);
     }
 

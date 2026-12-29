@@ -9,11 +9,13 @@ namespace D2Dotnet.Automation.Goals;
 /// </summary>
 /// <param name="inner">The level policy for everything else.</param>
 /// <param name="quest">The quest let through.</param>
-public sealed class LetThroughPolicy(IRequiredLevelPolicy inner, string quest) : IRequiredLevelPolicy
+public sealed class LetThroughPolicy(IRequiredLevelPolicy inner, string quest) : IRequiredLevelPolicy, ICountsTries
 {
     /// <inheritdoc/>
     public int RequiredLevel(IActivity activity, ActivityContext context) =>
         activity is IQuestActivity q && string.Equals(q.Quest.ToString(), quest, StringComparison.OrdinalIgnoreCase) ? 0 : inner.RequiredLevel(activity, context);
+
+    int ICountsTries.DrivenOut(IActivity activity) => (inner as ICountsTries)?.DrivenOut(activity) ?? 0;
 
     /// <inheritdoc/>
     public void Record(IActivity activity, TryOutcome outcome) => inner.Record(activity, outcome);

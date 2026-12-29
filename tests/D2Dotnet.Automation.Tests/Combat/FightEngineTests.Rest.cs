@@ -571,6 +571,36 @@ public sealed partial class FightEngineTests
         Assert.Contains(crowded, new[] { TacticResult.End("no shot"), TacticResult.Handled });
     }
 
+    // (Three Rock Worms round a corner, 30 s of traps at each for nothing; run4436 14:31:57-14:33:27, 29 December 2026.)
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task A_trapper_stays_behind_a_wall_their_traps_see_past_until_those_do_nothing(bool inVain, bool walks)
+    {
+        var f = new Fixture(grid: Walled(Enumerable.Range(97, 7).Select(y => new Point(105, y))));
+        f.Roles.Character = f.Roles.Character with { Class = CharacterClass.Assassin, Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.LightningSentry] = new(20, 0, 0) } };
+        var profiles = new CharacterProfileProvider([Profiles.Trapsin]);
+        var target = Foe(1, new Point(110, 100));
+        f.World.Monsters.Add(target);
+        var tactic = new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18)
+            { Shots = new CastReach(profiles, () => throw new InvalidOperationException("No table is read here."), () => null) { TrapsSee = _ => 25 } };
+        var context = f.Context(target);
+        context.Session.TrapsInVain = (100, default, inVain);
+        Assert.Equal(walks ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
+    }
+
+    [Fact]
+    public void Traps_that_see_a_target_and_take_nothing_from_it_for_four_seconds_are_in_vain_until_it_loses_life()
+    {
+        var start = new DateTime(2026, 12, 29, 14, 32, 0, DateTimeKind.Utc);
+        var traps = TrapPlacement.InVain(null, 100, true, start);
+        Assert.False(TrapPlacement.InVain(traps, 100, true, start.AddSeconds(3)).TooLong);
+        Assert.True(TrapPlacement.InVain(traps, 100, true, start.AddSeconds(4)).TooLong);
+        Assert.False(TrapPlacement.InVain(traps, 100, false, start.AddSeconds(4)).TooLong); // none that sees it yet
+        Assert.False(TrapPlacement.InVain(traps, 99, true, start.AddSeconds(4)).TooLong);
+        Assert.False(TrapPlacement.InVain((100, start, true), 80, true, start.AddSeconds(9)).TooLong);
+    }
+
     // (30 runs round rocks for one cast; run4247, 27 December 2026.)
     [Theory]
     [InlineData(20, false, false)]

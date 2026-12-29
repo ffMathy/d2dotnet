@@ -144,8 +144,8 @@ public sealed class LineOfSight : IFightTactic
         if (Ground?.Now is not null)
             return TacticResult.Pass;
 
-        // A trapper's traps see past the wall from beside it: thrown there, no walk round it.
-        if (closedDoor is null && Shots?.TrapsGetTo(player, monster, grid) == true)
+        // A trapper's traps see past the wall from beside it: thrown there, no walk round it, unless they do it nothing from there.
+        if (closedDoor is null && session.TrapsInVain is not { TooLong: true } && Shots?.TrapsGetTo(player, monster, grid) == true)
             return TacticResult.Pass;
 
         // Another they can shoot from here: that one first, and round the wall once none is left (as Approach does for one out of range).

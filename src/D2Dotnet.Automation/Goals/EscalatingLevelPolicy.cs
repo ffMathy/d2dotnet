@@ -24,7 +24,7 @@ namespace D2Dotnet.Automation.Goals;
 /// The level an activity needs now: its own minimum (1 for every quest), past five beatings by an act boss a level more than
 /// the character was first beaten at for every second one, and a level more for every third try of any other quest that ended in flight.
 /// </summary>
-public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
+public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy, ICountsTries
 {
     private readonly IActMap _act;
     private readonly GameReader _reader;
@@ -111,6 +111,12 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
 
     // The tries of the quest that ended in flight: its boss's beatings and its hard tries.
     private int Failed(string key) => _beatenByBoss.GetValueOrDefault(key) + _hardTries.GetValueOrDefault(key);
+
+    int ICountsTries.DrivenOut(IActivity activity)
+    {
+        LoadHardTries(_reader.ReadMainPlayer());
+        return Failed(KeyOf(activity));
+    }
 
     /// <summary>
     /// Whether <paramref name="activity"/> is still within its first <see cref="TriesFirst"/> tries, tried at the level the character
