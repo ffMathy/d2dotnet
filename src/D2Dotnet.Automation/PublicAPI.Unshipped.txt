@@ -1829,3 +1829,5 @@ D2Dotnet.Automation.Combat.Engagement.HuntFights.get -> System.Func<D2Dotnet.Gam
 D2Dotnet.Automation.Combat.Engagement.HuntFights.init -> void
 D2Dotnet.Automation.Combat.LayTraps.InFire.get -> System.Func<bool>?
 D2Dotnet.Automation.Combat.LayTraps.InFire.init -> void
+D2Dotnet.Automation.Town.TownPortalRoles.NothingBetween.get -> System.Func<D2Dotnet.AreaId, bool>!
+D2Dotnet.Automation.Town.TownPortalRoles.NothingBetween.init -> void

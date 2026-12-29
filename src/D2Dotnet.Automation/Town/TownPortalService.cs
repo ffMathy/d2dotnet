@@ -427,7 +427,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // (Nor where that way leads past a boss, alive again or alive still: seven of fifteen Maulers and dolls dead by the Durance's second level, the portal given up for the way "from the
     // waypoint", which is Travincal's, past the High Council; run4363 17:31:50, 28 December 2026.)
     // (Nor where they were run past, unless those at the portal drove the character out again the moment they came back: see PortalTracker.WasRunPast.)
-    private bool ClosedBy(AreaId area, int beset, bool beaten, bool straightOut) => (straightOut || beaten && !_tracker.WasRunPast(area)) && beset > 0 && !_tracker.IsBehindABoss(area) && (_roles.Clearing() || _roles.WaypointNear(area));
+    // (Where they were run past, but the way back crosses no other level, it is taken: back out of the portal in the Outer Steppes among the eleven that had driven the character home at
+    // 46 %, and home again ten seconds later; run4468 22:55:31-22:56:02. In that day's runs 42 ways back among a pack lasted 20 s in the middle, 17 of them under 15 s, and 68 where
+    // nobody stood 77 s; 29 December 2026.)
+    private bool ClosedBy(AreaId area, int beset, bool beaten, bool straightOut) => (straightOut || beaten && (!_tracker.WasRunPast(area) || _roles.NothingBetween(area))) && beset > 0 && !_tracker.IsBehindABoss(area) && (_roles.Clearing() || _roles.WaypointNear(area));
 
     // Whether the character leaves almost as soon as they came back by the portal: a pack stands at it, and stands there again the next time.
     // (Among eleven of the Chaos Sanctuary's, champions with them: left after 2 s at 74 %, back among them and out at 16 %, and back among them a third time; run4395

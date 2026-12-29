@@ -116,7 +116,10 @@ public static partial class AutomationServiceCollectionExtensions
                     HoldBoss = (player, boss, cancellationToken) => sp.Get<D2Dotnet.Automation.Combat.SummonAtTheBoss>().HoldAsync(player, boss, sp.Get<IPlayerGrid>().GridHere(), sp.Get<D2Dotnet.Data.GameDatabase>().Localization[boss.Class] ?? "the boss", cancellationToken),
                     LeftByWaypoint = area => sp.Get<D2Dotnet.Automation.Navigation.WaypointTraveler>().WaypointTowards(area)?.Left,
                     WaypointNear = area => sp.Get<IActMap>().Act is var act && sp.Get<IWaypointRegistry>() is var known
-                        && known.WaypointsOf(act.Act).Any(w => known.Has(sp.Get<HeartbeatPlayer>().Player(), w) && (w == area || act.FindRoute(w, area)?.Count <= TownPortalRoles.WaypointNearBy)) },
+                        && known.WaypointsOf(act.Act).Any(w => known.Has(sp.Get<HeartbeatPlayer>().Player(), w) && (w == area || act.FindRoute(w, area)?.Count <= TownPortalRoles.WaypointNearBy)),
+                    NothingBetween = area => sp.Get<IActMap>().Act is var act && sp.Get<IWaypointRegistry>() is var known
+                        && (act.Levels.Any(l => l.Id.IsTown() && act.FindRoute(l.Id, area)?.Count <= 1)
+                            || known.WaypointsOf(act.Act).Any(w => w == area && known.Has(sp.Get<HeartbeatPlayer>().Player(), w))) },
             sp.Log<TownPortalService>()) { Steps = sp.Get<StepScope>() });
         services.TryAddRole<ITownPortalTrips, TownPortalService>();
         services.TryAddRole<ITownPortalHere, TownPortalService>();
