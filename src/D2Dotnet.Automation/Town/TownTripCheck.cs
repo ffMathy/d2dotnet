@@ -266,7 +266,7 @@ public sealed partial class TownTripCheck
             : _portals.ScrollsCarried() == 0 ? "no town portal is carried"
             : once ? null
             : Now() <= _nextSellingTrip && !_field.NoPotions && !SellsForTheTrip(item) ? "the last trip to sell was under five minutes ago"
-            : CarriedIds().All(_keptAtLastTrip.Contains) ? "nothing to sell came into the bag since the last trip"
+            : NothingNewToSell() ? "nothing to sell came into the bag since the last trip"
             : null;
         if (notNow is not null)
         {
@@ -540,6 +540,14 @@ public sealed partial class TownTripCheck
         _potionsGivenFor.Clear();
         _brokenSentToTown.Clear();
     }
+
+    // Whether all they carry was there after the last trip, but for potions, scrolls and keys, which are never sold to make room.
+    // (A rejuvenation potion picked up beside a Magic Pike sent them to town for it again 12 s after a trip that had found no room for it: run4404 05:06:18-05:07:22,
+    // 29 December 2026.)
+    private bool NothingNewToSell() =>
+        _reader.ReadInventory().Items.All(i => i.Location != ItemLocation.Inventory || _keptAtLastTrip.Contains(i.Id)
+                                               || i.IsPotion || i.IsAntidotePotion || i.IsThawingPotion
+                                               || i.Class is ItemId.Key or ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal);
 
     private HashSet<UnitId> CarriedIds() =>
         [.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id)];

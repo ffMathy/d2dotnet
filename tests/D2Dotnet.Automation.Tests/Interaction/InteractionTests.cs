@@ -630,6 +630,10 @@ public sealed partial class InteractionTests
         Assert.Equal(2, f.Portals.Calls.Count);
         Assert.False(await f.Trips.NoRoomForAsync(ring));
         Assert.Equal(2, f.Portals.Calls.Count);
+        // A potion picked up since: nothing to sell, no trip for it. (Run4404 05:07:06, 29 December 2026.)
+        f.Scene.Inventory = new Inventory { Items = [.. Fill().Skip(1), Carried(ItemId.FullRejuvenationPotion, ItemTypeCode.RejuvPotion, 0, 0) with { Id = new UnitId(4001) }] };
+        Assert.False(await f.Trips.NoRoomForAsync(ring));
+        Assert.Equal(2, f.Portals.Calls.Count);
         // Something new picked up since: it may sell.
         f.Scene.Inventory = new Inventory { Items = [.. Fill().Skip(1), Carried(ItemId.ChippedRuby, "gem", 0, 0) with { Id = new UnitId(4000) }] };
         Assert.False(await f.Trips.NoRoomForAsync(ring));

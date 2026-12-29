@@ -109,6 +109,33 @@ public sealed class SocketRoutesTests
         Assert.Null(planner.ForLarzuk());
     }
 
+    // (Hell's almost went into a Hyperion Spear for a Hustle worth 18 more than what the mercenary held: run4403 04:50:20, 29 December 2026.)
+    [GoldenFact]
+    public void Larzuk_s_sockets_wait_rather_than_go_for_a_small_gain()
+    {
+        (ItemId[] Runes, string Code)[] pairs =
+        [
+            (Spirit, "bsd"), ([ItemId.NefRune, ItemId.TirRune], "msk"), ([ItemId.NefRune, ItemId.TirRune], "bhm"), ([ItemId.TirRune, ItemId.RalRune], "sst"), ([ItemId.TalRune, ItemId.EthRune], "stu"),
+            ([ItemId.OrtRune, ItemId.SolRune], "msk"),
+        ];
+        List<double> given = [], kept = [];
+        foreach (var (runes, code) in pairs)
+        {
+            var (planner, game) = Planner(runes);
+            game.Quests[QuestId.Act5SiegeOnHarrogath] = QuestStatus.RewardPending;
+            Carry(game, Plain(code, 41));
+            // What the same runeword is worth in the base once it has its sockets.
+            var socketed = RunewordPlanner.Planned(Data.FindItem(code)!, runes.Length) with { Id = new UnitId(42), IsSocketed = true, Location = ItemLocation.Inventory };
+            if (planner.BestFor(socketed) is not { } worth)
+                continue;
+            (planner.ForLarzuk() is null ? kept : given).Add(worth.Gain);
+        }
+
+        Assert.NotEmpty(given);
+        Assert.All(given, g => Assert.True(g >= RunewordPlanner.WorthATrip, $"given for {g:0}; kept {string.Join(", ", kept)}"));
+        Assert.Contains(kept, k => k < RunewordPlanner.WorthATrip);
+    }
+
     [GoldenFact]
     public async Task Larzuk_s_sockets_left_in_Normal_are_for_a_plain_base_found_in_Nightmare()
     {

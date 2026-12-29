@@ -661,12 +661,14 @@ when the monsters are no danger to the character.
   portal would be: the character kills it first, and then goes, sells and comes back through the same portal, whatever
   the sale brings. For a find that does not come again, or one the character is after, charms make way too: they wait in the stash
   until the bag has room for them again. Five minutes lie between two such trips, except for a rare rune and for a find the character is after
-  that does not come again (plain armour for a runeword, a unique or a set item): each of those is worth one at any time.
+  that does not come again (plain armour for a runeword, a unique or a set item): each of those is worth one at any time. Nor is another made
+  when nothing but potions, scrolls or keys came into the bag since the last.
 - **What a boss dropped is fetched**, a quest's boss or one fought for their drop (the Countess): the monsters about it are fought first, and called to town the moment they fell, the character goes back for it in the same game, also when the boss died of its burns after the character had left. One out of sight with no body seen counts as alive: the character looks where it last stood, and fights on. A boss left with half of its life or less is finished before gold is farmed or a new game begun, for as long as it keeps that wound. Radament's
   Lair counts as done once their Book of Skill is read; with the book lost with an old game, Radament is killed once more for it.
 - **Room for a gift**: before the character asks for a quest's reward in town (Qual-Kehk's runes, Malah's scroll, Anya's rare item), the bag is
   laid out to take it, and sold and stashed empty first when that is not enough.
-- **Larzuk's sockets**: they wait until the character has a plain base that gets exactly the sockets of the best runeword their runes make. One put
+- **Larzuk's sockets**: they wait until the character has a plain base that gets exactly the sockets of the best runeword their runes make, and that
+  runeword is a clear gain over what is worn: they are given once in a difficulty. One put
   away in the stash is taken out for it, and it goes to Larzuk before the Ancients are fought. Where they wait in an easier difficulty, the character goes
   there with it in a game of its own; while such a base is owned, no gold is farmed for another.
 - **Anya's name on an item**: the character hands Anya a rare, set or unique item they wear, never jewelry or one that bears a name already; with none
