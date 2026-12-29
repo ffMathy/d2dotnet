@@ -100,6 +100,17 @@ public sealed class PurchaseTests
         Assert.Equal(0, _refused);
     }
 
+    // (A belt with room for one more potion, and every tome of scrolls bought one by one for the rest of the run: run4395 01:15:51, 29 December 2026.)
+    [Fact]
+    public async Task A_fill_that_brings_one_after_one_that_brought_more_is_no_reason_to_stop_filling()
+    {
+        Assert.Equal(5, await Shop().BuyFillAsync(Mana, fills: 5, count: 5, keepGold: 0));
+        _fill = 1;
+        Assert.Equal(5, await Shop().BuyFillAsync(Mana, fills: 5, count: 5, keepGold: 0));
+        Assert.Equal(5, await Shop().BuyFillAsync(Healing, fills: 5, count: 5, keepGold: 0));
+        Assert.Equal(3, _scene.Input.Kinds.Count(k => k == nameof(IGameInput.RightClickStandingStill)));
+    }
+
     [Fact]
     public async Task No_fill_that_would_cost_the_gold_kept()
     {

@@ -450,7 +450,7 @@ public sealed partial class VendorPanel
                     : spent <= 0 ? 0
                     : goods.Info is { Cost: > 0 } kind && spent < kind.Cost * 3 / 2 ? 1
                     : fills;
-                Pace.FillsWork = got != 1;
+                Pace.Filled(got);
                 LogFilled(_logger, got, item, fills, gold - Purse(), (Now() - started).TotalSeconds);
             }
         }
