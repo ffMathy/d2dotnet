@@ -163,7 +163,17 @@ public sealed partial class Walker
     /// </summary>
     // (A Sand Maggot filling a corridor of the Maggot Lair, 1 off: a character with Blade Warp pushed against it for 10 s until the walk gave
     // up, as only those who never hop looked; run4159 09:59:57-10:00:07, 26 December 2026.)
-    public static bool LooksForWalled(bool fight, bool hops, int failures, int fought) => fight && fought < 3 && (!hops || failures > 0);
+    public static bool LooksForWalled(bool fight, bool hops, int failures, int fought) => fight && fought < FightsThrough && (!hops || failures > 0);
+
+    private const int FightsThrough = 3;
+
+    /// <summary>
+    /// True when the way is given up in this game: fought through as often as it is tried, only monsters none of their skills hurts on it with no mercenary
+    /// to kill them (<paramref name="held"/>), and none of those <paramref name="before"/> gone.
+    /// </summary>
+    // (Sand Warriors immune to lightning in a one-lane passage of the Maggot Lair, the mercenary dead: fought through three times in a second, then walked into
+    // for 35 s, 89 % to 11 % of the character's life and out of the game all the same; run4425 12:10:30-12:11:09, 29 December 2026.)
+    internal static bool HeldForGood(int fought, int before, int now, bool held) => held && fought >= FightsThrough && now >= before;
 
     /// <summary>
     /// True when the monsters within reach are fought before the next hop: gold farming or a level cleared, at the spot

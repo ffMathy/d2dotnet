@@ -680,6 +680,14 @@ public sealed class WalkerTests
     public void What_fills_the_way_is_looked_for_on_foot_and_by_one_who_hops_once_a_step_failed(bool fight, bool hops, int failures, int fought, bool looks) =>
         Assert.Equal(looks, Walker.LooksForWalled(fight, hops, failures, fought));
 
+    [Theory]
+    [InlineData(3, 10, 10, true, true)] // none gone in three fights
+    [InlineData(2, 10, 10, true, false)] // tried again first
+    [InlineData(3, 10, 8, true, false)] // the blasts of the dead get them
+    [InlineData(3, 10, 10, false, false)] // one the character can hurt, or a mercenary at them
+    public void A_way_held_by_what_none_of_their_skills_hurts_is_given_up_in_this_game(int fought, int before, int now, bool held, bool givenUp) =>
+        Assert.Equal(givenUp, Walker.HeldForGood(fought, before, now, held));
+
     // (With no warp by the trip's end the walk threw, and every gold hunt ended there: run4251 12:20:01, 27 December 2026.)
     [Fact]
     public void A_trip_is_to_a_way_in_only_where_a_warp_is_by_its_end()

@@ -1738,3 +1738,5 @@ D2Dotnet.Automation.Combat.AreaClearer.ByTheDead.init -> void
 static D2Dotnet.Automation.Combat.DeathTraps.Radius(int level) -> double
 D2Dotnet.Automation.Combat.AreaClearer.ShutDoor.get -> System.Func<D2Dotnet.Point, D2Dotnet.Point, bool>?
 D2Dotnet.Automation.Combat.AreaClearer.ShutDoor.init -> void
+D2Dotnet.Automation.Combat.AreaClearer.Reader.get -> D2Dotnet.Memory.GameReader?
+D2Dotnet.Automation.Combat.AreaClearer.Reader.init -> void

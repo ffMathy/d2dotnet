@@ -66,9 +66,25 @@ public sealed class DeathTraps
         _logger = logger ?? NullLogger.Instance;
     }
 
+    // Those round the dead as the last was laid, and their life then: what the blasts took is told once they have gone off.
+    private (DateTimeOffset At, IReadOnlyDictionary<UnitId, int> Lives)? _blast;
+    private static readonly TimeSpan BlastsOver = TimeSpan.FromSeconds(3);
+
+    private void TellTheBlast(MainPlayer player)
+    {
+        if (_blast is not { } blast || _time.GetUtcNow() - blast.At < BlastsOver)
+            return;
+        _blast = null;
+        var now = _monsters.Enemies(player.Position, 80).ToDictionary(m => m.Id, m => m.LifePercent ?? 100);
+        var dead = _reader.ReadCorpses().Select(c => c.Id).ToHashSet();
+        CombatLog.Line(_logger, $"The blasts of the dead: {string.Join(", ", blast.Lives.Select(l => $"{l.Value}% to {(dead.Contains(l.Key) ? "dead" : now.TryGetValue(l.Key, out var left) ? $"{left}%" : "out of sight")}"))} "
+            + $"in {(_time.GetUtcNow() - blast.At).TotalSeconds:F1} s.");
+    }
+
     /// <summary>A new game: its unit ids are other dead.</summary>
     public void ForgetGame()
     {
+        _blast = null;
         _used.Clear();
         _thrown = null;
     }
@@ -94,6 +110,7 @@ public sealed class DeathTraps
             _usedIn = player.Area;
         }
 
+        TellTheBlast(player);
         var dead = _reader.ReadCorpses().Where(c => c.Mode == CorpseExplosionFollowUp.DeadMode && !c.IsPet && !c.IsMercenary && !_used.Contains(c.Id)).ToList();
         if (dead.Count == 0 || !_mana.CanCast(player, trap, false) || !_cast.CanSelect(player, trap))
             return false;
@@ -104,13 +121,15 @@ public sealed class DeathTraps
             standing.Add(thrown.Spot);
         if (standing.Count(t => t.DistanceTo(player.Position) <= range + reach) >= Most)
             return false;
-        var living = _monsters.Enemies(player.Position, range + (int)Math.Ceiling(reach + radius)).Select(m => m.Position).ToList();
-        if (Spot(player.Position, [.. dead.Select(c => c.Position)], living, standing, _grid.GridHere(), range, reach, radius) is not { } pick)
+        var living = _monsters.Enemies(player.Position, range + (int)Math.Ceiling(reach + radius)).ToList();
+        if (Spot(player.Position, [.. dead.Select(c => c.Position)], [.. living.Select(m => m.Position)], standing, _grid.GridHere(), range, reach, radius) is not { } pick)
             return false;
         await _steps.MarkAsync($"laying a {SkillWords.Of(trap)} by the dead, {pick.Caught} monster{(pick.Caught == 1 ? "" : "s")} round them", cancellationToken).ConfigureAwait(false);
         if (!await _cast.AtSpotAsync(player, pick.At, trap, "DeathTraps", cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;
         _thrown = (now, pick.At);
+        _blast ??= (now, living.Where(m => dead.Any(c => c.Position.DistanceTo(pick.At) <= reach && c.Position.DistanceTo(m.Position) <= radius)).Take(12)
+            .ToDictionary(m => m.Id, m => m.LifePercent ?? 100));
         _used.UnionWith(dead.Where(c => c.Position.DistanceTo(pick.At) <= reach).Select(c => c.Id));
         CombatLog.Line(_logger, $"A {SkillWords.Of(trap)} laid by the dead: {pick.Caught} monsters within {radius:F0} of the one blown up first, {dead.Count} dead about.");
         return true;

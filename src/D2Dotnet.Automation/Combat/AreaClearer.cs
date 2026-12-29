@@ -116,6 +116,12 @@ public sealed class AreaClearer : INearbyFight
     // run4425 12:05:24-12:05:33, 29 December 2026.)
     public Func<Point, Point, bool>? ShutDoor { get; init; }
 
+    /// <summary>The mercenary's place and the dead (null: only those near the character count as fought by the mercenary).</summary>
+    public D2Dotnet.Memory.GameReader? Reader { get; init; }
+
+    // So near the mercenary, one is at them; and so far off the character still stands by for it.
+    private const int BesideMercenary = 10, StandsBy = 40;
+
     /// <summary>The trap that blows up the dead among the monsters their attacks do not hurt (null: not laid).</summary>
     public DeathTraps? ByTheDead { get; init; }
 
@@ -145,11 +151,16 @@ public sealed class AreaClearer : INearbyFight
         List<Monster> Left()
         {
             var (me, grid) = (_player.Player(), _grid.GridHere());
-            return _monsters.Enemies(me.Position, range + ImmuneClose)
+            // (And those at the mercenary, however far the character has got clear: eleven Sand Warriors in the Maggot Lair fell out of reach with each step clear of them,
+            // were taken for killed, and were walked into again, four times in 15 s, 86 % to 59 % of the character's life; run4425 12:07:55-12:08:09, 29 December 2026.)
+            var mercenary = Reader?.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.LifePercent > 0)?.Position;
+            return _monsters.Enemies(me.Position, Math.Max(range + ImmuneClose, mercenary is null ? 0 : StandsBy))
             // (Not the trapped souls in the walls, which no mercenary hurts either: 8 s of waiting for three of them beside Izual,
             // run3870 19:37:50-19:37:58, 22 December 2026.)
             .Where(m => _monsters.IsImmune(me, m) && !MonsterQueries.InTheWall(m) && !_blacklist.GivenUp(m.Id) && worth?.Invoke(m) != false
-                && ThreatTracker.InReach(grid, me.Position, m.Position, RangedPositioning.MissileHalfWidth) && ShutDoor?.Invoke(me.Position, m.Position) != true).ToList();
+                && (mercenary is { } them && m.Position.DistanceTo(them) <= BesideMercenary && grid.IsLineClear(them, m.Position) && ShutDoor?.Invoke(them, m.Position) != true
+                    || m.Position.DistanceTo(me.Position) <= range + ImmuneClose
+                        && ThreatTracker.InReach(grid, me.Position, m.Position, RangedPositioning.MissileHalfWidth) && ShutDoor?.Invoke(me.Position, m.Position) != true)).ToList();
         }
 
         var left = Left();
@@ -173,6 +184,7 @@ public sealed class AreaClearer : INearbyFight
         var started = clock.Time.GetUtcNow();
         var progress = started;
         var life = left.ToDictionary(m => m.Id, m => m.LifePercent);
+        var met = left.Select(m => m.Id).ToHashSet();
         CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Left {left.Count} monsters immune to their skills ({string.Join(", ", left.Select(m => m.Class).Distinct())}) to their mercenary.");
         while (left.Count > 0 && clock.Time.GetUtcNow() - progress < MercenaryStalls && clock.Time.GetUtcNow() - started < MercenaryLongest
                && Mercenary is { MercenaryDead: not true } && !TooMany())
@@ -258,7 +270,10 @@ public sealed class AreaClearer : INearbyFight
             if (left.Any(m => life.TryGetValue(m.Id, out var before) && m.LifePercent < before) || left.Count == 0)
                 progress = clock.Time.GetUtcNow();
             life = left.ToDictionary(m => m.Id, m => m.LifePercent);
+            met.UnionWith(life.Keys);
         }
+
+        var killed = Reader?.ReadCorpses().Count(c => met.Contains(c.Id));
 
         // Not got: given up on for a while, not waited for again at the next look. (run2941 18:55:58-18:56:31, the Tower
         // Cellar: one Devilkin immune to them by the next landing, their mercenary far behind; four waits of 8 s for it in a row,
@@ -266,8 +281,8 @@ public sealed class AreaClearer : INearbyFight
         foreach (var stalled in left)
             _blacklist.GiveUp(stalled.Id, MercenaryLongest);
         CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, left.Count == 0
-            ? $"The monsters immune to their skills were killed by their mercenary{(ByTheDead is null ? "" : " or the blasts of the dead")} in {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s."
-            : $"Their mercenary did not get them: {left.Count} immune to their skills left after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s ({string.Join(", ", left.Select(m => $"{m.Class} {_player.Player().Position.DistanceTo(m.Position):0} from them, life {m.LifePercent}%"))}).");
+            ? $"None of the {met.Count} monsters immune to their skills left{(killed is { } gone ? $", {gone} of them killed by their mercenary or the blasts of the dead" : "")}, after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s."
+            : $"Their mercenary did not get them: {left.Count} immune to their skills left{(killed is { } some ? $" and {some} killed" : "")} after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s ({string.Join(", ", left.Select(m => $"{m.Class} {_player.Player().Position.DistanceTo(m.Position):0} from them, life {m.LifePercent}%"))}).");
         return false;
     }
 

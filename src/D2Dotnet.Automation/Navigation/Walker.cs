@@ -357,7 +357,7 @@ public sealed partial class Walker : IWalker
         await _cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _panels.ClosePanels();
         var near = 0;
-        var fightThrough = 0;
+        var (fightThrough, immunesMet) = (0, 0);
         // Fights from here at a pack where the next hop lands that thinned it out not at all (monsters out of reach of
         // their bolts): three, then the hop is taken all the same.
         var packsAhead = 0;
@@ -506,8 +506,13 @@ public sealed partial class Walker : IWalker
                     else
                     {
                         fightThrough++;
+                        var (seen, held) = HeldByImmunes(path);
+                        if (fightThrough == 1)
+                            immunesMet = seen;
                         Log($"The way to {target} is walled off by {blocked.Count} monsters{(blocked.Around is null ? "" : ", and the way round leads back")}: fighting through.");
                         await _bus.InvokeAsync(new Combat.ClearAround(12, PassingBy ? static _ => true : null), cancellationToken).ConfigureAwait(false);
+                        if (HeldForGood(fightThrough, immunesMet, HeldByImmunes(path).Seen, held))
+                            throw new Combat.TooDangerousException($"{seen} monsters none of their skills hurts hold the only way on, and there is no mercenary to kill them: a new game has others there.");
                         continue;
                     }
                 }
@@ -837,5 +842,16 @@ public sealed partial class Walker : IWalker
         var me = Player().Position;
         var monsters = Enemies(me, 30).Select(m => m.Position).ToList();
         return MonstersOnWay(grid, me, monsters, path, target);
+    }
+
+    // How many monsters about none of their skills hurts, and whether only such stand on the way ahead, with no living mercenary to kill them.
+    private (int Seen, bool Held) HeldByImmunes(IReadOnlyList<Point> path)
+    {
+        var me = Player();
+        var ahead = path.Take(25).ToList();
+        var about = Enemies(me.Position, 30).ToList();
+        var blocking = about.Where(m => ahead.Any(p => p.DistanceTo(m.Position) < 2)).ToList();
+        return (about.Count(m => _monsters.IsImmune(me, m)), blocking.Count > 0 && blocking.All(m => _monsters.IsImmune(me, m))
+            && !_reader.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0));
     }
 }
