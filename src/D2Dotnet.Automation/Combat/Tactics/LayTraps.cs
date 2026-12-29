@@ -120,6 +120,11 @@ public sealed class LayTraps : IFightTactic
         if (TrapPlacement.OneBeside(session.TrapsUnhurt.Looks, spot, target.Position, seeing))
             missing = 1;
         var name = SkillWords.Of(trap);
+        // (Said once a stretch: four traps a step from a Sand Maggot of no lightning resistance did it nothing for 9 s, and why is not known; run4426 12:36:53-12:37:02, 29 December 2026.)
+        if (session.TrapsUnhurt.Looks == TrapPlacement.Unhurt)
+            CombatLog.Line(_logger, $"{session.Name} {session.Id.Value} at {target.Position} (mode {target.Mode}) loses nothing to their traps: "
+                + string.Join("; ", seeing.Select(t => $"{t.Class} mode {t.Mode} at {t.Position}, {t.Position.DistanceTo(target.Position):F1} off it, nearest it "
+                    + (Monsters?.Enemies(t.Position, reach).MinBy(m => m.Position.DistanceTo(t.Position)) is { } near ? $"{near.Class} {near.Id.Value} {near.Position.DistanceTo(t.Position):F1} off" : "nobody"))) + ".");
         // No more than their mana pays for: the game takes a cast without the mana as nothing, and the loop counted it laid.
         // (Kessra, 72 mana, "5 Lightning Sentry traps laid by it" at 20 each, then "4 laid; 1 of theirs standing": run3825
         // 23:59:54, 22 December 2026.)
