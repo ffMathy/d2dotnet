@@ -1175,12 +1175,8 @@ D2Dotnet.Automation.Combat.SorceressMeteorTactics.Damage.init -> void
 D2Dotnet.Automation.Town.TownTripCheck.OutOfPotions() -> bool
 D2Dotnet.Automation.Survival.SurvivalContext.ColdResist.get -> int
 D2Dotnet.Automation.Survival.SurvivalContext.ColdResist.init -> void
-D2Dotnet.Automation.Town.RestockService.Waypoints.get -> D2Dotnet.Automation.World.IWaypointRegistry?
-D2Dotnet.Automation.Town.RestockService.Waypoints.init -> void
 D2Dotnet.Automation.World.MonsterQueries.ShootsAndHops.get -> System.Func<D2Dotnet.Game.MainPlayer?>?
 D2Dotnet.Automation.World.MonsterQueries.ShootsAndHops.init -> void
-D2Dotnet.Automation.Town.RestockService.GoldFirst.get -> System.Func<bool>?
-D2Dotnet.Automation.Town.RestockService.GoldFirst.init -> void
 D2Dotnet.Automation.Survival.SurvivalOptions.FarmHomeBetweenFights.get -> D2Dotnet.Automation.Survival.LifeByDifficulty!
 D2Dotnet.Automation.Survival.SurvivalOptions.FarmHomeBetweenFights.init -> void
 D2Dotnet.Automation.Combat.DeathNovaDodge.Weighed.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, string!>?
@@ -1779,3 +1775,8 @@ D2Dotnet.Automation.Survival.SurvivalContext.Stamina.get -> int?
 D2Dotnet.Automation.Survival.SurvivalContext.Stamina.init -> void
 D2Dotnet.Automation.Town.RestockService.OnFoot.get -> System.Func<bool>?
 D2Dotnet.Automation.Town.RestockService.OnFoot.init -> void
+D2Dotnet.Automation.Combat.BlindTheCrowd.IsWanted(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Navigation.RunPast.SeenByACrowd.get -> System.Func<bool>?
+D2Dotnet.Automation.Navigation.RunPast.SeenByACrowd.init -> void
+D2Dotnet.Automation.Navigation.RunPast.Blind.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
+D2Dotnet.Automation.Navigation.RunPast.Blind.init -> void

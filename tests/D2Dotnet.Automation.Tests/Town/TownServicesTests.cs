@@ -123,14 +123,17 @@ public sealed class TownServicesTests
         Assert.Equal(thawings, plan.Thawings());
     }
 
-    // (Ormus never has any, and none was ever bought for Mephisto.)
+    // (Ormus never has any, and Alkor in the same town does.)
     [GoldenFact]
-    public void Thawings_ormus_never_has_are_fetched_from_the_nearest_town_that_always_does()
+    public void What_the_towns_potion_seller_never_has_is_bought_from_another_there()
     {
         var supply = GoldenGame.Install!.Data.ShopSupply;
-        Assert.Equal(AreaId.LutGholein, RestockService.ThawingsFrom(supply, AreaId.KurastDocks, a => a < ActId.Act3)?.Town);
-        Assert.Null(RestockService.ThawingsFrom(supply, AreaId.Harrogath, _ => true)); // (Malah has them)
-        Assert.Null(RestockService.ThawingsFrom(supply, AreaId.KurastDocks, a => a == ActId.Act3));
+        foreach (var kind in new[] { ItemId.ThawingPotion, ItemId.AntidotePotion, ItemId.StaminaPotion })
+        {
+            Assert.Equal(MonsterId.Alkor, RestockService.AnotherSeller(supply, AreaId.KurastDocks, kind));
+            foreach (var town in new[] { AreaId.RogueEncampment, AreaId.LutGholein, AreaId.PandemoniumFortress, AreaId.Harrogath })
+                Assert.Null(RestockService.AnotherSeller(supply, town, kind)); // (their potion sellers have them)
+        }
     }
 
     [GoldenFact]

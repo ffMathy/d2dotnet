@@ -97,6 +97,37 @@ public sealed class RunPastTests
         Assert.Equal(stops, fights > 0);
     }
 
+    // (21 monsters lightning does not hurt round them after a minute's run, and Cloak of Shadows never cast; run4441 16:15:44, 29 December 2026.)
+    [Theory]
+    [InlineData(true, "walk blind walk")]
+    [InlineData(false, "walk blind walk")] // (it did not go off: the run goes on without it)
+    public async Task A_crowd_that_sees_them_is_blinded_and_the_run_goes_on(bool goesOff, string does)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        var done = new List<string>();
+        var seen = true;
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is not WalkTo walk)
+                return;
+            done.Add("walk");
+            if (walk.Until?.Invoke() != true)
+                world.At = new Point(world.At.X + 30, 100);
+        });
+        var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
+        {
+            Monsters = world.Queries(false), SeenByACrowd = () => seen,
+            Blind = _ =>
+            {
+                done.Add("blind");
+                seen = !goesOff;
+                return Task.FromResult(goesOff);
+            },
+        };
+        Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way on"));
+        Assert.Equal(does, string.Join(' ', done));
+    }
+
     // (A Sand Maggot across a lane of the Maggot Lair, no danger by itself: pressed against for 11 s, out of the game at 8 % life; run4426 12:36:38-12:37:02, 29 December 2026.)
     [Theory]
     [InlineData(true, true, true, "walk fight walk")]

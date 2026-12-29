@@ -67,15 +67,22 @@ public sealed class BlindTheCrowd : IFightTactic
         return await BlindAsync(context.Player, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
     }
 
+    /// <summary>Whether enough of those about see, and the character can blind them now.</summary>
+    /// <param name="player">The character, as just read.</param>
+    public bool IsWanted(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return _profiles.For(player).CrowdBlind is { } blind && player.Level >= blind.From && _time.GetUtcNow() - _last >= Every
+            && Seeing(_monsters, player.Position, blind.State).Count >= Crowd && _mana.CanCast(player, blind.Skill) && _cast.CanSelect(player, blind.Skill);
+    }
+
     /// <summary>Blinds those about when they are enough, in a fight or as the character comes out of a portal among them; true when it was cast.</summary>
     /// <param name="player">The character, as just read.</param>
     /// <param name="cancellationToken">Cancels it.</param>
     public async ValueTask<bool> BlindAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
-        if (_profiles.For(player).CrowdBlind is not { } blind || player.Level < blind.From || _time.GetUtcNow() - _last < Every
-            || Seeing(_monsters, player.Position, blind.State) is var crowd && crowd.Count < Crowd
-            || !_mana.CanCast(player, blind.Skill) || !_cast.CanSelect(player, blind.Skill))
+        if (!IsWanted(player) || _profiles.For(player).CrowdBlind is not { } blind || Seeing(_monsters, player.Position, blind.State) is not { Count: > 0 } crowd)
             return false;
         var at = crowd.MinBy(m => m.Position.DistanceTo(player.Position))!;
         var name = SkillWords.Of(blind.Skill);

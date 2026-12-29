@@ -288,7 +288,7 @@ when the monsters are no danger to the character.
 - **Traps laid ahead**: a trapper lays their traps by the altar before touching it to wake the Ancients, by a seal just opened before its boss comes
   out, and where Baal's next wave comes out, so they shoot from the first moment.
 - **Blinding a crowd**: with four or more monsters shooting or coming from beyond arm's length, a trap Assassin casts Cloak of Shadows: archers stop shooting and most
-  stand still until someone is close. Back through a portal among a pack, it is the first thing done. Champions, named monsters and bosses are not blinded and do not count.
+  stand still until someone is close. Back through a portal among a pack, it is the first thing done, and on a run past monsters it keeps them from coming after the character. Champions, named monsters and bosses are not blinded and do not count.
 - **Stunning a crowd**: with three or more monsters at arm's length (a champion counts for two), a trap Assassin casts Mind Blast at them, and again once the stun runs
   out; named monsters and bosses are not held by it and do not count. A trapper still laying traps as the crowd, or one champion, unique or
   boss, arrives leaves the rest for after it.
@@ -512,7 +512,7 @@ when the monsters are no danger to the character.
   the bag is short of room for loot. Any such build carries four more for an hour after it ran out of mana, and another four when it
   did twice and the bag has room. A column of antidotes takes the place of mana only once Andariel is the next quest, and one of
   thawing potions once Duriel is, or Mephisto or Anya's Frozen River while the character's cold resistance is under 50 %, or Travincal or Baal while it is
-  under nothing, for as long as any are carried. Ormus has none, so in Kurast they are fetched from another act's town, when the bag has room for more than two. One is drunk as the boss
+  under nothing, for as long as any are carried. Ormus has none, nor antidotes or stamina potions, so in Kurast they are bought from Alkor. One is drunk as the boss
   comes near, or as anyone that casts cold does while that resistance is under nothing, and whenever the character is chilled and losing life. Those potions are bought before the spare healing and mana potions, into the bag's last cells
   if need be, and an antidote is drunk again as soon as the character is poisoned anew by enough to matter.
   A character who goes on foot carries a stamina potion, and drinks it with under a quarter of their stamina left and nothing within 25 steps, so that they can still run when the next pack comes.

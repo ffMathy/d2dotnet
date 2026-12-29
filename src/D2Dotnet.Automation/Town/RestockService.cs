@@ -114,7 +114,7 @@ public sealed partial class RestockService
             watch.Restart();
         }
 
-        await FetchThawingsAsync(ui, cancellationToken).ConfigureAwait(false);
+        await BuyFromAnotherAsync(ui, cancellationToken).ConfigureAwait(false);
         await MakeRoomForSparesAsync(cancellationToken).ConfigureAwait(false);
         var (room, spare) = _plan.PotionsWanted();
         var tomes = !_roles.Carried.HasItem(ItemId.TomeOfIdentify) || !_roles.Carried.HasItem(ItemId.TomeOfTownPortal);
@@ -432,51 +432,50 @@ public sealed partial class RestockService
     // How many of the antidotes or thawing potions planned are carried on any trip, and only when loot keeps its room; more are for a boss ahead.
     private const int ForLoot = 2;
 
-    /// <summary>The waypoints the character has, to another act's town for the thawing potions this one's seller never has (null: never gone for).</summary>
-    public IWaypointRegistry? Waypoints { get; init; }
+    // What is carried of it, the belt's included.
+    private int Had(Func<Item, bool> kind) => Carried().Count(kind) + _reader.ReadInventory().Belt.Items.Count(kind);
 
-    /// <summary>Whether gold is farmed before the quest goes on: nothing is gone to another town for until that is over (null: never).</summary>
-    // (Four Thawing Potions fetched for Travincal before a farming trip to the Jail, where the belt has no place for them: drunk for room, and fetched
-    // again nine minutes later, 27 s each time; run4219 04:45:49-04:51:12 and run4220 04:54:05, 27 December 2026.)
-    public Func<bool>? GoldFirst { get; init; }
-
-    // The gold it takes to be sent there: the potions cost little, the visit after them does not.
-    private const int GoldToFetch = 2000;
-
-    // Ormus has no thawing potions (misc.txt), and Mephisto and Travincal are his act's: from the nearest act before or after whose seller always has
-    // them, once at most two of them are left. Never on a trip back to a fight.
-    private async Task FetchThawingsAsync(GameUi ui, CancellationToken cancellationToken)
+    // The potions against poison and cold, and stamina potions, that the town's potion seller never has and another of its people always does: Alkor in Kurast, where Ormus has none.
+    // On a trip back to a fight only those a boss ahead asks for.
+    private async Task BuyFromAnotherAsync(GameUi ui, CancellationToken cancellationToken)
     {
-        var (planned, home) = (_plan.Thawings(), _roles.Town);
-        if (planned <= ForLoot || _roles.Player.Player().Area != home || Waypoints is not { } waypoints || BackToTheFight?.Invoke() == true || GoldFirst?.Invoke() == true || _shops.Purse() < GoldToFetch)
+        var town = _roles.Town;
+        if (_roles.Field.NoPotions || _roles.Player.Player().Area != town || _shops.Purse() < 500)
             return;
-        var had = Carried().Count(i => i.IsThawingPotion) + _reader.ReadInventory().Belt.Items.Count(i => i.IsThawingPotion);
-        // (Nor for one or two, which is all a full bag takes: 35 s and a loading screen each way for a single potion at each new game; run4230 07:24:37 and 07:30:58,
-        // 27 December 2026.)
-        if (had > planned / 2 || SpecialPotionsFitting(planned, had) <= planned / 2
-            || ThawingsFrom(_reader.Database.ShopSupply, home, act => waypoints.HasBeenInAct(act, _roles.Act.Act.Act)) is not { } town)
-            return;
-        Log(_logger, $"Thawing potions wanted and {ShopService.PotionVendor(home)} never has any: to {town.Potions} in {town.Town} for {planned - had}.");
-        await _bus.InvokeAsync(new Navigation.TravelTo(town.Town), cancellationToken).ConfigureAwait(false);
-        if (await _shops.OpenPotionShopAsync(ui, town.Potions, cancellationToken: cancellationToken).ConfigureAwait(false))
+        var wanted = new[]
+            {
+                (Kind: ItemId.ThawingPotion, Planned: _plan.Thawings(), Had: Had(i => i.IsThawingPotion)),
+                (Kind: ItemId.AntidotePotion, Planned: _plan.Antidotes(), Had: Had(i => i.IsAntidotePotion)),
+                (Kind: ItemId.StaminaPotion, Planned: OnFoot?.Invoke() == true ? StaminaPotions : 0, Had: Had(i => i.IsStaminaPotion)),
+            }
+            .Where(w => SpecialPotionsFitting(w.Planned, w.Had) > 0 && (w.Planned > ForLoot || BackToTheFight?.Invoke() != true))
+            .Select(w => (w.Kind, w.Planned, w.Had, Seller: AnotherSeller(_reader.Database.ShopSupply, town, w.Kind))).ToList();
+        foreach (var at in wanted.Where(w => w.Seller is not null).GroupBy(w => w.Seller!.Value).ToList())
         {
+            Log(_logger, $"To {at.Key} for what {ShopService.PotionVendor(town)} never has: {string.Join(", ", at.Select(w => $"{w.Planned - w.Had} {w.Kind}"))}.");
+            if (!await _shops.OpenTradeAsync(at.Key, cancellationToken: cancellationToken).ConfigureAwait(false))
+            {
+                _roles.Proof.Failure($"Could not open {at.Key}'s shop.");
+                continue;
+            }
+
             try
             {
-                await _shops.BuyAsync(ui, ItemId.ThawingPotion, SpecialPotionsFitting(planned, had), cancellationToken: cancellationToken).ConfigureAwait(false);
+                foreach (var (kind, planned, had, _) in at)
+                    if (SpecialPotionsFitting(planned, had) is > 0 and var fitting)
+                        await _shops.BuyAsync(ui, kind, fitting, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             finally
             {
                 await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
-
-        await _bus.InvokeAsync(new Navigation.TravelTo(home), cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>The nearest act's town to <paramref name="home"/> whose potion seller always has thawing potions; null when home's own has, or none does.</summary>
-    internal static TownNpcSet? ThawingsFrom(ShopSupply supply, AreaId home, Func<ActId, bool> been) =>
-        TownNpcs.Of(home) is not { } here || supply.AlwaysHas(here.Potions, ItemId.ThawingPotion) ? null
-        : TownNpcs.All.Where(t => t.Town != home && been(t.Act) && supply.AlwaysHas(t.Potions, ItemId.ThawingPotion)).MinBy(t => Math.Abs((int)t.Act - (int)here.Act));
+    /// <summary>Who in the town always has <paramref name="kind"/> where the town's potion seller never does; null when that one has it, or nobody does.</summary>
+    internal static MonsterId? AnotherSeller(ShopSupply supply, AreaId town, ItemId kind) =>
+        TownNpcs.Of(town) is not { } here || supply.AlwaysHas(here.Potions, kind) ? null
+        : here.Residents.Where(r => supply.AlwaysHas(r, kind)).Select(r => (MonsterId?)r).FirstOrDefault();
 
     /// <summary>Whether the character goes on foot, and runs out of stamina on a long way; null: they do not.</summary>
     public Func<bool>? OnFoot { get; init; }

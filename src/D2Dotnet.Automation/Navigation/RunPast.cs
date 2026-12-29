@@ -76,6 +76,14 @@ public sealed class RunPast
     // run4405 05:28:49-05:29:45 and 05:30:27-05:31:31, 29 December 2026.)
     public Func<CancellationToken, Task>? Protect { get; init; }
 
+    /// <summary>Whether enough of those about see the character for blinding them (<see cref="Combat.BlindTheCrowd.IsWanted"/>); null: they never do.</summary>
+    // (Across the Spider Forest at a run with Fetishes, Jungle Hunters and Cloud Stalkers behind, none of whom lightning hurts: 21 round them after a minute, 100 % of their life to 52 % in
+    // 2 s and out of the game, with Cloak of Shadows, under which most stand still, never cast; run4441 16:14:59-16:15:44, 29 December 2026.)
+    public Func<bool>? SeenByACrowd { get; init; }
+
+    /// <summary>Blinds those about, so that they do not come after the character; false when it could not be cast.</summary>
+    public Func<CancellationToken, Task<bool>>? Blind { get; init; }
+
     /// <summary>Whether a living mercenary is with the character, who kills what the character's own skills do not hurt; null: taken for so.</summary>
     public Func<bool>? MercenaryLives { get; init; }
 
@@ -207,6 +215,7 @@ public sealed class RunPast
             return false;
         NavigationLog.Line(_logger, $"To {what} past what stands about, without a fight: {(noUse ? "most of it takes no harm from them" : "the way on counts for more")}.");
         var fought = new HashSet<UnitId>();
+        var blinds = Blind is not null; // (until a cast of it fails)
         while (Well() && until?.Invoke() != true)
         {
             if (Protect is { } protect)
@@ -214,10 +223,18 @@ public sealed class RunPast
             await _bringPortal(cancellationToken).ConfigureAwait(false);
             var began = _player.Player().Position;
             List<Monster> filling = [];
+            var seen = false;
             _stood = default;
             await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: false,
-                Until: () => !Well() || until?.Invoke() == true || _player.Player().Position.DistanceTo(began) >= Stretch || (filling = InTheWay(fought)).Count > 0 || (filling = Closing(grid, target)).Count > 0,
+                Until: () => !Well() || until?.Invoke() == true || _player.Player().Position.DistanceTo(began) >= Stretch || (seen = blinds && SeenByACrowd?.Invoke() == true)
+                    || (filling = InTheWay(fought)).Count > 0 || (filling = Closing(grid, target)).Count > 0,
                 What: what), cancellationToken).ConfigureAwait(false);
+            if (seen && Blind is { } blind && Well())
+            {
+                blinds = await blind(cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
             if (filling.Count > 0 && Well())
             {
                 var ids = filling.Select(m => m.Id).ToHashSet();
