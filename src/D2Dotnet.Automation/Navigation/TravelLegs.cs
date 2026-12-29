@@ -452,7 +452,7 @@ public sealed class RouteLeg : ITravelLeg
             // stood in the lane: run4428 12:50:56-12:51:29, 29 December 2026.)
             var again = step.Exits[0].Kind == ExitKind.Warp && Waypoints?.LeadsBackTo(here, step.To.Id, state.Area) == true
                 && !_memory.StuckWarps.Contains((_act.Act.Seed, here, step.To.Id));
-            Log($"{stuck.Message} To town by town portal, and {(again ? "back by it: the waypoint leads to the same way" : "on by waypoint")}.");
+            Log($"{stuck.Message} To town by town portal, and {(again ? "back by it, seen to: the waypoint leads to the same way" : "on by waypoint")}.");
             // Not by a waypoint that leads to the same warp again (Catacombs 2's stairs up, never under the cursor:
             // the waypoint back to them and the same failure, twenty minutes round).
             if (step.Exits[0].Kind == ExitKind.Warp)
@@ -462,6 +462,10 @@ public sealed class RouteLeg : ITravelLeg
             // another way round next time (by the Great Marsh).
             else
                 _memory.FailedSeams.Add((_act.Act.Seed, here, step.To.Id));
+            // (Seen to in town first: back in at once as hurt as before and the mercenary dead still, before three Scarabs in the lane, and home again 4 s later at 47 % life, the
+            // portal then given up as they stood round it; Maggot Lair Level 2, run4430 13:36:13-13:36:26, 29 December 2026.)
+            if (again)
+                throw new NeedTownException($"{stuck.Message} The waypoint leads to the same way: to town to be seen to, and back by the portal.") { Errand = true };
             _portalAfterStuck = true;
             try
             {
@@ -470,8 +474,7 @@ public sealed class RouteLeg : ITravelLeg
                     ExceptionDispatchInfo.Throw(stuck);
                 // Not back through it: it leads to where the character was stuck (at 09:44 the portal took them straight back
                 // into the Durance, and the same no-path ended the game).
-                if (!again)
-                    _portals.ForgetPortal();
+                _portals.ForgetPortal();
             }
             finally
             {

@@ -117,22 +117,27 @@ public sealed class StuckDoorsWarpsTests
 
     // (One Scarab in a lane of the Maggot Lair taken for a wall: no path, and all to do again; run4428 12:50:54-12:51:29, 29 December 2026.)
     [Theory]
-    [InlineData(true, true, 1)] // in the only way on: cleared
-    [InlineData(false, true, 0)] // room beside it: round it
-    [InlineData(true, false, 0)] // nobody there: something the map does not show
-    public async Task A_monster_in_the_only_way_on_is_cleared_and_not_taken_for_a_wall(bool lane, bool enemy, int cleared)
+    [InlineData(1, 1, 3, 1)] // in the only way on: cleared
+    [InlineData(1, 1, 1, 1)] // at the first failed step
+    [InlineData(3, 1, 3, 0)] // room beside it: round it
+    [InlineData(3, 2, 1, 1)] // two side by side fill a wider lane; run4430 13:30:00-13:30:03
+    [InlineData(20, 1, 3, 0)]
+    [InlineData(1, 0, 3, 0)] // nobody there: something the map does not show
+    public async Task A_monster_in_the_only_way_on_is_cleared_and_not_taken_for_a_wall(int halfWidth, int enemies, int failures, int cleared)
     {
         var f = new Fixture();
         f.Movement.Enemy = false;
-        if (enemy)
-            f.Movement.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.Scarab, Position = new Point(103, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        f.Movement.More.AddRange(Enumerable.Range(0, enemies).Select(i => new Monster
+        {
+            Id = new UnitId((uint)(20 + i)), Class = MonsterId.Scarab, Position = new Point(104, enemies == 1 ? 100 : 98 + 4 * i), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        }));
         var fights = 0;
         var handler = new SidestepStuckHandler(f.Movement.Heart, f.Walking, new Random(1))
         {
             Monsters = f.Movement.Monsters, Bus = RecordingBus.Of(command => fights += command is D2Dotnet.Automation.Combat.ClearAround ? 1 : 0),
         };
-        var grid = lane ? WalkerTests.Corridor(99, 101) : Open();
-        var session = new WalkSession(new Point(140, 100), "the way down") { Failures = 3 };
+        var grid = WalkerTests.Corridor(100 - halfWidth, 100 + halfWidth);
+        var session = new WalkSession(new Point(140, 100), "the way down") { Failures = failures };
         Assert.Equal(StuckResolution.Handled, await handler.TryAsync(new StuckContext(grid, session, PathAhead())));
         Assert.Equal(cleared, fights);
         Assert.Equal(cleared == 1, grid.IsWalkable(new Point(104, 100)));

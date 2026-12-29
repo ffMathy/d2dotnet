@@ -485,11 +485,12 @@ public sealed class SidestepStuckHandler : IStuckHandler
     // How near the spot ahead a monster stands that is what is in the way, and how far round them the fight goes.
     private const int InTheWay = 3, FoughtWithin = 12;
 
-    // Whether every way to the target goes by the spot: with it blocked, there would be none.
-    internal static bool OnlyWayBy(MapGrid grid, Point here, Point target, Point spot)
+    // Whether every way to the target goes by one of the spots: with them blocked, there would be none. (Two Sand Warriors side by side fill a lane of the Maggot Lair, either alone does not.)
+    internal static bool OnlyWayBy(MapGrid grid, Point here, Point target, IReadOnlyList<Point> spots)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        bool At(Point p) => Math.Max(Math.Abs(p.X - spot.X), Math.Abs(p.Y - spot.Y)) <= 1;
+        ArgumentNullException.ThrowIfNull(spots);
+        bool At(Point p) => spots.Any(spot => Math.Max(Math.Abs(p.X - spot.X), Math.Abs(p.Y - spot.Y)) <= 1);
         return grid.FindPath(here, target, p => At(p) ? 1000f : 0f) is { } way && way.Any(At);
     }
 
@@ -505,23 +506,26 @@ public sealed class SidestepStuckHandler : IStuckHandler
 
     private async Task<StuckResolution> TryCore(StuckContext context, CancellationToken cancellationToken)
     {
-        if (context.Failures % 3 != 0)
-            return StuckResolution.NotMine;
         var (grid, path) = (context.Grid, context.Path);
-        // Something the map does not show is in the way (a unit, a barrel): step back a little in a free
-        // direction, and go round the spot.
+        if (path.Count == 0)
+            return StuckResolution.NotMine;
         var here = _player.Player().Position;
         var ahead = path[Math.Min(3, path.Count - 1)];
         // (A monster dies or moves on, a wall does not: one Scarab at 78 % life in a lane of the Maggot Lair was marked as a wall, no path was left, and all that was killed behind them
         // was given up for the way by the waypoint, to the same lane; run4428 12:50:54-12:51:29, 29 December 2026. A walk's tenth failed step still ends it.)
-        if (Monsters is { } monsters && Bus is { } bus && monsters.Enemies(here, FoughtWithin).Count(m => m.Position.DistanceTo(ahead) <= InTheWay) is > 0 and var standing
-            && OnlyWayBy(grid, here, context.Target, ahead))
+        // (At the first failed step, each a second pressed against them: looked for at every third only, 3 to 6 s each time, eight times in four minutes; run4430 13:30:00-13:33:56.)
+        if (Monsters is { } monsters && Bus is { } bus && monsters.Enemies(here, FoughtWithin).Where(m => m.Position.DistanceTo(ahead) <= InTheWay).Select(m => m.Position).ToList() is { Count: > 0 and var standing } there
+            && OnlyWayBy(grid, here, context.Target, [ahead, .. there]))
         {
             NavigationLog.Line(_logger, $"{standing} monster{(standing == 1 ? "" : "s")} in the only way on at {here}: cleared from here.");
             await bus.InvokeAsync(new Combat.ClearAround(FoughtWithin), cancellationToken).ConfigureAwait(false);
             return StuckResolution.Handled;
         }
 
+        if (context.Failures % 3 != 0)
+            return StuckResolution.NotMine;
+        // Something the map does not show is in the way (a unit, a barrel): step back a little in a free
+        // direction, and go round the spot.
         grid.Block(ahead, radius: 1);
         var back = Steps
             .Select(d => new Point(here.X + d.X, here.Y + d.Y))
