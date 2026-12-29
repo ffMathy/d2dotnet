@@ -256,6 +256,28 @@ public sealed class ShotsInFlight
             && known.From.DistanceTo(player.Position) <= 1.5 && _stopped.Remove(monster.Id);
     }
 
+    // So near one that wanders comes to what it hits; further off it went by. (Of 660 bursts of Tornados, those that came within 2 hurt their target
+    // four times as often as those that stayed 4 off or more; runs 4406 to 4413, 29 December 2026.)
+    private const int WentPast = 3;
+
+    /// <summary>
+    /// A burst of missiles that wander (a Druid's Tornado zigzags as a Charged Bolt does) is over: when none came near one that stood still, nor hurt it, it counts as a shot that
+    /// ended before it (<see cref="StoppedShort"/>). From one spot they swerve the same way again, into a wall beside a line that is clear.
+    /// (Thirteen Tornados at a Spike Fiend 6 off, each two steps to one side into the wall three steps beside the line: run4413 08:35:39-08:35:52, 29 December 2026.)
+    /// </summary>
+    /// <param name="from">Where the character cast from.</param>
+    /// <param name="before">The target as the burst began.</param>
+    /// <param name="after">The target now; null when it is gone.</param>
+    /// <param name="nearest">How near the nearest of them came to it; null when none was seen.</param>
+    internal void WentBy(Point from, Monster before, Monster? after, double? nearest)
+    {
+        if (after is null || after.Position.DistanceTo(before.Position) > 1.5 || after.LifePercent < before.LifePercent - 1)
+            _stopped.Remove(before.Id);
+        else if (nearest >= WentPast)
+            _stopped[before.Id] = _stopped.TryGetValue(before.Id, out var known) && known.At == after.Position && known.From.DistanceTo(from) <= 1.5
+                ? known with { Times = known.Times + 1 } : (1, after.Position, from);
+    }
+
     // Where the last shot at each that should die of it ended, for the line of one that lived: short of it on something in the way,
     // past it, or at it (the look before a hit is up to a look's flight short).
     private void NoteHowTheyEnded(DateTimeOffset now)

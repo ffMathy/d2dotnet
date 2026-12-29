@@ -479,6 +479,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             using var told = new Released(() =>
             {
                 var after = _reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id);
+                Shots?.WentBy(player.Position, target, after, looked.Nearest);
                 if (target.Type is MonsterType.Unique || after is not null && after.LifePercent >= target.LifePercent)
                     Log($"{chosen} at {target.Class}: {looked.Casts} casts in {(Now() - deadline).TotalMilliseconds + 900:F0} ms, {(lead is null ? "at it" : "led")}, {aim.Position.DistanceTo(player.Position):F0} away, gone {after?.Position.DistanceTo(aim.Position) ?? 0:F0} from there since, its life "
                         + $"{target.LifePercent}% -> {after?.LifePercent ?? 0}%; {looked}.");
@@ -617,6 +618,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // 29 December 2026.)
         private readonly Dictionary<UnitId, List<Point>> _ways = [];
         private Point _towards;
+
+        // How near the nearest of them came; null when none was seen.
+        public double? Nearest => _nearest.Count > 0 ? _nearest.Values.Min() : null;
 
         public void Near(Point caster, Monster target, IEnumerable<Missile> missiles)
         {

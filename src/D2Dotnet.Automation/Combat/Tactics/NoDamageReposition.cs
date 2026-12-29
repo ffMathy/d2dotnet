@@ -96,9 +96,9 @@ public sealed class NoDamageReposition : IFightTactic
         }
         else if (ShotsStopped?.Invoke(player, monster) == true && Elsewhere(context, overTheGround: false) is { } clear)
         {
-            Log($"Their shots at {name}, {player.Position.DistanceTo(monster.Position):F0} away at {monster.Position}, all end before it (me {player.Position}): something the map does not show is in the way; to {clear[^1]}.");
+            Log($"Their shots at {name}, {player.Position.DistanceTo(monster.Position):F0} away at {monster.Position}, all end before it or go past it (me {player.Position}): something is in the way that the map does not show, or they swerve into a wall; to {clear[^1]}.");
             session.CastsWithoutDamage = 0;
-            await Steps.MarkAsync($"to another spot: something is in the way of their shots at {session.Said}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"to another spot: their shots do not get to {session.Said} from here", cancellationToken).ConfigureAwait(false);
             await _walk.MoveToAsync(clear[^1], cancellationToken: cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }

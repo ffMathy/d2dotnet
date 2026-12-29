@@ -376,6 +376,32 @@ public sealed partial class FightEngineTests
     }
 
     [GoldenFact]
+    public async Task Missiles_that_wander_past_one_standing_still_three_times_send_the_character_to_another_spot()
+    {
+        var gun = Armed(CharacterClass.Druid, SkillId.Tornado, 20);
+        var f = gun.F;
+        var foe = Left(Foe(1, new Point(106, 100), MonsterId.Skeleton), 30) with { Mode = 1 };
+        f.World.Monsters.Add(foe);
+        var at = f.Roles.Character.Position;
+        gun.Shots.WentBy(at, foe, foe, 5);
+        gun.Shots.WentBy(at, foe, foe, 5);
+        Assert.False(gun.Shots.StoppedShort(f.Roles.Character, foe));
+        // One that hurt it starts the count again; none seen, or one that came near, says nothing.
+        gun.Shots.WentBy(at, foe, Left(foe, 20), 5);
+        gun.Shots.WentBy(at, foe, foe, 5);
+        gun.Shots.WentBy(at, foe, foe, null);
+        gun.Shots.WentBy(at, foe, foe, 1);
+        gun.Shots.WentBy(at, foe, foe, 5);
+        Assert.False(gun.Shots.StoppedShort(f.Roles.Character, foe));
+        gun.Shots.WentBy(at, foe, foe, 4);
+        var tactic = new NoDamageReposition(f.Monsters, f.Fight, f.Reporter, f.Clock) { ShotsStopped = gun.Shots.StoppedShort };
+        var context = f.Context(foe);
+        context.Session.LastLife = foe.LifePercent ?? 100;
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        Assert.Single(f.Fight.Walks);
+    }
+
+    [GoldenFact]
     public void Of_two_bolts_the_cheaper_for_what_is_left_after_the_shot_on_its_way()
     {
         var (f, plain) = Economic(Difficulty.Nightmare, CharacterClass.Sorceress, 65, 100, 300, (SkillId.FireBolt, 20), (SkillId.FireBall, 20), (SkillId.FireMastery, 10));
