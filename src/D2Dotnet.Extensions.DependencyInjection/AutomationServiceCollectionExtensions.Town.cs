@@ -47,7 +47,11 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<IWishList, WishList>();
         services.TryAddSingleton(sp => new WantedGuard(sp.Get<IWishList>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(), sp.Log<WantedGuard>()));
         // What gear is sold, and what a good charm is.
-        services.TryAddSingleton(sp => new SellPolicy(sp.Get<GameDatabase>(), sp.Get<GearEvaluator>()) { Wishes = sp.Get<IWishList>() });
+        services.TryAddSingleton(sp => new SellPolicy(sp.Get<GameDatabase>(), sp.Get<GearEvaluator>())
+        {
+            Wishes = sp.Get<IWishList>(),
+            Items = () => sp.Get<GameReader>().ReadInventory().Items,
+        });
         services.TryAddSingleton<IStashPolicy>(sp => new GearStashPolicy(sp.Get<GearEvaluator>(), sp.Get<SellPolicy>()));
 
         // What the character carries and the room for more.

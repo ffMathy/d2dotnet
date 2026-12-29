@@ -616,6 +616,7 @@ when the monsters are no danger to the character.
 - A javelin Amazon throws Lightning Fury at packs and at what is far, and strikes one alone within reach, and a boss a few steps farther off too, with Charged Strike, which uses up no javelin.
 - Javelins and other thrown weapons run out: the smith fills the stack in hand at every visit to town, one spare stack stays in the bag and is taken in hand when
   the first runs low and it holds at least twice as many (at once, in a fight too, when the last one is thrown), and with fewer throws left than a pack takes the character goes to the smith once it is quiet, or at once when none is left.
+- Runes and gems stack in the stash, 99 of a kind at most. One whose stack is full is left lying, and one still carried is sold; a rune from Fal up is always taken.
 - Runewords from the runes the character has, with bases bought or hunted (a plain one that Larzuk gives exactly the sockets is picked up too,
   and taken to them in a short game when their reward still waits in an easier difficulty). When every shop of the difficulty has only magic gear, a plain base for the
   character's or the mercenary's best runeword is bought in the nearest easier difficulty that sells plain gear, Normal for a character in Hell, and given its sockets there:

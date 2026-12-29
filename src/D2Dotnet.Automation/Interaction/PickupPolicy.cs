@@ -162,6 +162,8 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
         if (SellsWhilePoor(item, inventory))
             return PickupDecision.Take;
+        if (KeepPolicy.IsStackFull(item, inventory.Items) && Wishes?.For(item) is null)
+            return PickupDecision.Leave;
         if (!_items.IsWorthPickingUp(item, player, equipped, inventory.Gold + inventory.StashGold.Sum(), mercenary, mercenaryWears)
             && (item.IsPotion || item.Class == ItemId.Gold || Wishes?.For(item) is null))
             return PickupDecision.Leave;

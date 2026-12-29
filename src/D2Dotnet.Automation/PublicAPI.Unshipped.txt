@@ -1678,3 +1678,5 @@ D2Dotnet.Automation.Survival.SurvivalContext.BossDiesIn.get -> System.TimeSpan?
 D2Dotnet.Automation.Survival.SurvivalContext.BossDiesIn.init -> void
 D2Dotnet.Automation.Survival.GoldHunt.Difficulty.get -> System.Func<D2Dotnet.Difficulty?>?
 D2Dotnet.Automation.Survival.GoldHunt.Difficulty.init -> void
+D2Dotnet.Automation.Items.SellPolicy.Items.get -> System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!>?
+D2Dotnet.Automation.Items.SellPolicy.Items.init -> void

@@ -44,7 +44,7 @@ public sealed class SellPolicy : IGameLifecycleHandler
     public bool IsToSell(Item item, MainPlayer player, IReadOnlyList<Item> equipped)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return item.Location == ItemLocation.Inventory && !KeepPolicy.IsKept(item) && !KeepPolicy.IsSupply(item) && item.Class != ItemId.Gold
+        return item.Location == ItemLocation.Inventory && (!KeepPolicy.IsKept(item) || Items is { } all && KeepPolicy.IsStackFull(item, all())) && !KeepPolicy.IsSupply(item) && item.Class != ItemId.Gold
                // Keys open the locked chests (every stack was sold at each visit: a key is neither kept nor a supply, and in
                // Act 3 none is sold at Ormus, so the character went on without, the locked chests passed by). Extra stacks: clutter.
                && item.Class != ItemId.Key
@@ -79,6 +79,9 @@ public sealed class SellPolicy : IGameLifecycleHandler
     /// Resistance waiting for the weapon swap), set by the bot; none: nothing more.
     /// </summary>
     public Func<Item, bool>? Keeps { get; set; }
+
+    /// <summary>All the character has, the stash's stacks among them: a rune or gem whose stack is full is sold. Null: every rune and gem is kept.</summary>
+    public Func<IReadOnlyList<Item>>? Items { get; init; }
 
     /// <summary>What the character wants now: never sold. Null: the rules above alone.</summary>
     public IWishList? Wishes { get; init; }

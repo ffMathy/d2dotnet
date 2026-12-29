@@ -90,4 +90,14 @@ public static class KeepPolicy
     /// <param name="item">The item.</param>
     // (The user, 27 December 2026: "never leave it on the ground and make sure it's picked up".)
     internal static bool IsPrized(Item item) => item.Class is >= ItemId.FalRune and <= ItemId.ZodRune;
+
+    /// <summary>The most of one kind a slot of the stash's gems and runes tabs holds: the game takes no more, and no table of it says so.</summary>
+    internal const int StackSize = 99;
+
+    /// <summary>A rune or gem whose slot in the stash holds all it can: another one has no place there. Never a rare rune, which is kept wherever it finds room.</summary>
+    /// <param name="item">The rune or gem.</param>
+    /// <param name="items">All the character has, the stash's stacks among them.</param>
+    // (The hundredth Flawless Diamond was tried at every visit to the stash, 2 s each, and carried back out; run4393-4395, 29 December 2026.)
+    internal static bool IsStackFull(Item item, IEnumerable<Item> items) =>
+        (CubeRecipes.IsGem(item.Class) || IsRune(item)) && !IsPrized(item) && items.Count(i => i.Location == ItemLocation.StackedStash && i.Class == item.Class) >= StackSize;
 }

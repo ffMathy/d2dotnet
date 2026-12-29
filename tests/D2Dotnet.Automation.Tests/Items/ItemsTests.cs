@@ -508,6 +508,25 @@ public sealed class ItemsTests
         Assert.Equal("Magic items are left lying now, the bag is nearly full: only gold, rare, set and unique items, and what the character needs.", Assert.Single(said.Lines));
     }
 
+    // (The hundredth Flawless Diamond: picked up, tried on its full stash tab at every visit, and carried on; run4395 01:06:30, 29 December 2026.)
+    [GoldenTheory]
+    [InlineData(ItemId.FlawlessDiamond, "glw", 98, false)]
+    [InlineData(ItemId.FlawlessDiamond, "glw", 99, true)]
+    [InlineData(ItemId.RalRune, "r08", 99, true)]
+    [InlineData(ItemId.FalRune, "r19", 99, false)]
+    public void A_gem_or_rune_whose_stack_in_the_stash_is_full_is_left_and_the_one_carried_sold(ItemId kind, string code, int stacked, bool full)
+    {
+        IReadOnlyList<Item> items = [.. Enumerable.Range(0, stacked).Select(i => Of(code) with { Id = new UnitId(5000 + (uint)i), Location = ItemLocation.StackedStash })];
+        var character = Character(CharacterClass.Druid, level: 79, strength: 60);
+        var policy = new DefaultPickupPolicy(Gear(), TestHost.Stand<IRestockPlan>(), new D2Dotnet.Automation.Survival.FieldMode());
+        Assert.Equal(kind, Of(code).Class);
+        Assert.Equal(full ? PickupVerdict.Leave : PickupVerdict.Take,
+            policy.Decide(Of(code) with { Location = ItemLocation.Ground }, new PickupContext(character, new Inventory { Items = items }, null)).Verdict);
+        var carried = Of(code) with { Location = ItemLocation.Inventory };
+        Assert.Equal(full, new SellPolicy(Data, Gear()) { Items = () => items }.IsToSell(carried, character, []));
+        Assert.False(new SellPolicy(Data, Gear()).IsToSell(carried, character, []));
+    }
+
     // (The bot started anew with the mercenary dead planned nothing for them, and the trip for their Smoke's armour was not made; run4341 12:09:29, 28 December 2026.)
     [GoldenFact]
     public void A_dead_mercenary_still_wants_their_runeword_after_a_restart()

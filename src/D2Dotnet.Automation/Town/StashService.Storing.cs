@@ -81,9 +81,10 @@ public sealed partial class StashService
         var gems = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && CubeRecipes.IsGem(i.Class)).ToList();
         var forRejuvenations = stacks ? [] : gems.Where(g => (g.IsChippedGem || g.IsStandardGem) && SocketBases?.KeepsGem(g.Class) != true).Take(2).ToList();
         stack.AddRange(gems.Where(g => !forRejuvenations.Contains(g)));
+        stack.RemoveAll(i => stacks && KeepPolicy.IsStackFull(i, inventory.Items));
         // Runes and gems left in the personal tab (stashed before the gems and runes tabs were used): moved to them.
         var loose = stacks
-            ? inventory.Items.Where(i => i.Location == ItemLocation.Stash && LibraryStashPanel.StackTab(i) is not null && _panel.SlotCentre(i) is not null).ToList()
+            ? inventory.Items.Where(i => i.Location == ItemLocation.Stash && LibraryStashPanel.StackTab(i) is not null && _panel.SlotCentre(i) is not null && !KeepPolicy.IsStackFull(i, inventory.Items)).ToList()
             : [];
         if (!stacks)
             idle.AddRange(stack);
