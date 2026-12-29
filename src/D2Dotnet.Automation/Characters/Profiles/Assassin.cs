@@ -58,6 +58,11 @@ public static partial class Profiles
             new BuffSpec(SkillId.BurstOfSpeed, StateId.Quickness) { InFight = true, Until = SkillId.Fade },
             new BuffSpec(SkillId.Fade, StateId.Fade) { InFight = true },
         ],
+        // A shadow of themselves to draw the blows, the Shadow Master once the character has its point, else the Shadow Warrior: monsters turn on it, and it has nothing but its own
+        // life to lose. ("Shadow Warrior ... works as a distraction", a point each, beside the mercenary: GameRant's Trapsin guide; the Shadow Master a "meat shield" and a decoy
+        // out of danger, but it lays traps of its own that count to the five: Maxroll's Lightning Sentry guide; both read 29 December 2026.)
+        // (Alone before Venom Lords in Hell's Act 4, the mercenary dead within a minute or two each time: driven home by them in some twenty of 35 trips; run4466-4473, 29 December 2026.)
+        Summons = [new SummonSpec(SkillId.ShadowMaster) { Units = [MonsterId.ShadowMaster, MonsterId.ShadowWarrior], OrElse = [SkillId.ShadowWarrior], Shields = true }],
         CrowdStun = new BuffSpec(SkillId.MindBlast, StateId.Stunned),
         CrowdBlind = new BuffSpec(SkillId.CloakOfShadows, StateId.Cloaked),
         PushAside = SkillId.PsychicHammer,
@@ -99,6 +104,7 @@ public static partial class Profiles
                 // Sentry 9 (its most), Burst of Speed 3 (Claw Mastery on the way), Cloak of Shadows and Mind Blast 1 (Psychic
                 // Hammer on the way), the rest of the 42 into Charged Bolt Sentry (9); then Lightning Sentry and Charged Bolt
                 // Sentry maxed, Fade's point for Hell, Shock Web and Death Sentry maxed, and Fire Blast last (for what is immune to lightning).
+                // Behind Shock Web a point each in Weapon Block (on the way), Shadow Warrior and Shadow Master, the character's shield.
                 // (The order of Maxroll's Lightning Sentry guide and SegmentNext's Lightning Trapsin, both read 29 December 2026: Fire Blast is the fifth to be
                 // maxed, and no guide gives up Shock Web's points for it. Before, it came ahead of those two.)
                 Skills:
@@ -106,6 +112,7 @@ public static partial class Profiles
                     new(SkillId.LightningSentry, 15), new(SkillId.DeathSentry, 9), new(SkillId.BurstOfSpeed, 3),
                     new(SkillId.CloakOfShadows, 1), new(SkillId.MindBlast, 1), new(SkillId.ChargedBoltSentry, 10),
                     new(SkillId.LightningSentry, 20), new(SkillId.ChargedBoltSentry, 20), new(SkillId.Fade, 1), new(SkillId.ShockWeb, 20),
+                    new(SkillId.WeaponBlock, 1), new(SkillId.ShadowWarrior, 1), new(SkillId.ShadowMaster, 1),
                     // Then Death Sentry, which Lightning Sentry's points feed (skills.txt).
                     new(SkillId.DeathSentry, 20), new(SkillId.FireBlast, 20),
                 ])

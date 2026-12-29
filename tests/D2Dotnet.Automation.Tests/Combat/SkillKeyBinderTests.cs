@@ -103,6 +103,29 @@ public sealed class SkillKeyBinderTests
         Assert.Null(binder.LenderFor(player, SkillId.WakeOfFire));
     }
 
+    // (A shadow, called once in a while, borrows the same key; one the character has a better for wants none.)
+    [Fact]
+    public async Task A_shadow_borrows_the_key_of_the_trap_by_the_dead_and_the_better_of_two_shadows_alone_wants_one()
+    {
+        SkillId[] cast = [SkillId.TomeOfTownPortal, SkillId.LightningSentry, SkillId.ChargedBoltSentry, SkillId.FireBlast, SkillId.Fade, SkillId.MindBlast, SkillId.CloakOfShadows,
+            SkillId.DeathSentry, SkillId.PsychicHammer, SkillId.ShadowWarrior];
+        var player = new MainPlayer { Class = CharacterClass.Assassin, Skills = cast.ToDictionary(s => s, s => new SkillPoints((ushort)(s == SkillId.LightningSentry ? 20 : 8), 0, 0)).ToFrozenDictionary() };
+        Assert.Equal(cast, SkillTableAttack.SkillsToBind(Profiles.Trapsin, [], player).Where(player.Skills.ContainsKey).OrderBy(s => Array.IndexOf(cast, s)));
+        Assert.Equal([SkillId.DeathSentry, SkillId.PsychicHammer, SkillId.ShadowWarrior], SkillTableAttack.SkillsToBind(Profiles.Trapsin, [], player).Where(player.Skills.ContainsKey).TakeLast(3));
+        var game = new EightKeys(cast[..8]);
+        var reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = game };
+        var binder = new SkillKeyBinder(game, new KeyBindingsCache(reader), () => Profiles.Trapsin, () => new Standing());
+
+        Assert.Equal(SkillId.DeathSentry, binder.LenderFor(player, SkillId.ShadowWarrior));
+        Assert.True(await binder.LendAsync(player, SkillId.ShadowWarrior));
+        Assert.True(await binder.LendAsync(player, SkillId.DeathSentry));
+        Assert.Equal(cast[..8], game.OnKeys);
+
+        var master = player with { Skills = player.Skills.Append(new(SkillId.ShadowMaster, new SkillPoints(1, 0, 0))).ToFrozenDictionary() };
+        Assert.Contains(SkillId.ShadowMaster, SkillTableAttack.SkillsToBind(Profiles.Trapsin, [], master));
+        Assert.DoesNotContain(SkillId.ShadowWarrior, SkillTableAttack.SkillsToBind(Profiles.Trapsin, [], master));
+    }
+
     /// <summary>A game with eight skill keys, and the hotkeys' own rule: one earlier in the list without a key takes that of the last later one that has one.</summary>
     private sealed class EightKeys(IEnumerable<SkillId> bound) : ISkillHotkeys, IGameReadSource
     {

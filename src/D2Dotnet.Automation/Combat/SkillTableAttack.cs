@@ -1081,8 +1081,17 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             return all;
         // (A buff another has taken the place of needs no key: they are eight.)
         var replaced = profile.Buffs.Where(b => b.IsReplacedFor(player)).Select(b => b.Skill).ToHashSet();
+        // (Nor does a summon the character has a better one for.)
+        replaced.UnionWith(profile.Summons.Where(s => s.AsLearned(player) is not null).SelectMany(s => s.AllSkills.Where(o => o != s.AsLearned(player)!.Skill)));
         all = replaced.Count == 0 ? all : [.. all.Where(s => !replaced.Contains(s))];
         int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Learned : 0;
+        // (A summon that waits, called once in a while, goes behind the trap by the dead, wanted in every fight, and borrows its key: SkillKeyBinder.LenderFor.)
+        if (profile.Immunity.AtCorpse is { } blast && Points(blast) > 0)
+        {
+            var waits = profile.Summons.Where(s => !s.InFight).SelectMany(s => s.AllSkills).ToHashSet();
+            all = [.. all.Where(s => !waits.Contains(s)), .. all.Where(waits.Contains)];
+        }
+
         var attacks = profile.Skills.Attacks.Concat(profile.Phases.SelectMany(p => p.Skills.Attacks)).ToHashSet();
         if (!attacks.Any(a => Points(a) >= RealAttack))
             return all;

@@ -45,7 +45,9 @@ public sealed class TrapsinProfileTests
         Assert.Equal(("Trap Assassin", CharacterClass.Assassin), (Assassin.Build, Assassin.Class));
         Assert.False(Assassin.Preview);
         Assert.Empty(Assassin.Auras);
-        Assert.Empty(Assassin.Summons);
+        // A shadow of themselves as a shield, the Master before the Warrior.
+        Assert.Equal([SkillId.ShadowMaster, SkillId.ShadowWarrior], Assassin.Summons.Single().AllSkills);
+        Assert.True(Assassin.Summons.Single().Shields);
         Assert.Empty(Assassin.FightBuffs);
         Assert.Null(Assassin.CorpseFollowUp);
         Assert.True(NewBuilds.Has(CharacterClass.Assassin));
@@ -131,7 +133,7 @@ public sealed class TrapsinProfileTests
     {
         Assert.Equal(
             [SkillId.TomeOfTownPortal, SkillId.FireBlast, SkillId.WakeOfFire, SkillId.LightningSentry, SkillId.ChargedBoltSentry,
-                SkillId.BurstOfSpeed, SkillId.Fade, SkillId.MindBlast, SkillId.CloakOfShadows, SkillId.DeathSentry, SkillId.LowerResist, SkillId.PsychicHammer],
+                SkillId.BurstOfSpeed, SkillId.Fade, SkillId.ShadowMaster, SkillId.ShadowWarrior, SkillId.MindBlast, SkillId.CloakOfShadows, SkillId.DeathSentry, SkillId.LowerResist, SkillId.PsychicHammer],
             SkillTableAttack.SkillsToBind(Assassin, []));
     }
 
@@ -317,7 +319,8 @@ public sealed class TrapsinProfileTests
         Assert.Equal(0, left[40]);
         // In Hell the guides' order: the sentries, Shock Web, Death Sentry, and Fire Blast last (Maxroll, SegmentNext).
         var hell = Assassin.Plan!.AfterRespec!.Skills.Select(t => t.Skill).ToList();
-        Assert.Equal([SkillId.ShockWeb, SkillId.DeathSentry, SkillId.FireBlast], hell.TakeLast(3));
+        // A point each for the shadows (GameRant) between Shock Web and Death Sentry.
+        Assert.Equal([SkillId.ShockWeb, SkillId.WeaponBlock, SkillId.ShadowWarrior, SkillId.ShadowMaster, SkillId.DeathSentry, SkillId.FireBlast], hell.TakeLast(6));
     }
 
     [GoldenFact]
